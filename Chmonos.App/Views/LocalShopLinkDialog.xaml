@@ -1,0 +1,35 @@
+<Window x:Class="Chmonos.App.Views.LocalShopLinkDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Chmonos.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:LocalShopLinkDialogViewModel}"
+        Title="BOOTHのショップに紐付ける"
+        Width="460" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Surface}">
+    <StackPanel Margin="22,20">
+        <TextBlock Text="BOOTHのショップに紐付ける" FontWeight="Bold" FontSize="14" />
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Margin="0,12,0,0" Foreground="{DynamicResource Text}"
+                   AutomationProperties.AutomationId="LocalShopLinkMessage" />
+
+        <TextBlock Text="ショップのURL" Style="{StaticResource SectionLabel}" Margin="0,16,0,6" />
+        <TextBox x:Name="UrlBox" Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Height="30" Padding="6,4"
+                 VerticalContentAlignment="Center"
+                 AutomationProperties.AutomationId="LocalShopLinkUrl" AutomationProperties.Name="ショップのURL" />
+        <TextBlock Text="例：https://〇〇.booth.pm/" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+
+        <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"
+                   AutomationProperties.AutomationId="LocalShopLinkDetail" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="紐付ける" Style="{StaticResource PrimaryButton}" Click="OnCommit"
+                    IsDefault="True" IsEnabled="{Binding CanCommit}"
+                    AutomationProperties.AutomationId="LocalShopLinkCommit" />
+            <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                    IsCancel="True" Click="OnCancel" />
+        </StackPanel>
+    </StackPanel>
+</Window>
