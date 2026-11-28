@@ -308,8 +308,11 @@ public sealed record ProblemAnswer(
     string Type, string Title, int Status, string Detail, string Code,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<BatchEntryError>? Errors = null);
 
-/// <summary>まとめて送られた物の1件の誤り。<see cref="Index"/> は送った配列の何番目か（0から）。<see cref="Code"/> は1件ずつの URL と同じ名前。</summary>
-public sealed record BatchEntryError(int Index, string Code, string Detail);
+/// <summary>
+/// まとめて送られた物の1件の誤り。<see cref="Index"/> は送った配列の何番目か（0から）。<see cref="Status"/> と <see cref="Code"/> は
+/// 1件ずつの URL で同じ物を送った時と同じ（付け先が無ければ 404 <c>itemNotFound</c>）
+/// </summary>
+public sealed record BatchEntryError(int Index, int Status, string Code, string Detail);
 
 public static class ServiceText
 {

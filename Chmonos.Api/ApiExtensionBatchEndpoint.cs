@@ -75,13 +75,13 @@ internal static partial class ApiEndpoints
             return result;
         }
 
-        // 全体の状態は最初の誤りの物にする（1件の URL と同じ 409・413 を見て分けられるように）。
-        // [仮] 付け先が無い 404 は 400 にする：この URL（batch）自体は在り、誤りは送った中身の方なので。
-        // 404 のままだと、URL を打ち間違えた時の 404 と見分けられない。1件ずつの code（itemNotFound など）は errors に残る
-        var (firstStatus, first) = errors[0];
+        // 全体はいつも 400 invalidBatch にし、1件ずつの状態と code は errors に入れる（ユーザ判断 2026-11-28）。
+        // 最初の1件の物で全体を返すと、同じ中身でも並べた順で 409 や 413 に変わり、状態で分けるソフトが迷う。
+        // 404 を全体に出すと、URL を打ち間違えた時の 404 とも見分けられない。体そのものが大きすぎる 413 は読む前に返すので別
+        var (_, first) = errors[0];
         throw new QueryException(
-            firstStatus == 404 ? 400 : firstStatus,
-            first.Code,
+            400,
+            "invalidBatch",
             $"{errors.Count} 件の誤りがあるので、何も書いていません（最初は {first.Index} 番目：{first.Detail}）。")
         {
             Errors = [.. errors.Select(error => error.Error)],
@@ -91,7 +91,7 @@ internal static partial class ApiEndpoints
     private static (CheckedBatchEntry? Entry, int Status, BatchEntryError? Error) CheckBatchEntry(
         ApiState state, QuerySnapshot snapshot, ExtensionSchemaFile? schema, string ns, ExtensionBatchEntry? entry, int index, HashSet<ExtensionTarget> seen)
     {
-        (CheckedBatchEntry?, int, BatchEntryError?) Fail(int status, string code, string detail) => (null, status, new BatchEntryError(index, code, detail));
+        (CheckedBatchEntry?, int, BatchEntryError?) Fail(int status, string code, string detail) => (null, status, new BatchEntryError(index, status, code, detail));
 
         if (entry is null)
         {
@@ -210,7 +210,7 @@ internal static partial class ApiEndpoints
                 else if (refused is not null)
                 {
                     // 確かめた後に宣言が変わった（欄を外した・消し始めた・型を変えた）。この件だけ書かずに続ける（ユーザ判断 2026-11-28）
-                    failed.Add(new BatchEntryError(entry.Index, refused.Code, refused.Message));
+                    failed.Add(new BatchEntryError(entry.Index, refused.Status, refused.Code, refused.Message));
                 }
                 else if (file is not null)
                 {

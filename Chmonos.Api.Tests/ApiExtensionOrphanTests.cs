@@ -190,7 +190,9 @@ public sealed class ApiExtensionOrphanTests : IAsyncLifetime
         Assert.Equal((HttpStatusCode.NotFound, "itemNotFound"), (put.Status, Code(put.Body)));
         Assert.Equal((HttpStatusCode.NotFound, "itemNotFound"), (patch.Status, Code(patch.Body)));
         Assert.Equal((HttpStatusCode.NotFound, "itemNotFound"), (memo.Status, Code(memo.Body)));
-        Assert.Equal((HttpStatusCode.BadRequest, "itemNotFound"), (batch.Status, Code(batch.Body)));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (batch.Status, Code(batch.Body)));
+        var refused = Assert.Single(batch.Body.GetProperty("errors").EnumerateArray());
+        Assert.Equal((404, "itemNotFound"), (refused.GetProperty("status").GetInt32(), refused.GetProperty("code").GetString()));
         Assert.Equal(before, File.ReadAllText(ValueFile(Ns, LeftValue)));
         Assert.Equal(beforeMemo, File.ReadAllText(MemoFile(Ns, LeftValue)));
     }

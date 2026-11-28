@@ -137,6 +137,12 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
 
     private static string Code(JsonElement problem) => problem.GetProperty("code").GetString()!;
 
+    private static (int Status, string Code) OnlyError(JsonElement problem)
+    {
+        var error = Assert.Single(problem.GetProperty("errors").EnumerateArray());
+        return (error.GetProperty("status").GetInt32(), error.GetProperty("code").GetString()!);
+    }
+
     private async Task<List<string>> ExtensionChangesAsync()
     {
         var (_, changes, _) = await SendAsync(HttpMethod.Get, "/v1/changes?since=0", token: TokenB);
@@ -181,7 +187,7 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
     [Theory]
     [InlineData("""{ "target": "items", "key": "9700003", "values": { "nothing": 1 } }""", HttpStatusCode.BadRequest, "unknownField")]
     [InlineData("""{ "target": "items", "key": "9700003", "values": { "polyCount": "多い" } }""", HttpStatusCode.BadRequest, "invalidValue")]
-    [InlineData("""{ "target": "items", "key": "9799999", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "itemNotFound")]
+    [InlineData("""{ "target": "items", "key": "9799999", "values": { "polyCount": 1 } }""", HttpStatusCode.NotFound, "itemNotFound")]
     [InlineData("""{ "target": "shelves", "key": "a", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "invalidEntry")]
     [InlineData("""{ "target": "items", "key": "9700003", "mode": "replace", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "invalidEntry")]
     [InlineData("""{ "target": "items", "key": "9700003" }""", HttpStatusCode.BadRequest, "invalidEntry")]
@@ -191,10 +197,11 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
     {
         var (status, problem, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), bad]);
 
-        Assert.Equal(expected, status);
-        Assert.Equal(code, Code(problem));
+        // 全体はいつも 400 invalidBatch。1件の状態と code は、1件の URL で送った時と同じ物を errors に入れる
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (status, Code(problem)));
         var error = Assert.Single(problem.GetProperty("errors").EnumerateArray());
         Assert.Equal(2, error.GetProperty("index").GetInt32());
+        Assert.Equal((int)expected, error.GetProperty("status").GetInt32());
         Assert.Equal(code, error.GetProperty("code").GetString());
         Assert.False(File.Exists(ValueFile(0)));
         Assert.False(File.Exists(ValueFile(1)));
@@ -202,10 +209,11 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 大きすぎる値は_413_消している途中の欄は_409_で_何も書かない()
+    public async Task 大きすぎる値と消している途中の欄は_1件の状態を添えて断り_何も書かない()
     {
         var (status, problem, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, $$"""{ "note": "{{new string('あ', ExtensionLimits.ValueBytes)}}" }""")]);
-        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "extensionTooLarge"), (status, Code(problem)));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (status, Code(problem)));
+        Assert.Equal((413, "extensionTooLarge"), OnlyError(problem));
         Assert.False(File.Exists(ValueFile(0)));
 
         await _store.Extensions.ChangeSchemaAsync(Ns, current => current! with
@@ -214,7 +222,8 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
             Deleting = [new ExtensionFieldDeletion { Key = "polyCount", OperationId = "running" }],
         });
         (status, problem, _) = await BatchAsync([Entry(0, """{ "note": "一" }"""), Entry(1, """{ "polyCount": 1 }""")]);
-        Assert.Equal((HttpStatusCode.Conflict, "fieldBeingDeleted"), (status, Code(problem)));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (status, Code(problem)));
+        Assert.Equal((409, "fieldBeingDeleted"), OnlyError(problem));
         Assert.False(File.Exists(ValueFile(0)));
         Assert.Empty(await ExtensionChangesAsync());
     }
@@ -224,8 +233,7 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
     {
         var (status, problem, _) = await BatchAsync([Entry(0, """{ "nothing": 1 }"""), Entry(1, """{ "polyCount": 1 }"""), Entry(2, """{ "polyCount": "x" }""")]);
 
-        Assert.Equal(HttpStatusCode.BadRequest, status);
-        Assert.Equal("unknownField", Code(problem));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (status, Code(problem)));
         Assert.Equal(
             [(0, "unknownField"), (2, "invalidValue")],
             problem.GetProperty("errors").EnumerateArray().Select(error => (error.GetProperty("index").GetInt32(), error.GetProperty("code").GetString())));
