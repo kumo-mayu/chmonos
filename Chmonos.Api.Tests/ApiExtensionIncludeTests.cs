@@ -153,14 +153,17 @@ public sealed class ApiExtensionIncludeTests : IAsyncLifetime
         Assert.False(Assert.Single(plain.EnumerateArray().ToList()).TryGetProperty("extensions", out _));
     }
 
-    /// <summary>一覧・検索の答えはメモリにある欄だけを返す決まりで、その段はまだ作っていない。今は値を出さない（ファイルを読まない）。</summary>
+    /// <summary>
+    /// 一覧・検索の答えはメモリにある欄だけを返す決まりで、その段はまだ作っていない。今は include の欄が無く、送られても読まずに
+    /// 値を出さない（200件の答えのためにファイルを読まない）。頼んだ側に誤りで返すかは、その段で決める
+    /// </summary>
     [Fact]
-    public async Task 一覧と検索の答えには値を出さない()
+    public async Task 一覧と検索は_include_extensions_を送っても値を出さない()
     {
         foreach (var page in new[]
         {
-            await SendAsync(HttpMethod.Get, "/v1/items"),
-            await SendAsync(HttpMethod.Post, "/v1/search", "{}"),
+            await SendAsync(HttpMethod.Get, "/v1/items?include=extensions"),
+            await SendAsync(HttpMethod.Post, "/v1/search", """{ "include": ["extensions"] }"""),
         })
         {
             var items = page.GetProperty("items").EnumerateArray().ToList();
