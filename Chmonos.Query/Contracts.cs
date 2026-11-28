@@ -261,6 +261,13 @@ public sealed record ItemDetail
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ContentUpdateRef? ContentUpdate { get; init; }
+
+    /// <summary>
+    /// 外のソフトの情報の値（名前空間 → 欄 → 値）。<c>include=extensions</c> のときだけ。宣言にある欄だけで、メモ欄と宣言から外した欄は入れない
+    /// （メモ欄は持ち主しか読めず、隠した欄はほかのソフトに見せない。local-api-extensions-api.md）。見える値の無い名前空間は省き、どこにも無ければ空
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, System.Text.Json.JsonElement>>? Extensions { get; init; }
 }
 
 /// <summary>バリエーション1つの向き先。</summary>

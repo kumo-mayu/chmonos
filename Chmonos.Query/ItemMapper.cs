@@ -30,7 +30,7 @@ public static class ItemMapper
             Search.SortFields.WishCount(item),
             Search.SortFields.Paid(item));
 
-    public static ItemDetail Detail(ItemRecord item, QuerySnapshot snapshot, ItemIncludes includes = ItemIncludes.None)
+    public static ItemDetail Detail(ItemRecord item, QuerySnapshot snapshot, ItemIncludes includes = ItemIncludes.None, ItemExtensionReader? extensions = null)
     {
         var booth = item.Booth;
         var local = item.Local;
@@ -105,6 +105,7 @@ public static class ItemMapper
             ContentUpdate = includes.HasFlag(ItemIncludes.ContentUpdate)
                 ? new ContentUpdateRef(local.ContentUpdate?.FoundAt, local.HasFilesNewerThanUpdate)
                 : null,
+            Extensions = includes.HasFlag(ItemIncludes.Extensions) ? (extensions ?? new ItemExtensionReader(snapshot.Paths)).Read(item.Id) : null,
         };
     }
 

@@ -298,6 +298,14 @@ internal static class ChmonosTools
     {
         var id = call.Args.String("id") ?? throw new ToolArgumentException("id を渡してください。");
         var include = call.Args.Strings("include");
+
+        // 外のソフトの情報は MCP（AI）からは後回し（local-api-extensions-api.md）。avatarList の値には隠したアバターの ID も入り得て、
+        // 下の Scrub が見ない所なので、API が受ける名前でも通さない
+        if (include.Contains("extensions", StringComparer.Ordinal))
+        {
+            throw new ToolArgumentException("include の extensions は MCP からは使えません。");
+        }
+
         var item = await VisibleItemAsync(call, id, include.Count == 0 ? null : string.Join(',', include));
 
         // 見せてよい商品でも、対応アバター（compatibleAvatars・avatarLinks.avatars）に隠したアバターの ID と名前が並ぶ

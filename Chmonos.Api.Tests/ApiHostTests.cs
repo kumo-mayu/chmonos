@@ -178,7 +178,7 @@ public sealed class ApiHostTests : IAsyncLifetime
             => schema.TryGetProperty("required", out var required) ? required.EnumerateArray().Select(name => name.GetString()!).ToList() : [];
 
         var detail = Required(schemas.GetProperty("ItemDetail"));
-        foreach (var name in new[] { "images", "avatarLinks", "meta", "variationTargetSources", "conversionTargets", "contentUpdate" })
+        foreach (var name in new[] { "images", "avatarLinks", "meta", "variationTargetSources", "conversionTargets", "contentUpdate", "extensions" })
         {
             Assert.DoesNotContain(name, detail);
         }

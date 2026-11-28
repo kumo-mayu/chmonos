@@ -199,6 +199,7 @@ if ($result.state -eq "approved") {
 | `variationTargets` | （次のバージョンから）バリエーションごとの対応アバターを、自分で決めた物と名前から見つけた物に分けて（`variationTargetSources`） |
 | `contentUpdate` | （次のバージョンから）BOOTH で中身の更新を見つけた日時と、その後に新しいファイルを取り込んだか |
 | `conversionTargets` | （次のバージョンから）変換ツールのプロファイルのつなぎ先を、外した物も含めて全部 |
+| `extensions` | （次のバージョンから）ソフトが商品に置いた情報の値（`{ "名前空間": { 欄: 値 } }`）。宣言した欄だけで、メモ欄と宣言から外した欄は入りません。値が無ければ `{}` です。商品1件と `POST /v1/items/batch` で使えます（一覧と検索ではまだ使えません） |
 
 例：`/v1/items/1234567?include=avatarLinks,images`
 

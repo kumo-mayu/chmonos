@@ -72,7 +72,7 @@ internal static partial class ApiEndpoints
             var snapshot = state.Snapshot;
             return ApiHost.Json(ItemMapper.Detail(FindItem(snapshot, id), snapshot, Includes.ParseItem(include)), json.ItemDetail);
         })
-            .Answers<ItemDetail>("商品1件（include で帳簿などを足す）");
+            .Answers<ItemDetail>("商品1件（include で帳簿などを足す。extensions で外のソフトの情報の値）");
 
         app.MapPost("/v1/items/batch", async (ApiState state, HttpRequest request) =>
         {
@@ -92,8 +92,10 @@ internal static partial class ApiEndpoints
                 throw QueryException.Invalid("invalidLimit", $"一度に引けるのは {SearchEngine.MaxLimit} 件までです。");
             }
 
+            // 外のソフトの情報の宣言は、要求ごとに1度だけ読む（商品ごとに読み直さない）
+            var extensions = includes.HasFlag(ItemIncludes.Extensions) ? new ItemExtensionReader(snapshot.Paths) : null;
             var found = ids.Where(snapshot.ItemsById.ContainsKey).Distinct(StringComparer.Ordinal)
-                .Select(id => ItemMapper.Detail(snapshot.ItemsById[id], snapshot, includes)).ToList();
+                .Select(id => ItemMapper.Detail(snapshot.ItemsById[id], snapshot, includes, extensions)).ToList();
             var missing = ids.Where(id => !snapshot.ItemsById.ContainsKey(id)).ToList();
             return ApiHost.Json(new ItemsBatchAnswer(found, missing), json.ItemsBatchAnswer);
         })
