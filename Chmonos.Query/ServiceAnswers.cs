@@ -123,10 +123,12 @@ public sealed record ExtensionSchemaRequest(string? Label, IReadOnlyList<Chmonos
 /// <summary>
 /// ソフトが宣言した情報の欄（1つの名前空間）。<see cref="Software"/> は宣言した時のソフトの名前、<see cref="Mine"/> は問い合わせたソフトが持ち主か。
 /// <see cref="HiddenFields"/>（宣言から外した欄）は、持ち主が <c>?include=hidden</c> で頼んだ時と、宣言を書いた答えだけ（ほかは null）
+/// <see cref="DeletingFields"/>（値ごと消している途中の欄の名前）も同じ時だけ。消し終えると外れる（無ければ null）
 /// </summary>
 public sealed record ExtensionSchemaRef(
     string Namespace, string Label, string Software, bool Mine,
-    IReadOnlyList<Chmonos.Core.Models.ExtensionField> Fields, IReadOnlyList<Chmonos.Core.Models.ExtensionField>? HiddenFields);
+    IReadOnlyList<Chmonos.Core.Models.ExtensionField> Fields, IReadOnlyList<Chmonos.Core.Models.ExtensionField>? HiddenFields,
+    IReadOnlyList<string>? DeletingFields = null);
 
 /// <summary>宣言の一覧（<c>GET /v1/extensions</c>。名前空間の順）。</summary>
 public sealed record ExtensionSchemaList(IReadOnlyList<ExtensionSchemaRef> Extensions);
@@ -139,6 +141,12 @@ public sealed record ExtensionValuesRequest(IReadOnlyDictionary<string, System.T
 /// 宣言から外した欄は、持ち主が <c>?include=hidden</c> で頼んだ時だけ入る。ETag は保存した値の全部から作る（include で変わらない）
 /// </summary>
 public sealed record ExtensionValuesRef(string Namespace, string Target, string Key, IReadOnlyDictionary<string, System.Text.Json.JsonElement> Values);
+
+/// <summary>
+/// 欄を値ごと消すのを受けた答え（202）。<see cref="OperationId"/> はやりかけの記録の行。消し終えたら変化の知らせ <c>extensions</c> の <c>[ns, "schema"]</c> がもう一度流れ、
+/// 宣言の <c>GET</c> で消している途中の欄が無くなっている
+/// </summary>
+public sealed record ExtensionFieldDeleteAccepted(string Namespace, string Key, string OperationId);
 
 /// <summary>メモ欄を書く要求（中身は自由な JSON。null で消す）。</summary>
 public sealed record ExtensionMemoRequest(System.Text.Json.JsonElement? Memo);

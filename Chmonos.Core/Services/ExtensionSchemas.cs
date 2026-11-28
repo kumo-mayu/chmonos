@@ -260,10 +260,65 @@ public static class ExtensionSchemas
     public static (ExtensionSchemaFile? File, ExtensionProblem? Problem) Replace(
         ExtensionSchemaFile? current, string label, string software, IReadOnlyList<ExtensionField> fields)
     {
+        // 値ごと消している途中の欄は宣言し直させない。まだ消していないファイルの古い値が、新しい欄の値として出てしまう
+        if (fields.FirstOrDefault(field => IsDeleting(current, field.Key)) is { } deleting)
+        {
+            return (null, BeingDeleted(deleting.Key));
+        }
+
         var (active, hidden, problem) = Merge(current?.Fields ?? [], current?.Hidden ?? [], fields, where: "欄");
         return problem is not null
             ? (null, problem)
-            : (new ExtensionSchemaFile { Label = label, Software = software, Fields = active!, Hidden = hidden! }, null);
+            : (new ExtensionSchemaFile { Label = label, Software = software, Fields = active!, Hidden = hidden!, Deleting = current?.Deleting }, null);
+    }
+
+    /// <summary>欄を値ごと消している途中か。</summary>
+    public static bool IsDeleting(ExtensionSchemaFile? schema, string key)
+        => (schema?.Deleting ?? []).Any(entry => string.Equals(entry.Key, key, StringComparison.Ordinal));
+
+    public static ExtensionProblem BeingDeleted(string key)
+        => new(409, "fieldBeingDeleted", $"欄「{key}」は値ごと消している途中です。消し終えてから、もう一度送ってください。");
+
+    /// <summary>
+    /// 欄を値ごと消し始める印を付ける（<c>DELETE …/fields/{key}</c>）。宣言からも外し（[仮] 2026-11-28：名指しで消すと頼まれたので、
+    /// 宣言に残すと消した後も空の欄が残り、次の書き込みでまた値が溜まる）、隠した欄からも外して、印に載せる。
+    /// 消している途中の欄なら、印をこの記録 <paramref name="operationId"/> に付け替える（後の記録が終える時に外す）。
+    /// 宣言にも隠した欄にも無ければ 404 <c>fieldNotFound</c>（宣言の無い値は、どのソフトの物か分からないので消さない）
+    /// </summary>
+    public static (ExtensionSchemaFile? File, ExtensionProblem? Problem) MarkDeleting(ExtensionSchemaFile? schema, string key, string operationId)
+    {
+        if (schema is null)
+        {
+            return (null, new ExtensionProblem(404, "extensionNotFound", "この名前空間の宣言はありません。"));
+        }
+
+        var known = schema.Fields.Concat(schema.Hidden).Any(field => string.Equals(field.Key, key, StringComparison.Ordinal));
+        if (!known && !IsDeleting(schema, key))
+        {
+            return (null, new ExtensionProblem(404, "fieldNotFound", $"欄「{key}」は宣言にも、宣言から外した欄にもありません。"));
+        }
+
+        bool Other(ExtensionField field) => !string.Equals(field.Key, key, StringComparison.Ordinal);
+        return (schema with
+        {
+            Fields = [.. schema.Fields.Where(Other)],
+            Hidden = [.. schema.Hidden.Where(Other)],
+            Deleting = [.. (schema.Deleting ?? []).Where(entry => entry.Key != key), new ExtensionFieldDeletion { Key = key, OperationId = operationId }],
+        }, null);
+    }
+
+    /// <summary>
+    /// 消し終えた印を外す。印が別の記録の物（後から同じ欄を消し直した）なら外さない（null を返して書かない）
+    /// </summary>
+    public static ExtensionSchemaFile? Unmark(ExtensionSchemaFile? schema, string key, string operationId)
+    {
+        if (schema?.Deleting is not { } deleting || !deleting.Any(entry => entry.Key == key && entry.OperationId == operationId))
+        {
+            return null;
+        }
+
+        var rest = deleting.Where(entry => entry.Key != key).ToList();
+        return schema with { Deleting = rest.Count > 0 ? rest : null };
     }
 
     private static (IReadOnlyList<ExtensionField>? Active, IReadOnlyList<ExtensionField>? Hidden, ExtensionProblem? Problem) Merge(

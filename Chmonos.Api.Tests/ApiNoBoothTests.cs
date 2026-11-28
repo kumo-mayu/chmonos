@@ -34,7 +34,7 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
     /// </summary>
     private static readonly HashSet<string> AllowedCommands = new(StringComparer.Ordinal)
     {
-        "AddAttribute", "AddUserTag", "ChangeAvatarLinks", "ChangeExtensionMemo", "ChangeExtensionSchema", "ChangeExtensionValues",
+        "AddAttribute", "AddUserTag", "ChangeAvatarLinks", "ChangeExtensionMemo", "ChangeExtensionSchema", "ChangeExtensionValues", "DeleteExtensionField",
         "ConfirmAvatars", "CreateModification", "MarkNotificationsRead", "ResolveNotifications", "SaveItemLocal",
         "SetModificationMemberDetached", "SetNotificationRead", "TouchRecent", "ChangeItemLocal", "SetModificationMemo",
         "SetModificationBlueprintId", "SetModificationProject", "AddModificationMember",

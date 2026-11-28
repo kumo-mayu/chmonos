@@ -28,6 +28,7 @@ public sealed class PendingOperationRunner
     private readonly IAttributeService? _attributes;
     private readonly ISettingsService? _settings;
     private readonly INotificationService? _notifications;
+    private readonly ExtensionRepository? _extensions;
 
     /// <summary>
     /// この起動で始めて、まだ走っている記録。続きを当てる所は飛ばす——起動の裏で続きを読む間に人が押した操作は、
@@ -42,7 +43,8 @@ public sealed class PendingOperationRunner
         IUserTagService? userTags,
         IAttributeService? attributes,
         ISettingsService? settings,
-        INotificationService? notifications)
+        INotificationService? notifications,
+        ExtensionRepository? extensions = null)
     {
         _journal = journal;
         _items = items;
@@ -50,6 +52,7 @@ public sealed class PendingOperationRunner
         _attributes = attributes;
         _settings = settings;
         _notifications = notifications;
+        _extensions = extensions;
     }
 
     /// <summary>商品まるごとを別のIDへ移す。記録を書けなければ <see cref="ItemIdChangeOutcome.NotRecorded"/>。</summary>
@@ -156,6 +159,112 @@ public sealed class PendingOperationRunner
             ? result
             : null;
     }
+
+    /// <summary>
+    /// 外のソフトの情報の欄を値ごと消し始める（spec「宣言を変えた時」の「値ごと消す」）。記録を書き、宣言に「消している途中」の印を付けるまでを待ち、
+    /// 全部の付け先から値を消す本体は裏で走らせる（数千のファイルを回り得るので、API は 202 で先に答える）。
+    /// **記録を書けなければ始めない**（<see cref="ExtensionFieldDeleteStart.NotRecorded"/>）。止まっても次の起動で続きを当てる。
+    /// 欄が無ければ記録を書かずに断る（<see cref="ExtensionFieldDeleteStart.Problem"/>）
+    /// </summary>
+    public async Task<ExtensionFieldDeleteStart> StartDeleteExtensionFieldAsync(string ns, string key, CancellationToken cancellationToken)
+    {
+        var extensions = Extensions();
+
+        // 無い欄で記録を書かない（書いてから断ると、知らせに出す必要の無い行が残り得る）。決めるのは下の錠の中
+        if (ExtensionSchemas.MarkDeleting(extensions.LoadSchema(ns), key, string.Empty).Problem is { } missing)
+        {
+            return new ExtensionFieldDeleteStart(null, null, missing, NotRecorded: false);
+        }
+
+        var operation = New(PendingOperationKind.DeleteExtensionField) with { Namespace = ns, FieldKey = key };
+        lock (_running)
+        {
+            _running.Add(operation.Id);
+        }
+
+        var handedOff = false;
+        try
+        {
+            if (_journal is not null)
+            {
+                try
+                {
+                    await _journal.UpdateAsync(list => [.. list, operation], cancellationToken);
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+                {
+                    AppLog.Error($"やりかけの記録を書く（{operation.Kind}）", exception);
+                    return new ExtensionFieldDeleteStart(null, null, null, NotRecorded: true);
+                }
+            }
+
+            // 印を付けた後は、宣言にも値の書き込みにもこの欄が通らない（宣言し直し・PUT・PATCH は 409 fieldBeingDeleted）
+            ExtensionProblem? refused = null;
+            await extensions.ChangeSchemaAsync(ns, schema =>
+            {
+                var (file, problem) = ExtensionSchemas.MarkDeleting(schema, key, operation.Id);
+                refused = problem;
+                return file;
+            }, cancellationToken);
+
+            if (refused is not null)
+            {
+                // 見た後に宣言から消えていた。何も消していないので、記録は終えて消す
+                if (_journal is not null)
+                {
+                    await FinishAsync(operation, skipped: false, cancellationToken);
+                }
+
+                return new ExtensionFieldDeleteStart(null, null, refused, NotRecorded: false);
+            }
+
+            // 本体は頼んだ側の取り消しに付き合わせない（API は答えた後に要求の取り消しの印が立つ）。アプリを閉じて止まった分は、次の起動で続ける
+            handedOff = true;
+            var completion = Task.Run(() => RunDeleteExtensionFieldAsync(operation));
+            return new ExtensionFieldDeleteStart(operation.Id, completion, null, NotRecorded: false);
+        }
+        finally
+        {
+            if (!handedOff)
+            {
+                lock (_running)
+                {
+                    _running.Remove(operation.Id);
+                }
+            }
+        }
+    }
+
+    /// <summary>裏で欄の値を消し、終えたら記録を消す。止まったら記録を残して知らせる（次の起動で続ける）。消し終えたら真。</summary>
+    private async Task<bool> RunDeleteExtensionFieldAsync(PendingOperation operation)
+    {
+        try
+        {
+            await Extensions().RemoveFieldAsync(Required(operation.Namespace), Required(operation.FieldKey), operation.Id);
+            if (_journal is not null && !await FinishAsync(operation, skipped: false, CancellationToken.None))
+            {
+                await NotifyAsync(operation, NotRemovedDetail, CancellationToken.None);
+            }
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error($"ソフトの情報の欄を消す（{operation.Namespace}）", exception);
+            await NotifyAsync(operation, FailedDetail, CancellationToken.None);
+            return false;
+        }
+        finally
+        {
+            lock (_running)
+            {
+                _running.Remove(operation.Id);
+            }
+        }
+    }
+
+    private ExtensionRepository Extensions()
+        => _extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が組み立てのときに渡されていません（アプリの不具合）。");
 
     /// <summary>
     /// 前の起動で残った記録の続きを、始めた順に済ませる。済んだ記録は消し、前に出した「続けられなかった」知らせは解消済みにする。
@@ -319,6 +428,15 @@ public sealed class PendingOperationRunner
                 }
 
                 await RunRenameAttributeAsync(oldName, attributeName, operation.Keep ?? AttributeMergeValue.KeepTarget, cancellationToken);
+                return true;
+
+            case PendingOperationKind.DeleteExtensionField:
+                // 印がこの記録の物でなければ（済んだ後に印を外した・後から消し直した）何もしない。済んだ後に宣言し直して書いた値を消さないため
+                if (await Extensions().RemoveFieldAsync(Required(operation.Namespace), Required(operation.FieldKey), operation.Id, cancellationToken) is null)
+                {
+                    AppLog.Warn("やりかけの操作の続き", $"欄の削除（{operation.Namespace}）は印が無いので、済んでいるか始める前に止まっていた。記録を消す");
+                }
+
                 return true;
 
             default:
@@ -580,9 +698,16 @@ public sealed class PendingOperationRunner
             ? $"タグ「{operation.Top}」の名前の変更（→「{operation.NewName}」）"
             : $"タグ「{operation.Top}／{operation.Sub}」の名前の変更（→「{operation.NewName}」）",
         PendingOperationKind.RenameAttribute => $"属性「{operation.OldName}」の名前の変更（→「{operation.NewName}」）",
+        PendingOperationKind.DeleteExtensionField => $"ほかのソフトの情報の欄「{operation.FieldKey}」の削除（{operation.Namespace}）",
         _ => "途中で止まった操作",
     };
 
     private static bool Same(string left, string right)
         => string.Equals(left, right, StringComparison.CurrentCultureIgnoreCase);
 }
+
+/// <summary>
+/// 欄を値ごと消し始めた結果。始めたら <see cref="OperationId"/> と、裏の本体が終わる <see cref="Completion"/>（消し終えたら真。止まったら偽で、記録は残る）。
+/// 断ったら <see cref="Problem"/>、記録を書けなかったら <see cref="NotRecorded"/>
+/// </summary>
+public sealed record ExtensionFieldDeleteStart(string? OperationId, Task<bool>? Completion, ExtensionProblem? Problem, bool NotRecorded);
