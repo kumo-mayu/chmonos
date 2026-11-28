@@ -167,6 +167,13 @@ public static class ExtensionLimits
 
     /// <summary>欄の名前の長さ。名前空間（40字）とそろえた。</summary>
     public const int KeyLength = 40;
+
+    /// <summary>
+    /// まとめて書く（<c>POST /v1/extensions/{ns}/batch</c>）1回の件数。<c>POST /v1/items/batch</c> の200件とそろえた。
+    /// 付け先ごとに変化の知らせを1つ流すので、知らせの控え（1,000件）を1回であふれさせない数でもある。
+    /// 上限の計測で測り直す前提の仮の数（ユーザ判断 2026-11-28）
+    /// </summary>
+    public const int BatchEntries = 200;
 }
 
 /// <summary>

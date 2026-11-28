@@ -10,6 +10,9 @@ public sealed class QueryException(int status, string code, string message) : Ex
 
     public string Code { get; } = code;
 
+    /// <summary>まとめて送られた物の、何件目が何の誤りか（<c>POST /v1/extensions/{ns}/batch</c>）。答えの <c>errors</c> に出す。ほかは null。</summary>
+    public IReadOnlyList<BatchEntryError>? Errors { get; init; }
+
     /// <summary>送られた値が読めない（400）。</summary>
     public static QueryException Invalid(string code, string message) => new(400, code, message);
 

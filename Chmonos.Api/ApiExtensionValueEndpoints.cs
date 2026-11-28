@@ -37,6 +37,8 @@ internal static partial class ApiEndpoints
 
         // 全体：鍵は名前空間そのもの
         MapValueRoutes(app, "/v1/extensions/{ns}/data", "/v1/extensions/{ns}/memo", (_, _) => ExtensionTarget.Global);
+
+        MapExtensionBatch(app);
     }
 
     private static void MapValueRoutes(WebApplication app, string valuePath, string memoPath, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve)
@@ -256,12 +258,12 @@ internal static partial class ApiEndpoints
         }
     }
 
-    private static async Task<T> ReadLimitedAsync<T>(HttpContext context, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type)
+    private static async Task<T> ReadLimitedAsync<T>(HttpContext context, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type, int limit = ExtensionBodyBytes)
         where T : class
     {
-        if (context.Request.ContentLength > ExtensionBodyBytes)
+        if (context.Request.ContentLength > limit)
         {
-            throw Problem(ExtensionValues.TooLarge($"送られた体が大きすぎます（上限 {ExtensionBodyBytes:N0} バイト）。"));
+            throw Problem(ExtensionValues.TooLarge($"送られた体が大きすぎます（上限 {limit:N0} バイト）。"));
         }
 
         using var buffer = new MemoryStream();
@@ -269,9 +271,9 @@ internal static partial class ApiEndpoints
         int read;
         while ((read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
         {
-            if (buffer.Length + read > ExtensionBodyBytes)
+            if (buffer.Length + read > limit)
             {
-                throw Problem(ExtensionValues.TooLarge($"送られた体が大きすぎます（上限 {ExtensionBodyBytes:N0} バイト）。"));
+                throw Problem(ExtensionValues.TooLarge($"送られた体が大きすぎます（上限 {limit:N0} バイト）。"));
             }
 
             buffer.Write(chunk, 0, read);

@@ -142,6 +142,29 @@ public sealed record ExtensionValuesRequest(IReadOnlyDictionary<string, System.T
 /// </summary>
 public sealed record ExtensionValuesRef(string Namespace, string Target, string Key, IReadOnlyDictionary<string, System.Text.Json.JsonElement> Values);
 
+/// <summary>値をまとめて書く要求（<c>POST /v1/extensions/{ns}/batch</c>）。<see cref="Entries"/> は1回 <c>ExtensionLimits.BatchEntries</c> 件まで。</summary>
+public sealed record ExtensionBatchRequest(IReadOnlyList<ExtensionBatchEntry?>? Entries);
+
+/// <summary>
+/// まとめて書く1件。<see cref="Target"/> は付け先の種類（items・modifications・files・shops・global）、<see cref="Key"/> はその鍵（global は省くか <c>global</c>）。
+/// <see cref="Mode"/> は <c>patch</c>（名指しした欄だけ・null で消す。省いた時）か <c>put</c>（今の宣言の欄を丸ごと置き換え・外した欄の値は残す）。
+/// 1件ずつの <c>If-Match</c> は持たない（途中まで書けた後に送り直すと、書けた件が 412 になって全部が断られるため）
+/// </summary>
+public sealed record ExtensionBatchEntry(string? Target, string? Key, string? Mode, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Values);
+
+/// <summary>
+/// まとめて書いた答え。<see cref="Written"/> は書けた件、<see cref="Missing"/> は確かめた後・書く前に付け先が消えて書かなかった件、
+/// <see cref="Failed"/> は確かめた後に宣言が変わった（欄を外した・消し始めた）などで、錠の中の確かめで断った件。どれも送った順
+/// </summary>
+public sealed record ExtensionBatchAnswer(
+    string Namespace, IReadOnlyList<ExtensionBatchWritten> Written, IReadOnlyList<ExtensionBatchTargetRef> Missing, IReadOnlyList<BatchEntryError> Failed);
+
+/// <summary>書けた1件。<see cref="ETag"/> は1件ずつの URL の答えの印と同じ（次に1件の URL で If-Match に使える）。値は返さない（200件分を返し直さない）。</summary>
+public sealed record ExtensionBatchWritten(int Index, string Target, string Key, [property: System.Text.Json.Serialization.JsonPropertyName("etag")] string ETag);
+
+/// <summary>付け先が消えて書かなかった1件。</summary>
+public sealed record ExtensionBatchTargetRef(int Index, string Target, string Key);
+
 /// <summary>
 /// 欄を値ごと消すのを受けた答え（202）。<see cref="OperationId"/> はやりかけの記録の行。消し終えたら変化の知らせ <c>extensions</c> の <c>[ns, "schema"]</c> がもう一度流れ、
 /// 宣言の <c>GET</c> で消している途中の欄が無くなっている
@@ -280,7 +303,13 @@ public sealed record PluginResultAnswer(long Seq, bool Ok, string Message);
 /// <summary>
 /// 誤りの答え（RFC 9457 <c>application/problem+json</c>）。<see cref="Code"/> は機械が読む名前で変えない。<see cref="Detail"/> は人が読む説明。
 /// </summary>
-public sealed record ProblemAnswer(string Type, string Title, int Status, string Detail, string Code);
+/// <param name="Errors">まとめて送られた物の、何件目が何の誤りか（<c>POST /v1/extensions/{ns}/batch</c> だけ。ほかは省く）。</param>
+public sealed record ProblemAnswer(
+    string Type, string Title, int Status, string Detail, string Code,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<BatchEntryError>? Errors = null);
+
+/// <summary>まとめて送られた物の1件の誤り。<see cref="Index"/> は送った配列の何番目か（0から）。<see cref="Code"/> は1件ずつの URL と同じ名前。</summary>
+public sealed record BatchEntryError(int Index, string Code, string Detail);
 
 public static class ServiceText
 {
