@@ -587,7 +587,8 @@ public partial class App : Application
         var version = marked ?? StoreFormat.Unversioned;
         if (StoreFormat.Check(version) == StoreFormat.Verdict.Same)
         {
-            // 印が無ければ今の版で書き、後のバージョンが見分けられるようにする。書けなくても形式は変えていないので開く
+            // 印が無ければ今の版で書き、後のバージョンが見分けられるようにする。書けなくても形式は変えていないので開く。
+            // 今は通らない（印の無い保存先は版1とみなし、今の版より古いので下の移し替えへ進む）。印の無い保存先の扱いを変えた時の備えに残す（ユーザ判断 2026-11-28）
             if (marked is null)
             {
                 TryMarkCurrent(root);
