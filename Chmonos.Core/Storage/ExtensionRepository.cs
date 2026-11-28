@@ -296,7 +296,6 @@ public sealed class ExtensionRepository(AppPaths paths)
     public IReadOnlyList<ExtensionTarget> ValueTargets(string ns)
     {
         var result = new List<ExtensionTarget>();
-        var dir = NamespaceDir(ns);
         foreach (var (kind, make) in new (string, Func<string, ExtensionTarget?>)[]
                  {
                      (ExtensionTarget.Items, ExtensionTarget.Item),
@@ -305,25 +304,44 @@ public sealed class ExtensionRepository(AppPaths paths)
                      (ExtensionTarget.Shops, ExtensionTarget.Shop),
                  })
         {
-            var folder = Path.Combine(dir, kind);
-            if (!Directory.Exists(folder))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
-            {
-                // 作る関数は大小をそろえるので、そろえた名前が今のファイルの名前と同じ物だけ受ける（別の付け先の場所を指さない）
-                if (make(Path.GetFileNameWithoutExtension(file)) is { } target && ValuePath(ns, target) == file)
-                {
-                    result.Add(target);
-                }
-            }
+            result.AddRange(ValueTargetsOf(ns, kind, make));
         }
 
         if (File.Exists(ValuePath(ns, ExtensionTarget.Global)))
         {
             result.Add(ExtensionTarget.Global);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 値のある商品の ID（<c>GET /v1/extensions/{ns}/items</c>）。ファイルの名前だけで数え、中身は開かない（一覧の1回で何千件も読まない）。
+    /// 並びは ID の文字の順（<see cref="StringComparer.Ordinal"/>）。メモ欄だけの商品は入れない
+    /// </summary>
+    public IReadOnlyList<string> ItemIdsWithValues(string ns)
+        => [.. ValueTargetsOf(ns, ExtensionTarget.Items, ExtensionTarget.Item).Select(target => target.Key)];
+
+    /// <summary>
+    /// 付け先の種類1つの、値のファイルのある付け先（名前の順）。名前は付け先の決まりに通し、形の外れた物（手で置いた物）と
+    /// メモ欄（<c>.memo.json</c>。名前が「鍵.memo」になり決まりに合わない）は拾わない
+    /// </summary>
+    private List<ExtensionTarget> ValueTargetsOf(string ns, string kind, Func<string, ExtensionTarget?> make)
+    {
+        var result = new List<ExtensionTarget>();
+        var folder = Path.Combine(NamespaceDir(ns), kind);
+        if (!Directory.Exists(folder))
+        {
+            return result;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
+        {
+            // 作る関数は大小をそろえるので、そろえた名前が今のファイルの名前と同じ物だけ受ける（別の付け先の場所を指さない）
+            if (make(Path.GetFileNameWithoutExtension(file)) is { } target && ValuePath(ns, target) == file)
+            {
+                result.Add(target);
+            }
         }
 
         return result;
