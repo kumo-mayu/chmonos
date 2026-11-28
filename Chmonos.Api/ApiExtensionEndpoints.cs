@@ -106,6 +106,21 @@ internal static partial class ApiEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        app.MapGet("/v1/extensions/{ns}/items", (ApiState state, string ns, string? cursor, int? limit) =>
+        {
+            var name = RequireNamespace(ns);
+
+            // 宣言の無い名前空間は 404（名前空間の打ち間違いを「値が1件も無い」と見分けられるように。宣言の GET とそろえた）
+            if (state.Store.Extensions.LoadSchema(name) is null)
+            {
+                throw QueryException.NotFound("extensionNotFound", $"名前空間「{name}」の宣言はありません。");
+            }
+
+            return ApiHost.Json(ExtensionItemList.Page(state.Snapshot, name, cursor, limit), json.ExtensionItemPage);
+        })
+            .Answers<ExtensionItemPage>("そのソフトが値を書いた商品の ID の一覧（ID の順・1回200件まで・cursor で続き。メモ欄だけの商品は入れない。値は items/batch の include=extensions で読む）")
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         MapExtensionValues(app);
     }
 

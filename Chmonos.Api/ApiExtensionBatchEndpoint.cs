@@ -76,7 +76,8 @@ internal static partial class ApiEndpoints
         }
 
         // 全体の状態は最初の誤りの物にする（1件の URL と同じ 409・413 を見て分けられるように）。
-        // 付け先が無い 404 は 400 にする：この URL は在り、送った中身の誤りなので（ユーザ判断 2026-11-28）
+        // [仮] 付け先が無い 404 は 400 にする：この URL（batch）自体は在り、誤りは送った中身の方なので。
+        // 404 のままだと、URL を打ち間違えた時の 404 と見分けられない。1件ずつの code（itemNotFound など）は errors に残る
         var (firstStatus, first) = errors[0];
         throw new QueryException(
             firstStatus == 404 ? 400 : firstStatus,
@@ -208,7 +209,7 @@ internal static partial class ApiEndpoints
                 }
                 else if (refused is not null)
                 {
-                    // 確かめた後に宣言が変わった（欄を外した・消し始めた・型を変えた）。この件だけ書かずに続ける
+                    // 確かめた後に宣言が変わった（欄を外した・消し始めた・型を変えた）。この件だけ書かずに続ける（ユーザ判断 2026-11-28）
                     failed.Add(new BatchEntryError(entry.Index, refused.Code, refused.Message));
                 }
                 else if (file is not null)
