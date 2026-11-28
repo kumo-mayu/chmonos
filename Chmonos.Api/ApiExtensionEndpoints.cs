@@ -106,7 +106,7 @@ internal static partial class ApiEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
-        app.MapGet("/v1/extensions/{ns}/items", (ApiState state, string ns, string? cursor, int? limit) =>
+        app.MapGet("/v1/extensions/{ns}/items", (ApiState state, HttpContext context, string ns, string? cursor, int? limit, string? include) =>
         {
             var name = RequireNamespace(ns);
 
@@ -116,9 +116,18 @@ internal static partial class ApiEndpoints
                 throw QueryException.NotFound("extensionNotFound", $"名前空間「{name}」の宣言はありません。");
             }
 
-            return ApiHost.Json(ExtensionItemList.Page(state.Snapshot, name, cursor, limit), json.ExtensionItemPage);
+            // 残った値は持ち主のソフトの保管物なので、持ち主にだけ見せる（ユーザ判断 2026-11-28）。ほかのソフトが付けたら
+            // 黙って外さずに断る：外すと「残った値は0件」と取り違える。code はメモ欄の GET とそろえた
+            var orphaned = HasInclude(include, "orphaned");
+            if (orphaned)
+            {
+                RequireMemoReader(context, name, "商品はもう無いのに残った値は、持ち主のソフトだけが読めます。");
+            }
+
+            return ApiHost.Json(ExtensionItemList.Page(state.Snapshot, name, cursor, limit, orphaned), json.ExtensionItemPage);
         })
-            .Answers<ExtensionItemPage>("そのソフトが値を書いた商品の ID の一覧（ID の順・1回200件まで・cursor で続き。メモ欄だけの商品は入れない。値は items/batch の include=extensions で読む）")
+            .Answers<ExtensionItemPage>("そのソフトが値を書いた商品の ID の一覧（ID の順・1回200件まで・cursor で続き。メモ欄だけの商品は入れない。値は items/batch の include=extensions で読む。持ち主は ?include=orphaned で、商品はもう無いのに値かメモ欄が残った ID を orphanedIds に全部受け取れる）")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         MapExtensionValues(app);
@@ -144,8 +153,13 @@ internal static partial class ApiEndpoints
 
     /// <summary>外した欄を見せるのは、持ち主のソフトが頼んだ時だけ（ほかのソフトの答えに出さない。spec「宣言を変えた時」）。</summary>
     private static bool ShowHidden(string? include, ApiClientRecord? caller, string ns)
-        => caller is not null && string.Equals(caller.Namespace, ns, StringComparison.Ordinal)
-            && (include ?? string.Empty).Split(',', StringSplitOptions.TrimEntries).Contains("hidden", StringComparer.Ordinal);
+        => caller is not null && string.Equals(caller.Namespace, ns, StringComparison.Ordinal) && HasInclude(include, "hidden");
+
+    private static bool HasInclude(string? include, string name)
+        => (include ?? string.Empty).Split(',', StringSplitOptions.TrimEntries).Contains(name, StringComparer.Ordinal);
+
+    private static bool IsOwner(HttpContext context, string ns)
+        => string.Equals(ApiCallerInfo.Of(context).Client?.Namespace, ns, StringComparison.Ordinal);
 
     private static ExtensionSchemaRef SchemaRef(string ns, ExtensionSchemaFile schema, bool showHidden, ApiClientRecord? caller)
         => new(
