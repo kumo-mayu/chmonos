@@ -107,6 +107,7 @@ public sealed class ApiExtensionFieldDeleteTests : IAsyncLifetime
     public async Task 持ち主が消すと_202_で受け_裏で値と宣言から欄を消し_知らせを流す()
     {
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"/v1/items/{ItemId}/extensions/{Ns}", """{ "values": { "polyCount": 7, "note": "残す" } }""")).Status);
+        await HideAsync();
 
         var (status, body) = await SendAsync(HttpMethod.Delete, DeletePath);
 
@@ -123,20 +124,20 @@ public sealed class ApiExtensionFieldDeleteTests : IAsyncLifetime
         Assert.Empty(schema.GetProperty("hiddenFields").EnumerateArray());
         Assert.False(schema.TryGetProperty("deletingFields", out var deleting) && deleting.ValueKind != JsonValueKind.Null);
 
-        // 宣言から外れた時と、消し終えた時の2回（付け先ごとには流さない）
+        // 消す前に宣言から外した時の1回の後に、消し始めた時と、消し終えた時の2回（付け先ごとには流さない）
         // 2回目は記録を消した後に流れるので、届くまで待つ（上限は試験が止まらないための物）
         List<string> extensionChanges = [];
-        for (var i = 0; i < 500 && extensionChanges.Count < 3; i++)
+        for (var i = 0; i < 500 && extensionChanges.Count < 4; i++)
         {
             var (_, changes) = await SendAsync(HttpMethod.Get, "/v1/changes?since=0", token: TokenB);
             extensionChanges = changes.GetProperty("changes").EnumerateArray()
                 .Where(change => change.GetProperty("kind").GetString() == "extensions")
                 .Select(change => string.Join('/', change.GetProperty("parts").EnumerateArray().Select(part => part.GetString())))
                 .ToList();
-            await Task.Delay(extensionChanges.Count < 3 ? 10 : 0);
+            await Task.Delay(extensionChanges.Count < 4 ? 10 : 0);
         }
 
-        Assert.Equal([$"{Ns}/items/{ItemId}", $"{Ns}/schema", $"{Ns}/schema"], extensionChanges);
+        Assert.Equal([$"{Ns}/items/{ItemId}", $"{Ns}/schema", $"{Ns}/schema", $"{Ns}/schema"], extensionChanges);
     }
 
     [Theory]
@@ -162,16 +163,39 @@ public sealed class ApiExtensionFieldDeleteTests : IAsyncLifetime
         Assert.False(File.Exists(_store.PendingOperations.Path));
     }
 
+    /// <summary>
+    /// 宣言に残る欄は 409 fieldStillDeclared で断り、記録も宣言も値も変えない（2段。ユーザ判断 2026-11-28）
+    /// </summary>
+    [Fact]
+    public async Task 宣言に残る欄は_409_で断り_何も変えない()
+    {
+        await SendAsync(HttpMethod.Put, $"/v1/items/{ItemId}/extensions/{Ns}", """{ "values": { "polyCount": 7 } }""");
+
+        var (status, body) = await SendAsync(HttpMethod.Delete, DeletePath);
+
+        Assert.Equal((HttpStatusCode.Conflict, "fieldStillDeclared"), (status, Code(body)));
+        Assert.Contains(_store.Extensions.LoadSchema(Ns)!.Fields, field => field.Key == "polyCount");
+        Assert.Null(_store.Extensions.LoadSchema(Ns)!.Deleting);
+        Assert.False(File.Exists(_store.PendingOperations.Path));
+        Assert.Contains("polyCount", File.ReadAllText(ValueFile));
+    }
+
+    /// <summary>消す前に、polyCount を宣言から外す（2段の1段目。値は残って隠れる）。</summary>
+    private async Task HideAsync()
+        => Assert.Equal(HttpStatusCode.OK, (await SendAsync(HttpMethod.Put, $"/v1/extensions/{Ns}/schema",
+            """{ "label": "作り物", "fields": [ { "key": "note", "label": "メモ", "type": "text" } ] }""")).Status);
+
     [Fact]
     public async Task 記録を書けなければ始めず_500_で何も変えない()
     {
         await SendAsync(HttpMethod.Put, $"/v1/items/{ItemId}/extensions/{Ns}", """{ "values": { "polyCount": 7 } }""");
+        await HideAsync();
         Directory.CreateDirectory(_store.PendingOperations.Path);
 
         var (status, body) = await SendAsync(HttpMethod.Delete, DeletePath);
 
         Assert.Equal((HttpStatusCode.InternalServerError, "commandFailed"), (status, Code(body)));
-        Assert.Contains(_store.Extensions.LoadSchema(Ns)!.Fields, field => field.Key == "polyCount");
+        Assert.Contains(_store.Extensions.LoadSchema(Ns)!.Hidden, field => field.Key == "polyCount");
         Assert.Contains("polyCount", File.ReadAllText(ValueFile));
     }
 

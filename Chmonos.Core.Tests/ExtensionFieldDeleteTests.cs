@@ -80,6 +80,8 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
     public async Task 全部の付け先から名指しの欄だけを消し_ほかの欄とメモとほかのソフトの値は残す()
     {
         await DeclareAsync(Ns, Field("polyCount"), Field("size"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns, Field("size"));
         await DeclareAsync(Other, Field("polyCount"));
         foreach (var target in new[] { Item("9600001"), Mod, FileTarget, Shop, ExtensionTarget.Global })
         {
@@ -137,10 +139,32 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
         Assert.False(File.Exists(_store.PendingOperations.Path));
     }
 
+    /// <summary>
+    /// 宣言に残る欄は 409 で断り、記録も宣言も値も変えない（2段。ユーザ判断 2026-11-28：宣言から外すのは戻せるが、DELETE は戻せない。
+    /// ソフトの不具合や名前の取り違えで、使っている欄を消さない）
+    /// </summary>
+    [Fact]
+    public async Task 宣言に残る欄は_409_で断り_記録も宣言も値も変えない()
+    {
+        await DeclareAsync(Ns, Field("polyCount"), Field("size"));
+        await PutAsync(Ns, Item("9600001"), ("polyCount", 1), ("size", 2));
+
+        var start = await Runner().StartDeleteExtensionFieldAsync(Ns, "polyCount", CancellationToken.None);
+
+        Assert.Equal((409, "fieldStillDeclared"), (start.Problem!.Status, start.Problem.Code));
+        Assert.Null(start.Completion);
+        Assert.False(File.Exists(_store.PendingOperations.Path));
+        Assert.Equal(["polyCount", "size"], Repo.LoadSchema(Ns)!.Fields.Select(field => field.Key));
+        Assert.Null(Repo.LoadSchema(Ns)!.Deleting);
+        Assert.Equal(["polyCount", "size"], KeysOf(Ns, Item("9600001"))!.Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task 記録を書けなければ始めず_宣言も値も変えない()
     {
         await DeclareAsync(Ns, Field("polyCount"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns);
         await PutAsync(Ns, Item("9600001"), ("polyCount", 1));
         Directory.CreateDirectory(_store.PendingOperations.Path);
 
@@ -148,7 +172,7 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
 
         Assert.True(start.NotRecorded);
         Assert.Null(start.Completion);
-        Assert.Equal(["polyCount"], Repo.LoadSchema(Ns)!.Fields.Select(field => field.Key));
+        Assert.Equal(["polyCount"], Repo.LoadSchema(Ns)!.Hidden.Select(field => field.Key));
         Assert.Null(Repo.LoadSchema(Ns)!.Deleting);
         Assert.Equal(["polyCount"], KeysOf(Ns, Item("9600001")));
     }
@@ -161,6 +185,8 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
     public async Task 消している間は同じ欄の書き込みと宣言し直しを断り_ほかの欄は書ける()
     {
         await DeclareAsync(Ns, Field("polyCount"), Field("size"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns, Field("size"));
         await PutAsync(Ns, Item("9600001"), ("polyCount", 1));
         await PutAsync(Ns, Item("9600002"), ("polyCount", 1), ("size", 2));
 
@@ -211,6 +237,8 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
     public async Task 消している間に付け替えで値が回り終えた鍵へ移っても残らない()
     {
         await DeclareAsync(Ns, Field("polyCount"), Field("size"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns, Field("size"));
         await PutAsync(Ns, Item("9600001"), ("polyCount", 1));
         await PutAsync(Ns, Item("9600002"), ("polyCount", 1), ("size", 2));
 
@@ -232,6 +260,8 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
     public async Task 途中で止まったら記録と印を残し_次の起動の続きで消し終える()
     {
         await DeclareAsync(Ns, Field("polyCount"), Field("size"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns, Field("size"));
         await PutAsync(Ns, Item("9600001"), ("polyCount", 1), ("size", 2));
         await PutAsync(Ns, Item("9600002"), ("polyCount", 1), ("size", 2));
 
@@ -283,6 +313,8 @@ public sealed class ExtensionFieldDeleteTests : IDisposable
     public async Task 消している途中にもう一度消すと後の記録が印を持つ()
     {
         await DeclareAsync(Ns, Field("polyCount"));
+        // 宣言に残る欄は消せない（2段。ユーザ判断 2026-11-28）。先に宣言から外す
+        await DeclareAsync(Ns);
         await PutAsync(Ns, Item("9600001"), ("polyCount", 1));
         await PutAsync(Ns, Item("9600002"), ("polyCount", 1));
 

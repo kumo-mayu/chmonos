@@ -280,8 +280,9 @@ public static class ExtensionSchemas
         => new(409, "fieldBeingDeleted", $"欄「{key}」は値ごと消している途中です。消し終えてから、もう一度送ってください。");
 
     /// <summary>
-    /// 欄を値ごと消し始める印を付ける（<c>DELETE …/fields/{key}</c>）。宣言からも外し（[仮] 2026-11-28：名指しで消すと頼まれたので、
-    /// 宣言に残すと消した後も空の欄が残り、次の書き込みでまた値が溜まる）、隠した欄からも外して、印に載せる。
+    /// 欄を値ごと消し始める印を付ける（<c>DELETE …/fields/{key}</c>）。消せるのは宣言から外した（隠した）欄だけで、隠した欄から外して印に載せる。
+    /// 宣言に残っている欄は 409 <c>fieldStillDeclared</c> で断る（ユーザ判断 2026-11-28「断る（2段）」：宣言から外すのは値が残って戻せるが、
+    /// DELETE は戻せない。ソフトの不具合や名前の取り違えで使っている欄を消さないよう、戻せる段を必ず先に挟む。後で緩めても互換は崩れない）。
     /// 消している途中の欄なら、印をこの記録 <paramref name="operationId"/> に付け替える（後の記録が終える時に外す）。
     /// 宣言にも隠した欄にも無ければ 404 <c>fieldNotFound</c>（宣言の無い値は、どのソフトの物か分からないので消さない）
     /// </summary>
@@ -292,7 +293,12 @@ public static class ExtensionSchemas
             return (null, new ExtensionProblem(404, "extensionNotFound", "この名前空間の宣言はありません。"));
         }
 
-        var known = schema.Fields.Concat(schema.Hidden).Any(field => string.Equals(field.Key, key, StringComparison.Ordinal));
+        if (schema.Fields.Any(field => string.Equals(field.Key, key, StringComparison.Ordinal)))
+        {
+            return (null, new ExtensionProblem(409, "fieldStillDeclared", $"欄「{key}」はまだ宣言にあります。先に宣言から外してから、もう一度送ってください。"));
+        }
+
+        var known = schema.Hidden.Any(field => string.Equals(field.Key, key, StringComparison.Ordinal));
         if (!known && !IsDeleting(schema, key))
         {
             return (null, new ExtensionProblem(404, "fieldNotFound", $"欄「{key}」は宣言にも、宣言から外した欄にもありません。"));
@@ -301,7 +307,6 @@ public static class ExtensionSchemas
         bool Other(ExtensionField field) => !string.Equals(field.Key, key, StringComparison.Ordinal);
         return (schema with
         {
-            Fields = [.. schema.Fields.Where(Other)],
             Hidden = [.. schema.Hidden.Where(Other)],
             Deleting = [.. (schema.Deleting ?? []).Where(entry => entry.Key != key), new ExtensionFieldDeletion { Key = key, OperationId = operationId }],
         }, null);
