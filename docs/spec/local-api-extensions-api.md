@@ -23,13 +23,13 @@
 | `GET /v1/extensions/{ns}/items?cursor=` | そのソフトが値を書いた商品の一覧（ソフトが同期し直す時）。`include=orphaned` で残った値の ID も | どれも（`include=orphaned` は持ち主だけ） |
 
 - 付け先は Chmonos が知っている物だけ（商品・改変・ショップは今ある物、ファイルは記録したハッシュ）。知らない物は 404（どこにも付かない値を溜めない）。
-- 商品の答えに `?include=extensions`：`extensions: { "名前空間": { 欄: 値 } }`（メモ欄と隠した欄は入れない）。一覧・検索・batch でも頼める。
+- 商品の答えに `?include=extensions`：`extensions: { "名前空間": { 欄: 値 } }`（メモ欄と隠した欄は入れない）。batch でも頼める。一覧・検索は検索の段で作るまで 400 `unknownInclude` で断る（ユーザ判断 2026-11-28）。
   [実装] 1件と `items/batch`（2026-11-28。試験 ApiExtensionIncludeTests）：値は置き場のファイルから読み、宣言のある名前空間ごとに見える欄だけを入れる（持ち主のトークンでも隠した欄・表から外した列は入れない。持ち主が読む道は値の URL の `include=hidden`）。見える値の無い名前空間は省き、どこにも無ければ `{}`（ユーザ判断 2026-11-28「省く」）。読むのは許したソフトならどれも（値の GET と同じ）。1つの名前空間の値が読めなければ、その名前空間だけ飛ばす。宣言は1回の要求で1度だけ読む。値はファイルの今の物で、商品の写しとは時点がずれ得る。
   一覧・検索はまだ受けない。`GET /v1/items?include=…` と検索の体の `include` は、名前を1つでも書けば 400 `unknownInclude` で断る（黙って読まずにいると「値が無い」と見分けられない。ユーザ判断 2026-11-28）。メモリに持つ欄（[local-api-extensions-search.md](local-api-extensions-search.md)）を作る段で一緒に作る。MCP の `get_item` は `extensions` を断る（ユーザ判断 2026-11-28。後回し。`avatarList` に隠したアバターの ID が入り得る）。
 - 検索の条件の種類 `extension`（`{ "ns", "key", "op", "value" }`）。op は型ごとに今の条件に合わせる（数・日付は範囲、文字は含む、一覧はどれかを含む）。
 - 値の JSON：文字・URL は文字列、数、真偽、日付は `"YYYY-MM-DD"`、文字の一覧は配列、`avatarList` はアバターの ID（文字列）の配列（名前は付けず `/v1/avatars` で引く）、表は行の配列（1行は「列 → 値」）。
 - 書けたら 200 と今の値と `ETag`。`If-Match` を付ければ古い値への上書きを 412 で断る（省いても書ける。2つのソフトが同じ物を書かないので）。
-- 誤り：400 `unknownField`（宣言に無い）・400 `invalidValue`（型が違う）・403 `notOwner`・403 `scopeNotGranted`・404（付け先が無い）・409 `fieldTypeChanged`・413 `extensionTooLarge`・412。
+- 誤り：400 `unknownField`（宣言に無い）・400 `invalidValue`（型が違う）・403 `notOwner`（ほかのソフト）・403 `scopeNotGranted`（古いトークン。メモ欄と残った値を読む時も同じ名前。ユーザ判断 2026-11-28）・404（付け先が無い）・409 `fieldTypeChanged`・413 `extensionTooLarge`・412。
 - [実装] 値の読み書き（2026-11-27。試験 ApiExtensionValueTests）：
   - 体は `{ "values": { 欄: 値 } }`（属性の書き込みと同じ包み）、答えは `{ namespace, target, key, values }`（`target` は `items`・`modifications`・`files`・`shops`・`global`）。値がまだ無ければ空の `values` を返す。メモ欄は `{ "memo": 自由な JSON }`。
   - **PUT は今の宣言の欄を丸ごと置き換え、宣言から外した欄の値は残す**（「宣言を変えた時」の「値は残して隠す」。全部消すのは DELETE だけ）。隠した欄へ書くと 400 `unknownField`。DELETE は隠した欄の値も消し、メモ欄は残す。欄が1つも無くなったらファイルを消す。

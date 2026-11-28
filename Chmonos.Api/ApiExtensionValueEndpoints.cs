@@ -265,6 +265,12 @@ internal static partial class ApiEndpoints
     /// <summary>メモ欄は持ち主のソフトだけが読める（spec「メモ欄」：秘密を入れてもほかのソフトへ漏れない）。api.json のトークンは名前空間を持たない。</summary>
     private static void RequireMemoReader(HttpContext context, string ns, string? message = null)
     {
+        // 古いトークンは、書く口と同じ scopeNotGranted で断る（口によって名前が変わると、頼んだ側が「許しを求め直せば通る」と見分けられない。ユーザ判断 2026-11-28）
+        if (ApiCallerInfo.Of(context).Client is null)
+        {
+            throw new QueryException(403, "scopeNotGranted", "持ち主のソフトだけが読める物です。ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
+        }
+
         if (!IsOwner(context, ns))
         {
             throw new QueryException(403, "notOwner", message ?? $"名前空間「{ns}」のメモ欄は、持ち主のソフトだけが読めます。");

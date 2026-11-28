@@ -274,10 +274,10 @@ public sealed class ApiExtensionValueTests : IAsyncLifetime
         var (mine, memo, _) = await SendAsync(HttpMethod.Get, Path0 + "/memo");
         Assert.Equal(HttpStatusCode.OK, mine);
         Assert.Equal(5, memo.GetProperty("memo").GetProperty("cursor").GetInt32());
-        foreach (var token in new[] { TokenB, Legacy })
+        foreach (var (token, code) in new[] { (TokenB, "notOwner"), (Legacy, "scopeNotGranted") })
         {
-            var (refused, _, _) = await SendAsync(HttpMethod.Get, Path0 + "/memo", token: token);
-            Assert.Equal(HttpStatusCode.Forbidden, refused);
+            var (refused, refusal, _) = await SendAsync(HttpMethod.Get, Path0 + "/memo", token: token);
+            Assert.Equal((HttpStatusCode.Forbidden, code), (refused, Code(refusal)));
         }
     }
 

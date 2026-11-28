@@ -140,10 +140,10 @@ public sealed class ApiExtensionOrphanTests : IAsyncLifetime
         Assert.Equal([Live], Strings(plain, "ids"));
 
         // ほかのソフト・古いトークンが付けたら断る（黙って外すと「0件」と取り違える）
-        foreach (var token in new[] { TokenB, Legacy })
+        foreach (var (token, code) in new[] { (TokenB, "notOwner"), (Legacy, "scopeNotGranted") })
         {
             var (refused, problem) = await SendAsync(HttpMethod.Get, $"/v1/extensions/{Ns}/items?include=orphaned", token);
-            Assert.Equal((HttpStatusCode.Forbidden, "notOwner"), (refused, Code(problem)));
+            Assert.Equal((HttpStatusCode.Forbidden, code), (refused, Code(problem)));
         }
     }
 
