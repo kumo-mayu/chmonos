@@ -22,8 +22,11 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
     private const string Ns = "outfit-checker";
     private const string BatchPath = "/v1/extensions/outfit-checker/batch";
 
-    /// <summary>上限の200件を書き切れるか見るため、上限より1件多く作る。</summary>
-    private const int ItemCount = 201;
+    /// <summary>
+    /// 試験の大半で使う商品の数（送る3件と、誤りの件が指す1件）。上限の200件を書く試験だけ、商品を足してから API を立て直す
+    /// （毎回201件を作ると、この組だけで Api.Tests が重くなった：統合の前後で86秒→105秒）
+    /// </summary>
+    private const int ItemCount = 4;
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
     private WebApplication? _app;
@@ -49,11 +52,7 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         {
             Clients = [Client("a", TokenA, Ns, ApiScopes.Extensions), Client("b", TokenB, "other-tool", ApiScopes.Extensions)],
         });
-        for (var i = 0; i < ItemCount; i++)
-        {
-            await _store.Items.SaveAsync(new ItemRecord { Id = ItemId(i), Booth = new BoothBlock { Name = "作り物の帽子" } });
-        }
-
+        await SaveItemsAsync(0, ItemCount);
         await _store.Extensions.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile
         {
             Label = "作り物",
@@ -65,6 +64,20 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
             ],
         });
 
+        await StartHostAsync();
+    }
+
+    private async Task SaveItemsAsync(int from, int to)
+    {
+        for (var i = from; i < to; i++)
+        {
+            await _store.Items.SaveAsync(new ItemRecord { Id = ItemId(i), Booth = new BoothBlock { Name = "作り物の帽子" } });
+        }
+    }
+
+    /// <summary>API を立てる。商品の写しは立てた時に読むので、商品を足した後は止めてから立て直す。</summary>
+    private async Task StartHostAsync()
+    {
         var handler = new CommandHandler(null!, null!) { Extensions = _store.Extensions };
         var hooks = new ApiWriteHooks(async (command, token) =>
         {
@@ -82,16 +95,21 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
+        await StopHostAsync();
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    private async Task StopHostAsync()
+    {
         _client.Dispose();
         if (_app is not null)
         {
             await _app.StopAsync();
             await _app.DisposeAsync();
-        }
-
-        if (Directory.Exists(_root))
-        {
-            Directory.Delete(_root, recursive: true);
+            _app = null;
         }
     }
 
@@ -221,6 +239,10 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         Assert.Equal((HttpStatusCode.BadRequest, "invalidLimit"), (over, Code(problem)));
         Assert.False(File.Exists(ValueFile(0)));
 
+        // 200件の違う付け先が要るので、この試験だけ商品を足して立て直す（201件目の断りは件数だけで決まり、商品は要らない）
+        await StopHostAsync();
+        await SaveItemsAsync(ItemCount, ExtensionLimits.BatchEntries);
+        await StartHostAsync();
         var (status, body, _) = await BatchAsync(Enumerable.Range(0, ExtensionLimits.BatchEntries).Select(i => Entry(i, """{ "polyCount": 1 }""")));
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(ExtensionLimits.BatchEntries, body.GetProperty("written").GetArrayLength());
