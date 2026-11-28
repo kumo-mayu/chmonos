@@ -251,6 +251,12 @@ internal sealed class TestApp
     /// <summary>出すはずだった、BOOTHに無い商品の名前の窓。</summary>
     public List<LocalItemNameDialogViewModel> LocalItemNameDialogs { get; } = [];
 
+    /// <summary>手元のショップを紐付けるときの URL の窓への答え（窓は出ない）。URL は窓の Url を書き換えて決める。既定は「キャンセル」。</summary>
+    public Func<LocalShopLinkDialogViewModel, bool> AnswerLocalShopLink { get; set; } = _ => false;
+
+    /// <summary>出すはずだった、手元のショップの紐付けの窓。</summary>
+    public List<LocalShopLinkDialogViewModel> LocalShopLinkDialogs { get; } = [];
+
     /// <summary>選択の帯の「タグ・属性」の窓への答え（窓は出ない）。選ぶ物は窓の Type で決める。既定は「キャンセル」。</summary>
     public Func<BulkTagDialogViewModel, bool> AnswerBulkTag { get; set; } = _ => false;
 
@@ -438,6 +444,11 @@ internal sealed class TestApp
                 app.LocalItemNameDialogs.Add(model);
                 return app.NameLocalItem(model);
             };
+            LocalShopLinkDialogViewModel.Intercept = model =>
+            {
+                app.LocalShopLinkDialogs.Add(model);
+                return app.AnswerLocalShopLink(model);
+            };
             BulkTagDialogViewModel.Intercept = model =>
             {
                 app.BulkTagDialogs.Add(model);
@@ -605,6 +616,7 @@ internal sealed class TestApp
             SavedSearchDialogAsk.Intercept = null;
             ModificationNameDialogViewModel.Intercept = null;
             LocalItemNameDialogViewModel.Intercept = null;
+            LocalShopLinkDialogViewModel.Intercept = null;
             BulkTagDialogViewModel.Intercept = null;
             // Run で差し替えた口は全部ここで戻す（点検24：この2つだけ戻しておらず、TestApp を使わない試験が
             // 同じ入口を呼ぶと前の試験の答えを使い、走らせる順で結果が変わり得た）

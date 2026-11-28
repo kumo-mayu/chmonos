@@ -20,6 +20,35 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> ShopScenes =>
     [
+        // 手元のショップ（local- の鍵）の画面：見出しのドメインの所に「BOOTHのショップに紐付ける…」（2026-11-28）。
+        // 失敗の1行は、読めない URL を窓に答えて紐付けを押した所（BOOTH へは問い合わせない）
+        new Scene("shop-local-link", "手元のショップの画面：見出しの横の「BOOTHのショップに紐付ける…」", async context =>
+        {
+            var (_, root) = await OpenLocalShopAsync(context);
+            return new Shot(root);
+        }),
+
+        new Scene("shop-local-link-error", "手元のショップの画面：読めないURLで紐付けて、ボタンの下に失敗の1行が出た所", async context =>
+        {
+            var (shop, root) = await OpenLocalShopAsync(context);
+            LocalShopLinkDialogViewModel.Intercept = model =>
+            {
+                model.Url = "これはURLではない";
+                return true;
+            };
+            try
+            {
+                await shop.LinkToBoothAsync();
+            }
+            finally
+            {
+                LocalShopLinkDialogViewModel.Intercept = null;
+            }
+
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         new Scene("shops-cards-updated", "ショップ一覧：更新のある店があり、「更新があるものだけ」のチェックが出た所", async context =>
         {
             await SeedLibraryAsync(context, count: 8, change: (index, record) => index >= 4 ? record with
@@ -219,6 +248,29 @@ internal static partial class Scenes
             CreatedAt = new DateTimeOffset(2026, 10, 2, 12, 0, 0, TimeSpan.FromHours(9)),
         },
     ]);
+
+    /// <summary>手元のショップ（作り物の名前で作った local- の鍵）に商品4件を置き、その画面を開く。</summary>
+    private static async Task<(ShopViewModel Shop, System.Windows.FrameworkElement Root)> OpenLocalShopAsync(SceneContext context)
+    {
+        const string name = "作り物の手元の店";
+        var key = LocalShopKey.For(name);
+        await SeedLibraryAsync(context, count: 4, change: (_, record) => record with
+        {
+            Booth = record.Booth with { Shop = null },
+            Local = record.Local with { Shop = new LocalShop { Name = name, Subdomain = key } },
+        });
+
+        var main = await context.StartAsync();
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+        await SceneContext.UntilAsync(() => main.Search.TotalCount == 4, "商品を読み終える");
+
+        await main.ShowShopAsync(key);
+        var shop = context.Screen<ShopViewModel>();
+        await SceneContext.UntilAsync(() => shop.IsListReady, "商品が並ぶ");
+        await context.SettleAsync();
+        return (shop, root);
+    }
 
     /// <summary>16件（既定。流せる量が短い一覧）または多めの件数とバナーとメモを置き、作り物の店のショップ画面を開く。</summary>
     private static async Task<(ShopViewModel Shop, System.Windows.FrameworkElement Root)> OpenShopAsync(

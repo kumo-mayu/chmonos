@@ -417,7 +417,10 @@ internal static partial class Scenes
             return Task.FromResult<Window>(new LocalItemNameDialog(model));
         }),
 
-        DialogScene("catalog-dialog-change-item-id", "商品IDを変える窓：移し先のIDを打った所（確かめる前。BOOTHへは問い合わせない）", async context =>
+        DialogScene("catalog-dialog-local-shop-link", "手元のショップを BOOTH のショップへ紐付ける窓（URL を貼った所）", _ => Task.FromResult<Window>(
+            new LocalShopLinkDialog(new LocalShopLinkDialogViewModel("作り物の手元の店") { Url = "https://sampleshop.booth.pm/" }))),
+
+        DialogScene("catalog-dialog-change-item-id","商品IDを変える窓：移し先のIDを打った所（確かめる前。BOOTHへは問い合わせない）", async context =>
         {
             await context.StartAsync();
             var model = new ChangeItemIdDialogViewModel(context.Services, "9900501", "作り物の衣装セット") { IdInput = "9900502" };

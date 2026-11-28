@@ -12,7 +12,7 @@ namespace Chmonos.App.ViewModels;
 /// BOOTHのショップにある全商品ではない。取りに行っていないものは存在自体を知らないので、
 /// その旨は画面に書いておく（件数を全商品数と誤解されると数字の意味が変わる）。
 /// </summary>
-public sealed class ShopViewModel : ViewModelBase, IItemCardHost, IPendingWrites, ISelectionScreen, IItemImagesListener, ICardClickSelectionHost, IPluginSelectionSource
+public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendingWrites, ISelectionScreen, IItemImagesListener, ICardClickSelectionHost, IPluginSelectionSource
 {
     private readonly AppServiceContainer _services;
     private readonly MainViewModel _main;
