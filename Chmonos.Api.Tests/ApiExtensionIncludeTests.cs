@@ -154,22 +154,32 @@ public sealed class ApiExtensionIncludeTests : IAsyncLifetime
     }
 
     /// <summary>
-    /// 一覧・検索の答えはメモリにある欄だけを返す決まりで、その段はまだ作っていない。今は include の欄が無く、送られても読まずに
-    /// 値を出さない（200件の答えのためにファイルを読まない）。頼んだ側に誤りで返すかは、その段で決める
+    /// 一覧・検索の答えはメモリにある欄だけを返す決まりで、その段はまだ作っていない。それまでは頼まれたら 400 で断る
+    /// （黙って読まずにいると、頼んだ側が「値が無い」と見分けられない。ユーザ判断 2026-11-28）。頼まなければ今までどおり返す
     /// </summary>
     [Fact]
-    public async Task 一覧と検索は_include_extensions_を送っても値を出さない()
+    public async Task 一覧と検索は_include_extensions_を頼まれたら断る()
     {
-        foreach (var page in new[]
+        foreach (var (method, path, body) in new (HttpMethod, string, string?)[]
         {
-            await SendAsync(HttpMethod.Get, "/v1/items?include=extensions"),
-            await SendAsync(HttpMethod.Post, "/v1/search", """{ "include": ["extensions"] }"""),
+            (HttpMethod.Get, "/v1/items?include=extensions", null),
+            (HttpMethod.Post, "/v1/search", """{ "include": ["extensions"] }"""),
         })
         {
-            var items = page.GetProperty("items").EnumerateArray().ToList();
-            Assert.Equal(2, items.Count);
-            Assert.All(items, item => Assert.False(item.TryGetProperty("extensions", out _)));
+            using var request = new HttpRequestMessage(method, path);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TokenA);
+            if (body is not null)
+            {
+                request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            }
+
+            using var response = await _client.SendAsync(request);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("unknownInclude", await response.Content.ReadAsStringAsync());
         }
+
+        Assert.Equal(2, (await SendAsync(HttpMethod.Get, "/v1/items")).GetProperty("items").GetArrayLength());
+        Assert.Equal(2, (await SendAsync(HttpMethod.Post, "/v1/search", """{ "include": [] }""")).GetProperty("items").GetArrayLength());
     }
 
     [Fact]

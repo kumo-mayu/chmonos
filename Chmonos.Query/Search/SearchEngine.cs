@@ -35,6 +35,13 @@ public sealed class SearchRequest
 
     /// <summary>1回に返す数（既定 100・最大 200）。</summary>
     public int? Limit { get; init; }
+
+    /// <summary>
+    /// 要約に足す物。今は使える名前が無く、送られたら断る。一覧・検索の <c>extensions</c> はメモリにある欄だけを返す決まりで、
+    /// 写しに値を載せる段（検索の条件と同じ段）で作る。それまで黙って読まずにいると、頼んだ側が「値が無い」と見分けられない（ユーザ判断 2026-11-28）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Include { get; init; }
 }
 
 /// <param name="Field"><c>id</c>・<c>name</c>・<c>publishedAt</c>・<c>acquiredAt</c>・<c>wishCount</c>・<c>paid</c>・<c>fetchedAt</c>。</param>
@@ -100,6 +107,11 @@ public static class SearchEngine
         if (limit is < 1 or > MaxLimit)
         {
             throw QueryException.Invalid("invalidLimit", $"limit は 1〜{MaxLimit} です: {limit}");
+        }
+
+        if (request.Include?.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) is { } asked)
+        {
+            throw QueryException.Invalid("unknownInclude", $"一覧と検索の include に使える名前はまだありません: {asked.Trim()}（値は GET /v1/items/{{id}} か POST /v1/items/batch で頼む）");
         }
 
         var sort = SortOf(request.Sort);
