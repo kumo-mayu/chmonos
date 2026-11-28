@@ -76,6 +76,8 @@ namespace Chmonos.Query;
 [JsonSerializable(typeof(ExtensionMemoRequest))]
 [JsonSerializable(typeof(ExtensionMemoRef))]
 [JsonSerializable(typeof(ExtensionFieldDeleteAccepted))]
+[JsonSerializable(typeof(ExtensionBatchRequest))]
+[JsonSerializable(typeof(ExtensionBatchAnswer))]
 [JsonSerializable(typeof(ClientRequestAccepted))]
 [JsonSerializable(typeof(ClientResultRequest))]
 [JsonSerializable(typeof(ClientResultAnswer))]

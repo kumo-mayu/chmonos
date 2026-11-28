@@ -1,0 +1,298 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using Chmonos.Core.Commands;
+using Chmonos.Core.Models;
+using Chmonos.Core.Storage;
+using Microsoft.AspNetCore.Builder;
+
+namespace Chmonos.Api.Tests;
+
+/// <summary>
+/// 外のソフトの情報の値をまとめて書く <c>POST /v1/extensions/{ns}/batch</c>（docs/spec/local-api-extensions-api.md「まとめて書く」）：
+/// 1件でも誤りがあれば何も書かない・件数の上限・確かめた後に付け先が消えた件の missing・錠の中で断った件の failed・持ち主だけ。
+/// 命令の口は本物の <see cref="CommandHandler"/>。商品・ソフトの名前・名前空間は作り物
+/// </summary>
+public sealed class ApiExtensionBatchTests : IAsyncLifetime
+{
+    private const string Legacy = "extension-batch-legacy-token-0123456789";
+    private const string TokenA = "extension-batch-token-a-0123456789";
+    private const string TokenB = "extension-batch-token-b-0123456789";
+    private const string Ns = "outfit-checker";
+    private const string BatchPath = "/v1/extensions/outfit-checker/batch";
+
+    /// <summary>上限の200件を書き切れるか見るため、上限より1件多く作る。</summary>
+    private const int ItemCount = 201;
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
+    private WebApplication? _app;
+    private DataStore _store = null!;
+    private HttpClient _client = null!;
+
+    /// <summary>命令を流す直前に割り込む（確かめた後・書く前に付け先が消えた・宣言が変わった、を作る）。</summary>
+    private Func<UiCommand, Task>? _beforeExecute;
+
+    private static string ItemId(int index) => (9700000 + index).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private static ApiClientRecord Client(string id, string token, string? ns, params string[] scopes) => new()
+    {
+        Id = id, Name = "作り物の道具" + id, TokenHash = ApiClientBook.HashOf(token), Scopes = scopes, Namespace = ns,
+        GrantedAt = DateTimeOffset.UnixEpoch,
+    };
+
+    public async Task InitializeAsync()
+    {
+        _store = new DataStore(new AppPaths(_root));
+        JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
+        JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
+        {
+            Clients = [Client("a", TokenA, Ns, ApiScopes.Extensions), Client("b", TokenB, "other-tool", ApiScopes.Extensions)],
+        });
+        for (var i = 0; i < ItemCount; i++)
+        {
+            await _store.Items.SaveAsync(new ItemRecord { Id = ItemId(i), Booth = new BoothBlock { Name = "作り物の帽子" } });
+        }
+
+        await _store.Extensions.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile
+        {
+            Label = "作り物",
+            Software = "作り物の道具a",
+            Fields =
+            [
+                new ExtensionField { Key = "polyCount", Label = "数", Type = ExtensionFieldTypes.Number },
+                new ExtensionField { Key = "note", Label = "メモ", Type = ExtensionFieldTypes.Text },
+            ],
+        });
+
+        var handler = new CommandHandler(null!, null!) { Extensions = _store.Extensions };
+        var hooks = new ApiWriteHooks(async (command, token) =>
+        {
+            if (_beforeExecute is { } before)
+            {
+                await before(command);
+            }
+
+            return await handler.ExecuteAsync(command, cancellationToken: token);
+        });
+        (_app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(_root, 0, Legacy, [], Watch: false, Store: _store, Writes: hooks));
+        await _app.StartAsync();
+        _client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{new Uri(_app.Urls.Single()).Port}") };
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        if (_app is not null)
+        {
+            await _app.StopAsync();
+            await _app.DisposeAsync();
+        }
+
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    private async Task<(HttpStatusCode Status, JsonElement Body, string? Tag)> SendAsync(HttpMethod method, string path, string? body = null, string token = TokenA)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (body is not null)
+        {
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
+
+        using var response = await _client.SendAsync(request);
+        var text = await response.Content.ReadAsStringAsync();
+        return (response.StatusCode, text.Length == 0 ? default : JsonDocument.Parse(text).RootElement.Clone(), response.Headers.ETag?.Tag);
+    }
+
+    private Task<(HttpStatusCode Status, JsonElement Body, string? Tag)> BatchAsync(IEnumerable<string> entries, string token = TokenA)
+        => SendAsync(HttpMethod.Post, BatchPath, $$"""{ "entries": [ {{string.Join(",", entries)}} ] }""", token);
+
+    private static string Entry(int item, string values, string mode = "patch")
+        => $$"""{ "target": "items", "key": "{{ItemId(item)}}", "mode": "{{mode}}", "values": {{values}} }""";
+
+    private string ValueFile(int item) => Path.Combine(_root, "extensions", Ns, "items", ItemId(item) + ".json");
+
+    private static string Code(JsonElement problem) => problem.GetProperty("code").GetString()!;
+
+    private async Task<List<string>> ExtensionChangesAsync()
+    {
+        var (_, changes, _) = await SendAsync(HttpMethod.Get, "/v1/changes?since=0", token: TokenB);
+        return changes.GetProperty("changes").EnumerateArray()
+            .Where(change => change.GetProperty("kind").GetString() == "extensions")
+            .Select(change => string.Join('/', change.GetProperty("parts").EnumerateArray().Select(part => part.GetString())))
+            .ToList();
+    }
+
+    [Fact]
+    public async Task put_と_patch_と全体をまとめて書け_付け先ごとに知らせる()
+    {
+        await _store.Extensions.ChangeValuesAsync(Ns, ExtensionTarget.Item(ItemId(1))!, (_, _) =>
+            new ExtensionValueFile { Values = new() { ["note"] = JsonDocument.Parse("\"前から\"").RootElement.Clone() } });
+
+        var (status, body, _) = await BatchAsync(
+        [
+            Entry(0, """{ "polyCount": 1, "note": "一" }""", "put"),
+            Entry(1, """{ "polyCount": 2 }"""),
+            """{ "target": "global", "values": { "note": "全体" } }""",
+        ]);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var written = body.GetProperty("written").EnumerateArray().ToList();
+        Assert.Equal([0, 1, 2], written.Select(entry => entry.GetProperty("index").GetInt32()));
+        Assert.Empty(body.GetProperty("missing").EnumerateArray());
+        Assert.Empty(body.GetProperty("failed").EnumerateArray());
+
+        // patch は名指しした欄だけ書くので、前からの欄が残る
+        var (_, read, tag) = await SendAsync(HttpMethod.Get, $"/v1/items/{ItemId(1)}/extensions/{Ns}", token: TokenB);
+        Assert.Equal("前から", read.GetProperty("values").GetProperty("note").GetString());
+        Assert.Equal(2, read.GetProperty("values").GetProperty("polyCount").GetInt32());
+        Assert.Equal(tag, written[1].GetProperty("etag").GetString());
+
+        var (_, global, _) = await SendAsync(HttpMethod.Get, $"/v1/extensions/{Ns}/data", token: TokenB);
+        Assert.Equal("全体", global.GetProperty("values").GetProperty("note").GetString());
+
+        Assert.Equal([$"{Ns}/items/{ItemId(0)}", $"{Ns}/items/{ItemId(1)}", $"{Ns}/global"], await ExtensionChangesAsync());
+    }
+
+    /// <summary>誤りの1件は最後に置く（先頭だと、最初で止まるだけの作りでも通る）。前の正しい件も書かれず、知らせも流れない。</summary>
+    [Theory]
+    [InlineData("""{ "target": "items", "key": "9700003", "values": { "nothing": 1 } }""", HttpStatusCode.BadRequest, "unknownField")]
+    [InlineData("""{ "target": "items", "key": "9700003", "values": { "polyCount": "多い" } }""", HttpStatusCode.BadRequest, "invalidValue")]
+    [InlineData("""{ "target": "items", "key": "9799999", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "itemNotFound")]
+    [InlineData("""{ "target": "shelves", "key": "a", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "invalidEntry")]
+    [InlineData("""{ "target": "items", "key": "9700003", "mode": "replace", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "invalidEntry")]
+    [InlineData("""{ "target": "items", "key": "9700003" }""", HttpStatusCode.BadRequest, "invalidEntry")]
+    [InlineData("null", HttpStatusCode.BadRequest, "invalidEntry")]
+    [InlineData("""{ "target": "items", "key": "9700000", "values": { "polyCount": 1 } }""", HttpStatusCode.BadRequest, "duplicateTarget")]
+    public async Task 一件でも誤りがあれば何も書かず_何件目が何の誤りかを返す(string bad, HttpStatusCode expected, string code)
+    {
+        var (status, problem, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), bad]);
+
+        Assert.Equal(expected, status);
+        Assert.Equal(code, Code(problem));
+        var error = Assert.Single(problem.GetProperty("errors").EnumerateArray());
+        Assert.Equal(2, error.GetProperty("index").GetInt32());
+        Assert.Equal(code, error.GetProperty("code").GetString());
+        Assert.False(File.Exists(ValueFile(0)));
+        Assert.False(File.Exists(ValueFile(1)));
+        Assert.Empty(await ExtensionChangesAsync());
+    }
+
+    [Fact]
+    public async Task 大きすぎる値は_413_消している途中の欄は_409_で_何も書かない()
+    {
+        var (status, problem, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, $$"""{ "note": "{{new string('あ', ExtensionLimits.ValueBytes)}}" }""")]);
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "extensionTooLarge"), (status, Code(problem)));
+        Assert.False(File.Exists(ValueFile(0)));
+
+        await _store.Extensions.ChangeSchemaAsync(Ns, current => current! with
+        {
+            Fields = [.. current.Fields.Where(field => field.Key != "polyCount")],
+            Deleting = [new ExtensionFieldDeletion { Key = "polyCount", OperationId = "running" }],
+        });
+        (status, problem, _) = await BatchAsync([Entry(0, """{ "note": "一" }"""), Entry(1, """{ "polyCount": 1 }""")]);
+        Assert.Equal((HttpStatusCode.Conflict, "fieldBeingDeleted"), (status, Code(problem)));
+        Assert.False(File.Exists(ValueFile(0)));
+        Assert.Empty(await ExtensionChangesAsync());
+    }
+
+    [Fact]
+    public async Task 誤りが何件もあれば全部を送った順に返す()
+    {
+        var (status, problem, _) = await BatchAsync([Entry(0, """{ "nothing": 1 }"""), Entry(1, """{ "polyCount": 1 }"""), Entry(2, """{ "polyCount": "x" }""")]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("unknownField", Code(problem));
+        Assert.Equal(
+            [(0, "unknownField"), (2, "invalidValue")],
+            problem.GetProperty("errors").EnumerateArray().Select(error => (error.GetProperty("index").GetInt32(), error.GetProperty("code").GetString())));
+        Assert.False(File.Exists(ValueFile(1)));
+    }
+
+    [Fact]
+    public async Task 二百件までは書け_二百一件は何も書かずに断る()
+    {
+        var (over, problem, _) = await BatchAsync(Enumerable.Range(0, ExtensionLimits.BatchEntries + 1).Select(i => Entry(i, """{ "polyCount": 1 }""")));
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidLimit"), (over, Code(problem)));
+        Assert.False(File.Exists(ValueFile(0)));
+
+        var (status, body, _) = await BatchAsync(Enumerable.Range(0, ExtensionLimits.BatchEntries).Select(i => Entry(i, """{ "polyCount": 1 }""")));
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(ExtensionLimits.BatchEntries, body.GetProperty("written").GetArrayLength());
+        Assert.True(File.Exists(ValueFile(ExtensionLimits.BatchEntries - 1)));
+    }
+
+    [Theory]
+    [InlineData(TokenB, "notOwner")]
+    [InlineData(Legacy, "scopeNotGranted")]
+    public async Task 持ち主のソフトでなければ断る(string token, string code)
+    {
+        var (status, problem, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }""")], token);
+
+        Assert.Equal((HttpStatusCode.Forbidden, code), (status, Code(problem)));
+        Assert.False(File.Exists(ValueFile(0)));
+    }
+
+    [Fact]
+    public async Task entries_が無ければ_400()
+    {
+        var (status, problem, _) = await SendAsync(HttpMethod.Post, BatchPath, "{}");
+
+        Assert.Equal((HttpStatusCode.BadRequest, "invalidBatch"), (status, Code(problem)));
+    }
+
+    /// <summary>確かめた後・書く前に商品を外した件は書かずに missing で返し、ほかの件は書く（外した後の値を残さない）。</summary>
+    [Fact]
+    public async Task 書く前に付け先が消えた件は_missing_で返し_ほかは書く()
+    {
+        _beforeExecute = command =>
+        {
+            if (command is UiCommand.ChangeExtensionValues { Target.Key: var key } && key == ItemId(1))
+            {
+                File.Delete(_store.Paths.ItemFile(ItemId(1)));
+            }
+
+            return Task.CompletedTask;
+        };
+
+        var (status, body, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), Entry(2, """{ "polyCount": 3 }""")]);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([0, 2], body.GetProperty("written").EnumerateArray().Select(entry => entry.GetProperty("index").GetInt32()));
+        var missing = Assert.Single(body.GetProperty("missing").EnumerateArray());
+        Assert.Equal((1, "items", ItemId(1)), (missing.GetProperty("index").GetInt32(), missing.GetProperty("target").GetString(), missing.GetProperty("key").GetString()));
+        Assert.False(File.Exists(ValueFile(1)));
+        Assert.True(File.Exists(ValueFile(2)));
+        Assert.Equal([$"{Ns}/items/{ItemId(0)}", $"{Ns}/items/{ItemId(2)}"], await ExtensionChangesAsync());
+    }
+
+    /// <summary>確かめた後に欄を消し始めた件は、錠の中の確かめで断って failed に入れ、ほかの件は書く。</summary>
+    [Fact]
+    public async Task 書く前に宣言が変わった件は_failed_で返し_ほかは書く()
+    {
+        _beforeExecute = async command =>
+        {
+            if (command is UiCommand.ChangeExtensionValues { Target.Key: var key } && key == ItemId(1))
+            {
+                await _store.Extensions.ChangeSchemaAsync(Ns, current => current! with
+                {
+                    Fields = [.. current.Fields.Where(field => field.Key != "polyCount")],
+                    Deleting = [new ExtensionFieldDeletion { Key = "polyCount", OperationId = "running" }],
+                });
+            }
+        };
+
+        var (status, body, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), Entry(2, """{ "note": "三" }""")]);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([0, 2], body.GetProperty("written").EnumerateArray().Select(entry => entry.GetProperty("index").GetInt32()));
+        var failed = Assert.Single(body.GetProperty("failed").EnumerateArray());
+        Assert.Equal((1, "fieldBeingDeleted"), (failed.GetProperty("index").GetInt32(), failed.GetProperty("code").GetString()));
+        Assert.False(File.Exists(ValueFile(1)));
+    }
+}

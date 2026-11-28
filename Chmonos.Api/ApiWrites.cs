@@ -136,6 +136,11 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     }
 
     /// <summary>
+    /// 書いた事を画面へ1回だけ知らせる（<see cref="ExecuteAsync"/> で何件も流した後。1件ごとに知らせると、まとめて書く200件で画面が200回数え直す）
+    /// </summary>
+    public void NoteWritten(string kind, IReadOnlyList<string> ids) => hooks!.Written?.Invoke(new ApiWrite(kind, ids));
+
+    /// <summary>
     /// 命令を流し、書いたファイルを読み直してから返す。写しを差し替えたら null、まとめて書いている途中で差し替えなかったら、その途中の種類（202 で答える）。
     /// 命令が失敗したら 500（commandFailed。詳しくは命令の文）
     /// </summary>
