@@ -215,6 +215,12 @@ public abstract record UiCommand
         Storage.ExtensionTarget Target,
         Func<Models.ExtensionSchemaFile?, Models.ExtensionValueFile?, Models.ExtensionValueFile?> Change) : UiCommand;
 
+    /// <summary>
+    /// 外のソフトの情報の欄を値ごと消し始める（<c>DELETE /v1/extensions/{ns}/fields/{key}</c>）。やりかけの記録と宣言の印までを待ち、
+    /// 全部の付け先から値を消す本体は裏で走る。記録を書けなければ始めず失敗を返す。結果は <see cref="CommandResult.ExtensionFieldDeleteStarted"/>
+    /// </summary>
+    public record DeleteExtensionField(string Namespace, string Key) : UiCommand;
+
     /// <summary>外のソフトのメモ欄を変える（値の横の &lt;鍵&gt;.memo.json）。メモが null ならファイルを消す。</summary>
     public record ChangeExtensionMemo(
         string Namespace,
@@ -876,6 +882,9 @@ public abstract record CommandResult
 
     /// <summary>外のソフトの情報の値を変えた結果（書いた後の値。断ったら null・消したら欄が空）。</summary>
     public record ExtensionValuesChanged(Models.ExtensionValueFile? Values) : CommandResult;
+
+    /// <summary>欄を値ごと消し始めた結果（裏の本体が終わる時と、断った理由）。</summary>
+    public record ExtensionFieldDeleteStarted(Services.ExtensionFieldDeleteStart Start) : CommandResult;
 
     /// <summary>メモ欄を変えた結果（書いた後のメモ。断ったら null）。</summary>
     public record ExtensionMemoChanged(Models.ExtensionMemoFile? Memo) : CommandResult;

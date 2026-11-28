@@ -245,33 +245,158 @@ public sealed class ExtensionRepository(AppPaths paths)
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            using var writing = await StoreWriteGate.EnterAsync(cancellationToken);
-            foreach (var ns in Namespaces())
+            var moved = new List<string>();
+            using (await StoreWriteGate.EnterAsync(cancellationToken))
             {
-                var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
-                if (!pairs.Any(pair => File.Exists(pair.Item1)))
+                foreach (var ns in Namespaces())
                 {
-                    continue;
-                }
+                    var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
+                    if (!pairs.Any(pair => File.Exists(pair.Item1)))
+                    {
+                        continue;
+                    }
 
-                var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
-                foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
-                {
-                    if (keepTarget)
+                    var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
+                    foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
                     {
-                        File.Delete(source);
-                    }
-                    else
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                        File.Move(source, destination);
+                        if (keepTarget)
+                        {
+                            File.Delete(source);
+                        }
+                        else
+                        {
+                            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                            File.Move(source, destination);
+                            if (destination == ValuePath(ns, to))
+                            {
+                                moved.Add(ns);
+                            }
+                        }
                     }
                 }
+            }
+
+            // 値ごと消している途中の欄は、移した先でも落とす。消す側は始めた時のファイルを順に回るので、まだ回っていない元から
+            // 回り終えた鍵へ移った値は、ここで落とさないと残る（門の外で書く：門を持ったまま門を待つと、運ぶ側と待ち合う）
+            foreach (var ns in moved)
+            {
+                await DropDeletingAsync(ns, to, cancellationToken);
             }
         }
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 値のある付け先を全部（その名前空間の商品・改変・ファイル・ショップと全体）。ファイルの名前は付け先の決まりに通し、
+    /// 形の外れた物（手で置いた物）とメモ欄（<c>.memo.json</c>）は拾わない
+    /// </summary>
+    public IReadOnlyList<ExtensionTarget> ValueTargets(string ns)
+    {
+        var result = new List<ExtensionTarget>();
+        var dir = NamespaceDir(ns);
+        foreach (var (kind, make) in new (string, Func<string, ExtensionTarget?>)[]
+                 {
+                     (ExtensionTarget.Items, ExtensionTarget.Item),
+                     (ExtensionTarget.Modifications, ExtensionTarget.Modification),
+                     (ExtensionTarget.Files, ExtensionTarget.File),
+                     (ExtensionTarget.Shops, ExtensionTarget.Shop),
+                 })
+        {
+            var folder = Path.Combine(dir, kind);
+            if (!Directory.Exists(folder))
+            {
+                continue;
+            }
+
+            foreach (var file in Directory.EnumerateFiles(folder, "*.json").Order(StringComparer.Ordinal))
+            {
+                // 作る関数は大小をそろえるので、そろえた名前が今のファイルの名前と同じ物だけ受ける（別の付け先の場所を指さない）
+                if (make(Path.GetFileNameWithoutExtension(file)) is { } target && ValuePath(ns, target) == file)
+                {
+                    result.Add(target);
+                }
+            }
+        }
+
+        if (File.Exists(ValuePath(ns, ExtensionTarget.Global)))
+        {
+            result.Add(ExtensionTarget.Global);
+        }
+
+        return result;
+    }
+
+    /// <summary>試験だけが使う：消す側が付け先1つを消す直前に呼ぶ（その間に書き込み・付け替えを重ねるため）。</summary>
+    internal Func<ExtensionTarget, Task>? BeforeFieldValueRemoved { get; set; }
+
+    /// <summary>
+    /// 欄を値ごと消す本体（spec「宣言を変えた時」の「値ごと消す」）。始めた記録 <paramref name="operationId"/> の印が宣言に無ければ何もしない
+    /// （済んだ後に宣言し直して書いた値を、消せずに残った記録が消さないため。印が別の記録の物なら、その記録が消す）。
+    /// 付け先ごとに錠を取り直す（全部を1回の錠で抱えると、その間ほかの値の書き込みと、商品を外す片付けが待たされる）。
+    /// どの付け先も「錠の中の今の宣言に印があれば、その欄だけ外す」なので、何回当てても同じ結果になり、ほかの欄・メモ欄には触らない。
+    /// 消し終えたら印を外す。消した付け先を返す
+    /// </summary>
+    public async Task<IReadOnlyList<ExtensionTarget>?> RemoveFieldAsync(string ns, string key, string operationId, CancellationToken cancellationToken = default)
+    {
+        if (!(LoadSchema(ns)?.Deleting ?? []).Any(entry => entry.Key == key && entry.OperationId == operationId))
+        {
+            return null;
+        }
+
+        var removed = new List<ExtensionTarget>();
+        foreach (var target in ValueTargets(ns))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (BeforeFieldValueRemoved is { } hook)
+            {
+                await hook(target);
+            }
+
+            var changed = false;
+            await ChangeValuesAsync(ns, target, (schema, current) =>
+            {
+                if (!Services.ExtensionSchemas.IsDeleting(schema, key) || current is null || !current.Values.ContainsKey(key))
+                {
+                    return null;
+                }
+
+                changed = true;
+                var rest = new Dictionary<string, System.Text.Json.JsonElement>(current.Values, StringComparer.Ordinal);
+                rest.Remove(key);
+                return current with { Values = rest };
+            }, cancellationToken);
+
+            if (changed)
+            {
+                removed.Add(target);
+            }
+        }
+
+        await ChangeSchemaAsync(ns, schema => Services.ExtensionSchemas.Unmark(schema, key, operationId), cancellationToken);
+        return removed;
+    }
+
+    /// <summary>錠の中で、消している途中の欄の値を1つの付け先から落とす（移した直後）。</summary>
+    private async Task DropDeletingAsync(string ns, ExtensionTarget target, CancellationToken cancellationToken)
+    {
+        var deleting = (LoadSchema(ns)?.Deleting ?? []).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+        if (deleting.Count == 0 || LoadValues(ns, target) is not { } file || !file.Values.Keys.Any(deleting.Contains))
+        {
+            return;
+        }
+
+        var rest = file.Values.Where(pair => !deleting.Contains(pair.Key)).ToDictionary(StringComparer.Ordinal);
+        var path = ValuePath(ns, target);
+        if (rest.Count == 0)
+        {
+            await DeleteFilesAsync([path], cancellationToken);
+        }
+        else
+        {
+            await JsonStore.WriteAsync(path, file with { Values = rest }, cancellationToken);
         }
     }
 
@@ -305,5 +430,8 @@ public sealed class ExtensionRepository(AppPaths paths)
                 Software = schema.Software ?? string.Empty,
                 Fields = (schema.Fields ?? []).Where(field => field is not null).ToList(),
                 Hidden = (schema.Hidden ?? []).Where(field => field is not null).ToList(),
+
+                // 空なら書き出さない（消している途中の欄が無い宣言に、空の並びを残さない）
+                Deleting = schema.Deleting?.Where(entry => entry is not null).ToList() is { Count: > 0 } deleting ? deleting : null,
             };
 }

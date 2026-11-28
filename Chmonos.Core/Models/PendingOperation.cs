@@ -13,6 +13,9 @@ public enum PendingOperationKind
 
     /// <summary>属性の名前の変更・統合（<c>oldName</c>・<c>newName</c>・<c>keep</c>）。</summary>
     RenameAttribute,
+
+    /// <summary>外のソフトの情報の欄を値ごと消す（<c>namespace</c>・<c>fieldKey</c>。docs/spec/local-api-extensions.md「宣言を変えた時」）。</summary>
+    DeleteExtensionField,
 }
 
 /// <summary>
@@ -58,6 +61,12 @@ public sealed record PendingOperation
 
     /// <summary>属性の統合：両方に値が入っていた商品でどちらを残すか。</summary>
     public AttributeMergeValue? Keep { get; init; }
+
+    /// <summary>ソフトの情報の欄の削除：名前空間。</summary>
+    public string? Namespace { get; init; }
+
+    /// <summary>ソフトの情報の欄の削除：欄の名前。</summary>
+    public string? FieldKey { get; init; }
 
     // ---- 指紋（Services/OperationFingerprint。続きで「記録した時と同じ物か」を見分ける） ----
     // ID と名前だけでは、操作の前からあった同じ値の購入を「合わせ済み」と取り違え、消せずに残った記録が

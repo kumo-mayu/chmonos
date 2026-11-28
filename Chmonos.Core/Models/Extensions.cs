@@ -28,6 +28,21 @@ public sealed record ExtensionSchemaFile
     /// 外した欄を忘れると、値は残ったまま違う型の欄として出てしまう
     /// </summary>
     public IReadOnlyList<ExtensionField> Hidden { get; init; } = [];
+
+    /// <summary>
+    /// 値ごと消している途中の欄（<c>DELETE …/fields/{key}</c>。spec「宣言を変えた時」の「値ごと消す」）。消し終えたら外す。
+    /// 宣言と同じファイルに置くのは、宣言の置き換え・値の書き込みと同じ錠の中で見られるため（消している間に宣言し直されると、
+    /// まだ消していない古い値が新しい欄の値として出る）。無ければ書き出さない
+    /// </summary>
+    public IReadOnlyList<ExtensionFieldDeletion>? Deleting { get; init; }
+}
+
+/// <summary>値ごと消している途中の欄1つ。<see cref="OperationId"/> はやりかけの記録の行（その行が終える時だけ外す）。</summary>
+public sealed record ExtensionFieldDeletion
+{
+    public string Key { get; init; } = string.Empty;
+
+    public string OperationId { get; init; } = string.Empty;
 }
 
 /// <summary>欄の宣言1つ（表の列も同じ形。列は表・<see cref="Search"/>・<see cref="Group"/>・<see cref="Editable"/> を持たない）。</summary>

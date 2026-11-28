@@ -36,6 +36,12 @@ public static class ExtensionValues
 
         foreach (var (key, value) in input)
         {
+            // 消している途中の欄は「宣言に無い」より先に言う（消し終えれば宣言し直して書ける事が分かるように）
+            if (ExtensionSchemas.IsDeleting(schema, key))
+            {
+                return (null, ExtensionSchemas.BeingDeleted(key));
+            }
+
             if (!fields.TryGetValue(key, out var field))
             {
                 return (null, new ExtensionProblem(400, "unknownField", $"欄「{key}」は宣言にありません（先に PUT …/schema で宣言してください）。"));
@@ -70,7 +76,17 @@ public static class ExtensionValues
         var values = file?.Values ?? [];
         if (showHidden)
         {
-            return new SortedDictionary<string, JsonElement>(values, StringComparer.Ordinal);
+            // 値ごと消している途中の欄は、持ち主にも見せない（消すと頼んだ物が、消し終えるまでの間だけ出るのを避ける）
+            var shown = new SortedDictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var (key, value) in values)
+            {
+                if (!ExtensionSchemas.IsDeleting(schema, key))
+                {
+                    shown[key] = value;
+                }
+            }
+
+            return shown;
         }
 
         var result = new SortedDictionary<string, JsonElement>(StringComparer.Ordinal);

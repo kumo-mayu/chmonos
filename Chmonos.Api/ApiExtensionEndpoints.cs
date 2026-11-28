@@ -73,6 +73,39 @@ internal static partial class ApiEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        app.MapDelete("/v1/extensions/{ns}/fields/{key}", async (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns, string key) =>
+        {
+            var name = RequireNamespace(ns);
+            RequireOwner(writer, context, name);
+            if (!ExtensionSchemas.IsKey(key))
+            {
+                throw QueryException.Invalid("invalidField", "欄の名前の形が合いません。");
+            }
+
+            var (_, result) = await writer.RunWithResultAsync(new UiCommand.DeleteExtensionField(name, key), "extensions", _ => ([], []), context.RequestAborted);
+            var start = (result as CommandResult.ExtensionFieldDeleteStarted)?.Start
+                ?? throw new QueryException(500, "commandFailed", "欄を消し始められませんでした。");
+            if (start.Problem is { } problem)
+            {
+                throw Problem(problem);
+            }
+
+            // 宣言から欄が外れた事を今知らせ、消し終えたら（宣言し直せるようになったら）もう一度知らせる。
+            // 付け先ごとには流さない：数千件になると知らせの控え（1,000件）からあふれ、ほかの変化まで取りこぼさせる。
+            // ほかのソフトにはこの欄はもう見えないので、宣言の知らせで読み直せば足りる [仮] 2026-11-28
+            feed.Publish("extensions", [name, "schema"], [], null, state.Clock());
+            _ = start.Completion!.ContinueWith(
+                _ => feed.Publish("extensions", [name, "schema"], [], null, state.Clock()),
+                CancellationToken.None,
+                TaskContinuationOptions.None,
+                TaskScheduler.Default);
+            return Results.Json(new ExtensionFieldDeleteAccepted(name, key, start.OperationId!), json.ExtensionFieldDeleteAccepted, statusCode: StatusCodes.Status202Accepted);
+        })
+            .Produces<ExtensionFieldDeleteAccepted>(StatusCodes.Status202Accepted, "application/json")
+            .WithSummary("欄を値ごと消す（持ち主だけ。宣言からも外し、全部の付け先の値を裏で消す。消している間は同じ欄の宣言し直しと書き込みを 409 fieldBeingDeleted で断る。書き込み extensions）")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         MapExtensionValues(app);
     }
 
@@ -106,7 +139,8 @@ internal static partial class ApiEndpoints
             schema.Software,
             caller is not null && string.Equals(caller.Namespace, ns, StringComparison.Ordinal),
             showHidden ? schema.Fields : [.. schema.Fields.Select(field => field.HiddenColumns is null ? field : field with { HiddenColumns = null })],
-            showHidden ? schema.Hidden : null);
+            showHidden ? schema.Hidden : null,
+            showHidden && schema.Deleting is { Count: > 0 } deleting ? [.. deleting.Select(entry => entry.Key)] : null);
 
     private static QueryException Problem(ExtensionProblem problem) => new(problem.Status, problem.Code, problem.Message);
 }

@@ -61,7 +61,7 @@ public sealed class CommandHandler
     private PendingOperationRunner? _pending;
 
     private PendingOperationRunner Pending
-        => _pending ??= new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications);
+        => _pending ??= new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications, Extensions);
 
     /// <summary>やりかけの記録を書けなかったので始めなかったときの文。</summary>
     private const string NotRecordedMessage =
@@ -476,6 +476,12 @@ public sealed class CommandHandler
                 return new CommandResult.ExtensionValuesChanged(
                     await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
                         .ChangeValuesAsync(values.Namespace, values.Target, values.Change, cancellationToken));
+
+            case UiCommand.DeleteExtensionField deleteField:
+                var deleteStart = await Pending.StartDeleteExtensionFieldAsync(deleteField.Namespace, deleteField.Key, cancellationToken);
+                return deleteStart.NotRecorded
+                    ? new CommandResult.Failed(NotRecordedMessage)
+                    : new CommandResult.ExtensionFieldDeleteStarted(deleteStart);
 
             case UiCommand.ChangeExtensionMemo memo:
                 return new CommandResult.ExtensionMemoChanged(
