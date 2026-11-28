@@ -323,6 +323,37 @@ public sealed class ExtensionRepository(AppPaths paths)
         => [.. ValueTargetsOf(ns, ExtensionTarget.Items, ExtensionTarget.Item).Select(target => target.Key)];
 
     /// <summary>
+    /// 値かメモ欄のどちらかのファイルがある商品の ID（ID の文字の順）。持ち主に残った値を見せる <c>?include=orphaned</c> だけが使う：
+    /// メモ欄だけが残った商品も、持ち主が見つけて消せるように拾う。名前は値の一覧と同じく、形の外れた物を拾わない
+    /// </summary>
+    public IReadOnlyList<string> ItemIdsWithFiles(string ns)
+    {
+        var result = new SortedSet<string>(StringComparer.Ordinal);
+        var folder = Path.Combine(NamespaceDir(ns), ExtensionTarget.Items);
+        if (!Directory.Exists(folder))
+        {
+            return [];
+        }
+
+        foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            var memo = name.EndsWith(".memo", StringComparison.Ordinal);
+            if (ExtensionTarget.Item(memo ? name[..^".memo".Length] : name) is { } target
+                && (memo ? MemoPath(ns, target) : ValuePath(ns, target)) == file)
+            {
+                result.Add(target.Key);
+            }
+        }
+
+        return [.. result];
+    }
+
+    /// <summary>値かメモ欄のファイルが在るか（写しに無い商品の値を持ち主に読ませる・消させる前の確かめ）。</summary>
+    public bool HasFiles(string ns, ExtensionTarget target)
+        => File.Exists(ValuePath(ns, target)) || File.Exists(MemoPath(ns, target));
+
+    /// <summary>
     /// 付け先の種類1つの、値のファイルのある付け先（名前の順）。名前は付け先の決まりに通し、形の外れた物（手で置いた物）と
     /// メモ欄（<c>.memo.json</c>。名前が「鍵.memo」になり決まりに合わない）は拾わない
     /// </summary>

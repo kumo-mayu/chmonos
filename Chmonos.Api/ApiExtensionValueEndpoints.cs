@@ -22,33 +22,42 @@ internal static partial class ApiEndpoints
     private static void MapExtensionValues(WebApplication app)
     {
         // 付け先ごとの URL。鍵は写しで引いた物自身の鍵に直してから場所を組む（URL の文字のまま組まない）
-        (string Prefix, Func<QuerySnapshot, string, ExtensionTarget> Resolve)[] targets =
+        // Leftover は、商品はもう無いのに値が残った付け先を持ち主に読ませる・消させる時の鍵の作り方（商品だけ。ユーザ判断 2026-11-28）。
+        // 改変などには付けない：残った値の一覧（include=orphaned）が商品だけなので、見つけられない物を消す道だけ開けても使われない
+        (string Prefix, Func<QuerySnapshot, string, ExtensionTarget> Resolve, Func<string, ExtensionTarget?>? Leftover)[] targets =
         [
-            ("/v1/items/{key}/extensions/{ns}", ResolveItem),
-            ("/v1/modifications/{key}/extensions/{ns}", ResolveModification),
-            ("/v1/files/{key}/extensions/{ns}", ResolveFile),
-            ("/v1/shops/{key}/extensions/{ns}", ResolveShop),
+            ("/v1/items/{key}/extensions/{ns}", ResolveItem, ExtensionTarget.Item),
+            ("/v1/modifications/{key}/extensions/{ns}", ResolveModification, null),
+            ("/v1/files/{key}/extensions/{ns}", ResolveFile, null),
+            ("/v1/shops/{key}/extensions/{ns}", ResolveShop, null),
         ];
 
-        foreach (var (prefix, resolve) in targets)
+        static string Key(HttpContext context) => (string)context.Request.RouteValues["key"]!;
+        foreach (var (prefix, resolve, leftover) in targets)
         {
-            MapValueRoutes(app, prefix, prefix + "/memo", (snapshot, context) => resolve(snapshot, (string)context.Request.RouteValues["key"]!));
+            MapValueRoutes(
+                app,
+                prefix,
+                prefix + "/memo",
+                (snapshot, context) => resolve(snapshot, Key(context)),
+                leftover is null ? null : context => leftover(Key(context)));
         }
 
         // 全体：鍵は名前空間そのもの
-        MapValueRoutes(app, "/v1/extensions/{ns}/data", "/v1/extensions/{ns}/memo", (_, _) => ExtensionTarget.Global);
+        MapValueRoutes(app, "/v1/extensions/{ns}/data", "/v1/extensions/{ns}/memo", (_, _) => ExtensionTarget.Global, leftover: null);
 
         MapExtensionBatch(app);
     }
 
-    private static void MapValueRoutes(WebApplication app, string valuePath, string memoPath, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve)
+    private static void MapValueRoutes(
+        WebApplication app, string valuePath, string memoPath, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve, Func<HttpContext, ExtensionTarget?>? leftover)
     {
         var json = QueryJson.Context;
 
         app.MapGet(valuePath, (ApiState state, HttpContext context, string ns, string? include) =>
         {
             var name = RequireNamespace(ns);
-            var target = resolve(state.Snapshot, context);
+            var (target, _) = ResolveKept(state, context, name, resolve, leftover);
             var caller = ApiCallerInfo.Of(context).Client;
             var showHidden = ShowHidden(include, caller, name);
             var file = state.Store.Extensions.LoadValues(name, target);
@@ -77,10 +86,10 @@ internal static partial class ApiEndpoints
         {
             var name = RequireNamespace(ns);
             RequireOwner(writer, context, name);
-            var target = resolve(state.Snapshot, context);
+            var (target, orphaned) = ResolveKept(state, context, name, resolve, leftover);
             var ifMatch = context.Request.Headers.IfMatch.ToString();
             await ChangeValuesAsync(state, writer, context, name, target, (_, current) =>
-                MatchesValue(ifMatch, current) ? (new ExtensionValueFile(), null) : (null, ExtensionValues.PreconditionFailed()));
+                MatchesValue(ifMatch, current) ? (new ExtensionValueFile(), null) : (null, ExtensionValues.PreconditionFailed()), removingLeftover: orphaned);
             PublishValues(state, feed, name, target);
             return Results.NoContent();
         })
@@ -91,7 +100,7 @@ internal static partial class ApiEndpoints
         {
             var name = RequireNamespace(ns);
             RequireMemoReader(context, name);
-            var target = resolve(state.Snapshot, context);
+            var (target, _) = ResolveKept(state, context, name, resolve, leftover);
             var file = state.Store.Extensions.LoadMemo(name, target);
             return ApiHost.Json(new ExtensionMemoRef(name, target.Kind, target.Key, file?.Memo), json.ExtensionMemoRef, ExtensionValues.TagOf(file));
         })
@@ -123,8 +132,8 @@ internal static partial class ApiEndpoints
         {
             var name = RequireNamespace(ns);
             RequireOwner(writer, context, name);
-            var target = resolve(state.Snapshot, context);
-            await ChangeMemoAsync(state, writer, context, name, target, null);
+            var (target, orphaned) = ResolveKept(state, context, name, resolve, leftover);
+            await ChangeMemoAsync(state, writer, context, name, target, null, removingLeftover: orphaned);
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent)
@@ -167,12 +176,14 @@ internal static partial class ApiEndpoints
     /// </summary>
     private static async Task<ExtensionValueFile> ChangeValuesAsync(
         ApiState state, ApiWriter writer, HttpContext context, string ns, ExtensionTarget target,
-        Func<ExtensionSchemaFile?, ExtensionValueFile?, (ExtensionValueFile? File, ExtensionProblem? Problem)> change)
+        Func<ExtensionSchemaFile?, ExtensionValueFile?, (ExtensionValueFile? File, ExtensionProblem? Problem)> change,
+        bool removingLeftover = false)
     {
         ExtensionProblem? refused = null;
         var command = new UiCommand.ChangeExtensionValues(ns, target, (schema, current) =>
         {
-            if (!state.Store.Extensions.TargetExists(target))
+            // 残った値を消す時は付け先が無いのが前提なので見ない（消す向きだけ。書く向きは必ず見て、無い商品に値を溜めない）
+            if (!removingLeftover && !state.Store.Extensions.TargetExists(target))
             {
                 refused = new ExtensionProblem(404, "targetNotFound", $"付け先 {target} は見つかりません。");
                 return null;
@@ -193,13 +204,15 @@ internal static partial class ApiEndpoints
     }
 
     private static async Task<ExtensionMemoFile> ChangeMemoAsync(
-        ApiState state, ApiWriter writer, HttpContext context, string ns, ExtensionTarget target, System.Text.Json.JsonElement? memo)
+        ApiState state, ApiWriter writer, HttpContext context, string ns, ExtensionTarget target, System.Text.Json.JsonElement? memo,
+        bool removingLeftover = false)
     {
         var ifMatch = context.Request.Headers.IfMatch.ToString();
         ExtensionProblem? refused = null;
         var command = new UiCommand.ChangeExtensionMemo(ns, target, current =>
         {
-            if (!state.Store.Extensions.TargetExists(target))
+            // 消す向きだけ付け先の確かめを外す（ChangeValuesAsync と同じ）。メモ欄の PUT は null を送っても外さない
+            if (!(removingLeftover && memo is null) && !state.Store.Extensions.TargetExists(target))
             {
                 refused = new ExtensionProblem(404, "targetNotFound", $"付け先 {target} は見つかりません。");
                 return null;
@@ -250,12 +263,33 @@ internal static partial class ApiEndpoints
             state.Clock());
 
     /// <summary>メモ欄は持ち主のソフトだけが読める（spec「メモ欄」：秘密を入れてもほかのソフトへ漏れない）。api.json のトークンは名前空間を持たない。</summary>
-    private static void RequireMemoReader(HttpContext context, string ns)
+    private static void RequireMemoReader(HttpContext context, string ns, string? message = null)
     {
-        if (!string.Equals(ApiCallerInfo.Of(context).Client?.Namespace, ns, StringComparison.Ordinal))
+        if (!IsOwner(context, ns))
         {
-            throw new QueryException(403, "notOwner", $"名前空間「{ns}」のメモ欄は、持ち主のソフトだけが読めます。");
+            throw new QueryException(403, "notOwner", message ?? $"名前空間「{ns}」のメモ欄は、持ち主のソフトだけが読めます。");
         }
+    }
+
+    /// <summary>
+    /// 付け先を引く。持ち主のソフトが、商品はもう無いのに値かメモ欄のファイルが残った商品を名指しした時だけ、写しに無くても通す
+    /// （読む・消すの道だけが呼ぶ。書く道は <c>resolve</c> のままで 404 にし、無い商品に値を溜めない。ユーザ判断 2026-11-28）。
+    /// ファイルが無ければ持ち主にも今どおり 404（どんな ID にも 200 を返して「在る」と取り違えさせない）。
+    /// ほかのソフトには、ファイルの有無で答えを変えない（在る事を見せない）
+    /// </summary>
+    private static (ExtensionTarget Target, bool Orphaned) ResolveKept(
+        ApiState state, HttpContext context, string ns, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve, Func<HttpContext, ExtensionTarget?>? leftover)
+    {
+        var snapshot = state.Snapshot;
+        if (IsOwner(context, ns)
+            && leftover?.Invoke(context) is { } target
+            && ExtensionItemList.IsOrphaned(snapshot, state.Store.Extensions, target)
+            && state.Store.Extensions.HasFiles(ns, target))
+        {
+            return (target, true);
+        }
+
+        return (resolve(snapshot, context), false);
     }
 
     private static async Task<T> ReadLimitedAsync<T>(HttpContext context, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type, int limit = ExtensionBodyBytes)
