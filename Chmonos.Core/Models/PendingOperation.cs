@@ -16,6 +16,9 @@ public enum PendingOperationKind
 
     /// <summary>外のソフトの情報の欄を値ごと消す（<c>namespace</c>・<c>fieldKey</c>。docs/spec/local-api-extensions.md「宣言を変えた時」）。</summary>
     DeleteExtensionField,
+
+    /// <summary>手元のショップを BOOTH のショップへ紐付ける（<c>shopFrom</c>・<c>shopTo</c>・<c>shopUrl</c>・<c>shopItems</c>。<see cref="Services.LocalShopLinker"/>）。</summary>
+    LinkLocalShop,
 }
 
 /// <summary>
@@ -67,6 +70,21 @@ public sealed record PendingOperation
 
     /// <summary>ソフトの情報の欄の削除：欄の名前。</summary>
     public string? FieldKey { get; init; }
+
+    /// <summary>ショップの紐付け：元の手元のショップの鍵（<c>local-</c>）。</summary>
+    public string? ShopFrom { get; init; }
+
+    /// <summary>ショップの紐付け：移す先のサブドメイン。</summary>
+    public string? ShopTo { get; init; }
+
+    /// <summary>ショップの紐付け：貼られた URL（商品の <c>local.shop.url</c> に書く）。</summary>
+    public string? ShopUrl { get; init; }
+
+    /// <summary>
+    /// ショップの紐付け：始めた時に元の鍵を入れていた商品。続きはここに載った商品だけを移す
+    /// （止まった後に同じ名前で作った手元のショップの商品は、同じ鍵になるが、頼まれた操作の外なので動かさない）。
+    /// </summary>
+    public IReadOnlyList<string>? ShopItems { get; init; }
 
     // ---- 指紋（Services/OperationFingerprint。続きで「記録した時と同じ物か」を見分ける） ----
     // ID と名前だけでは、操作の前からあった同じ値の購入を「合わせ済み」と取り違え、消せずに残った記録が

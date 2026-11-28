@@ -713,6 +713,12 @@ public abstract record UiCommand
     /// BOOTHへは問い合わせない。結果は扱った記録の件数
     /// </summary>
     /// <param name="OperationId">続ける記録の ID。null なら残っている物を全部。</param>
+    /// <summary>
+    /// 手元のショップ（<paramref name="FromKey"/> は <c>local-</c> の鍵）を、貼った URL の BOOTH のショップへ紐付ける（ユーザ判断 2026-11-28）。
+    /// その鍵の商品を全部移し、星・メモ・外のソフトの情報も移す。BOOTH へは問い合わせない（<see cref="Services.LocalShopLinker"/>）
+    /// </summary>
+    public record LinkLocalShop(string FromKey, string Url) : UiCommand;
+
     public record ResumePendingOperations(string? OperationId = null) : UiCommand;
 
     /// <summary>
@@ -873,6 +879,9 @@ public abstract record CommandResult
 
     /// <summary>ショップの星・メモを変えた結果（書いた後の全店ぶん）。</summary>
     public record ShopNotesChanged(IReadOnlyList<Models.ShopNoteRecord> Notes) : CommandResult;
+
+    /// <summary>手元のショップを紐付けた（<see cref="UiCommand.LinkLocalShop"/>）。</summary>
+    public record LocalShopLinked(Services.LocalShopLinkOutcome Outcome) : CommandResult;
 
     /// <summary>変換の組を変えた結果（書いた後の全部）。</summary>
     public record ConversionPairsChanged(Models.ConversionPairFile Pairs) : CommandResult;

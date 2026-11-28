@@ -29,6 +29,7 @@ public sealed class PendingOperationRunner
     private readonly ISettingsService? _settings;
     private readonly INotificationService? _notifications;
     private readonly ExtensionRepository? _extensions;
+    private readonly LocalShopLinker? _shopLinker;
 
     /// <summary>
     /// この起動で始めて、まだ走っている記録。続きを当てる所は飛ばす——起動の裏で続きを読む間に人が押した操作は、
@@ -44,7 +45,8 @@ public sealed class PendingOperationRunner
         IAttributeService? attributes,
         ISettingsService? settings,
         INotificationService? notifications,
-        ExtensionRepository? extensions = null)
+        ExtensionRepository? extensions = null,
+        LocalShopLinker? shopLinker = null)
     {
         _journal = journal;
         _items = items;
@@ -53,7 +55,26 @@ public sealed class PendingOperationRunner
         _settings = settings;
         _notifications = notifications;
         _extensions = extensions;
+        _shopLinker = shopLinker;
     }
+
+    /// <summary>
+    /// 手元のショップを BOOTH のショップへ紐付ける（<see cref="LocalShopLinker"/>）。記録を書けなければ始めずに null。
+    /// 移す商品は始める時に集めて記録へ書く（続きはそれだけを移す）
+    /// </summary>
+    public async Task<LocalShopLinkOutcome?> LinkLocalShopAsync(string from, string to, string url, CancellationToken cancellationToken)
+    {
+        var linker = ShopLinker();
+        var holders = await linker.HoldersAsync(from, cancellationToken);
+        var operation = New(PendingOperationKind.LinkLocalShop) with { ShopFrom = from, ShopTo = to, ShopUrl = url, ShopItems = holders };
+        return await RecordedAsync(operation, () => linker.RunAsync(from, to, url, holders, cancellationToken), cancellationToken)
+            is (true, var outcome)
+            ? outcome
+            : null;
+    }
+
+    private LocalShopLinker ShopLinker()
+        => _shopLinker ?? throw new InvalidOperationException("ショップの紐付けが組み立てのときに渡されていません（アプリの不具合）。");
 
     /// <summary>商品まるごとを別のIDへ移す。記録を書けなければ <see cref="ItemIdChangeOutcome.NotRecorded"/>。</summary>
     public async Task<ItemIdChangeOutcome> ChangeItemIdAsync(
@@ -439,6 +460,18 @@ public sealed class PendingOperationRunner
 
                 return true;
 
+            case PendingOperationKind.LinkLocalShop:
+                // どの段も2回当てても同じ（商品は錠の中でまだ元の鍵の物だけ・星とメモと値は元に残った物だけを移す）。
+                // 移さなかった物の窓は押した時の画面にしか出せないので、続きではログに残すだけ
+                var linked = await ShopLinker().RunAsync(
+                    Required(operation.ShopFrom), Required(operation.ShopTo), Required(operation.ShopUrl), operation.ShopItems ?? [], cancellationToken);
+                if (linked.MemoKept || linked.KeptNamespaces.Count > 0)
+                {
+                    AppLog.Warn("やりかけの操作の続き", $"ショップの紐付けで、移す先に既にあった物を元の鍵に残した（メモ {linked.MemoKept}・名前空間 {linked.KeptNamespaces.Count}）");
+                }
+
+                return true;
+
             default:
                 throw new InvalidDataException($"やりかけの記録の種類が読めません（{operation.Kind}）。");
         }
@@ -699,6 +732,7 @@ public sealed class PendingOperationRunner
             : $"タグ「{operation.Top}／{operation.Sub}」の名前の変更（→「{operation.NewName}」）",
         PendingOperationKind.RenameAttribute => $"属性「{operation.OldName}」の名前の変更（→「{operation.NewName}」）",
         PendingOperationKind.DeleteExtensionField => $"ほかのソフトの情報の欄「{operation.FieldKey}」の削除（{operation.Namespace}）",
+        PendingOperationKind.LinkLocalShop => $"BOOTHのショップ {operation.ShopTo} への紐付け",
         _ => "途中で止まった操作",
     };
 
