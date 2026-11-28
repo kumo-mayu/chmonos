@@ -149,6 +149,7 @@ public sealed class ApiExtensionItemListTests : IAsyncLifetime
     [InlineData("/v1/extensions/X!/items", HttpStatusCode.BadRequest, "invalidNamespace")]
     [InlineData("/v1/extensions/outfit-checker/items?limit=201", HttpStatusCode.BadRequest, "invalidLimit")]
     [InlineData("/v1/extensions/outfit-checker/items?cursor=abc", HttpStatusCode.BadRequest, "invalidCursor")]
+    [InlineData("/v1/extensions/outfit-checker/items?include=orphaned,values", HttpStatusCode.BadRequest, "unknownInclude")]
     public async Task 宣言の無い名前空間と読めない引数は断る(string path, HttpStatusCode expected, string code)
     {
         var (status, problem) = await GetAsync(path);

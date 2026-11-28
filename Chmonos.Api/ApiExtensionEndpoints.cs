@@ -118,6 +118,13 @@ internal static partial class ApiEndpoints
 
             // 残った値は持ち主のソフトの保管物なので、持ち主にだけ見せる（ユーザ判断 2026-11-28）。ほかのソフトが付けたら
             // 黙って外さずに断る：外すと「残った値は0件」と取り違える。code はメモ欄の GET とそろえた
+            // 知らない名前は断る（黙って無視すると、頼んだ側が「その欄は無い」と見分けられない。一覧と検索の include と同じ。ユーザ判断 2026-11-28）
+            if ((include ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(asked => asked != "orphaned") is { } unknown)
+            {
+                throw QueryException.Invalid("unknownInclude", $"include に使えない名前です: {unknown}（orphaned）");
+            }
+
             var orphaned = HasInclude(include, "orphaned");
             if (orphaned)
             {
