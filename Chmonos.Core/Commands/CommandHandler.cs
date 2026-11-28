@@ -58,10 +58,13 @@ public sealed class CommandHandler
     /// </summary>
     public Storage.JsonFileStore<List<Models.PendingOperation>>? PendingOperations { private get; init; }
 
+    /// <summary>手元のショップの紐付け（<see cref="UiCommand.LinkLocalShop"/>）。無ければその命令を断る（試験の一部の組み立て）。</summary>
+    public LocalShopLinker? ShopLinker { private get; init; }
+
     private PendingOperationRunner? _pending;
 
     private PendingOperationRunner Pending
-        => _pending ??= new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications, Extensions);
+        => _pending ??= new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications, Extensions, ShopLinker);
 
     /// <summary>やりかけの記録を書けなかったので始めなかったときの文。</summary>
     private const string NotRecordedMessage =
@@ -1453,6 +1456,26 @@ public sealed class CommandHandler
                 }
 
                 return RepairResult(rebuild.ItemId, await _brokenItems.RebuildFromBoothAsync(rebuild.ItemId, cancellationToken));
+
+            case UiCommand.LinkLocalShop link:
+            {
+                if (ShopLinker is null)
+                {
+                    return MissingService("ショップの紐付け");
+                }
+
+                // 断る物は記録を書く前に断る（書いてから断ると、知らせに出す必要の無い行が残り得る）
+                var (to, problem) = LocalShopLinker.Plan(link.FromKey, link.Url);
+                if (problem is not null)
+                {
+                    return new CommandResult.Failed(problem);
+                }
+
+                var linked = await Pending.LinkLocalShopAsync(link.FromKey, to!, link.Url.Trim(), cancellationToken);
+                return linked is null
+                    ? new CommandResult.Failed(NotRecordedMessage)
+                    : new CommandResult.LocalShopLinked(linked);
+            }
 
             case UiCommand.ResumePendingOperations resume:
                 return new CommandResult.Counted(await Pending.ResumeAsync(resume.OperationId, cancellationToken));

@@ -235,11 +235,21 @@ public sealed class ExtensionRepository(AppPaths paths)
     /// 値とメモを組で扱うのは、メモがソフトの同期の印など値と対の物を持つため（片方だけ移すと食い違う）。
     /// 何回当てても同じ結果になる（止まった付け替えの続きでも呼ぶ）
     /// </summary>
-    public async Task MoveTargetAsync(ExtensionTarget from, ExtensionTarget to, CancellationToken cancellationToken = default)
+    /// <param name="keepSourceOnConflict">
+    /// 真なら、移す先を残した名前空間の元の組を消さずに残す（ショップの鍵の付け替え。ユーザ判断 2026-11-28「A」：
+    /// 手元のショップの鍵は商品が無くなっても人の入力を消さない）。商品 ID の付け替えは偽のまま（元の商品ごと消えるので残しても届かない）
+    /// </param>
+    /// <returns>移す先を残した（元を移さなかった）名前空間。</returns>
+    public async Task<IReadOnlyList<string>> MoveTargetAsync(
+        ExtensionTarget from,
+        ExtensionTarget to,
+        CancellationToken cancellationToken = default,
+        bool keepSourceOnConflict = false)
     {
+        var kept = new List<string>();
         if (from == to)
         {
-            return;
+            return kept;
         }
 
         await _gate.WaitAsync(cancellationToken);
@@ -257,6 +267,15 @@ public sealed class ExtensionRepository(AppPaths paths)
                     }
 
                     var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
+                    if (keepTarget)
+                    {
+                        kept.Add(ns);
+                        if (keepSourceOnConflict)
+                        {
+                            continue;
+                        }
+                    }
+
                     foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
                     {
                         if (keepTarget)
@@ -287,6 +306,8 @@ public sealed class ExtensionRepository(AppPaths paths)
         {
             _gate.Release();
         }
+
+        return kept;
     }
 
     /// <summary>
