@@ -32,6 +32,12 @@ public enum ItemIncludes
 
     /// <summary>変換扱いのつなぎ先の帳簿（人が外した物も状態つきで。既定の <c>conversion.targets</c> は外した物を除く）。</summary>
     ConversionTargets = 128,
+
+    /// <summary>
+    /// 外のソフトの情報（拡張データ）の値。宣言にある欄だけで、メモ欄と隠した欄は入れない（local-api-extensions-api.md）。
+    /// 受けるのは1件と batch だけ（一覧・検索はメモリにある欄だけを返す決まりで、その段はまだ作っていない）
+    /// </summary>
+    Extensions = 256,
 }
 
 /// <summary><c>include</c> の名前を読む。名前は外との約束。知らない名前は黙って飛ばさず誤りで返す（綴りの間違いに気付けるように）。</summary>
@@ -47,6 +53,7 @@ public static class Includes
         ["variationTargets"] = ItemIncludes.VariationTargets,
         ["contentUpdate"] = ItemIncludes.ContentUpdate,
         ["conversionTargets"] = ItemIncludes.ConversionTargets,
+        ["extensions"] = ItemIncludes.Extensions,
     };
 
     public static ItemIncludes ParseItem(string? text)

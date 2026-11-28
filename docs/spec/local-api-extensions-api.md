@@ -2,7 +2,8 @@
 
 > **要点**：[local-api-extensions.md](local-api-extensions.md) の続き（1ファイル200行の決まりで分けた。2026-11-27）。URL と答えの形・値の確かめ・ETag・付け先の変化に付いていく処理。
 > [実装] 2026-11-27：宣言の3つと、値・メモ欄の読み書き（5つの付け先）・ETag と 412・413・変化の知らせ・商品と改変の削除と商品 ID の付け替え（統合を含む）に付いていく処理。
-> まだ：`DELETE …/fields/{key}`・batch・`GET …/{ns}/items`・`include=extensions`・検索・画面・ショップの鍵の付け替え（下の「付け先の変化」）。
+> [実装] 2026-11-28：商品の答えの `include=extensions`（1件の GET と `POST /v1/items/batch`）。
+> まだ：`DELETE …/fields/{key}`・値をまとめて書く batch・`GET …/{ns}/items`・一覧と検索の `include=extensions`・検索・画面・ショップの鍵の付け替え（下の「付け先の変化」）。
 
 ## URL と答えの形 [決定]
 
@@ -19,6 +20,8 @@
 
 - 付け先は Chmonos が知っている物だけ（商品・改変・ショップは今ある物、ファイルは記録したハッシュ）。知らない物は 404（どこにも付かない値を溜めない）。
 - 商品の答えに `?include=extensions`：`extensions: { "名前空間": { 欄: 値 } }`（メモ欄と隠した欄は入れない）。一覧・検索・batch でも頼める。
+  [実装] 1件と `items/batch`（2026-11-28。試験 ApiExtensionIncludeTests）：値は置き場のファイルから読み、宣言のある名前空間ごとに見える欄だけを入れる（持ち主のトークンでも隠した欄・表から外した列は入れない。持ち主が読む道は値の URL の `include=hidden`）。見える値の無い名前空間は省き、どこにも無ければ `{}` [仮：省く側にした]。読むのは許したソフトならどれも（値の GET と同じ）。1つの名前空間の値が読めなければ、その名前空間だけ飛ばす。宣言は1回の要求で1度だけ読む。値はファイルの今の物で、商品の写しとは時点がずれ得る。
+  一覧・検索はまだ受けない（今は `include` の欄が無く、`GET /v1/items?include=extensions` も検索の体の `include` も黙って無視して値を出さない）。メモリに持つ欄（[local-api-extensions-search.md](local-api-extensions-search.md)）を作る段で一緒に作る。MCP の `get_item` は `extensions` を断る（後回し。`avatarList` に隠したアバターの ID が入り得る）。
 - 検索の条件の種類 `extension`（`{ "ns", "key", "op", "value" }`）。op は型ごとに今の条件に合わせる（数・日付は範囲、文字は含む、一覧はどれかを含む）。
 - 値の JSON：文字・URL は文字列、数、真偽、日付は `"YYYY-MM-DD"`、文字の一覧は配列、`avatarList` はアバターの ID（文字列）の配列（名前は付けず `/v1/avatars` で引く）、表は行の配列（1行は「列 → 値」）。
 - 書けたら 200 と今の値と `ETag`。`If-Match` を付ければ古い値への上書きを 412 で断る（省いても書ける。2つのソフトが同じ物を書かないので）。

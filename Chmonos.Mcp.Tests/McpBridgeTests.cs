@@ -163,6 +163,21 @@ public sealed class McpBridgeTests : IAsyncLifetime
         Assert.Equal(1, _harness.Approvals.AskedCount);
     }
 
+    /// <summary>外のソフトの情報は MCP から後回し（avatarList に隠したアバターの ID が入り得る）。API が受ける名前でも、API へ問い合わせる前に断る。</summary>
+    [Fact]
+    public async Task get_item_の_include_extensions_は_API_へ問い合わせずに断る()
+    {
+        var (storeRoot, port) = await _harness.StartApiAsync("store-a");
+        _harness.Announce(storeRoot, port, 101);
+        var client = await _harness.ConnectAsync(_harness.Options());
+
+        var (isError, text) = await McpHarness.CallAsync(client, "get_item", new { id = "9700001", include = new[] { "meta", "extensions" } });
+
+        Assert.True(isError);
+        Assert.Contains("extensions", text);
+        Assert.Equal(0, _harness.Approvals.AskedCount);
+    }
+
     [Fact]
     public async Task 拒否と_窓を出せないときは_それぞれの文で返す()
     {
