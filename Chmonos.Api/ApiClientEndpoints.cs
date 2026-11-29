@@ -27,51 +27,13 @@ internal static class ApiClientEndpoints
         app.MapPost(RequestPath, async (ApiState state, ApiClientRequests requests, IConnectionOwners owners, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.ClientRequestBody);
-            var name = (body.Name ?? string.Empty).Trim();
-            if (name.Length == 0 || name.Length > MaxNameLength || name.Any(char.IsControl))
-            {
-                throw QueryException.Invalid("invalidName", $"name に、ソフトの名前を{MaxNameLength}字までで書いてください（改行などの制御文字は使えません）。");
-            }
-
-            var scopes = new List<string>();
-            foreach (var scope in body.Scopes ?? [])
-            {
-                // 読むのはいつも許すので、read は書いてあっても無くてもよい
-                if (scope == "read")
-                {
-                    continue;
-                }
-
-                if (scope is null || !ApiScopes.IsKnown(scope))
-                {
-                    throw QueryException.Invalid("unknownScope", $"scopes に知らない種類があります。使えるのは read と {string.Join("・", ApiScopes.All)} です。");
-                }
-
-                if (!scopes.Contains(scope))
-                {
-                    scopes.Add(scope);
-                }
-            }
+            var (name, orderedScopes, ns) = CheckRequest(body.Name, body.Scopes, body.Namespace);
 
             // 接続を開いた exe は、答えを返す前に引く（返して接続が閉じると TCP の表から消える）。
             // ブラウザのページなら、オリジンも添える（許可したオリジンの決まりは守りで通っている）。
             // 止めているかを見るのに要るので、画面の有無より先に引く
             var exePath = owners.ExePathOf(context.Connection.LocalPort, context.Connection.RemotePort);
             var origin = context.Request.Headers.Origin is { Count: > 0 } header ? header.ToString() : null;
-
-            // 名前空間（外のソフトの情報の置き場。docs/spec/local-api-extensions.md「名前空間の決まり」）
-            string? ns = null;
-            if (body.Namespace is not null)
-            {
-                ns = ExtensionNamespace.Normalize(body.Namespace)
-                    ?? throw QueryException.Invalid("invalidNamespace",
-                        $"namespace は{ExtensionNamespace.MinLength}〜{ExtensionNamespace.MaxLength}字の英小文字・数字・ハイフンで、英小文字で始めてください（chmonos で始まる名前と、nul などの Windows の予約の名前は使えません）。");
-            }
-
-            if (ns is null && scopes.Contains(ApiScopes.Extensions))
-            {
-                throw QueryException.Invalid("namespaceRequired", "extensions を求めるときは、namespace に名前空間を書いてください。");
-            }
 
             // 人が拒否を続けたソフトは、窓を出さずに断る（2026-11-11。人が設定で止めを外せば、また聞く）。
             // 名前空間より先に見る：止めているソフトに、名前空間の持ち主が居るかどうかを答えない（止めた事を先に伝える）
@@ -95,7 +57,6 @@ internal static class ApiClientEndpoints
                     $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、前のソフトの許可を取り消してから求めてください。");
             }
 
-            var orderedScopes = ApiScopes.All.Where(scopes.Contains).ToList();
             var requestId = requests.Submit(new ApiClientRequestInfo(
                     name, exePath, origin, orderedScopes, state.Clients.HasSame(name, exePath, origin), state.Clients.RefusalsLeft(name, exePath, origin), ns))
                 ?? throw new QueryException(429, "tooManyRequests", "答えを待っている求めが多すぎます。先の求めに答えてから、もう一度求めてください。");
@@ -143,6 +104,56 @@ internal static class ApiClientEndpoints
         })
             .Produces<ClientSelfAnswer>(StatusCodes.Status200OK, "application/json")
             .WithSummary("今のトークンが誰で、何を許されているか（legacy は api.json のトークン）");
+    }
+
+    /// <summary>
+    /// 求めの形（名前・書き込みの種類・名前空間）を確かめ、整えた物（前後の空白を除いた名前・決まった順の種類・小文字の名前空間）を返す。合わなければ 400。
+    /// 状態の要らない確かめだけを持つ（止めている・画面が無い・名前空間の持ち主は、exe が要るので口に残す）。
+    /// <c>request</c> の口と manifest（<see cref="PluginManifests"/>）の両方から呼ぶ：写して二重にすると、片方だけ直って誤りの名前がずれる
+    /// </summary>
+    internal static (string Name, IReadOnlyList<string> Scopes, string? Namespace) CheckRequest(string? rawName, IReadOnlyList<string>? rawScopes, string? rawNamespace)
+    {
+        var name = (rawName ?? string.Empty).Trim();
+        if (name.Length == 0 || name.Length > MaxNameLength || name.Any(char.IsControl))
+        {
+            throw QueryException.Invalid("invalidName", $"name に、ソフトの名前を{MaxNameLength}字までで書いてください（改行などの制御文字は使えません）。");
+        }
+
+        var scopes = new List<string>();
+        foreach (var scope in rawScopes ?? [])
+        {
+            // 読むのはいつも許すので、read は書いてあっても無くてもよい
+            if (scope == "read")
+            {
+                continue;
+            }
+
+            if (scope is null || !ApiScopes.IsKnown(scope))
+            {
+                throw QueryException.Invalid("unknownScope", $"scopes に知らない種類があります。使えるのは read と {string.Join("・", ApiScopes.All)} です。");
+            }
+
+            if (!scopes.Contains(scope))
+            {
+                scopes.Add(scope);
+            }
+        }
+
+        // 名前空間（外のソフトの情報の置き場。docs/spec/local-api-extensions.md「名前空間の決まり」）
+        string? ns = null;
+        if (rawNamespace is not null)
+        {
+            ns = ExtensionNamespace.Normalize(rawNamespace)
+                ?? throw QueryException.Invalid("invalidNamespace",
+                    $"namespace は{ExtensionNamespace.MinLength}〜{ExtensionNamespace.MaxLength}字の英小文字・数字・ハイフンで、英小文字で始めてください（chmonos で始まる名前と、nul などの Windows の予約の名前は使えません）。");
+        }
+
+        if (ns is null && scopes.Contains(ApiScopes.Extensions))
+        {
+            throw QueryException.Invalid("namespaceRequired", "extensions を求めるときは、namespace に名前空間を書いてください。");
+        }
+
+        return (name, ApiScopes.All.Where(scopes.Contains).ToList(), ns);
     }
 
     private static void NoStore(HttpContext context) => context.Response.Headers.CacheControl = "no-store";
