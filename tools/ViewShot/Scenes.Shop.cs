@@ -274,9 +274,14 @@ internal static partial class Scenes
 
     /// <summary>16件（既定。流せる量が短い一覧）または多めの件数とバナーとメモを置き、作り物の店のショップ画面を開く。</summary>
     private static async Task<(ShopViewModel Shop, System.Windows.FrameworkElement Root)> OpenShopAsync(
-        SceneContext context, int count = 16, string? memo = "利用規約：改変可・再配布不可。問い合わせは作り物の窓口へ。")
+        SceneContext context, int count = 16, string? memo = "利用規約：改変可・再配布不可。問い合わせは作り物の窓口へ。", Func<Task>? seed = null)
     {
         await SeedLibraryAsync(context, count: count);
+        if (seed is not null)
+        {
+            await seed();
+        }
+
         var banner = context.Seed.Paths.ShopBannerFile(FakeShopSubdomain);
         Fake.Image(Path.GetDirectoryName(banner)!, Path.GetFileName(banner), seed: "banner", width: 960, height: 320);
         await context.Seed.ShopNotes.SaveAsync(
