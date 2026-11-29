@@ -7,6 +7,9 @@ namespace Chmonos.Core.Storage;
 /// <param name="ChangedBy">書いた側（<see cref="ExtensionWriters"/>）。ソフトが自分の書き込みと人・Chmonos の書き込みを見分けるため。</param>
 public sealed record ExtensionValueChange(string Namespace, ExtensionTarget Target, string ChangedBy);
 
+/// <summary>名前空間の情報の量（<see cref="ExtensionRepository.Usage"/>）。付け先の数と、値・メモ欄のファイルの合計の大きさ。</summary>
+public sealed record ExtensionUsage(int Targets, long Bytes);
+
 /// <summary>
 /// 知らせの <c>changedBy</c> の値（ユーザ判断 2026-11-29）。ソフトが書いた時は、その名前空間をそのまま入れる
 /// （書けるのは持ち主だけなので、名前空間で書いたソフトが決まる）

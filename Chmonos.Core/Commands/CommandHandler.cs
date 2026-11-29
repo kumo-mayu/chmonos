@@ -486,6 +486,11 @@ public sealed class CommandHandler
                     ? new CommandResult.Failed(NotRecordedMessage)
                     : new CommandResult.ExtensionFieldDeleteStarted(deleteStart);
 
+            case UiCommand.DeleteExtensionNamespaceValues deleteNamespace:
+                return new CommandResult.ExtensionNamespaceValuesDeleted(
+                    await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
+                        .DeleteNamespaceValuesAsync(deleteNamespace.Namespace, Storage.ExtensionWriters.User, cancellationToken));
+
             case UiCommand.SaveExtensionEdits edits:
                 return new CommandResult.ExtensionEditsSaved(
                     await Services.ExtensionEdits.SaveAsync(

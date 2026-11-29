@@ -148,6 +148,9 @@ public sealed partial class SettingsViewModel
 
         LoadApiClients();
         _services.Api.ClientsChanged += OnApiClientsChanged;
+
+        // 情報の量を数える（ファイルを見るので画面のスレッドの外。許したソフトが無くても、残った情報の行が要る）
+        RefreshApiExtensionsAsync().Forget();
     }
 
     /// <summary>許しを求めて許したソフト（plan 31）。設定の「つないでいるソフト」。</summary>
@@ -190,10 +193,117 @@ public sealed partial class SettingsViewModel
             ApiClients.Add(new ApiClientRow(record, ChangeApiClientScope, RevokeApiClient, SetApiClientScopes)
             {
                 Menu = new ApiClientMenu(record.Id, menu, pending, _expandedApiMenus, () => RemoveApiClientMenuAsync(record.Id).Forget()),
+                Extension = new ApiExtensionInfo(ExtensionNamespace.Normalize(record.Namespace), record.Name, DeleteApiExtensionAsync),
             });
         }
 
         OnPropertyChanged(nameof(HasApiClients));
+
+        // 行を作り直したので、情報の量は読んだ値で先に埋める（許しを取り消した行は、ここで「残っている情報」の行に移る。数え直すのは開いた時と消した後）
+        ApplyApiExtensions(_apiExtensionUsage);
+    }
+
+    /// <summary>許可を取り消したソフトの情報の行（情報が残る間だけ。名前・情報の量・「情報を消す」）。</summary>
+    public ObservableCollection<ApiExtensionLeftoverRow> ApiExtensionLeftovers { get; } = [];
+
+    private IReadOnlyList<ApiExtensionUsageEntry> _apiExtensionUsage = [];
+
+    /// <summary>
+    /// ソフトの情報の量を読み直して行に出す。ファイルを数えるので画面のスレッドの外で行い、出すのは戻ってから。
+    /// 読み直すのは、行を作り直した時と消した後だけ（値が書かれるたびには読まない。開き直せば最新になる）
+    /// </summary>
+    internal async Task RefreshApiExtensionsAsync()
+    {
+        var repository = _services.Store.Extensions;
+        IReadOnlyList<ApiExtensionUsageEntry> entries;
+        try
+        {
+            entries = await Task.Run(() => repository.NamespacesWithValues()
+                .Select(ns =>
+                {
+                    var schema = repository.LoadSchema(ns);
+                    var name = !string.IsNullOrWhiteSpace(schema?.Software) ? schema.Software : !string.IsNullOrWhiteSpace(schema?.Label) ? schema.Label : ns;
+                    return new ApiExtensionUsageEntry(ns, name, repository.Usage(ns));
+                })
+                .ToList());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            // 数えられなければ、前の値のまま（画面を開けなくする理由にならない）
+            Core.Diagnostics.AppLog.Error("ソフトの情報の量を数える", exception);
+            return;
+        }
+
+        _apiExtensionUsage = entries;
+        ApplyApiExtensions(entries);
+    }
+
+    /// <summary>
+    /// 量を行に当てる。許しの行に持ち主のいる名前空間はその行に、持ち主のいない名前空間（許しを取り消した・宣言の無い）は別の行に出す。
+    /// 取り消した後も情報が残る間は行を残す（spec local-api-extensions「画面」）
+    /// </summary>
+    private void ApplyApiExtensions(IReadOnlyList<ApiExtensionUsageEntry> entries)
+    {
+        var owned = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var row in ApiClients)
+        {
+            if (row.Extension.Namespace is { } ns)
+            {
+                owned.Add(ns);
+            }
+
+            row.Extension.Update(row.Extension.Namespace is { } own ? entries.FirstOrDefault(entry => entry.Namespace == own)?.Usage : null);
+        }
+
+        var leftovers = entries.Where(entry => !owned.Contains(entry.Namespace)).ToList();
+        if (leftovers.Count == ApiExtensionLeftovers.Count
+            && leftovers.Zip(ApiExtensionLeftovers).All(pair => pair.Second.Extension.Namespace == pair.First.Namespace
+                && pair.Second.Name == pair.First.Name && pair.Second.Extension.Usage == pair.First.Usage))
+        {
+            return;
+        }
+
+        ApiExtensionLeftovers.Clear();
+        foreach (var entry in leftovers)
+        {
+            var extension = new ApiExtensionInfo(entry.Namespace, entry.Name, DeleteApiExtensionAsync);
+            extension.Update(entry.Usage);
+            ApiExtensionLeftovers.Add(new ApiExtensionLeftoverRow(entry.Name, extension));
+        }
+
+        OnPropertyChanged(nameof(HasApiExtensionLeftovers));
+    }
+
+    public bool HasApiExtensionLeftovers => ApiExtensionLeftovers.Count > 0;
+
+    /// <summary>「情報を消す」の確かめ（試験で差し替える）。true なら消す。取り返しがつかないので既定はキャンセル。</summary>
+    internal Func<ApiExtensionInfo, bool> ConfirmDeleteApiExtension { get; set; } = info => Services.Notice.Show(
+        $"「{info.SoftwareName}」が書いた情報（{info.CountText}）をすべて消します。\n\n"
+        + "この操作は元に戻せません。",
+        "情報を消す",
+        System.Windows.MessageBoxButton.OKCancel,
+        System.Windows.MessageBoxImage.Warning,
+        System.Windows.MessageBoxResult.Cancel) == System.Windows.MessageBoxResult.OK;
+
+    private async Task DeleteApiExtensionAsync(ApiExtensionInfo info)
+    {
+        if (info.Namespace is not { } ns || !ConfirmDeleteApiExtension(info))
+        {
+            return;
+        }
+
+        try
+        {
+            await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.DeleteExtensionNamespaceValues(ns));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Core.Diagnostics.AppLog.Error($"ソフトの情報を消す（{ns}）", exception);
+            Status = "情報を消せませんでした。保存先のフォルダに書き込めるかを確かめてください。";
+        }
+
+        // 途中で止まっても残りの量を出す
+        await RefreshApiExtensionsAsync();
     }
 
     /// <summary>
@@ -360,6 +470,9 @@ public sealed partial class SettingsViewModel
 
         ApiClients.Remove(row);
         OnPropertyChanged(nameof(HasApiClients));
+
+        // 取り消しても値は残るので、情報が残っていれば「残っている情報」の行に移して残す
+        ApplyApiExtensions(_apiExtensionUsage);
         SaveApiClientsAsync(list => list with { Clients = list.Clients.Where(client => client.Id != row.Id).ToList() }).Forget();
     }
 
@@ -561,12 +674,15 @@ public sealed class ApiClientRow
     /// <summary>許した項目と、聞き直しを待っているか（plan 44 の②）。</summary>
     public ApiClientMenu Menu { get; init; } = ApiClientMenu.None;
 
+    /// <summary>このソフトの名前空間に残っている情報の量と「情報を消す」。名前空間を名乗っていない・情報が無ければ出さない。</summary>
+    public ApiExtensionInfo Extension { get; init; } = new(null, string.Empty, _ => Task.CompletedTask);
+
     /// <summary>同じ記録・同じ項目・同じ聞き直しの状態を映しているか（作り直すかを決める）。</summary>
     internal bool Matches(ApiClientRecord record, IReadOnlyList<Chmonos.Query.PluginMenuItemRef> menu, bool pending)
         => Menu.IsPending == pending && Chmonos.Api.PluginMenus.Same(Menu.Items, menu)
             && (_record == record
                 || (_record.Id == record.Id && _record.Name == record.Name && _record.ExePath == record.ExePath && _record.Origin == record.Origin
-                    && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));
+                    && _record.Namespace == record.Namespace && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));
 }
 
 /// <summary>
@@ -633,6 +749,59 @@ public sealed class ApiClientMenu
 
     /// <summary>項目だけを外す（トークンと書き込みの種類は残す）。</summary>
     public RelayCommand RemoveCommand { get; }
+}
+
+/// <summary>名前空間ごとの情報の量（読み直しの結果）。</summary>
+internal sealed record ApiExtensionUsageEntry(string Namespace, string Name, Core.Storage.ExtensionUsage Usage);
+
+/// <summary>
+/// ソフト1つの情報の量（「情報 n 件・12 KB」）と「情報を消す」。名前空間が無い（名乗っていない）か情報が無ければ出さない。
+/// 件は付け先の数（商品・改変・ファイル・ショップ・全体のうち、値かメモ欄のあるもの）
+/// </summary>
+public sealed class ApiExtensionInfo : ViewModelBase
+{
+    private Core.Storage.ExtensionUsage _usage = new(0, 0);
+
+    public ApiExtensionInfo(string? ns, string softwareName, Func<ApiExtensionInfo, Task> delete)
+    {
+        Namespace = ns;
+        SoftwareName = softwareName;
+        DeleteCommand = new RelayCommand(() => delete(this).Forget());
+    }
+
+    public string? Namespace { get; }
+
+    public string SoftwareName { get; }
+
+    internal Core.Storage.ExtensionUsage Usage => _usage;
+
+    /// <summary>「情報 3件・12 KB」。大きさは値とメモ欄のファイルの合計（宣言は含めない）。</summary>
+    public string CountText => $"情報 {_usage.Targets:N0}件・{Core.Models.DisplayText.Size(_usage.Bytes)}";
+
+    public bool HasInfo => Namespace is not null && _usage.Targets > 0;
+
+    public RelayCommand DeleteCommand { get; }
+
+    internal void Update(Core.Storage.ExtensionUsage? usage)
+    {
+        var next = usage ?? new Core.Storage.ExtensionUsage(0, 0);
+        if (next == _usage)
+        {
+            return;
+        }
+
+        _usage = next;
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(HasInfo));
+    }
+}
+
+/// <summary>許可を取り消したソフトの、残っている情報の行。</summary>
+public sealed class ApiExtensionLeftoverRow(string name, ApiExtensionInfo extension)
+{
+    public string Name { get; } = name;
+
+    public ApiExtensionInfo Extension { get; } = extension;
 }
 
 /// <summary>止めているソフトの1行（名前・exe かオリジン・止めた日時・止めを外す）。</summary>

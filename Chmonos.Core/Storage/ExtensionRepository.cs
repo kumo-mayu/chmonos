@@ -437,6 +437,86 @@ public sealed class ExtensionRepository(AppPaths paths)
         return result;
     }
 
+    /// <summary>
+    /// 名前空間の情報の量（設定の「つないでいるソフト」に出す）。件は値かメモ欄のファイルがある付け先の数、大きさはそのファイルの合計
+    /// （宣言の <c>schema.json</c> は含めない：消す物ではない）。ファイルの名前と大きさだけを見て中身は開かない。
+    /// 錠は取らない：画面に出す目安なので、書き込みの途中でも1件ずれる程度で足りる
+    /// </summary>
+    public ExtensionUsage Usage(string ns)
+    {
+        var targets = new HashSet<(string Kind, string Key)>();
+        long bytes = 0;
+        foreach (var (kind, file) in ValueFiles(ns))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            targets.Add((kind, name.EndsWith(".memo", StringComparison.Ordinal) ? name[..^".memo".Length] : name));
+            try
+            {
+                bytes += new FileInfo(file).Length;
+            }
+            catch (IOException)
+            {
+                // 数えている間に消えた：ずれは目安の範囲
+            }
+        }
+
+        return new ExtensionUsage(targets.Count, bytes);
+    }
+
+    /// <summary>名前空間の値とメモ欄のファイル（宣言は含めない）。付け先の種類（全体は global）と、ファイルのパス。</summary>
+    private IEnumerable<(string Kind, string File)> ValueFiles(string ns)
+    {
+        var root = NamespaceDir(ns);
+        if (!Directory.Exists(root))
+        {
+            yield break;
+        }
+
+        foreach (var file in Directory.EnumerateFiles(root, "*.json").Where(file => !string.Equals(Path.GetFileName(file), SchemaFileName, StringComparison.Ordinal)))
+        {
+            yield return (ExtensionTarget.GlobalKind, file);
+        }
+
+        foreach (var folder in Directory.EnumerateDirectories(root))
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*.json"))
+            {
+                yield return (Path.GetFileName(folder), file);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 名前空間の値とメモ欄を全部消す（設定の「情報を消す」。宣言は残す：宣言は欄の決まりで値ではなく、ソフトが次に書く時にそのまま使える）。
+    /// 値のあった付け先ごとに <see cref="ValuesChanged"/> を <paramref name="changedBy"/> で知らせる（メモ欄だけの付け先は知らせない。
+    /// メモ欄は知らせに流さない決まり）。錠の中で消し、知らせは錠を放した後。途中で止まっても、もう一度押せば残りを消す。値を消した付け先の数を返す
+    /// </summary>
+    public async Task<int> DeleteNamespaceValuesAsync(string ns, string changedBy, CancellationToken cancellationToken = default)
+    {
+        List<ExtensionTarget> changed;
+        await _gate.WaitAsync(cancellationToken);
+        try
+        {
+            changed = [.. ValueTargets(ns)];
+            await DeleteFilesAsync([.. ValueFiles(ns).Select(entry => entry.File)], cancellationToken);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        foreach (var target in changed)
+        {
+            ValuesChanged?.Invoke(new ExtensionValueChange(ns, target, changedBy));
+        }
+
+        return changed.Count;
+    }
+
+    /// <summary>値かメモ欄が1つでもある名前空間（名前の順）。</summary>
+    public IReadOnlyList<string> NamespacesWithValues()
+        => [.. Namespaces().Order(StringComparer.Ordinal).Where(ns => ValueFiles(ns).Any())];
+
     /// <summary>試験だけが使う：消す側が付け先1つを消す直前に呼ぶ（その間に書き込み・付け替えを重ねるため）。</summary>
     internal Func<ExtensionTarget, Task>? BeforeFieldValueRemoved { get; set; }
 

@@ -36,6 +36,7 @@ internal static partial class Scenes
         SettingsNotes("settings-notes-after", "設定：知らせが出た後（欄の下・ボタンの下・見出しの横。ほかの物は動かない）", shown: true),
         SettingsApi(),
         SettingsApiMenu(),
+        SettingsApiExtensions(),
         SettingsFolderLayouts(),
         SettingsFileOrder(),
         SettingsUnityNotice("settings-unity-notice-on", "設定の「操作」の Unity：確認を切り、結果をWindowsの通知で知らせる形", notify: true),
@@ -304,6 +305,77 @@ internal static partial class Scenes
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.Ancestor<ItemsControl>(Look.Text(root, "作り物の整理ツール")) };
+        });
+
+    /// <summary>
+    /// 設定の「つないでいるソフト」に、ソフトが書いた情報の量と「情報を消す」。情報のあるソフト・名前空間を名乗らないソフト・
+    /// 許可を取り消した後も情報が残るソフト（宣言のソフト名）・宣言の無い名前空間の4通りを並べ、1つ目の「情報を消す」を押す
+    /// （確かめの窓は台が「キャンセル」で閉じ、窓の文は結果に出る）
+    /// </summary>
+    private static Scene SettingsApiExtensions()
+        => new("settings-api-extensions", "設定の「API」：つないでいるソフトの情報の量と「情報を消す」（取り消した後に残る行・宣言の無い名前空間つき。窓の文は結果に出る）", async context =>
+        {
+            Chmonos.Core.Models.ApiClientRecord Client(string id, string name, string? exe, string? ns) => new()
+            {
+                Id = id, Name = name, ExePath = exe, Namespace = ns,
+                Scopes = [Chmonos.Core.Models.ApiScopes.Marks],
+                TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
+            };
+            Chmonos.Core.Storage.JsonStore.Write(
+                context.Seed.Paths.ApiClientsFile,
+                new Chmonos.Core.Models.ApiClientList
+                {
+                    Clients =
+                    [
+                        Client("a1", "作り物の整理ツール", @"C:\Tools\SampleOrganizer\SampleOrganizer.exe", "sample-organizer"),
+                        Client("b2", "作り物の読むだけのツール", @"C:\Tools\SampleReader\SampleReader.exe", null),
+                    ],
+                });
+
+            // 値は作り物。商品を3つ・メモ欄を1つ・全体を1つ書く。取り消した後のソフト（宣言あり）と、宣言の無い名前空間にも同じ形で書く
+            var repository = new Chmonos.Core.Storage.ExtensionRepository(context.Seed.Paths);
+            async Task Write(string ns, string? software)
+            {
+                if (software is not null)
+                {
+                    await repository.ChangeSchemaAsync(ns, _ => new Chmonos.Core.Models.ExtensionSchemaFile
+                    {
+                        Label = "作り物の表示名", Software = software,
+                        Fields = [new Chmonos.Core.Models.ExtensionField { Key = "note", Label = "ひとこと", Type = Chmonos.Core.Models.ExtensionFieldTypes.Text }],
+                    });
+                }
+
+                var value = new Chmonos.Core.Models.ExtensionValueFile
+                {
+                    Values = new(StringComparer.Ordinal) { ["note"] = System.Text.Json.JsonDocument.Parse("\"" + new string('あ', 400) + "\"").RootElement.Clone() },
+                };
+                foreach (var target in new[] { "9900301", "9900302", "9900303" })
+                {
+                    await repository.ChangeValuesAsync(ns, Chmonos.Core.Storage.ExtensionTarget.Item(target)!, (_, _) => value);
+                }
+
+                await repository.ChangeValuesAsync(ns, Chmonos.Core.Storage.ExtensionTarget.Global, (_, _) => value);
+            }
+
+            await Write("sample-organizer", "作り物の整理ツール");
+            await Write("revoked-reader", "作り物のむかしのツール");
+            await Write("no-schema-left", null);
+
+            var main = await context.StartAsync();
+            main.ShowSettings();
+            var settings = context.Screen<SettingsViewModel>();
+            settings.SectionApiOpen = true;
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            await settings.RefreshApiExtensionsAsync();
+            await context.SettleAsync();
+
+            // 押した時の確かめの窓の文（台は窓を出さず、結果に書く）
+            settings.ApiClients[0].Extension.DeleteCommand.Execute(null);
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.Ancestor<StackPanel>(Look.Ancestor<ItemsControl>(Look.Text(root, "作り物の整理ツール"))) };
         });
 
     /// <summary>

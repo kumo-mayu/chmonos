@@ -225,6 +225,12 @@ public abstract record UiCommand
     public record DeleteExtensionField(string Namespace, string Key) : UiCommand;
 
     /// <summary>
+    /// 外のソフトの情報を名前空間ごと消す（設定の「つないでいるソフト」の「情報を消す」）。値とメモ欄を全部消し、宣言は残す。
+    /// 変化の知らせは changedBy が user。結果は <see cref="CommandResult.ExtensionNamespaceValuesDeleted"/>
+    /// </summary>
+    public record DeleteExtensionNamespaceValues(string Namespace) : UiCommand;
+
+    /// <summary>
     /// 編集画面の「保存」で、人が直せる欄（<c>editable</c>）の値を書く（<see cref="Services.ExtensionEdits"/>）。直した欄だけを書き、
     /// 開いた後にソフトが同じ欄を変えていたら <paramref name="Choice"/> に従う（Ask なら書かずにぶつかりを返す）。知らせの changedBy は user。
     /// 結果は <see cref="CommandResult.ExtensionEditsSaved"/>
@@ -907,6 +913,9 @@ public abstract record CommandResult
 
     /// <summary>欄を値ごと消し始めた結果（裏の本体が終わる時と、断った理由）。</summary>
     public record ExtensionFieldDeleteStarted(Services.ExtensionFieldDeleteStart Start) : CommandResult;
+
+    /// <summary>名前空間の情報を消した結果（値を消した付け先の数）。</summary>
+    public record ExtensionNamespaceValuesDeleted(int Targets) : CommandResult;
 
     /// <summary>メモ欄を変えた結果（書いた後のメモ。断ったら null）。</summary>
     public record ExtensionMemoChanged(Models.ExtensionMemoFile? Memo) : CommandResult;
