@@ -15,7 +15,32 @@ internal static partial class Scenes
 {
     private static IEnumerable<Scene> ItemExtensionScenes =>
     [
-        new Scene("item-page-extensions", "商品ページ：ほかのソフトの情報（2つのソフト・group・表・アバターの札・URL）", async context =>
+        new Scene("item-page-file-extensions", "商品ページ：ローカルファイルの欄。値のあるファイルの行だけに「情報 ▾」の印", async context =>
+        {
+            var (item, _) = await SeedFileExtensionsAsync(context);
+            var root = await OpenItemAsync(context, item);
+            await SceneContext.UntilAsync(() => context.Screen<Chmonos.App.ViewModels.ItemViewModel>().LocalFiles.Any(row => row.HasExtensions), "ファイルの行の印を読む");
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.All<FrameworkElement>(root).FirstOrDefault(element => element.Name == "ExtensionMark")?.Parent as FrameworkElement, FocusMargin = 300 };
+        })
+        {
+            Height = 2400,
+        },
+        new Scene("item-page-file-extensions-open", "商品ページ：ファイルの行の「情報 ▾」を押して出る値の窓（中身だけを切り出す）", async context =>
+        {
+            var (item, _) = await SeedFileExtensionsAsync(context);
+            var root = await OpenItemAsync(context, item);
+            await SceneContext.UntilAsync(() => context.Screen<Chmonos.App.ViewModels.ItemViewModel>().LocalFiles.Any(row => row.HasExtensions), "ファイルの行の印を読む");
+            await context.SettleAsync();
+            // 窓は画面に出さず、中身の部品だけを台へ載せて描く（保存した検索の窓と同じやり方）
+            var popup = Look.All<System.Windows.Controls.Primitives.Popup>(root).First(candidate => candidate.Name == "ExtensionPopup");
+            var panel = (FrameworkElement)popup.Child;
+            var data = popup.DataContext;
+            popup.Child = null;
+            panel.DataContext = data;
+            return new Shot(SceneContext.OnSurface(panel));
+        }),
+        new Scene("item-page-extensions","商品ページ：ほかのソフトの情報（2つのソフト・group・表・アバターの札・URL）", async context =>
         {
             var item = await SeedExtensionsAsync(context, "9900701");
             var root = await OpenItemAsync(context, item);
@@ -93,6 +118,18 @@ internal static partial class Scenes
         var item = await context.Fake.ItemAsync(id, "作り物の衣装", images: 1);
         await SeedExtensionValuesAsync(context, ExtensionTarget.Item(id)!);
         return item;
+    }
+
+    /// <summary>ファイル3つの商品。1つ目だけに値（2つのソフト）を書く。</summary>
+    private static async Task<(ItemRecord Item, string Hash)> SeedFileExtensionsAsync(SceneContext context)
+    {
+        await SeedExtensionAvatarsAsync(context);
+        var files = new[] { "outfit_v1.0", "outfit_textures", "outfit_readme" }
+            .Select(name => Fake.FileRecord(Fake.Zip($@"ライブラリ\{name}.zip", $"{name}.unitypackage")))
+            .ToList();
+        var item = await context.Fake.ItemAsync("9900703", "作り物の衣装（ファイルが3つ）", record => record with { Local = record.Local with { LocalFiles = files } });
+        await SeedExtensionValuesAsync(context, ExtensionTarget.File(files[0].Hash)!);
+        return (item, files[0].Hash);
     }
 
     private static Task SeedExtensionAvatarsAsync(SceneContext context, params AvatarRegistryEntry[] more)

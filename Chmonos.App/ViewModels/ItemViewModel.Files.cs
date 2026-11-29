@@ -10,6 +10,7 @@ using Chmonos.Core.Images;
 using Chmonos.Core.Models;
 using Chmonos.Core.Scanning;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 using BoothZipInspector;
 
 namespace Chmonos.App.ViewModels;
@@ -218,6 +219,45 @@ public sealed partial class ItemViewModel
 
         MarkMissingFilesAsync().Forget();
         MarkUnpackableFilesAsync().Forget();
+        MarkFileExtensionsAsync().Forget();
+    }
+
+    /// <summary>
+    /// 値のあるファイルの行に印を付ける。数百件のファイルでも行ごとには読まず、名前空間ごとに値のあるファイルを1回で集めて、
+    /// 値のあるファイルだけを読む。画面のスレッドの外で読み、読む間に行が作り直されていたら古い行へ入れるだけで害は無い
+    /// </summary>
+    private async Task MarkFileExtensionsAsync()
+    {
+        if (LocalFiles.Count == 0)
+        {
+            return;
+        }
+
+        var rows = LocalFiles.ToList();
+        var found = await Task.Run(() =>
+        {
+            var names = _services.CachedAvatars.Load().Entries
+                .GroupBy(entry => entry.ItemId, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => AvatarNames.ShownName(group.First()), StringComparer.Ordinal);
+            return ExtensionRows.LoadForFiles(_services.Store.Extensions, rows.Select(row => row.Hash), id => names.GetValueOrDefault(id),
+                avatarId => _main.OpenAvatarPageAsync(avatarId).Forget());
+        });
+
+        if (found.Count == 0)
+        {
+            return;
+        }
+
+        RunOnUiThread(() =>
+        {
+            foreach (var row in rows)
+            {
+                if (ExtensionTarget.File(row.Hash) is { } target && found.TryGetValue(target.Key, out var sections))
+                {
+                    row.ExtensionSections = sections;
+                }
+            }
+        });
     }
 
     /// <summary>
