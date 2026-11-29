@@ -88,6 +88,7 @@ namespace Chmonos.Query;
 [JsonSerializable(typeof(PluginSubscriptionsAnswer))]
 [JsonSerializable(typeof(PluginCurrentAnswer))]
 [JsonSerializable(typeof(PluginMenuAnswer))]
+[JsonSerializable(typeof(ClientManifestAnswer))]
 [JsonSerializable(typeof(IReadOnlyList<PluginMenuItemRef>))]
 [JsonSerializable(typeof(PluginResultBody))]
 [JsonSerializable(typeof(PluginResultAnswer))]

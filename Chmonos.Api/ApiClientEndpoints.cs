@@ -2,6 +2,7 @@ using System.Text.Json;
 using Chmonos.Core.Commands;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 using Chmonos.Query;
 
 namespace Chmonos.Api;
@@ -139,7 +140,123 @@ internal static class ApiClientEndpoints
         })
             .Produces<ClientSelfAnswer>(StatusCodes.Status200OK, "application/json")
             .WithSummary("今のトークンが誰で、何を許されているか（legacy は api.json のトークン）");
+
+        app.MapGet(ManifestPath, (ApiState state, ApiClientRequests requests, HttpContext context) =>
+        {
+            var client = RequireClient(context);
+            var now = requests.ManifestStateOf(client.Id);
+            NoStore(context);
+            return Results.Json(ManifestAnswerOf(state, client.Id, now.State, now.SchemaCode), json.ClientManifestAnswer);
+        })
+            .Produces<ClientManifestAnswer>(StatusCodes.Status200OK, "application/json")
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .WithSummary("送り直した manifest の状態と、今の許し（ソフトのトークンで）");
+
+        app.MapPut(ManifestPath, async (ApiState state, ApiClientRequests requests, HttpContext context) =>
+        {
+            var client = RequireClient(context);
+            PluginManifest manifest;
+            try
+            {
+                using var document = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
+                manifest = PluginManifests.Check(document.RootElement);
+            }
+            catch (JsonException)
+            {
+                throw QueryException.Invalid("invalidJson", "送られた JSON が読めません。");
+            }
+
+            // 名前は行の見分けに使う（同じソフトか・拒否の数え方）。トークンを持つ送り直しで名前を変えると、窓で人が見た名前と行が食い違う
+            if (!string.Equals(manifest.Name, client.Name, StringComparison.Ordinal))
+            {
+                throw new QueryException(409, "nameChanged",
+                    "名前は許可を求めた時から変えられません。名前を変えるときは /v1/clients/request で許可を求め直してください。") { Part = PluginManifests.PartName };
+            }
+
+            // 欄の宣言は先に今の宣言に当てる（PUT …/schema と同じ。型を変えた・消している途中の欄は 409 で、全体を受けず、人に聞かない）
+            if (manifest is { Schema: { } schema, Namespace: { } schemaNs } && state.Clients.SchemaProblem(schemaNs, client.Name, schema) is { } problem)
+            {
+                throw new QueryException(problem.Status, problem.Code, problem.Message) { Part = PluginManifests.PartSchema };
+            }
+
+            NoStore(context);
+
+            // 聞かずに書けるなら書く（何も変わらない・減るだけ・欄だけ）。錠の中で今の行と比べ直すので、錠の外で見た行が古くても許しを広げない
+            var (write, code) = await requests.ApplyQuietlyAsync(client.Id, manifest);
+            if (write == ManifestWrite.Gone)
+            {
+                throw new QueryException(401, "unauthorized", "トークンが違います。許可を求めて受け取ったトークンを Authorization: Bearer で送ってください。");
+            }
+
+            if (write != ManifestWrite.Stale)
+            {
+                if (write == ManifestWrite.Written)
+                {
+                    Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」が manifest を送り直した（聞かずに書いた）");
+                }
+
+                return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Approved, code), json.ClientManifestAnswer);
+            }
+
+            // ここからは人に聞く。止めている・画面が無いは、許しを求めるのと同じ数え方・同じ文
+            if (state.Clients.IsBlocked(client.Name, client.ExePath, client.Origin))
+            {
+                throw new QueryException(403, "requestBlocked", "このソフトの求めは、拒否が続いたため止めています。Chmonos の設定の「API」で止めを外してから、もう一度求めてください。");
+            }
+
+            if (!requests.CanAsk)
+            {
+                throw new QueryException(503, "approvalUnavailable", "Chmonos の画面を開いてから、もう一度送ってください。");
+            }
+
+            // 名前空間を変えるなら、名前の違うソフト・同じ名前の別の行が持つ名前空間は断る（送り直しの口では、ほかの行を置き換えない）
+            if (manifest.Namespace is { } ns && ApiClientRequests.CompareNow(client, manifest).NamespaceChanged
+                && state.Clients.ClaimOf(ns, client.Name, client.ExePath, client.Origin).Claim is NamespaceClaim.Held or NamespaceClaim.Moved)
+            {
+                throw new QueryException(409, "namespaceTaken",
+                    $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で送るか、Chmonos の設定の「API」の「つないでいるソフト」で、前のソフトの許可を取り消してから送ってください。")
+                    { Part = PluginManifests.PartNamespace };
+            }
+
+            if (!requests.SubmitManifest(client.Id, manifest))
+            {
+                throw new QueryException(429, "tooManyRequests", "答えを待っている求めが多すぎます。先の求めに答えてから、もう一度送ってください。");
+            }
+
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」が manifest を送り直し、増えた所の許しを求めた");
+            return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Pending, null), json.ClientManifestAnswer, statusCode: StatusCodes.Status202Accepted);
+        })
+            .Accepts<JsonElement>("application/json")
+            .Produces<ClientManifestAnswer>(StatusCodes.Status200OK, "application/json")
+            .Produces<ClientManifestAnswer>(StatusCodes.Status202Accepted, "application/json")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithSummary("manifest を送り直す（ソフトのトークンで。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間が増えた・変わった時だけ人に聞き、許すまでは前のまま）");
     }
+
+    public const string ManifestPath = "/v1/clients/me/manifest";
+
+    /// <summary>今の行の許し（読み取りは種類に足して返す。GET /v1/clients/me と同じ）と、送り直しの状態。</summary>
+    private static ClientManifestAnswer ManifestAnswerOf(ApiState state, string clientId, string stateName, string? schemaCode)
+    {
+        var row = state.Clients.ById(clientId);
+        return new ClientManifestAnswer(
+            stateName,
+            ["read", .. row?.Scopes ?? []],
+            row?.AskedScopes ?? [],
+            row?.Namespace,
+            state.Clients.MenuOf(clientId),
+            schemaCode is null ? null : "failed",
+            schemaCode);
+    }
+
+    /// <summary>ソフトごとのトークンの要求か。api.json のトークンはどのソフトか分からず、行が無いので断る。</summary>
+    private static ApiClientRecord RequireClient(HttpContext context)
+        => ApiCallerInfo.Of(context).Client
+            ?? throw new QueryException(403, "clientTokenRequired",
+                "manifest の送り直しは、ソフトごとのトークンで使います。/v1/clients/request で許可を求めて、受け取ったトークンを使ってください。");
 
     /// <summary>
     /// 求めの形（名前・書き込みの種類・名前空間）を確かめ、整えた物（前後の空白を除いた名前・決まった順の種類・小文字の名前空間）を返す。合わなければ 400。
@@ -205,31 +322,50 @@ internal static class ApiClientEndpoints
             return answer with { Schema = "failed", SchemaCode = "scopeNotGranted" };
         }
 
+        return await WriteManifestSchemaAsync(state, writer, feed, software, ns, schema) is { } code
+            ? answer with { Schema = "failed", SchemaCode = code }
+            : answer;
+    }
+
+    /// <summary>
+    /// manifest の欄の宣言を書く（初回の口と送り直しの口で共用）。錠の中で今の宣言に <see cref="ExtensionSchemas.Replace"/> を当て、
+    /// 今の宣言と同じなら書かず知らせない（送り直しは起動のたびに来るので、毎回 extensions の知らせを出すと、ほかのソフトが毎回読み直す）。
+    /// 書けたか変わらなければ null、書けなければ誤りの code
+    /// </summary>
+    internal static async Task<string?> WriteManifestSchemaAsync(ApiState state, ApiWriter writer, ChangeFeed feed, string software, string ns, PluginManifestSchema schema)
+    {
         ExtensionProblem? refused = null;
+        var unchanged = false;
         try
         {
             var command = new UiCommand.ChangeExtensionSchema(ns, current =>
             {
                 var (file, problem) = ExtensionSchemas.Replace(current, schema.Label, software, schema.Fields);
                 refused = problem;
-                return file;
+                unchanged = file is not null && current is not null
+                    && JsonSerializer.Serialize(file, JsonStore.Options) == JsonSerializer.Serialize(current, JsonStore.Options);
+                return unchanged ? null : file;
             });
             await writer.RunWithResultAsync(command, "extensions", _ => ([], []), CancellationToken.None);
         }
         catch (QueryException exception)
         {
             Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{software}」の欄の宣言を書けなかった（{exception.Code}）");
-            return answer with { Schema = "failed", SchemaCode = exception.Code };
+            return exception.Code;
         }
 
         if (refused is not null)
         {
-            return answer with { Schema = "failed", SchemaCode = refused.Code };
+            return refused.Code;
         }
 
-        // ほかのソフトが宣言を読み直せるように知らせる（PUT …/schema と同じ）
-        feed.Publish("extensions", [ns, "schema"], [], null, state.Clock());
-        return answer;
+        if (!unchanged)
+        {
+            // ほかのソフトが宣言を読み直せるように知らせる（PUT …/schema と同じ）
+            feed.Publish("extensions", [ns, "schema"], [], null, state.Clock());
+        }
+
+        return null;
     }
 
     private static void NoStore(HttpContext context) => context.Response.Headers.CacheControl = "no-store";

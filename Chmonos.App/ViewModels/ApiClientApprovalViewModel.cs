@@ -69,16 +69,29 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
         // manifest の節（docs/spec/plugin-manifest.md「窓」）
         var manifest = request.Manifest;
+        var change = request.Change;
+        IsUpdate = change is not null;
         Version = manifest?.Version;
-        Fields = manifest?.Schema?.Fields.Select(field => new ApiClientApprovalField(field.Label, field.Editable == true)).ToList() ?? [];
-        // メニューの項目は、許し直しの窓と同じ部品・同じ行（前の宣言が無い物として比べるので、追加する項目だけになる）
-        MenuLines = new PluginMenuChangeLines(manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []));
 
-        // 起動するのは接続から引いた exe だけ。exe を引けない・ブラウザのページなら起動できないので出さない（決めた事 13）
-        HasLaunch = manifest?.Launch is not null;
-        LaunchCommandLine = manifest?.Launch is { } launch && request.ExePath is { } exe && request.Origin is null && !exe.StartsWith(@"\\", StringComparison.Ordinal)
+        // 送り直しでは欄の変更を聞かない（欄は自分の置き場の中だけで、権限を増やさない）ので、欄の節は出さない
+        Fields = IsUpdate ? [] : manifest?.Schema?.Fields.Select(field => new ApiClientApprovalField(field.Label, field.Editable == true)).ToList() ?? [];
+
+        // メニューの項目は、許し直しの窓と同じ部品・同じ行。初回は前の宣言が無い物として比べるので追加する項目だけ、送り直しは前の宣言との違い
+        MenuLines = new PluginMenuChangeLines(
+            change is not null ? change.Menu ?? new PluginMenuChange([], [], [])
+            : manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []));
+
+        // 前から許している種類は、チェックを並べずに1行で言う（送り直しの窓は増えた種類だけを選ばせる）
+        KeptText = change is { KeptScopes.Count: > 0 } ? $"許可済み：{string.Join("・", change.KeptScopes.Select(ApiScopes.Label))}" : null;
+
+        // 起動するのは接続から引いた exe だけ。exe を引けない・ブラウザのページなら起動できないので出さない（決めた事 13）。
+        // 送り直しでは、起動が増えた・変わった時だけ節を出す。exe が変わったなら、起動するのは今の exe
+        HasLaunch = change is not null ? change.LaunchChanged : manifest?.Launch is not null;
+        var launchExe = change?.ExeAfter ?? request.ExePath;
+        LaunchCommandLine = HasLaunch && manifest?.Launch is { } launch && launchExe is { } exe && request.Origin is null && !exe.StartsWith(@"\\", StringComparison.Ordinal)
             ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(Quote))
             : null;
+        LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;
 
         var previous = request.Claim?.Owner;
         switch (request.Claim?.Claim)
@@ -194,7 +207,30 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
     public string Name { get; }
 
-    public string Heading => $"「{Name}」がAPIの利用を求めています";
+    public string Heading => IsUpdate ? $"「{Name}」が許可の内容を変えようとしています" : $"「{Name}」がAPIの利用を求めています";
+
+    /// <summary>
+    /// 許したソフトが manifest を送り直した（<c>PUT /v1/clients/me/manifest</c>）。窓には変わった所だけを出し、
+    /// 変わらない節は出さずに「ほかは前に許可したままです。」と添える（docs/spec/plugin-manifest.md「窓」）
+    /// </summary>
+    public bool IsUpdate { get; }
+
+    /// <summary>前から許していて今も求める種類（送り直しの窓の1行。無ければ null）。</summary>
+    public string? KeptText { get; }
+
+    /// <summary>許可済みの1行は、増えた種類を選ばせる時だけ出す（増えた種類が無い窓で許可済みを並べても、何を決めるかが分からない）。</summary>
+    public bool HasKept => KeptText is not null && (HasScopes || HasWatches);
+
+    /// <summary>「許可する変更」の節を出すか。送り直しは増えた書き込みが無ければ出さない（「読み取りだけを許可します」は嘘になる）。</summary>
+    public bool ShowsWriteSection => !IsUpdate || HasScopes;
+
+    /// <summary>読み取りの断り書き（初回だけ。送り直しは読み取りの許しが変わらない）。</summary>
+    public bool ShowsReadNote => !IsUpdate;
+
+    /// <summary>起動する exe が前に許可した時と違う時の、前の exe（違わなければ null）。</summary>
+    public string? LaunchExeBefore { get; }
+
+    public bool HasLaunchExeBefore => LaunchExeBefore is not null;
 
     public string ExePathText { get; }
 

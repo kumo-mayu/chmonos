@@ -50,9 +50,29 @@ public sealed record NamespaceClaimState(NamespaceClaim Claim, ApiClientRowStamp
 /// manifest で求めた時の中身（docs/spec/plugin-manifest.md。欄の宣言・メニュー・起動を窓に出し、許したら行と宣言を書く）。今の形で求めたら null。
 /// 名前・種類・名前空間は上の欄と同じ物（確かめて整えた後）
 /// </param>
+/// <param name="Change">
+/// 許したソフトが送り直した manifest の、前の許しとの違い（<c>PUT /v1/clients/me/manifest</c>。窓は変わった所だけを出す）。初回の求めは null。
+/// この時の <see cref="Scopes"/> は増えた種類だけ、<see cref="Namespace"/> は変えた時だけ
+/// </param>
 public sealed record ApiClientRequestInfo(
     string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null,
-    NamespaceClaimState? Claim = null, int NamespaceEntries = 0, PluginManifest? Manifest = null);
+    NamespaceClaimState? Claim = null, int NamespaceEntries = 0, PluginManifest? Manifest = null, PluginManifestChange? Change = null);
+
+/// <summary>送り直しの manifest を行に書いた結果（<see cref="ApiClientBook.WriteManifestAsync"/>）。</summary>
+internal enum ManifestWrite
+{
+    /// <summary>書いた。</summary>
+    Written,
+
+    /// <summary>今の行と同じなので書かなかった。</summary>
+    Unchanged,
+
+    /// <summary>今の行では比べが合わない（窓の間に行が変わった・錠の外で見たより増えていた）ので書かなかった。</summary>
+    Stale,
+
+    /// <summary>行が無い（取り消された）。</summary>
+    Gone,
+}
 
 /// <summary>同じソフトの行の ID と、その時の権限（<see cref="ApiScopes.All"/> の順に「,」でつないだ物）。古い許しを見分けるために照らす。</summary>
 public sealed record ApiClientRowStamp(string Id, string Scopes);
@@ -242,18 +262,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
         var clients = (list.Clients ?? [])
             .Where(client => client is not null && !string.IsNullOrEmpty(client.TokenHash) && !string.IsNullOrEmpty(client.Id))
-            // 知らない種類（新しい版が足した物）は、この版では許していない物として扱う
-            .Select(client => client with
-            {
-                Scopes = (client.Scopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
-
-                // 求めた種類も同じ扱い。欄の無い前の控えは既定の空、手で書いた null は読む時に EmptyForNull が空にするが、
-                // 型を通さずに作った行でも落ちないよう、ここでも空にする。知らない種類は、この版では求められていない物として比べる
-                AskedScopes = (client.AskedScopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
-
-                // 手で書いた控えの、決まりに合わない名前空間は無い物とする（フォルダの名前になるので、外へ出る名前を通さない）
-                Namespace = ExtensionNamespace.Normalize(client.Namespace),
-            })
+            .Select(Normalize)
             .ToList();
 
         // 同じ ID の行が2つある（手で書いた控え）：出来事の列・項目の宣言は ID で引くので、片方を残すと、残らなかった方のトークンの持ち主へ
@@ -292,6 +301,89 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
         // 知らせは錠の外で（受け手は画面のスレッドへ渡して待つことがあり、画面のスレッドから来た読み直しと待ち合う）
         Changed?.Invoke();
     }
+
+    /// <summary>
+    /// 控えの行を、この版が照らす形に整える（読み直しと、錠の中で行を比べ直す所で同じ物を使う。形がずれると確かめ直しが毎回外れる）。
+    /// 知らない種類（新しい版が足した物）は、この版では許していない物として扱う
+    /// </summary>
+    private static ApiClientRecord Normalize(ApiClientRecord client) => client with
+    {
+        Scopes = (client.Scopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
+
+        // 求めた種類も同じ扱い。欄の無い前の控えは既定の空、手で書いた null は読む時に EmptyForNull が空にするが、
+        // 型を通さずに作った行でも落ちないよう、ここでも空にする。知らない種類は、この版では求められていない物として比べる
+        AskedScopes = (client.AskedScopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
+
+        // 手で書いた控えの、決まりに合わない名前空間は無い物とする（フォルダの名前になるので、外へ出る名前を通さない）
+        Namespace = ExtensionNamespace.Normalize(client.Namespace),
+    };
+
+    /// <summary>
+    /// 送り直しの manifest を行に書く（docs/spec/plugin-manifest.md「送り直しの比べ」）。錠の中で今の行（整えた物）を <paramref name="apply"/> に渡し、
+    /// 返った行の種類・求めた種類・メニュー・名前空間だけを書く（トークンや日時は今の値のまま）。
+    /// 錠の外の写しで比べて書くと、間に人が設定で外した権限・項目を manifest が許し直し無しに戻す（<see cref="SetMenuIfOnlyRemovesAsync"/> と同じ考え）。
+    /// 名前空間の持ち主の記録も同じ錠の中で合わせる（<see cref="AddAsync"/> と同じ）
+    /// </summary>
+    /// <param name="apply">今の行と、今の控えで名前空間を名乗れるかを引く関数を受け、書く行を返す。書かない（今の行では比べが合わない）なら null。</param>
+    public async Task<ManifestWrite> WriteManifestAsync(string clientId, Func<ApiClientRecord, Func<string, NamespaceClaimState>, ApiClientRecord?> apply)
+    {
+        var result = ManifestWrite.Gone;
+        await store().ApiClients.TryUpdateAsync(
+            list =>
+            {
+                result = ManifestWrite.Gone;
+                var clients = list.Clients ?? [];
+                var matches = clients.Where(client => client is not null && client.Id == clientId).ToList();
+                if (matches.Count != 1 || string.IsNullOrEmpty(matches[0].TokenHash))
+                {
+                    // 取り消された・手で書いた控えに同じ ID が2つ（読み直しも通さない行）
+                    return null;
+                }
+
+                var raw = matches[0];
+                var row = Normalize(raw);
+                var owners = ApiNamespaceOwners.Effective(list with { Clients = clients });
+                var next = apply(row, ns => ClaimOf(clients, owners, ns, row.Name, row.ExePath, row.Origin));
+                if (next is null)
+                {
+                    result = ManifestWrite.Stale;
+                    return null;
+                }
+
+                if (PluginManifestUpdates.SameState(row, next))
+                {
+                    // 何も変わらない送り直し（起動のたびに来る）は書かない。書くと見張りが拾って読み直す
+                    result = ManifestWrite.Unchanged;
+                    return null;
+                }
+
+                result = ManifestWrite.Written;
+                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace };
+                return ApiNamespaceOwners.Track(
+                    list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
+            },
+            CancellationToken.None);
+        if (result == ManifestWrite.Written)
+        {
+            Reload();
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// 控えのファイルから今の行を読む（整えた物。無い・同じ ID が2つなら null）。送り直しの窓の中身は、索引ではなくこの行から作る：
+    /// 索引は見張りが読み直すまで古いことがあり、古い行で比べると、人が設定で外した項目を「同じ」と見て窓に出さない
+    /// </summary>
+    public ApiClientRecord? LoadRow(string clientId)
+    {
+        var matches = (store().ApiClients.Load().Clients ?? []).Where(client => client is not null && client.Id == clientId).ToList();
+        return matches.Count == 1 && !string.IsNullOrEmpty(matches[0].TokenHash) ? Normalize(matches[0]) : null;
+    }
+
+    /// <summary>欄の宣言を今の宣言に当てた時の誤り（無ければ null）。窓を出す前と、許した後に錠の中で行を書く前に見る。</summary>
+    public ExtensionProblem? SchemaProblem(string ns, string software, PluginManifestSchema schema)
+        => ExtensionSchemas.Replace(store().Extensions.LoadSchema(ns), schema.Label, software, schema.Fields).Problem;
 
     /// <summary>
     /// <c>Authorization</c> の値からソフトを引く。トークンの SHA-256 で索引を引く（ハッシュは送られた値から予め作れないので、
@@ -649,7 +741,7 @@ internal sealed class ApiClientRequests
                 return same.Id;
             }
 
-            if (waiting.Count + _menus.Count >= MaxPending)
+            if (waiting.Count + _menus.Count + _manifests.Count >= MaxPending)
             {
                 return null;
             }
@@ -847,7 +939,7 @@ internal sealed class ApiClientRequests
                 return true;
             }
 
-            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count >= MaxPending)
+            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count >= MaxPending)
             {
                 return false;
             }
@@ -1000,6 +1092,297 @@ internal sealed class ApiClientRequests
         }
     }
 
+    /// <summary>
+    /// 許した manifest の欄の宣言を書く口（ApiHost が渡す。<c>UiCommand.ChangeExtensionSchema</c> を通すので、書く物を持たないこの列には無い）。
+    /// 引数はソフトの名前・名前空間・宣言。書けたか変わらなければ null、書けなければ誤りの code を返す
+    /// </summary>
+    public Func<string, string, PluginManifestSchema, Task<string?>>? WriteSchema { get; set; }
+
+    /// <summary>送り直しの manifest の聞き直し1つ（ソフトごとに、まだ窓を出していない物は1つにまとめる。<see cref="MenuEntry"/> と同じ）。</summary>
+    private sealed class ManifestEntry(string clientId, PluginManifest manifest)
+    {
+        public string ClientId { get; } = clientId;
+
+        /// <summary>聞く manifest。窓を出すまでに同じソフトが送り直したら、新しい方に差し替える。</summary>
+        public PluginManifest Manifest { get; set; } = manifest;
+
+        public bool Shown { get; set; }
+    }
+
+    /// <summary>送り直しの manifest の結果（GET で返す。起動の間だけ）。</summary>
+    internal sealed record ManifestState(string State, string? SchemaCode = null);
+
+    private readonly Dictionary<string, ManifestEntry> _manifests = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, ManifestState> _manifestStates = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 比べる（今の行と送られた manifest）。起動はまだ行に控えない（起動の commit）。控えが無いまま比べると、launch を書いた manifest は
+    /// 送るたびに窓を出し、許しても控えないので聞き直しが止まらない。今は送られた起動と行の exe を、控えと同じとみなして比べに入れない
+    /// </summary>
+    internal static PluginManifestChange CompareNow(ApiClientRecord row, PluginManifest manifest)
+        => PluginManifestUpdates.Compare(row, PluginMenus.FromRecords(row.Menu), manifest.Launch, manifest, row.ExePath);
+
+    /// <summary>
+    /// 聞かずに書く（何も変わらない・減るだけ・欄だけの変更）。錠の中で今の行と比べ直し、聞く変更が入っていたら書かずに <see cref="ManifestWrite.Stale"/>
+    /// （呼び手は聞く道へ進む）。行を書けたら、続けて欄の宣言を書く（行が先・宣言が後は初回の口と同じ）
+    /// </summary>
+    public async Task<(ManifestWrite Write, string? SchemaCode)> ApplyQuietlyAsync(string clientId, PluginManifest manifest)
+    {
+        var write = await _book.WriteManifestAsync(clientId, (row, _) =>
+        {
+            var change = CompareNow(row, manifest);
+            return change.NeedsAsking ? null : PluginManifestUpdates.Apply(row, manifest, change, []);
+        });
+        if (write is ManifestWrite.Stale or ManifestWrite.Gone)
+        {
+            return (write, null);
+        }
+
+        lock (_lock)
+        {
+            // 聞いている途中の前の送り直しは取り下げる（まだ窓を出していなければ。出している窓は人の答えのとおりにする）
+            if (_manifests.TryGetValue(clientId, out var waiting) && !waiting.Shown)
+            {
+                _manifests.Remove(clientId);
+            }
+        }
+
+        WithdrawOlderMenu(clientId, manifest);
+        var code = await WriteManifestSchemaAsync(clientId, manifest);
+        lock (_lock)
+        {
+            _manifestStates[clientId] = new ManifestState(Approved, code);
+        }
+
+        return (write, code);
+    }
+
+    /// <summary>行を書いた後の欄の宣言。人が「ソフトの情報の置き場」を許していなければ書かずに scopeNotGranted（初回の口と同じ）。</summary>
+    private async Task<string?> WriteManifestSchemaAsync(string clientId, PluginManifest manifest)
+    {
+        if (manifest is not { Schema: { } schema, Namespace: { } ns } || _book.ById(clientId) is not { } row)
+        {
+            return null;
+        }
+
+        if (!row.Scopes.Contains(ApiScopes.Extensions, StringComparer.Ordinal))
+        {
+            return "scopeNotGranted";
+        }
+
+        try
+        {
+            return WriteSchema is { } write ? await write(row.Name, ns, schema) : null;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !_stop.IsCancellationRequested)
+        {
+            // 窓の列の流れの中でも呼ばれる。ここで投げると流れが止まり、後の求めが全部 pending のまま残るので、何が起きてもこの求めだけ失敗で答える。
+            // ログには名前空間と名前と例外の種類だけ（例外の文に、ソフトが送った欄の表示名などが入り得る）
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の欄の宣言（名前空間 {ns}）を書けなかった（{exception.GetType().Name}）");
+            return "writeFailed";
+        }
+    }
+
+    /// <summary>
+    /// manifest がメニューを書いたら、まだ窓を出していない <c>PUT /v1/plugin/menu</c> の聞き直しを取り下げる
+    /// （メニューの口で同じ宣言が来た時と同じ扱い。残すと、後で古い宣言を聞いて許され、manifest の宣言を上書きする）。
+    /// menu の無い manifest はメニューに触らないので取り下げない
+    /// </summary>
+    private void WithdrawOlderMenu(string clientId, PluginManifest manifest)
+    {
+        if (manifest.Menu is null)
+        {
+            return;
+        }
+
+        bool waiting;
+        lock (_lock)
+        {
+            waiting = _menus.TryGetValue(clientId, out var menu) && !menu.Shown;
+        }
+
+        // 毎回の送り直しで知らせを出さないよう、待っている聞き直しがある時だけ取り下げる
+        if (waiting)
+        {
+            WithdrawMenu(clientId);
+        }
+    }
+
+    /// <summary>
+    /// 送り直しの manifest を聞く列に入れる。同じソフトの窓をまだ出していない求めがあれば差し替える。列が溢れていれば false。
+    /// 窓を出している最中なら後ろに並べる（人が見ている物と違う物を許させない）
+    /// </summary>
+    public bool SubmitManifest(string clientId, PluginManifest manifest)
+    {
+        lock (_lock)
+        {
+            if (_manifests.TryGetValue(clientId, out var waiting) && !waiting.Shown)
+            {
+                waiting.Manifest = manifest;
+                return true;
+            }
+
+            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count >= MaxPending)
+            {
+                return false;
+            }
+
+            var entry = new ManifestEntry(clientId, manifest);
+            _manifests[clientId] = entry;
+            _manifestStates[clientId] = new ManifestState(Pending);
+            _queue.Writer.TryWrite(entry);
+            return true;
+        }
+    }
+
+    /// <summary>このソフトの送り直しの状態（pending・denied・approved と、欄の宣言を書けなかった code）。送っていなければ approved。</summary>
+    public ManifestState ManifestStateOf(string clientId)
+    {
+        lock (_lock)
+        {
+            return _manifests.ContainsKey(clientId) ? new ManifestState(Pending) : _manifestStates.GetValueOrDefault(clientId) ?? new ManifestState(Approved);
+        }
+    }
+
+    /// <summary>
+    /// 送り直しの manifest を1つ聞く。窓には変わった所だけを出し、許したら錠の中で窓を出した時の行と照らしてから、行と宣言を書く。
+    /// 拒否・閉じた・聞けなかった・窓の間に行が変わったら前の内容のまま（拒否の数え方は許しの窓と同じ）。止まった（API を止める）ときは false
+    /// </summary>
+    private async Task<bool> AskManifestAsync(ManifestEntry entry)
+    {
+        PluginManifest manifest;
+        lock (_lock)
+        {
+            if (!_manifests.TryGetValue(entry.ClientId, out var latest) || !ReferenceEquals(latest, entry))
+            {
+                return true;
+            }
+
+            entry.Shown = true;
+            manifest = entry.Manifest;
+        }
+
+        var state = new ManifestState(Denied);
+        try
+        {
+            // 列に並んでいる間に取り消された
+            if (_book.LoadRow(entry.ClientId) is not { } row)
+            {
+                return true;
+            }
+
+            var change = CompareNow(row, manifest);
+            if (!change.NeedsAsking)
+            {
+                // 並んでいる間に、聞く所が無くなった（設定で許した・別の送り直しで書いた）。列から外すのは書き終えた後の finally
+                // （先に外すと、書けなかった時に状態が pending のまま残る）
+                var (write, code) = await ApplyQuietlyAsync(entry.ClientId, manifest);
+                state = write is ManifestWrite.Stale or ManifestWrite.Gone ? new ManifestState(Denied) : new ManifestState(Approved, code);
+                return true;
+            }
+
+            // 名前空間を変えるなら、窓を出す直前の持ち主を控えて窓に出す（初回の口と同じ）。名前の違うソフトが持つ・同じ名前の別の行が持つ（Moved）なら、
+            // 窓を出さずに断る（Moved を許すと、別の行を置き換えることになる。送り直しの口ではしない）
+            NamespaceClaimState? claim = null;
+            var taken = false;
+            var entries = 0;
+            if (change.NamespaceChanged && manifest.Namespace is { } ns)
+            {
+                try
+                {
+                    claim = _book.ClaimOf(ns, row.Name, row.ExePath, row.Origin);
+                    taken = claim.Claim is NamespaceClaim.Held or NamespaceClaim.Moved;
+                    entries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0;
+                }
+                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                {
+                    Core.Diagnostics.AppLog.Error("外から使う API の、名前空間の持ち主を見る", exception);
+                    taken = true;
+                }
+            }
+
+            var blocked = _book.IsBlocked(row.Name, row.ExePath, row.Origin);
+            var info = new ApiClientRequestInfo(
+                row.Name, row.ExePath, row.Origin, change.AddedScopes, Replaces: false, _book.RefusalsLeft(row.Name, row.ExePath, row.Origin),
+                change.NamespaceChanged ? manifest.Namespace : null, claim, entries, manifest, change);
+            ApiClientDecision decision;
+            try
+            {
+                decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
+                    ? await approvals.AskAsync(info, _stop.Token)
+                    : ApiClientDecision.Dismissed;
+            }
+            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+            {
+                return false;
+            }
+            catch (Exception exception)
+            {
+                Core.Diagnostics.AppLog.Error("外から使う API の、manifest の送り直しの許しを聞く", exception);
+                decision = ApiClientDecision.Dismissed;
+            }
+
+            await RememberAsync(info, decision);
+            if (!decision.Approved)
+            {
+                Core.Diagnostics.AppLog.Note(
+                    "外から使う API",
+                    $"ソフト「{row.Name}」の manifest の送り直しを{(blocked ? "止めているので断った" : taken ? "名前空間をほかのソフトが使っているので断った" : "許さなかった")}");
+                return true;
+            }
+
+            // 人が選べるのは増えた種類の中だけ。窓を出した時の行と、名前空間の持ち主・欄の型を錠の中で照らす（違えば書かない：人が見た違いと今の違いがずれている）
+            var chosen = change.AddedScopes.Where(scope => decision.Scopes.Contains(scope, StringComparer.Ordinal)).ToList();
+            var written = await _book.WriteManifestAsync(entry.ClientId, (now, claimOf) =>
+            {
+                if (!PluginManifestUpdates.SameState(now, row))
+                {
+                    return null;
+                }
+
+                if (change.NamespaceChanged && manifest.Namespace is { } target && !Equals(claimOf(target), claim))
+                {
+                    return null;
+                }
+
+                if (manifest is { Schema: { } schema, Namespace: { } at } && _book.SchemaProblem(at, now.Name, schema) is not null)
+                {
+                    return null;
+                }
+
+                return PluginManifestUpdates.Apply(now, manifest, change, chosen);
+            });
+            if (written is ManifestWrite.Stale or ManifestWrite.Gone)
+            {
+                Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを、窓の間に許しが変わったので書かなかった");
+                return true;
+            }
+
+            WithdrawOlderMenu(entry.ClientId, manifest);
+            state = new ManifestState(Approved, await WriteManifestSchemaAsync(entry.ClientId, manifest));
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを許した（増えた種類 {change.AddedScopes.Count}・許した {chosen.Count}）");
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            // 控えに書けなくても流れは止めない（止めると後の求めが全部 pending のまま残る）
+            Core.Diagnostics.AppLog.Error("外から使う API の、manifest の送り直しを書く", exception);
+            return true;
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                if (_manifests.TryGetValue(entry.ClientId, out var latest) && ReferenceEquals(latest, entry))
+                {
+                    _manifests.Remove(entry.ClientId);
+                    _manifestStates[entry.ClientId] = state;
+                }
+            }
+        }
+    }
+
     /// <summary>窓を1つずつ出す流れ。止まるときは今の窓を閉じ、残りは答えずに捨てる（結果を取りに来ても見つからない）。</summary>
     private async Task AskLoopAsync()
     {
@@ -1011,6 +1394,17 @@ internal sealed class ApiClientRequests
                 if (queued is MenuEntry menu)
                 {
                     if (!await AskMenuAsync(menu))
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
+                // 送り直しの manifest も同じ流れ（窓を重ねない・拒否の数え方を揃える）
+                if (queued is ManifestEntry manifest)
+                {
+                    if (!await AskManifestAsync(manifest))
                     {
                         return;
                     }

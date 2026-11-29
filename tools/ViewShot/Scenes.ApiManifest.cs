@@ -81,6 +81,42 @@ internal static partial class Scenes
             Width = null,
             Height = null,
         },
+
+        // 送り直し（PUT /v1/clients/me/manifest）：増えた種類2つ・メニューの項目が足す・変わる・なくなる・起動する exe が変わった。
+        // 変わらない節（欄・置き場）は出さず、「ほかは前に許可したままです。」を添える
+        new Scene("api-client-approval-manifest-update", "APIの利用の許可の窓：manifest の送り直し（増えた所だけ・ほかは前のまま）", context =>
+        {
+            var row = new ApiClientRecord
+            {
+                Id = "row", Name = "作り物の着せ替え確認", ExePath = ManifestExe, Namespace = "outfit-checker",
+                Scopes = [ApiScopes.Extensions, ApiScopes.Marks], AskedScopes = [ApiScopes.Extensions, ApiScopes.Marks],
+            };
+            var before = ParseManifest("""
+                { "manifestVersion": 1, "name": "作り物の着せ替え確認", "namespace": "outfit-checker", "scopes": ["extensions", "marks"],
+                  "menu": { "items": [
+                    { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["name"] },
+                    { "id": "old", "label": "古い操作", "where": ["item"] } ] },
+                  "launch": { "args": ["--from-chmonos"] } }
+                """);
+            var manifest = ParseManifest("""
+                { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "2.1.0", "namespace": "outfit-checker",
+                  "scopes": ["extensions", "marks", "tags", "watch.itemOpened"],
+                  "schema": { "label": "着せ替え確認", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
+                  "menu": { "items": [
+                    { "id": "preview", "label": "衣装をプレビュー", "where": ["item", "selection"], "needs": ["name", "files"] },
+                    { "id": "compare", "label": "並べて比べる", "where": ["selection"], "needs": ["name"] } ] },
+                  "launch": { "args": ["--from-chmonos"] } }
+                """);
+            const string movedExe = @"D:\Tools\SampleChecker-2.1\SampleChecker.exe";
+            var change = PluginManifestUpdates.Compare(row with { Menu = PluginMenus.ToRecords(before.Menu!) }, before.Menu!, before.Launch, manifest, movedExe);
+            var request = new ApiClientRequestInfo(
+                row.Name, row.ExePath, null, change.AddedScopes, Replaces: false, Manifest: manifest, Change: change);
+            return Task.FromResult(ManifestShot(request, maxHeight: null, scrollToEnd: false));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
     ];
 
     private static Scene ManifestApproval(string name, string title, string? exe, string? origin, string json, double? maxHeight = null, bool scrollToEnd = false)
