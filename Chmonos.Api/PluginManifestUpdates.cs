@@ -12,8 +12,8 @@ namespace Chmonos.Api;
 /// <param name="KeptScopes">前から許していて、今も求める種類（窓の「許可済み」の行。許せばそのまま残る）。</param>
 /// <param name="Menu">メニューの宣言の違い（manifest に menu が無ければ null：触らない）。</param>
 /// <param name="NamespaceChanged">名前空間を別の物へ変えた・新しく名乗った（名乗るのをやめたのは減るだけなので false）。</param>
-/// <param name="LaunchChanged">起動を足した・引数を変えた・起動する exe が行と違う（起動できない行では比べない）。</param>
-/// <param name="ExeBefore">行の exe（<see cref="ExeChanged"/> の時に前と今を並べる）。</param>
+/// <param name="LaunchChanged">起動を足した・引数を変えた・起動する exe が控えと違う（起動できない行では比べない）。</param>
+/// <param name="ExeBefore">控えた起動の exe（無ければ行の exe。<see cref="ExeChanged"/> の時に前と今を並べる）。</param>
 /// <param name="ExeAfter">今の接続の exe。</param>
 public sealed record PluginManifestChange(
     IReadOnlyList<string> AddedScopes,
@@ -44,22 +44,24 @@ public static class PluginManifestUpdates
     /// <param name="menu">今の行のメニュー（<see cref="PluginMenus.FromRecords"/> で整えた物）。</param>
     /// <param name="approvedLaunch">行に控えた起動（無ければ null）。</param>
     /// <param name="exePath">今の接続の exe（引けなければ null）。</param>
+    /// <param name="approvedExe">控えた起動の exe（省けば行の exe。起動は行の見分けの exe と別に控える：<see cref="ApiClientLaunchRecord"/>）。</param>
     public static PluginManifestChange Compare(
-        ApiClientRecord row, IReadOnlyList<PluginMenuItemRef> menu, PluginManifestLaunch? approvedLaunch, PluginManifest manifest, string? exePath)
+        ApiClientRecord row, IReadOnlyList<PluginMenuItemRef> menu, PluginManifestLaunch? approvedLaunch, PluginManifest manifest, string? exePath,
+        string? approvedExe = null)
     {
+        var exeBefore = approvedExe ?? row.ExePath;
         var asked = (row.AskedScopes ?? []).Concat(row.Scopes).ToHashSet(StringComparer.Ordinal);
         var added = manifest.Scopes.Where(scope => !asked.Contains(scope)).ToList();
         var kept = manifest.Scopes.Where(scope => row.Scopes.Contains(scope, StringComparer.Ordinal)).ToList();
         var menuChange = manifest.Menu is { } items && !PluginMenus.Same(menu, items) ? PluginMenus.Diff(menu, items) : null;
         var namespaceChanged = manifest.Namespace is { } ns && !string.Equals(ns, row.Namespace, StringComparison.Ordinal);
 
-        // 起動できない行（ブラウザのページ・exe を引けない・UNC）は起動しないので、起動の違いで人に聞かない（答えの launch: unavailable は起動の commit）
-        var launchable = row.Origin is null && exePath is not null && !exePath.StartsWith(@"\\", StringComparison.Ordinal);
-        var launchChanged = launchable && manifest.Launch is { } launch
+        // 起動できない行（ブラウザのページ・exe を引けない・UNC）は起動しないので、起動の違いで人に聞かない（答えに launch: unavailable を添える）
+        var launchChanged = PluginLaunches.IsLaunchable(row.Origin, exePath) && manifest.Launch is { } launch
             && (approvedLaunch is null
                 || !launch.Args.SequenceEqual(approvedLaunch.Args, StringComparer.Ordinal)
-                || !string.Equals(row.ExePath, exePath, StringComparison.OrdinalIgnoreCase));
-        return new PluginManifestChange(added, kept, menuChange, namespaceChanged, launchChanged, row.ExePath, exePath);
+                || !string.Equals(exeBefore, exePath, StringComparison.OrdinalIgnoreCase));
+        return new PluginManifestChange(added, kept, menuChange, namespaceChanged, launchChanged, exeBefore, exePath);
     }
 
     /// <summary>
@@ -67,9 +69,14 @@ public static class PluginManifestUpdates
     /// 求めていないのに許している種類（人が設定で後から許した物）は残す（ユーザが手で変えた設定を消さない。ユーザ判断 2026-11-30）。
     /// <c>askedScopes</c> の無い前の行は、許した種類を前に求めた種類とみなす（比べと同じ）。
     /// 求めた種類は manifest のとおりに控える（次の比べの元）。menu が無い manifest はメニューに触らない。
-    /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）
+    /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）。
+    /// 起動は <see cref="LaunchOf"/>
     /// </summary>
-    public static ApiClientRecord Apply(ApiClientRecord row, PluginManifest manifest, PluginManifestChange change, IReadOnlyList<string> chosen)
+    /// <param name="exePath">送り直しの接続の exe（引けなければ null）。</param>
+    /// <param name="fingerprint">その exe の指紋（錠の外で取った物。起動を書かない・取れなければ null）。</param>
+    public static ApiClientRecord Apply(
+        ApiClientRecord row, PluginManifest manifest, PluginManifestChange change, IReadOnlyList<string> chosen,
+        string? exePath = null, PluginExeFingerprint? fingerprint = null)
     {
         var askedBefore = row.AskedScopes is { Count: > 0 } asked ? asked : row.Scopes;
         var dropped = askedBefore.Where(scope => !manifest.Scopes.Contains(scope, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
@@ -81,15 +88,55 @@ public static class PluginManifestUpdates
             AskedScopes = manifest.Scopes,
             Menu = manifest.Menu is { } items ? (items.Count == 0 ? null : PluginMenus.ToRecords(items)) : row.Menu,
             Namespace = manifest.Namespace,
+            Launch = LaunchOf(row, manifest, change, exePath, fingerprint),
         };
     }
 
-    /// <summary>比べに使う部分（種類・求めた種類・メニュー・名前空間・exe・オリジン）が同じか。最後に使った日時などは見ない。</summary>
+    /// <summary>
+    /// 送り直しの後の起動。やめた（launch が無い）なら外す（減るだけ）。この接続では起動できない（exe を引けない・UNC）なら今の控えのまま
+    /// （確かめられない exe へ替えない）。増えた・変わった（人が窓で許した）なら今の exe と指紋で控え直す。
+    /// 変わらない（同じ引数・同じ場所の exe）なら指紋だけを新しくする：トークンを持って動いているソフトが同じ場所から送ったので、
+    /// ソフトを更新した後も人に聞かずに起動できるようにする（docs/spec/plugin-launch.md「exe の確かめ」）
+    /// </summary>
+    private static ApiClientLaunchRecord? LaunchOf(
+        ApiClientRecord row, PluginManifest manifest, PluginManifestChange change, string? exePath, PluginExeFingerprint? fingerprint)
+    {
+        if (manifest.Launch is not { } launch)
+        {
+            return null;
+        }
+
+        if (exePath is null || !PluginLaunches.IsLaunchable(row.Origin, exePath))
+        {
+            return row.Launch;
+        }
+
+        if (change.LaunchChanged)
+        {
+            return PluginLaunches.RecordOf(exePath, launch.Args, fingerprint);
+        }
+
+        return row.Launch is { } kept && fingerprint is not null
+            ? kept with { ExeSha256 = fingerprint.Sha256, ExeSize = fingerprint.Size }
+            : row.Launch;
+    }
+
+    /// <summary>控えた起動の比べ（場所は大文字と小文字を分けない。行の exe と同じ）。</summary>
+    private static bool SameLaunch(ApiClientLaunchRecord? a, ApiClientLaunchRecord? b)
+        => a is null || b is null
+            ? a is null && b is null
+            : string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)
+                && (a.Args ?? []).SequenceEqual(b.Args ?? [], StringComparer.Ordinal)
+                && string.Equals(a.ExeSha256, b.ExeSha256, StringComparison.OrdinalIgnoreCase)
+                && a.ExeSize == b.ExeSize;
+
+    /// <summary>比べに使う部分（種類・求めた種類・メニュー・名前空間・exe・オリジン・起動）が同じか。最後に使った日時などは見ない。</summary>
     public static bool SameState(ApiClientRecord a, ApiClientRecord b)
         => a.Scopes.SequenceEqual(b.Scopes, StringComparer.Ordinal)
             && (a.AskedScopes ?? []).SequenceEqual(b.AskedScopes ?? [], StringComparer.Ordinal)
             && PluginMenus.Same(PluginMenus.FromRecords(a.Menu), PluginMenus.FromRecords(b.Menu))
             && string.Equals(a.Namespace, b.Namespace, StringComparison.Ordinal)
             && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(a.Origin, b.Origin, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(a.Origin, b.Origin, StringComparison.OrdinalIgnoreCase)
+            && SameLaunch(a.Launch, b.Launch);
 }

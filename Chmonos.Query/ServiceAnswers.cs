@@ -126,10 +126,12 @@ public sealed record ClientResultRequest(string RequestId, int? Wait);
 /// <param name="Schema">
 /// manifest の欄の宣言を書けなかった時だけ <c>failed</c>（トークンは渡す。ソフトは宣言を送り直す）。理由は <see cref="SchemaCode"/>（<c>fieldTypeChanged</c> など）。ほかは省く
 /// </param>
+/// <param name="Launch">manifest に起動を書いたが、この行では起動できない時だけ <c>unavailable</c>（ブラウザのページ・exe を確かめられない・UNC）。ほかは省く。</param>
 public sealed record ClientResultAnswer(
     string State, string? Token, string? ClientId, IReadOnlyList<string>? Scopes,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Launch = null);
 
 /// <summary>情報の欄の宣言を置き換える要求（<c>PUT /v1/extensions/{ns}/schema</c>）。欄の形は保存する宣言と同じ。</summary>
 public sealed record ExtensionSchemaRequest(string? Label, IReadOnlyList<Chmonos.Core.Models.ExtensionField?>? Fields);
@@ -265,10 +267,12 @@ public sealed record PluginMenuAnswer(string State, IReadOnlyList<PluginMenuItem
 /// ほかの欄は今の行の中身（許した種類・求められた種類・名前空間・メニュー）
 /// </summary>
 /// <param name="Schema">欄の宣言を書けなかった時だけ <c>failed</c>（理由は <see cref="SchemaCode"/>）。ほかは省く。</param>
+/// <param name="Launch">manifest に起動を書いたが、この行では起動できない時だけ <c>unavailable</c>（ブラウザのページ・exe を確かめられない・UNC。docs/spec/plugin-launch.md）。ほかは省く。</param>
 public sealed record ClientManifestAnswer(
     string State, IReadOnlyList<string> Scopes, IReadOnlyList<string> AskedScopes, string? Namespace, IReadOnlyList<PluginMenuItemRef> Menu,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Launch = null);
 
 /// <summary>
 /// 項目が押された（<c>kind: "menu"</c>）。<see cref="Id"/> は押した項目の ID、<see cref="Where"/> は押した場所。

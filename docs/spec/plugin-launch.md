@@ -1,0 +1,58 @@
+# オンデマンド起動（外のソフトを押した時に起動する）
+
+外のソフトのメニューの項目を押した時、ソフトが動いていなければ Chmonos が起動する。manifest の `launch`（形と検証は [plugin-manifest.md](plugin-manifest.md)「launch」）を人が窓で許したソフトだけ。決めた経緯は [history](../history/plugin-manifest-2026-11-30.md)「オンデマンド起動」「決めてほしい事」（ユーザ判断 2026-11-30、全部おすすめ）。
+
+済んだのは API と控えの側（2026-11-30）。画面で押して起動する所（App のプロセス起動・起動待ちの帯の文・メニューを灰色にしない・設定で起動だけを外す・Chmonos が起動したプロセスの終了を見る）は次の commit。
+
+## 守り
+
+- [決定] 起動するのは、許した時に接続から引いた exe（自己申告を使わない）。起動は画面の押しから App が行い、**API の口からは起動させない**。人の押し以外（`itemOpened` などの出来事）では起動しない。
+- [決定] 起動の守り：`UseShellExecute = false`（関連付け・動詞・PATH を使わず、控えた絶対パスだけ）・`ArgumentList`（文字列をつながない）・作業フォルダは exe のフォルダ・**トークンを引数にも環境変数にも載せない**・ログは「ソフト「名前」を起動した」だけ（引数とパスは書かない。ユーザー名が入る）。
+- 守れる範囲は今と同じ：同じ Windows ユーザーで動く悪意のあるソフトは防げない。防ぐのは事故（違う exe を起動する・ブラウザのページが exe を起動させる・人の知らないうちに起動が増える）。
+
+## 起動できない行
+
+- [決定] ブラウザのページ（オリジンの行）・exe を引けなかった・UNC（`\\` で始まる）など手元のディスクでない場所・exe の指紋を取れなかった。`launch` を書いても全体は受け、答え（`POST …/request/result` の許した時・`PUT /v1/clients/me/manifest`）に `"launch": "unavailable"`。起動は控えない。
+- 判定は `PluginLaunches.IsLaunchable`（比べ・控え・答えで同じ物を使う）。
+- [仮] ネットワークドライブ（`Z:` などに割り当てた共有）は見分けない（手元の状態に依るため）。
+
+## 控え（`api-clients.json` の行の `launch`）
+
+- [決定] 行に `launch: { exePath, args, exeSha256, exeSize }`（`ApiClientLaunchRecord`）。無い・null は起動を許していない。欄を足しただけで形式の版は上げない。exe の無い起動は読む時に無い物とする。
+- [決定]（作る担当の案）起動の exe は行の `exePath`（同じソフトかの見分け。拒否の数え方・名前空間の持ち主に使う）と別に持つ。起動の exe を新しい場所へ許し直しても、行の見分けは動かさない。
+- 初回：許した時（`…/request/result`）に、接続の exe を読んで SHA-256 と大きさを控える（指紋は錠の外で取る）。
+
+## exe の確かめ
+
+- [決定] 押した時に `PluginEventHub.VerifyLaunch(clientId)`（中身は `PluginLaunches.Verify`）：`Ok`（起動する物 `PluginLaunchTarget`：exe・引数・作業フォルダ）・`Missing`（無い・読めない）・`Changed`（大きさかハッシュが違う）・`Unavailable`（許していない・起動できない行・控えのハッシュが空）。`Ok` 以外は起動しない。exe を読むので画面のスレッドの外で呼ぶ。
+- [決定] ソフトを更新した時：トークンを持つソフトが**控えと同じ場所の exe** から `PUT …/manifest` を送り、起動が変わらなければ、控えの指紋を黙って新しくする（その exe は既にトークンを持って動いている）。人には「一度自分で起動してください」と伝える（文は次の commit）。
+
+## 送り直しの比べ（[plugin-manifest.md](plugin-manifest.md) の表の起動の行）
+
+- `ApiClientRequests.CompareNow(row, manifest, exePath)`：控えた起動（引数と exe）と、送られた `launch`・**送り直しの接続の exe**（PUT の時に引く。窓を出す時には接続が無いので列の求めに控える）を比べる。
+- 起動を足した・引数を変えた・接続の exe が控えの exe と違う → 窓（起動の節。exe が違えば「前に許可した実行ファイル」）。許せば今の exe と指紋で控え直す。拒否なら前のまま。
+- 起動をやめた → 聞かずに外す（減るだけ）。この接続では起動できない（exe を引けない・UNC）→ 比べず控えはそのまま、答えに `unavailable`。
+
+## 閉じた直後の押し（決めてほしい事 14：D＋A）
+
+- [決定] D：ソフトが終わる時に `POST /v1/plugin/bye`（ソフトのトークンだけ。本文なし。204）。受けたら、次に `GET /v1/plugin/events` で取りに来るまで応答していない扱い（待っている問い合わせが残っていても）。知らせないと、最後に取りに来てから60秒は応答中とみなし、閉じた直後の押しを起動せずに積む。
+- A（Chmonos が起動したプロセスの終了を見る）は次の commit。
+
+## 列の古い出来事（決めてほしい事 15：A）
+
+- [決定] 起動する時に `PluginEventHub.DropQueued(clientId)` でそのソフトの列を捨てる（捨てた数を返す。結果を受けられる押しも忘れる）。捨てた分は次に取りに来た時の `dropped` に数える（あふれと同じ式）。
+- 列が空で捨てた物がある時、答えの `last` は捨てた所まで（`after` のままだと次も `dropped` が立ち、待つ問い合わせが待たずに返り続ける。あふれにも効く）。
+
+## 起動待ち
+
+- [決定] `PluginEventHub.HoldForLaunchAsync(clientId, menuId, spot)`：押した時点の商品を詰め、列の外の「起動待ち」に1つ持つ。App は起動する**前**に呼ぶ（後だと、すぐ取りに来たソフトに渡し損ねる）。条件・項目・止めているかは確かめ、応答しているか・起動してよいかは見ない（App が先に見る）。
+- そのソフトが**新しく** `GET /v1/plugin/events` で取りに来た時に、通番を振って列へ積む（結果の口で受けられる）。起動の前から待っている問い合わせには渡さない。
+- [決定] 30秒（`LaunchWait`）を過ぎたら捨て、後から取りに来ても積まない（古い操作を後で走らせない）。時計は差し替えられる（`PluginEventHub` の時計）。
+- [決定] 起動待ちの間の2つ目の押しは `PluginMenuBlock.LaunchWaiting` で断る（文「{名前}の起動を待っています。」は次の commit）。
+- 答え `PluginLaunchHoldResult`：`Held`・`Name`・`Reason`・`Delivered`（列へ積んだら通番、時間切れ・取り消し・ソフトの取り消しで null）。帯の照らしは今と同じ `(ClientId, Seq)`。
+- `CancelLaunch(clientId)`（起動に失敗した・すぐ終わった・App が打ち切った。まだ積んでいなければ true）・`IsLaunchWaiting(clientId)`。
+
+## コード
+
+`Chmonos.Api/PluginLaunches.cs`（`IsLaunchable`・`FingerprintOf`・`RecordOf`・`Verify`・`PluginLaunchCheck`）・`Chmonos.Core/Models/ApiClients.cs`（`ApiClientLaunchRecord`）・`PluginManifestUpdates`（`Compare` の `approvedExe`・`Apply` の起動）・`ApiClientRequests`（`CompareNow`・`ApplyQuietlyAsync`・`SubmitManifest` の exe）・`PluginEvents.cs`（`Bye`・`DropQueued`・`HoldForLaunchAsync`・`CancelLaunch`・`VerifyLaunch`）・`PluginEndpoints.ByePath`。
+試験 `ApiClientLaunchTests`（控え・unavailable・指紋の黙った更新・違う exe・足す・変える・やめる・押した時の確かめ）・`PluginLaunchHubTests`（bye・古い出来事を捨てる・起動待ちの積む／時間切れ／2つ目／取り消し／前から待つ問い合わせ）・`PluginManifestCompareTests`。

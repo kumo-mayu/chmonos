@@ -53,7 +53,7 @@
 - `args` は16個まで・1つ 1,024字まで・制御文字なし（`invalidLaunch`）。無い・null・空は引数なしの起動。
 - [決定]（2026-11-30）`args` のほかの欄（`exe`・作業フォルダなど）は黙って捨てずに 400 `invalidLaunch`（効いていると思い込ませない）。
 - [決定] 商品の ID などを引数へ差し込む仕組みは作らない（押した物は出来事で渡す。引数に人のデータを入れると引数の注入の口になる）。作業フォルダは exe のフォルダ。
-- [決定] 起動できない行（exe を引けなかった・ブラウザのページ・UNC）でも `launch` は受け、答えに `"launch": "unavailable"`（全体を断ると、ほかの部分まで使えなくなる）。これは検証の誤りにしない（後の commit）。
+- [決定] 起動できない行（exe を引けなかった・ブラウザのページ・UNC）でも `launch` は受け、答えに `"launch": "unavailable"`（全体を断ると、ほかの部分まで使えなくなる）。これは検証の誤りにしない。起動の控え・確かめ・起動待ちは [plugin-launch.md](plugin-launch.md)。
 
 ## askedScopes
 
@@ -71,7 +71,7 @@
 - **書く順は行が先・宣言が後**：結果を取った時（`…/request/result`）、`AddAsync` の錠の中で今の照らし直し（同じソフトの行・名前空間の持ち主）に欄の型（`Replace` を今の宣言に当てる）を足し、通れば行を書く。行には人が許した `scopes`・求めた `askedScopes`・manifest の `menu`（窓で人が見たので別に聞き直さない）を書く。合わなければ行も宣言も書かず、トークンも渡さない（404 `requestNotFound`。窓の間に型が合わなくなった・行が変わった）。
 - その後に `UiCommand.ChangeExtensionSchema` で `schema.json` を書く（錠の中で `Replace`。変化の知らせ kind `extensions`）。書けなかった時はトークンは渡し、答えに `"schema": "failed"` と `"schemaCode"`（`fieldTypeChanged` など）を添える。ソフトは宣言を送り直す。
 - [決定]（2026-11-30。作る担当の案）人が窓で「ソフトの情報の置き場」（`extensions`）を外したら、宣言は書かずに `"schema": "failed"`・`"schemaCode": "scopeNotGranted"`。
-- `launch` は窓の情報に載せるだけで、行にはまだ書かない（起動の commit）。
+- `launch` は許した時に、接続の exe と指紋と一緒に行へ控える（[plugin-launch.md](plugin-launch.md)「控え」）。
 - 誤りの答え（problem+json）に `part` を出す（`ProblemAnswer.Part`。仕様書の `ProblemDetails` にも `part` を足した）。
 
 ## 窓（2026-11-30 実装）
@@ -105,10 +105,10 @@
 | `namespace` を変えた・新しく名乗った | 出す | 名前空間の知らせの段（`Left` なら残った情報の件数） |
 | 増えると減るが混ざる | 出す | 窓には増えた・変わった所だけ。許せば全部、拒否なら全部前のまま |
 
-- [仮] 起動はまだ行に控えない（起動の commit）。控えが無いまま比べると `launch` を書いた manifest が毎回窓を出すので、今の口は送られた起動と行の exe を控えと同じとみなす（`ApiClientRequests.CompareNow`）。比べそのもの（`PluginManifestUpdates.Compare`）は起動の行まで持ち、試験もある。
+- 起動の比べは行に控えた起動（引数と exe）と送り直しの接続の exe で行う（[plugin-launch.md](plugin-launch.md)「送り直しの比べ」）。
 - [決定] 個々の口（`PUT …/schema`・`PUT /v1/plugin/menu`）は残す。正は「後に書いた方」。manifest を丸ごとは控えない。行を書いた送り直し（聞かずに・許した後とも）は、まだ窓を出していない同じソフトの送り直しと、menu があれば `PUT /v1/plugin/menu` の聞き直しを取り下げる（メニューの口で同じ宣言が来た時と同じ。残すと古い宣言が後で許されて勝つ）。
 - 欄の宣言を書く所は何を投げても受け、その求めだけ `schema: "failed"`・`schemaCode: "writeFailed"` で答える（窓の列の中でも呼ぶので、投げると列が止まり後の求めが全部 pending のまま残る）。ログは名前・名前空間・例外の種類だけ。列で待つ間に聞く所が無くなった送り直しも、書けなければ `denied` にする（pending のまま残さない）。
-- 起動の流れは [history](../history/plugin-manifest-2026-11-30.md) の「オンデマンド起動」。作る時にここへ移す。
+- 起動の流れは [plugin-launch.md](plugin-launch.md)。
 
 ## コード
 
