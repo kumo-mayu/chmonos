@@ -503,7 +503,7 @@ internal static class ApiHost
 
         context.Response.StatusCode = exception.Status;
         context.Response.ContentType = "application/problem+json; charset=utf-8";
-        var problem = new ProblemAnswer("about:blank", ReasonPhrases.Get(exception.Status), exception.Status, exception.Message, exception.Code, exception.Errors);
+        var problem = new ProblemAnswer("about:blank", ReasonPhrases.Get(exception.Status), exception.Status, exception.Message, exception.Code, exception.Errors, exception.Part);
         return JsonSerializer.SerializeAsync(context.Response.Body, problem, QueryJson.Context.ProblemAnswer);
     }
 

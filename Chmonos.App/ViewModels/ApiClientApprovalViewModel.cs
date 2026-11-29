@@ -45,6 +45,9 @@ public sealed class ApiScopeChoice : ViewModelBase
     }
 }
 
+/// <summary>manifest の欄1つ（許しの窓の「このソフトが置く情報」の行）。</summary>
+public sealed record ApiClientApprovalField(string Label, bool Editable);
+
 /// <summary>
 /// ソフトが API の許しを求めてきたときの窓（plan 31）。名乗った名前・接続を開いた exe・ブラウザならオリジンを見せ、
 /// 求められた書き込みの種類から、人が許す物を選ぶ。読み取りは許せばいつもできる。
@@ -63,6 +66,20 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         Watches = request.Scopes.Where(ApiScopes.IsWatch).Select(scope => new ApiScopeChoice(scope, isChecked: true)).ToList();
         LastRefusal = request.RefusalsLeft == 1;
         Namespace = request.Namespace;
+
+        // manifest の節（docs/spec/plugin-manifest.md「窓」）。見た目は後で作るので、今は窓に出さず中身だけ用意する
+        var manifest = request.Manifest;
+        Version = manifest?.Version;
+        Fields = manifest?.Schema?.Fields.Select(field => new ApiClientApprovalField(field.Label, field.Editable == true)).ToList() ?? [];
+        // メニューの項目は、許し直しの窓の「追加する」と同じ行（前の宣言が無い物として比べる）
+        MenuItems = manifest?.Menu is { } menu
+            ? PluginMenus.Diff([], menu).Added.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList()
+            : [];
+
+        // 起動するのは接続から引いた exe だけ。exe を引けない・ブラウザのページなら起動できないので出さない（決めた事 13）
+        LaunchCommandLine = manifest?.Launch is { } launch && request.ExePath is { } exe && request.Origin is null && !exe.StartsWith(@"\\", StringComparison.Ordinal)
+            ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(Quote))
+            : null;
 
         var previous = request.Claim?.Owner;
         switch (request.Claim?.Claim)
@@ -102,6 +119,21 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     }
 
     private const string Unknown = "確かめられませんでした";
+
+    /// <summary>ソフトが名乗った版（manifest の version。無ければ null）。</summary>
+    public string? Version { get; }
+
+    /// <summary>manifest の欄の宣言（表示名と、人も直せるか）。チェックは無い：欄は自分の名前空間の中だけで、権限を増やさない。</summary>
+    public IReadOnlyList<ApiClientApprovalField> Fields { get; }
+
+    /// <summary>manifest のメニューの項目（許し直しの窓の行と同じ形）。</summary>
+    public IReadOnlyList<PluginMenuApprovalLine> MenuItems { get; }
+
+    /// <summary>押した時に起動するコマンドライン全体（exe と引数。台本の中身は確かめられないので全体を見せる）。起動できない・求めていなければ null。</summary>
+    public string? LaunchCommandLine { get; }
+
+    /// <summary>空白を含む物だけ引用符で囲む（窓で1つの引数の切れ目が分かるように。渡す時は ArgumentList で切れ目を保つ）。</summary>
+    private static string Quote(string arg) => arg.Length == 0 || arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;
 
     /// <summary>ソフトが名乗った名前空間（名乗らなければ null で行を出さない）。どの求めでも出す（docs/spec/local-api-extensions.md「名前空間」）。</summary>
     public string? Namespace { get; }

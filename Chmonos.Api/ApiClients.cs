@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Channels;
 using Chmonos.Core.Models;
+using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 using Chmonos.Query;
 
@@ -45,12 +46,19 @@ public sealed record NamespaceClaimState(NamespaceClaim Claim, ApiClientRowStamp
 /// <param name="Namespace">ソフトが名乗った名前空間（外のソフトの情報の置き場。名乗らなければ null）。</param>
 /// <param name="Claim">名乗った名前空間の持ち主の状態（窓に知らせを出すため。名乗らなければ null）。</param>
 /// <param name="NamespaceEntries">残っている情報の件数（<see cref="NamespaceClaim.Left"/> の時に窓に出す。ファイルを数えるだけで中身は読まない）。</param>
+/// <param name="Manifest">
+/// manifest で求めた時の中身（docs/spec/plugin-manifest.md。欄の宣言・メニュー・起動を窓に出し、許したら行と宣言を書く）。今の形で求めたら null。
+/// 名前・種類・名前空間は上の欄と同じ物（確かめて整えた後）
+/// </param>
 public sealed record ApiClientRequestInfo(
     string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null,
-    NamespaceClaimState? Claim = null, int NamespaceEntries = 0);
+    NamespaceClaimState? Claim = null, int NamespaceEntries = 0, PluginManifest? Manifest = null);
 
 /// <summary>同じソフトの行の ID と、その時の権限（<see cref="ApiScopes.All"/> の順に「,」でつないだ物）。古い許しを見分けるために照らす。</summary>
 public sealed record ApiClientRowStamp(string Id, string Scopes);
+
+/// <summary>結果を取った答えと、トークンを渡した時だけ、続けて書く manifest（欄の宣言は行の後に書く）。</summary>
+internal sealed record ClientCollected(ClientResultAnswer Answer, PluginManifest? Manifest);
 
 /// <summary>
 /// 人の答え。許したときの <see cref="Scopes"/> は、人が選んだ書き込みの種類（求められた物のうち、窓で外さなかった物）。
@@ -435,7 +443,8 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// 新しい許しや取り消し、人が外した権限を上書きさせない。
     /// 名前空間を名乗るなら、持ち主の状態も窓を出した時の <paramref name="claim"/> と照らす（窓が人に見せた前の持ち主と違う相手の値を渡さない）
     /// </summary>
-    public async Task<bool> AddAsync(ApiClientRecord record, ApiClientRowStamp? replaces, NamespaceClaimState? claim, CancellationToken cancellationToken)
+    /// <param name="schema">manifest の欄の宣言（無ければ null）。今の宣言に当てて、窓の間に型が合わなくなった・消している途中になったら書かない。</param>
+    public async Task<bool> AddAsync(ApiClientRecord record, ApiClientRowStamp? replaces, NamespaceClaimState? claim, CancellationToken cancellationToken, PluginManifestSchema? schema = null)
     {
         var added = await store().ApiClients.TryUpdateAsync(
             list =>
@@ -452,6 +461,15 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 {
                     var now = ClaimOf(clients, ApiNamespaceOwners.Effective(list with { Clients = clients }), ns, record.Name, record.ExePath, record.Origin);
                     if (now.Claim == NamespaceClaim.Held || !Equals(now, claim))
+                    {
+                        return null;
+                    }
+
+                    // 窓を出している間に、欄の型が今の宣言と合わなくなった（ほかの道で宣言を変えた・欄を値ごと消し始めた）。
+                    // 求めを受けた時と同じ確かめ（ExtensionSchemas.Replace）を今の宣言に当てる。宣言の錠の外で読むので、
+                    // この後の書き込みとの間に変わった分は、書く時の同じ確かめが拾う（答えの schema: failed）
+                    if (schema is not null
+                        && ExtensionSchemas.Replace(store().Extensions.LoadSchema(ns), schema.Label, record.Name, schema.Fields).Problem is not null)
                     {
                         return null;
                     }
@@ -652,7 +670,19 @@ internal sealed class ApiClientRequests
     /// 結果を取る。決まっていなければ <paramref name="wait"/> まで待つ。許されていれば、ここでトークンを作って控えに書き、1回だけ返す。
     /// 知らない合言葉（期限切れも）は null
     /// </summary>
-    public async Task<ClientResultAnswer?> CollectAsync(string requestId, TimeSpan wait, CancellationToken cancellationToken)
+    public async Task<ClientCollected?> CollectAsync(string requestId, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        if (await CollectAnswerAsync(requestId, wait, cancellationToken) is not var (answer, manifest))
+        {
+            return null;
+        }
+
+        // 欄の宣言は行を書いた後に書く（docs/spec/plugin-manifest.md「書く順」）：宣言は UiCommand を通る別の置き場で錠が違う。
+        // 受け取る時の照らし直し（AddAsync）を通った後でないと、失効した求めが名前空間の宣言を書き換える
+        return new ClientCollected(answer, answer.Token is not null ? manifest : null);
+    }
+
+    private async Task<(ClientResultAnswer Answer, PluginManifest? Manifest)?> CollectAnswerAsync(string requestId, TimeSpan wait, CancellationToken cancellationToken)
     {
         Entry? entry;
         lock (_lock)
@@ -693,7 +723,7 @@ internal sealed class ApiClientRequests
 
             if (entry.State != Approved)
             {
-                return new ClientResultAnswer(entry.State, null, entry.State == Delivered ? entry.ClientId : null, entry.State == Delivered ? entry.Scopes : null);
+                return (new ClientResultAnswer(entry.State, null, entry.State == Delivered ? entry.ClientId : null, entry.State == Delivered ? entry.Scopes : null), null);
             }
 
             // 渡すのは1回だけ。錠の中で状態を進めてから作る（同時に2つ取りに来ても、2本目は delivered）
@@ -712,11 +742,17 @@ internal sealed class ApiClientRequests
             Namespace = entry.Info.Namespace,
             TokenHash = ApiClientBook.HashOf(token),
             GrantedAt = _clock(),
+
+            // 求めた種類（人が外した種類を、送り直しのたびに聞き直さないため。docs/spec/plugin-manifest.md「askedScopes」）
+            AskedScopes = entry.Info.Scopes,
+
+            // manifest のメニューは、窓で人が見たので行と一緒に書く（別に聞き直さない。空の並びは書かない：消す宣言と同じ）
+            Menu = entry.Info.Manifest?.Menu is { Count: > 0 } menu ? PluginMenus.ToRecords(menu) : null,
         };
         bool added;
         try
         {
-            added = await _book.AddAsync(record, entry.ReplacesWhenAsked, entry.ClaimWhenAsked, CancellationToken.None);
+            added = await _book.AddAsync(record, entry.ReplacesWhenAsked, entry.ClaimWhenAsked, CancellationToken.None, entry.Info.Manifest?.Schema);
         }
         catch
         {
@@ -751,7 +787,7 @@ internal sealed class ApiClientRequests
                 $"ソフト「{record.Name}」が名前空間「{record.Namespace}」を{(taken.Claim == NamespaceClaim.Moved ? "前の許しから置き換えた" : "前の持ち主から引き継いだ")}");
         }
 
-        return new ClientResultAnswer(Approved, token, record.Id, record.Scopes);
+        return (new ClientResultAnswer(Approved, token, record.Id, record.Scopes), entry.Info.Manifest);
     }
 
     /// <summary>
