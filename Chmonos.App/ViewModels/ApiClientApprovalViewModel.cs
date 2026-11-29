@@ -67,16 +67,15 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         LastRefusal = request.RefusalsLeft == 1;
         Namespace = request.Namespace;
 
-        // manifest の節（docs/spec/plugin-manifest.md「窓」）。見た目は後で作るので、今は窓に出さず中身だけ用意する
+        // manifest の節（docs/spec/plugin-manifest.md「窓」）
         var manifest = request.Manifest;
         Version = manifest?.Version;
         Fields = manifest?.Schema?.Fields.Select(field => new ApiClientApprovalField(field.Label, field.Editable == true)).ToList() ?? [];
-        // メニューの項目は、許し直しの窓の「追加する」と同じ行（前の宣言が無い物として比べる）
-        MenuItems = manifest?.Menu is { } menu
-            ? PluginMenus.Diff([], menu).Added.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList()
-            : [];
+        // メニューの項目は、許し直しの窓と同じ部品・同じ行（前の宣言が無い物として比べるので、追加する項目だけになる）
+        MenuLines = new PluginMenuChangeLines(manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []));
 
         // 起動するのは接続から引いた exe だけ。exe を引けない・ブラウザのページなら起動できないので出さない（決めた事 13）
+        HasLaunch = manifest?.Launch is not null;
         LaunchCommandLine = manifest?.Launch is { } launch && request.ExePath is { } exe && request.Origin is null && !exe.StartsWith(@"\\", StringComparison.Ordinal)
             ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(Quote))
             : null;
@@ -123,14 +122,35 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     /// <summary>ソフトが名乗った版（manifest の version。無ければ null）。</summary>
     public string? Version { get; }
 
+    public bool HasVersion => Version is not null;
+
     /// <summary>manifest の欄の宣言（表示名と、人も直せるか）。チェックは無い：欄は自分の名前空間の中だけで、権限を増やさない。</summary>
     public IReadOnlyList<ApiClientApprovalField> Fields { get; }
 
-    /// <summary>manifest のメニューの項目（許し直しの窓の行と同じ形）。</summary>
-    public IReadOnlyList<PluginMenuApprovalLine> MenuItems { get; }
+    public bool HasFields => Fields.Count > 0;
+
+    /// <summary>欄の節の1行目（数を言う。欄は64個まで並ぶので、数が先に分かると長さの見当が付く）。</summary>
+    public string FieldsText => $"次の{Fields.Count} 個の欄に、このソフトが情報を書きます。";
+
+    /// <summary>manifest のメニューの項目（許し直しの窓と同じ部品で出す。初回なので追加する項目だけ）。</summary>
+    public PluginMenuChangeLines MenuLines { get; }
+
+    public IReadOnlyList<PluginMenuApprovalLine> MenuItems => MenuLines.Added;
+
+    public bool HasMenu => !MenuLines.IsEmpty;
+
+    /// <summary>manifest が起動を求めた（起動できるかに関わらず節を出す。起動できなければ、そう言う）。</summary>
+    public bool HasLaunch { get; }
 
     /// <summary>押した時に起動するコマンドライン全体（exe と引数。台本の中身は確かめられないので全体を見せる）。起動できない・求めていなければ null。</summary>
     public string? LaunchCommandLine { get; }
+
+    public bool CanLaunch => LaunchCommandLine is not null;
+
+    /// <summary>起動の節の文。起動できない行（exe を引けない・ブラウザのページ・UNC）は、自分で起動してから使うよう言う（否定で終わらせず、次にする事を書く）。</summary>
+    public string LaunchText => CanLaunch
+        ? "メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。"
+        : "メニューの項目は、このソフトを自分で起動してから使ってください。";
 
     /// <summary>空白を含む物だけ引用符で囲む（窓で1つの引数の切れ目が分かるように。渡す時は ArgumentList で切れ目を保つ）。</summary>
     private static string Quote(string arg) => arg.Length == 0 || arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;

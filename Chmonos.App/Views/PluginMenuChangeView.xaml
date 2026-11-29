@@ -1,0 +1,44 @@
+<UserControl x:Class="Chmonos.App.Views.PluginMenuChangeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Chmonos.App.ViewModels"
+             xmlns:controls="clr-namespace:Chmonos.App.Controls"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:PluginMenuChangeLines}"
+             x:Name="Root">
+    <!--
+        メニューの項目の節（追加する・変わる・なくなる）。「メニューの項目の許可」の窓と「APIの利用の許可」の窓（manifest）で同じ物を使う
+        （docs/spec/plugin-manifest.md「窓」。写すと、片方だけ言い方や並びが変わる）。DataContext は PluginMenuChangeLines。
+        項目は最大32行並ぶので、並びだけを縦に送る。送る高さは窓ごとに ListMaxHeight で決める
+        （許し直しの窓は 340。manifest の窓は窓全体も送るので 200 に縮め、ほかの節が隠れすぎないようにする）
+    -->
+    <UserControl.Resources>
+        <DataTemplate x:Key="PluginMenuApprovalLine" DataType="{x:Type vm:PluginMenuApprovalLine}">
+            <StackPanel Margin="0,0,0,7">
+                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="12,1,0,0" />
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <ScrollViewer MaxHeight="{Binding ListMaxHeight, ElementName=Root}" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
+            <StackPanel Visibility="{Binding HasAdded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <TextBlock Text="{Binding AddedHeading, ElementName=Root}" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                <controls:ContentItemsControl x:Name="AddedList" ItemsSource="{Binding Added}" ItemTemplate="{StaticResource PluginMenuApprovalLine}"
+                                              AutomationProperties.AutomationId="PluginMenuApproval.Added" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding HasChanged, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <TextBlock Text="変わる項目" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                <controls:ContentItemsControl x:Name="ChangedList" ItemsSource="{Binding Changed}" ItemTemplate="{StaticResource PluginMenuApprovalLine}"
+                                              AutomationProperties.AutomationId="PluginMenuApproval.Changed" />
+            </StackPanel>
+            <StackPanel Visibility="{Binding HasRemoved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <TextBlock Text="なくなる項目" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                <controls:ContentItemsControl x:Name="RemovedList" ItemsSource="{Binding Removed}" ItemTemplate="{StaticResource PluginMenuApprovalLine}"
+                                              AutomationProperties.AutomationId="PluginMenuApproval.Removed" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -19,7 +19,11 @@ internal static class DialogFit
     /// 送る入れ物を窓が自分で持つ（知らせの窓は本文だけを送り、ボタンの帯は常に見せる）。
     /// 包まずに、表示の大きさだけを中身に当てる。窓の高さの頭打ちは同じにする（それで中の入れ物が送り始める）
     /// </param>
-    public static void Prepare(Window dialog, bool scrollsItself = false)
+    /// <param name="heightShare">
+    /// 作業領域の高さの何割までにするか（既定は全部）。中身がいくらでも伸びる窓（manifest の許しの窓は項目32個・欄64個まで並ぶ）は、
+    /// 画面いっぱいに広がると後ろの窓が見えず、何の窓かが分かりにくくなるので 8 割で止める（docs/spec/plugin-manifest.md「窓」）
+    /// </param>
+    public static void Prepare(Window dialog, bool scrollsItself = false, double heightShare = 1)
     {
         if (scrollsItself)
         {
@@ -56,7 +60,7 @@ internal static class DialogFit
             dialog.Width *= DisplayScale.Zoom;
         }
 
-        dialog.SourceInitialized += (_, _) => FitToWorkArea(dialog);
+        dialog.SourceInitialized += (_, _) => FitToWorkArea(dialog, heightShare);
 
         // 題の帯を表示の色に合わせる（暗い表のとき暗くする）。帯は Windows が描くので色の表が届かない
         ViewModels.AppTheme.Watch(dialog);
@@ -73,7 +77,7 @@ internal static class DialogFit
     /// 窓ができた所（出す前）で、出す先のモニターの作業領域に頭打ちにする。持ち主の窓があればそのモニター
     /// （持ち主の中央に出すので）。
     /// </summary>
-    private static void FitToWorkArea(Window dialog)
+    private static void FitToWorkArea(Window dialog, double heightShare)
     {
         if (WindowNative.WorkAreaDip(dialog.Owner ?? dialog) is not { } work)
         {
@@ -81,7 +85,7 @@ internal static class DialogFit
         }
 
         dialog.MaxWidth = work.Width;
-        dialog.MaxHeight = work.Height;
+        dialog.MaxHeight = work.Height * heightShare;
         if (!double.IsNaN(dialog.Width) && dialog.Width > work.Width)
         {
             dialog.Width = work.Width;

@@ -61,6 +61,7 @@ internal static partial class Scenes
         .. ConversionLeftManyScenes,
         .. UsedUpdateScenes,
         .. PluginScenes,
+        .. ApiManifestScenes,
         .. ItemOpenPerfScenes,
         .. VariationTargetScenes,
         .. ShopScenes,

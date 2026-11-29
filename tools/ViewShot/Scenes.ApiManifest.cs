@@ -1,0 +1,147 @@
+using System.Text;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using Chmonos.Api;
+using Chmonos.App.ViewModels;
+using Chmonos.Core.Models;
+
+namespace ViewShot;
+
+/// <summary>
+/// manifest を受けた「APIの利用の許可」の窓（docs/spec/plugin-manifest.md「窓」）：バージョン・欄・メニューの項目・押した時の起動の節。
+/// 窓は出さずに描くので、作業領域の8割の頭打ちは窓の大きさの上限を場面で入れて写す（多い時）。名前・パス・欄は作り物
+/// </summary>
+internal static partial class Scenes
+{
+    /// <summary>
+    /// 多い時の窓の高さの上限。1366×768・125% の作業領域（高さ約576 DIP。DialogFit の冒頭）の8割。
+    /// いちばん狭い画面で、ボタンが送りの外に残って押せるかを見る
+    /// </summary>
+    private const double SmallScreenMaxHeight = 576 * Chmonos.App.Views.ApiClientApprovalDialog.ManifestHeightShare;
+
+    private const string ManifestExe = @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe";
+
+    private const string PwshExe = @"C:\Program Files\PowerShell\7\pwsh.exe";
+
+    private static IEnumerable<Scene> ApiManifestScenes =>
+    [
+        // 初回の manifest：バージョン・置き場・変更2つ・知らせる操作1つ・欄3つ（1つは人も直せる）・メニューの項目2つ。起動は求めていない
+        ManifestApproval("api-client-approval-manifest", "APIの利用の許可の窓：初回の manifest（バージョン・欄3つ・メニューの項目2つ）", ManifestExe, null, """
+            { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "1.2.0", "namespace": "outfit-checker",
+              "scopes": ["extensions", "marks", "watch.itemOpened"],
+              "schema": { "label": "着せ替え確認", "fields": [
+                { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true },
+                { "key": "checkedAt", "label": "確かめた日", "type": "date" },
+                { "key": "note", "label": "確認のメモ", "type": "text" } ] },
+              "menu": { "items": [
+                { "id": "preview", "label": "衣装をプレビュー", "where": ["item", "selection"], "needs": ["name", "files", "avatars"] },
+                { "id": "export", "label": "書き出す", "children": [ { "id": "csv", "label": "CSV", "where": ["selection"], "needs": ["name"] } ] } ] } }
+            """),
+
+        // 上限いっぱい：項目32個・欄64個・起動あり。いちばん狭い画面の8割で、全体が送られ、ボタンが外に残るか（上の端と下の端）
+        ManifestApproval("api-client-approval-manifest-many", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・上の端）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight),
+        ManifestApproval("api-client-approval-manifest-many-end", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・下の端まで送った）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight, scrollToEnd: true),
+
+        // 起動あり：通訳の exe（pwsh）と、空白を含む台本の場所。コマンドライン全体を出す
+        ManifestApproval("api-client-approval-manifest-launch", "APIの利用の許可の窓：押した時の起動（pwsh の台本・空白を含む引数）", PwshExe, null, """
+            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": ["extensions"],
+              "menu": { "items": [ { "id": "export", "label": "書き出す", "where": ["item"], "needs": ["name", "files"] } ] },
+              "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/作り物 の 台本/export-tool.ps1", "--mode", "menu"] } }
+            """),
+
+        // 起動を求めたが、exe を引けなかった（起動できない行）。コマンドは出さず、動いている間だけ使えると言う
+        ManifestApproval("api-client-approval-manifest-launch-unavailable", "APIの利用の許可の窓：起動を求めたが実行ファイルを確かめられなかった", null, null, """
+            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": ["extensions"],
+              "menu": { "items": [ { "id": "export", "label": "書き出す", "where": ["item"], "needs": ["name"] } ] },
+              "launch": { "args": ["--mode", "menu"] } }
+            """),
+
+        // 名前空間の知らせ（場所が変わった）と一緒：狭い画面の8割でも、知らせの段が送らずに見える所に残るか
+        new Scene("api-client-approval-manifest-moved", "APIの利用の許可の窓：manifest と名前空間の知らせ（実行ファイルの場所が変わった・狭い画面の8割）", context =>
+        {
+            var request = new ApiClientRequestInfo(
+                "作り物の着せ替え確認", @"D:\Tools\SampleChecker-2.0\SampleChecker.exe", null,
+                [ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+                Claim: new NamespaceClaimState(NamespaceClaim.Moved, new ApiClientRowStamp("row", "extensions"), new ApiNamespaceOwner
+                {
+                    Namespace = "outfit-checker",
+                    Name = "作り物の着せ替え確認",
+                    ExePath = ManifestExe,
+                }),
+                Manifest: ParseManifest("""
+                    { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "2.0.0", "namespace": "outfit-checker", "scopes": ["extensions"],
+                      "schema": { "label": "着せ替え確認", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
+                      "menu": { "items": [ { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["name"] } ] },
+                      "launch": { "args": [] } }
+                    """));
+            return Task.FromResult(ManifestShot(request, maxHeight: SmallScreenMaxHeight, scrollToEnd: false));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
+    ];
+
+    private static Scene ManifestApproval(string name, string title, string? exe, string? origin, string json, double? maxHeight = null, bool scrollToEnd = false)
+        => new(name, title, context =>
+        {
+            var manifest = ParseManifest(json);
+            var request = new ApiClientRequestInfo(manifest.Name, exe, origin, manifest.Scopes, Replaces: false, Namespace: manifest.Namespace, Manifest: manifest);
+            return Task.FromResult(ManifestShot(request, maxHeight, scrollToEnd));
+        })
+        {
+            Width = null,
+            Height = null,
+        };
+
+    private static Shot ManifestShot(ApiClientRequestInfo request, double? maxHeight, bool scrollToEnd)
+    {
+        var window = new Chmonos.App.Views.ApiClientApprovalDialog(new ApiClientApprovalViewModel(request), owner: null);
+
+        // 窓を出さないので DialogFit の頭打ち（窓ができた所で入れる）が来ない。上限を先に入れて、Unwrap に写させる
+        if (maxHeight is { } max)
+        {
+            window.MaxHeight = max;
+        }
+
+        var body = (ScrollViewer)window.FindName("Body");
+        var root = SceneContext.Unwrap(window);
+        return new Shot(root)
+        {
+            Arrange = scrollToEnd
+                ? () =>
+                {
+                    root.UpdateLayout();
+                    body.ScrollToEnd();
+                    root.UpdateLayout();
+                    return Task.CompletedTask;
+                }
+                : null,
+        };
+    }
+
+    private static PluginManifest ParseManifest(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return PluginManifests.Check(document.RootElement);
+    }
+
+    /// <summary>
+    /// 項目32個（下の段の親も1個に数える。1つ目の段は16個までなので、14個と親2つ・親ごとに下の段8個）・欄64個（3つおきに人も直せる）・起動あり。
+    /// </summary>
+    private static string ManyManifest()
+    {
+        static string Leaf(int index) => $$"""{ "id": "a{{index}}", "label": "作り物の操作 {{index}}", "where": ["item"], "needs": ["name"] }""";
+        static string Group(string id, string label, int from)
+            => $$"""{ "id": "{{id}}", "label": "{{label}}", "children": [{{string.Join(",", Enumerable.Range(from, 8).Select(Leaf))}}] }""";
+        var items = string.Join(",", Enumerable.Range(1, 14).Select(Leaf).Append(Group("g1", "まとめA", 15)).Append(Group("g2", "まとめB", 23)));
+        var fields = string.Join(",", Enumerable.Range(1, ExtensionLimits.Fields).Select(index =>
+            $$"""{ "key": "field{{index}}", "label": "作り物の欄 {{index}}", "type": "text"{{(index % 3 == 0 ? ", \"editable\": true" : string.Empty)}} }"""));
+        var json = new StringBuilder();
+        json.Append("""{ "manifestVersion": 1, "name": "作り物の大きな道具", "version": "3.10.2", "namespace": "big-tool", "scopes": ["extensions", "marks", "tags"],""");
+        json.Append($$""" "schema": { "label": "大きな道具", "fields": [{{fields}}] }, "menu": { "items": [{{items}}] },""");
+        json.Append(""" "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/big-tool/run.ps1"] } }""");
+        return json.ToString();
+    }
+}
