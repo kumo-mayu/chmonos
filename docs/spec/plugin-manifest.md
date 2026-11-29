@@ -31,12 +31,19 @@
 - [決定] **全部を先に確かめ、1つでも誤りがあれば何も受けない**（`batch` と同じ。半分だけ許すと、ソフトが思う状態と食い違う）。
 - [決定] **誤りには欄の名前を付ける**：今の口と同じ `code` に、`part`（`manifestVersion`・`name`・`version`・`namespace`・`scopes`・`schema`・`menu`・`launch`）を添える（`QueryException.Part`）。
 - [決定] `manifestVersion` は要る：欄を足すのは互換だが、意味を変える時に古い Chmonos が黙って読み違えないため。ソフトの `version` は無くてよい。
-- 知らない上の段の欄は見ない（欄を足すのは互換の変更）。欄の型が違う（`name` が数など）は 400 `invalidManifest`（`part` はその欄）。schema の中の型違いは `invalidJson`（`part: "schema"`）。
+- [決定]（2026-11-30。作る担当の案をユーザが採用）新しい code は `manifestVersionRequired`・`unknownManifestVersion`・`invalidManifest`・`invalidVersion`（32字まで）・`extensionsRequired`・`invalidLaunch`。`namespaceRequired` の `part` は `namespace`。
+- [決定] 知らない上の段の欄は見ない（欄を足すのは互換の変更）。欄の型が違う（`name` が数など）は 400 `invalidManifest`（`part` はその欄）。schema の中の型違いは `invalidJson`（`part: "schema"`）。
 
 ### 確かめる順
 
-`manifestVersion`（知らない版なら残りを見ない：意味が違うかもしれない欄を今の決まりで読まない）→ `name` → `version` → `namespace` → `scopes` → `schema` → `menu` → `launch`。最初の誤りを返す。
-`name`・`scopes`・`namespace` は `ApiClientEndpoints.CheckRequest`（`request` の口と共用）で確かめるので、その中の順（名前 → 種類 → 名前空間 → `namespaceRequired`）になる。
+[決定]（ユーザ判断 2026-11-30「spec を実装の順に」）最初の誤りを返す。順は次のとおり：
+
+1. `manifestVersion`（知らない版なら残りを見ない：意味が違うかもしれない欄を今の決まりで読まない）
+2. 欄の型：`name` → `version`（ここで中身も：`invalidVersion`）→ `namespace` → `scopes`（型違いは `invalidManifest`）
+3. `ApiClientEndpoints.CheckRequest`（`request` の口と共用）：名前 → 種類 → 名前空間の形 → `namespaceRequired`
+4. `schema` → `menu` → `launch`
+
+たとえば `name` も `version` も空なら `invalidVersion` が返る。順は外への約束としては弱い（ソフトは1つずつ直せばよい）。
 
 - 状態の要る確かめ（止めている `requestBlocked`・画面が無い `approvalUnavailable`・名前空間の持ち主 `namespaceTaken`・欄の型を変えた `fieldTypeChanged`・消している途中 `fieldBeingDeleted`）は検証に入れない。exe・今の控え・今の宣言と錠が要るので、口と書く所（後の commit）で行う。
 
@@ -44,7 +51,7 @@
 
 - [決定] `launch: { "args": [文字列…] }`。**exe は書かせない**：起動するのは許した時に接続から引いた `ExePath`。
 - `args` は16個まで・1つ 1,024字まで・制御文字なし（`invalidLaunch`）。無い・null・空は引数なしの起動。
-- [仮] `args` のほかの欄（`exe`・作業フォルダなど）は黙って捨てずに 400 `invalidLaunch`（効いていると思い込ませない）。
+- [決定]（2026-11-30）`args` のほかの欄（`exe`・作業フォルダなど）は黙って捨てずに 400 `invalidLaunch`（効いていると思い込ませない）。
 - [決定] 商品の ID などを引数へ差し込む仕組みは作らない（押した物は出来事で渡す。引数に人のデータを入れると引数の注入の口になる）。作業フォルダは exe のフォルダ。
 - [決定] 起動できない行（exe を引けなかった・ブラウザのページ・UNC）でも `launch` は受け、答えに `"launch": "unavailable"`（全体を断ると、ほかの部分まで使えなくなる）。これは検証の誤りにしない（後の commit）。
 

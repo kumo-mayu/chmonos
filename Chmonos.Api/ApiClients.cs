@@ -239,7 +239,8 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             {
                 Scopes = (client.Scopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
 
-                // 求めた種類も同じ扱い（欄の無い前の控えは null。知らない種類は、この版では求められていない物として比べる）
+                // 求めた種類も同じ扱い。欄の無い前の控えは既定の空、手で書いた null は読む時に EmptyForNull が空にするが、
+                // 型を通さずに作った行でも落ちないよう、ここでも空にする。知らない種類は、この版では求められていない物として比べる
                 AskedScopes = (client.AskedScopes ?? []).Where(ApiScopes.IsKnown).Distinct(StringComparer.Ordinal).ToList(),
 
                 // 手で書いた控えの、決まりに合わない名前空間は無い物とする（フォルダの名前になるので、外へ出る名前を通さない）

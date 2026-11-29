@@ -111,7 +111,7 @@ internal static class ApiClientEndpoints
     /// 状態の要らない確かめだけを持つ（止めている・画面が無い・名前空間の持ち主は、exe が要るので口に残す）。
     /// <c>request</c> の口と manifest（<see cref="PluginManifests"/>）の両方から呼ぶ：写して二重にすると、片方だけ直って誤りの名前がずれる
     /// </summary>
-    internal static (string Name, IReadOnlyList<string> Scopes, string? Namespace) CheckRequest(string? rawName, IReadOnlyList<string>? rawScopes, string? rawNamespace)
+    internal static (string Name, IReadOnlyList<string> Scopes, string? Namespace) CheckRequest(string? rawName, IReadOnlyList<string?>? rawScopes, string? rawNamespace)
     {
         var name = (rawName ?? string.Empty).Trim();
         if (name.Length == 0 || name.Length > MaxNameLength || name.Any(char.IsControl))

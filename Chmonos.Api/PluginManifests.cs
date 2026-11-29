@@ -131,27 +131,14 @@ public static class PluginManifests
         return version;
     }
 
-    /// <summary>scopes の並び。文字列でない物は request の口と同じく「知らない種類」にする（request は型で読むので JSON の誤りになるが、どの欄かを言える方を選ぶ）。</summary>
-    private static List<string>? ScopesOf(JsonElement root)
-    {
-        if (Optional(root, "scopes", PartScopes, JsonValueKind.Array) is not { } array)
-        {
-            return null;
-        }
-
-        var scopes = new List<string>();
-        foreach (var element in array.EnumerateArray())
-        {
-            if (element.ValueKind != JsonValueKind.String)
-            {
-                throw Invalid(PartScopes, "unknownScope", $"scopes に知らない種類があります。使えるのは read と {string.Join("・", ApiScopes.All)} です。");
-            }
-
-            scopes.Add(element.GetString()!);
-        }
-
-        return scopes;
-    }
+    /// <summary>
+    /// scopes の並び。文字列でない物は null にして <see cref="ApiClientEndpoints.CheckRequest"/> に渡し、request の口と同じ「知らない種類」で断らせる
+    /// （誤りの文を写さない。request は型で読むので JSON の誤りになるが、どの欄かを言える方を選ぶ）
+    /// </summary>
+    private static List<string?>? ScopesOf(JsonElement root)
+        => Optional(root, "scopes", PartScopes, JsonValueKind.Array) is { } array
+            ? [.. array.EnumerateArray().Select(element => element.ValueKind == JsonValueKind.String ? element.GetString() : null)]
+            : null;
 
     private static PluginManifestSchema? SchemaOf(JsonElement root, string? ns, IReadOnlyList<string> scopes)
     {
