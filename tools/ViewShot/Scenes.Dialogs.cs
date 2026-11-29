@@ -97,7 +97,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // 名前空間を名乗った普通の求め（知らせなし。情報の置き場の行だけ）
+        // 名前空間を名乗った普通の求め（知らせなし。ソフトの情報の置き場の行だけ）
         NamespaceApproval("api-client-approval-namespace", "APIの利用の許可の窓：名前空間を名乗った普通の求め", new Chmonos.Api.ApiClientRequestInfo(
             "作り物の着せ替え確認", @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe", null,
             [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: true, Namespace: "outfit-checker",

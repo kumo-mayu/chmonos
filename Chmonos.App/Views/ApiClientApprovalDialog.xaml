@@ -38,7 +38,7 @@
 
         <!-- ソフトが情報を書く名前空間（docs/spec/local-api-extensions.md「名前空間」）。名乗らなければ節ごと出さない -->
         <StackPanel Visibility="{Binding HasNamespace, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="情報の置き場" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+            <TextBlock Text="ソフトの情報の置き場" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
             <TextBlock Text="{Binding Namespace}" Style="{StaticResource Mono}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="ApiApproval.Namespace" />
         </StackPanel>
