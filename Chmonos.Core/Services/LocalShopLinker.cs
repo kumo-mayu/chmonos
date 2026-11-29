@@ -25,8 +25,7 @@ public sealed class LocalShopLinker(
 
     /// <summary>
     /// 移す先の鍵を URL から決める。断るなら理由の文を返す。
-    /// <c>local-1234abcd.booth.pm</c> のような URL は読み方の形には合い <c>local-</c> の鍵を返すので、ここで断る
-    /// （手元のショップへ移すと、BOOTH のショップに紐付けたことにならず、別の手元のショップに混ざるだけ）。
+    /// <c>local-1234abcd.booth.pm</c> のような URL は <see cref="LocalShopKey.SubdomainFromUrl"/> が読めない物として返す。
     /// </summary>
     public static (string? To, string? Problem) Plan(string from, string? url)
     {
@@ -35,7 +34,7 @@ public sealed class LocalShopLinker(
             return (null, NotLocal);
         }
 
-        return LocalShopKey.SubdomainFromUrl(url) is { } to && !LocalShopKey.IsLocal(to)
+        return LocalShopKey.SubdomainFromUrl(url) is { } to
             ? (to, null)
             : (null, UnreadableUrl);
     }

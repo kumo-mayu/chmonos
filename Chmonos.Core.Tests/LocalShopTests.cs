@@ -79,6 +79,8 @@ public class LocalShopTests : IDisposable
     [InlineData("https://manage.booth.pm/items")]
     [InlineData("asset.booth.pm")]
     [InlineData("https://s3.booth.pm/")]
+    [InlineData("https://local-1234abcd.booth.pm/")]
+    [InlineData("LOCAL-1234abcd.booth.pm")]
     [InlineData("")]
     [InlineData(null)]
     public void RefusesToGuessFromSomethingElse(string? text)
