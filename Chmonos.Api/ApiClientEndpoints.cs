@@ -86,17 +86,13 @@ internal static class ApiClientEndpoints
                 throw new QueryException(503, "approvalUnavailable", "Chmonos の画面を開いてから、もう一度求めてください。");
             }
 
-            // 窓で人に知らせて決めてもらう作りはまだ無い（画面の段で作る）。それまでは、別のソフトが持つ名前空間と、
-            // 前の持ち主と違うソフトが名乗った、値の残る名前空間は断る。黙って許すと、別の exe が同じ置き場の値を読み書きできてしまう
-            // （許しの窓には名前空間も前の持ち主も出ないので、人が見ても気付けない）
-            switch (ns is null ? NamespaceClaim.Free : state.Clients.ClaimOf(ns, name, exePath, origin))
+            // 名前の違うソフトが今の許しを持つ名前空間は断る（ユーザ判断 2026-11-29）。2つのソフトが同じ置き場に書けるようにはしない。
+            // exe の場所が変わった同じ名前のソフト（Moved）と、前の持ち主と違うソフトが名乗った値の残る名前空間（Left）は、
+            // 許しの窓で前の持ち主を見せて人が決める（ユーザ判断 2026-11-27・11-29。窓に出す中身は列が窓を出す直前に作り直す）
+            if (ns is not null && state.Clients.ClaimOf(ns, name, exePath, origin).Claim == NamespaceClaim.Held)
             {
-                case NamespaceClaim.Held:
-                    throw new QueryException(409, "namespaceTaken",
-                        $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、前のソフトの許可を取り消し、残った情報を消してから求めてください。");
-                case NamespaceClaim.Left:
-                    throw new QueryException(409, "namespaceTaken",
-                        $"名前空間「{ns}」には、前に許可した別のソフトの情報が残っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、残った情報を消してから求めてください。");
+                throw new QueryException(409, "namespaceTaken",
+                    $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、前のソフトの許可を取り消してから求めてください。");
             }
 
             var orderedScopes = ApiScopes.All.Where(scopes.Contains).ToList();

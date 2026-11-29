@@ -36,6 +36,68 @@
                        AutomationProperties.AutomationId="ApiApproval.Origin" />
         </StackPanel>
 
+        <!-- ソフトが情報を書く名前空間（docs/spec/local-api-extensions.md「名前空間」）。名乗らなければ節ごと出さない -->
+        <StackPanel Visibility="{Binding HasNamespace, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <TextBlock Text="情報の置き場" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+            <TextBlock Text="{Binding Namespace}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="ApiApproval.Namespace" />
+        </StackPanel>
+
+        <!--
+            名前空間の知らせ（ユーザ判断 2026-11-27・11-29。別の窓を重ねず、この窓の中に段を足す）。
+            FieldWarning は1行の高さに固定なので使わず、注意の色の枠で囲む（折り返した2行目が切れないように）
+        -->
+        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,14,0,0"
+                AutomationProperties.AutomationId="ApiApproval.MovedNotice"
+                Visibility="{Binding IsMoved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="{Binding MovedText}" FontWeight="Bold" Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
+                <Grid Margin="0,6,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding MovedBeforeLabel}" Style="{StaticResource SectionLabel}" Margin="0,1,10,4" />
+                    <TextBlock Grid.Column="1" Text="{Binding MovedBefore}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,0,0,4"
+                               AutomationProperties.AutomationId="ApiApproval.MovedBefore" />
+                    <TextBlock Grid.Row="1" Text="{Binding MovedAfterLabel}" Style="{StaticResource SectionLabel}" Margin="0,1,10,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MovedAfter}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.MovedAfter" />
+                </Grid>
+                <TextBlock Text="入れ直したなら許可してください。許可すると前のトークンは使えなくなります。"
+                           Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,14,0,0"
+                AutomationProperties.AutomationId="ApiApproval.LeftNotice"
+                Visibility="{Binding IsLeft, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="この置き場には、前に許可した別のソフトの情報が残っています。"
+                           FontWeight="Bold" Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
+                <StackPanel Margin="0,6,0,0" Visibility="{Binding HasPreviousOwner, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="前のソフト" Style="{StaticResource SectionLabel}" Margin="0,0,0,2" />
+                    <TextBlock Text="{Binding PreviousName}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.PreviousName" />
+                    <TextBlock Text="{Binding PreviousPlace}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding PreviousReleasedText}" Style="{StaticResource Caption}" Margin="0,2,0,0"
+                               Visibility="{Binding HasPreviousReleased, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                </StackPanel>
+                <TextBlock Text="前のソフトを確かめられません。" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Visibility="{Binding HasPreviousOwner, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+                <TextBlock Text="{Binding LeftEntriesText}" Foreground="{DynamicResource Text}" Margin="0,6,0,0"
+                           AutomationProperties.AutomationId="ApiApproval.LeftEntries" />
+                <TextBlock Text="許可すると、残っている情報をこのソフトが読み書きできます。"
+                           Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
         <TextBlock Text="許可する変更" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
         <TextBlock Text="データの読み取りは、許可するといつでもできます。"
                    Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6" />

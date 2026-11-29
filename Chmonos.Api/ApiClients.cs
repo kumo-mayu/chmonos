@@ -8,6 +8,33 @@ using Chmonos.Query;
 
 namespace Chmonos.Api;
 
+/// <summary>ソフトが名前空間を名乗れるか（<see cref="ApiClientBook.ClaimOf"/>）。</summary>
+public enum NamespaceClaim
+{
+    /// <summary>名乗れる（誰も使っていない・同じソフト・前の持ち主と同じソフト）。</summary>
+    Free,
+
+    /// <summary>名前の違う別のソフトの今の許しがある（断る。ユーザ判断 2026-11-29）。</summary>
+    Held,
+
+    /// <summary>今の許しは無いが、前の持ち主と違うソフト（持ち主が分からないのも）の値が残っている（窓で知らせ、許せば引き継ぐ）。</summary>
+    Left,
+
+    /// <summary>同じ名前のソフトの今の許しがあるが、exe かオリジンが違う・引けない（入れ直した見込み。窓で知らせ、許せば前の行と置き換える）。</summary>
+    Moved,
+}
+
+/// <summary>
+/// 名前空間の持ち主の状態（窓を出す直前に控え、受け取る時に保存の錠の中で照らし直す。違えば許しを渡さない）。
+/// </summary>
+/// <param name="Claim">名乗れるか。</param>
+/// <param name="Holder">場所の変わった同じソフトの今の行（<see cref="NamespaceClaim.Moved"/> の時だけ。許すとこの行を置き換える）。</param>
+/// <param name="Owner">前の持ち主の記録（<see cref="NamespaceClaim.Moved"/> は今の行の持ち主、<see cref="NamespaceClaim.Left"/> は取り消した持ち主。記録が無ければ null）。</param>
+public sealed record NamespaceClaimState(NamespaceClaim Claim, ApiClientRowStamp? Holder = null, ApiNamespaceOwner? Owner = null)
+{
+    public static NamespaceClaimState Free { get; } = new(NamespaceClaim.Free);
+}
+
 /// <summary>許しを求めてきたソフト（窓に出す物）。</summary>
 /// <param name="Name">ソフトが名乗った名前（本人の確かめではない）。</param>
 /// <param name="ExePath">接続を開いた exe（TCP の表から引いた物。引けなければ null）。</param>
@@ -16,20 +43,11 @@ namespace Chmonos.Api;
 /// <param name="Replaces">前に許した同じソフト（名前・exe・オリジンが同じ）がある。許すと前のトークンは使えなくなる。</param>
 /// <param name="RefusalsLeft">あと何回拒否したら止めるか（上限が0で数えないときは null）。窓が「あと1回」を言うため。</param>
 /// <param name="Namespace">ソフトが名乗った名前空間（外のソフトの情報の置き場。名乗らなければ null）。</param>
-/// <summary>ソフトが名前空間を名乗れるか（<see cref="ApiClientBook.ClaimOf"/>）。</summary>
-public enum NamespaceClaim
-{
-    /// <summary>名乗れる（誰も使っていない・同じソフト・前の持ち主と同じソフト）。</summary>
-    Free,
-
-    /// <summary>別のソフトの今の許しがある。</summary>
-    Held,
-
-    /// <summary>今の許しは無いが、前の持ち主と違うソフト（持ち主が分からないのも）の値が残っている。</summary>
-    Left,
-}
-
-public sealed record ApiClientRequestInfo(string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null);
+/// <param name="Claim">名乗った名前空間の持ち主の状態（窓に知らせを出すため。名乗らなければ null）。</param>
+/// <param name="NamespaceEntries">残っている情報の件数（<see cref="NamespaceClaim.Left"/> の時に窓に出す。ファイルを数えるだけで中身は読まない）。</param>
+public sealed record ApiClientRequestInfo(
+    string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null,
+    NamespaceClaimState? Claim = null, int NamespaceEntries = 0);
 
 /// <summary>同じソフトの行の ID と、その時の権限（<see cref="ApiScopes.All"/> の順に「,」でつないだ物）。古い許しを見分けるために照らす。</summary>
 public sealed record ApiClientRowStamp(string Id, string Scopes);
@@ -284,38 +302,53 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     public bool HasSame(string name, string? exePath, string? origin) => _index.All.Any(client => client.IsSame(name, exePath, origin));
 
     /// <summary>このソフトが名前空間を名乗れるか（docs/spec/local-api-extensions.md「名前空間の取り合い」「許しを取り消した後の名前空間」）。</summary>
-    public NamespaceClaim ClaimOf(string ns, string name, string? exePath, string? origin)
+    public NamespaceClaimState ClaimOf(string ns, string name, string? exePath, string? origin)
     {
         var index = _index;
         return ClaimOf(index.All, index.Owners, ns, name, exePath, origin);
     }
 
+    /// <summary>名前空間に残っている情報の件数（値かメモ欄のある付け先の数。ファイルの名前を数えるだけで中身は開かない）。</summary>
+    public int EntriesOf(string ns) => store().Extensions.Usage(ns).Targets;
+
     /// <summary>
-    /// 名乗れるかを決める。今の許しの行が別のソフト（名前・exe・オリジンのどれかが違う）なら <see cref="NamespaceClaim.Held"/>
-    /// （[仮] exe の場所が変わった同じソフトもここに入る。知らせる窓を作るまでは断る）。
-    /// 行が無く値かメモ欄が残っていれば、前の持ち主の記録と同じソフト（オリジンか exe。引けなければ同じとみなさない）の時だけ名乗れる。
-    /// 記録が無い（別の PC から戻した・手で置いた）なら誰も名乗れない（<see cref="NamespaceClaim.Left"/>）。名乗れると、残った値の持ち主になり
-    /// メモ欄・外した欄まで読み書きできる。宣言だけが残る名前空間は名乗れる（設定の「情報を消す」は宣言を残すので、消した後に使えるように。[仮]）
+    /// 名乗れるかを決める（入口・窓を出す直前・受け取る時の錠の中で同じ物を使い、控えと照らす形をそろえる）。
+    /// 今の許しの行に名前の違うソフトがあれば <see cref="NamespaceClaim.Held"/>（断る。ユーザ判断 2026-11-29）。
+    /// 同じ名前の行が1つだけで、exe かオリジンが違う・どちらも引けない（同じとみなす手掛かりが無い）なら <see cref="NamespaceClaim.Moved"/>
+    /// （入れ直した見込みなので窓で知らせる。名前はソフトが自由に付けるので、名前が同じでも黙って置き換えない）。同じ名前の行が2つ以上は手で書いた控えなので断る。
+    /// 行が無く値かメモ欄が残っていれば、前の持ち主の記録と同じソフト（オリジンか exe。引けなければ同じとみなさない）の時だけ黙って名乗れ、
+    /// ほかは <see cref="NamespaceClaim.Left"/>（記録が無い時も。窓で知らせ、許せば残った値の持ち主になってメモ欄・外した欄まで読み書きできる）。
+    /// 宣言だけが残る名前空間は名乗れる（設定の「情報を消す」は宣言を残すので、消した後に使えるように）
     /// </summary>
-    private NamespaceClaim ClaimOf(IEnumerable<ApiClientRecord?> clients, IReadOnlyList<ApiNamespaceOwner> owners, string ns, string name, string? exePath, string? origin)
+    private NamespaceClaimState ClaimOf(IEnumerable<ApiClientRecord?> clients, IReadOnlyList<ApiNamespaceOwner> owners, string ns, string name, string? exePath, string? origin)
     {
         var holders = clients
-            .Where(client => client is not null && string.Equals(ExtensionNamespace.Normalize(client.Namespace), ns, StringComparison.Ordinal))
+            .OfType<ApiClientRecord>()
+            .Where(client => string.Equals(ExtensionNamespace.Normalize(client.Namespace), ns, StringComparison.Ordinal))
             .ToList();
-        if (holders.Any(client => !client!.IsSame(name, exePath, origin)))
+        var owner = owners.FirstOrDefault(owner => owner.Namespace == ns);
+        if (holders.Count > 0)
         {
-            return NamespaceClaim.Held;
+            if (holders.Count > 1 || !string.Equals(holders[0].Name, name, StringComparison.Ordinal))
+            {
+                return new NamespaceClaimState(NamespaceClaim.Held);
+            }
+
+            // 同じソフトの今の行がある：求め直し（行を置き換える）。exe もオリジンも引けない物どうしは同じとみなさない
+            var holder = holders[0];
+            return holder.IsSame(name, exePath, origin) && (exePath is not null || origin is not null)
+                ? NamespaceClaimState.Free
+                : new NamespaceClaimState(NamespaceClaim.Moved, StampOf(holder), owner);
         }
 
-        // 同じソフトの今の行がある：求め直し（行を置き換える）
-        if (holders.Count > 0 || !store().Extensions.HasValues(ns))
+        if (!store().Extensions.HasValues(ns))
         {
-            return NamespaceClaim.Free;
+            return NamespaceClaimState.Free;
         }
 
-        return owners.FirstOrDefault(owner => owner.Namespace == ns) is { } owner && owner.IsSameSoftware(exePath, origin)
-            ? NamespaceClaim.Free
-            : NamespaceClaim.Left;
+        return owner is not null && owner.IsSameSoftware(exePath, origin)
+            ? NamespaceClaimState.Free
+            : new NamespaceClaimState(NamespaceClaim.Left, Owner: owner);
     }
 
     /// <summary>
@@ -395,9 +428,10 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// API が自分の控えとして書く（api.json と同じ。人の操作は窓で済んでいる）。同じ入れ物の錠の中で今の値に当てる。
     /// 置き換えるのは、今の同じソフトの行が、窓を出した時の <paramref name="replaces"/>（無ければ null）のままのときだけ。
     /// 違えば（許した後に取り消された・別の求めで許し直された・設定で権限を変えた）書かずに false：古い許しの結果を後から受け取って、
-    /// 新しい許しや取り消し、人が外した権限を上書きさせない
+    /// 新しい許しや取り消し、人が外した権限を上書きさせない。
+    /// 名前空間を名乗るなら、持ち主の状態も窓を出した時の <paramref name="claim"/> と照らす（窓が人に見せた前の持ち主と違う相手の値を渡さない）
     /// </summary>
-    public async Task<bool> AddAsync(ApiClientRecord record, ApiClientRowStamp? replaces, CancellationToken cancellationToken)
+    public async Task<bool> AddAsync(ApiClientRecord record, ApiClientRowStamp? replaces, NamespaceClaimState? claim, CancellationToken cancellationToken)
     {
         var added = await store().ApiClients.TryUpdateAsync(
             list =>
@@ -408,18 +442,32 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                     return null;
                 }
 
-                // 窓を出している間に、別のソフトが同じ名前空間で許された（その後に取り消されて値が残った）。
-                // 2つのソフトが同じ置き場に書けるようにはせず、前の持ち主の値も渡さない（求め直してもらう）
-                if (record.Namespace is { } ns
-                    && ClaimOf(clients, ApiNamespaceOwners.Effective(list with { Clients = clients }), ns, record.Name, record.ExePath, record.Origin) != NamespaceClaim.Free)
+                // 窓を出している間に、名前空間の持ち主が変わった（別のソフトが許された・前の行が取り消された・値が残った・消えた）。
+                // 人が窓で見た相手と違うので、2つのソフトが同じ置き場に書けるようにも、見ていない持ち主の値を渡す事もしない（求め直してもらう）
+                if (record.Namespace is { } ns)
                 {
-                    return null;
+                    var now = ClaimOf(clients, ApiNamespaceOwners.Effective(list with { Clients = clients }), ns, record.Name, record.ExePath, record.Origin);
+                    if (now.Claim == NamespaceClaim.Held || !Equals(now, claim))
+                    {
+                        return null;
+                    }
                 }
 
-                // 名前空間の持ち主の記録も同じ錠の中で合わせる（置き換えで前の行の名前空間が名乗られなくなったら、取り消した日時を付けて残す）
+                // 場所の変わった同じソフトを許した：前の行を置き換える（残すと、同じ名前空間を2つの行が名乗る）。値と宣言のファイルには触らない
+                var moved = record.Namespace is not null && claim is { Claim: NamespaceClaim.Moved, Holder: { } holder } ? holder.Id : null;
+
+                // 名前空間の持ち主の記録も同じ錠の中で合わせる（置き換えで前の行の名前空間が名乗られなくなったら、取り消した日時を付けて残す。
+                // 引き継いだ名前空間は、新しい行が持ち主の記録を上書きする）
                 return ApiNamespaceOwners.Track(
                     list,
-                    list with { Clients = [.. clients.Where(client => client is null || !client.IsSame(record.Name, record.ExePath, record.Origin)), record] },
+                    list with
+                    {
+                        Clients =
+                        [
+                            .. clients.Where(client => client is null || (!client.IsSame(record.Name, record.ExePath, record.Origin) && client.Id != moved)),
+                            record,
+                        ],
+                    },
                     record.GrantedAt);
             },
             cancellationToken);
@@ -442,8 +490,11 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// </summary>
     private static ApiClientRowStamp? SameRow(IEnumerable<ApiClientRecord?> clients, string name, string? exePath, string? origin)
         => clients.FirstOrDefault(client => client is not null && !string.IsNullOrEmpty(client.Id) && client.IsSame(name, exePath, origin)) is { } row
-            ? new ApiClientRowStamp(row.Id, string.Join(",", ApiScopes.All.Where(scope => (row.Scopes ?? []).Contains(scope, StringComparer.Ordinal))))
+            ? StampOf(row)
             : null;
+
+    private static ApiClientRowStamp StampOf(ApiClientRecord row)
+        => new(row.Id, string.Join(",", ApiScopes.All.Where(scope => (row.Scopes ?? []).Contains(scope, StringComparer.Ordinal))));
 
     /// <summary>
     /// 使った印。前に書いてから <see cref="TouchInterval"/> 経っていれば、最後に使った日時を書く。書けなくても答えは止めない（ログに残す）
@@ -550,6 +601,9 @@ internal sealed class ApiClientRequests
 
         /// <summary>窓を出した時の、同じソフトの行の ID と権限（無ければ null）。受け取るときに今の行と照らす。</summary>
         public ApiClientRowStamp? ReplacesWhenAsked { get; set; }
+
+        /// <summary>窓を出した時の名前空間の持ち主の状態（名乗らなければ null）。受け取るときに錠の中で今の状態と照らす。</summary>
+        public NamespaceClaimState? ClaimWhenAsked { get; set; }
 
         /// <summary>決まったら終わる（結果を待っている問い合わせを起こす）。</summary>
         public TaskCompletionSource Decided { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -658,7 +712,7 @@ internal sealed class ApiClientRequests
         bool added;
         try
         {
-            added = await _book.AddAsync(record, entry.ReplacesWhenAsked, CancellationToken.None);
+            added = await _book.AddAsync(record, entry.ReplacesWhenAsked, entry.ClaimWhenAsked, CancellationToken.None);
         }
         catch
         {
@@ -680,11 +734,19 @@ internal sealed class ApiClientRequests
                 _byId.Remove(entry.Id);
             }
 
-            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{record.Name}」の前の許しを、後の取り消し・許し直し・権限の変更があったので渡さなかった");
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{record.Name}」の前の許しを、後の取り消し・許し直し・権限の変更・名前空間の持ち主の変化があったので渡さなかった");
             return null;
         }
 
         Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{record.Name}」を許した（許したこと：{(record.Scopes.Count == 0 ? "読み取りだけ" : string.Join("・", record.Scopes))}）");
+        if (entry.ClaimWhenAsked is { Claim: NamespaceClaim.Moved or NamespaceClaim.Left } taken)
+        {
+            // 値も前の持ち主の exe も書かない（exe のパスには Windows のユーザー名が入る）。名前空間と名前だけ
+            Core.Diagnostics.AppLog.Note(
+                "外から使う API",
+                $"ソフト「{record.Name}」が名前空間「{record.Namespace}」を{(taken.Claim == NamespaceClaim.Moved ? "前の許しから置き換えた" : "前の持ち主から引き継いだ")}");
+        }
+
         return new ClientResultAnswer(Approved, token, record.Id, record.Scopes);
     }
 
@@ -924,17 +986,29 @@ internal sealed class ApiClientRequests
                 var blocked = _book.IsBlocked(info.Name, info.ExePath, info.Origin);
                 info = info with { RefusalsLeft = _book.RefusalsLeft(info.Name, info.ExePath, info.Origin) };
 
+                // 名前空間の持ち主も窓を出す直前に見直し、窓の知らせはこの控えから作る（列で待つ間に持ち主が変わり得る）。
+                // 名前の違うソフトが持つようになっていたら、窓を出さずに断る（入口と同じ。人が決めていないので数えない）
+                NamespaceClaimState? claim = null;
+                var taken = false;
+                if (info.Namespace is { } ns)
+                {
+                    claim = _book.ClaimOf(ns, info.Name, info.ExePath, info.Origin);
+                    taken = claim.Claim == NamespaceClaim.Held;
+                    info = info with { Claim = claim, NamespaceEntries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0 };
+                }
+
                 // 窓を出す前の行を控える（答えた後に控えると、答えてすぐの取り消しが答えより先に読まれ、取り消した後の「行なし」を
                 // 置き換えてよい行と取り違える）。窓を出している間に取り消されたら、許しても渡さない（人が後でした取り消しを勝たせる）
                 lock (_lock)
                 {
                     entry.ReplacesWhenAsked = _book.SameRow(info.Name, info.ExePath, info.Origin);
+                    entry.ClaimWhenAsked = claim;
                 }
 
                 ApiClientDecision decision;
                 try
                 {
-                    decision = !blocked && _approvals is { CanAsk: true } approvals
+                    decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
                         ? await approvals.AskAsync(info, _stop.Token)
                         : ApiClientDecision.Dismissed;
                 }
@@ -970,7 +1044,9 @@ internal sealed class ApiClientRequests
                 {
                     Core.Diagnostics.AppLog.Note(
                         "外から使う API",
-                        blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った" : $"ソフト「{info.Name}」の求めを断った");
+                        blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
+                            : taken ? $"ソフト「{info.Name}」の求めを、名前空間「{info.Namespace}」をほかのソフトが使い始めたので断った"
+                            : $"ソフト「{info.Name}」の求めを断った");
                 }
 
                 entry.Decided.TrySetResult();

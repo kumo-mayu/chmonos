@@ -62,7 +62,80 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         Scopes = request.Scopes.Where(ApiScopes.IsWrite).Select(scope => new ApiScopeChoice(scope, isChecked: true)).ToList();
         Watches = request.Scopes.Where(ApiScopes.IsWatch).Select(scope => new ApiScopeChoice(scope, isChecked: true)).ToList();
         LastRefusal = request.RefusalsLeft == 1;
+        Namespace = request.Namespace;
+
+        var previous = request.Claim?.Owner;
+        switch (request.Claim?.Claim)
+        {
+            case NamespaceClaim.Moved:
+            {
+                // 違う方を並べる。ブラウザのページはオリジンを主にし、オリジンが同じで exe だけ違う（ブラウザを入れ直した）なら exe を並べる
+                var byOrigin = (previous?.Origin is not null || request.Origin is not null)
+                    && !string.Equals(previous?.Origin, request.Origin, StringComparison.OrdinalIgnoreCase);
+                var before = byOrigin ? previous?.Origin : previous?.ExePath;
+                var after = byOrigin ? request.Origin : request.ExePath;
+                IsMoved = true;
+                MovedBeforeLabel = byOrigin ? "前のオリジン" : "前の実行ファイル";
+                MovedAfterLabel = byOrigin ? "今のオリジン" : "今の実行ファイル";
+                MovedBefore = before ?? Unknown;
+                MovedAfter = after ?? Unknown;
+
+                // どちらかが引けなければ「違う」とも言えない（同じとみなす手掛かりが無いので、知らせて人が決める）
+                MovedText = before is null || after is null
+                    ? "前に許可したソフトと同じか確かめられません。"
+                    : byOrigin ? "前に許可した時とオリジンが違います。" : "前に許可した時と実行ファイルの場所が違います。";
+                break;
+            }
+
+            case NamespaceClaim.Left:
+                IsLeft = true;
+                HasPreviousOwner = previous is not null;
+                PreviousName = previous?.Name ?? string.Empty;
+                PreviousPlace = previous?.Origin ?? previous?.ExePath ?? Unknown;
+                PreviousReleasedText = previous?.ReleasedAt is { } released ? $"許可を取り消した日：{released.ToLocalTime():yyyy/MM/dd}" : null;
+                LeftEntriesText = $"情報 {request.NamespaceEntries:N0} 件";
+                break;
+        }
     }
+
+    private const string Unknown = "確かめられませんでした";
+
+    /// <summary>ソフトが名乗った名前空間（名乗らなければ null で行を出さない）。どの求めでも出す（docs/spec/local-api-extensions.md「名前空間」）。</summary>
+    public string? Namespace { get; }
+
+    public bool HasNamespace => Namespace is not null;
+
+    /// <summary>同じ名前のソフトの今の許しがあり、exe かオリジンが違う・引けない（入れ直した見込み）。許すと前の許しと置き換わる。</summary>
+    public bool IsMoved { get; }
+
+    public string MovedText { get; } = string.Empty;
+
+    /// <summary>並べる物の見出し（ブラウザのページでオリジンが違えば「オリジン」、ほかは「実行ファイル」）。</summary>
+    public string MovedBeforeLabel { get; } = string.Empty;
+
+    public string MovedAfterLabel { get; } = string.Empty;
+
+    public string MovedBefore { get; } = string.Empty;
+
+    public string MovedAfter { get; } = string.Empty;
+
+    /// <summary>許しを取り消した前の持ち主と違うソフトが、情報の残る名前空間を名乗った。許すと残った情報を読み書きできる。</summary>
+    public bool IsLeft { get; }
+
+    /// <summary>前の持ち主の記録がある（無ければ「前のソフトを確かめられません。」）。</summary>
+    public bool HasPreviousOwner { get; }
+
+    public string PreviousName { get; } = string.Empty;
+
+    /// <summary>前の持ち主のオリジン（ブラウザのページ）か exe。</summary>
+    public string PreviousPlace { get; } = string.Empty;
+
+    /// <summary>許しを取り消した日（記録に無ければ null で行を出さない）。</summary>
+    public string? PreviousReleasedText { get; }
+
+    public bool HasPreviousReleased => PreviousReleasedText is not null;
+
+    public string LeftEntriesText { get; } = string.Empty;
 
     public string Name { get; }
 

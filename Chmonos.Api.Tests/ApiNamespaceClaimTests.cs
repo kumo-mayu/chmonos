@@ -9,8 +9,8 @@ using Microsoft.AspNetCore.Builder;
 namespace Chmonos.Api.Tests;
 
 /// <summary>
-/// 許しを取り消した後の名前空間（docs/spec/local-api-extensions.md「許しを取り消した後の名前空間」）：値が残る名前空間は、
-/// 前の持ち主と同じソフト（オリジンか exe）でなければ 409 で断る。止めているソフトには先に 403。
+/// 名前空間の取り合い（docs/spec/local-api-extensions.md「名前空間の取り合い」「許しを取り消した後の名前空間」）：名前の違うソフトが持つ名前空間は 409。
+/// 値が残る名前空間を前の持ち主と違うソフト（オリジンか exe）が名乗った・同じ名前のソフトが exe の場所を変えた時は、許しの窓に知らせて人が決める。止めているソフトには先に 403。
 /// 取り消しは設定の画面と同じ命令の口（本物の <see cref="CommandHandler"/>）を通す。名前・パス・名前空間は作り物
 /// </summary>
 public sealed class ApiNamespaceClaimTests : IAsyncLifetime
@@ -102,43 +102,123 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(_store.Extensions.NamespaceDir(Ns), "global.json"), """{ "version": 1, "values": { "size": 1 } }""");
     }
 
+    private static async Task<string> RequestIdOf(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("requestId").GetString()!;
+    }
+
+    /// <summary>名前空間を名乗って許され、トークンを受け取る（取り消さない）。</summary>
+    private async Task GrantAsync(string name, string? exe)
+    {
+        _owners.Path = exe;
+        var requestId = await RequestIdOf(await RequestAsync(name));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
+    }
+
+    private string ValueFile => Path.Combine(_store.Extensions.NamespaceDir(Ns), "global.json");
+
     [Fact]
-    public async Task 取り消した後に値が残る名前空間を_別のexeのソフトが名乗ると409()
+    public async Task 取り消した後に値が残る名前空間を別のexeのソフトが名乗ると_窓に前の持ち主と件数を出し_許すと引き継いで記録が替わる()
     {
         await GrantWriteAndRevokeAsync("作り物の道具", ExeA);
 
         _owners.Path = ExeB;
-        var response = await RequestAsync("作り物の道具");
+        var requestId = await RequestIdOf(await RequestAsync("別の作り物"));
+        var asked = await _approvals.NextAsync();
 
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (response.StatusCode, await CodeOf(response)));
+        Assert.Equal(NamespaceClaim.Left, asked.Info.Claim!.Claim);
+        Assert.Equal(("作り物の道具", ExeA, true), (asked.Info.Claim.Owner!.Name, asked.Info.Claim.Owner.ExePath, asked.Info.Claim.Owner.ReleasedAt is not null));
+        Assert.Equal(1, asked.Info.NamespaceEntries);
+
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
+
+        var saved = _store.ApiClients.Load();
+        Assert.Equal(ExeB, saved.Clients.Single().ExePath);
+        var owner = saved.NamespaceOwners.Single();
+        Assert.Equal(("別の作り物", ExeB, (DateTimeOffset?)null), (owner.Name, owner.ExePath, owner.ReleasedAt));
+        Assert.True(File.Exists(ValueFile));
+    }
+
+    [Fact]
+    public async Task 知らせのある窓の拒否も止めるまでの回数に数え_行も値もそのまま()
+    {
+        await GrantWriteAndRevokeAsync("作り物の道具", ExeA);
+
+        _owners.Path = ExeB;
+        var requestId = await RequestIdOf(await RequestAsync("別の作り物"));
+        (await _approvals.NextAsync()).Answer(ApiClientDecision.Refusal);
+
+        var answer = JsonDocument.Parse(await (await ResultAsync(requestId)).Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("denied", answer.GetProperty("state").GetString());
+        var saved = _store.ApiClients.Load();
+        Assert.Equal(1, saved.Refusals.Single(refusal => refusal.Name == "別の作り物").Count);
+        Assert.Empty(saved.Clients);
+        Assert.Equal(("作り物の道具", ExeA), (saved.NamespaceOwners.Single().Name, saved.NamespaceOwners.Single().ExePath));
+        Assert.True(File.Exists(ValueFile));
+    }
+
+    [Fact]
+    public async Task 許しのある名前の違うソフトが持つ名前空間は_大文字で名乗っても409()
+    {
+        await GrantAsync("作り物の道具", ExeA);
+
+        // 同じ exe でも、名前が違えば別のソフト（ユーザ判断 2026-11-29：今の 409 のまま）
+        foreach (var exe in new[] { ExeB, ExeA })
+        {
+            _owners.Path = exe;
+            var other = await _client.PostAsync("/v1/clients/request", new StringContent(
+                """{ "name": "別の作り物", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", Encoding.UTF8, "application/json"));
+            Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (other.StatusCode, await CodeOf(other)));
+        }
+
         Assert.Equal(0, _approvals.Pending);
     }
 
     [Fact]
-    public async Task 許しのある別のソフトが持つ名前空間は_大文字で名乗っても409_exeの場所が変わった同じ名前のソフトも今は409()
+    public async Task 同じソフトがexeの場所を変えて求め直すと_窓に前後のexeを出し_許すと前の行を置き換えて値は残る()
     {
-        _owners.Path = ExeA;
-        var response = await RequestAsync("作り物の道具");
-        var requestId = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("requestId").GetString()!;
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
-        Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
+        await GrantAsync("作り物の道具", ExeA);
+        var before = _store.ApiClients.Load().Clients.Single();
+        WriteValue();
 
         _owners.Path = ExeB;
-        var other = await _client.PostAsync("/v1/clients/request", new StringContent(
-            """{ "name": "別の作り物", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", Encoding.UTF8, "application/json"));
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (other.StatusCode, await CodeOf(other)));
+        var requestId = await RequestIdOf(await RequestAsync("作り物の道具"));
+        var asked = await _approvals.NextAsync();
 
-        // [仮] 入れ直して場所が変わった同じソフト：知らせる窓を作るまでは断る
-        var moved = await RequestAsync("作り物の道具");
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (moved.StatusCode, await CodeOf(moved)));
+        Assert.Equal(NamespaceClaim.Moved, asked.Info.Claim!.Claim);
+        Assert.Equal(before.Id, asked.Info.Claim.Holder!.Id);
+        Assert.Equal((ExeA, ExeB), (asked.Info.Claim.Owner!.ExePath, asked.Info.ExePath));
+        Assert.False(asked.Info.Replaces);
 
-        // 同じソフト（名前・exe が同じ）の求め直しは通る
-        _owners.Path = ExeA;
-        Assert.Equal(HttpStatusCode.Accepted, (await RequestAsync("作り物の道具")).StatusCode);
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
+
+        // 前の行は消え（同じ名前空間を2つの行が名乗らない）、前のトークンは使えない。値はそのまま
+        var saved = _store.ApiClients.Load();
+        Assert.Equal(ExeB, saved.Clients.Single().ExePath);
+        Assert.NotEqual(before.Id, saved.Clients.Single().Id);
+        Assert.Equal(("作り物の道具", ExeB), (saved.NamespaceOwners.Single().Name, saved.NamespaceOwners.Single().ExePath));
+        Assert.True(File.Exists(ValueFile));
     }
 
     [Fact]
-    public async Task 取り消した後でも_前の持ち主と同じexeなら名前が違っても名乗れる()
+    public async Task 同じ名前でexeが引けない求め直しは_同じとみなさず場所の変わった知らせを出す()
+    {
+        await GrantAsync("作り物の道具", exe: null);
+
+        _owners.Path = null;
+        await RequestIdOf(await RequestAsync("作り物の道具"));
+        var asked = await _approvals.NextAsync();
+
+        Assert.Equal(NamespaceClaim.Moved, asked.Info.Claim!.Claim);
+        asked.Answer(ApiClientDecision.Dismissed);
+    }
+
+    [Fact]
+    public async Task 取り消した後でも_前の持ち主と同じexeなら名前が違っても知らせずに名乗れる()
     {
         await GrantWriteAndRevokeAsync("作り物の道具", ExeA);
 
@@ -146,45 +226,116 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         var response = await RequestAsync("作り物の道具 2");
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        Assert.Equal(Ns, (await _approvals.NextAsync()).Info.Namespace);
+        var asked = await _approvals.NextAsync();
+        Assert.Equal(Ns, asked.Info.Namespace);
+        Assert.Equal(NamespaceClaimState.Free, asked.Info.Claim);
     }
 
     [Fact]
-    public async Task exeが引けなかったソフトどうしは同じとみなさず409()
+    public async Task exeが引けなかったソフトどうしは同じとみなさず_取り消した後の知らせを出す()
     {
         await GrantWriteAndRevokeAsync("作り物の道具", exe: null);
 
         _owners.Path = null;
-        var response = await RequestAsync("作り物の道具");
+        await RequestIdOf(await RequestAsync("作り物の道具"));
 
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (response.StatusCode, await CodeOf(response)));
+        Assert.Equal(NamespaceClaim.Left, (await _approvals.NextAsync()).Info.Claim!.Claim);
     }
 
     [Fact]
-    public async Task ブラウザからはオリジンで照らし_同じオリジンなら通り_オリジンの無いソフトは409()
+    public async Task ブラウザからはオリジンで照らし_同じオリジンなら知らせず_オリジンの無いソフトには知らせる()
     {
         await GrantWriteAndRevokeAsync("作り物のページ", @"C:\作り物\Browser.exe", Page);
 
         _owners.Path = ExeA;
-        var plain = await RequestAsync("作り物のページ");
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (plain.StatusCode, await CodeOf(plain)));
+        await RequestIdOf(await RequestAsync("作り物のページ"));
+        var plain = await _approvals.NextAsync();
+        Assert.Equal((NamespaceClaim.Left, Page), (plain.Info.Claim!.Claim, plain.Info.Claim.Owner!.Origin));
+        plain.Answer(ApiClientDecision.Dismissed);
 
         // ブラウザを入れ直して exe が変わっても、同じオリジンなら同じページ
         _owners.Path = @"C:\作り物\新しいBrowser.exe";
-        Assert.Equal(HttpStatusCode.Accepted, (await RequestAsync("作り物のページ", Page)).StatusCode);
+        await RequestIdOf(await RequestAsync("作り物のページ", Page));
+        Assert.Equal(NamespaceClaimState.Free, (await _approvals.NextAsync()).Info.Claim);
     }
 
     [Fact]
-    public async Task 持ち主の記録が無く値が残る名前空間は_誰が名乗っても409()
+    public async Task 持ち主の記録が無く値が残る名前空間は_前の持ち主の無い知らせを出す()
     {
         // 別の PC から戻した保存先（api-clients.json は書き出しに入らないので、値だけが来る）
         WriteValue();
 
         _owners.Path = ExeA;
-        var response = await RequestAsync("作り物の道具");
+        await RequestIdOf(await RequestAsync("作り物の道具"));
+        var asked = await _approvals.NextAsync();
 
-        Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (response.StatusCode, await CodeOf(response)));
-        Assert.Contains("残った情報を消して", JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("detail").GetString());
+        Assert.Equal(new NamespaceClaimState(NamespaceClaim.Left), asked.Info.Claim);
+        Assert.Equal(1, asked.Info.NamespaceEntries);
+    }
+
+    [Fact]
+    public async Task 窓を出している間に前の持ち主が替わったら_許しを渡さない()
+    {
+        await GrantWriteAndRevokeAsync("作り物の道具", ExeA);
+
+        _owners.Path = ExeB;
+        var requestId = await RequestIdOf(await RequestAsync("別の作り物"));
+        var asked = await _approvals.NextAsync();
+
+        // 窓に出した持ち主（作り物の道具）から、別のソフトに替わった（間に許されて取り消された）
+        await _store.ApiClients.UpdateAsync(list => list with
+        {
+            NamespaceOwners = [new ApiNamespaceOwner { Namespace = Ns, Name = "三つ目の作り物", ExePath = @"C:\作り物\Third.exe", GrantedAt = _now, ReleasedAt = _now }],
+        });
+        _state.Clients.Reload();
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).StatusCode);
+        Assert.Empty(_store.ApiClients.Load().Clients);
+    }
+
+    [Fact]
+    public async Task 場所の変わった知らせの窓の間に前の行が取り消されたら_許しを渡さない()
+    {
+        await GrantAsync("作り物の道具", ExeA);
+        WriteValue();
+
+        _owners.Path = ExeB;
+        var requestId = await RequestIdOf(await RequestAsync("作り物の道具"));
+        var asked = await _approvals.NextAsync();
+
+        await _handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with { Clients = [] }));
+        _state.Clients.Reload();
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).StatusCode);
+        Assert.Empty(_store.ApiClients.Load().Clients);
+    }
+
+    [Fact]
+    public async Task 列で待つ間に名前の違うソフトが名前空間を持ったら_窓を出さずに断る()
+    {
+        // 名前空間を名乗らない求めの窓で、列の流れを止めておく
+        _owners.Path = @"C:\作り物\前の窓.exe";
+        var first = new HttpRequestMessage(HttpMethod.Post, "/v1/clients/request")
+        {
+            Content = new StringContent("""{ "name": "前の窓" }""", Encoding.UTF8, "application/json"),
+        };
+        await RequestIdOf(await _client.SendAsync(first));
+        var blocking = await _approvals.NextAsync();
+
+        _owners.Path = ExeB;
+        var requestId = await RequestIdOf(await RequestAsync("別の作り物"));
+        await _store.ApiClients.UpdateAsync(list => list with
+        {
+            Clients = [new ApiClientRecord { Id = "held", Name = "作り物の道具", ExePath = ExeA, Namespace = Ns, TokenHash = new string('a', 64), GrantedAt = _now }],
+        });
+        _state.Clients.Reload();
+        blocking.Answer(ApiClientDecision.Dismissed);
+
+        var answer = JsonDocument.Parse(await (await ResultAsync(requestId)).Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal("denied", answer.GetProperty("state").GetString());
+        Assert.Equal(0, _approvals.Pending);
     }
 
     [Fact]
