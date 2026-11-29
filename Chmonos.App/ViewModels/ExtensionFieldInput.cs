@@ -159,7 +159,8 @@ public sealed class ExtensionFieldInput : ViewModelBase
         get => _selectedChoice;
         set
         {
-            if (SetField(ref _selectedChoice, value))
+            // 「選ばない」も null でない行なので、null は人の操作ではない（一覧を組み直す時に部品が書き戻す）。触った印を付けない
+            if (value is not null && SetField(ref _selectedChoice, value))
             {
                 Touch();
             }

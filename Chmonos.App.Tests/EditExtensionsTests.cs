@@ -188,6 +188,22 @@ public class EditExtensionsTests
     });
 
     [Fact]
+    public Task 大きすぎる値は_商品を書く前に止めて保存の行に出す() => TestApp.Run(async app =>
+    {
+        await DeclareAsync(app);
+        var edit = await OpenAsync(app);
+
+        Input(edit, "note").Text = new string('あ', ExtensionLimits.ValueBytes);
+        edit.Memo = "作り物のメモ";
+        await SaveAsync(app, edit);
+
+        Assert.Equal("ほかのソフトの情報が大きすぎるので、保存できません。入れた文を短くしてください。", edit.StatusText);
+        Assert.Null(ValueOf(app, "note"));
+        Assert.Equal(string.Empty, (await app.Store.Items.LoadAsync("1000001"))!.Local.Memo ?? string.Empty);
+        Assert.Equal("1000001", edit.CurrentItemId);
+    });
+
+    [Fact]
     public Task 触っていない欄は_宣言から消えた選択肢の値でも書き換えない() => TestApp.Run(async app =>
     {
         await app.Store.Extensions.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile

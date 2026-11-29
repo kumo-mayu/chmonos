@@ -122,10 +122,11 @@ public sealed partial class EditViewModel
 
         // 宣言と今の値を読み、錠の外で全部を当てる（Core も同じ物を当て直すが、欄の下に出すには欄ごとに知りたい）。
         // 読めない字の欄があっても、ほかの欄の確かめは続ける（直す所を1回で全部見せる）
-        var (refused, conflicts) = await Task.Run(() =>
+        var (refused, conflicts, planProblem) = await Task.Run(() =>
         {
             var refused = new List<(ExtensionFieldInput, ExtensionProblem)>();
             var conflicts = new List<ExtensionEditConflict>();
+            ExtensionProblem? planProblem = null;
             foreach (var edit in edits)
             {
                 var schema = repository.LoadSchema(edit.Namespace);
@@ -137,10 +138,12 @@ public sealed partial class EditViewModel
                     }
                 }
 
-                conflicts.AddRange(ExtensionEdits.Plan(schema, repository.LoadValues(edit.Namespace, target), edit, ExtensionConflictChoice.Ask).Conflicts);
+                var (_, found, refusal) = ExtensionEdits.Plan(schema, repository.LoadValues(edit.Namespace, target), edit, ExtensionConflictChoice.Ask);
+                conflicts.AddRange(found);
+                planProblem ??= refusal;
             }
 
-            return (refused, conflicts);
+            return (refused, conflicts, planProblem);
         });
 
         if (refused.Count > 0 || read.Count < changed.Count)
@@ -151,6 +154,14 @@ public sealed partial class EditViewModel
             }
 
             return (false, StopForInput());
+        }
+
+        // 欄ごとの確かめを通っても、型・大きさ（宣言から外した欄の値も含めた上限）は書く時の Apply で断られ得る。商品を書く前に止める
+        if (planProblem is not null)
+        {
+            StatusIsProblem = true;
+            StatusText = ProblemLine(planProblem);
+            return (false, null);
         }
 
         var choice = ExtensionConflictChoice.Ask;
@@ -238,8 +249,13 @@ public sealed partial class EditViewModel
         StatusIsProblem = true;
         StatusText = found.Count > 0
             ? "商品は保存しました。ほかのソフトの情報に、保存できない値があります。"
-            : $"商品は保存しました。{problems[0].Problem.Message}";
+            : $"商品は保存しました。{ProblemLine(problems[0].Problem)}";
     }
+
+    /// <summary>欄に当たらない理由を保存の行に出す文。大きすぎる時の Core の文は API 向け（バイト数・宣言の言葉）なので、人には言い直す。</summary>
+    private static string ProblemLine(ExtensionProblem problem) => problem.Code == "extensionTooLarge"
+        ? "ほかのソフトの情報が大きすぎるので、保存できません。入れた文を短くしてください。"
+        : problem.Message;
 
     private ExtensionSavePlan? StopForInput()
     {
