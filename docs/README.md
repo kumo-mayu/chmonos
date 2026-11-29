@@ -60,6 +60,7 @@
 | [local-api-stored.md](spec/local-api-stored.md) | 外から使う API で手元に控えた情報を読む道：unitypackage の中身と GUID の逆引き（持ち方とメモリの計測）ほか、控えごとの URL・形・出す範囲 |
 | [api-clients.md](spec/api-clients.md) | 外から使う API のソフトごとの許し：許しを求める流れ・窓・書き込みの種類・ハッシュの控え（`api-clients.json`）・設定の「つないでいるソフト」・古い `api.json` のトークンの扱い |
 | [plugins.md](spec/plugins.md) | [採用]・①②とも実装 許したソフトが右クリックなどに項目を宣言して足し、押されたら宣言した情報を詰めて知らせる・画面の操作の購読。届け方はソフトが取りに来る（長く待つ GET）。v1.3.0 に入れる見込み |
+| [plugin-manifest.md](spec/plugin-manifest.md) | [実装中] 外のソフトの manifest（名前・名前空間・権限・欄の宣言・メニュー・起動を1つにまとめて送り、窓1回で許す）：形・確かめる順・`launch`・行の `askedScopes`。済んだのは型と検証まで |
 | [plugins-menu.md](spec/plugins-menu.md) | プラグインの②：項目の宣言（`PUT /v1/plugin/menu` の検証・控え・変わったら聞き直す窓）・画面の「ほかのソフト」（出す所・押せない理由・応答していない）・押したときの `menu` の出来事・結果を返す口・決めた数 |
 | [mcp.md](spec/mcp.md) | AI から使う：`Chmonos.exe --mcp` が MCP のサーバ（stdio）として API に通訳する。起動の分かれ方・探す・許し・トークンの控え・表示の設定・道具15個・答えの上限・退けた案 |
 | [running-instances.md](spec/running-instances.md) | 動いている Chmonos の一覧：保存先によらない置き場に1本ごとの札（保存先・ポート・api.json の場所・exe）。トークンは書かない・落ちた残りの片付け・読む側の手引き |

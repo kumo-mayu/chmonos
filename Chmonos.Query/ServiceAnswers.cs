@@ -108,7 +108,10 @@ public sealed record ModificationMemberRequest(string ItemId, long? VariationId,
 public sealed record AcceptedAnswer(string Busy);
 
 /// <summary>ソフトが許しを求める（plan 31。トークンなしで受ける）。<see cref="Scopes"/> は欲しい書き込みの種類（読むのはいつも許す）。</summary>
-public sealed record ClientRequestBody(string Name, IReadOnlyList<string>? Scopes, string? Namespace = null);
+/// <param name="Manifest">
+/// 名前・種類・名前空間・欄の宣言・メニュー・起動を1つにまとめた物（docs/spec/plugin-manifest.md）。書いたら Name・Scopes・Namespace は書かない（両方は 400）
+/// </param>
+public sealed record ClientRequestBody(string? Name, IReadOnlyList<string>? Scopes, string? Namespace = null, System.Text.Json.JsonElement? Manifest = null);
 
 /// <summary>許しを求めたのを受け付けた（202）。<see cref="RequestId"/> は結果を取る合言葉なので、URL に入れず本文で送り返してもらう。</summary>
 public sealed record ClientRequestAccepted(string RequestId, string State);
@@ -120,7 +123,13 @@ public sealed record ClientResultRequest(string RequestId, int? Wait);
 /// 結果（<see cref="State"/>：pending・approved・denied・delivered）。トークンは approved の1回だけ入る。
 /// 2回目からは delivered で、トークンは入らない（Chmonos はハッシュしか持たない）
 /// </summary>
-public sealed record ClientResultAnswer(string State, string? Token, string? ClientId, IReadOnlyList<string>? Scopes);
+/// <param name="Schema">
+/// manifest の欄の宣言を書けなかった時だけ <c>failed</c>（トークンは渡す。ソフトは宣言を送り直す）。理由は <see cref="SchemaCode"/>（<c>fieldTypeChanged</c> など）。ほかは省く
+/// </param>
+public sealed record ClientResultAnswer(
+    string State, string? Token, string? ClientId, IReadOnlyList<string>? Scopes,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null);
 
 /// <summary>情報の欄の宣言を置き換える要求（<c>PUT /v1/extensions/{ns}/schema</c>）。欄の形は保存する宣言と同じ。</summary>
 public sealed record ExtensionSchemaRequest(string? Label, IReadOnlyList<Chmonos.Core.Models.ExtensionField?>? Fields);
@@ -311,7 +320,8 @@ public sealed record PluginResultAnswer(long Seq, bool Ok, string Message);
 /// <param name="Errors">まとめて送られた物の、何件目が何の誤りか（<c>POST /v1/extensions/{ns}/batch</c> だけ。ほかは省く）。</param>
 public sealed record ProblemAnswer(
     string Type, string Title, int Status, string Detail, string Code,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<BatchEntryError>? Errors = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<BatchEntryError>? Errors = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Part = null);
 
 /// <summary>
 /// まとめて送られた物の1件の誤り。<see cref="Index"/> は送った配列の何番目か（0から）。<see cref="Status"/> と <see cref="Code"/> は

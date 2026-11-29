@@ -576,7 +576,7 @@ public sealed class ApiClientTests : IAsyncLifetime
             => schemas.GetProperty(name).TryGetProperty("required", out var required) ? required.EnumerateArray().Select(value => value.GetString()) : [];
 
         var schemas = document.GetProperty("components").GetProperty("schemas");
-        Assert.Equal(["name"], Required(schemas, "ClientRequestBody"));
+        Assert.Empty(Required(schemas, "ClientRequestBody"));
         Assert.Equal(["requestId"], Required(schemas, "ClientResultRequest"));
     }
 

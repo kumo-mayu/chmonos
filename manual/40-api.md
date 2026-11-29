@@ -131,6 +131,24 @@ if ($result.state -eq "approved") {
 - Web ページから求めるときは、そのページのオリジンを「許可するオリジン」に追加しておきます。
 - 今までの `api.json` のトークンも、これまでどおり使えます。
 
+#### まとめて送る（manifest）（次のバージョンから）
+
+名前・名前空間・変えたいデータの種類・情報の欄・メニューの項目を1つの JSON にまとめて、`POST /v1/clients/request` に `{ "manifest": { … } }` で送れます。許可されると、Chmonos が欄（`PUT /v1/extensions/{ns}/schema` と同じ物）とメニューの項目（`PUT /v1/plugin/menu` と同じ物）も一緒に書くので、ツールが送り直す必要はありません。
+
+```json
+{ "manifest": {
+    "manifestVersion": 1, "name": "My Organizer", "version": "0.4.0", "namespace": "my-organizer",
+    "scopes": ["tags", "extensions"],
+    "schema": { "label": "My Organizer", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
+    "menu": { "items": [ { "id": "preview", "label": "プレビュー", "where": ["item"], "needs": ["itemId"] } ] } } }
+```
+
+- `manifestVersion` は必須で、今は `1` です。`name`・`scopes`・`namespace` は manifest の中に書きます（外にも書くと `400`）。
+- どこか1つでも合わないと、何も受け付けません。答えの `part` に、どの欄が合わないかが入ります（例：`"code": "invalidLabel", "part": "menu"`）。
+- 欄の型を前と変えた時は `409`・`fieldTypeChanged`、値ごと消している途中の欄がある時は `409`・`fieldBeingDeleted` で、ウィンドウを開きません。
+- 前に許可されたツールが同じ manifest を送り直しても、トークンを持たずに求めるといつもウィンドウが開きます。
+- 欄だけ書けなかった時（ウィンドウで「ソフトの情報の置き場」を外された時など）は、トークンは渡し、結果に `"schema": "failed"` と理由の `schemaCode` が入ります。
+
 ## 主な URL
 
 すべての URL と答えの形は仕様書 `/v1/openapi.json`（OpenAPI）にあります。多くの言語でここから問い合わせのコードを作れます。

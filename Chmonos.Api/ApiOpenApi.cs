@@ -87,6 +87,28 @@ internal static class ApiOpenApi
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// 誤りの答えの <c>part</c>（manifest のどの欄の誤りか。docs/spec/plugin-manifest.md）を仕様書に載せる。
+    /// 誤りの答えの型は作り手の ProblemDetails を指すので、その型に欄を足す（無ければ作る）
+    /// </summary>
+    private static void AddProblemPart(OpenApiDocument document)
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.Schemas ??= new Dictionary<string, IOpenApiSchema>();
+        if (!document.Components.Schemas.TryGetValue("ProblemDetails", out var found) || found is not OpenApiSchema schema)
+        {
+            schema = new OpenApiSchema { Type = JsonSchemaType.Object };
+            document.Components.Schemas["ProblemDetails"] = schema;
+        }
+
+        schema.Properties ??= new Dictionary<string, IOpenApiSchema>();
+        schema.Properties["part"] = new OpenApiSchema
+        {
+            Type = JsonSchemaType.String,
+            Description = "manifest のどの欄の誤りか（manifestVersion・name・version・namespace・scopes・schema・menu・launch）。manifest を送った時だけ",
+        };
+    }
+
     /// <summary>本文で読むだけの POST（書き込みではない）。</summary>
     private static readonly HashSet<string> ReadingPosts = new(StringComparer.Ordinal) { "/v1/search", "/v1/search/facets", "/v1/items/batch" };
 
@@ -96,6 +118,7 @@ internal static class ApiOpenApi
     /// </summary>
     public static void AddWriteProblems(OpenApiDocument document)
     {
+        AddProblemPart(document);
         foreach (var (path, item) in document.Paths)
         {
             foreach (var (method, operation) in item.Operations ?? [])

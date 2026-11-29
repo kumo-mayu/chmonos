@@ -191,6 +191,13 @@ public sealed record ApiClientRecord
     /// </summary>
     public IReadOnlyList<string> Scopes { get; init; } = [];
 
+    /// <summary>
+    /// ソフトが求めた種類（manifest の <c>scopes</c>。docs/spec/plugin-manifest.md「askedScopes」）。許した種類（<see cref="Scopes"/>）とは別に控える：
+    /// 送り直しの manifest と比べるのはこちらにし、人がチェックを外した種類を起動のたびに聞き直さないため。
+    /// 今ある控えに無い欄なので、読むときは null を空として受ける（形式の版は上げない。書き出しに入らないのは行と同じ）
+    /// </summary>
+    public IReadOnlyList<string> AskedScopes { get; init; } = [];
+
     /// <summary>トークンの SHA-256（16進の小文字）。トークンは256ビットの乱数なので、塩や遅いハッシュは要らない。</summary>
     public string TokenHash { get; init; } = string.Empty;
 
