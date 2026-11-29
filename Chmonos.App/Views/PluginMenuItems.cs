@@ -199,6 +199,12 @@ internal static class PluginMenuItems
             return item;
         }
 
+        // 応答していないが起動を許したソフト：押すと起動する事を、押す前に分かるように
+        if (reason.IsOk && software.Launches)
+        {
+            item.ToolTip = PluginMenuService.LaunchTip(software.Name);
+        }
+
         item.Click += (_, _) => service.PressAsync(software, entry, node.Spot).Forget();
         return item;
     }

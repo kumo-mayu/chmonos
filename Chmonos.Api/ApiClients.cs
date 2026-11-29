@@ -323,7 +323,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
     /// <summary>
     /// 送り直しの manifest を行に書く（docs/spec/plugin-manifest.md「送り直しの比べ」）。錠の中で今の行（整えた物）を <paramref name="apply"/> に渡し、
-    /// 返った行の種類・求めた種類・メニュー・名前空間だけを書く（トークンや日時は今の値のまま）。
+    /// 返った行の種類・求めた種類・メニュー・名前空間・起動だけを書く（トークンや日時は今の値のまま）。
     /// 錠の外の写しで比べて書くと、間に人が設定で外した権限・項目を manifest が許し直し無しに戻す（<see cref="SetMenuIfOnlyRemovesAsync"/> と同じ考え）。
     /// 名前空間の持ち主の記録も同じ錠の中で合わせる（<see cref="AddAsync"/> と同じ）
     /// </summary>

@@ -238,7 +238,7 @@ internal static class ApiClientEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithSummary("manifest を送り直す（ソフトのトークンで。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間が増えた・変わった時だけ人に聞き、許すまでは前のまま）");
+            .WithSummary("manifest を送り直す（ソフトのトークンで。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
     }
 
     public const string ManifestPath = "/v1/clients/me/manifest";
