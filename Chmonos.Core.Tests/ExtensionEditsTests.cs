@@ -156,7 +156,7 @@ public sealed class ExtensionEditsTests : IDisposable
 
         var asked = await SaveAsync(opened, input);
 
-        var conflict = Assert.Single(asked.Conflicts.Where(one => one.Key == "note"));
+        var conflict = Assert.Single(asked.Conflicts, one => one.Key == "note");
         Assert.Equal("開いた時", conflict.Opened!.Value.GetString());
         Assert.Equal("ソフトが変えた", conflict.Current!.Value.GetString());
         Assert.Equal("人が直した", conflict.Mine!.Value.GetString());
