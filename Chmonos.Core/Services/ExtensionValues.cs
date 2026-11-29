@@ -128,15 +128,18 @@ public static class ExtensionValues
     /// </summary>
     public static ExtensionProblem? CheckUserInput(ExtensionSchemaFile? schema, string key, JsonElement value)
     {
+        // 文は編集画面の欄の下に出る（人が読む）。見出しは宣言の表示名で言い、無ければ key（外した欄は隠した欄の表示名から引く）
         var field = (schema?.Fields ?? []).FirstOrDefault(one => string.Equals(one.Key, key, StringComparison.Ordinal));
         if (field is null || ExtensionSchemas.IsDeleting(schema, key))
         {
-            return new ExtensionProblem(409, "fieldGone", $"「{key}」は、ソフトが欄を外したので保存できません。");
+            var gone = field ?? (schema?.Hidden ?? []).FirstOrDefault(one => string.Equals(one.Key, key, StringComparison.Ordinal));
+            return new ExtensionProblem(409, "fieldGone", $"「{ShownLabel(gone, key)}」は、ソフトが欄を外したので保存できません。");
         }
 
+        var label = ShownLabel(field, key);
         if (field.Editable != true || field.Type == ExtensionFieldTypes.Table)
         {
-            return new ExtensionProblem(409, "notEditable", $"「{field.Label}」は、ソフトが直せない欄にしたので保存できません。");
+            return new ExtensionProblem(409, "notEditable", $"「{label}」は、ソフトが直せない欄に変えたので保存できません。");
         }
 
         if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
@@ -144,21 +147,31 @@ public static class ExtensionValues
             return null;
         }
 
-        if (Check(field, value) is { } problem)
+        if (Check(field, value) is not null)
         {
-            return field.Type == ExtensionFieldTypes.Choice
-                ? new ExtensionProblem(400, "invalidValue", $"「{field.Label}」は、選べる物の中から選んでください。")
-                : problem;
+            // API の答えの文（型の名前を言う）は外のソフトの作り手向けなので、人には型ごとの言い方で返す。code は同じ
+            return new ExtensionProblem(400, "invalidValue", field.Type switch
+            {
+                ExtensionFieldTypes.Choice => $"「{label}」は、一覧から選んでください。",
+                ExtensionFieldTypes.Number => $"「{label}」は数で入れてください。",
+                ExtensionFieldTypes.Date => $"「{label}」は 2026-9-1 のような日付で入れてください。",
+                ExtensionFieldTypes.Url => $"「{label}」は、http://かhttps://で始まるURLを入れてください。",
+                ExtensionFieldTypes.AvatarList => $"「{label}」に、商品IDの分からないアバターがあります。",
+                _ => $"「{label}」に入れられない値です。",
+            });
         }
 
         if (field.Type == ExtensionFieldTypes.Number && value.GetDouble() is var number
             && ((field.Min is { } min && number < min) || (field.Max is { } max && number > max)))
         {
-            return new ExtensionProblem(400, "outOfRange", $"「{field.Label}」は{RangeText(field)}の数を入れてください。");
+            return new ExtensionProblem(400, "outOfRange", $"「{label}」は{RangeText(field)}の数を入れてください。");
         }
 
         return null;
     }
+
+    private static string ShownLabel(ExtensionField? field, string key)
+        => string.IsNullOrWhiteSpace(field?.Label) ? key : field.Label.Trim();
 
     private static string RangeText(ExtensionField field) => (field.Min, field.Max) switch
     {

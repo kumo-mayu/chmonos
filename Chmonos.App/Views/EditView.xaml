@@ -1307,6 +1307,15 @@
                         </StackPanel>
 
                         <!--
+                            ほかのソフトの情報（docs/spec/local-api-extensions.md「画面」）。ソフトが直せる欄にした物だけ入力の部品で、
+                            「保存して次へ」でほかの欄と一緒に保存する。ほかの欄は商品ページと同じく見るだけ。
+                            直せる欄も値も無ければ出さない。部品の DataContext を差し替えるので、出し分けは包む Grid に置く
+                        -->
+                        <Grid Margin="0,18,0,0" Visibility="{Binding HasExtensionSections, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <views:ExtensionSectionsPanel x:Name="ExtensionsAnchor" DataContext="{Binding ExtensionSections}" />
+                        </Grid>
+
+                        <!--
                             保存できたこと（I8）と、読めなかった欄（I3）を同じ行に出す。
                             **困りごとのときだけ赤**にする——「保存しました。」まで赤いと、できたのか失敗したのか読めない
                         -->
