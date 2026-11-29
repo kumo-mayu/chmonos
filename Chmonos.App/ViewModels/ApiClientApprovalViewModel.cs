@@ -88,7 +88,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         // 送り直しでは、起動が増えた・変わった時だけ節を出す。exe が変わったなら、起動するのは今の exe
         HasLaunch = change is not null ? change.LaunchChanged : manifest?.Launch is not null;
         var launchExe = change?.ExeAfter ?? request.ExePath;
-        LaunchCommandLine = HasLaunch && manifest?.Launch is { } launch && launchExe is { } exe && request.Origin is null && !exe.StartsWith(@"\\", StringComparison.Ordinal)
+        LaunchCommandLine = HasLaunch && manifest?.Launch is { } launch && launchExe is { } exe && PluginLaunches.IsLaunchable(request.Origin, exe)
             ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(Quote))
             : null;
         LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;

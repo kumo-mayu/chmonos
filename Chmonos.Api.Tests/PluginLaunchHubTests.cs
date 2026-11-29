@@ -150,6 +150,17 @@ public sealed class PluginLaunchHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 時間を過ぎた起動待ちの取り消しも_まだ積んでいないのでtrue()
+    {
+        var held = await _hub.HoldForLaunchAsync("tool", "preview", Spot);
+        _now += PluginEventHub.LaunchWait + TimeSpan.FromSeconds(1);
+
+        Assert.True(_hub.CancelLaunch("tool"));
+        Assert.Null(await held.Delivered.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(_hub.CancelLaunch("tool"));
+    }
+
+    [Fact]
     public async Task 起動待ちを取り消すと積まない()
     {
         var held = await _hub.HoldForLaunchAsync("tool", "preview", Spot);

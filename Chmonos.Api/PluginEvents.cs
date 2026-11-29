@@ -545,9 +545,10 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 return false;
             }
 
+            // 時間を過ぎた物も、まだ積んでいないので true（積んだ物は列へ移した時に Launch から外している）
             subscriber.Launch = null;
             held.Delivered.TrySetResult(null);
-            return !Expired(held);
+            return true;
         }
     }
 
