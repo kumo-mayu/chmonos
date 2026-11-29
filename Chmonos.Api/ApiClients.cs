@@ -374,10 +374,11 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                     return null;
                 }
 
-                return list with
-                {
-                    Clients = [.. clients.Where(client => client is null || !client.IsSame(record.Name, record.ExePath, record.Origin)), record],
-                };
+                // 名前空間の持ち主の記録も同じ錠の中で合わせる（置き換えで前の行の名前空間が名乗られなくなったら、取り消した日時を付けて残す）
+                return ApiNamespaceOwners.Track(
+                    list,
+                    list with { Clients = [.. clients.Where(client => client is null || !client.IsSame(record.Name, record.ExePath, record.Origin)), record] },
+                    record.GrantedAt);
             },
             cancellationToken);
         if (added)
