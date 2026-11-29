@@ -1,13 +1,16 @@
 using System.Text.Json;
 using Chmonos.Api;
+using Chmonos.App.Tests.Support;
 using Chmonos.App.ViewModels;
+using Chmonos.App.Views;
 using Chmonos.Core.Models;
 
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 許しの窓の manifest の節の中身（docs/spec/plugin-manifest.md「窓」。見た目は後の commit）：版・欄・メニューの項目・起動のコマンドライン。
-/// 起動できない行（exe を引けない・ブラウザのページ・UNC）にはコマンドラインを出さない。名前・パスは作り物
+/// 許しの窓の manifest の節（docs/spec/plugin-manifest.md「窓」）：版・欄・メニューの項目・起動のコマンドラインと、節を出す条件・文言。
+/// 起動できない行（exe を引けない・ブラウザのページ・UNC）にはコマンドラインを出さない。
+/// メニューの項目の節は「メニューの項目の許可」の窓と同じ部品なので、部品にした後も許し直しの窓が同じ中身を出すかも見る。名前・パスは作り物
 /// </summary>
 public sealed class ApiApprovalManifestTests
 {
@@ -56,5 +59,94 @@ public sealed class ApiApprovalManifestTests
         Assert.Empty(model.Fields);
         Assert.Empty(model.MenuItems);
         Assert.Null(model.LaunchCommandLine);
+
+        // 節はどれも出さない（今の窓の見た目のまま）
+        Assert.False(model.HasVersion);
+        Assert.False(model.HasFields);
+        Assert.False(model.HasMenu);
+        Assert.False(model.HasLaunch);
     }
+
+    [Fact]
+    public void manifestの節を出し_欄の数と起動のコマンドを言う()
+    {
+        var model = Model(Exe);
+
+        Assert.True(model.HasVersion);
+        Assert.True(model.HasFields);
+        Assert.Equal("次の2個の欄に、このソフトが情報を書きます。", model.FieldsText);
+        Assert.True(model.HasMenu);
+        Assert.True(model.HasLaunch);
+        Assert.True(model.CanLaunch);
+        Assert.Equal("メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。", model.LaunchText);
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(Exe, "http://localhost:5173")]
+    [InlineData(@"\\作り物\共有\Tool.exe", null)]
+    public void 起動を求めたが起動できない行は_節を出して起動できないと言う(string? exe, string? origin)
+    {
+        var model = Model(exe, origin);
+
+        Assert.True(model.HasLaunch);
+        Assert.False(model.CanLaunch);
+        Assert.Equal("このソフトはChmonosから起動できません。メニューの項目は、このソフトが動いている間に使えます。", model.LaunchText);
+    }
+
+    [Fact]
+    public void 欄もメニューも起動も無いmanifestは_その節を出さない()
+    {
+        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["marks"] }""");
+        var model = Model(Exe, manifest: PluginManifests.Check(document.RootElement));
+
+        Assert.False(model.HasVersion);
+        Assert.False(model.HasFields);
+        Assert.False(model.HasMenu);
+        Assert.False(model.HasLaunch);
+    }
+
+    [Fact]
+    public Task 許しの窓のメニューの節は共通の部品で_追加する項目を200まで並べる() => UiThread.Run(async () =>
+    {
+        var model = Model(Exe);
+        var window = new ApiClientApprovalDialog(model, owner: null);
+
+        // 窓を出さずに作ると、部品の DataContext の結び付きは画面のスレッドが空くまで付かない（待たないと、窓の物と同じにならなかった）
+        await UiThread.Settle();
+
+        var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
+        Assert.Same(model.MenuLines, section.DataContext);
+        Assert.Equal(200, section.ListMaxHeight);
+        Assert.Equal("メニューに追加する項目", section.AddedHeading);
+        Assert.Equal(model.MenuItems, section.AddedList.Items.Cast<PluginMenuApprovalLine>());
+        Assert.Empty(section.ChangedList.Items);
+        Assert.Empty(section.RemovedList.Items);
+    });
+
+    [Fact]
+    public Task メニューの項目の許可の窓は_共通の部品にした後も足す変わる消えるを同じに出す() => UiThread.Run(async () =>
+    {
+        var change = new PluginMenuChange(
+            [new PluginMenuLine("preview", "プレビュー", null, ["item", "selection"], ["files"], null)],
+            [new PluginMenuLine("csv", "CSV", "書き出す", ["selection"], [], null)],
+            [new PluginMenuLine("old", "古い項目", null, ["item"], ["name"], null)]);
+        var model = new PluginMenuApprovalViewModel(new PluginMenuRequestInfo("作り物の道具", null, null, change, IsFirst: false));
+        var window = new PluginMenuApprovalDialog(model, owner: null);
+        await UiThread.Settle();
+
+        var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
+        Assert.Same(model.Lines, section.DataContext);
+        Assert.Equal(340, section.ListMaxHeight);
+        Assert.Equal("追加する項目", section.AddedHeading);
+        Assert.Equal(
+            [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所")],
+            section.AddedList.Items.Cast<PluginMenuApprovalLine>());
+        Assert.Equal(
+            [new PluginMenuApprovalLine("書き出す ▸ CSV", "表示する場所：複数選択の帯　渡す情報：商品ID")],
+            section.ChangedList.Items.Cast<PluginMenuApprovalLine>());
+        Assert.Equal(
+            [new PluginMenuApprovalLine("古い項目", "表示する場所：商品の右クリック")],
+            section.RemovedList.Items.Cast<PluginMenuApprovalLine>());
+    });
 }

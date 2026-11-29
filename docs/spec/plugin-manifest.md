@@ -2,7 +2,7 @@
 
 > **要点**：ソフトが名前・名前空間・権限・欄の宣言・メニュー・起動のしかたを1つの JSON（manifest）にまとめて送り、窓1回で許してもらう。
 > 初回（とトークンを失くした時）は `POST /v1/clients/request` に `{ "manifest": { … } }`、2回目からはトークン付きの `PUT /v1/clients/me/manifest` で送り直し、同じなら聞かず、増えた所だけ聞き直す。
-> 段階：[実装中]（v1.3.0・未配布）。済んだのは **型と検証**・行の `askedScopes` の欄・初回の口（`request` が manifest を受け、許した時に行と宣言を書く）（2026-11-30）。窓の見た目・2回目からの口・起動はまだ。経緯と決めた事の選択肢は [history/plugin-manifest-2026-11-30.md](../history/plugin-manifest-2026-11-30.md)。
+> 段階：[実装中]（v1.3.0・未配布）。済んだのは **型と検証**・行の `askedScopes` の欄・初回の口（`request` が manifest を受け、許した時に行と宣言を書く）・窓の節（欄・メニュー・起動）（2026-11-30）。2回目からの口・起動はまだ。経緯と決めた事の選択肢は [history/plugin-manifest-2026-11-30.md](../history/plugin-manifest-2026-11-30.md)。
 
 ## 形
 
@@ -67,22 +67,32 @@
 - [決定] 初回・トークンを失くした時に `{ "manifest": { … } }` を送る。今の `name`・`scopes`・`namespace` の形も残す。両方書けば 400 `invalidRequest`。
 - 受けた時：検証（上）→ 今の宣言に `ExtensionSchemas.Replace` を当てる（`PUT …/schema` と同じ。型を変えた欄は 409 `fieldTypeChanged`、消している途中の欄は 409 `fieldBeingDeleted`。どちらも `part: "schema"` で、窓を出さない）→ 今と同じ確かめ（止めている・画面が無い・名前空間の持ち主）→ 窓の列へ。
 - [決定] **トークンの無い求めは、manifest が前に許した物と同じでもいつも窓を出す**（黙って通すと、名前と exe を真似たソフトに窓なしでトークンが渡る）。
-- 窓の情報（`ApiClientRequestInfo.Manifest`）に欄・メニュー・起動を載せる。窓の ViewModel は版・欄（表示名と人も直せるか）・メニューの項目（許し直しの窓の行と同じ形）・起動のコマンドライン全体（exe を引けない・ブラウザのページ・UNC なら出さない）を用意する。窓の見た目はまだ（今の窓には出ない）。
+- 窓の情報（`ApiClientRequestInfo.Manifest`）に欄・メニュー・起動を載せる。窓の ViewModel は版・欄（表示名と人も直せるか）・メニューの項目（許し直しの窓の行と同じ形）・起動のコマンドライン全体（exe を引けない・ブラウザのページ・UNC なら出さない）を用意する。窓の見た目は下の「窓」。
 - **書く順は行が先・宣言が後**：結果を取った時（`…/request/result`）、`AddAsync` の錠の中で今の照らし直し（同じソフトの行・名前空間の持ち主）に欄の型（`Replace` を今の宣言に当てる）を足し、通れば行を書く。行には人が許した `scopes`・求めた `askedScopes`・manifest の `menu`（窓で人が見たので別に聞き直さない）を書く。合わなければ行も宣言も書かず、トークンも渡さない（404 `requestNotFound`。窓の間に型が合わなくなった・行が変わった）。
 - その後に `UiCommand.ChangeExtensionSchema` で `schema.json` を書く（錠の中で `Replace`。変化の知らせ kind `extensions`）。書けなかった時はトークンは渡し、答えに `"schema": "failed"` と `"schemaCode"`（`fieldTypeChanged` など）を添える。ソフトは宣言を送り直す。
 - [決定]（2026-11-30。作る担当の案）人が窓で「ソフトの情報の置き場」（`extensions`）を外したら、宣言は書かずに `"schema": "failed"`・`"schemaCode": "scopeNotGranted"`。
 - `launch` は窓の情報に載せるだけで、行にはまだ書かない（起動の commit）。
 - 誤りの答え（problem+json）に `part` を出す（`ProblemAnswer.Part`。仕様書の `ProblemDetails` にも `part` を足した）。
 
+## 窓（2026-11-30 実装）
+
+- 今の「APIの利用の許可」の窓に節を足す。並び：見出し・名前の注意・**バージョン** → 実行ファイル・オリジン → ソフトの情報の置き場・名前空間の知らせの段（判断を左右するので上の方のまま）→ 許可する変更・知らせる操作 → **このソフトが置く情報** → **メニューに追加する項目** → **押した時の起動** → 前に許可した・あと1回・設定で変えられる。節は manifest にその部分が無ければ出さない（今の形の求めは今の見た目のまま）。
+- 欄：「次の{n}個の欄に、このソフトが情報を書きます。」と表示名を1行ずつ。`editable` の欄だけ右に「編集画面で入力できます」。チェックは無い（欄は自分の置き場の中だけで、権限を増やさない）。
+- メニュー：「メニューの項目の許可」の窓と同じ部品（`Views/PluginMenuChangeView`・行は `PluginMenuChangeLines`）。写さない。初回なので追加する項目だけで、見出しは「メニューに追加する項目」。並びは 200 で送り始める（許し直しの窓は 340 のまま）。
+- 起動：起動できれば「メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。」とコマンドライン全体（通訳の exe でも台本まで全部）。`launch` を書いたが起動できない行は「このソフトはChmonosから起動できません。メニューの項目は、このソフトが動いている間に使えます。」でコマンドは出さない。
+- 大きさ：幅 520 のまま。ボタンの上までを1つの縦の送りに入れ、ボタンは送りの外に固定（項目32個・欄64個でも押せる）。高さは作業領域の 8 割まで（`DialogFit.Prepare` の `heightShare`）。
+- 2回目からの窓（変わらない節を出さず「ほかは前に許可したままです。」）は `PUT …/manifest` の commit。
+- 場面（ViewShot）：`api-client-approval-manifest`（初回）・`-many`／`-many-end`（項目32個・欄64個・狭い画面の8割の上と下）・`-launch`・`-launch-unavailable`・`-moved`（名前空間の知らせと一緒）。
+
 ## 送る口と流れ（まだ）
 
 - [決定] 2回目から：`PUT /v1/clients/me/manifest`（トークン付き）。何も変わらない・減るだけ・欄だけの変更は聞かない。権限・メニュー・`launch`・名前空間が増えた・変わった時だけ窓で聞く。トークンなしの再送を黙って通すと、窓なしでトークンを渡す穴になる。
 - [決定] 個々の口（`PUT …/schema`・`PUT /v1/plugin/menu`）は残す。正は「後に書いた方」。
-- 比べの表・窓・起動の流れは [history](../history/plugin-manifest-2026-11-30.md) の「送る口と流れ」「窓」「オンデマンド起動」。作る時にここへ移す。
+- 比べの表・起動の流れは [history](../history/plugin-manifest-2026-11-30.md) の「送る口と流れ」「窓」「オンデマンド起動」。作る時にここへ移す。
 
 ## コード
 
 `Chmonos.Api/PluginManifests.cs`（`PluginManifest`・`PluginManifests.Check`）・`ApiClientEndpoints.CheckRequest`・`Chmonos.Query/QueryException.cs`（`Part`）・`Chmonos.Core/Models/ApiClients.cs`（`ApiClientRecord.AskedScopes`）。
-`ApiClientEndpoints`（request の manifest・結果を取った後の `WriteSchemaAsync`）・`ApiClientBook.AddAsync`（欄の型の照らし直し）・`ApiOpenApi.AddProblemPart`・`Chmonos.App/ViewModels/ApiClientApprovalViewModel.cs`（`Version`・`Fields`・`MenuItems`・`LaunchCommandLine`）。
+`ApiClientEndpoints`（request の manifest・結果を取った後の `WriteSchemaAsync`）・`ApiClientBook.AddAsync`（欄の型の照らし直し）・`ApiOpenApi.AddProblemPart`・`Chmonos.App/ViewModels/ApiClientApprovalViewModel.cs`（`Version`・`Fields`・`MenuLines`・`LaunchCommandLine`・`LaunchText`）・`Views/ApiClientApprovalDialog.xaml`・`Views/PluginMenuChangeView.xaml`（メニューの節の共通の部品）・`Services/DialogFit.cs`（`heightShare`）。
 試験 `PluginManifestTests`（正しい形・各欄の誤り・全体を受けない・今の口と同じ誤りの名前）・`ApiClientAskedScopesTests`（読み書き・null を空・書き出しに入らない）・
-`ApiClientManifestRequestTests`（許すと行と宣言を書く・置き場を外す・トークンの無い送り直しはいつも窓・両方の形は 400・`part`・409 の2つ・窓の間の型の変化と行の変化・仕様書）・`ApiApprovalManifestTests`（App。窓の節の中身）。
+`ApiClientManifestRequestTests`（許すと行と宣言を書く・置き場を外す・トークンの無い送り直しはいつも窓・両方の形は 400・`part`・409 の2つ・窓の間の型の変化と行の変化・仕様書）・`ApiApprovalManifestTests`（App。窓の節の中身・節を出す条件と文言・2つの窓が同じメニューの部品で同じ中身を出す）。

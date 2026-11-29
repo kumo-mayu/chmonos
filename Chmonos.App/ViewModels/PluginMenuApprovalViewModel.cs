@@ -8,6 +8,34 @@ namespace Chmonos.App.ViewModels;
 public sealed record PluginMenuApprovalLine(string Label, string Detail);
 
 /// <summary>
+/// 項目の宣言の変化を、足す・変わる・消えるの行にした物。許し直しの窓と manifest を受けた許しの窓が、同じ節の部品
+/// （<c>Views/PluginMenuChangeView</c>）で出すので、行の作り方もここ1つにする（2つの窓で同じ項目の言い方が分かれないように）
+/// </summary>
+public sealed class PluginMenuChangeLines
+{
+    public PluginMenuChangeLines(PluginMenuChange change)
+    {
+        Added = change.Added.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList();
+        Changed = change.Changed.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList();
+        Removed = change.Removed.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: false)).ToList();
+    }
+
+    public IReadOnlyList<PluginMenuApprovalLine> Added { get; }
+
+    public IReadOnlyList<PluginMenuApprovalLine> Changed { get; }
+
+    public IReadOnlyList<PluginMenuApprovalLine> Removed { get; }
+
+    public bool HasAdded => Added.Count > 0;
+
+    public bool HasChanged => Changed.Count > 0;
+
+    public bool HasRemoved => Removed.Count > 0;
+
+    public bool IsEmpty => !HasAdded && !HasChanged && !HasRemoved;
+}
+
+/// <summary>
 /// 許したソフトが項目の宣言を変えたときの窓（plan 44 の②・docs/spec/plugins-menu.md）。足す・変わる・消える項目を並べて人に聞く
 /// （ユーザ判断 2026-11-12「変っていたら再認証が必要でしょう」）。許すまでは前の宣言のまま出す。
 /// ［拒否］の数え方は許しの窓と同じ（<see cref="RefusalClick"/>）
@@ -21,9 +49,7 @@ public sealed class PluginMenuApprovalViewModel
         ExePathText = request.ExePath ?? "確かめられませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
-        Added = request.Change.Added.Select(line => Line(line, withNeeds: true)).ToList();
-        Changed = request.Change.Changed.Select(line => Line(line, withNeeds: true)).ToList();
-        Removed = request.Change.Removed.Select(line => Line(line, withNeeds: false)).ToList();
+        Lines = new PluginMenuChangeLines(request.Change);
         LastRefusal = request.RefusalsLeft == 1;
     }
 
@@ -44,17 +70,14 @@ public sealed class PluginMenuApprovalViewModel
 
     public bool HasOrigin => Origin is not null;
 
-    public IReadOnlyList<PluginMenuApprovalLine> Added { get; }
+    /// <summary>足す・変わる・消える項目（窓の節は、manifest を受けた許しの窓と同じ部品で出す）。</summary>
+    public PluginMenuChangeLines Lines { get; }
 
-    public IReadOnlyList<PluginMenuApprovalLine> Changed { get; }
+    public IReadOnlyList<PluginMenuApprovalLine> Added => Lines.Added;
 
-    public IReadOnlyList<PluginMenuApprovalLine> Removed { get; }
+    public IReadOnlyList<PluginMenuApprovalLine> Changed => Lines.Changed;
 
-    public bool HasAdded => Added.Count > 0;
-
-    public bool HasChanged => Changed.Count > 0;
-
-    public bool HasRemoved => Removed.Count > 0;
+    public IReadOnlyList<PluginMenuApprovalLine> Removed => Lines.Removed;
 
     /// <summary>次の拒否で止まるか（許しの窓と同じく、そのときだけ言う）。</summary>
     public bool LastRefusal { get; }

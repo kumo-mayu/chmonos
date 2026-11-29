@@ -8,6 +8,9 @@ public partial class ApiClientApprovalDialog : Window
 {
     private readonly ApiClientApprovalViewModel _model;
 
+    /// <summary>窓の高さの上限（作業領域の割合。docs/spec/plugin-manifest.md「窓」で決めた 8 割。ViewShot の場面も同じ値で描く）。</summary>
+    public const double ManifestHeightShare = 0.8;
+
     public ApiClientApprovalDialog(ApiClientApprovalViewModel model, Window? owner)
     {
         InitializeComponent();
@@ -24,7 +27,8 @@ public partial class ApiClientApprovalDialog : Window
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
         }
 
-        Services.DialogFit.Prepare(this);
+        // ボタンを送りの外に固定するので、送る入れ物は窓が持つ（manifest の窓は項目32個・欄64個まで並ぶ）。高さは作業領域の8割まで
+        Services.DialogFit.Prepare(this, scrollsItself: true, heightShare: ManifestHeightShare);
         Loaded += (_, _) => DenyButton.Focus();
     }
 
