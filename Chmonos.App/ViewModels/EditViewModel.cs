@@ -820,6 +820,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 FillFromItem(record);
                 _baseline = BuildLocal(record);
                 AvatarRegistration.Show(record.Id);
+                LoadExtensionInputs(record.Id);
 
                 // 前の商品の打ちかけを持ち越さない（この商品の控えがあれば、すぐ下で戻す・I4）
                 TagInput = string.Empty;
@@ -869,6 +870,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
 
         _item = null;
         _baseline = null;
+        LoadExtensionInputs(null);
         _tagStrip.Reset([], expanded: false, showAll: false);
         ItemPage = null;
         RaiseItemChanged();
@@ -1072,6 +1074,13 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 ? LocalOwners.EditScreen
                 : LocalFields.Changed(_baseline, local, LocalOwners.EditScreen);
 
+            // ほかのソフトの情報は商品より先に確かめる。入れられない値・やめたぶつかりで止める時に、商品だけ保存した形にしない
+            var (go, extensionPlan) = await PrepareExtensionEditsAsync(_item.Id);
+            if (!go)
+            {
+                return;
+            }
+
             var result = await _services.Commands.ExecuteAsync(
                 new UiCommand.SaveItemLocal(_item.Id, local, owns));
 
@@ -1094,6 +1103,14 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
             }
 
             RememberShopName(BuildShop()?.Name);
+
+            // 書けなかった時は次へ進まない（欄の下か保存の行に理由が出ている）。商品は書けたので、次に押した時に同じ項目を書き直さないよう基準を今の入力にする
+            if (extensionPlan is not null && !await WriteExtensionEditsAsync(extensionPlan))
+            {
+                _baseline = local;
+                _main.Search.NoteItemChanged(await _services.Store.Items.LoadAsync(_item.Id) ?? _item);
+                return;
+            }
 
             // **保存できたことを文でも言う**（ユーザ判断 2026-09-20・I8）。
             // 合図は上の帯の緑の印だけで、その帯は設定で消せる——消していると保存できたか分からなかった。

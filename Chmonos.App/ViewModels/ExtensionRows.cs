@@ -46,6 +46,9 @@ public enum ExtensionRowKind
     Names,
     Link,
     Table,
+
+    /// <summary>人が直せる欄の入力（編集画面だけ）。</summary>
+    Input,
 }
 
 /// <summary>欄1つの行（表示名と値）。</summary>
@@ -64,6 +67,11 @@ public sealed class ExtensionValueRow
     public IReadOnlyList<ExtensionNameTag> Names { get; init; } = [];
 
     public ExtensionTable? Table { get; init; }
+
+    /// <summary>直せる欄の入力（<see cref="ExtensionRowKind.Input"/>。編集画面だけ）。</summary>
+    public ExtensionFieldInput? Input { get; init; }
+
+    public bool IsInput => Kind == ExtensionRowKind.Input;
 
     public bool IsText => Kind == ExtensionRowKind.Text;
 
@@ -151,8 +159,11 @@ public sealed class ExtensionTable : ViewModelBase
     public RelayCommand ToggleCommand { get; }
 }
 
+/// <summary>直せる欄の入力を作る口（編集画面だけが渡す）。値の無い欄は opened が null。</summary>
+public delegate ExtensionFieldInput ExtensionInputFactory(string ns, ExtensionField field, JsonElement? opened);
+
 /// <summary>
-/// 外のソフトが書いた値を、画面の行にする（読むだけ）。読む係（<see cref="Load"/>）と、行にする純粋な関数（<see cref="Build"/>）に分ける。
+/// 外のソフトが書いた値を、画面の行にする（読むだけ。編集画面では直せる欄を入力の部品にする）。読む係（<see cref="Load"/>）と、行にする純粋な関数（<see cref="Build"/>）に分ける。
 /// 型ごとの書き方をここ1か所に置き、どの画面も同じ書き方で出す
 /// </summary>
 public static class ExtensionRows
@@ -171,7 +182,8 @@ public static class ExtensionRows
     /// ファイルを読むので画面のスレッドで呼ばない
     /// </summary>
     public static IReadOnlyList<ExtensionSection> Load(
-        ExtensionRepository repository, ExtensionTarget target, Func<string, string?> avatarName, Action<string>? openAvatar = null)
+        ExtensionRepository repository, ExtensionTarget target, Func<string, string?> avatarName, Action<string>? openAvatar = null,
+        ExtensionInputFactory? input = null)
     {
         var sources = new List<(string, ExtensionSchemaFile, IReadOnlyDictionary<string, JsonElement>)>();
         foreach (var (ns, schema) in repository.LoadAllSchemas())
@@ -182,6 +194,11 @@ public static class ExtensionRows
                 {
                     sources.Add((ns, schema, ExtensionValues.Visible(schema, file, showHidden: false)));
                 }
+                else if (input is not null && schema.Fields.Any(IsEditable))
+                {
+                    // 編集画面では、値がまだ無いソフトでも直せる欄があれば節を出す（人が初めて入れる所なので）
+                    sources.Add((ns, schema, new Dictionary<string, JsonElement>(StringComparer.Ordinal)));
+                }
             }
             catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or JsonException)
             {
@@ -189,8 +206,15 @@ public static class ExtensionRows
             }
         }
 
-        return Build(sources, avatarName, openAvatar);
+        return Build(sources, avatarName, openAvatar, input);
     }
+
+    /// <summary>
+    /// 編集画面で入力の部品にする欄か（宣言の <c>editable: true</c>。表は部品が大きいので直せない。docs/spec/local-api-extensions.md「画面」）。
+    /// 消している途中の欄は <see cref="Build"/> の側で落とす
+    /// </summary>
+    public static bool IsEditable(ExtensionField field)
+        => field.Editable == true && field.Type != ExtensionFieldTypes.Table && ExtensionFieldTypes.All.Contains(field.Type);
 
     /// <summary>
     /// ソフトごとの宣言と見える値から節を作る。並びは宣言の欄の順。group の欄は、その group の最初の欄の所にまとめて置く。
@@ -199,7 +223,8 @@ public static class ExtensionRows
     public static IReadOnlyList<ExtensionSection> Build(
         IEnumerable<(string Namespace, ExtensionSchemaFile Schema, IReadOnlyDictionary<string, JsonElement> Values)> sources,
         Func<string, string?> avatarName,
-        Action<string>? openAvatar = null)
+        Action<string>? openAvatar = null,
+        ExtensionInputFactory? input = null)
     {
         var sections = new List<ExtensionSection>();
         foreach (var (ns, schema, values) in sources)
@@ -207,9 +232,23 @@ public static class ExtensionRows
             var groups = new List<(string? Heading, List<ExtensionValueRow> Rows)>();
             foreach (var field in schema.Fields)
             {
-                if (ExtensionSchemas.IsDeleting(schema, field.Key)
-                    || !values.TryGetValue(field.Key, out var value)
-                    || Row(field, value, avatarName, openAvatar) is not { } row)
+                if (ExtensionSchemas.IsDeleting(schema, field.Key))
+                {
+                    continue;
+                }
+
+                ExtensionValueRow? row;
+                if (input is not null && IsEditable(field))
+                {
+                    // 直せる欄は値が無くても部品で出す（入れる所が無いと、人が初めて入れられない）
+                    row = new ExtensionValueRow
+                    {
+                        Label = FirstText(field.Label) ?? field.Key,
+                        Kind = ExtensionRowKind.Input,
+                        Input = input(ns, field, values.TryGetValue(field.Key, out var opened) ? opened : null),
+                    };
+                }
+                else if (!values.TryGetValue(field.Key, out var value) || (row = Row(field, value, avatarName, openAvatar)) is null)
                 {
                     continue;
                 }
