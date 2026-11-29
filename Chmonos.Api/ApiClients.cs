@@ -992,9 +992,19 @@ internal sealed class ApiClientRequests
                 var taken = false;
                 if (info.Namespace is { } ns)
                 {
-                    claim = _book.ClaimOf(ns, info.Name, info.ExePath, info.Origin);
-                    taken = claim.Claim == NamespaceClaim.Held;
-                    info = info with { Claim = claim, NamespaceEntries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0 };
+                    try
+                    {
+                        claim = _book.ClaimOf(ns, info.Name, info.ExePath, info.Origin);
+                        taken = claim.Claim == NamespaceClaim.Held;
+                        info = info with { Claim = claim, NamespaceEntries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0 };
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        // 置き場のフォルダをなめる間に消された（設定の「情報を消す」）など。流れを止めると後の求めが全部 pending のまま残るので、
+                        // この求めだけ窓を出さずに断る（人が決めていないので数えない。ソフトは求め直せば今の状態で聞かれる）
+                        Core.Diagnostics.AppLog.Error("外から使う API の、名前空間の持ち主を見る", exception);
+                        taken = true;
+                    }
                 }
 
                 // 窓を出す前の行を控える（答えた後に控えると、答えてすぐの取り消しが答えより先に読まれ、取り消した後の「行なし」を

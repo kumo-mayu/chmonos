@@ -75,6 +75,9 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
                 var before = byOrigin ? previous?.Origin : previous?.ExePath;
                 var after = byOrigin ? request.Origin : request.ExePath;
                 IsMoved = true;
+
+                // exe もオリジンも引けない同じ名前の求め直しは、同じ行の置き換えでもある。前のトークンの文は知らせの段にあるので重ねない
+                Replaces = false;
                 MovedBeforeLabel = byOrigin ? "前のオリジン" : "前の実行ファイル";
                 MovedAfterLabel = byOrigin ? "今のオリジン" : "今の実行ファイル";
                 MovedBefore = before ?? Unknown;

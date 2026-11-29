@@ -55,11 +55,15 @@ public sealed class ApiApprovalNamespaceTests
     [Fact]
     public void exeが引けなければ_違うとも言わず確かめられないと知らせる()
     {
-        var model = new ApiClientApprovalViewModel(Request(null, null, new NamespaceClaimState(
-            NamespaceClaim.Moved, new ApiClientRowStamp("row", "extensions"), new ApiNamespaceOwner { Namespace = "outfit-checker", Name = "作り物の道具" })));
+        var claim = new NamespaceClaimState(
+            NamespaceClaim.Moved, new ApiClientRowStamp("row", "extensions"), new ApiNamespaceOwner { Namespace = "outfit-checker", Name = "作り物の道具" });
+        var model = new ApiClientApprovalViewModel(Request(null, null, claim));
 
         Assert.Equal("前に許可したソフトと同じか確かめられません。", model.MovedText);
         Assert.Equal(("確かめられませんでした", "確かめられませんでした"), (model.MovedBefore, model.MovedAfter));
+
+        // 同じ行の置き換えでもあるが、前のトークンの文は知らせの段だけに出す
+        Assert.False(new ApiClientApprovalViewModel(Request(null, null, claim) with { Replaces = true }).Replaces);
     }
 
     [Fact]
