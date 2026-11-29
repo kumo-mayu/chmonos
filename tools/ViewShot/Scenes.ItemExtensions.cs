@@ -1,0 +1,110 @@
+using System.Text.Json;
+using System.Windows;
+using Chmonos.App.Views;
+using Chmonos.Core.Models;
+using Chmonos.Core.Storage;
+
+namespace ViewShot;
+
+/// <summary>
+/// 商品ページの「ほかのソフトの情報」（docs/spec/local-api-extensions.md）。2つのソフトの値・group の見出し・表（「ほか n 行」）・
+/// アバターの名前の札（登録簿にある物と、無いので ID の物）・URL のドメイン。名前空間・欄・値は作り物
+/// </summary>
+internal static partial class Scenes
+{
+    private static IEnumerable<Scene> ItemExtensionScenes =>
+    [
+        new Scene("item-page-extensions", "商品ページ：ほかのソフトの情報（2つのソフト・group・表・アバターの札・URL）", async context =>
+        {
+            var item = await SeedExtensionsAsync(context, "9900701");
+            var root = await OpenItemAsync(context, item);
+            await SceneContext.UntilAsync(() => context.Screen<Chmonos.App.ViewModels.ItemViewModel>().HasExtensionSections, "ほかのソフトの情報を読む");
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.View<ItemView>(root)?.FindName("ExtensionsAnchor") as FrameworkElement, FocusMargin = 8 };
+        })
+        {
+            Height = 2400,
+        },
+    ];
+
+    private static async Task<ItemRecord> SeedExtensionsAsync(SceneContext context, string id)
+    {
+        await context.Seed.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries = [new AvatarRegistryEntry { ItemId = "9800701", BoothName = "作り物のアバター「アオイ」", DisplayName = "アオイ", Category = "3Dキャラクター" }],
+        });
+
+        var item = await context.Fake.ItemAsync(id, "作り物の衣装", images: 1);
+        var repo = context.Seed.Extensions;
+        var target = ExtensionTarget.Item(id)!;
+
+        static ExtensionField F(string key, string label, string type) => new() { Key = key, Label = label, Type = type };
+        static JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+        await repo.ChangeSchemaAsync("fitting-checker", _ => new ExtensionSchemaFile
+        {
+            Label = "作り物の試着チェッカー",
+            Software = "fitting-checker",
+            Fields =
+            [
+                F("testedOn", "試着したアバター", ExtensionFieldTypes.AvatarList),
+                F("polyCount", "ポリゴン数", ExtensionFieldTypes.Number),
+                F("size", "大きさ", ExtensionFieldTypes.Number) with { Unit = "MB" },
+                F("checkedAt", "調べた日", ExtensionFieldTypes.Date),
+                F("page", "結果のページ", ExtensionFieldTypes.Url),
+                F("results", "試着の結果", ExtensionFieldTypes.Table) with
+                {
+                    Columns = [F("avatar", "アバター", ExtensionFieldTypes.AvatarList), F("fits", "合う", ExtensionFieldTypes.Bool), F("note", "メモ", ExtensionFieldTypes.Text)],
+                },
+            ],
+            Hidden = [F("old", "古い欄", ExtensionFieldTypes.Text)],
+        });
+        var rows = string.Join(",", Enumerable.Range(0, 8).Select(i => i == 0
+            ? "{\"avatar\":[\"9800701\"],\"fits\":true,\"note\":\"袖が少し長い\"}"
+            : $"{{\"avatar\":[\"98007{10 + i}\"],\"fits\":{(i % 3 == 0 ? "false" : "true")}}}"));
+        await repo.ChangeValuesAsync("fitting-checker", target, (_, _) => new ExtensionValueFile
+        {
+            Values = new(StringComparer.Ordinal)
+            {
+                ["testedOn"] = J("[\"9800701\",\"9800799\"]"),
+                ["polyCount"] = J("70000"),
+                ["size"] = J("12.5"),
+                ["checkedAt"] = J("\"2026-11-27\""),
+                ["page"] = J("\"https://www.example.com/results/9900701\""),
+                ["results"] = J($"[{rows}]"),
+                ["old"] = J("\"出ない値\""),
+            },
+        });
+
+        await repo.ChangeSchemaAsync("terms-note", _ => new ExtensionSchemaFile
+        {
+            Label = "作り物の規約メモ",
+            Software = "terms-note",
+            Fields =
+            [
+                F("license", "規約", ExtensionFieldTypes.Choice) with
+                {
+                    Group = "利用規約",
+                    Options = [new ExtensionChoice { Value = "vn3", Label = "VN3ライセンス" }, new ExtensionChoice { Value = "own", Label = "独自の規約" }],
+                },
+                F("commercial", "商用で使える", ExtensionFieldTypes.Bool) with { Group = "利用規約" },
+                F("modify", "改変して配れる", ExtensionFieldTypes.Bool) with { Group = "利用規約" },
+                F("summary", "まとめ", ExtensionFieldTypes.Text),
+                F("tags", "気になる点", ExtensionFieldTypes.TextList),
+            ],
+        });
+        await repo.ChangeValuesAsync("terms-note", target, (_, _) => new ExtensionValueFile
+        {
+            Values = new(StringComparer.Ordinal)
+            {
+                ["license"] = J("\"vn3\""),
+                ["commercial"] = J("true"),
+                ["modify"] = J("false"),
+                ["summary"] = J("\"作り物のまとめの文です。長い文は表示名の右で折り返します。\""),
+                ["tags"] = J("[\"クレジット表記\",\"再配布\"]"),
+            },
+        });
+
+        return item;
+    }
+}

@@ -1134,6 +1134,15 @@
                             </StackPanel>
                         </Border>
                     </controls:DeferredSection>
+
+                    <!--
+                        ほかのソフトの情報（外のソフトが API で書いた値。docs/spec/local-api-extensions.md）。値が無ければ節ごと出さない。
+                        後から読むので一番下に置く（途中に置くと、読み終えた時に下の欄を押し下げる）。
+                        上の余白 -6 は、上の欄の下の余白 20 と合わせて欄どうしの間を 14 にそろえるため（無い時は上の欄の 20 がページの端の余白になる）
+                    -->
+                    <Grid Margin="0,-6,0,20" Visibility="{Binding HasExtensionSections, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <views:ExtensionSectionsPanel x:Name="ExtensionsAnchor" DataContext="{Binding ExtensionSections}" />
+                    </Grid>
                 </StackPanel>
             </controls:PaneGrid>
             </Border>
