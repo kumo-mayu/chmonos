@@ -2,6 +2,10 @@ using Chmonos.Core.Models;
 
 namespace Chmonos.App.ViewModels;
 
+/// <summary>書きかけに控える、ほかのソフトの情報の入力1欄（触った欄だけ）。<see cref="Opened"/> は書きかけを作った時の開いた値で、ぶつかりの比べの基準になる。</summary>
+public sealed record ExtensionInputState(
+    string Namespace, string Key, System.Text.Json.JsonElement? Opened, string Text, bool IsChecked, string? ChoiceValue, IReadOnlyList<string> ChipIds);
+
 /// <summary>
 /// 編集の書きかけ1件。**変えた項目だけ**を持つ（ユーザ判断 2026-09-12）。
 ///
@@ -25,6 +29,9 @@ public sealed class EditDraft
     public string TagInput { get; init; } = string.Empty;
 
     public string AttributeInput { get; init; } = string.Empty;
+
+    /// <summary>ほかのソフトの情報で人が触った欄の入力。</summary>
+    public IReadOnlyList<ExtensionInputState> Extensions { get; init; } = [];
 
     /// <summary>打ちかけだけでも書きかけとして残す（ほかは変わっていなくても）。</summary>
     public bool HasTypedInput => TagInput.Trim().Length > 0 || AttributeInput.Trim().Length > 0;

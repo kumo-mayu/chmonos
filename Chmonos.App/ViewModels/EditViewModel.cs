@@ -820,7 +820,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 FillFromItem(record);
                 _baseline = BuildLocal(record);
                 AvatarRegistration.Show(record.Id);
-                LoadExtensionInputs(record.Id);
+                LoadExtensionInputs(record.Id, _main.Drafts.Get(record.Id)?.Extensions);
 
                 // 前の商品の打ちかけを持ち越さない（この商品の控えがあれば、すぐ下で戻す・I4）
                 TagInput = string.Empty;

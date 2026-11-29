@@ -94,7 +94,7 @@ public sealed class ExtensionFieldInput : ViewModelBase
     public string Label => string.IsNullOrWhiteSpace(Field.Label) ? Field.Key : Field.Label.Trim();
 
     /// <summary>開いた時の値。値の無い欄は null。</summary>
-    public JsonElement? Opened { get; }
+    public JsonElement? Opened { get; private set; }
 
     public ExtensionInputKind Kind { get; }
 
@@ -220,6 +220,47 @@ public sealed class ExtensionFieldInput : ViewModelBase
             default:
                 return (JsonSerializer.SerializeToElement(text), null);
         }
+    }
+
+    /// <summary>書きかけに控える入力の今の状態。部品に出ている字・印・選択・札を、そのまま持つ（読めない字も控える）。</summary>
+    internal ExtensionInputState Snapshot() => new(
+        Namespace, Key, Opened, _text, _isChecked, _selectedChoice?.Value, Chips.Select(chip => chip.ItemId).ToList());
+
+    /// <summary>
+    /// 書きかけから入力を戻す。開いた時の値も書きかけを作った時の物に戻す（今開き直した値で比べると、
+    /// 間にソフトが変えた事がぶつかりに出なくなる）。選択肢が宣言から消えていて戻せなければ false（戻さない）
+    /// </summary>
+    internal bool Restore(ExtensionInputState state)
+    {
+        ExtensionChoiceItem? choice = null;
+        if (Kind == ExtensionInputKind.Choice && state.ChoiceValue is not null
+            && (choice = Choices.FirstOrDefault(one => one.Value == state.ChoiceValue)) is null)
+        {
+            return false;
+        }
+
+        Opened = state.Opened;
+        _text = state.Text;
+        _isChecked = state.IsChecked;
+        if (Kind == ExtensionInputKind.Choice)
+        {
+            _selectedChoice = choice ?? Choices[0];
+        }
+
+        if (Kind == ExtensionInputKind.Avatars)
+        {
+            Chips.Clear();
+            foreach (var id in state.ChipIds)
+            {
+                Push(id);
+            }
+        }
+
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(IsChecked));
+        OnPropertyChanged(nameof(SelectedChoice));
+        Touch();
+        return true;
     }
 
     /// <summary>Core の確かめ（<see cref="ExtensionValues.CheckUserInput"/>）で断られた理由を、欄の下に出す文にする。</summary>
