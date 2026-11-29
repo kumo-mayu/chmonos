@@ -378,9 +378,15 @@ public sealed class AppServiceContainer : IDisposable
         {
             action();
         }
-    });
+    }, PluginLauncher, PluginLaunchTime);
 
     private Services.PluginMenuService? _pluginMenus;
+
+    /// <summary>外のソフトを起動する口（オンデマンド起動）。試験は <see cref="PluginMenus"/> を作る前に作り物へ差し替え、実際のプロセスを起動しない。</summary>
+    internal Services.IPluginLauncher PluginLauncher { get; set; } = new Services.ProcessPluginLauncher();
+
+    /// <summary>起動を待つ30秒を測る時計。試験は作り物へ差し替え、時計を待たずに時間切れを確かめる。</summary>
+    internal TimeProvider PluginLaunchTime { get; set; } = TimeProvider.System;
 
     /// <summary>
     /// 動いている Chmonos の一覧に、このプロセスの札を書く（docs/spec/running-instances.md）。画面あり・画面無しのどちらも App の起動の同じ所から呼ぶ。

@@ -19,7 +19,7 @@ internal enum PluginSubscribeResult
 public sealed record PluginScreenNow(PluginScreen Screen, IReadOnlyList<string>? SelectedItemIds);
 
 /// <summary>右クリックなどに出すソフト1つ（「プラグイン ▸ {名前} ▸ …」の {名前} の段）。</summary>
-public sealed record PluginMenuSoftware(string ClientId, string Name, PluginMenuReason Reason, IReadOnlyList<PluginMenuEntry> Items);
+public sealed record PluginMenuSoftware(string ClientId, string Name, PluginMenuReason Reason, IReadOnlyList<PluginMenuEntry> Items, bool Launches = false);
 
 /// <summary>出す項目1つ（子を持てば下の段を開くだけ）。</summary>
 public sealed record PluginMenuEntry(string Id, string Label, PluginMenuReason Reason, IReadOnlyList<PluginMenuEntry> Children);
@@ -558,6 +558,27 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     public PluginLaunchVerdict VerifyLaunch(string clientId, Func<string, PluginExeFingerprint?>? fingerprintOf = null)
         => _book?.ById(clientId) is { } row ? PluginLaunches.Verify(row, fingerprintOf) : new PluginLaunchVerdict(PluginLaunchCheck.Unavailable, null);
 
+    /// <summary>
+    /// App がソフトを起動できる状況か（管理者で動いていない・窓を出している。docs/spec/plugin-launch.md「起動しない時」）。
+    /// App が画面を出す時に差し込む。無ければ起動しない（画面の無い起動・<c>--mcp</c>・試験の既定）
+    /// </summary>
+    public Func<bool>? CanLaunch { get; set; }
+
+    /// <summary>
+    /// 押したら起動してよいソフトか（安い判定：行の起動の控えを見るだけで exe は読まない。メニューを開くたびに呼ぶ）。
+    /// 取り消した（行が無い）・止めた・App が起動できない状況なら false
+    /// </summary>
+    public bool LaunchAllowed(string clientId)
+        => _book is { } book && book.ById(clientId) is { } row && !book.IsBlocked(row.Name, row.ExePath, row.Origin) && MayLaunch(row);
+
+    private bool MayLaunch(ApiClientRecord row) => CanLaunch?.Invoke() == true && PluginLaunches.IsAllowed(row);
+
+    /// <summary>
+    /// Chmonos が起動したプロセスが終わった：終わると知らせた（bye）時と同じく、次に取りに来るまで応答していない扱いにする
+    /// （最後に取りに来てから60秒は応答中とみなすので、知らせないと閉じた直後の押しが積まれて起動しない。決めてほしい事 14 の A）
+    /// </summary>
+    public void ProcessEnded(string clientId) => Bye(clientId);
+
     private bool Expired(LaunchHold held) => _clock() - held.At > LaunchWait;
 
     /// <summary>起動待ちを列へ積む（錠の中で呼ぶ）。時間を過ぎていたら積まずに捨てる（古い操作を後で走らせない）。</summary>
@@ -611,15 +632,17 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 continue;
             }
 
+            // 起動を許したソフトは、応答していなくても灰色にしない（押すと App が起動する。docs/spec/plugin-launch.md）
             var responding = IsResponding(client.Id);
-            var entries = EntriesOf(menu, spot, snapshot, responding);
+            var launches = !responding && MayLaunch(client);
+            var entries = EntriesOf(menu, spot, snapshot, responding || launches);
             if (entries.Count == 0)
             {
                 continue;
             }
 
-            var reason = responding ? FirstReason(entries) : new PluginMenuReason(PluginMenuBlock.NotResponding);
-            result.Add(new PluginMenuSoftware(client.Id, client.Name, reason, entries));
+            var reason = responding || launches ? FirstReason(entries) : new PluginMenuReason(PluginMenuBlock.NotResponding);
+            result.Add(new PluginMenuSoftware(client.Id, client.Name, reason, entries, launches));
         }
 
         return result;

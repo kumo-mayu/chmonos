@@ -12,11 +12,17 @@ public sealed class PluginMenuService : ViewModelBase
 {
     private readonly PluginEventHub _hub;
     private readonly Action<Action> _post;
+    private readonly IPluginLauncher _launcher;
+    private readonly TimeProvider _time;
 
     /// <param name="hub">ソフトへの出来事の列。</param>
     /// <param name="post">画面のスレッドで動かす口（ソフトの結果は API の要求のスレッドから来る）。無ければその場で動かす（試験）。</param>
-    public PluginMenuService(PluginEventHub hub, Action<Action>? post = null)
+    /// <param name="launcher">外のソフトを起動する口。無ければ本物（試験は作り物を渡す）。</param>
+    /// <param name="time">起動を待つ時間を測る時計。無ければ本物。</param>
+    public PluginMenuService(PluginEventHub hub, Action<Action>? post = null, IPluginLauncher? launcher = null, TimeProvider? time = null)
     {
+        _launcher = launcher ?? new ProcessPluginLauncher();
+        _time = time ?? TimeProvider.System;
         _hub = hub;
         _post = post ?? (action => action());
         _hub.MenuResult += result => _post(() => ShowResult(result));
@@ -63,21 +69,208 @@ public sealed class PluginMenuService : ViewModelBase
     public Task PressAsync(PluginMenuSoftware software, PluginMenuEntry entry, string where, IReadOnlyList<string> itemIds)
         => PressAsync(software, entry, PluginMenuSpot.Items(where, itemIds));
 
-    /// <summary>押した（右クリックした物 <paramref name="spot"/> で）。</summary>
+    /// <summary>
+    /// 押した（右クリックした物 <paramref name="spot"/> で）。応答していなければ、起動を許したソフトは起動して、取りに来たら渡す
+    /// （docs/spec/plugin-launch.md）。起動するのはここ（人の押し）だけで、出来事や API の口からは起動しない
+    /// </summary>
     public async Task PressAsync(PluginMenuSoftware software, PluginMenuEntry entry, PluginMenuSpot spot)
     {
-        var sent = await _hub.SendMenuAsync(software.ClientId, entry.Id, spot);
-        if (sent.Sent)
+        var press = ++_pressCount;
+        var clientId = software.ClientId;
+        var launched = _launched.TryGetValue(clientId, out var process) ? process : null;
+
+        // Chmonos が起動したプロセスが終わっていれば、最後に取りに来てから60秒の間でも応答していない（閉じた直後の押し）
+        if (launched is { HasExited: true })
         {
-            _current = (software.ClientId, sent.Seq);
-            SetNotice($"{software.Name}に送りました。", failed: false);
+            _launched.Remove(clientId);
+            _hub.ProcessEnded(clientId);
+            launched = null;
+        }
+
+        if (_hub.IsResponding(clientId) || !_hub.LaunchAllowed(clientId))
+        {
+            var sent = await _hub.SendMenuAsync(clientId, entry.Id, spot);
+            ShowSent(press, clientId, software.Name, sent.Sent, sent.Seq, sent.Reason);
+            return;
+        }
+
+        if (_hub.IsLaunchWaiting(clientId))
+        {
+            ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+            return;
+        }
+
+        // 二重起動：自分が起動したプロセスがまだ生きていて応答していない（起動の途中・固まった）。自分で起動していない物は探さない
+        if (launched is not null)
+        {
+            ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.NotResponding));
+            return;
+        }
+
+        var verdict = await Task.Run(() => _hub.VerifyLaunch(clientId));
+        if (press != _pressCount)
+        {
+            return;
+        }
+
+        if (verdict.Target is not { } target)
+        {
+            _current = null;
+            _launching = null;
+            switch (verdict.Check)
+            {
+                case PluginLaunchCheck.Missing:
+                    SetNotice($"{software.Name}の実行ファイルが見つかりません。", failed: true);
+                    break;
+                case PluginLaunchCheck.Changed:
+                    SetNotice($"{software.Name}の実行ファイルが許可した時と変わっています。一度自分で起動してください。", failed: true);
+                    break;
+                default:
+                    SetNotice(ReasonText(new PluginMenuReason(PluginMenuBlock.NotResponding), software.Name), failed: true);
+                    break;
+            }
+
+            return;
+        }
+
+        // 列に残る出来事は前の操作で、起動し直したソフトに頭から渡すと古い操作が走る（決めてほしい事 15 の A）
+        _hub.DropQueued(clientId);
+
+        // 起動の前に持つ（後だと、すぐ取りに来たソフトに渡し損ねる）
+        var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot);
+        if (!hold.Held)
+        {
+            ShowSent(press, clientId, software.Name, false, 0, hold.Reason);
+            return;
+        }
+
+        IPluginProcess started;
+        try
+        {
+            started = _launcher.Start(target);
+        }
+        catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            // 例外の文と引数・パスはログに書かない（ユーザー名が入る）
+            _hub.CancelLaunch(clientId);
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{software.Name}」を起動できなかった");
+            ShowLaunchText(press, $"{software.Name}を起動できませんでした。", failed: true);
+            return;
+        }
+
+        Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{software.Name}」を起動した");
+        _launched[clientId] = started;
+        WatchExit(clientId, started);
+        ShowLaunchText(press, $"{software.Name}を起動しています…", failed: false);
+        _current = null;
+        _launching = (clientId, hold.Delivered);
+        LaunchWatch = WatchLaunchAsync(press, clientId, software.Name, hold.Delivered, started);
+    }
+
+    /// <summary>
+    /// 起動待ちを見届ける：取りに来て積んだら「送りました」、取りに来る前に終わった・30秒（<see cref="PluginEventHub.LaunchWait"/>）を過ぎたら捨てて言う。
+    /// hub は時計のタイマーを持たないので、待ちを打ち切るのはここ。積んだかは <c>Delivered</c> の値で決める（打ち切りと積むのが同時でも取り違えない）
+    /// </summary>
+    private async Task WatchLaunchAsync(int press, string clientId, string name, Task<long?> delivered, IPluginProcess process)
+    {
+        using var stop = new CancellationTokenSource();
+        var timeout = Task.Delay(PluginEventHub.LaunchWait, _time, stop.Token);
+        await Task.WhenAny(delivered, process.Exited, timeout);
+        stop.Cancel();
+        if (!delivered.IsCompleted)
+        {
+            _hub.CancelLaunch(clientId);
+        }
+
+        var seq = await delivered;
+        _post(() =>
+        {
+            if (_launching is { } launching && launching.ClientId == clientId && launching.Delivered == delivered)
+            {
+                _launching = null;
+            }
+
+            if (press != _pressCount)
+            {
+                return;
+            }
+
+            if (seq is { } number)
+            {
+                // ソフトの結果が先に届いていれば、その文を残す
+                if (_current is { } current && current.ClientId == clientId && current.Seq == number)
+                {
+                    return;
+                }
+
+                _current = (clientId, number);
+                SetNotice($"{name}に送りました。", failed: false);
+            }
+            else if (process.HasExited || process.Exited.IsCompleted)
+            {
+                SetNotice($"{name}は起動しましたが、すぐに終わりました。", failed: true);
+            }
+            else
+            {
+                SetNotice($"{name}を起動しましたが、応答がありません。", failed: true);
+            }
+        });
+    }
+
+    /// <summary>起動したプロセスが終わったら、すぐ応答していない扱いにする（閉じた直後の押しで起動できるように）。</summary>
+    private void WatchExit(string clientId, IPluginProcess process)
+        => process.Exited.ContinueWith(
+            _ => _post(() =>
+            {
+                if (_launched.TryGetValue(clientId, out var current) && current == process)
+                {
+                    _launched.Remove(clientId);
+                    _hub.ProcessEnded(clientId);
+                }
+            }),
+            TaskScheduler.Default);
+
+    private void ShowSent(int press, string clientId, string name, bool sent, long seq, PluginMenuReason reason)
+    {
+        if (press != _pressCount)
+        {
+            return;
+        }
+
+        _launching = null;
+        if (sent)
+        {
+            _current = (clientId, seq);
+            SetNotice($"{name}に送りました。", failed: false);
         }
         else
         {
             _current = null;
-            SetNotice(ReasonText(sent.Reason, software.Name), failed: true);
+            SetNotice(ReasonText(reason, name), failed: true);
         }
     }
+
+    private void ShowLaunchText(int press, string text, bool failed)
+    {
+        if (press == _pressCount)
+        {
+            _current = null;
+            _launching = null;
+            SetNotice(text, failed);
+        }
+    }
+
+    /// <summary>押した数（起動の待ちの続きが、その後の押しで出た帯を上書きしないように、押しごとに番号を振る）。</summary>
+    private int _pressCount;
+
+    /// <summary>Chmonos が起動したプロセス（ソフトごと。終わったら外す）。起動したソフトは閉じる時も止めない。</summary>
+    private readonly Dictionary<string, IPluginProcess> _launched = new(StringComparer.Ordinal);
+
+    /// <summary>起動を待っている押し（積まれた通番の結果が、App が帯を「送りました」にする前に届くことがある）。</summary>
+    private (string ClientId, Task<long?> Delivered)? _launching;
+
+    /// <summary>最後の起動の見届け（試験が終わりを待つ）。</summary>
+    internal Task? LaunchWatch { get; private set; }
 
     /// <summary>帯が今出している送り（ソフトの結果は、これと同じ通番のときだけ文を差し替える）。</summary>
     private (string ClientId, long Seq)? _current;
@@ -88,6 +281,13 @@ public sealed class PluginMenuService : ViewModelBase
     /// </summary>
     internal void ShowResult(PluginMenuResult result)
     {
+        if (_current is null && _launching is { } launching && launching.ClientId == result.ClientId
+            && launching.Delivered.IsCompletedSuccessfully && launching.Delivered.Result == result.Seq)
+        {
+            _current = (result.ClientId, result.Seq);
+            _launching = null;
+        }
+
         if (_current is not { } current || current.ClientId != result.ClientId || current.Seq != result.Seq)
         {
             return;
@@ -128,6 +328,19 @@ public sealed class PluginMenuService : ViewModelBase
         SetNotice(notice ?? string.Empty, failed);
     }
 
+    /// <summary>起動してよい状況か：管理者で動いていると、起動したソフトも管理者で動き、人が思うより強い権限で外の物が動く（決めてほしい事 12 の A）。窓が無ければ押す人がいない。</summary>
+    internal static bool MayLaunch(bool elevated, bool windowShown) => !elevated && windowShown;
+
+    /// <summary>Chmonos が管理者として動いているか。</summary>
+    internal static bool IsElevated()
+    {
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        return new System.Security.Principal.WindowsPrincipal(identity).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+    }
+
+    /// <summary>応答していないが起動を許したソフトの項目の吹き出し。</summary>
+    public static string LaunchTip(string name) => $"押すと{name}を起動します。";
+
     /// <summary>押せない理由の文（吹き出しと、押した後に送れなかったときの帯）。</summary>
     public static string ReasonText(PluginMenuReason reason, string name) => reason.Block switch
     {
@@ -142,6 +355,7 @@ public sealed class PluginMenuService : ViewModelBase
         PluginMenuBlock.NoAvatar => "対応アバターがある商品で使えます。",
         PluginMenuBlock.HasAvatar => "対応アバターが無い商品で使えます。",
         PluginMenuBlock.OtherCategory => $"カテゴリが「{reason.Category}」の商品で使えます。",
+        PluginMenuBlock.LaunchWaiting => $"{name}の起動を待っています。",
         _ => string.Empty,
     };
 }

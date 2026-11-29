@@ -41,6 +41,13 @@ public static class PluginLaunches
     public static bool IsLaunchable(string? origin, string? exePath)
         => origin is null && exePath is not null && Path.IsPathFullyQualified(exePath) && !exePath.StartsWith(@"\\", StringComparison.Ordinal);
 
+    /// <summary>
+    /// 行に、押したら起動してよい控えがあるか（exe は読まない。メニューを開くたびに見る安い判定）。
+    /// exe を読んで確かめるのは <see cref="Verify"/> で、押した時に画面のスレッドの外で行う
+    /// </summary>
+    public static bool IsAllowed(ApiClientRecord row)
+        => row.Launch is { } launch && !string.IsNullOrEmpty(launch.ExeSha256) && IsLaunchable(row.Origin, launch.ExePath);
+
     /// <summary>exe の指紋を取る（無い・読めなければ null）。数十 MB を読むので、画面のスレッドでは呼ばない。</summary>
     public static PluginExeFingerprint? FingerprintOf(string exePath)
     {
@@ -66,7 +73,7 @@ public static class PluginLaunches
     /// </summary>
     public static PluginLaunchVerdict Verify(ApiClientRecord row, Func<string, PluginExeFingerprint?>? fingerprintOf = null)
     {
-        if (row.Launch is not { } launch || string.IsNullOrEmpty(launch.ExeSha256) || !IsLaunchable(row.Origin, launch.ExePath))
+        if (!IsAllowed(row) || row.Launch is not { } launch)
         {
             return new PluginLaunchVerdict(PluginLaunchCheck.Unavailable, null);
         }

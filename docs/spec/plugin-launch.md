@@ -2,7 +2,7 @@
 
 外のソフトのメニューの項目を押した時、ソフトが動いていなければ Chmonos が起動する。manifest の `launch`（形と検証は [plugin-manifest.md](plugin-manifest.md)「launch」）を人が窓で許したソフトだけ。決めた経緯は [history](../history/plugin-manifest-2026-11-30.md)「オンデマンド起動」「決めてほしい事」（ユーザ判断 2026-11-30、全部おすすめ）。
 
-済んだのは API と控えの側（2026-11-30）。画面で押して起動する所（App のプロセス起動・起動待ちの帯の文・メニューを灰色にしない・設定で起動だけを外す・Chmonos が起動したプロセスの終了を見る）は次の commit。
+済んだのは API と控えの側と、画面で押して起動する所（2026-11-30。下の「画面の側」）。設定で起動だけを外すのは次の commit。
 
 ## 守り
 
@@ -36,7 +36,7 @@
 ## 閉じた直後の押し（決めてほしい事 14：D＋A）
 
 - [決定] D：ソフトが終わる時に `POST /v1/plugin/bye`（ソフトのトークンだけ。本文なし。204）。受けたら、次に `GET /v1/plugin/events` で取りに来るまで応答していない扱い（待っている問い合わせが残っていても）。知らせないと、最後に取りに来てから60秒は応答中とみなし、閉じた直後の押しを起動せずに積む。
-- A（Chmonos が起動したプロセスの終了を見る）は次の commit。
+- [決定] A：Chmonos が起動したプロセスの終了を見て、終わったら `PluginEventHub.ProcessEnded`（bye と同じ扱い）。落ちた時も拾う。
 
 ## 列の古い出来事（決めてほしい事 15：A）
 
@@ -52,7 +52,17 @@
 - 答え `PluginLaunchHoldResult`：`Held`・`Name`・`Reason`・`Delivered`（列へ積んだら通番、時間切れ・取り消し・ソフトの取り消しで null）。帯の照らしは今と同じ `(ClientId, Seq)`。
 - `CancelLaunch(clientId)`（起動に失敗した・すぐ終わった・App が打ち切った。まだ積んでいなければ true）・`IsLaunchWaiting(clientId)`。
 
+## 画面の側（App の `PluginMenuService.PressAsync`）
+
+- [決定] 応答している時は今のまま送る。応答しておらず `LaunchAllowed`（行の控えを見るだけ。exe は読まない）の時：起動待ち中なら「{名前}の起動を待っています。」→ Chmonos が起動したプロセスが生きていれば起動せず「{名前}が応答していません。」（二重起動。自分で起動していない物は探さない）→ `VerifyLaunch`（画面のスレッドの外）→ `DropQueued` → `HoldForLaunchAsync` → 起動。
+- [決定] 起動しない時：`PluginEventHub.CanLaunch` が無い・false（App が窓を出す時に差し込む。管理者で動いている・窓が無い時は false。画面の無い起動の間・`--mcp`・試験の既定では起動しない）・止めた・取り消した・人の押し以外。
+- [仮] 画面の無い起動から通知領域で窓を開いた後は、押す人がいるので起動する。
+- [決定] メニュー：`MenusFor` は、応答していなくても起動してよいソフトを灰色にせず `PluginMenuSoftware.Launches`。項目の吹き出し「押すと{名前}を起動します。」。条件に合わない灰色は今のまま。
+- [決定] 待ちの打ち切りは App（hub はタイマーを持たない）：取りに来た・プロセスが終わった・30秒（時計は差し替えられる）の早い方。積んだかは `Delivered` の値で決める。
+- 帯：「{名前}を起動しています…」→ 積んだら「{名前}に送りました。」（結果で今と同じく差し替え）／「{名前}を起動しましたが、応答がありません。」／「{名前}を起動できませんでした。」／「{名前}は起動しましたが、すぐに終わりました。」／`Missing`「{名前}の実行ファイルが見つかりません。」／`Changed`「{名前}の実行ファイルが許可した時と変わっています。一度自分で起動してください。」。後の押しの帯を、前の起動の続きで上書きしない。
+- 起動は `IPluginLauncher`（本物は `ProcessPluginLauncher`。`StartInfoOf` が上の「守り」を組む。[仮] CHMONOS_ で始まる環境変数は子へ渡さない）。起動したソフトは閉じる時も止めない。
+
 ## コード
 
-`Chmonos.Api/PluginLaunches.cs`（`IsLaunchable`・`FingerprintOf`・`RecordOf`・`Verify`・`PluginLaunchCheck`）・`Chmonos.Core/Models/ApiClients.cs`（`ApiClientLaunchRecord`）・`PluginManifestUpdates`（`Compare` の `approvedExe`・`Apply` の起動）・`ApiClientRequests`（`CompareNow`・`ApplyQuietlyAsync`・`SubmitManifest` の exe）・`PluginEvents.cs`（`Bye`・`DropQueued`・`HoldForLaunchAsync`・`CancelLaunch`・`VerifyLaunch`）・`PluginEndpoints.ByePath`。
-試験 `ApiClientLaunchTests`（控え・unavailable・指紋の黙った更新・違う exe・足す・変える・やめる・押した時の確かめ）・`PluginLaunchHubTests`（bye・古い出来事を捨てる・起動待ちの積む／時間切れ／2つ目／取り消し／前から待つ問い合わせ）・`PluginManifestCompareTests`。
+`Chmonos.Api/PluginLaunches.cs`（`IsLaunchable`・`FingerprintOf`・`RecordOf`・`Verify`・`PluginLaunchCheck`）・`Chmonos.Core/Models/ApiClients.cs`（`ApiClientLaunchRecord`）・`PluginManifestUpdates`（`Compare` の `approvedExe`・`Apply` の起動）・`ApiClientRequests`（`CompareNow`・`ApplyQuietlyAsync`・`SubmitManifest` の exe）・`PluginEvents.cs`（`Bye`・`DropQueued`・`HoldForLaunchAsync`・`CancelLaunch`・`VerifyLaunch`）・`PluginEndpoints.ByePath`・App の `Services/PluginLauncher.cs`・`PluginMenuService`。
+試験 `ApiClientLaunchTests`（控え・unavailable・指紋の黙った更新・違う exe・足す・変える・やめる・押した時の確かめ）・`PluginLaunchHubTests`（bye・古い出来事を捨てる・起動待ちの積む／時間切れ／2つ目／取り消し／前から待つ問い合わせ）・`PluginManifestCompareTests`・`ApiPluginLaunchTests`（App：押して起動・時間切れ・すぐ終わった・起動の失敗・二重・閉じた直後・起動しない時・管理者・起動の作法）。

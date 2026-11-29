@@ -205,6 +205,10 @@ public partial class App : Application
         _services.ShowItemInWindow = ShowItemFromOutsideAsync;
         _services.MainWindowForApprovals = () => _mainWindow;
 
+        // 外のソフトのオンデマンド起動は、窓を出していて管理者で動いていない時だけ（画面の無い起動では押す人がいない。管理者だと子も管理者になる）
+        var elevated = Services.PluginMenuService.IsElevated();
+        _services.PluginEvents.CanLaunch = () => Services.PluginMenuService.MayLaunch(elevated, _mainWindow is not null);
+
         // 動いている Chmonos の一覧に札を書く（外の道具が api.json を見つけるため）。多重起動の錠を取り、形式を決めた後の1本目だけ。
         // 画面の有無で分かれる前に書き、API を始める前に購読する（始めた知らせでポートを書き直す）
         _running = _services.RecordRunning(_headless || main is null || mainWindow is null, Core.Storage.RunningInstances.Directory);
