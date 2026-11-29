@@ -1,19 +1,28 @@
 #requires -Version 7
 <#
-  Chmonos のプラグインのいちばん小さな見本（plan 44・docs/spec/plugins.md・plugins-menu.md）。
+  Chmonos のプラグインのいちばん小さな見本（docs/spec/plugin-manifest.md・plugin-launch.md・plugins-menu.md）。
 
   動かすと：
     1. 動いている Chmonos を探す（%LOCALAPPDATA%\Chmonos.Shared\running\*.json。2つ以上なら -Store で保存先を選ぶ）
-    2. 初めてなら許可を求める（Chmonos に「APIの利用の許可」の窓が出る）。受け取ったトークンは
-       %LOCALAPPDATA%\ChmonosPluginSample\tokens.json に保存先ごとに控え、次からは聞かない
-    3. 商品の右クリックと複数選択の帯の「プラグイン ▸ Chmonos の見本」に2つの項目を足す
-       （初めてと、項目を変えたときは「メニューの項目の許可」の窓が出る）
-    4. 押されるのを待ち、押されたら次をして、結果を Chmonos の下の帯に返す
+    2. 自分の manifest（名前・権限・メニュー・起動のしかた）を送る
+       - 初回（トークンが控えに無い・使えない時）：POST /v1/clients/request に manifest を送る。
+         Chmonos に「APIの利用の許可」の窓が出て、許されるとトークンを受け取り、
+         %LOCALAPPDATA%\ChmonosPluginSample\tokens.json に保存先ごとに控える（メニューと起動もこの窓でまとめて許される）
+       - 2回目から：控えたトークンで PUT /v1/clients/me/manifest に同じ manifest を送る。
+         同じなら 200 で黙って通り、変わった所があれば 202 で Chmonos が人に聞く
+    3. 商品の右クリックと複数選択の帯の「プラグイン ▸ Chmonos の見本」の項目が押されるのを待ち、
+       押されたら次をして、結果を Chmonos の下の帯に返す
        - 「商品名をコピー」：選んだ商品の名前を1行ずつクリップボードへ
        - 「IDを表示」：商品 ID をこの窓に出す
-  止めるときは Ctrl+C。止めて60秒たつと、Chmonos の項目は灰色になる（「応答していません」）。
+    4. 止める時（Ctrl+C など）は POST /v1/plugin/bye で終わる事を知らせる。
+       知らせないと、最後に取りに来てから60秒は応答中のままで、その間に押された項目は起動されずに積まれる
+
+  Chmonos から起動される事：manifest の launch に、この台本を動かす引数（-NoProfile -File <この台本の絶対パス>）を入れてある。
+  許すと、項目を押した時にこのソフトが動いていなければ Chmonos が pwsh でこの台本を起動する。
+  トークンは引数にも環境変数にも載らないので、自分の控え（tokens.json）から読む。普通に動かした時と同じに動く。
 
   使い方： pwsh -File ChmonosPluginSample.ps1 [-Store <保存先のフォルダ>]
+  例：     pwsh -File tools/plugin-sample/ChmonosPluginSample.ps1
 #>
 param([string]$Store)
 
@@ -23,13 +32,26 @@ $ErrorActionPreference = 'Stop'
 $Name = 'Chmonos の見本'
 $TokenFile = Join-Path $env:LOCALAPPDATA 'ChmonosPluginSample\tokens.json'
 
-# 宣言する項目。JSON は文字列で書く（ConvertTo-Json は空の配列を null にし、要素が1つの配列をほどくので）
-$Menu = @'
-{ "items": [
-  { "id": "copy-names", "label": "商品名をコピー", "where": ["item", "selection"], "needs": ["name"] },
-  { "id": "show-ids", "label": "IDを表示", "where": ["item", "selection"] }
-]}
-'@
+# 起動の引数。Chmonos が起動する時は、許した時に接続から引いた pwsh の exe にこの引数を渡す。
+# 台本のパスは絶対パスで書く（作業フォルダは exe のフォルダになるため）。-Store を指定されていたら引き継ぐ
+$LaunchArgs = @('-NoProfile', '-File', $PSCommandPath)
+if ($Store) { $LaunchArgs += @('-Store', $Store) }
+# 配列は ConvertTo-Json に渡すと要素が1つでもほどけず、空でも null にならない形で書くため、1要素ずつ文字列にして自分でつなぐ
+$LaunchArgsJson = '[' + (($LaunchArgs | ForEach-Object { ConvertTo-Json -InputObject ([string]$_) -Compress }) -join ',') + ']'
+
+# 宣言する manifest。JSON は文字列で書く（ConvertTo-Json は空の配列を null にし、要素が1つの配列をほどくので）。
+# 起動の度に同じ物を送ってよい（同じなら聞かれない）。scopes が空なら読み取りだけ
+$Manifest = @"
+{ "manifestVersion": 1,
+  "name": "$Name",
+  "version": "0.2.0",
+  "scopes": [],
+  "menu": { "items": [
+    { "id": "copy-names", "label": "商品名をコピー", "where": ["item", "selection"], "needs": ["name"] },
+    { "id": "show-ids", "label": "IDを表示", "where": ["item", "selection"] }
+  ]},
+  "launch": { "args": $LaunchArgsJson } }
+"@
 
 function Find-Chmonos {
     $dir = Join-Path $env:LOCALAPPDATA 'Chmonos.Shared\running'
@@ -56,16 +78,36 @@ function Read-Tokens {
     return @{}
 }
 
+# トークンを返す。控えがあれば、それで manifest を送り直す（2回目から）。
+# 控えが無い・使えない（401・403）ときと -Fresh のときは、窓で許してもらって取り直す（初回）
 function Get-Token($Base, $StoreRoot, [switch]$Fresh) {
     $tokens = Read-Tokens
-    if (-not $Fresh -and $tokens[$StoreRoot]) { return $tokens[$StoreRoot] }
+    if (-not $Fresh -and $tokens[$StoreRoot]) {
+        $token = $tokens[$StoreRoot]
+        try {
+            $sent = Send-Json "$Base/v1/clients/me/manifest" Put @{ Authorization = "Bearer $token" } $Manifest
+            # 200 は同じ（または聞かずに通る変更）。202 は変わった所があり Chmonos が人に聞いている（許すまでは前の内容のまま）
+            if ($sent.state -eq 'pending') { Write-Host 'Chmonos の許可の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。' }
+            elseif ($sent.state -eq 'denied') { Write-Host 'manifest の変更は反映されませんでした（もう一度動かすと聞き直されます）。' }
+            return $token
+        }
+        catch {
+            $status = $_.Exception.Response.StatusCode.value__
+            # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す。ほかの誤りは上へ
+            if ($status -ne 401 -and $status -ne 403) { throw }
+            Write-Host '控えたトークンが使えません。もう一度許可を求めます。'
+        }
+    }
 
     Write-Host 'Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。'
-    $ask = Send-Json "$Base/v1/clients/request" Post @{} ('{"name":"' + $Name + '","scopes":[]}')
+    # 初回は窓を必ず出す（トークンの無い求めを黙って通さないため）ので、manifest が前と同じでも聞かれる
+    $ask = Send-Json "$Base/v1/clients/request" Post @{} ('{"manifest":' + $Manifest + '}')
     do {
         $result = Send-Json "$Base/v1/clients/request/result" Post @{} ('{"requestId":"' + $ask.requestId + '","wait":25}')
     } while ($result.state -eq 'pending')
     if ($result.state -ne 'approved') { throw "許可されませんでした（$($result.state)）。" }
+    # 起動の行が引けないとき（launch が unavailable）は、押した時に自分で起動してもらう事になる
+    if ($result.launch -eq 'unavailable') { Write-Host 'この Chmonos からは起動できません。項目を使うときは、この台本を自分で動かしてください。' }
 
     $tokens[$StoreRoot] = $result.token
     New-Item -ItemType Directory -Force (Split-Path $TokenFile) | Out-Null
@@ -89,48 +131,62 @@ function Invoke-Item($Event) {
     }
 }
 
-while ($true) {
-    $chmonos = Find-Chmonos
-    if (-not $chmonos) {
-        Write-Host 'Chmonos が見つかりません（起動して、設定の「APIを使う」をオンにしてください）。10秒後に探し直します。'
-        Start-Sleep -Seconds 10
-        continue
-    }
+# 終わる時の bye を送る先。つながっている間だけ入る
+$script:Bye = $null
 
-    $base = "http://127.0.0.1:$($chmonos.port)"
-    $token = Get-Token $base $chmonos.storeRoot
-    $headers = @{ Authorization = "Bearer $token" }
-    try {
-        $declared = Send-Json "$base/v1/plugin/menu" Put $headers $Menu
-        if ($declared.state -eq 'pending') { Write-Host 'Chmonos の「メニューの項目の許可」の窓で［許可］を押してください。' }
-        Write-Host "つながりました：$($chmonos.storeRoot)（ポート $($chmonos.port)）。Ctrl+C で止めます。"
+try {
+    while ($true) {
+        $chmonos = Find-Chmonos
+        if (-not $chmonos) {
+            Write-Host 'Chmonos が見つかりません（起動して、設定の「APIを使う」をオンにしてください）。10秒後に探し直します。'
+            Start-Sleep -Seconds 10
+            continue
+        }
 
-        $after = 0; $epoch = ''
-        while ($true) {
-            $answer = Invoke-RestMethod "$base/v1/plugin/events?after=$after&wait=30&epoch=$epoch" -Headers $headers
-            # Chmonos が起動し直した：通番が数え直されたので、項目を宣言し直す（同じ内容なら聞かれない）
-            if ($answer.reset -and $epoch) { break }
-            foreach ($event in @($answer.events | Where-Object kind -eq 'menu')) {
-                $ok = $true
-                try { $message = Invoke-Item $event } catch { $ok = $false; $message = "失敗しました：$($_.Exception.Message)" }
-                $result = @{ ok = $ok; message = $message; epoch = $answer.epoch } | ConvertTo-Json -Compress
-                Send-Json "$base/v1/plugin/events/$($event.seq)/result" Post $headers $result | Out-Null
-                Write-Host "$($event.menu.id)：$message"
+        $base = "http://127.0.0.1:$($chmonos.port)"
+        try {
+            $token = Get-Token $base $chmonos.storeRoot
+            $headers = @{ Authorization = "Bearer $token" }
+            $script:Bye = @{ Uri = "$base/v1/plugin/bye"; Headers = $headers }
+            Write-Host "つながりました：$($chmonos.storeRoot)（ポート $($chmonos.port)）。Ctrl+C で止めます。"
+
+            $after = 0; $epoch = ''
+            while ($true) {
+                $answer = Invoke-RestMethod "$base/v1/plugin/events?after=$after&wait=30&epoch=$epoch" -Headers $headers
+                # Chmonos が起動し直した：通番が数え直されたので、manifest を送り直す（同じ内容なら聞かれない）
+                if ($answer.reset -and $epoch) { break }
+                foreach ($event in @($answer.events | Where-Object kind -eq 'menu')) {
+                    $ok = $true
+                    try { $message = Invoke-Item $event } catch { $ok = $false; $message = "失敗しました：$($_.Exception.Message)" }
+                    $result = @{ ok = $ok; message = $message; epoch = $answer.epoch } | ConvertTo-Json -Compress
+                    Send-Json "$base/v1/plugin/events/$($event.seq)/result" Post $headers $result | Out-Null
+                    Write-Host "$($event.menu.id)：$message"
+                }
+                $after = $answer.last; $epoch = $answer.epoch
             }
-            $after = $answer.last; $epoch = $answer.epoch
+        }
+        catch {
+            $status = $_.Exception.Response.StatusCode.value__
+            if ($status -eq 401) {
+                # つながっている間に許可を取り消された：控えたトークンを捨てて求め直す
+                Write-Host '許可が取り消されていました。もう一度求めます。'
+                $null = Get-Token $base $chmonos.storeRoot -Fresh
+            }
+            elseif ($status) {
+                # manifest が断られた（400・409 など）：直さないと続けられないので止める
+                throw "Chmonos に断られました（$status）：$($_.Exception.Message)"
+            }
+            else {
+                # Chmonos が閉じた・API が止まった：探し直す
+                Write-Host "Chmonos とつながりませんでした（$($_.Exception.Message)）。5秒後に探し直します。"
+                Start-Sleep -Seconds 5
+            }
         }
     }
-    catch {
-        $status = $_.Exception.Response.StatusCode.value__
-        if ($status -eq 401) {
-            # 設定で許可を取り消された：控えたトークンを捨てて求め直す
-            Write-Host '許可が取り消されていました。もう一度求めます。'
-            $null = Get-Token $base $chmonos.storeRoot -Fresh
-        }
-        else {
-            # Chmonos が閉じた・API が止まった：探し直す
-            Write-Host "Chmonos とつながりませんでした（$($_.Exception.Message)）。5秒後に探し直します。"
-            Start-Sleep -Seconds 5
-        }
+}
+finally {
+    # Ctrl+C・誤り・どの終わり方でも、終わる事を知らせる。送れなくても（Chmonos が先に閉じた）構わない
+    if ($script:Bye) {
+        try { Invoke-RestMethod $script:Bye.Uri -Method Post -Headers $script:Bye.Headers -TimeoutSec 3 | Out-Null } catch { }
     }
 }
