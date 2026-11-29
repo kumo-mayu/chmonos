@@ -234,6 +234,30 @@ public sealed class ApiClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 名前空間を名乗って許すと_持ち主の記録に名前とexeを書き_求め直して置き換えると前の名前空間に取り消した日時を付ける()
+    {
+        await StartAsync();
+        var first = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": ["extensions"], "namespace": "outfit-checker" }"""));
+        var firstId = (await BodyOf(first)).GetProperty("requestId").GetString()!;
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        Assert.Equal("approved", (await ResultAsync(firstId)).GetProperty("state").GetString());
+
+        var owner = Assert.Single(_store.ApiClients.Load().NamespaceOwners);
+        Assert.Equal(("outfit-checker", "作り物の道具", FakeExe, (string?)null, _now, (DateTimeOffset?)null),
+            (owner.Namespace, owner.Name, owner.ExePath, owner.Origin, owner.GrantedAt, owner.ReleasedAt));
+
+        // 同じソフトが別の名前空間で求め直した：前の名前空間の値は残るので、記録も残す
+        _now = _now.AddHours(1);
+        var second = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": ["extensions"], "namespace": "outfit-checker-2" }"""));
+        var secondId = (await BodyOf(second)).GetProperty("requestId").GetString()!;
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        Assert.Equal("approved", (await ResultAsync(secondId)).GetProperty("state").GetString());
+
+        var owners = _store.ApiClients.Load().NamespaceOwners;
+        Assert.Equal([("outfit-checker", (DateTimeOffset?)_now), ("outfit-checker-2", null)], owners.Select(entry => (entry.Namespace, entry.ReleasedAt)).ToArray());
+    }
+
+    [Fact]
     public async Task 取り消したら_そのトークンは使えない()
     {
         await StartAsync();

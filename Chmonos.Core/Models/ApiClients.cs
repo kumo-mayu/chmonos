@@ -23,6 +23,122 @@ public sealed record ApiClientList
 
     /// <summary>人が［拒否］を押したソフトの記録（2026-11-11）。許可したら、そのソフトの行は消す。今ある控えに無い欄なので、読むときは null を空として受ける。</summary>
     public IReadOnlyList<ApiClientRefusal> Refusals { get; init; } = [];
+
+    /// <summary>
+    /// 名前空間を名乗って許されたソフトの記録（2026-11-29・docs/spec/local-api-extensions.md「許しを取り消した後の名前空間」）。
+    /// 許しの行は取り消すと消えるが、値と宣言は残るので、前の持ち主を覚えておかないと、後から名乗った別のソフトが値を引き継げてしまう。
+    /// 宣言（schema.json）ではなくここに置く：exe のパスには Windows のユーザー名が入り、ここは書き出しに入らない（宣言は入る）。
+    /// 今ある控えに無い欄なので、読むときは null を空として受け、許しの行にあって記録に無い名前空間は行から埋める（<see cref="ApiNamespaceOwners.Effective"/>）
+    /// </summary>
+    public IReadOnlyList<ApiNamespaceOwner> NamespaceOwners { get; init; } = [];
+}
+
+/// <summary>名前空間の持ち主（今か前）1つ。トークンは無い。</summary>
+public sealed record ApiNamespaceOwner
+{
+    public string Namespace { get; init; } = string.Empty;
+
+    /// <summary>許した時にソフトが名乗った名前（本人の確かめではない。画面に出すため）。</summary>
+    public string Name { get; init; } = string.Empty;
+
+    public string? ExePath { get; init; }
+
+    public string? Origin { get; init; }
+
+    public DateTimeOffset GrantedAt { get; init; }
+
+    /// <summary>許しの行が無くなった日時（取り消した・別の名前空間で求め直した。今も持っていれば null）。</summary>
+    public DateTimeOffset? ReleasedAt { get; init; }
+
+    /// <summary>
+    /// 同じソフトか。ブラウザのページならオリジン、ほかは exe で決める（名前はソフトが自分で付けるので確かめにならない）。
+    /// どちらかが引けなかった（null）なら同じとみなさない：引けない物どうしを同じとすると、どのソフトでも名乗れてしまう
+    /// </summary>
+    public bool IsSameSoftware(string? exePath, string? origin)
+        => Origin is not null || origin is not null
+            ? Origin is not null && origin is not null && string.Equals(Origin, origin, StringComparison.OrdinalIgnoreCase)
+            : ExePath is not null && exePath is not null && string.Equals(ExePath, exePath, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>名前空間の持ち主の記録を、許しの行に合わせて保つ（許す道と設定の画面の道の両方から呼ぶ）。</summary>
+public static class ApiNamespaceOwners
+{
+    /// <summary>
+    /// 控えの記録に、許しの行から分かる持ち主を重ねた物（名前空間ごとに1つ・名前空間の順）。今の許しの行がいつも勝つ
+    /// （記録の欄が無い前の控え・手で書いた控えでも、今の行を持ち主として扱う）。決まりに合わない名前空間・null の行は捨てる
+    /// </summary>
+    public static IReadOnlyList<ApiNamespaceOwner> Effective(ApiClientList list)
+    {
+        var owners = Recorded(list);
+        Overlay(owners, list.Clients);
+        return Sorted(owners);
+    }
+
+    /// <summary>
+    /// 書き換えた後の控えに、記録を合わせる：行が名乗る名前空間はその行を持ち主にし、どの行も名乗らなくなった名前空間は
+    /// 取り消した日時を付けて残す。変える前の控え（<paramref name="before"/>）の行からも埋めるので、記録の欄が無い控えの行を取り消しても記録が残る。
+    /// 記録を直に書き換える操作は無いので、記録は変える前の控えから取る
+    /// </summary>
+    public static ApiClientList Track(ApiClientList before, ApiClientList after, DateTimeOffset now)
+    {
+        var owners = Recorded(before);
+        Overlay(owners, before.Clients);
+        var held = Overlay(owners, after.Clients);
+        foreach (var (ns, owner) in owners.ToList())
+        {
+            if (!held.Contains(ns) && owner.ReleasedAt is null)
+            {
+                owners[ns] = owner with { ReleasedAt = now };
+            }
+        }
+
+        return after with { NamespaceOwners = Sorted(owners) };
+    }
+
+    private static Dictionary<string, ApiNamespaceOwner> Recorded(ApiClientList list)
+    {
+        var owners = new Dictionary<string, ApiNamespaceOwner>(StringComparer.Ordinal);
+        foreach (var owner in list.NamespaceOwners ?? [])
+        {
+            if (owner is not null && ExtensionNamespace.Normalize(owner.Namespace) is { } ns)
+            {
+                owners.TryAdd(ns, owner with { Namespace = ns, Name = owner.Name ?? string.Empty });
+            }
+        }
+
+        return owners;
+    }
+
+    /// <summary>
+    /// 行が名乗る名前空間の持ち主を、その行にする（同じ名前空間を2つの行が名乗る手で書いた控えは、後に許した方）。名乗られた名前空間を返す。
+    /// 取り消した後の記録に同じ行が戻る事は無い（行の ID と許した日時は求め直すたびに変わる）ので、行がある限り記録を行で上書きする
+    /// </summary>
+    private static HashSet<string> Overlay(Dictionary<string, ApiNamespaceOwner> owners, IEnumerable<ApiClientRecord?>? clients)
+    {
+        var held = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var client in (clients ?? []).OfType<ApiClientRecord>().OrderBy(client => client.GrantedAt))
+        {
+            if (ExtensionNamespace.Normalize(client.Namespace) is { } ns)
+            {
+                held.Add(ns);
+                owners[ns] = OwnerOf(client, ns);
+            }
+        }
+
+        return held;
+    }
+
+    private static List<ApiNamespaceOwner> Sorted(Dictionary<string, ApiNamespaceOwner> owners)
+        => [.. owners.Values.OrderBy(owner => owner.Namespace, StringComparer.Ordinal)];
+
+    private static ApiNamespaceOwner OwnerOf(ApiClientRecord client, string ns) => new()
+    {
+        Namespace = ns,
+        Name = client.Name ?? string.Empty,
+        ExePath = client.ExePath,
+        Origin = client.Origin,
+        GrantedAt = client.GrantedAt,
+    };
 }
 
 /// <summary>

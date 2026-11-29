@@ -440,9 +440,16 @@ public sealed class CommandHandler
                 return new CommandResult.Done();
 
             case UiCommand.ChangeApiClients clients:
-                // 手で書いた JSON の欠けた配列（null）を空として受けてから変える
+                // 手で書いた JSON の欠けた配列（null）を空として受けてから変える。取り消した行の名前空間は、持ち主の記録に取り消した日時を付けて残す
+                // （値と宣言は残るので、後から名乗ったソフトが前の持ち主と同じかを照らすため。docs/spec/local-api-extensions.md）
                 await (ApiClients ?? throw new InvalidOperationException("API のソフトの一覧の保存先が渡されていません。"))
-                    .UpdateAsync(current => clients.Change(current with { Clients = current.Clients ?? [] }), cancellationToken);
+                    .UpdateAsync(
+                        current =>
+                        {
+                            var before = current with { Clients = current.Clients ?? [] };
+                            return Models.ApiNamespaceOwners.Track(before, clients.Change(before), DateTimeOffset.Now);
+                        },
+                        cancellationToken);
                 return new CommandResult.Done();
 
             case UiCommand.ChangeUpdateCheck update:

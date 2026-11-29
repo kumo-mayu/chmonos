@@ -16,6 +16,19 @@ namespace Chmonos.Api;
 /// <param name="Replaces">前に許した同じソフト（名前・exe・オリジンが同じ）がある。許すと前のトークンは使えなくなる。</param>
 /// <param name="RefusalsLeft">あと何回拒否したら止めるか（上限が0で数えないときは null）。窓が「あと1回」を言うため。</param>
 /// <param name="Namespace">ソフトが名乗った名前空間（外のソフトの情報の置き場。名乗らなければ null）。</param>
+/// <summary>ソフトが名前空間を名乗れるか（<see cref="ApiClientBook.ClaimOf"/>）。</summary>
+public enum NamespaceClaim
+{
+    /// <summary>名乗れる（誰も使っていない・同じソフト・前の持ち主と同じソフト）。</summary>
+    Free,
+
+    /// <summary>別のソフトの今の許しがある。</summary>
+    Held,
+
+    /// <summary>今の許しは無いが、前の持ち主と違うソフト（持ち主が分からないのも）の値が残っている。</summary>
+    Left,
+}
+
 public sealed record ApiClientRequestInfo(string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null);
 
 /// <summary>同じソフトの行の ID と、その時の権限（<see cref="ApiScopes.All"/> の順に「,」でつないだ物）。古い許しを見分けるために照らす。</summary>
@@ -100,11 +113,12 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
         IReadOnlyList<ApiClientRecord> All,
         IReadOnlyList<ApiClientRefusal> Refusals,
         int RefusalLimit,
-        IReadOnlyDictionary<string, IReadOnlyList<PluginMenuItemRef>> Menus);
+        IReadOnlyDictionary<string, IReadOnlyList<PluginMenuItemRef>> Menus,
+        IReadOnlyList<ApiNamespaceOwner> Owners);
 
     private volatile Index _index = new(
         new Dictionary<string, ApiClientRecord>(StringComparer.Ordinal), [], [], ApiClientList.DefaultRefusalLimit,
-        new Dictionary<string, IReadOnlyList<PluginMenuItemRef>>(StringComparer.Ordinal));
+        new Dictionary<string, IReadOnlyList<PluginMenuItemRef>>(StringComparer.Ordinal), []);
 
     /// <summary>
     /// 人が許した項目の宣言（plan 44 の②。無ければ空）。読み直すときに入口と同じ検証を通して作っておく
@@ -242,7 +256,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             }
 
             _published = generation;
-            _index = new Index(byHash, clients, refusals, Math.Max(0, list.RefusalLimit), menus);
+            _index = new Index(byHash, clients, refusals, Math.Max(0, list.RefusalLimit), menus, ApiNamespaceOwners.Effective(list with { Clients = clients }));
         }
 
         // 知らせは錠の外で（受け手は画面のスレッドへ渡して待つことがあり、画面のスレッドから来た読み直しと待ち合う）
@@ -269,14 +283,40 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// <summary>前に許した同じソフト（名前・exe・オリジンが同じ）があるか。</summary>
     public bool HasSame(string name, string? exePath, string? origin) => _index.All.Any(client => client.IsSame(name, exePath, origin));
 
-    /// <summary>この名前空間を持つ、別のソフト（名前・exe・オリジンのどれかが違う）の行。無ければ null。</summary>
-    public ApiClientRecord? NamespaceHolder(string ns, string name, string? exePath, string? origin)
-        => NamespaceHolder(_index.All, ns, name, exePath, origin);
+    /// <summary>このソフトが名前空間を名乗れるか（docs/spec/local-api-extensions.md「名前空間の取り合い」「許しを取り消した後の名前空間」）。</summary>
+    public NamespaceClaim ClaimOf(string ns, string name, string? exePath, string? origin)
+    {
+        var index = _index;
+        return ClaimOf(index.All, index.Owners, ns, name, exePath, origin);
+    }
 
-    private static ApiClientRecord? NamespaceHolder(IEnumerable<ApiClientRecord?> clients, string ns, string name, string? exePath, string? origin)
-        => clients.FirstOrDefault(client => client is not null
-            && string.Equals(ExtensionNamespace.Normalize(client.Namespace), ns, StringComparison.Ordinal)
-            && !client.IsSame(name, exePath, origin));
+    /// <summary>
+    /// 名乗れるかを決める。今の許しの行が別のソフト（名前・exe・オリジンのどれかが違う）なら <see cref="NamespaceClaim.Held"/>
+    /// （[仮] exe の場所が変わった同じソフトもここに入る。知らせる窓を作るまでは断る）。
+    /// 行が無く値かメモ欄が残っていれば、前の持ち主の記録と同じソフト（オリジンか exe。引けなければ同じとみなさない）の時だけ名乗れる。
+    /// 記録が無い（別の PC から戻した・手で置いた）なら誰も名乗れない（<see cref="NamespaceClaim.Left"/>）。名乗れると、残った値の持ち主になり
+    /// メモ欄・外した欄まで読み書きできる。宣言だけが残る名前空間は名乗れる（設定の「情報を消す」は宣言を残すので、消した後に使えるように。[仮]）
+    /// </summary>
+    private NamespaceClaim ClaimOf(IEnumerable<ApiClientRecord?> clients, IReadOnlyList<ApiNamespaceOwner> owners, string ns, string name, string? exePath, string? origin)
+    {
+        var holders = clients
+            .Where(client => client is not null && string.Equals(ExtensionNamespace.Normalize(client.Namespace), ns, StringComparison.Ordinal))
+            .ToList();
+        if (holders.Any(client => !client!.IsSame(name, exePath, origin)))
+        {
+            return NamespaceClaim.Held;
+        }
+
+        // 同じソフトの今の行がある：求め直し（行を置き換える）
+        if (holders.Count > 0 || !store().Extensions.HasValues(ns))
+        {
+            return NamespaceClaim.Free;
+        }
+
+        return owners.FirstOrDefault(owner => owner.Namespace == ns) is { } owner && owner.IsSameSoftware(exePath, origin)
+            ? NamespaceClaim.Free
+            : NamespaceClaim.Left;
+    }
 
     /// <summary>
     /// 拒否が続いて止めているソフトか（窓を出さずに断る）。上限が0のときは止めない
@@ -368,16 +408,19 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                     return null;
                 }
 
-                // 窓を出している間に、別のソフトが同じ名前空間で許された。2つのソフトが同じ置き場に書けるようにはしない（求め直してもらう）
-                if (record.Namespace is { } ns && NamespaceHolder(clients, ns, record.Name, record.ExePath, record.Origin) is not null)
+                // 窓を出している間に、別のソフトが同じ名前空間で許された（その後に取り消されて値が残った）。
+                // 2つのソフトが同じ置き場に書けるようにはせず、前の持ち主の値も渡さない（求め直してもらう）
+                if (record.Namespace is { } ns
+                    && ClaimOf(clients, ApiNamespaceOwners.Effective(list with { Clients = clients }), ns, record.Name, record.ExePath, record.Origin) != NamespaceClaim.Free)
                 {
                     return null;
                 }
 
-                return list with
-                {
-                    Clients = [.. clients.Where(client => client is null || !client.IsSame(record.Name, record.ExePath, record.Origin)), record],
-                };
+                // 名前空間の持ち主の記録も同じ錠の中で合わせる（置き換えで前の行の名前空間が名乗られなくなったら、取り消した日時を付けて残す）
+                return ApiNamespaceOwners.Track(
+                    list,
+                    list with { Clients = [.. clients.Where(client => client is null || !client.IsSame(record.Name, record.ExePath, record.Origin)), record] },
+                    record.GrantedAt);
             },
             cancellationToken);
         if (added)

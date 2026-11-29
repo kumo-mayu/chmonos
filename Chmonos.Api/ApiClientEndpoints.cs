@@ -66,13 +66,6 @@ internal static class ApiClientEndpoints
                 ns = ExtensionNamespace.Normalize(body.Namespace)
                     ?? throw QueryException.Invalid("invalidNamespace",
                         $"namespace は{ExtensionNamespace.MinLength}〜{ExtensionNamespace.MaxLength}字の英小文字・数字・ハイフンで、英小文字で始めてください（chmonos で始まる名前と、nul などの Windows の予約の名前は使えません）。");
-
-                // 窓で人に知らせて決めてもらう作りはまだ無い（画面の段で作る）。それまでは、別のソフトが持つ名前空間は断る。
-                // 黙って許すと、別の exe が同じ置き場に書けてしまう
-                if (state.Clients.NamespaceHolder(ns, name, exePath, origin) is not null)
-                {
-                    throw new QueryException(409, "namespaceTaken", $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で求めるか、Chmonos の設定の「API」で前のソフトの許しを取り消してから求めてください。");
-                }
             }
 
             if (ns is null && scopes.Contains(ApiScopes.Extensions))
@@ -80,7 +73,8 @@ internal static class ApiClientEndpoints
                 throw QueryException.Invalid("namespaceRequired", "extensions を求めるときは、namespace に名前空間を書いてください。");
             }
 
-            // 人が拒否を続けたソフトは、窓を出さずに断る（2026-11-11。人が設定で止めを外せば、また聞く）
+            // 人が拒否を続けたソフトは、窓を出さずに断る（2026-11-11。人が設定で止めを外せば、また聞く）。
+            // 名前空間より先に見る：止めているソフトに、名前空間の持ち主が居るかどうかを答えない（止めた事を先に伝える）
             if (state.Clients.IsBlocked(name, exePath, origin))
             {
                 throw new QueryException(403, "requestBlocked", "このソフトの求めは、拒否が続いたため止めています。Chmonos の設定の「API」で止めを外してから、もう一度求めてください。");
@@ -90,6 +84,19 @@ internal static class ApiClientEndpoints
             if (!requests.CanAsk)
             {
                 throw new QueryException(503, "approvalUnavailable", "Chmonos の画面を開いてから、もう一度求めてください。");
+            }
+
+            // 窓で人に知らせて決めてもらう作りはまだ無い（画面の段で作る）。それまでは、別のソフトが持つ名前空間と、
+            // 前の持ち主と違うソフトが名乗った、値の残る名前空間は断る。黙って許すと、別の exe が同じ置き場の値を読み書きできてしまう
+            // （許しの窓には名前空間も前の持ち主も出ないので、人が見ても気付けない）
+            switch (ns is null ? NamespaceClaim.Free : state.Clients.ClaimOf(ns, name, exePath, origin))
+            {
+                case NamespaceClaim.Held:
+                    throw new QueryException(409, "namespaceTaken",
+                        $"名前空間「{ns}」は、ほかのソフトが使っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、前のソフトの許可を取り消し、残った情報を消してから求めてください。");
+                case NamespaceClaim.Left:
+                    throw new QueryException(409, "namespaceTaken",
+                        $"名前空間「{ns}」には、前に許可した別のソフトの情報が残っています。別の名前空間で求めるか、Chmonos の設定の「API」の「つないでいるソフト」で、残った情報を消してから求めてください。");
             }
 
             var orderedScopes = ApiScopes.All.Where(scopes.Contains).ToList();
@@ -105,6 +112,7 @@ internal static class ApiClientEndpoints
             .Produces<ClientRequestAccepted>(StatusCodes.Status202Accepted, "application/json")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .WithSummary("ソフトが許しを求める（トークンなし。Chmonos の画面に窓を出し、人が許すか拒否するかを選ぶ）");
 

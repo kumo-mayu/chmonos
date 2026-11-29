@@ -226,7 +226,8 @@ public sealed class ApiExtensionSchemaTests : IAsyncLifetime
     [Theory]
     [InlineData("""{ "name": "作り物の道具x", "scopes": ["extensions"] }""", HttpStatusCode.BadRequest, "namespaceRequired")]
     [InlineData("""{ "name": "作り物の道具x", "scopes": [], "namespace": "Bad_ns" }""", HttpStatusCode.BadRequest, "invalidNamespace")]
-    [InlineData("""{ "name": "作り物の道具x", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", HttpStatusCode.Conflict, "namespaceTaken")]
+    // 名前空間の取り合い（409）は、窓を出せる時にだけ答える（止め・画面の有無を先に見る）ので ApiNamespaceClaimTests が見る。ここは画面の無い構成
+    [InlineData("""{ "name": "作り物の道具x", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", HttpStatusCode.ServiceUnavailable, "approvalUnavailable")]
     public async Task 許しを求める時の名前空間を確かめる(string body, HttpStatusCode expected, string code)
     {
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
