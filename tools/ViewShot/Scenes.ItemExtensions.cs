@@ -25,6 +25,23 @@ internal static partial class Scenes
         {
             Height = 2400,
         },
+        new Scene("item-page-extensions-expanded", "商品ページ：ほかのソフトの情報（「ほか n 行」を押して表の全部の行を出した後）", async context =>
+        {
+            var item = await SeedExtensionsAsync(context, "9900702");
+            var root = await OpenItemAsync(context, item);
+            var screen = context.Screen<Chmonos.App.ViewModels.ItemViewModel>();
+            await SceneContext.UntilAsync(() => screen.HasExtensionSections, "ほかのソフトの情報を読む");
+            foreach (var table in screen.ExtensionSections.SelectMany(section => section.Groups).SelectMany(group => group.Rows).Select(row => row.Table))
+            {
+                table?.ToggleCommand.Execute(null);
+            }
+
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.View<ItemView>(root)?.FindName("ExtensionsAnchor") as FrameworkElement, FocusMargin = 8 };
+        })
+        {
+            Height = 2400,
+        },
     ];
 
     private static async Task<ItemRecord> SeedExtensionsAsync(SceneContext context, string id)

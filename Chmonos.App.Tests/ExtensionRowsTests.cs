@@ -104,6 +104,53 @@ public sealed class ExtensionRowsTests : IDisposable
     }
 
     [Fact]
+    public void ほかn行を押すと全部の行が出て_もう一度押すと最初の数行に戻る()
+    {
+        var field = Field("t", ExtensionFieldTypes.Table) with { Columns = [Field("memo", ExtensionFieldTypes.Text)] };
+        var count = ExtensionRows.TableRowsShown + 3;
+        var rows = string.Join(",", Enumerable.Range(0, count).Select(i => $"{{\"memo\":\"行{i}\"}}"));
+        var table = Row(field, $"[{rows}]")!.Table!;
+        var changed = new List<string?>();
+        table.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        Assert.Equal("ほか 3 行", table.ToggleText);
+        Assert.Equal(ExtensionRows.TableRowsShown, table.RowsRevision);
+
+        table.ToggleCommand.Execute(null);
+        Assert.Equal(count, table.Rows.Count);
+        Assert.Equal($"行{count - 1}", table.Rows[^1][0]);
+        Assert.Equal(count, table.RowsRevision);
+        Assert.Equal("畳む", table.ToggleText);
+        Assert.Contains(nameof(ExtensionTable.RowsRevision), changed);
+
+        table.ToggleCommand.Execute(null);
+        Assert.Equal(ExtensionRows.TableRowsShown, table.Rows.Count);
+        Assert.Equal("ほか 3 行", table.ToggleText);
+    }
+
+    [Fact]
+    public void 登録簿にあるアバターの札だけ押せて_押すとそのアバターを開く()
+    {
+        var field = Field("a", ExtensionFieldTypes.AvatarList);
+        var opened = new List<string>();
+        var row = ExtensionRows.Row(field, Json("[\"4567\",\"9999\"]"), Avatars, opened.Add)!;
+
+        var known = row.Names[0];
+        var unknown = row.Names[1];
+        Assert.True(known.CanOpen);
+        Assert.False(known.IsPlain);
+        Assert.False(unknown.CanOpen);
+        Assert.True(unknown.IsPlain);
+        Assert.Null(unknown.OpenCommand);
+
+        known.OpenCommand!.Execute(null);
+        Assert.Equal(["4567"], opened);
+
+        // 開く先を渡されない読み方（確かめ）では、登録簿にあっても押せない
+        Assert.False(Row(field, "[\"4567\"]")!.Names[0].CanOpen);
+    }
+
+    [Fact]
     public void 空の値は行にしない()
     {
         Assert.Null(Row(Field("a", ExtensionFieldTypes.Text), "\"  \""));

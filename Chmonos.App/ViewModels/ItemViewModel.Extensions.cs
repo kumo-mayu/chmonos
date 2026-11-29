@@ -41,7 +41,8 @@ public sealed partial class ItemViewModel
             var names = registry.Entries
                 .GroupBy(entry => entry.ItemId, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => AvatarNames.ShownName(group.First()), StringComparer.Ordinal);
-            return ExtensionRows.Load(_services.Store.Extensions, target, id => names.GetValueOrDefault(id));
+            return ExtensionRows.Load(_services.Store.Extensions, target, id => names.GetValueOrDefault(id),
+                avatarId => _main.OpenAvatarPageAsync(avatarId).Forget());
         });
 
         RunOnUiThread(() =>

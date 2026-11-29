@@ -35,6 +35,14 @@ public static class ExtensionTableGrid
 
     public static void SetTable(DependencyObject target, ExtensionTable? value) => target.SetValue(TableProperty, value);
 
+    /// <summary>出す行の数（<see cref="ExtensionTable.RowsRevision"/>）。「ほか n 行」を押して行が増減した時に組み直す合図。</summary>
+    public static readonly DependencyProperty RevisionProperty = DependencyProperty.RegisterAttached(
+        "Revision", typeof(int), typeof(ExtensionTableGrid), new PropertyMetadata(0, OnTableChanged));
+
+    public static int GetRevision(DependencyObject target) => (int)target.GetValue(RevisionProperty);
+
+    public static void SetRevision(DependencyObject target, int value) => target.SetValue(RevisionProperty, value);
+
     private static void OnTableChanged(DependencyObject target, DependencyPropertyChangedEventArgs e)
     {
         if (target is not Grid grid)
@@ -45,7 +53,7 @@ public static class ExtensionTableGrid
         grid.Children.Clear();
         grid.RowDefinitions.Clear();
         grid.ColumnDefinitions.Clear();
-        if (e.NewValue is not ExtensionTable table)
+        if (GetTable(grid) is not { } table)
         {
             return;
         }
