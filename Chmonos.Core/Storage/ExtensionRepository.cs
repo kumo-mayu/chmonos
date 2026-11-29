@@ -521,6 +521,9 @@ public sealed class ExtensionRepository(AppPaths paths)
         return changed.Count;
     }
 
+    /// <summary>この名前空間に値かメモ欄が1つでもあるか（宣言だけなら false）。</summary>
+    public bool HasValues(string ns) => ValueFiles(ns).Any();
+
     /// <summary>値かメモ欄が1つでもある名前空間（名前の順）。</summary>
     public IReadOnlyList<string> NamespacesWithValues()
         => [.. Namespaces().Order(StringComparer.Ordinal).Where(ns => ValueFiles(ns).Any())];

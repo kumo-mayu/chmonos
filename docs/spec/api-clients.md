@@ -153,7 +153,7 @@
   "namespaceOwners": [ { "namespace": "outfit-checker", "name": "…", "exePath": "…", "origin": null, "grantedAt": "…", "releasedAt": null } ] }
 ```
 
-- **名前空間の持ち主の記録** `namespaceOwners`（2026-11-29・[local-api-extensions.md](local-api-extensions.md)「許しを取り消した後の名前空間」）：名前空間ごとに1つ。許す時に書き、行を取り消しても（求め直して別の名前空間に変えても）`releasedAt` を付けて残す。宣言ではなくここに置くのは、exe のパスにユーザー名が入り、ここは書き出しに入らないため。欄を足しただけで版は上げない。null は空として読み、記録に無い名前空間は今の行から埋める（`ApiNamespaceOwners`。書くのは許す道と `UiCommand.ChangeApiClients` の2つ）。
+- **名前空間の持ち主の記録** `namespaceOwners`（2026-11-29・[local-api-extensions.md](local-api-extensions.md)「許しを取り消した後の名前空間」）：名前空間ごとに1つ。許す時に書き、行を取り消しても（求め直して別の名前空間に変えても）`releasedAt` を付けて残す。宣言ではなくここに置くのは、exe のパスにユーザー名が入り、ここは書き出しに入らないため。欄を足しただけで版は上げない。null は空として読み、記録に無い名前空間は今の行から埋める（`ApiNamespaceOwners`。書くのは許す道と `UiCommand.ChangeApiClients` の2つ）。求めを受けた時に、値の残る名前空間を名乗ったソフトをこの記録で照らす（`ApiClientBook.ClaimOf`）。
 
 - 保存先の直下。**形式の版は上げない**（新しいファイルを足すだけ。古い版は知らないファイルを読まず、消しもしない。[data-format.md](data-format.md)）。いちばん外側をオブジェクトにして版を書き、種類は列挙ではなく文字列で持つ（種類を足すたびに形式を上げずに済む。知らない種類は読むときに捨てる）。
 - **項目の宣言**（2026-11-12・plan 44 の②）：許しの行に `menu`（人が許した項目の宣言。無ければ欄ごと書かない）。欄を足しただけで版は上げない。取り消す・求め直して行を置き換えると宣言も消える。宣言の聞き直しも同じ列・同じ窓の作法で聞き、［拒否］は同じ `refusals` に数える（止めたソフトの項目は出さない）。形は [plugins-menu.md](plugins-menu.md)。
