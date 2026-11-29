@@ -178,7 +178,7 @@
 
         <!--
             押した時の起動。台本の通訳（pwsh・python）でも、起動する物の全体を見せて人に委ねる（中身は Chmonos に確かめられない）。
-            起動できない行は、コマンドを出さずに、押しても起動しないことだけ言う
+            起動できない行は、コマンドを出さずに、自分で起動してから使うよう言う
         -->
         <StackPanel Visibility="{Binding HasLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="押した時の起動" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />

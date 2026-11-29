@@ -74,7 +74,7 @@ public sealed class ApiApprovalManifestTests
 
         Assert.True(model.HasVersion);
         Assert.True(model.HasFields);
-        Assert.Equal("次の2個の欄に、このソフトが情報を書きます。", model.FieldsText);
+        Assert.Equal("次の2 個の欄に、このソフトが情報を書きます。", model.FieldsText);
         Assert.True(model.HasMenu);
         Assert.True(model.HasLaunch);
         Assert.True(model.CanLaunch);
@@ -85,13 +85,13 @@ public sealed class ApiApprovalManifestTests
     [InlineData(null, null)]
     [InlineData(Exe, "http://localhost:5173")]
     [InlineData(@"\\作り物\共有\Tool.exe", null)]
-    public void 起動を求めたが起動できない行は_節を出して起動できないと言う(string? exe, string? origin)
+    public void 起動を求めたが起動できない行は_節を出して自分で起動するよう言う(string? exe, string? origin)
     {
         var model = Model(exe, origin);
 
         Assert.True(model.HasLaunch);
         Assert.False(model.CanLaunch);
-        Assert.Equal("このソフトはChmonosから起動できません。メニューの項目は、このソフトが動いている間に使えます。", model.LaunchText);
+        Assert.Equal("メニューの項目は、このソフトを自分で起動してから使ってください。", model.LaunchText);
     }
 
     [Fact]
@@ -111,17 +111,23 @@ public sealed class ApiApprovalManifestTests
     {
         var model = Model(Exe);
         var window = new ApiClientApprovalDialog(model, owner: null);
+        try
+        {
+            // 窓を出さずに作ると、部品の DataContext の結び付きは画面のスレッドが空くまで付かない（待たないと、窓の物と同じにならなかった）
+            await UiThread.Settle();
 
-        // 窓を出さずに作ると、部品の DataContext の結び付きは画面のスレッドが空くまで付かない（待たないと、窓の物と同じにならなかった）
-        await UiThread.Settle();
-
-        var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
-        Assert.Same(model.MenuLines, section.DataContext);
-        Assert.Equal(200, section.ListMaxHeight);
-        Assert.Equal("メニューに追加する項目", section.AddedHeading);
-        Assert.Equal(model.MenuItems, section.AddedList.Items.Cast<PluginMenuApprovalLine>());
-        Assert.Empty(section.ChangedList.Items);
-        Assert.Empty(section.RemovedList.Items);
+            var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
+            Assert.Same(model.MenuLines, section.DataContext);
+            Assert.Equal(200, section.ListMaxHeight);
+            Assert.Equal("メニューに追加する項目", section.AddedHeading);
+            Assert.Equal(model.MenuItems, section.AddedList.Items.Cast<PluginMenuApprovalLine>());
+            Assert.Empty(section.ChangedList.Items);
+            Assert.Empty(section.RemovedList.Items);
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 
     [Fact]
@@ -133,20 +139,27 @@ public sealed class ApiApprovalManifestTests
             [new PluginMenuLine("old", "古い項目", null, ["item"], ["name"], null)]);
         var model = new PluginMenuApprovalViewModel(new PluginMenuRequestInfo("作り物の道具", null, null, change, IsFirst: false));
         var window = new PluginMenuApprovalDialog(model, owner: null);
-        await UiThread.Settle();
+        try
+        {
+            await UiThread.Settle();
 
-        var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
-        Assert.Same(model.Lines, section.DataContext);
-        Assert.Equal(340, section.ListMaxHeight);
-        Assert.Equal("追加する項目", section.AddedHeading);
-        Assert.Equal(
-            [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所")],
-            section.AddedList.Items.Cast<PluginMenuApprovalLine>());
-        Assert.Equal(
-            [new PluginMenuApprovalLine("書き出す ▸ CSV", "表示する場所：複数選択の帯　渡す情報：商品ID")],
-            section.ChangedList.Items.Cast<PluginMenuApprovalLine>());
-        Assert.Equal(
-            [new PluginMenuApprovalLine("古い項目", "表示する場所：商品の右クリック")],
-            section.RemovedList.Items.Cast<PluginMenuApprovalLine>());
+            var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
+            Assert.Same(model.Lines, section.DataContext);
+            Assert.Equal(340, section.ListMaxHeight);
+            Assert.Equal("追加する項目", section.AddedHeading);
+            Assert.Equal(
+                [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所")],
+                section.AddedList.Items.Cast<PluginMenuApprovalLine>());
+            Assert.Equal(
+                [new PluginMenuApprovalLine("書き出す ▸ CSV", "表示する場所：複数選択の帯　渡す情報：商品ID")],
+                section.ChangedList.Items.Cast<PluginMenuApprovalLine>());
+            Assert.Equal(
+                [new PluginMenuApprovalLine("古い項目", "表示する場所：商品の右クリック")],
+                section.RemovedList.Items.Cast<PluginMenuApprovalLine>());
+        }
+        finally
+        {
+            window.Close();
+        }
     });
 }

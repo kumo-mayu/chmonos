@@ -130,7 +130,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public bool HasFields => Fields.Count > 0;
 
     /// <summary>欄の節の1行目（数を言う。欄は64個まで並ぶので、数が先に分かると長さの見当が付く）。</summary>
-    public string FieldsText => $"次の{Fields.Count}個の欄に、このソフトが情報を書きます。";
+    public string FieldsText => $"次の{Fields.Count} 個の欄に、このソフトが情報を書きます。";
 
     /// <summary>manifest のメニューの項目（許し直しの窓と同じ部品で出す。初回なので追加する項目だけ）。</summary>
     public PluginMenuChangeLines MenuLines { get; }
@@ -147,10 +147,10 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
     public bool CanLaunch => LaunchCommandLine is not null;
 
-    /// <summary>起動の節の文。起動できない行（exe を引けない・ブラウザのページ・UNC）は、押しても起動しないことを言う。</summary>
+    /// <summary>起動の節の文。起動できない行（exe を引けない・ブラウザのページ・UNC）は、自分で起動してから使うよう言う（否定で終わらせず、次にする事を書く）。</summary>
     public string LaunchText => CanLaunch
         ? "メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。"
-        : "このソフトはChmonosから起動できません。メニューの項目は、このソフトが動いている間に使えます。";
+        : "メニューの項目は、このソフトを自分で起動してから使ってください。";
 
     /// <summary>空白を含む物だけ引用符で囲む（窓で1つの引数の切れ目が分かるように。渡す時は ArgumentList で切れ目を保つ）。</summary>
     private static string Quote(string arg) => arg.Length == 0 || arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;

@@ -57,8 +57,8 @@ internal static partial class Scenes
               "launch": { "args": ["--mode", "menu"] } }
             """),
 
-        // 名前空間の知らせ（場所が変わった）と一緒：知らせの段が上の方に残り、manifest の節がその下に続くか
-        new Scene("api-client-approval-manifest-moved", "APIの利用の許可の窓：manifest と名前空間の知らせ（実行ファイルの場所が変わった）", context =>
+        // 名前空間の知らせ（場所が変わった）と一緒：狭い画面の8割でも、知らせの段が送らずに見える所に残るか
+        new Scene("api-client-approval-manifest-moved", "APIの利用の許可の窓：manifest と名前空間の知らせ（実行ファイルの場所が変わった・狭い画面の8割）", context =>
         {
             var request = new ApiClientRequestInfo(
                 "作り物の着せ替え確認", @"D:\Tools\SampleChecker-2.0\SampleChecker.exe", null,
@@ -75,7 +75,7 @@ internal static partial class Scenes
                       "menu": { "items": [ { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["name"] } ] },
                       "launch": { "args": [] } }
                     """));
-            return Task.FromResult(ManifestShot(request, maxHeight: null, scrollToEnd: false));
+            return Task.FromResult(ManifestShot(request, maxHeight: SmallScreenMaxHeight, scrollToEnd: false));
         })
         {
             Width = null,
