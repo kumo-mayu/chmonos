@@ -1409,12 +1409,58 @@
                                                             </StackPanel>
                                                         </Expander>
                                                     </StackPanel>
+                                                    <!--
+                                                        このソフトが書いた情報（ほかのソフトの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
+                                                        取り消しても値は残るので、消すのは別のボタン
+                                                    -->
+                                                    <StackPanel DataContext="{Binding Extension}" Orientation="Horizontal" Margin="0,6,0,0"
+                                                                Visibility="{Binding HasInfo, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                        <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                                                                   AutomationProperties.AutomationId="Settings.ApiClientExtensionInfo" />
+                                                        <Button Content="情報を消す" Style="{StaticResource DangerButton}" Margin="12,0,0,0"
+                                                                AutomationProperties.AutomationId="Settings.ApiClientExtensionDelete"
+                                                                AutomationProperties.Name="{Binding SoftwareName, StringFormat={}{0}の情報を消す}"
+                                                                ToolTip="このソフトが書いた情報をすべて消します。"
+                                                                Command="{Binding DeleteCommand}" />
+                                                    </StackPanel>
                                                 </StackPanel>
                                                 <Button Grid.Column="1" Content="取り消す" Style="{StaticResource DangerButton}" VerticalAlignment="Top" Margin="10,0,0,0"
                                                         AutomationProperties.AutomationId="Settings.ApiClientRevoke"
                                                         AutomationProperties.Name="{Binding Name, StringFormat={}{0}の許可を取り消す}"
                                                         ToolTip="このソフトはAPIを使えなくなります。"
                                                         Command="{Binding RevokeCommand}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!--
+                                許可を取り消したソフトの情報。取り消しても値は残すので、情報が残っている間は行を残す（名前・情報の量・「情報を消す」だけ）。
+                                名前は宣言のソフト名（無ければ表示名、名前空間）
+                            -->
+                            <ItemsControl ItemsSource="{Binding ApiExtensionLeftovers}" Margin="0,0,0,6">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ApiExtensionLeftoverRow}">
+                                        <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource Text}"
+                                                               AutomationProperties.AutomationId="Settings.ApiExtensionLeftoverName" />
+                                                    <TextBlock Text="許可は取り消されています。" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                                    <TextBlock Text="{Binding Extension.CountText}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                               AutomationProperties.AutomationId="Settings.ApiExtensionLeftoverInfo" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Content="情報を消す" Style="{StaticResource DangerButton}" VerticalAlignment="Top" Margin="10,0,0,0"
+                                                        AutomationProperties.AutomationId="Settings.ApiExtensionLeftoverDelete"
+                                                        AutomationProperties.Name="{Binding Name, StringFormat={}{0}の情報を消す}"
+                                                        ToolTip="このソフトが書いた情報をすべて消します。"
+                                                        Command="{Binding Extension.DeleteCommand}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
