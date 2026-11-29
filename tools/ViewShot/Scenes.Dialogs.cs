@@ -97,6 +97,53 @@ internal static partial class Scenes
             Height = null,
         },
 
+        // 名前空間を名乗った普通の求め（知らせなし。情報の置き場の行だけ）
+        NamespaceApproval("api-client-approval-namespace", "APIの利用の許可の窓：名前空間を名乗った普通の求め", new Chmonos.Api.ApiClientRequestInfo(
+            "作り物の着せ替え確認", @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe", null,
+            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: true, Namespace: "outfit-checker",
+            Claim: Chmonos.Api.NamespaceClaimState.Free)),
+
+        // 場合1：同じ名前のソフトが exe の場所を変えて求め直した
+        NamespaceApproval("api-client-approval-moved", "APIの利用の許可の窓：同じソフトが実行ファイルの場所を変えて求め直した", new Chmonos.Api.ApiClientRequestInfo(
+            "作り物の着せ替え確認", @"D:\Tools\SampleChecker-2.0\SampleChecker.exe", null,
+            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+            Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Moved, new Chmonos.Api.ApiClientRowStamp("row", "extensions"), new Chmonos.Core.Models.ApiNamespaceOwner
+            {
+                Namespace = "outfit-checker",
+                Name = "作り物の着せ替え確認",
+                ExePath = @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe",
+            }))),
+
+        // 場合2：許しを取り消した後に情報が残る名前空間を、前の持ち主と違うソフトが名乗った
+        NamespaceApproval("api-client-approval-left", "APIの利用の許可の窓：取り消した前のソフトの情報が残る置き場を、別のソフトが名乗った", new Chmonos.Api.ApiClientRequestInfo(
+            "別の作り物", @"C:\Users\Example\AppData\Local\Programs\OtherTool\OtherTool.exe", null,
+            [Chmonos.Core.Models.ApiScopes.Extensions, Chmonos.Core.Models.ApiScopes.Marks], Replaces: false, Namespace: "outfit-checker",
+            Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Left, Owner: new Chmonos.Core.Models.ApiNamespaceOwner
+            {
+                Namespace = "outfit-checker",
+                Name = "作り物の着せ替え確認",
+                ExePath = @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe",
+                ReleasedAt = new DateTimeOffset(2026, 11, 20, 12, 0, 0, TimeSpan.FromHours(9)),
+            }),
+            NamespaceEntries: 128)),
+
+        // 場合2で、前の持ち主の記録が無い（別の PC から戻した）。exe も引けなかった
+        NamespaceApproval("api-client-approval-left-unknown", "APIの利用の許可の窓：情報の残る置き場の前のソフトが分からない", new Chmonos.Api.ApiClientRequestInfo(
+            "別の作り物", null, null, [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+            Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Left), NamespaceEntries: 3)),
+
+        // 場合1のブラウザのページ：オリジンが変わった
+        NamespaceApproval("api-client-approval-moved-browser", "APIの利用の許可の窓：ブラウザのページがオリジンを変えて求め直した", new Chmonos.Api.ApiClientRequestInfo(
+            "作り物のページ", @"C:\Program Files\Browser\browser.exe", "http://localhost:5174",
+            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-page",
+            Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Moved, new Chmonos.Api.ApiClientRowStamp("row", "extensions"), new Chmonos.Core.Models.ApiNamespaceOwner
+            {
+                Namespace = "outfit-page",
+                Name = "作り物のページ",
+                ExePath = @"C:\Program Files\Browser\browser.exe",
+                Origin = "http://localhost:5173",
+            }))),
+
         new Scene("missing-search-scope-empty", "見つからないファイルを探す窓：監視フォルダが無い（空の文・「探す」が押せない理由）", context =>
         {
             var model = new Chmonos.App.ViewModels.MissingSearchScopeViewModel([]);
@@ -108,6 +155,17 @@ internal static partial class Scenes
             Height = null,
         },
     ];
+
+    private static Scene NamespaceApproval(string name, string title, Chmonos.Api.ApiClientRequestInfo request)
+        => new(name, title, context =>
+        {
+            var window = new Chmonos.App.Views.ApiClientApprovalDialog(new Chmonos.App.ViewModels.ApiClientApprovalViewModel(request), owner: null);
+            return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
+        })
+        {
+            Width = null,
+            Height = null,
+        };
 
     private static Scene Notice(
         string name, string title, string caption, string text, MessageBoxButton button, MessageBoxImage icon,
