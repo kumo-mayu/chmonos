@@ -224,6 +224,16 @@ public abstract record UiCommand
     /// </summary>
     public record DeleteExtensionField(string Namespace, string Key) : UiCommand;
 
+    /// <summary>
+    /// 編集画面の「保存」で、人が直せる欄（<c>editable</c>）の値を書く（<see cref="Services.ExtensionEdits"/>）。直した欄だけを書き、
+    /// 開いた後にソフトが同じ欄を変えていたら <paramref name="Choice"/> に従う（Ask なら書かずにぶつかりを返す）。知らせの changedBy は user。
+    /// 結果は <see cref="CommandResult.ExtensionEditsSaved"/>
+    /// </summary>
+    public record SaveExtensionEdits(
+        Storage.ExtensionTarget Target,
+        IReadOnlyList<Services.ExtensionEdit> Edits,
+        Services.ExtensionConflictChoice Choice = Services.ExtensionConflictChoice.Ask) : UiCommand;
+
     /// <summary>外のソフトのメモ欄を変える（値の横の &lt;鍵&gt;.memo.json）。メモが null ならファイルを消す。</summary>
     public record ChangeExtensionMemo(
         string Namespace,
@@ -900,6 +910,9 @@ public abstract record CommandResult
 
     /// <summary>メモ欄を変えた結果（書いた後のメモ。断ったら null）。</summary>
     public record ExtensionMemoChanged(Models.ExtensionMemoFile? Memo) : CommandResult;
+
+    /// <summary>編集画面からソフトの情報を書いた結果（<see cref="UiCommand.SaveExtensionEdits"/>）。</summary>
+    public record ExtensionEditsSaved(Services.ExtensionEditOutcome Outcome) : CommandResult;
 
     /// <summary>属性の改名・削除の結果。書き換えたitem数を持つ。</summary>
     public record AttributesRewritten(Services.AttributeEditResult Result) : CommandResult;

@@ -486,6 +486,12 @@ public sealed class CommandHandler
                     ? new CommandResult.Failed(NotRecordedMessage)
                     : new CommandResult.ExtensionFieldDeleteStarted(deleteStart);
 
+            case UiCommand.SaveExtensionEdits edits:
+                return new CommandResult.ExtensionEditsSaved(
+                    await Services.ExtensionEdits.SaveAsync(
+                        Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"),
+                        edits.Target, edits.Edits, edits.Choice, cancellationToken));
+
             case UiCommand.ChangeExtensionMemo memo:
                 return new CommandResult.ExtensionMemoChanged(
                     await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
