@@ -35,9 +35,14 @@ public sealed record VersionAnswer(string Api, string App, int StoreFormat, int 
 /// <param name="ItemIds">変わった商品（増えた・直した・消えた）。</param>
 /// <param name="Busy"><c>busy</c> のとき、始まりならその種類、終わりなら null。</param>
 /// <param name="SendId">Unity へ送る送りの ID（<c>kind: unity</c> のときだけ。<c>/v1/unity/sends/{sendId}</c> で結果を引く）。</param>
+/// <param name="ChangedBy">
+/// ソフトの情報の値を書いた側（<c>kind: extensions</c> の値の知らせだけ）。ソフトが書いた時はその名前空間、人が編集画面で直した時は <c>user</c>、
+/// Chmonos が付け先に付いて移した時は <c>chmonos</c>（ユーザ判断 2026-11-29。ソフトが自分の書き込みを見分けて、読み直しを省けるように）
+/// </param>
 public sealed record ChangeEventRef(
     long Seq, string Kind, IReadOnlyList<string> Parts, IReadOnlyList<string> ItemIds, string? Busy, DateTimeOffset At,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SendId = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SendId = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangedBy = null);
 
 /// <param name="Reload">頼んだ通番からの変化を全部は持っていない（古すぎる・API が起動し直した）。外の道具は全部を取り直す。</param>
 public sealed record ChangesAnswer(string Epoch, long Sequence, bool Reload, IReadOnlyList<ChangeEventRef> Changes);

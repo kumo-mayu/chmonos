@@ -141,6 +141,27 @@ public sealed class LocalShopLinkTests : IDisposable
         Assert.Null(ValueOf(Ns2, From));
     }
 
+    /// <summary>
+    /// 紐付けで移した値は、元と先の両方を「chmonos」が変えたと知らせる。移す先を残して元に残した名前空間は、どちらの値も変わらないので知らせない
+    /// （ユーザ判断 2026-11-29。前は画面からの紐付けの値が変化の知らせに流れなかった）
+    /// </summary>
+    [Fact]
+    public async Task 紐付け_移した値は元と先を知らせ_元に残した名前空間は知らせない()
+    {
+        await SaveItemAsync("local-aaaa0001", ShopName);
+        await ValueAsync(Ns1, From, 1);
+        await ValueAsync(Ns1, To, 2);
+        await ValueAsync(Ns2, From, 3);
+        var seen = new List<ExtensionValueChange>();
+        _store.Extensions.ValuesChanged += change => { lock (seen) { seen.Add(change); } };
+
+        Assert.IsType<CommandResult.LocalShopLinked>(await Handler().ExecuteAsync(new UiCommand.LinkLocalShop(From, Url)));
+
+        Assert.Equal(
+            [new ExtensionValueChange(Ns2, ExtensionTarget.Shop(From)!, ExtensionWriters.Chmonos), new ExtensionValueChange(Ns2, ExtensionTarget.Shop(To)!, ExtensionWriters.Chmonos)],
+            seen);
+    }
+
     /// <summary>商品 ID の付け替えは今までどおり、移す先を残した名前空間の元を消す（ショップの付け替えだけが元を残す）。</summary>
     [Fact]
     public async Task 値の移し_商品IDの付け替えの既定は元を消す()

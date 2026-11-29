@@ -208,18 +208,31 @@ public abstract record UiCommand
 
     /// <summary>
     /// 外のソフトの情報の値を変える（extensions/&lt;名前空間&gt;/&lt;付け先&gt;/&lt;鍵&gt;.json）。変え方には錠の中で今の宣言と値を渡す
-    /// （宣言の置き換えと重ねない。値の確かめは今の宣言に当てる）。断るときは関数が null を返し、理由は呼び手が関数の外へ控える
+    /// （宣言の置き換えと重ねない。値の確かめは今の宣言に当てる）。断るときは関数が null を返し、理由は呼び手が関数の外へ控える。
+    /// <paramref name="ChangedBy"/> は変化の知らせの <c>changedBy</c>（ソフトはその名前空間・人は <see cref="Storage.ExtensionWriters.User"/>）。
+    /// 起点（<see cref="CommandOrigin"/>）から推さずに名指しさせるのは、試験の組み立てが API の命令を起点を付けずに流すため
     /// </summary>
     public record ChangeExtensionValues(
         string Namespace,
         Storage.ExtensionTarget Target,
-        Func<Models.ExtensionSchemaFile?, Models.ExtensionValueFile?, Models.ExtensionValueFile?> Change) : UiCommand;
+        Func<Models.ExtensionSchemaFile?, Models.ExtensionValueFile?, Models.ExtensionValueFile?> Change,
+        string ChangedBy) : UiCommand;
 
     /// <summary>
     /// 外のソフトの情報の欄を値ごと消し始める（<c>DELETE /v1/extensions/{ns}/fields/{key}</c>）。やりかけの記録と宣言の印までを待ち、
     /// 全部の付け先から値を消す本体は裏で走る。記録を書けなければ始めず失敗を返す。結果は <see cref="CommandResult.ExtensionFieldDeleteStarted"/>
     /// </summary>
     public record DeleteExtensionField(string Namespace, string Key) : UiCommand;
+
+    /// <summary>
+    /// 編集画面の「保存」で、人が直せる欄（<c>editable</c>）の値を書く（<see cref="Services.ExtensionEdits"/>）。直した欄だけを書き、
+    /// 開いた後にソフトが同じ欄を変えていたら <paramref name="Choice"/> に従う（Ask なら書かずにぶつかりを返す）。知らせの changedBy は user。
+    /// 結果は <see cref="CommandResult.ExtensionEditsSaved"/>
+    /// </summary>
+    public record SaveExtensionEdits(
+        Storage.ExtensionTarget Target,
+        IReadOnlyList<Services.ExtensionEdit> Edits,
+        Services.ExtensionConflictChoice Choice = Services.ExtensionConflictChoice.Ask) : UiCommand;
 
     /// <summary>外のソフトのメモ欄を変える（値の横の &lt;鍵&gt;.memo.json）。メモが null ならファイルを消す。</summary>
     public record ChangeExtensionMemo(
@@ -897,6 +910,9 @@ public abstract record CommandResult
 
     /// <summary>メモ欄を変えた結果（書いた後のメモ。断ったら null）。</summary>
     public record ExtensionMemoChanged(Models.ExtensionMemoFile? Memo) : CommandResult;
+
+    /// <summary>編集画面からソフトの情報を書いた結果（<see cref="UiCommand.SaveExtensionEdits"/>）。</summary>
+    public record ExtensionEditsSaved(Services.ExtensionEditOutcome Outcome) : CommandResult;
 
     /// <summary>属性の改名・削除の結果。書き換えたitem数を持つ。</summary>
     public record AttributesRewritten(Services.AttributeEditResult Result) : CommandResult;

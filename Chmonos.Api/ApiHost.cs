@@ -317,6 +317,11 @@ internal static class ApiHost
         await state.LoadAsync(options.AllowedOrigins, cancellationToken);
         var feed = new ChangeFeed();
         var sync = new StoreSync(state, feed, options.Watch);
+
+        // ソフトの情報の値は見張り（items/ と直下のファイルだけ）に入らないので、置き場の出来事で流す。画面から直した値と、
+        // 商品 ID の付け替え・ショップの紐付けで移した値も同じ道で流れる（v1.3.0 の前に直す残り。ユーザ判断 2026-11-28・11-29）
+        void OnExtensionValuesChanged(ExtensionValueChange change) => ApiEndpoints.PublishValues(feed, change, state.Clock());
+        state.Store.Extensions.ValuesChanged += OnExtensionValuesChanged;
         // 仕様書（OpenAPI）はコードから作る（手で書くとコードとずれる）。答えの型の書き方は答えと同じ source generator の物
         builder.Services.AddOpenApi("v1", openApi => openApi.AddSchemaTransformer(ApiOpenApi.TransformSchema).AddDocumentTransformer((document, _, _) =>
         {
@@ -380,6 +385,8 @@ internal static class ApiHost
         // 止まるときは SSE の聞き手に知らせてから、見張りを止める。許しを聞いている窓も閉じる
         app.Lifetime.ApplicationStopping.Register(() =>
         {
+            // 保存先はアプリが持ち続ける（API を始め直すと同じ置き場に新しい列が付く）ので、外さないと止めた列にも流し続ける
+            state.Store.Extensions.ValuesChanged -= OnExtensionValuesChanged;
             requests.Stop();
             plugins.Detach(state.Clients);
             feed.Publish("stopping", [], [], null, state.Clock());

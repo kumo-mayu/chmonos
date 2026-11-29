@@ -478,13 +478,19 @@ public sealed class CommandHandler
             case UiCommand.ChangeExtensionValues values:
                 return new CommandResult.ExtensionValuesChanged(
                     await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
-                        .ChangeValuesAsync(values.Namespace, values.Target, values.Change, cancellationToken));
+                        .ChangeValuesAsync(values.Namespace, values.Target, values.Change, cancellationToken, values.ChangedBy));
 
             case UiCommand.DeleteExtensionField deleteField:
                 var deleteStart = await Pending.StartDeleteExtensionFieldAsync(deleteField.Namespace, deleteField.Key, cancellationToken);
                 return deleteStart.NotRecorded
                     ? new CommandResult.Failed(NotRecordedMessage)
                     : new CommandResult.ExtensionFieldDeleteStarted(deleteStart);
+
+            case UiCommand.SaveExtensionEdits edits:
+                return new CommandResult.ExtensionEditsSaved(
+                    await Services.ExtensionEdits.SaveAsync(
+                        Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"),
+                        edits.Target, edits.Edits, edits.Choice, cancellationToken));
 
             case UiCommand.ChangeExtensionMemo memo:
                 return new CommandResult.ExtensionMemoChanged(

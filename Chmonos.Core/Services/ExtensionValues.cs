@@ -120,6 +120,54 @@ public static class ExtensionValues
         => string.IsNullOrWhiteSpace(ifMatch)
             || ifMatch.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(one => one == "*" || one == tag);
 
+    /// <summary>
+    /// 人が編集画面で入れた値を確かめる（spec「画面」の人が直せる欄）。ソフトの書き込み（<see cref="Check"/>）より厳しく、
+    /// 宣言に <c>editable</c> がある欄だけ・表でない欄だけを受け、数は <c>min</c>・<c>max</c> を外れたら断る（ソフトには目安だが、人には入れさせない決まり）。
+    /// 選択肢は <see cref="Check"/> が宣言の値だけを受ける。null（空にする）は型を見ずに受ける。メモ欄は欄ではないので、ここへは来ない。
+    /// 画面も入れる時に同じ物を当てるが、開いている間に宣言が変わり得るので、保存の錠の中でも今の宣言に当て直す
+    /// </summary>
+    public static ExtensionProblem? CheckUserInput(ExtensionSchemaFile? schema, string key, JsonElement value)
+    {
+        var field = (schema?.Fields ?? []).FirstOrDefault(one => string.Equals(one.Key, key, StringComparison.Ordinal));
+        if (field is null || ExtensionSchemas.IsDeleting(schema, key))
+        {
+            return new ExtensionProblem(409, "fieldGone", $"「{key}」は、ソフトが欄を外したので保存できません。");
+        }
+
+        if (field.Editable != true || field.Type == ExtensionFieldTypes.Table)
+        {
+            return new ExtensionProblem(409, "notEditable", $"「{field.Label}」は、ソフトが直せない欄にしたので保存できません。");
+        }
+
+        if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return null;
+        }
+
+        if (Check(field, value) is { } problem)
+        {
+            return field.Type == ExtensionFieldTypes.Choice
+                ? new ExtensionProblem(400, "invalidValue", $"「{field.Label}」は、選べる物の中から選んでください。")
+                : problem;
+        }
+
+        if (field.Type == ExtensionFieldTypes.Number && value.GetDouble() is var number
+            && ((field.Min is { } min && number < min) || (field.Max is { } max && number > max)))
+        {
+            return new ExtensionProblem(400, "outOfRange", $"「{field.Label}」は{RangeText(field)}の数を入れてください。");
+        }
+
+        return null;
+    }
+
+    private static string RangeText(ExtensionField field) => (field.Min, field.Max) switch
+    {
+        ({ } min, { } max) => $" {min.ToString(CultureInfo.CurrentCulture)}〜{max.ToString(CultureInfo.CurrentCulture)} ",
+        ({ } min, null) => $" {min.ToString(CultureInfo.CurrentCulture)} 以上",
+        (null, { } max) => $" {max.ToString(CultureInfo.CurrentCulture)} 以下",
+        _ => string.Empty,
+    };
+
     public static ExtensionProblem TooLarge(string message) => new(413, "extensionTooLarge", message);
 
     public static ExtensionProblem PreconditionFailed()
