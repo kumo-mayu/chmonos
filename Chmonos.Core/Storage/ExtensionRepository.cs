@@ -408,6 +408,14 @@ public sealed class ExtensionRepository(AppPaths paths)
         return [.. result];
     }
 
+    /// <summary>
+    /// 値のあるファイルの鍵（ハッシュ・大文字）を、名前空間1つ分まとめて（フォルダの名前を1回なめるだけ）。
+    /// 商品ページのファイルの行の印は、行ごとにファイルを読まず、ここで「どのファイルに値があるか」を1回で集めてから出す。
+    /// メモ欄だけのファイルは入れない（商品ページでメモ欄は読まない）
+    /// </summary>
+    public IReadOnlySet<string> FileKeysWithValues(string ns)
+        => ValueTargetsOf(ns, ExtensionTarget.Files, ExtensionTarget.File).Select(target => target.Key).ToHashSet(StringComparer.Ordinal);
+
     /// <summary>値かメモ欄のファイルが在るか（写しに無い商品の値を持ち主に読ませる・消させる前の確かめ）。</summary>
     public bool HasFiles(string ns, ExtensionTarget target)
         => File.Exists(ValuePath(ns, target)) || File.Exists(MemoPath(ns, target));

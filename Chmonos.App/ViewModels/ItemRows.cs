@@ -485,6 +485,26 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
             + "押すと1つめの場所を開きます。ほかは下の行から開けます。",
     };
 
+    private IReadOnlyList<ExtensionSection> _extensionSections = [];
+
+    /// <summary>
+    /// このファイルに外のソフトが付けた値（押して出す。docs/spec/local-api-extensions.md「ローカルファイルの欄の行」）。
+    /// 行を出した後で、画面のスレッドの外で集めて入れる（<see cref="ExtensionRows.LoadForFiles"/>）。値が無ければ空で、印を出さない
+    /// </summary>
+    public IReadOnlyList<ExtensionSection> ExtensionSections
+    {
+        get => _extensionSections;
+        set
+        {
+            if (SetField(ref _extensionSections, value))
+            {
+                OnPropertyChanged(nameof(HasExtensions));
+            }
+        }
+    }
+
+    public bool HasExtensions => _extensionSections.Count > 0;
+
     /// <summary>ほかの場所（2つめ以降）。1つめは名前を押せば開くので、行にしない。</summary>
     public IReadOnlyList<string> OtherPaths => Paths.Count > 1 ? Paths.Skip(1).ToList() : [];
 

@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Chmonos.App.ViewModels"
              xmlns:controls="clr-namespace:Chmonos.App.Controls"
+             xmlns:views="clr-namespace:Chmonos.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
@@ -513,6 +514,58 @@
                                                             <StaticResource ResourceKey="FileOpenContextMenu" />
                                                         </Button.ContextMenu>
                                                     </Button>
+                                                    <!--
+                                                        ほかのソフトが付けた値があるファイルだけの印（docs/spec/local-api-extensions.md「ローカルファイルの欄の行」）。
+                                                        押すと値を吹き出しの窓で出す：行の中に並べると欄が縦に伸びるので、行は印だけにする。
+                                                        開いている間にもう一度押すと、外を押した扱いで閉じてすぐ開き直すので、開いている間は押しを素通りさせる
+                                                    -->
+                                                    <ToggleButton x:Name="ExtensionMark" Margin="8,0,0,0" Padding="7,1" Cursor="Hand" VerticalAlignment="Center"
+                                                            Visibility="{Binding HasExtensions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                            AutomationProperties.AutomationId="ItemFileExtensions"
+                                                            AutomationProperties.Name="{Binding FileName, StringFormat={}{0}のほかのソフトの情報}"
+                                                            ToolTip="ほかのソフトが付けた情報を見ます。">
+                                                        <ToggleButton.Style>
+                                                            <Style TargetType="ToggleButton">
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="ToggleButton">
+                                                                            <Border x:Name="Face" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
+                                                                                    BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                                                <TextBlock Text="情報 ▾" FontSize="10" Foreground="{DynamicResource AccentText}" />
+                                                                            </Border>
+                                                                            <ControlTemplate.Triggers>
+                                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                                    <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                                                </Trigger>
+                                                                                <Trigger Property="IsChecked" Value="True">
+                                                                                    <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                                                </Trigger>
+                                                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                                                    <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                                                </Trigger>
+                                                                            </ControlTemplate.Triggers>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsOpen, ElementName=ExtensionPopup}" Value="True">
+                                                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ToggleButton.Style>
+                                                    </ToggleButton>
+                                                    <Popup x:Name="ExtensionPopup" IsOpen="{Binding IsChecked, ElementName=ExtensionMark, Mode=TwoWay}" StaysOpen="False"
+                                                           PlacementTarget="{Binding ElementName=ExtensionMark}" Placement="Bottom" AllowsTransparency="True">
+                                                        <Border MaxWidth="460" MinWidth="280" Margin="0,2,8,8" Padding="10,8" CornerRadius="8"
+                                                                Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
+                                                                AutomationProperties.AutomationId="ItemFileExtensionsPanel">
+                                                            <Border.Effect>
+                                                                <DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.25" />
+                                                            </Border.Effect>
+                                                            <views:ExtensionSectionsPanel DataContext="{Binding ExtensionSections}" />
+                                                        </Border>
+                                                    </Popup>
                                                 </WrapPanel>
 
                                                 <!--

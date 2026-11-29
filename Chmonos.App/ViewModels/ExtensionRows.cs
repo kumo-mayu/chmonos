@@ -210,6 +210,56 @@ public static class ExtensionRows
     }
 
     /// <summary>
+    /// ファイルの行の印と、押した時に出す値（商品ページのローカルファイルの欄）。行ごとにファイルを読まず、名前空間ごとに
+    /// 「どのファイルに値があるか」を1回で集め（<see cref="ExtensionRepository.FileKeysWithValues"/>）、値のあるファイルだけを読む。
+    /// 返すのは、出す値が1つでもあるファイルだけ（鍵は大文字のハッシュ）。ファイルを読むので画面のスレッドで呼ばない
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<ExtensionSection>> LoadForFiles(
+        ExtensionRepository repository, IEnumerable<string> hashes, Func<string, string?> avatarName, Action<string>? openAvatar = null)
+    {
+        var wanted = hashes.Select(hash => ExtensionTarget.File(hash)?.Key).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var sourcesByHash = new Dictionary<string, List<(string, ExtensionSchemaFile, IReadOnlyDictionary<string, JsonElement>)>>(StringComparer.Ordinal);
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<string, IReadOnlyList<ExtensionSection>>();
+        }
+
+        foreach (var (ns, schema) in repository.LoadAllSchemas())
+        {
+            try
+            {
+                foreach (var key in repository.FileKeysWithValues(ns).Where(wanted.Contains))
+                {
+                    if (ExtensionTarget.File(key) is { } target && repository.LoadValues(ns, target) is { } file)
+                    {
+                        if (!sourcesByHash.TryGetValue(key, out var list))
+                        {
+                            sourcesByHash[key] = list = [];
+                        }
+
+                        list.Add((ns, schema, ExtensionValues.Visible(schema, file, showHidden: false)));
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or JsonException)
+            {
+                // 1つのソフトの壊れたファイルで、ほかのソフトの印まで出なくしない
+            }
+        }
+
+        var result = new Dictionary<string, IReadOnlyList<ExtensionSection>>(StringComparer.Ordinal);
+        foreach (var (key, sources) in sourcesByHash)
+        {
+            if (Build(sources, avatarName, openAvatar) is { Count: > 0 } sections)
+            {
+                result[key] = sections;
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// 編集画面で入力の部品にする欄か（宣言の <c>editable: true</c>。表は部品が大きいので直せない。docs/spec/local-api-extensions.md「画面」）。
     /// 消している途中の欄は <see cref="Build"/> の側で落とす
     /// </summary>
