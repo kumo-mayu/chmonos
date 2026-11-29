@@ -207,8 +207,22 @@ internal static class PluginEndpoints
             .ProducesProblem(StatusCodes.Status404NotFound)
             .WithSummary("押された項目の結果を返す（ソフトのトークンで。Chmonos は下の帯の「送りました」をこの文に差し替える）");
 
+        // 終わる時に知らせる口（docs/spec/plugin-launch.md「閉じた直後の押し」）。知らせないと、最後に取りに来てから60秒は応答中とみなし、
+        // 閉じた直後の押しを起動せずに積んでしまう。本文は要らない
+        app.MapPost(ByePath, (PluginEventHub hub, HttpContext context) =>
+        {
+            var client = RequireClient(context);
+            hub.Bye(client.Id);
+            return Results.NoContent();
+        })
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .WithSummary("ソフトが終わる事を知らせる（ソフトのトークンで。次に出来事を取りに来るまで、応答していない扱いになる）");
+
         ApiOpenApi.NoteRequestType(typeof(PluginResultBody));
     }
+
+    public const string ByePath = "/v1/plugin/bye";
 
     public const string MenuPath = "/v1/plugin/menu";
 

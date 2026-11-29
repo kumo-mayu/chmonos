@@ -225,11 +225,37 @@ public sealed record ApiClientRecord
     /// </summary>
     public string? Namespace { get; init; }
 
+    /// <summary>
+    /// 人が許した起動（manifest の <c>launch</c>。docs/spec/plugin-launch.md。許していない・起動できない行なら null）。
+    /// 今ある控えに無い欄なので、無ければ null として読む（形式の版は上げない）
+    /// </summary>
+    public ApiClientLaunchRecord? Launch { get; init; }
+
     /// <summary>このソフトか（名前・exe・オリジンが同じ）。</summary>
     public bool IsSame(string name, string? exePath, string? origin)
         => string.Equals(Name, name, StringComparison.Ordinal)
             && string.Equals(ExePath, exePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(Origin, origin, StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// 許した起動1つ。起動するのは <see cref="ExePath"/>（許した時に接続から引いた exe。ソフトの自己申告ではない）で、
+/// 押した時に <see cref="ExeSha256"/> と <see cref="ExeSize"/> で許した時と同じ物かを確かめる（場所の取り違え・更新の途中・入れ替えで違う物を起動しない）。
+/// 行の <see cref="ApiClientRecord.ExePath"/> とは別に持つ：あちらは同じソフトかの見分け（拒否の数え方・名前空間の持ち主）にも使うので、起動の exe を替えても動かさない
+/// </summary>
+public sealed record ApiClientLaunchRecord
+{
+    /// <summary>起動する exe（絶対パス）。</summary>
+    public string ExePath { get; init; } = string.Empty;
+
+    /// <summary>引数（manifest の <c>args</c> のまま。商品の ID などは差し込まない）。</summary>
+    public IReadOnlyList<string> Args { get; init; } = [];
+
+    /// <summary>許した時の exe の SHA-256（16進の小文字）。空なら確かめられないので起動しない。</summary>
+    public string ExeSha256 { get; init; } = string.Empty;
+
+    /// <summary>許した時の exe の大きさ（バイト）。ハッシュを取る前に安く見分けるため。</summary>
+    public long ExeSize { get; init; }
 }
 
 /// <summary>

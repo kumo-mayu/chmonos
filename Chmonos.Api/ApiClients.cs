@@ -316,6 +316,9 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
         // 手で書いた控えの、決まりに合わない名前空間は無い物とする（フォルダの名前になるので、外へ出る名前を通さない）
         Namespace = ExtensionNamespace.Normalize(client.Namespace),
+
+        // 手で書いた控えの、exe の無い起動は無い物とする（起動する物が無い）。引数の null は空（引数なしの起動）
+        Launch = client.Launch is { ExePath.Length: > 0 } launch ? launch with { Args = launch.Args ?? [], ExeSha256 = launch.ExeSha256 ?? string.Empty } : null,
     };
 
     /// <summary>
@@ -358,7 +361,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 }
 
                 result = ManifestWrite.Written;
-                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace };
+                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch };
                 return ApiNamespaceOwners.Track(
                     list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
             },
@@ -840,6 +843,11 @@ internal sealed class ApiClientRequests
 
             // manifest のメニューは、窓で人が見たので行と一緒に書く（別に聞き直さない。空の並びは書かない：消す宣言と同じ）
             Menu = entry.Info.Manifest?.Menu is { Count: > 0 } menu ? PluginMenus.ToRecords(menu) : null,
+
+            // 起動も窓で人が見た（コマンドライン全体）ので、許した時の exe の指紋と一緒に控える。起動できない行・指紋が取れない exe は控えない（答えに launch: unavailable）
+            Launch = entry.Info.Manifest?.Launch is { } launch && entry.Info.ExePath is { } exe && PluginLaunches.IsLaunchable(entry.Info.Origin, exe)
+                ? PluginLaunches.RecordOf(exe, launch.Args, PluginLaunches.FingerprintOf(exe))
+                : null,
         };
         bool added;
         try
@@ -879,7 +887,8 @@ internal sealed class ApiClientRequests
                 $"ソフト「{record.Name}」が名前空間「{record.Namespace}」を{(taken.Claim == NamespaceClaim.Moved ? "前の許しから置き換えた" : "前の持ち主から引き継いだ")}");
         }
 
-        return (new ClientResultAnswer(Approved, token, record.Id, record.Scopes), entry.Info.Manifest);
+        var launchAnswer = entry.Info.Manifest?.Launch is not null && record.Launch is null ? PluginLaunches.Unavailable : null;
+        return (new ClientResultAnswer(Approved, token, record.Id, record.Scopes, Launch: launchAnswer), entry.Info.Manifest);
     }
 
     /// <summary>
@@ -1099,12 +1108,15 @@ internal sealed class ApiClientRequests
     public Func<string, string, PluginManifestSchema, Task<string?>>? WriteSchema { get; set; }
 
     /// <summary>送り直しの manifest の聞き直し1つ（ソフトごとに、まだ窓を出していない物は1つにまとめる。<see cref="MenuEntry"/> と同じ）。</summary>
-    private sealed class ManifestEntry(string clientId, PluginManifest manifest)
+    private sealed class ManifestEntry(string clientId, PluginManifest manifest, string? exePath)
     {
         public string ClientId { get; } = clientId;
 
         /// <summary>聞く manifest。窓を出すまでに同じソフトが送り直したら、新しい方に差し替える。</summary>
         public PluginManifest Manifest { get; set; } = manifest;
+
+        /// <summary>送り直しの接続の exe（窓を出す時には接続が閉じて引けないので、受けた時に控える。manifest と一緒に差し替える）。</summary>
+        public string? ExePath { get; set; } = exePath;
 
         public bool Shown { get; set; }
     }
@@ -1117,22 +1129,39 @@ internal sealed class ApiClientRequests
     private readonly Dictionary<string, ManifestState> _manifestStates = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 比べる（今の行と送られた manifest）。起動はまだ行に控えない（起動の commit）。控えが無いまま比べると、launch を書いた manifest は
-    /// 送るたびに窓を出し、許しても控えないので聞き直しが止まらない。今は送られた起動と行の exe を、控えと同じとみなして比べに入れない
+    /// 比べる（今の行と送られた manifest と、送り直しの接続の exe）。起動は行に控えた起動（引数と exe）と比べる：
+    /// 接続の exe が控えと違えば、同じ引数でも窓を出す（違う exe を黙って起動する物にしない）
     /// </summary>
-    internal static PluginManifestChange CompareNow(ApiClientRecord row, PluginManifest manifest)
-        => PluginManifestUpdates.Compare(row, PluginMenus.FromRecords(row.Menu), manifest.Launch, manifest, row.ExePath);
+    internal static PluginManifestChange CompareNow(ApiClientRecord row, PluginManifest manifest, string? exePath)
+        => PluginManifestUpdates.Compare(
+            row, PluginMenus.FromRecords(row.Menu), row.Launch is { } launch ? new PluginManifestLaunch(launch.Args) : null, manifest, exePath, row.Launch?.ExePath);
+
+    /// <summary>
+    /// 送り直しで控え直す exe の指紋を、錠の外で取る（数十 MB を読む。錠の中で読むと、その間ほかの書き込みが待つ）。
+    /// 取るのは起動を書いた manifest が、起動できる接続から来た時だけ（起動しないソフトの exe は読まない）
+    /// </summary>
+    private static PluginExeFingerprint? FingerprintFor(PluginManifest manifest, ApiClientRecord? row, string? exePath)
+        => manifest.Launch is not null && exePath is not null && PluginLaunches.IsLaunchable(row?.Origin, exePath)
+            ? PluginLaunches.FingerprintOf(exePath)
+            : null;
 
     /// <summary>
     /// 聞かずに書く（何も変わらない・減るだけ・欄だけの変更）。錠の中で今の行と比べ直し、聞く変更が入っていたら書かずに <see cref="ManifestWrite.Stale"/>
-    /// （呼び手は聞く道へ進む）。行を書けたら、続けて欄の宣言を書く（行が先・宣言が後は初回の口と同じ）
+    /// （呼び手は聞く道へ進む）。行を書けたら、続けて欄の宣言を書く（行が先・宣言が後は初回の口と同じ）。
+    /// 起動を許したソフトが同じ場所の exe から送れば、控えた exe の指紋を黙って新しくする（ソフトの更新。トークンを持って動いている exe なので聞かない）
     /// </summary>
-    public async Task<(ManifestWrite Write, string? SchemaCode)> ApplyQuietlyAsync(string clientId, PluginManifest manifest)
+    /// <param name="exePath">送り直しの接続の exe（引けなければ null）。</param>
+    public async Task<(ManifestWrite Write, string? SchemaCode)> ApplyQuietlyAsync(string clientId, PluginManifest manifest, string? exePath)
     {
+        // 指紋は、索引の行が同じ場所の exe を控えている時だけ取る（違う場所なら窓の道で取る）。索引が古くても、錠の中で比べ直す
+        var known = _book.ById(clientId);
+        var fingerprint = known?.Launch is { } launch && string.Equals(launch.ExePath, exePath, StringComparison.OrdinalIgnoreCase)
+            ? FingerprintFor(manifest, known, exePath)
+            : null;
         var write = await _book.WriteManifestAsync(clientId, (row, _) =>
         {
-            var change = CompareNow(row, manifest);
-            return change.NeedsAsking ? null : PluginManifestUpdates.Apply(row, manifest, change, []);
+            var change = CompareNow(row, manifest, exePath);
+            return change.NeedsAsking ? null : PluginManifestUpdates.Apply(row, manifest, change, [], exePath, fingerprint);
         });
         if (write is ManifestWrite.Stale or ManifestWrite.Gone)
         {
@@ -1213,13 +1242,14 @@ internal sealed class ApiClientRequests
     /// 送り直しの manifest を聞く列に入れる。同じソフトの窓をまだ出していない求めがあれば差し替える。列が溢れていれば false。
     /// 窓を出している最中なら後ろに並べる（人が見ている物と違う物を許させない）
     /// </summary>
-    public bool SubmitManifest(string clientId, PluginManifest manifest)
+    public bool SubmitManifest(string clientId, PluginManifest manifest, string? exePath)
     {
         lock (_lock)
         {
             if (_manifests.TryGetValue(clientId, out var waiting) && !waiting.Shown)
             {
                 waiting.Manifest = manifest;
+                waiting.ExePath = exePath;
                 return true;
             }
 
@@ -1228,7 +1258,7 @@ internal sealed class ApiClientRequests
                 return false;
             }
 
-            var entry = new ManifestEntry(clientId, manifest);
+            var entry = new ManifestEntry(clientId, manifest, exePath);
             _manifests[clientId] = entry;
             _manifestStates[clientId] = new ManifestState(Pending);
             _queue.Writer.TryWrite(entry);
@@ -1252,6 +1282,7 @@ internal sealed class ApiClientRequests
     private async Task<bool> AskManifestAsync(ManifestEntry entry)
     {
         PluginManifest manifest;
+        string? exePath;
         lock (_lock)
         {
             if (!_manifests.TryGetValue(entry.ClientId, out var latest) || !ReferenceEquals(latest, entry))
@@ -1261,6 +1292,7 @@ internal sealed class ApiClientRequests
 
             entry.Shown = true;
             manifest = entry.Manifest;
+            exePath = entry.ExePath;
         }
 
         var state = new ManifestState(Denied);
@@ -1272,12 +1304,12 @@ internal sealed class ApiClientRequests
                 return true;
             }
 
-            var change = CompareNow(row, manifest);
+            var change = CompareNow(row, manifest, exePath);
             if (!change.NeedsAsking)
             {
                 // 並んでいる間に、聞く所が無くなった（設定で許した・別の送り直しで書いた）。列から外すのは書き終えた後の finally
                 // （先に外すと、書けなかった時に状態が pending のまま残る）
-                var (write, code) = await ApplyQuietlyAsync(entry.ClientId, manifest);
+                var (write, code) = await ApplyQuietlyAsync(entry.ClientId, manifest, exePath);
                 state = write is ManifestWrite.Stale or ManifestWrite.Gone ? new ManifestState(Denied) : new ManifestState(Approved, code);
                 return true;
             }
@@ -1334,6 +1366,9 @@ internal sealed class ApiClientRequests
 
             // 人が選べるのは増えた種類の中だけ。窓を出した時の行と、名前空間の持ち主・欄の型を錠の中で照らす（違えば書かない：人が見た違いと今の違いがずれている）
             var chosen = change.AddedScopes.Where(scope => decision.Scopes.Contains(scope, StringComparer.Ordinal)).ToList();
+
+            // 許した起動の exe の指紋は、錠の外で取る（数十 MB を読む間、ほかの書き込みを待たせない）
+            var fingerprint = FingerprintFor(manifest, row, exePath);
             var written = await _book.WriteManifestAsync(entry.ClientId, (now, claimOf) =>
             {
                 if (!PluginManifestUpdates.SameState(now, row))
@@ -1351,7 +1386,7 @@ internal sealed class ApiClientRequests
                     return null;
                 }
 
-                return PluginManifestUpdates.Apply(now, manifest, change, chosen);
+                return PluginManifestUpdates.Apply(now, manifest, change, chosen, exePath, fingerprint);
             });
             if (written is ManifestWrite.Stale or ManifestWrite.Gone)
             {

@@ -35,6 +35,19 @@ public sealed class PluginManifestCompareTests
     }
 
     [Fact]
+    public void 起動の_exe_は控えた起動の_exe_と比べる_行の_exe_とは比べない()
+    {
+        var launch = new PluginManifestLaunch(["--from-chmonos"]);
+        const string Moved = @"C:\作り物\新しい場所\Tool.exe";
+
+        // 前に許し直して起動の exe だけが新しい場所にある行：新しい場所からの送り直しは同じ、元の場所（行の exe）からなら違う
+        Assert.False(PluginManifestUpdates.Compare(Row, [], launch, ManifestOf(launch), Moved, approvedExe: Moved).NeedsAsking);
+        var back = PluginManifestUpdates.Compare(Row, [], launch, ManifestOf(launch), Exe, approvedExe: Moved);
+        Assert.True(back.ExeChanged);
+        Assert.Equal(Moved, back.ExeBefore);
+    }
+
+    [Fact]
     public void 起動を消した_起動できない行は聞かない()
     {
         var launch = new PluginManifestLaunch([]);

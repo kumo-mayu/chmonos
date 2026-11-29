@@ -27,6 +27,15 @@ public sealed record PluginMenuEntry(string Id, string Label, PluginMenuReason R
 /// <summary>押した結果。積めたら <see cref="Seq"/> が出来事の通番、積めなければ <see cref="Reason"/> が理由。</summary>
 public sealed record PluginMenuSendResult(bool Sent, long Seq, string Name, PluginMenuReason Reason);
 
+/// <summary>
+/// 起動待ちに持った結果（<see cref="PluginEventHub.HoldForLaunchAsync"/>）。持てなければ <see cref="Reason"/> が理由。
+/// <see cref="Delivered"/> は、ソフトが取りに来て列へ積んだら出来事の通番（結果の口の照らしに使う）、時間切れ・取り消し・捨てたら null で終わる
+/// </summary>
+public sealed record PluginLaunchHoldResult(bool Held, string Name, PluginMenuReason Reason, Task<long?> Delivered)
+{
+    internal static PluginLaunchHoldResult Refused(string name, PluginMenuReason reason) => new(false, name, reason, Task.FromResult<long?>(null));
+}
+
 /// <summary>ソフトが返した結果（帯の文を差し替える）。<see cref="Message"/> は切った後の文。</summary>
 public sealed record PluginMenuResult(string ClientId, string Name, long Seq, bool Ok, string Message);
 
@@ -106,7 +115,19 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
         /// <summary>項目を押して積んだ出来事（結果を受けられる物。新しい順に <see cref="KeepSends"/> まで）。</summary>
         public LinkedList<(long Seq, DateTimeOffset At)> Sends { get; } = new();
+
+        /// <summary>
+        /// ソフトが終わると知らせた（<c>POST /v1/plugin/bye</c>）。次に取りに来るまで応答していない扱い：最後に取りに来てから
+        /// <see cref="RespondWindow"/> の間は応答中とみなすので、閉じた直後に押すと起動せずに積み、次の起動で古い操作が走っていた
+        /// </summary>
+        public bool SaidBye { get; set; }
+
+        /// <summary>起動待ち（列の外に1つだけ持つ押し。最初に取りに来た時に列へ積む）。</summary>
+        public LaunchHold? Launch { get; set; }
     }
+
+    /// <summary>起動待ちの押し1つ。<see cref="Delivered"/> は列へ積んだら通番、捨てたら null で終わる。</summary>
+    private sealed record LaunchHold(PluginMenuPressed Pressed, DateTimeOffset At, TaskCompletionSource<long?> Delivered);
 
     /// <summary>今つないでいる API があるか（試験）。</summary>
     internal bool IsAttached => _book is not null;
@@ -271,6 +292,10 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             subscriber = SubscriberOf(clientId);
             subscriber.LastPolledAt = _clock();
             subscriber.Waiting++;
+            subscriber.SaidBye = false;
+
+            // 起動待ちは、ここ（新しく取りに来た入口）でだけ列へ積む。既に待っている問い合わせは起動の前のソフトの物なので、起こして渡さない
+            DeliverLaunch(subscriber);
         }
 
         try
@@ -320,9 +345,12 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         var from = reset ? 0 : after;
         var events = subscriber.Events.Where(item => item.Seq > from).ToList();
 
-        // あふれで捨てていないいちばん古い通番より前を求められたら、その間は捨てた物（あふれ）
+        // あふれで捨てていないいちばん古い通番より前を求められたら、その間は捨てた物（あふれ・起動の前に捨てた物）
         var dropped = Math.Max(0, subscriber.FirstKept - from - 1);
-        return new PluginEventsAnswer(Epoch, events.Count > 0 ? events[^1].Seq : from, reset, dropped, events);
+
+        // 列が空で捨てた物がある時は、捨てた所までを last にする（from のままだと、次も同じ after で聞いて dropped が立ち、待たずに返り続ける）
+        var last = events.Count > 0 ? events[^1].Seq : Math.Max(from, subscriber.FirstKept - 1);
+        return new PluginEventsAnswer(Epoch, last, reset, dropped, events);
     }
 
     /// <summary>最後に取りに来た時刻（メモリの正確な値。②で「応答していない」を決める）と、今待っているか。</summary>
@@ -379,7 +407,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     public event Action<PluginMenuResult>? MenuResult;
 
     /// <summary>
-    /// ソフトが応答しているか（今待っている、または最後に取りに来てから <see cref="RespondWindow"/> 以内）。
+    /// ソフトが応答しているか（今待っている、または最後に取りに来てから <see cref="RespondWindow"/> 以内。終わると知らせた後は、次に取りに来るまで応答していない）。
     /// API が止まっていれば、取りに来られないので応答していない
     /// </summary>
     public bool IsResponding(string clientId)
@@ -389,8 +417,175 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return false;
         }
 
-        var (lastPolledAt, waiting) = PollStateOf(clientId);
-        return waiting || (lastPolledAt is { } last && _clock() - last <= RespondWindow);
+        lock (_lock)
+        {
+            if (!_subscribers.TryGetValue(clientId, out var subscriber) || subscriber.SaidBye)
+            {
+                return false;
+            }
+
+            return subscriber.Waiting > 0 || (subscriber.LastPolledAt is { } last && _clock() - last <= RespondWindow);
+        }
+    }
+
+    /// <summary>
+    /// ソフトが終わると知らせた（<c>POST /v1/plugin/bye</c>）：次に取りに来るまで応答していない扱いにする。
+    /// 待っている問い合わせが残っていても応答中にしない（終わるソフトの問い合わせは、閉じる途中で切れるまで残り得る）
+    /// </summary>
+    internal void Bye(string clientId)
+    {
+        lock (_lock)
+        {
+            SubscriberOf(clientId).SaidBye = true;
+        }
+
+        MenusChanged?.Invoke();
+    }
+
+    /// <summary>起動を待つ時間。.NET・Python のソフトが起動してつなぐまで数秒の見込みで、長く待つ問い合わせの最長と同じ（ユーザ判断 2026-11-30）。</summary>
+    public static readonly TimeSpan LaunchWait = TimeSpan.FromSeconds(MaxWaitSeconds);
+
+    /// <summary>
+    /// 起動する前に、そのソフトの列に残る出来事を捨てる（App が起動する時に呼ぶ）。捨てた数を返す。
+    /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断 2026-11-30 の 15 A）。
+    /// 捨てた分は、ソフトが次に取りに来た時の <c>dropped</c> に数える（あふれと同じ）。結果を受けられる押しも忘れる
+    /// </summary>
+    public int DropQueued(string clientId)
+    {
+        lock (_lock)
+        {
+            if (!_subscribers.TryGetValue(clientId, out var subscriber))
+            {
+                return 0;
+            }
+
+            var count = subscriber.Events.Count;
+            subscriber.Events.Clear();
+            subscriber.FirstKept = subscriber.LastSeq + 1;
+            subscriber.Sends.Clear();
+            return count;
+        }
+    }
+
+    /// <summary>
+    /// 起動待ちに押しを1つ持つ（App が起動する直前に呼ぶ。起動の後だと、すぐ取りに来たソフトに渡し損ねる）。押した時点の商品を詰め、
+    /// 列の外に持ち、そのソフトが次に <c>GET /v1/plugin/events</c> で取りに来た時に列へ積む。<see cref="LaunchWait"/> を過ぎたら捨てる（後から来ても積まない）。
+    /// 起動待ちの間の2つ目の押しは <see cref="PluginMenuBlock.LaunchWaiting"/> で断る（起動の後にまとめて走ると、人が思った数と違う）。
+    /// 起動してよいか（<see cref="VerifyLaunch"/>）と起動そのものは App の仕事で、ここは確かめない。応答しているかも見ない（応答していれば App は <see cref="SendMenuAsync(string, string, PluginMenuSpot)"/> を呼ぶ）
+    /// </summary>
+    public async Task<PluginLaunchHoldResult> HoldForLaunchAsync(string clientId, string menuId, PluginMenuSpot spot)
+    {
+        var where = spot.Where;
+        if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is not { } client)
+        {
+            return PluginLaunchHoldResult.Refused(string.Empty, new PluginMenuReason(PluginMenuBlock.NotResponding));
+        }
+
+        var item = PluginMenus.Leaves(book.MenuOf(clientId)).Select(leaf => leaf.Item)
+            .FirstOrDefault(leaf => leaf.Id == menuId && leaf.Where.Contains(where, StringComparer.Ordinal));
+        if (item is null || book.IsBlocked(client.Name, client.ExePath, client.Origin))
+        {
+            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+        }
+
+        if (IsLaunchWaiting(clientId))
+        {
+            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+        }
+
+        var reason = PluginMenus.Check(item.When, spot, snapshot);
+        if (!reason.IsOk)
+        {
+            return PluginLaunchHoldResult.Refused(client.Name, reason);
+        }
+
+        var pressed = await Task.Run(() => PluginMenus.Pressed(item.Id, spot, snapshot, item.Needs));
+        var delivered = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        lock (_lock)
+        {
+            if (_book is null || _book.ById(clientId) is null)
+            {
+                return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+            }
+
+            // 詰める間に別の押しが起動待ちを持った
+            var subscriber = SubscriberOf(clientId);
+            if (subscriber.Launch is { } held && !Expired(held))
+            {
+                return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+            }
+
+            subscriber.Launch?.Delivered.TrySetResult(null);
+            subscriber.Launch = new LaunchHold(pressed, _clock(), delivered);
+        }
+
+        Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目を、起動を待って送る（{where}・{spot.Count}件）");
+        return new PluginLaunchHoldResult(true, client.Name, PluginMenuReason.Ok, delivered.Task);
+    }
+
+    /// <summary>このソフトが起動待ちの押しを持っているか（時間を過ぎた物は持っていない）。</summary>
+    public bool IsLaunchWaiting(string clientId)
+    {
+        lock (_lock)
+        {
+            return _subscribers.TryGetValue(clientId, out var subscriber) && subscriber.Launch is { } held && !Expired(held);
+        }
+    }
+
+    /// <summary>
+    /// 起動待ちを捨てる（起動に失敗した・取りに来る前にプロセスが終わった・App が待ちを打ち切った）。まだ積んでいなかったら true
+    /// （false なら、もう列に積んだか、持っていなかった）
+    /// </summary>
+    public bool CancelLaunch(string clientId)
+    {
+        lock (_lock)
+        {
+            if (!_subscribers.TryGetValue(clientId, out var subscriber) || subscriber.Launch is not { } held)
+            {
+                return false;
+            }
+
+            subscriber.Launch = null;
+            held.Delivered.TrySetResult(null);
+            return !Expired(held);
+        }
+    }
+
+    /// <summary>
+    /// 押した時に、このソフトを起動してよいか（許した起動があり、exe が許した時と同じか）。exe を読むので画面のスレッドでは呼ばない。
+    /// 行が無い（取り消された）・API が止まっていれば起動できない
+    /// </summary>
+    public PluginLaunchVerdict VerifyLaunch(string clientId, Func<string, PluginExeFingerprint?>? fingerprintOf = null)
+        => _book?.ById(clientId) is { } row ? PluginLaunches.Verify(row, fingerprintOf) : new PluginLaunchVerdict(PluginLaunchCheck.Unavailable, null);
+
+    private bool Expired(LaunchHold held) => _clock() - held.At > LaunchWait;
+
+    /// <summary>起動待ちを列へ積む（錠の中で呼ぶ）。時間を過ぎていたら積まずに捨てる（古い操作を後で走らせない）。</summary>
+    private void DeliverLaunch(Subscriber subscriber)
+    {
+        if (subscriber.Launch is not { } held)
+        {
+            return;
+        }
+
+        subscriber.Launch = null;
+        if (Expired(held))
+        {
+            held.Delivered.TrySetResult(null);
+            return;
+        }
+
+        var seq = ++subscriber.LastSeq;
+        var at = _clock();
+        subscriber.Events.Enqueue(new PluginEvent(seq, Epoch, Menu, at, null, null, null, held.Pressed));
+        Trim(subscriber);
+        subscriber.Sends.AddFirst((seq, at));
+        while (subscriber.Sends.Count > KeepSends)
+        {
+            subscriber.Sends.RemoveLast();
+        }
+
+        held.Delivered.TrySetResult(seq);
     }
 
     /// <summary>
@@ -598,6 +793,8 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 if (!clients.TryGetValue(clientId, out var client))
                 {
                     _subscribers.Remove(clientId);
+                    subscriber.Launch?.Delivered.TrySetResult(null);
+                    subscriber.Launch = null;
                     subscriber.Removed = true;
 
                     // 待っている問い合わせは返す（次の問い合わせはトークンが通らない）

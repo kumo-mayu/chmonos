@@ -597,6 +597,9 @@ public enum PluginMenuBlock
 
     /// <summary>カテゴリが違う（<see cref="PluginMenuReason.Category"/> が求めたカテゴリ）。</summary>
     OtherCategory,
+
+    /// <summary>起動を待っている間の2つ目の押し（<see cref="PluginEventHub.HoldForLaunchAsync"/>。積まない）。</summary>
+    LaunchWaiting,
 }
 
 /// <summary>押せない理由と、カテゴリの条件のときの求めたカテゴリ。</summary>

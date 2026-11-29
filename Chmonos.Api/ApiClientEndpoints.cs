@@ -152,7 +152,7 @@ internal static class ApiClientEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .WithSummary("送り直した manifest の状態と、今の許し（ソフトのトークンで）");
 
-        app.MapPut(ManifestPath, async (ApiState state, ApiClientRequests requests, HttpContext context) =>
+        app.MapPut(ManifestPath, async (ApiState state, ApiClientRequests requests, IConnectionOwners owners, HttpContext context) =>
         {
             var client = RequireClient(context);
             PluginManifest manifest;
@@ -181,8 +181,13 @@ internal static class ApiClientEndpoints
 
             NoStore(context);
 
+            // 送り直しの接続の exe（起動の比べと指紋の控え直しに使う）。答えを返して接続が閉じると TCP の表から消えるので、ここで引く。
+            // 起動を書いたが、この接続では起動できない（exe を引けない・UNC・ブラウザのページ）なら、全体は受けて答えに添える
+            var exePath = owners.ExePathOf(context.Connection.LocalPort, context.Connection.RemotePort);
+            var launch = manifest.Launch is not null && !PluginLaunches.IsLaunchable(client.Origin, exePath) ? PluginLaunches.Unavailable : null;
+
             // 聞かずに書けるなら書く（何も変わらない・減るだけ・欄だけ）。錠の中で今の行と比べ直すので、錠の外で見た行が古くても許しを広げない
-            var (write, code) = await requests.ApplyQuietlyAsync(client.Id, manifest);
+            var (write, code) = await requests.ApplyQuietlyAsync(client.Id, manifest, exePath);
             if (write == ManifestWrite.Gone)
             {
                 throw new QueryException(401, "unauthorized", "トークンが違います。許可を求めて受け取ったトークンを Authorization: Bearer で送ってください。");
@@ -195,7 +200,7 @@ internal static class ApiClientEndpoints
                     Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」が manifest を送り直した（聞かずに書いた）");
                 }
 
-                return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Approved, code), json.ClientManifestAnswer);
+                return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Approved, code, launch), json.ClientManifestAnswer);
             }
 
             // ここからは人に聞く。止めている・画面が無いは、許しを求めるのと同じ数え方・同じ文
@@ -210,7 +215,7 @@ internal static class ApiClientEndpoints
             }
 
             // 名前空間を変えるなら、名前の違うソフト・同じ名前の別の行が持つ名前空間は断る（送り直しの口では、ほかの行を置き換えない）
-            if (manifest.Namespace is { } ns && ApiClientRequests.CompareNow(client, manifest).NamespaceChanged
+            if (manifest.Namespace is { } ns && ApiClientRequests.CompareNow(client, manifest, exePath).NamespaceChanged
                 && state.Clients.ClaimOf(ns, client.Name, client.ExePath, client.Origin).Claim is NamespaceClaim.Held or NamespaceClaim.Moved)
             {
                 throw new QueryException(409, "namespaceTaken",
@@ -218,13 +223,13 @@ internal static class ApiClientEndpoints
                     { Part = PluginManifests.PartNamespace };
             }
 
-            if (!requests.SubmitManifest(client.Id, manifest))
+            if (!requests.SubmitManifest(client.Id, manifest, exePath))
             {
                 throw new QueryException(429, "tooManyRequests", "答えを待っている求めが多すぎます。先の求めに答えてから、もう一度送ってください。");
             }
 
             Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」が manifest を送り直し、増えた所の許しを求めた");
-            return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Pending, null), json.ClientManifestAnswer, statusCode: StatusCodes.Status202Accepted);
+            return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Pending, null, launch), json.ClientManifestAnswer, statusCode: StatusCodes.Status202Accepted);
         })
             .Accepts<JsonElement>("application/json")
             .Produces<ClientManifestAnswer>(StatusCodes.Status200OK, "application/json")
@@ -239,7 +244,7 @@ internal static class ApiClientEndpoints
     public const string ManifestPath = "/v1/clients/me/manifest";
 
     /// <summary>今の行の許し（読み取りは種類に足して返す。GET /v1/clients/me と同じ）と、送り直しの状態。</summary>
-    private static ClientManifestAnswer ManifestAnswerOf(ApiState state, string clientId, string stateName, string? schemaCode)
+    private static ClientManifestAnswer ManifestAnswerOf(ApiState state, string clientId, string stateName, string? schemaCode, string? launch = null)
     {
         var row = state.Clients.ById(clientId);
         return new ClientManifestAnswer(
@@ -249,7 +254,8 @@ internal static class ApiClientEndpoints
             row?.Namespace,
             state.Clients.MenuOf(clientId),
             schemaCode is null ? null : "failed",
-            schemaCode);
+            schemaCode,
+            launch);
     }
 
     /// <summary>ソフトごとのトークンの要求か。api.json のトークンはどのソフトか分からず、行が無いので断る。</summary>
