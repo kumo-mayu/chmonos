@@ -529,6 +529,22 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     public void ShowAvatar(string itemId) => CurrentViewModel = new AvatarsViewModel(_services, this, itemId);
 
+    /// <summary>
+    /// アバターの札から開く。手元に持っていればその商品ページ（戻ると元の画面へ）、持っていなければアバター画面でそのアバターを選んだ状態。
+    /// 商品ページの対応アバターの札・「ほかのソフトの情報」の札・改変とショップの画面の同じ札で共有する
+    /// </summary>
+    public async Task OpenAvatarPageAsync(string avatarItemId)
+    {
+        var avatar = await _services.Store.Items.LoadAsync(avatarItemId);
+        if (avatar is null)
+        {
+            ShowAvatar(avatarItemId);
+            return;
+        }
+
+        ShowItem(avatar);
+    }
+
     /// <summary>戻る・進むで、アバターの画面を見ていた状態（選んでいたアバターと、素体の詳細を見ていた素体）で開く。</summary>
     public void ShowAvatarAt(string? itemId, string? baseName) => CurrentViewModel = new AvatarsViewModel(_services, this, itemId, baseName);
 

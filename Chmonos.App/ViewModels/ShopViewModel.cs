@@ -35,6 +35,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         _services = services;
         _main = main;
         _thumbnails = thumbnails;
+        LoadExtensions();
 
         // 戻るは画面の履歴を遡る（U23）
         BackCommand = new RelayCommand(main.GoBack);

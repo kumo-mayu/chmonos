@@ -269,7 +269,7 @@ public sealed class ProjectCandidateRowViewModel : ViewModelBase
 /// （アバター詳細の中で展開すると縦に伸び続ける）。決めた理由は
 /// <c>docs/history/modifications.md</c>。
 /// </summary>
-public sealed class ModificationViewModel : ViewModelBase, IGalleryHost, IItemCardHost, IPendingWrites, ILeavingScreen, IItemImagesListener
+public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost, IItemCardHost, IPendingWrites, ILeavingScreen, IItemImagesListener
 {
     private readonly AppServiceContainer _services;
     private readonly MainViewModel _main;
@@ -296,6 +296,7 @@ public sealed class ModificationViewModel : ViewModelBase, IGalleryHost, IItemCa
         _services = services;
         _main = main;
         _thumbnails = thumbnails;
+        LoadExtensions();
 
         _nameInput = record.Name;
         _memoInput = record.Memo ?? string.Empty;

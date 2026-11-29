@@ -74,7 +74,10 @@ public sealed class ExtensionValueRow
     public bool IsTable => Kind == ExtensionRowKind.Table;
 }
 
-/// <summary>名前の札1つ（<c>avatarList</c>）。登録簿に無いアバターは ID のまま出す。</summary>
+/// <summary>
+/// 名前の札1つ（<c>avatarList</c>）。登録簿に無いアバターは ID のまま出し、押せない（ユーザ判断 2026-11-29：
+/// 押せるのは登録簿にあるアバターだけで、押すとほかの画面の対応アバターの札と同じくそのアバターを開く）
+/// </summary>
 public sealed class ExtensionNameTag
 {
     public required string Text { get; init; }
@@ -83,21 +86,69 @@ public sealed class ExtensionNameTag
 
     public required bool IsKnown { get; init; }
 
-    public string Tip => IsKnown ? $"商品ID {ItemId}" : "アバターの管理にありません。";
+    /// <summary>押した時にそのアバターを開く命令。登録簿に無い札・開く先を渡されなかった時は null（押せない札）。</summary>
+    public RelayCommand? OpenCommand { get; init; }
+
+    public bool CanOpen => OpenCommand is not null;
+
+    /// <summary>XAML の出し分け用（押せない札）。</summary>
+    public bool IsPlain => OpenCommand is null;
+
+    public string Tip => !IsKnown ? "アバターの管理にありません。" : CanOpen ? $"{Text}を開く" : $"商品ID {ItemId}";
 }
 
-/// <summary>小さな表（最初の数行だけと、残りの行の数）。</summary>
-public sealed class ExtensionTable
+/// <summary>
+/// 小さな表。初めは最初の数行だけ出し、「ほか n 行」を押すと全部の行を出す（ユーザ判断 2026-11-29）。
+/// 開いた後は「畳む」で最初の数行に戻せる（商品ページのバリエーションなどの畳み方と同じ。覚えない）
+/// </summary>
+public sealed class ExtensionTable : ViewModelBase
 {
+    private bool _isExpanded;
+
+    public ExtensionTable()
+    {
+        ToggleCommand = new RelayCommand(() => IsExpanded = !IsExpanded);
+    }
+
     public required IReadOnlyList<string> Headers { get; init; }
 
-    public required IReadOnlyList<IReadOnlyList<string>> Rows { get; init; }
+    /// <summary>値にある全部の行（上限は書く時に 1,000 行で止めてある）。</summary>
+    public required IReadOnlyList<IReadOnlyList<string>> AllRows { get; init; }
 
-    public int MoreCount { get; init; }
+    /// <summary>今出す行（畳んでいる間は最初の <see cref="ExtensionRows.TableRowsShown"/> 行）。</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Rows
+        => _isExpanded ? AllRows : AllRows.Take(ExtensionRows.TableRowsShown).ToList();
+
+    /// <summary>畳んだ時に隠れる行の数。</summary>
+    public int MoreCount => Math.Max(0, AllRows.Count - ExtensionRows.TableRowsShown);
 
     public bool HasMore => MoreCount > 0;
 
     public string MoreText => $"ほか {MoreCount:N0} 行";
+
+    public bool IsExpanded
+    {
+        get => _isExpanded;
+        set
+        {
+            if (SetField(ref _isExpanded, value))
+            {
+                OnPropertyChanged(nameof(Rows));
+                OnPropertyChanged(nameof(RowsRevision));
+                OnPropertyChanged(nameof(ToggleText));
+                OnPropertyChanged(nameof(ToggleTip));
+            }
+        }
+    }
+
+    /// <summary>出す行の数。画面の Grid が組み直す合図（Rows は読む度に別の物になるので、数で見る）。</summary>
+    public int RowsRevision => Rows.Count;
+
+    public string ToggleText => _isExpanded ? "畳む" : MoreText;
+
+    public string ToggleTip => _isExpanded ? $"最初の {ExtensionRows.TableRowsShown} 行だけにします。" : "残りの行も出します。";
+
+    public RelayCommand ToggleCommand { get; }
 }
 
 /// <summary>
@@ -107,8 +158,8 @@ public sealed class ExtensionTable
 public static class ExtensionRows
 {
     /// <summary>
-    /// 表で見せる行の数。5 は [仮]：試着の結果のような「アバターごと」の表で、よく使う数体が入り、節が画面の高さを取りすぎない数。
-    /// 全部を見る入口はまだ無い（「ほか n 行」だけ）
+    /// 表で最初に見せる行の数。5 は [仮]：試着の結果のような「アバターごと」の表で、よく使う数体が入り、節が画面の高さを取りすぎない数。
+    /// 全部の行は「ほか n 行」を押すと出る（ユーザ判断 2026-11-29）
     /// </summary>
     public const int TableRowsShown = 5;
 
@@ -119,7 +170,8 @@ public static class ExtensionRows
     /// <see cref="ExtensionValues.Visible"/> と <see cref="Build"/> で落とす。メモ欄は読まない（持ち主のソフトだけの物）。
     /// ファイルを読むので画面のスレッドで呼ばない
     /// </summary>
-    public static IReadOnlyList<ExtensionSection> Load(ExtensionRepository repository, ExtensionTarget target, Func<string, string?> avatarName)
+    public static IReadOnlyList<ExtensionSection> Load(
+        ExtensionRepository repository, ExtensionTarget target, Func<string, string?> avatarName, Action<string>? openAvatar = null)
     {
         var sources = new List<(string, ExtensionSchemaFile, IReadOnlyDictionary<string, JsonElement>)>();
         foreach (var (ns, schema) in repository.LoadAllSchemas())
@@ -137,7 +189,7 @@ public static class ExtensionRows
             }
         }
 
-        return Build(sources, avatarName);
+        return Build(sources, avatarName, openAvatar);
     }
 
     /// <summary>
@@ -146,7 +198,8 @@ public static class ExtensionRows
     /// </summary>
     public static IReadOnlyList<ExtensionSection> Build(
         IEnumerable<(string Namespace, ExtensionSchemaFile Schema, IReadOnlyDictionary<string, JsonElement> Values)> sources,
-        Func<string, string?> avatarName)
+        Func<string, string?> avatarName,
+        Action<string>? openAvatar = null)
     {
         var sections = new List<ExtensionSection>();
         foreach (var (ns, schema, values) in sources)
@@ -156,7 +209,7 @@ public static class ExtensionRows
             {
                 if (ExtensionSchemas.IsDeleting(schema, field.Key)
                     || !values.TryGetValue(field.Key, out var value)
-                    || Row(field, value, avatarName) is not { } row)
+                    || Row(field, value, avatarName, openAvatar) is not { } row)
                 {
                     continue;
                 }
@@ -195,7 +248,7 @@ public static class ExtensionRows
     }
 
     /// <summary>欄1つの行。値が空（null・空の文字・空の並び・空の表）なら null。</summary>
-    public static ExtensionValueRow? Row(ExtensionField field, JsonElement value, Func<string, string?> avatarName)
+    public static ExtensionValueRow? Row(ExtensionField field, JsonElement value, Func<string, string?> avatarName, Action<string>? openAvatar = null)
     {
         if (IsEmpty(value))
         {
@@ -208,7 +261,7 @@ public static class ExtensionRows
             case ExtensionFieldTypes.AvatarList when value.ValueKind == JsonValueKind.Array:
                 var names = value.EnumerateArray()
                     .Where(one => one.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(one.GetString()))
-                    .Select(one => NameTag(one.GetString()!, avatarName))
+                    .Select(one => NameTag(one.GetString()!, avatarName, openAvatar))
                     .ToList();
                 return names.Count == 0 ? null : new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Names, Names = names };
 
@@ -285,18 +338,23 @@ public static class ExtensionRows
         return new ExtensionTable
         {
             Headers = columns.Select(column => FirstText(column.Label) ?? column.Key).ToList(),
-            Rows = rows.Take(TableRowsShown)
+            AllRows = rows
                 .Select(row => (IReadOnlyList<string>)columns
                     .Select(column => row.TryGetProperty(column.Key, out var cell) ? Text(column, cell, avatarName) : "—")
                     .ToList())
                 .ToList(),
-            MoreCount = Math.Max(0, rows.Count - TableRowsShown),
         };
     }
 
-    private static ExtensionNameTag NameTag(string itemId, Func<string, string?> avatarName)
+    private static ExtensionNameTag NameTag(string itemId, Func<string, string?> avatarName, Action<string>? openAvatar = null)
         => avatarName(itemId) is { Length: > 0 } name
-            ? new ExtensionNameTag { Text = name, ItemId = itemId, IsKnown = true }
+            ? new ExtensionNameTag
+            {
+                Text = name,
+                ItemId = itemId,
+                IsKnown = true,
+                OpenCommand = openAvatar is null ? null : new RelayCommand(() => openAvatar(itemId)),
+            }
             : new ExtensionNameTag { Text = itemId, ItemId = itemId, IsKnown = false };
 
     /// <summary>

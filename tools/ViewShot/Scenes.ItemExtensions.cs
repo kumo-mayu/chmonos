@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using Chmonos.App.ViewModels;
 using Chmonos.App.Views;
 using Chmonos.Core.Models;
 using Chmonos.Core.Storage;
@@ -25,18 +26,85 @@ internal static partial class Scenes
         {
             Height = 2400,
         },
+        new Scene("modification-extensions", "改変の画面：ほかのソフトの情報（一番下。2つのソフト・表・アバターの札）", async context =>
+        {
+            var selected = await SeedMemberOrderAsync(context);
+            // アバターの札は、登録簿にあるアバター（アオイ）と無いアバターの両方を出す
+            await SeedExtensionAvatarsAsync(context, new AvatarRegistryEntry { ItemId = "9900201", DisplayName = "ミナト", BoothName = "作り物のアバター「ミナト」" });
+            await SeedExtensionValuesAsync(context, ExtensionTarget.Modification(selected)!);
+            var main = await context.StartAsync();
+            main.ShowModifications(
+                ModificationHubLevel.Modification,
+                new ModificationHubSelection(ModificationHubSelectionKind.Modification, selected));
+            await UntilHubLoadedAsync(main);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+
+            await UntilModificationShownAsync(context, root);
+            var detail = (ModificationViewModel)Look.View<ModificationView>(root)!.DataContext;
+            await SceneContext.UntilAsync(() => detail.Members.Count == 3 && detail.Extensions.HasSections, "ほかのソフトの情報を読む");
+            await context.SettleAsync();
+            return new Shot(root);
+        })
+        {
+            Width = 1280,
+            Height = 2400,
+        },
+
+        new Scene("shop-extensions", "ショップの画面：ほかのソフトの情報（商品の一覧の後の一番下）", async context =>
+        {
+            var (shop, root) = await OpenShopAsync(context, count: 4, seed: async () =>
+            {
+                await SeedExtensionAvatarsAsync(context);
+                await SeedExtensionValuesAsync(context, ExtensionTarget.Shop(FakeShopSubdomain)!);
+            });
+            await SceneContext.UntilAsync(() => shop.Extensions.HasSections, "ほかのソフトの情報を読む");
+            await context.SettleAsync();
+            await ScrollShopAsync(context, shop, root, ShopScrollPlace.Bottom, list: false);
+            return new Shot(root);
+        })
+        {
+            Width = 1280,
+            Height = 1100,
+        },
+
+        new Scene("item-page-extensions-expanded", "商品ページ：ほかのソフトの情報（「ほか n 行」を押して表の全部の行を出した後）", async context =>
+        {
+            var item = await SeedExtensionsAsync(context, "9900702");
+            var root = await OpenItemAsync(context, item);
+            var screen = context.Screen<Chmonos.App.ViewModels.ItemViewModel>();
+            await SceneContext.UntilAsync(() => screen.HasExtensionSections, "ほかのソフトの情報を読む");
+            foreach (var table in screen.ExtensionSections.SelectMany(section => section.Groups).SelectMany(group => group.Rows).Select(row => row.Table))
+            {
+                table?.ToggleCommand.Execute(null);
+            }
+
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.View<ItemView>(root)?.FindName("ExtensionsAnchor") as FrameworkElement, FocusMargin = 8 };
+        })
+        {
+            Height = 2400,
+        },
     ];
 
     private static async Task<ItemRecord> SeedExtensionsAsync(SceneContext context, string id)
     {
-        await context.Seed.Avatars.SaveAsync(new AvatarRegistry
+        await SeedExtensionAvatarsAsync(context);
+        var item = await context.Fake.ItemAsync(id, "作り物の衣装", images: 1);
+        await SeedExtensionValuesAsync(context, ExtensionTarget.Item(id)!);
+        return item;
+    }
+
+    private static Task SeedExtensionAvatarsAsync(SceneContext context, params AvatarRegistryEntry[] more)
+        => context.Seed.Avatars.SaveAsync(new AvatarRegistry
         {
-            Entries = [new AvatarRegistryEntry { ItemId = "9800701", BoothName = "作り物のアバター「アオイ」", DisplayName = "アオイ", Category = "3Dキャラクター" }],
+            Entries = [new AvatarRegistryEntry { ItemId = "9800701", BoothName = "作り物のアバター「アオイ」", DisplayName = "アオイ", Category = "3Dキャラクター" }, .. more],
         });
 
-        var item = await context.Fake.ItemAsync(id, "作り物の衣装", images: 1);
+    /// <summary>2つのソフトの値と宣言を、付け先に書く（商品・改変・ショップで同じ物）。</summary>
+    private static async Task SeedExtensionValuesAsync(SceneContext context, ExtensionTarget target)
+    {
         var repo = context.Seed.Extensions;
-        var target = ExtensionTarget.Item(id)!;
 
         static ExtensionField F(string key, string label, string type) => new() { Key = key, Label = label, Type = type };
         static JsonElement J(string json) => JsonDocument.Parse(json).RootElement.Clone();
@@ -104,7 +172,5 @@ internal static partial class Scenes
                 ["tags"] = J("[\"クレジット表記\",\"再配布\"]"),
             },
         });
-
-        return item;
     }
 }
