@@ -157,7 +157,7 @@ if ($result.state -eq "approved") {
 
 - 何も変わらない時・減るだけの時（種類を求めなくなった・メニューの項目を消した・`namespace` を外した）・欄だけを変えた時は、ウィンドウを開かずにそのまま効き、`200` と `"state": "approved"` が返ります。
 - 種類が増えた・メニューの項目が増えたか変わった・`namespace` を変えた時だけ、ウィンドウが開きます。ウィンドウには変わった所だけが並び、「ほかは前に許可したままです。」と出ます。答えは `202` と `"state": "pending"` で、許可されるまでは前の内容のまま全部を使います。結果は `GET /v1/clients/me/manifest` の `state`（`approved`・`pending`・`denied`）で分かります。
-- ウィンドウでチェックを外された種類は、同じ manifest を送り直しても聞き直しません。もう一度使いたい時は、設定の「API」の「つないでいるソフト」で許可してもらいます。
+- ウィンドウでチェックを外された種類は、同じ manifest を送り直しても聞き直しません。もう一度使いたい時は、設定の「API」の「つないでいるソフト」で許可してもらいます。設定で許可された種類は、manifest に書いていなくても送り直しで外れません（manifest から外した種類だけが外れます）。
 - 欄の型を変えた時・値ごと消している途中の欄が残っている時は `409`（`fieldTypeChanged`・`fieldBeingDeleted`）で、ほかの部分も受け付けません。消す時は、先に manifest から欄を外してください。
 - `name` は変えられません（`409`・`nameChanged`）。名前を変える時は `POST /v1/clients/request` で許可を求め直します。
 - `PUT /v1/extensions/{ns}/schema` や `PUT /v1/plugin/menu` で個別に変えた後に manifest を送ると、manifest の内容で上書きされます。manifest を使う時は、個別の送り方と混ぜないでください。

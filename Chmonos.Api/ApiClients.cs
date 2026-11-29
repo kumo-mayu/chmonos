@@ -1148,6 +1148,7 @@ internal sealed class ApiClientRequests
             }
         }
 
+        WithdrawOlderMenu(clientId, manifest);
         var code = await WriteManifestSchemaAsync(clientId, manifest);
         lock (_lock)
         {
@@ -1174,10 +1175,37 @@ internal sealed class ApiClientRequests
         {
             return WriteSchema is { } write ? await write(row.Name, ns, schema) : null;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is not OperationCanceledException || !_stop.IsCancellationRequested)
         {
-            Core.Diagnostics.AppLog.Error("外から使う API の、manifest の欄の宣言を書く", exception);
+            // 窓の列の流れの中でも呼ばれる。ここで投げると流れが止まり、後の求めが全部 pending のまま残るので、何が起きてもこの求めだけ失敗で答える。
+            // ログには名前空間と名前と例外の種類だけ（例外の文に、ソフトが送った欄の表示名などが入り得る）
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の欄の宣言（名前空間 {ns}）を書けなかった（{exception.GetType().Name}）");
             return "writeFailed";
+        }
+    }
+
+    /// <summary>
+    /// manifest がメニューを書いたら、まだ窓を出していない <c>PUT /v1/plugin/menu</c> の聞き直しを取り下げる
+    /// （メニューの口で同じ宣言が来た時と同じ扱い。残すと、後で古い宣言を聞いて許され、manifest の宣言を上書きする）。
+    /// menu の無い manifest はメニューに触らないので取り下げない
+    /// </summary>
+    private void WithdrawOlderMenu(string clientId, PluginManifest manifest)
+    {
+        if (manifest.Menu is null)
+        {
+            return;
+        }
+
+        bool waiting;
+        lock (_lock)
+        {
+            waiting = _menus.TryGetValue(clientId, out var menu) && !menu.Shown;
+        }
+
+        // 毎回の送り直しで知らせを出さないよう、待っている聞き直しがある時だけ取り下げる
+        if (waiting)
+        {
+            WithdrawMenu(clientId);
         }
     }
 
@@ -1247,12 +1275,8 @@ internal sealed class ApiClientRequests
             var change = CompareNow(row, manifest);
             if (!change.NeedsAsking)
             {
-                // 並んでいる間に、聞く所が無くなった（設定で許した・別の送り直しで書いた）
-                lock (_lock)
-                {
-                    _manifests.Remove(entry.ClientId);
-                }
-
+                // 並んでいる間に、聞く所が無くなった（設定で許した・別の送り直しで書いた）。列から外すのは書き終えた後の finally
+                // （先に外すと、書けなかった時に状態が pending のまま残る）
                 var (write, code) = await ApplyQuietlyAsync(entry.ClientId, manifest);
                 state = write is ManifestWrite.Stale or ManifestWrite.Gone ? new ManifestState(Denied) : new ManifestState(Approved, code);
                 return true;
@@ -1335,6 +1359,7 @@ internal sealed class ApiClientRequests
                 return true;
             }
 
+            WithdrawOlderMenu(entry.ClientId, manifest);
             state = new ManifestState(Approved, await WriteManifestSchemaAsync(entry.ClientId, manifest));
             Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを許した（増えた種類 {change.AddedScopes.Count}・許した {chosen.Count}）");
             return true;
