@@ -20,6 +20,7 @@ namespace Chmonos.Api.Tests;
 /// - 書き込みの口を本物の <see cref="CommandHandler"/> と商品の作業で通しても、BOOTH の通信の口に届かない事
 /// 名前・ID は作り物。BOOTH への通信は作り物の口で受け、実際には出さない
 /// </summary>
+[Collection(nameof(StoreWriteGateCollection))]
 public sealed class ApiNoBoothTests : IAsyncLifetime
 {
     private const string Token = "no-booth-token-0123456789";

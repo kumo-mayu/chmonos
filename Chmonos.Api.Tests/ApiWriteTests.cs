@@ -260,7 +260,8 @@ public sealed class ApiWriteTests : IAsyncLifetime
     }
 }
 
-/// <summary>保存先を運ぶ間の門はプロセスに1つ。門を閉じても、ほかの試験と重ならない（この組は試験を並べずに走らせる。AssemblyInfo.cs）。</summary>
+/// <summary>保存先を運ぶ間の門はプロセスに1つ。門を閉じても、ほかの試験と重ならない（並べない組。AssemblyInfo.cs）。</summary>
+[Collection(nameof(StoreWriteGateCollection))]
 public sealed class ApiWriteGateTests : IAsyncLifetime
 {
     private const string Token = "test-token-gate-0123456789";
