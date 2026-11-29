@@ -89,6 +89,7 @@ public static class PluginManifestUpdates
             Menu = manifest.Menu is { } items ? (items.Count == 0 ? null : PluginMenus.ToRecords(items)) : row.Menu,
             Namespace = manifest.Namespace,
             Launch = LaunchOf(row, manifest, change, exePath, fingerprint),
+            LaunchRemoved = LaunchRemovedAfter(row, manifest, change),
         };
     }
 
@@ -121,6 +122,13 @@ public static class PluginManifestUpdates
             : row.Launch;
     }
 
+    /// <summary>
+    /// 送り直しの後の、起動を外した印。起動を足した・変えた（人が窓で許した）・やめたなら消す。
+    /// 同じ形の起動が来た時（人に聞かずに書く道）と、この接続では起動できない時（控えは今のまま）は今のまま：外した起動を、送り直しで黙って戻さない
+    /// </summary>
+    private static bool LaunchRemovedAfter(ApiClientRecord row, PluginManifest manifest, PluginManifestChange change)
+        => row.LaunchRemoved && manifest.Launch is not null && !change.LaunchChanged;
+
     /// <summary>控えた起動の比べ（場所は大文字と小文字を分けない。行の exe と同じ）。</summary>
     private static bool SameLaunch(ApiClientLaunchRecord? a, ApiClientLaunchRecord? b)
         => a is null || b is null
@@ -138,5 +146,6 @@ public static class PluginManifestUpdates
             && string.Equals(a.Namespace, b.Namespace, StringComparison.Ordinal)
             && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(a.Origin, b.Origin, StringComparison.OrdinalIgnoreCase)
-            && SameLaunch(a.Launch, b.Launch);
+            && SameLaunch(a.Launch, b.Launch)
+            && a.LaunchRemoved == b.LaunchRemoved;
 }

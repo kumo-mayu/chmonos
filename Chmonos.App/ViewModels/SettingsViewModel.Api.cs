@@ -194,6 +194,7 @@ public sealed partial class SettingsViewModel
             {
                 Menu = new ApiClientMenu(record.Id, menu, pending, _expandedApiMenus, () => RemoveApiClientMenuAsync(record.Id).Forget()),
                 Extension = new ApiExtensionInfo(ExtensionNamespace.Normalize(record.Namespace), record.Name, DeleteApiExtensionAsync),
+                RemoveLaunchCommand = new RelayCommand(() => RemoveApiClientLaunchAsync(record.Id).Forget()),
             });
         }
 
@@ -332,6 +333,24 @@ public sealed partial class SettingsViewModel
         });
 
         // 書いた後の値で出し直す（API が止まっていると、読み直しの知らせが来ない）
+        if (saved)
+        {
+            LoadApiClients();
+        }
+    }
+
+    /// <summary>
+    /// 起動だけを外す（<see cref="ApiClientRecord.LaunchRemoved"/> の印を付ける。控えた起動・トークン・書き込みの種類は残す）。
+    /// 確かめの窓は出さない：外すだけの変更で、ソフトが違う起動を送れば窓で聞き直すので取り返しがつく。
+    /// 控えを消さずに印にするのは、消すと次の送り直しを「起動が増えた」と見て毎回窓が出るため（ユーザ判断 2026-11-30）
+    /// </summary>
+    internal async Task RemoveApiClientLaunchAsync(string clientId)
+    {
+        var saved = await SaveApiClientsAsync(list => list with
+        {
+            Clients = list.Clients.Select(client => client.Id != clientId ? client : client with { LaunchRemoved = true }).ToList(),
+        });
+
         if (saved)
         {
             LoadApiClients();
@@ -674,12 +693,18 @@ public sealed class ApiClientRow
     /// <summary>許した項目と、聞き直しを待っているか（plan 44 の②）。</summary>
     public ApiClientMenu Menu { get; init; } = ApiClientMenu.None;
 
+    /// <summary>起動を許していて、まだ外していない（［起動を外す］を出す）。起動できる控えがある行だけ。</summary>
+    public bool CanRemoveLaunch => Chmonos.Api.PluginLaunches.IsAllowed(_record);
+
+    public RelayCommand RemoveLaunchCommand { get; init; } = new(() => { });
+
     /// <summary>このソフトの名前空間に残っている情報の量と「情報を消す」。名前空間を名乗っていない・情報が無ければ出さない。</summary>
     public ApiExtensionInfo Extension { get; init; } = new(null, string.Empty, _ => Task.CompletedTask);
 
     /// <summary>同じ記録・同じ項目・同じ聞き直しの状態を映しているか（作り直すかを決める）。</summary>
     internal bool Matches(ApiClientRecord record, IReadOnlyList<Chmonos.Query.PluginMenuItemRef> menu, bool pending)
         => Menu.IsPending == pending && Chmonos.Api.PluginMenus.Same(Menu.Items, menu)
+            && CanRemoveLaunch == Chmonos.Api.PluginLaunches.IsAllowed(record)
             && (_record == record
                 || (_record.Id == record.Id && _record.Name == record.Name && _record.ExePath == record.ExePath && _record.Origin == record.Origin
                     && _record.Namespace == record.Namespace && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));

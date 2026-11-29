@@ -231,6 +231,15 @@ public sealed record ApiClientRecord
     /// </summary>
     public ApiClientLaunchRecord? Launch { get; init; }
 
+    /// <summary>
+    /// 人が設定の［起動を外す］で、起動を外した印（docs/spec/plugin-launch.md「起動を外す」）。<see cref="Launch"/> は残す：
+    /// null にすると、次の送り直しの manifest を「起動が増えた」と見て毎回窓が出る（ユーザ判断 2026-11-30）。
+    /// 印がある間は、押しても起動しない。同じ形の起動が来ても聞き直さず、引数や exe が変わった時は窓で聞き、許されたら印を消す。
+    /// 既定値（外していない）は書き出さない：今ある控えに無い欄なので、形式の版は上げない
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LaunchRemoved { get; init; }
+
     /// <summary>このソフトか（名前・exe・オリジンが同じ）。</summary>
     public bool IsSame(string name, string? exePath, string? origin)
         => string.Equals(Name, name, StringComparison.Ordinal)

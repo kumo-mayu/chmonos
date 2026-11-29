@@ -36,6 +36,7 @@ internal static partial class Scenes
         SettingsNotes("settings-notes-after", "設定：知らせが出た後（欄の下・ボタンの下・見出しの横。ほかの物は動かない）", shown: true),
         SettingsApi(),
         SettingsApiMenu(),
+        SettingsApiLaunch(),
         SettingsApiExtensions(),
         SettingsFolderLayouts(),
         SettingsFileOrder(),
@@ -305,6 +306,46 @@ internal static partial class Scenes
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.Ancestor<ItemsControl>(Look.Text(root, "作り物の整理ツール")) };
+        });
+
+    /// <summary>
+    /// 設定の「つないでいるソフト」の［起動を外す］。起動を許したソフト（ボタンが出る）・起動を外した後のソフト・起動を許していないソフト
+    /// （ボタンが出ない）の3通りを並べる。exe は作り物のパスで、起動はしない
+    /// </summary>
+    private static Scene SettingsApiLaunch()
+        => new("settings-api-launch", "設定の「API」：つないでいるソフトの［起動を外す］（起動を許した・外した後・許していない3通り）", async context =>
+        {
+            var launch = new Chmonos.Core.Models.ApiClientLaunchRecord
+            {
+                ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe", Args = ["--from-chmonos"], ExeSha256 = new string('a', 64), ExeSize = 1024,
+            };
+            Chmonos.Core.Models.ApiClientRecord Client(string id, string name) => new()
+            {
+                Id = id, Name = name, ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
+                Scopes = [Chmonos.Core.Models.ApiScopes.Marks],
+                TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
+            };
+            Chmonos.Core.Storage.JsonStore.Write(
+                context.Seed.Paths.ApiClientsFile,
+                new Chmonos.Core.Models.ApiClientList
+                {
+                    Clients =
+                    [
+                        Client("a1", "作り物の整理ツール（起動を許した）") with { Launch = launch },
+                        Client("b2", "作り物の書き出しツール（起動を外した後）") with { Launch = launch, LaunchRemoved = true },
+                        Client("c3", "作り物の確認ツール（起動は許していない）"),
+                    ],
+                });
+            var main = await context.StartAsync();
+            main.ShowSettings();
+            var settings = context.Screen<SettingsViewModel>();
+            settings.SectionApiOpen = true;
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.Ancestor<ItemsControl>(Look.Text(root, "作り物の整理ツール（起動を許した）")) };
         });
 
     /// <summary>

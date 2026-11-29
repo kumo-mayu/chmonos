@@ -247,6 +247,24 @@ public sealed class ApiPluginLaunchTests
     });
 
     [Fact]
+    public Task 起動を外したソフトは灰色のまま起動せず_応答していないと言う() => Run(async setup =>
+    {
+        Assert.True(setup.Software.Launches);
+
+        var settings = new SettingsViewModel(setup.App.Services, setup.Main);
+        settings.ApiClients.Single().RemoveLaunchCommand.Execute(null);
+        await setup.App.SettleAsync();
+        settings.OnLeaving();
+
+        var software = setup.Software;
+        Assert.False(software.Launches);
+        Assert.False(software.Reason.IsOk);
+        await setup.PressAsync();
+        Assert.Empty(setup.Launcher.Started);
+        Assert.Equal("作り物_道具が応答していません。", setup.Menus.NoticeText);
+    });
+
+    [Fact]
     public Task 起動できない状況では灰色で起動しない() => Run(async setup =>
     {
         var menus = setup.Menus;
