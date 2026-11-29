@@ -14,6 +14,9 @@ public sealed partial class EditViewModel
 {
     private IReadOnlyList<ExtensionSection> _extensionSections = [];
 
+    /// <summary>節を読み終えた商品。読む間にスキップされた時、入力が空なのを「触っていない」と取り違えないため。</summary>
+    private string? _extensionsLoadedFor;
+
     /// <summary>読むたびに増やす。前の商品の分の読み込みが、次の商品の節に入らないように。</summary>
     private int _extensionGeneration;
 
@@ -42,19 +45,20 @@ public sealed partial class EditViewModel
         .OfType<ExtensionFieldInput>();
 
     /// <summary>今の商品の節を読み直す。前の商品の節はすぐ消す（読む間に前の商品の入力を見せない）。</summary>
-    private void LoadExtensionInputs(string? itemId)
+    private void LoadExtensionInputs(string? itemId, IReadOnlyList<ExtensionInputState>? restore = null)
     {
         var generation = ++_extensionGeneration;
+        _extensionsLoadedFor = null;
         ExtensionSections = [];
         if (itemId is null || ExtensionTarget.Item(itemId) is not { } target)
         {
             return;
         }
 
-        LoadExtensionInputsAsync(itemId, target, generation).Forget();
+        LoadExtensionInputsAsync(itemId, target, generation, restore ?? []).Forget();
     }
 
-    private async Task LoadExtensionInputsAsync(string itemId, ExtensionTarget target, int generation)
+    private async Task LoadExtensionInputsAsync(string itemId, ExtensionTarget target, int generation, IReadOnlyList<ExtensionInputState> restore)
     {
         // ファイルをソフトの数だけ読むので、画面のスレッドでは読まない（商品ページの節と同じ）
         var (sections, avatarName) = await Task.Run(() =>
@@ -78,6 +82,14 @@ public sealed partial class EditViewModel
             {
                 _extensionAvatarName = avatarName;
                 ExtensionSections = sections;
+
+                // 書きかけの入力を戻す。欄が宣言から消えた・editable が外れた分は、入力の置き場が無いので戻せない
+                foreach (var state in restore)
+                {
+                    ExtensionInputs.FirstOrDefault(input => input.Namespace == state.Namespace && input.Key == state.Key)?.Restore(state);
+                }
+
+                _extensionsLoadedFor = itemId;
             }
         });
     }

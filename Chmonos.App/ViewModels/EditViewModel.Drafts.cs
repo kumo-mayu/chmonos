@@ -44,9 +44,13 @@ public sealed partial class EditViewModel
             FileVariations = files,
             TagInput = TagInput,
             AttributeInput = AttributeInput,
+            // 節を読み終えていない間（すぐスキップした時）は、前の書きかけの分をそのまま持ち越す
+            Extensions = _extensionsLoadedFor == _item.Id
+                ? ExtensionInputs.Where(input => input.IsChanged).Select(input => input.Snapshot()).ToList()
+                : _main.Drafts.Get(_item.Id)?.Extensions ?? [],
         };
 
-        if (changed.Count == 0 && files.Count == 0 && !draft.HasTypedInput)
+        if (changed.Count == 0 && files.Count == 0 && !draft.HasTypedInput && draft.Extensions.Count == 0)
         {
             _main.Drafts.Remove(_item.Id);
             return;

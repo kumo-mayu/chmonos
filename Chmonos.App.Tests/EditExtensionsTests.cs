@@ -229,4 +229,66 @@ public class EditExtensionsTests
         Assert.Equal("old", ValueOf(app, "state")?.GetString());
         Assert.Equal("人の字", ValueOf(app, "note")?.GetString());
     });
+
+    private static async Task MoveAsync(EditViewModel edit, RelayCommand command, string toId)
+    {
+        command.Execute(null);
+        await UiThread.Until(() => edit.CurrentItemId == toId && edit.HasExtensionSections, $"{toId} へ移る");
+    }
+
+    [Fact]
+    public Task スキップして戻ると_ほかのソフトの情報の入力も戻る() => TestApp.Run(async app =>
+    {
+        await DeclareAsync(app);
+        await SetAsync(app, """{"note":"前の字","score":3}""");
+        var edit = await OpenAsync(app);
+        Input(edit, "note").Text = "人の字";
+
+        await MoveAsync(edit, edit.SkipCommand, "1000002");
+        Assert.True(edit.Drafts.Contains("1000001"));
+        await MoveAsync(edit, edit.BackCommand, "1000001");
+        await UiThread.Until(() => Input(edit, "note").IsChanged, "入力を戻す");
+
+        Assert.Equal("人の字", Input(edit, "note").Text);
+        Assert.False(Input(edit, "score").IsChanged);
+    });
+
+    [Fact]
+    public Task 戻した後に保存すると_書きかけを作った時の値を基準にぶつかりが出る() => TestApp.Run(async app =>
+    {
+        await DeclareAsync(app);
+        await SetAsync(app, """{"note":"前の字","score":3}""");
+        var edit = await OpenAsync(app);
+        Input(edit, "note").Text = "人の字";
+        await MoveAsync(edit, edit.SkipCommand, "1000002");
+
+        // 間にソフトが変える。開き直した時の値（ソフトの字）を基準にすると、ぶつかりに気づけない
+        await SetAsync(app, """{"note":"ソフトの字","score":3}""");
+        await MoveAsync(edit, edit.BackCommand, "1000001");
+        await UiThread.Until(() => Input(edit, "note").IsChanged, "入力を戻す");
+        Assert.Equal("前の字", Input(edit, "note").Opened?.GetString());
+
+        ChoiceRequest? asked = null;
+        await SaveAsync(app, edit, request =>
+        {
+            asked = request;
+            return ChoiceDialogResult.Second;
+        });
+
+        Assert.NotNull(asked);
+        Assert.Contains("ソフトの値：ソフトの字\nあなたの値：人の字", asked!.Detail);
+        Assert.Equal("ソフトの字", ValueOf(app, "note")?.GetString());
+    });
+
+    [Fact]
+    public Task ほかのソフトの情報を触っていなければ_書きかけにならない() => TestApp.Run(async app =>
+    {
+        await DeclareAsync(app);
+        await SetAsync(app, """{"note":"前の字","score":3}""");
+        var edit = await OpenAsync(app);
+
+        await MoveAsync(edit, edit.SkipCommand, "1000002");
+
+        Assert.False(edit.Drafts.Contains("1000001"));
+    });
 }
