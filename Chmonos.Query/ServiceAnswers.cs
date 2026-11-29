@@ -260,6 +260,17 @@ public sealed record PluginMenuWhenRef(bool? HasUnityPackage, bool? Owned, bool?
 public sealed record PluginMenuAnswer(string State, IReadOnlyList<PluginMenuItemRef> Items, IReadOnlyList<PluginMenuItemRef>? Pending);
 
 /// <summary>
+/// 送り直した manifest の答え（<c>PUT</c>・<c>GET /v1/clients/me/manifest</c>。docs/spec/plugin-manifest.md「送り直しの口」）。
+/// <see cref="State"/>：approved（今の許しのとおり）・pending（増えた所を人に聞いている。許すまでは前の内容のまま）・denied（人が許さなかった・窓の間に許しが変わった）。
+/// ほかの欄は今の行の中身（許した種類・求められた種類・名前空間・メニュー）
+/// </summary>
+/// <param name="Schema">欄の宣言を書けなかった時だけ <c>failed</c>（理由は <see cref="SchemaCode"/>）。ほかは省く。</param>
+public sealed record ClientManifestAnswer(
+    string State, IReadOnlyList<string> Scopes, IReadOnlyList<string> AskedScopes, string? Namespace, IReadOnlyList<PluginMenuItemRef> Menu,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SchemaCode = null);
+
+/// <summary>
 /// 項目が押された（<c>kind: "menu"</c>）。<see cref="Id"/> は押した項目の ID、<see cref="Where"/> は押した場所。
 /// 押した物は場所と同じ名前の欄に入れ、ほかの場所の欄は null（出来事の種類と同じ決まり）。<see cref="Items"/> は item・selection の時の商品
 /// （選択なら表示の並びの順）。どれも宣言の needs の欄だけ詰め、ほかは null

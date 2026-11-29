@@ -109,6 +109,9 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         "POST /v1/unitypackages/lookup", "POST /v1/files/lookup", "POST /v1/files/locations", "POST /v1/zip-images/lookup",
         "POST " + ApiClientEndpoints.RequestPath, "POST " + ApiClientEndpoints.ResultPath,
         "PUT " + PluginEndpoints.SubscriptionsPath, "PUT " + PluginEndpoints.MenuPath, "POST " + PluginEndpoints.ResultPath,
+
+        // manifest の送り直しは許しそのものを変える口で、増えた所は窓で人に聞く（メニューの宣言の口と同じく、書き込みの種類で守らない）
+        "PUT " + ApiClientEndpoints.ManifestPath,
     };
 
     /// <summary>Guard より前に本文を読む口・本文を確かめる口に渡す、形だけ合った本文</summary>

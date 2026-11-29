@@ -1,0 +1,90 @@
+using Chmonos.Core.Models;
+using Chmonos.Core.Services;
+using Chmonos.Query;
+
+namespace Chmonos.Api;
+
+/// <summary>
+/// 送り直しの manifest（<c>PUT /v1/clients/me/manifest</c>）と、行に控えた許しとの違い（docs/spec/plugin-manifest.md「送り直しの比べ」）。
+/// 窓を出すのは増えた・変わった所がある時だけで、窓にはここに載る物だけを出す
+/// </summary>
+/// <param name="AddedScopes">新しく求めた種類（前に求められた種類にも、今許している種類にも無い物。決まった順）。</param>
+/// <param name="KeptScopes">前から許していて、今も求める種類（窓の「許可済み」の行。許せばそのまま残る）。</param>
+/// <param name="Menu">メニューの宣言の違い（manifest に menu が無ければ null：触らない）。</param>
+/// <param name="NamespaceChanged">名前空間を別の物へ変えた・新しく名乗った（名乗るのをやめたのは減るだけなので false）。</param>
+/// <param name="LaunchChanged">起動を足した・引数を変えた・起動する exe が行と違う（起動できない行では比べない）。</param>
+/// <param name="ExeBefore">行の exe（<see cref="ExeChanged"/> の時に前と今を並べる）。</param>
+/// <param name="ExeAfter">今の接続の exe。</param>
+public sealed record PluginManifestChange(
+    IReadOnlyList<string> AddedScopes,
+    IReadOnlyList<string> KeptScopes,
+    PluginMenuChange? Menu,
+    bool NamespaceChanged,
+    bool LaunchChanged,
+    string? ExeBefore,
+    string? ExeAfter)
+{
+    public bool ExeChanged => LaunchChanged && ExeAfter is not null && !string.Equals(ExeBefore, ExeAfter, StringComparison.OrdinalIgnoreCase);
+
+    public bool MenuGrows => Menu is { OnlyRemoves: false };
+
+    /// <summary>人に聞くか。減るだけ・欄だけの変更・何も変わらないは聞かない（今の「消えるだけなら聞かない」と同じ考え）。</summary>
+    public bool NeedsAsking => AddedScopes.Count > 0 || MenuGrows || NamespaceChanged || LaunchChanged;
+}
+
+/// <summary>送り直しの manifest の比べと、行への当て方（錠の中でも外でも同じ物を使う：比べの形がずれると、確かめ直しが外れる）。</summary>
+public static class PluginManifestUpdates
+{
+    /// <summary>
+    /// 行と manifest を比べる。比べるのは求められた種類（人が窓で外した種類を、同じ物を求め直されても聞き直さない）に、
+    /// 今許している種類（設定で後から許した物）を足した物。許している種類を足すので、<c>askedScopes</c> の無い前の行（空として読む）は
+    /// 許した種類を求められた種類とみなす事になる（ユーザ判断 2026-11-30。全部を「増えた」とすると、外していない種類まで聞き直す窓が出る）
+    /// </summary>
+    /// <param name="row">今の行（知っている種類だけに整えた物）。</param>
+    /// <param name="menu">今の行のメニュー（<see cref="PluginMenus.FromRecords"/> で整えた物）。</param>
+    /// <param name="approvedLaunch">行に控えた起動（無ければ null）。</param>
+    /// <param name="exePath">今の接続の exe（引けなければ null）。</param>
+    public static PluginManifestChange Compare(
+        ApiClientRecord row, IReadOnlyList<PluginMenuItemRef> menu, PluginManifestLaunch? approvedLaunch, PluginManifest manifest, string? exePath)
+    {
+        var asked = (row.AskedScopes ?? []).Concat(row.Scopes).ToHashSet(StringComparer.Ordinal);
+        var added = manifest.Scopes.Where(scope => !asked.Contains(scope)).ToList();
+        var kept = manifest.Scopes.Where(scope => row.Scopes.Contains(scope, StringComparer.Ordinal)).ToList();
+        var menuChange = manifest.Menu is { } items && !PluginMenus.Same(menu, items) ? PluginMenus.Diff(menu, items) : null;
+        var namespaceChanged = manifest.Namespace is { } ns && !string.Equals(ns, row.Namespace, StringComparison.Ordinal);
+
+        // 起動できない行（ブラウザのページ・exe を引けない・UNC）は起動しないので、起動の違いで人に聞かない（答えの launch: unavailable は起動の commit）
+        var launchable = row.Origin is null && exePath is not null && !exePath.StartsWith(@"\\", StringComparison.Ordinal);
+        var launchChanged = launchable && manifest.Launch is { } launch
+            && (approvedLaunch is null
+                || !launch.Args.SequenceEqual(approvedLaunch.Args, StringComparer.Ordinal)
+                || !string.Equals(row.ExePath, exePath, StringComparison.OrdinalIgnoreCase));
+        return new PluginManifestChange(added, kept, menuChange, namespaceChanged, launchChanged, row.ExePath, exePath);
+    }
+
+    /// <summary>
+    /// 行に manifest を当てた物。許す種類は「前から許していて今も求める種類」と「増えた種類のうち人が選んだ物」。
+    /// 求めた種類は manifest のとおりに控える（次の比べの元）。menu が無い manifest はメニューに触らない。
+    /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）
+    /// </summary>
+    public static ApiClientRecord Apply(ApiClientRecord row, PluginManifest manifest, PluginManifestChange change, IReadOnlyList<string> chosen)
+    {
+        var granted = change.KeptScopes.Concat(change.AddedScopes.Where(scope => chosen.Contains(scope, StringComparer.Ordinal))).ToHashSet(StringComparer.Ordinal);
+        return row with
+        {
+            Scopes = ApiScopes.All.Where(granted.Contains).ToList(),
+            AskedScopes = manifest.Scopes,
+            Menu = manifest.Menu is { } items ? (items.Count == 0 ? null : PluginMenus.ToRecords(items)) : row.Menu,
+            Namespace = manifest.Namespace,
+        };
+    }
+
+    /// <summary>比べに使う部分（種類・求めた種類・メニュー・名前空間・exe・オリジン）が同じか。最後に使った日時などは見ない。</summary>
+    public static bool SameState(ApiClientRecord a, ApiClientRecord b)
+        => a.Scopes.SequenceEqual(b.Scopes, StringComparer.Ordinal)
+            && (a.AskedScopes ?? []).SequenceEqual(b.AskedScopes ?? [], StringComparer.Ordinal)
+            && PluginMenus.Same(PluginMenus.FromRecords(a.Menu), PluginMenus.FromRecords(b.Menu))
+            && string.Equals(a.Namespace, b.Namespace, StringComparison.Ordinal)
+            && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a.Origin, b.Origin, StringComparison.OrdinalIgnoreCase);
+}

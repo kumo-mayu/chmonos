@@ -94,6 +94,111 @@ public sealed class ApiApprovalManifestTests
         Assert.Equal("メニューの項目は、このソフトを自分で起動してから使ってください。", model.LaunchText);
     }
 
+    /// <summary>送り直しの窓：前に tags・extensions を許し、menu は preview の1つ。manifest は見張りを足し、項目を1つ足す。</summary>
+    private static ApiClientApprovalViewModel UpdateModel(IReadOnlyList<string> scopes, string menu, PluginManifestLaunch? approvedLaunch = null, string? exeAfter = Exe)
+    {
+        using var document = JsonDocument.Parse($$"""
+            { "manifestVersion": 1, "name": "作り物の道具", "version": "0.5.0", "namespace": "outfit-checker", "scopes": {{JsonSerializer.Serialize(scopes)}},
+              "schema": { "label": "作り物の欄", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool" } ] },
+              "menu": { "items": {{menu}} }, "launch": { "args": ["--from-chmonos"] } }
+            """);
+        var manifest = PluginManifests.Check(document.RootElement);
+        var before = new[] { new Chmonos.Query.PluginMenuItemRef("preview", "確認", ["item"], null, ["name"], []) };
+        var row = new ApiClientRecord
+        {
+            Id = "row", Name = "作り物の道具", ExePath = Exe, Namespace = "outfit-checker",
+            Scopes = [ApiScopes.Tags, ApiScopes.Extensions], AskedScopes = [ApiScopes.Tags, ApiScopes.Extensions], Menu = PluginMenus.ToRecords(before),
+        };
+        var change = PluginManifestUpdates.Compare(row, before, approvedLaunch ?? manifest.Launch, manifest, exeAfter);
+        return new(new ApiClientRequestInfo(row.Name, row.ExePath, null, change.AddedScopes, Replaces: false, Manifest: manifest, Change: change));
+    }
+
+    private const string PreviewItem = """{ "id": "preview", "label": "確認", "where": ["item"], "needs": ["name"] }""";
+
+    [Fact]
+    public void 送り直しの窓は_増えた所だけを出し_ほかは前のままと言う()
+    {
+        var model = UpdateModel(
+            [ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.WatchItemOpened],
+            $$"""[ {{PreviewItem}}, { "id": "open", "label": "開く", "where": ["item"] } ]""");
+
+        Assert.True(model.IsUpdate);
+        Assert.Equal("「作り物の道具」が許可の内容を変えようとしています", model.Heading);
+
+        // 増えた見張りだけを選ばせ、前から許している種類は1行に
+        Assert.False(model.ShowsWriteSection);
+        Assert.Equal([ApiScopes.WatchItemOpened], model.Watches.Select(choice => choice.Scope));
+        Assert.True(model.HasKept);
+        Assert.Equal("許可済み：タグ・属性・メモ・ソフトの情報の置き場", model.KeptText);
+
+        // 足した項目だけ。欄（聞かない）・置き場（変わらない）・起動（変わらない）は出さない
+        Assert.Equal("開く", Assert.Single(model.MenuItems).Label);
+        Assert.Empty(model.MenuLines.Changed);
+        Assert.False(model.HasFields);
+        Assert.False(model.HasNamespace);
+        Assert.False(model.HasLaunch);
+        Assert.False(model.Replaces);
+
+        // 許すと、増えた種類のうち選んだ物だけを答える
+        Assert.Equal([ApiScopes.WatchItemOpened], model.Approve().Scopes);
+    }
+
+    [Fact]
+    public void 送り直しで増えた書き込みがあれば_変更の節に増えた物だけを出す()
+    {
+        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]");
+
+        Assert.True(model.ShowsWriteSection);
+        Assert.False(model.ShowsReadNote);
+        Assert.Equal([ApiScopes.Marks], model.Scopes.Select(choice => choice.Scope));
+        Assert.False(model.HasMenu);
+    }
+
+    [Fact]
+    public void 送り直しで起動のexeが変わったら_前と今を並べる()
+    {
+        const string moved = @"C:\作り物\新しい場所\pwsh.exe";
+        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions], $"[ {PreviewItem} ]", exeAfter: moved);
+
+        Assert.True(model.HasLaunch);
+        Assert.Equal(moved + " --from-chmonos", model.LaunchCommandLine);
+        Assert.Equal(Exe, model.LaunchExeBefore);
+        Assert.False(model.HasKept);
+    }
+
+    [Fact]
+    public Task 送り直しの窓は_ほかは前のままの1行を出し_初回の窓は出さない() => UiThread.Run(async () =>
+    {
+        foreach (var (model, shown) in new[] { (UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]"), true), (Model(Exe), false) })
+        {
+            var window = new ApiClientApprovalDialog(model, owner: null);
+            try
+            {
+                await UiThread.Settle();
+                var line = Descendants(window).OfType<System.Windows.Controls.TextBlock>()
+                    .Single(block => System.Windows.Automation.AutomationProperties.GetAutomationId(block) == "ApiApproval.Unchanged");
+                Assert.Equal("ほかは前に許可したままです。", line.Text);
+                Assert.Equal(shown, line.Visibility == System.Windows.Visibility.Visible);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+    });
+
+    private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
+    {
+        foreach (var child in System.Windows.LogicalTreeHelper.GetChildren(root).OfType<System.Windows.DependencyObject>())
+        {
+            yield return child;
+            foreach (var grand in Descendants(child))
+            {
+                yield return grand;
+            }
+        }
+    }
+
     [Fact]
     public void 欄もメニューも起動も無いmanifestは_その節を出さない()
     {

@@ -364,8 +364,15 @@ internal static class ApiHost
         builder.Services.AddSingleton(state);
         builder.Services.AddSingleton(feed);
         builder.Services.AddSingleton(sync);
-        builder.Services.AddSingleton(new ApiWriter(state, sync, options.Writes));
+        var writer = new ApiWriter(state, sync, options.Writes);
+        builder.Services.AddSingleton(writer);
         var requests = new ApiClientRequests(options.Writes?.Approvals, state.Clients, state.Clock);
+
+        // 送り直しの manifest を窓で許した後の欄の宣言は、列の流れから書く（要求の中ではないので、書く物をここで渡す）。
+        // 書く物を持たない構成（試験・道具）では書けないので、書かずに誤りで答える
+        requests.WriteSchema = options.Writes is null
+            ? (_, _, _) => Task.FromResult<string?>("writeFailed")
+            : (software, ns, schema) => ApiClientEndpoints.WriteManifestSchemaAsync(state, writer, feed, software, ns, schema);
         builder.Services.AddSingleton(requests);
         builder.Services.AddSingleton(options.Owners ?? TcpConnectionOwners.Instance);
 
