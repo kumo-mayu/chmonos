@@ -21,7 +21,7 @@ internal static partial class ApiEndpoints
 
     private static void MapExtensionBatch(WebApplication app)
     {
-        app.MapPost("/v1/extensions/{ns}/batch", async (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns) =>
+        app.MapPost("/v1/extensions/{ns}/batch", async (ApiState state, ApiWriter writer, HttpContext context, string ns) =>
         {
             var name = RequireNamespace(ns);
             RequireOwner(writer, context, name);
@@ -35,7 +35,7 @@ internal static partial class ApiEndpoints
             }
 
             var checkedEntries = CheckBatch(state, name, entries);
-            return ApiHost.Json(await WriteBatchAsync(state, writer, feed, context, name, checkedEntries), QueryJson.Context.ExtensionBatchAnswer);
+            return ApiHost.Json(await WriteBatchAsync(state, writer, context, name, checkedEntries), QueryJson.Context.ExtensionBatchAnswer);
         })
             .Takes<ExtensionBatchRequest>()
             .Answers<ExtensionBatchAnswer>("ソフトの情報の値をまとめて書く（持ち主だけ。200件まで。1件ずつ put か patch。先に全部を確かめ、1件でも誤りがあれば何も書かず、何件目が何の誤りかを errors で返す。書き込み extensions）")
@@ -174,7 +174,7 @@ internal static partial class ApiEndpoints
     /// やりかけの記録には載せない：1件ずつは今の PUT と同じで、送り直せば同じ結果になる
     /// </summary>
     private static async Task<ExtensionBatchAnswer> WriteBatchAsync(
-        ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns, IReadOnlyList<CheckedBatchEntry> entries)
+        ApiState state, ApiWriter writer, HttpContext context, string ns, IReadOnlyList<CheckedBatchEntry> entries)
     {
         var written = new List<ExtensionBatchWritten>();
         var missing = new List<ExtensionBatchTargetRef>();
@@ -200,7 +200,7 @@ internal static partial class ApiEndpoints
                     refused = problem;
                     file = values is null ? null : new ExtensionValueFile { Values = values };
                     return file;
-                });
+                }, ChangedBy: ns);
                 await writer.ExecuteAsync(command, context.RequestAborted);
 
                 if (gone)
@@ -215,7 +215,6 @@ internal static partial class ApiEndpoints
                 else if (file is not null)
                 {
                     written.Add(new ExtensionBatchWritten(entry.Index, entry.Target.Kind, entry.Target.Key, ValueTag(file, showHidden: false)));
-                    PublishValues(state, feed, ns, entry.Target);
                     if (entry.Target.Kind == ExtensionTarget.Items)
                     {
                         itemIds.Add(entry.Target.Key);

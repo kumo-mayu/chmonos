@@ -66,23 +66,23 @@ internal static partial class ApiEndpoints
         })
             .Answers<ExtensionValuesRef>("ソフトの情報の値（無ければ空。持ち主のソフトは ?include=hidden で宣言から外した欄も読める）");
 
-        app.MapPut(valuePath, (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns)
-            => WriteValuesAsync(state, writer, feed, context, ns, resolve, replace: true))
+        app.MapPut(valuePath, (ApiState state, ApiWriter writer, HttpContext context, string ns)
+            => WriteValuesAsync(state, writer, context, ns, resolve, replace: true))
             .Takes<ExtensionValuesRequest>()
             .Answers<ExtensionValuesRef>("ソフトの情報の値を、今の宣言の欄ごと置き換える（持ち主だけ。宣言から外した欄の値は残す。If-Match で古い値への上書きを 412 で断る。書き込み extensions）")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status412PreconditionFailed)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
-        app.MapPatch(valuePath, (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns)
-            => WriteValuesAsync(state, writer, feed, context, ns, resolve, replace: false))
+        app.MapPatch(valuePath, (ApiState state, ApiWriter writer, HttpContext context, string ns)
+            => WriteValuesAsync(state, writer, context, ns, resolve, replace: false))
             .Takes<ExtensionValuesRequest>()
             .Answers<ExtensionValuesRef>("ソフトの情報の値を、名指しした欄だけ書く（null で消す。持ち主だけ。書き込み extensions）")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status412PreconditionFailed)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
-        app.MapDelete(valuePath, async (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns) =>
+        app.MapDelete(valuePath, async (ApiState state, ApiWriter writer, HttpContext context, string ns) =>
         {
             var name = RequireNamespace(ns);
             RequireOwner(writer, context, name);
@@ -90,7 +90,6 @@ internal static partial class ApiEndpoints
             var ifMatch = context.Request.Headers.IfMatch.ToString();
             await ChangeValuesAsync(state, writer, context, name, target, (_, current) =>
                 MatchesValue(ifMatch, current) ? (new ExtensionValueFile(), null) : (null, ExtensionValues.PreconditionFailed()), removingLeftover: orphaned);
-            PublishValues(state, feed, name, target);
             return Results.NoContent();
         })
             .Produces(StatusCodes.Status204NoContent)
@@ -141,7 +140,7 @@ internal static partial class ApiEndpoints
     }
 
     private static async Task<IResult> WriteValuesAsync(
-        ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve, bool replace)
+        ApiState state, ApiWriter writer, HttpContext context, string ns, Func<QuerySnapshot, HttpContext, ExtensionTarget> resolve, bool replace)
     {
         var name = RequireNamespace(ns);
         RequireOwner(writer, context, name);
@@ -163,7 +162,6 @@ internal static partial class ApiEndpoints
             return values is null ? (null, problem) : (new ExtensionValueFile { Values = values }, null);
         });
 
-        PublishValues(state, feed, name, target);
         return ApiHost.Json(
             new ExtensionValuesRef(name, target.Kind, target.Key, ExtensionValues.Visible(schema, written, showHidden: false)),
             QueryJson.Context.ExtensionValuesRef,
@@ -192,7 +190,7 @@ internal static partial class ApiEndpoints
             var (file, problem) = change(schema, current);
             refused = problem;
             return file;
-        });
+        }, ChangedBy: ns);
         var (_, result) = await writer.RunWithResultAsync(command, "extensions", _ => ([], []), context.RequestAborted);
         if (refused is not null)
         {
@@ -252,15 +250,18 @@ internal static partial class ApiEndpoints
     /// <summary>
     /// ほかのソフトが気付けるように知らせる（spec「誰が読めるか」）。parts は宣言の知らせ <c>[ns, "schema"]</c> にそろえ、
     /// 付け先の種類と鍵を続ける（全体は <c>[ns, "global"]</c>）。商品なら itemIds にも載せる（商品の知らせを見ている道具が拾えるように）。
-    /// メモ欄は持ち主しか読めないので流さない
+    /// メモ欄は持ち主しか読めないので流さない。
+    /// 呼ぶのは置き場の出来事（<see cref="ExtensionRepository.ValuesChanged"/>）だけ：API の書き込みも画面からの書き込みも移す処理も
+    /// そこを通るので、書く道ごとに呼ぶと二重に流れる（2026-11-29 に書く道ごとの呼び出しを消した）
     /// </summary>
-    private static void PublishValues(ApiState state, ChangeFeed feed, string ns, ExtensionTarget target)
+    internal static void PublishValues(ChangeFeed feed, ExtensionValueChange change, DateTimeOffset at)
         => feed.Publish(
             "extensions",
-            target.Kind == ExtensionTarget.GlobalKind ? [ns, target.Kind] : [ns, target.Kind, target.Key],
-            target.Kind == ExtensionTarget.Items ? [target.Key] : [],
+            change.Target.Kind == ExtensionTarget.GlobalKind ? [change.Namespace, change.Target.Kind] : [change.Namespace, change.Target.Kind, change.Target.Key],
+            change.Target.Kind == ExtensionTarget.Items ? [change.Target.Key] : [],
             null,
-            state.Clock());
+            at,
+            changedBy: change.ChangedBy);
 
     /// <summary>メモ欄は持ち主のソフトだけが読める（spec「メモ欄」：秘密を入れてもほかのソフトへ漏れない）。api.json のトークンは名前空間を持たない。</summary>
     private static void RequireMemoReader(HttpContext context, string ns, string? message = null)

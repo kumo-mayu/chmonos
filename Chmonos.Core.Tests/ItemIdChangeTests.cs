@@ -979,6 +979,39 @@ public class ItemIdChangeTests : IDisposable
         Assert.Null(_store.Extensions.LoadMemo("outfit-checker", ExtensionTarget.Item(LocalId)!));
     }
 
+    /// <summary>
+    /// 付け替えで移した値は、元と先の両方を「chmonos」が変えたと知らせる（ユーザ判断 2026-11-29。前は画面からの付け替えの値が変化の知らせに流れなかった）。
+    /// 統合で移す先を残した名前空間は、元の値が消えるので元だけ知らせる。メモ欄だけの名前空間は知らせない（メモ欄は流さない）
+    /// </summary>
+    [Fact]
+    public async Task 付け替えと統合で移した値を知らせる()
+    {
+        await SaveLocalItemAsync(new LocalBlock { LocalFiles = [File("aaa")] });
+        await _store.Items.SaveAsync(new ItemRecord { Id = RealId, Booth = new BoothBlock { Name = "作り物" } });
+        await PutExtensionAsync(LocalId, 1);
+        await PutExtensionAsync(RealId, 2);
+        await _store.Extensions.ChangeValuesAsync("other-tool", ExtensionTarget.Item(LocalId)!, (_, _) => new ExtensionValueFile
+        {
+            Values = { ["a"] = System.Text.Json.JsonSerializer.SerializeToElement(3) },
+        });
+        await _store.Extensions.ChangeMemoAsync("memo-only", ExtensionTarget.Item(LocalId)!, _ => new ExtensionMemoFile { Memo = System.Text.Json.JsonSerializer.SerializeToElement("印") });
+        var seen = new List<ExtensionValueChange>();
+        _store.Extensions.ValuesChanged += change => { lock (seen) { seen.Add(change); } };
+
+        Assert.Equal(ItemIdChangeOutcome.Moved, await _service.ChangeItemIdAsync(LocalId, RealId));
+
+        var from = ExtensionTarget.Item(LocalId)!;
+        var to = ExtensionTarget.Item(RealId)!;
+        Assert.Equal(
+            new[]
+            {
+                new ExtensionValueChange("other-tool", from, ExtensionWriters.Chmonos),
+                new ExtensionValueChange("other-tool", to, ExtensionWriters.Chmonos),
+                new ExtensionValueChange("outfit-checker", from, ExtensionWriters.Chmonos),
+            }.OrderBy(change => change.Namespace + change.Target),
+            seen.OrderBy(change => change.Namespace + change.Target));
+    }
+
     /// <summary>統合（移す先が既にある）で両方に値があれば、移す先の組を残し、元の値は残さない（属性の「移す先の組」と同じ）。</summary>
     [Fact]
     public async Task 統合で移す先にも値があれば移す先を残す()

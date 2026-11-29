@@ -19,6 +19,13 @@ public sealed class ExtensionRepository(AppPaths paths)
 
     public string Root => paths.ExtensionsDir;
 
+    /// <summary>
+    /// 値が変わった（書いた・消した・付け先に付いて移した）。API が受けて変化の知らせに流す（spec「誰が読めるか」。ユーザ判断 2026-11-29）。
+    /// 知らせを置き場から出すのは、画面からの書き込みと移す処理（止まった操作の続きを含む）を1か所で拾うため。
+    /// **錠を放した後に呼ぶが、商品の錠の中からは呼ばれ得る**（商品 ID の付け替えは商品の錠の中で移す）。受け手は重い処理をしない
+    /// </summary>
+    public event Action<ExtensionValueChange>? ValuesChanged;
+
     /// <summary>名前空間のフォルダ。名前は決まりを通った物だけ受ける（フォルダの名前になるので、外へ出る名前を作らない）。</summary>
     public string NamespaceDir(string ns)
         => ExtensionNamespace.IsValid(ns)
@@ -145,12 +152,18 @@ public sealed class ExtensionRepository(AppPaths paths)
     /// 錠の中で今の宣言と値に変え方を当てて書く。変え方が null を返したら書かない（null を返す）。
     /// 欄が1つも残らなければファイルを消す（空のファイルを溜めない）。書いた後の値を返す
     /// </summary>
+    /// <param name="changedBy">
+    /// 書いた側（<see cref="ExtensionWriters"/> か名前空間）。書けたら <see cref="ValuesChanged"/> で知らせる。null なら知らせない
+    /// （欄を値ごと消す時の付け先ごとの書き込み：数千件で知らせの控えからあふれるので、宣言の知らせだけにする決まり。試験の下ごしらえも）
+    /// </param>
     public async Task<ExtensionValueFile?> ChangeValuesAsync(
         string ns,
         ExtensionTarget target,
         Func<ExtensionSchemaFile?, ExtensionValueFile?, ExtensionValueFile?> change,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? changedBy = null)
     {
+        ExtensionValueFile? written;
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -170,12 +183,20 @@ public sealed class ExtensionRepository(AppPaths paths)
                 await JsonStore.WriteAsync(path, updated, cancellationToken);
             }
 
-            return updated;
+            written = updated;
         }
         finally
         {
             _gate.Release();
         }
+
+        // 錠を放してから知らせる（受け手が置き場を読んでも待ち合わない）
+        if (changedBy is not null)
+        {
+            ValuesChanged?.Invoke(new ExtensionValueChange(ns, target, changedBy));
+        }
+
+        return written;
     }
 
     /// <summary>メモ欄を錠の中で変える。<see cref="ExtensionMemoFile.Memo"/> が null ならファイルを消す。変え方が null を返したら書かない。</summary>
@@ -252,6 +273,8 @@ public sealed class ExtensionRepository(AppPaths paths)
             return kept;
         }
 
+        // 値が変わった付け先（知らせる物）。メモ欄だけ動いた物は入れない（メモ欄は知らせに流さない）
+        var changed = new List<ExtensionValueChange>();
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -273,6 +296,16 @@ public sealed class ExtensionRepository(AppPaths paths)
                         if (keepSourceOnConflict)
                         {
                             continue;
+                        }
+                    }
+
+                    // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
+                    if (File.Exists(pairs[0].Item1))
+                    {
+                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
+                        if (!keepTarget)
+                        {
+                            changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
                         }
                     }
 
@@ -305,6 +338,11 @@ public sealed class ExtensionRepository(AppPaths paths)
         finally
         {
             _gate.Release();
+        }
+
+        foreach (var change in changed)
+        {
+            ValuesChanged?.Invoke(change);
         }
 
         return kept;

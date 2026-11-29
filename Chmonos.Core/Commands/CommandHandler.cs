@@ -478,7 +478,7 @@ public sealed class CommandHandler
             case UiCommand.ChangeExtensionValues values:
                 return new CommandResult.ExtensionValuesChanged(
                     await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
-                        .ChangeValuesAsync(values.Namespace, values.Target, values.Change, cancellationToken));
+                        .ChangeValuesAsync(values.Namespace, values.Target, values.Change, cancellationToken, values.ChangedBy));
 
             case UiCommand.DeleteExtensionField deleteField:
                 var deleteStart = await Pending.StartDeleteExtensionFieldAsync(deleteField.Namespace, deleteField.Key, cancellationToken);

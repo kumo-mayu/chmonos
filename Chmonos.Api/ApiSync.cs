@@ -23,11 +23,13 @@ internal sealed class ChangeFeed
     public long Sequence => Interlocked.Read(ref _sequence);
 
     /// <param name="sendId">Unity へ送る送りの ID（<c>unity</c> の知らせだけ）。</param>
-    public ChangeEventRef Publish(string kind, IReadOnlyList<string> parts, IReadOnlyList<string> itemIds, string? busy, DateTimeOffset at, string? sendId = null)
+    /// <param name="changedBy">ソフトの情報の値を書いた側（<c>extensions</c> の値の知らせだけ）。</param>
+    public ChangeEventRef Publish(
+        string kind, IReadOnlyList<string> parts, IReadOnlyList<string> itemIds, string? busy, DateTimeOffset at, string? sendId = null, string? changedBy = null)
     {
         lock (_gate)
         {
-            var change = new ChangeEventRef(++_sequence, kind, parts, itemIds, busy, at, sendId);
+            var change = new ChangeEventRef(++_sequence, kind, parts, itemIds, busy, at, sendId, changedBy);
             _recent.AddLast(change);
             if (_recent.Count > Capacity)
             {
