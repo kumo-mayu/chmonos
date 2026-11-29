@@ -515,6 +515,39 @@ public sealed class SettingsApiTests
     });
 
     [Fact]
+    public Task 起動を外すボタンは_起動を許したソフトにだけ出し_押すと印を付けて控えは残す() => TestApp.Run(async app =>
+    {
+        var launch = new ApiClientLaunchRecord { ExePath = @"C:\作り物\作り物の道具.exe", Args = ["--serve"], ExeSha256 = new string('a', 64), ExeSize = 10 };
+        JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
+        {
+            Clients =
+            [
+                FakeClient("a1", "作り物の道具", ApiScopes.Marks) with { Launch = launch },
+                FakeClient("b2", "起動を許していない物"),
+                FakeClient("c3", "ブラウザのページ") with { ExePath = null, Origin = "http://localhost:5173", Launch = launch },
+                FakeClient("d4", "もう1つの起動する物") with { Launch = launch },
+            ],
+        });
+        var main = await app.StartAsync();
+        var settings = new SettingsViewModel(app.Services, main);
+        Assert.Equal([true, false, false, true], settings.ApiClients.Select(row => row.CanRemoveLaunch));
+
+        settings.ApiClients.First().RemoveLaunchCommand.Execute(null);
+        await app.SettleAsync();
+
+        var saved = app.Services.Store.ApiClients.Load().Clients;
+        var removed = saved.Single(client => client.Id == "a1");
+        Assert.True(removed.LaunchRemoved);
+        Assert.Equal(launch.ExePath, removed.Launch!.ExePath);
+        Assert.Equal(launch.Args, removed.Launch.Args);
+        Assert.Equal(launch.ExeSha256, removed.Launch.ExeSha256);
+        Assert.Equal([ApiScopes.Marks], removed.Scopes);
+        Assert.False(saved.Single(client => client.Id == "d4").LaunchRemoved);
+        Assert.Equal([false, false, false, true], settings.ApiClients.Select(row => row.CanRemoveLaunch));
+        settings.OnLeaving();
+    });
+
+    [Fact]
     public Task つないでいるソフトの取り消しは_確かめてから控えから消す() => TestApp.Run(async app =>
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList

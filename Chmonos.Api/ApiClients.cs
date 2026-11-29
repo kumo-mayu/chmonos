@@ -361,7 +361,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 }
 
                 result = ManifestWrite.Written;
-                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch };
+                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
                 return ApiNamespaceOwners.Track(
                     list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
             },

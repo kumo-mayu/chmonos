@@ -187,6 +187,97 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
         Assert.Equal(before, JsonSerializer.Serialize(Row().Launch));
     }
 
+    /// <summary>設定の［起動を外す］と同じ印を、控えへ書いて読み直す（<see cref="UiCommand.ChangeApiClients"/>）。</summary>
+    private async Task RemoveLaunchAsync()
+    {
+        var handler = new CommandHandler(null!, null!) { ApiClients = _store.ApiClients };
+        await handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with
+        {
+            Clients = list.Clients.Select(client => client with { LaunchRemoved = true }).ToList(),
+        }));
+        _state.Clients.Reload();
+    }
+
+    [Fact]
+    public async Task 起動を外した行は起動しないが_控えは残り_同じ形の送り直しでは窓を出さず印も戻らない()
+    {
+        var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        await RemoveLaunchAsync();
+
+        Assert.True(Row().LaunchRemoved);
+        Assert.NotNull(Row().Launch);
+        Assert.False(PluginLaunches.IsAllowed(Row()));
+        Assert.Equal(PluginLaunchCheck.Unavailable, PluginLaunches.Verify(Row()).Check);
+
+        // ソフトを更新して送り直しても（指紋は新しくなる）聞かず、外したままにする
+        await File.WriteAllTextAsync(_exe, "作り物の exe の2版（長さも違う）");
+        var (status, _) = await PutAsync(token, ManifestOf("--serve"));
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(0, _approvals.Pending);
+        Assert.True(Row().LaunchRemoved);
+        Assert.False(PluginLaunches.IsAllowed(Row()));
+        Assert.Equal(PluginLaunches.FingerprintOf(_exe)!.Sha256, Row().Launch!.ExeSha256);
+    }
+
+    [Fact]
+    public async Task 起動を外した行の_引数を変えた送り直しは窓で聞き_許すと印を消し_拒否なら残す()
+    {
+        var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        await RemoveLaunchAsync();
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf("--other"))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(false, []));
+        await WaitStateAsync(token, "denied");
+        Assert.True(Row().LaunchRemoved);
+        Assert.Equal(["--serve"], Row().Launch!.Args);
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf("--other"))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        await WaitStateAsync(token, "approved");
+
+        Assert.False(Row().LaunchRemoved);
+        Assert.Equal(["--other"], Row().Launch!.Args);
+        Assert.True(PluginLaunches.IsAllowed(Row()));
+    }
+
+    [Fact]
+    public async Task 起動を外した行の_exe_が違う送り直しも窓で聞く()
+    {
+        var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        await RemoveLaunchAsync();
+        var moved = Path.Combine(_root, "新しい場所", "Tool.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+        await File.WriteAllTextAsync(moved, "作り物の exe の別の場所");
+        _owners.Exe = moved;
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf("--serve"))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        await WaitUntilAsync(() => Row().Launch?.ExePath == moved);
+
+        Assert.False(Row().LaunchRemoved);
+    }
+
+    [Fact]
+    public async Task 起動をやめた送り直しは印も消す()
+    {
+        var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        await RemoveLaunchAsync();
+
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf(null))).Status);
+
+        Assert.Null(Row().Launch);
+        Assert.False(Row().LaunchRemoved);
+    }
+
+    [Fact]
+    public void 起動を外していない行は_印を書き出さない()
+    {
+        var row = new ApiClientRecord { Id = "tool", Name = "作り物の道具", Launch = PluginLaunches.RecordOf(_exe, [], PluginLaunches.FingerprintOf(_exe)) };
+
+        Assert.DoesNotContain("aunchRemoved", JsonSerializer.Serialize(new ApiClientList { Clients = [row] }, JsonStore.Options));
+        Assert.Contains("\"launchRemoved\": true", JsonSerializer.Serialize(new ApiClientList { Clients = [row with { LaunchRemoved = true }] }, JsonStore.Options));
+    }
+
     [Fact]
     public void 押した時の確かめ_無い_違う_確かめられない行は起動しない()
     {

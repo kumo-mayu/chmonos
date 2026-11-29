@@ -43,10 +43,11 @@ public static class PluginLaunches
 
     /// <summary>
     /// 行に、押したら起動してよい控えがあるか（exe は読まない。メニューを開くたびに見る安い判定）。
-    /// exe を読んで確かめるのは <see cref="Verify"/> で、押した時に画面のスレッドの外で行う
+    /// exe を読んで確かめるのは <see cref="Verify"/> で、押した時に画面のスレッドの外で行う。
+    /// 人が起動を外した行（<see cref="ApiClientRecord.LaunchRemoved"/>）は、控えが残っていても許していない
     /// </summary>
     public static bool IsAllowed(ApiClientRecord row)
-        => row.Launch is { } launch && !string.IsNullOrEmpty(launch.ExeSha256) && IsLaunchable(row.Origin, launch.ExePath);
+        => !row.LaunchRemoved && row.Launch is { } launch && !string.IsNullOrEmpty(launch.ExeSha256) && IsLaunchable(row.Origin, launch.ExePath);
 
     /// <summary>exe の指紋を取る（無い・読めなければ null）。数十 MB を読むので、画面のスレッドでは呼ばない。</summary>
     public static PluginExeFingerprint? FingerprintOf(string exePath)

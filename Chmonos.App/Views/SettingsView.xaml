@@ -1410,6 +1410,16 @@
                                                         </Expander>
                                                     </StackPanel>
                                                     <!--
+                                                        押した時の起動（docs/spec/plugin-launch.md「起動を外す」）。起動を許していて外していないソフトにだけ出す。
+                                                        外しても許しの控えは残し、印だけを付ける（送り直しで毎回窓が出ないように）
+                                                    -->
+                                                    <Button Content="起動を外す" Style="{StaticResource DangerButton}" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                                            AutomationProperties.AutomationId="Settings.ApiClientLaunchRemove"
+                                                            AutomationProperties.Name="{Binding Name, StringFormat={}{0}の起動を外す}"
+                                                            ToolTip="メニューを押してもこのソフトを起動しなくなります。"
+                                                            Visibility="{Binding CanRemoveLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                            Command="{Binding RemoveLaunchCommand}" />
+                                                    <!--
                                                         このソフトが書いた情報（ほかのソフトの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
                                                         取り消しても値は残るので、消すのは別のボタン
                                                     -->
