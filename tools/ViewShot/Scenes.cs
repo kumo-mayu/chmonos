@@ -20,6 +20,7 @@ internal static partial class Scenes
         .. Item,
         .. ItemPages,
         .. ItemChangeScenes,
+        .. ItemExtensionScenes,
         .. Edit,
         EditDescription(),
         .. Nav,

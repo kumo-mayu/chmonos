@@ -1,0 +1,327 @@
+using System.Globalization;
+using System.Text.Json;
+using Chmonos.Core.Models;
+using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
+
+namespace Chmonos.App.ViewModels;
+
+/// <summary>
+/// 「ほかのソフトの情報」の節（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。ソフト（名前空間）1つ分。
+/// 商品ページのほか、改変の画面・ショップの画面・編集画面でも同じ形で使う（付け先は <see cref="ExtensionTarget"/> で受ける）
+/// </summary>
+public sealed class ExtensionSection : ViewModelBase
+{
+    private bool _isOpen = true;
+
+    public required string Namespace { get; init; }
+
+    /// <summary>ソフトの見出し（宣言の表示名。無ければソフトの名前、それも無ければ名前空間）。</summary>
+    public required string Title { get; init; }
+
+    public required IReadOnlyList<ExtensionGroupBlock> Groups { get; init; }
+
+    /// <summary>折りたたみ。開いた状態で始める（見るために開いた画面なので、畳んで始めると中身があるのに見えない）。</summary>
+    public bool IsOpen
+    {
+        get => _isOpen;
+        set => SetField(ref _isOpen, value);
+    }
+}
+
+/// <summary>同じ <c>group</c> の欄のまとまり（group の無い欄は見出しの無いまとまり）。</summary>
+public sealed class ExtensionGroupBlock
+{
+    public string? Heading { get; init; }
+
+    public bool HasHeading => !string.IsNullOrEmpty(Heading);
+
+    public required IReadOnlyList<ExtensionValueRow> Rows { get; init; }
+}
+
+/// <summary>出し方（XAML の出し分け）。</summary>
+public enum ExtensionRowKind
+{
+    Text,
+    Names,
+    Link,
+    Table,
+}
+
+/// <summary>欄1つの行（表示名と値）。</summary>
+public sealed class ExtensionValueRow
+{
+    public required string Label { get; init; }
+
+    public required ExtensionRowKind Kind { get; init; }
+
+    /// <summary>文字で出す値（<see cref="ExtensionRowKind.Text"/>）。URL ではドメイン。</summary>
+    public string Text { get; init; } = string.Empty;
+
+    /// <summary>押して開く URL（http・https だけ。<see cref="ExtensionRowKind.Link"/>）。</summary>
+    public string? Url { get; init; }
+
+    public IReadOnlyList<ExtensionNameTag> Names { get; init; } = [];
+
+    public ExtensionTable? Table { get; init; }
+
+    public bool IsText => Kind == ExtensionRowKind.Text;
+
+    public bool IsNames => Kind == ExtensionRowKind.Names;
+
+    public bool IsLink => Kind == ExtensionRowKind.Link;
+
+    public bool IsTable => Kind == ExtensionRowKind.Table;
+}
+
+/// <summary>名前の札1つ（<c>avatarList</c>）。登録簿に無いアバターは ID のまま出す。</summary>
+public sealed class ExtensionNameTag
+{
+    public required string Text { get; init; }
+
+    public required string ItemId { get; init; }
+
+    public required bool IsKnown { get; init; }
+
+    public string Tip => IsKnown ? $"商品ID {ItemId}" : "アバターの管理にありません。";
+}
+
+/// <summary>小さな表（最初の数行だけと、残りの行の数）。</summary>
+public sealed class ExtensionTable
+{
+    public required IReadOnlyList<string> Headers { get; init; }
+
+    public required IReadOnlyList<IReadOnlyList<string>> Rows { get; init; }
+
+    public int MoreCount { get; init; }
+
+    public bool HasMore => MoreCount > 0;
+
+    public string MoreText => $"ほか {MoreCount:N0} 行";
+}
+
+/// <summary>
+/// 外のソフトが書いた値を、画面の行にする（読むだけ）。読む係（<see cref="Load"/>）と、行にする純粋な関数（<see cref="Build"/>）に分ける。
+/// 型ごとの書き方をここ1か所に置き、どの画面も同じ書き方で出す
+/// </summary>
+public static class ExtensionRows
+{
+    /// <summary>
+    /// 表で見せる行の数。5 は [仮]：試着の結果のような「アバターごと」の表で、よく使う数体が入り、節が画面の高さを取りすぎない数。
+    /// 全部を見る入口はまだ無い（「ほか n 行」だけ）
+    /// </summary>
+    public const int TableRowsShown = 5;
+
+    private static readonly CultureInfo Japanese = CultureInfo.GetCultureInfo("ja-JP");
+
+    /// <summary>
+    /// 付け先1つの節を読む。宣言の無い名前空間の値は読まない（宣言を回すので出てこない）。隠した欄・隠した列・消している途中の欄は
+    /// <see cref="ExtensionValues.Visible"/> と <see cref="Build"/> で落とす。メモ欄は読まない（持ち主のソフトだけの物）。
+    /// ファイルを読むので画面のスレッドで呼ばない
+    /// </summary>
+    public static IReadOnlyList<ExtensionSection> Load(ExtensionRepository repository, ExtensionTarget target, Func<string, string?> avatarName)
+    {
+        var sources = new List<(string, ExtensionSchemaFile, IReadOnlyDictionary<string, JsonElement>)>();
+        foreach (var (ns, schema) in repository.LoadAllSchemas())
+        {
+            try
+            {
+                if (repository.LoadValues(ns, target) is { } file)
+                {
+                    sources.Add((ns, schema, ExtensionValues.Visible(schema, file, showHidden: false)));
+                }
+            }
+            catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException or JsonException)
+            {
+                // 1つのソフトの壊れたファイルで、ほかのソフトの節まで出なくしない
+            }
+        }
+
+        return Build(sources, avatarName);
+    }
+
+    /// <summary>
+    /// ソフトごとの宣言と見える値から節を作る。並びは宣言の欄の順。group の欄は、その group の最初の欄の所にまとめて置く。
+    /// 値の無い（空の）欄は行にせず、行が1つも無いソフトは節を作らない
+    /// </summary>
+    public static IReadOnlyList<ExtensionSection> Build(
+        IEnumerable<(string Namespace, ExtensionSchemaFile Schema, IReadOnlyDictionary<string, JsonElement> Values)> sources,
+        Func<string, string?> avatarName)
+    {
+        var sections = new List<ExtensionSection>();
+        foreach (var (ns, schema, values) in sources)
+        {
+            var groups = new List<(string? Heading, List<ExtensionValueRow> Rows)>();
+            foreach (var field in schema.Fields)
+            {
+                if (ExtensionSchemas.IsDeleting(schema, field.Key)
+                    || !values.TryGetValue(field.Key, out var value)
+                    || Row(field, value, avatarName) is not { } row)
+                {
+                    continue;
+                }
+
+                var heading = string.IsNullOrWhiteSpace(field.Group) ? null : field.Group.Trim();
+                var index = heading is null ? -1 : groups.FindIndex(group => group.Heading == heading);
+                if (index >= 0)
+                {
+                    groups[index].Rows.Add(row);
+                }
+                else if (heading is null && groups.Count > 0 && groups[^1].Heading is null)
+                {
+                    // 見出しの無い欄は、続いている間は1つのまとまりにする（group の間に挟まった欄は、そこで切る）
+                    groups[^1].Rows.Add(row);
+                }
+                else
+                {
+                    groups.Add((heading, [row]));
+                }
+            }
+
+            if (groups.Count == 0)
+            {
+                continue;
+            }
+
+            sections.Add(new ExtensionSection
+            {
+                Namespace = ns,
+                Title = FirstText(schema.Label, schema.Software) ?? ns,
+                Groups = groups.Select(group => new ExtensionGroupBlock { Heading = group.Heading, Rows = group.Rows }).ToList(),
+            });
+        }
+
+        return sections;
+    }
+
+    /// <summary>欄1つの行。値が空（null・空の文字・空の並び・空の表）なら null。</summary>
+    public static ExtensionValueRow? Row(ExtensionField field, JsonElement value, Func<string, string?> avatarName)
+    {
+        if (IsEmpty(value))
+        {
+            return null;
+        }
+
+        var label = FirstText(field.Label) ?? field.Key;
+        switch (field.Type)
+        {
+            case ExtensionFieldTypes.AvatarList when value.ValueKind == JsonValueKind.Array:
+                var names = value.EnumerateArray()
+                    .Where(one => one.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(one.GetString()))
+                    .Select(one => NameTag(one.GetString()!, avatarName))
+                    .ToList();
+                return names.Count == 0 ? null : new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Names, Names = names };
+
+            case ExtensionFieldTypes.Url when WebUrl(value) is { } uri:
+                return new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Link, Text = Domain(uri), Url = uri.AbsoluteUri };
+
+            case ExtensionFieldTypes.Table when value.ValueKind == JsonValueKind.Array:
+                return Table(field, value, avatarName) is { } table
+                    ? new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Table, Table = table }
+                    : null;
+
+            default:
+                return new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Text, Text = Text(field, value, avatarName) };
+        }
+    }
+
+    /// <summary>
+    /// 値を1行の文字にする（表のセルも同じ）。型に合わない値（手で書き換えたファイル）は例外にせず、JSON の文字のまま出す
+    /// （黙って消すと、値があるのに出ない理由が分からない）
+    /// </summary>
+    public static string Text(ExtensionField field, JsonElement value, Func<string, string?> avatarName)
+    {
+        if (IsEmpty(value))
+        {
+            return "—";
+        }
+
+        switch (field.Type)
+        {
+            case ExtensionFieldTypes.Number when value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number):
+                // 桁区切りを付け、小数は3桁まで（ポリゴン数・容量のような数で、それより細かい桁は読まれない）
+                var text = number.ToString("#,0.###", Japanese);
+                return string.IsNullOrWhiteSpace(field.Unit) ? text : $"{text} {field.Unit.Trim()}";
+
+            case ExtensionFieldTypes.Bool when value.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                return value.GetBoolean() ? "はい" : "いいえ";
+
+            case ExtensionFieldTypes.Choice when value.ValueKind == JsonValueKind.String:
+                // 宣言から消えた選択肢の値は、値の文字のまま出す（ソフトが選択肢を減らしても、値は残っている）
+                var chosen = value.GetString()!;
+                return (field.Options ?? []).FirstOrDefault(option => option.Value == chosen) is { } option && FirstText(option.Label) is { } shown
+                    ? shown
+                    : chosen;
+
+            case ExtensionFieldTypes.Url when WebUrl(value) is { } uri:
+                return Domain(uri);
+
+            case ExtensionFieldTypes.TextList when value.ValueKind == JsonValueKind.Array:
+                return string.Join("、", value.EnumerateArray().Select(one => one.ValueKind == JsonValueKind.String ? one.GetString() : one.GetRawText()));
+
+            case ExtensionFieldTypes.AvatarList when value.ValueKind == JsonValueKind.Array:
+                return string.Join("、", value.EnumerateArray().Select(one => one.ValueKind == JsonValueKind.String
+                    ? NameTag(one.GetString()!, avatarName).Text
+                    : one.GetRawText()));
+
+            case ExtensionFieldTypes.Table when value.ValueKind == JsonValueKind.Array:
+                return $"{value.GetArrayLength():N0} 行";
+
+            default:
+                // 文字・日付（yyyy-MM-dd のまま。入手日と同じ書き方）と、型に合わない値
+                return value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
+        }
+    }
+
+    private static ExtensionTable? Table(ExtensionField field, JsonElement value, Func<string, string?> avatarName)
+    {
+        var columns = field.Columns ?? [];
+        var rows = value.EnumerateArray().Where(row => row.ValueKind == JsonValueKind.Object && row.EnumerateObject().Any(cell => !IsEmpty(cell.Value))).ToList();
+        if (columns.Count == 0 || rows.Count == 0)
+        {
+            return null;
+        }
+
+        return new ExtensionTable
+        {
+            Headers = columns.Select(column => FirstText(column.Label) ?? column.Key).ToList(),
+            Rows = rows.Take(TableRowsShown)
+                .Select(row => (IReadOnlyList<string>)columns
+                    .Select(column => row.TryGetProperty(column.Key, out var cell) ? Text(column, cell, avatarName) : "—")
+                    .ToList())
+                .ToList(),
+            MoreCount = Math.Max(0, rows.Count - TableRowsShown),
+        };
+    }
+
+    private static ExtensionNameTag NameTag(string itemId, Func<string, string?> avatarName)
+        => avatarName(itemId) is { Length: > 0 } name
+            ? new ExtensionNameTag { Text = name, ItemId = itemId, IsKnown = true }
+            : new ExtensionNameTag { Text = itemId, ItemId = itemId, IsKnown = false };
+
+    /// <summary>
+    /// http・https の URL だけ（書く時にも確かめているが、ファイルは手で書き換えられるので、押せる物にする前にもう一度見る。
+    /// file: や javascript: を押させない）
+    /// </summary>
+    private static Uri? WebUrl(JsonElement value)
+        => value.ValueKind == JsonValueKind.String
+            && Uri.TryCreate(value.GetString(), UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                ? uri
+                : null;
+
+    /// <summary>ドメイン（先頭の www. は除く。行き先の見分けに要らない）。</summary>
+    private static string Domain(Uri uri)
+        => uri.IdnHost.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+
+    private static bool IsEmpty(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Undefined or JsonValueKind.Null => true,
+        JsonValueKind.String => string.IsNullOrWhiteSpace(value.GetString()),
+        JsonValueKind.Array => value.GetArrayLength() == 0,
+        _ => false,
+    };
+
+    private static string? FirstText(params string?[] texts)
+        => texts.FirstOrDefault(text => !string.IsNullOrWhiteSpace(text))?.Trim();
+}
