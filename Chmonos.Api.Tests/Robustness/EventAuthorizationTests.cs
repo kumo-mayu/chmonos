@@ -93,17 +93,21 @@ public sealed class EventAuthorizationTests : LocalApiFixture
     public async Task 同時に多数の長い待ちがあっても_取消で全て解け_他のソフトへ漏れない()
     {
         await Subscribe();
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        // 時間の上限は、試験を10本並べて走らせた負荷でも届かない長さにする（2026-11-27・11-30 に、全部の試験の中で
+        // ここが1回ずつ落ちた。前は待ちに入るのを2秒・全体を8秒で切っていた）。確かめたいのは「取消で解ける」事で、
+        // 待ちは wait=30 なので、取消が効かなければ 30 秒より前には返らない。上限を 20 秒にしても見分けられる
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         var requests = Enumerable.Range(0, 32).Select(_ => Request(HttpMethod.Get, "/v1/plugin/events?wait=30")).ToArray();
         try
         {
             var waiting = requests.Select(request => Client.SendAsync(request, cancellation.Token)).ToArray();
             // 少なくとも1本が待ちに入ったことを見てから取り消す。未到着の要求は401でよい。
-            for (var i = 0; i < 200 && !Hub.PollStateOf("a").Waiting; i++) await Task.Delay(10);
+            var entered = System.Diagnostics.Stopwatch.StartNew();
+            while (entered.Elapsed < TimeSpan.FromSeconds(10) && !Hub.PollStateOf("a").Waiting) await Task.Delay(10);
             Assert.True(Hub.PollStateOf("a").Waiting);
             await ReplaceClients(Record("b", TokenB));
             Hub.PublishItemOpened("9600901");
-            foreach (var response in await Task.WhenAll(waiting).WaitAsync(TimeSpan.FromSeconds(5)))
+            foreach (var response in await Task.WhenAll(waiting).WaitAsync(TimeSpan.FromSeconds(20)))
             {
                 using (response)
                 {
