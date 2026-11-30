@@ -93,9 +93,9 @@ public sealed class EventAuthorizationTests : LocalApiFixture
     public async Task 同時に多数の長い待ちがあっても_取消で全て解け_他のソフトへ漏れない()
     {
         await Subscribe();
-        // 時間の上限は、試験を10本並べて走らせた負荷でも届かない長さにする（2026-11-27・11-30 に、全部の試験の中で
-        // ここが1回ずつ落ちた。前は待ちに入るのを2秒・全体を8秒で切っていた）。確かめたいのは「取消で解ける」事で、
-        // 待ちは wait=30 なので、取消が効かなければ 30 秒より前には返らない。上限を 20 秒にしても見分けられる
+        // 時間の上限は、試験を10本並べて走らせた負荷でも届かない長さにする。確かめたいのは「取消で解ける」事で、
+        // 待ちは wait=30 なので、取消が効かなければ 30 秒より前には返らない（HttpClient の 10 秒で先に切れる）。
+        // ここが時々落ちたのは時間ではなく、確かめの後・待ちの前に取り消された1本が待ち続ける本体の競合だった（下の試験。2026-12-01 に直した）
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(25));
         var requests = Enumerable.Range(0, 32).Select(_ => Request(HttpMethod.Get, "/v1/plugin/events?wait=30")).ToArray();
         try
@@ -128,6 +128,18 @@ public sealed class EventAuthorizationTests : LocalApiFixture
             cancellation.Cancel();
             foreach (var request in requests) request.Dispose();
         }
+    }
+
+    [Fact]
+    public async Task トークンを確かめた後に取り消されたソフトは_待たずに返り_控えも作り直さない()
+    {
+        // 入口の確かめを通った後、待ちに入る前に取り消された所を、待ちの口を直に呼んで作る（HTTP 越しでは順番を決められない）
+        await ReplaceClients(Record("b", TokenB));
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        var answer = await Hub.WaitAsync("a", 0, null, TimeSpan.FromSeconds(30), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5));
+        Assert.Empty(answer.Events);
+        Assert.Equal((null, false), Hub.PollStateOf("a"));
     }
 
     [Fact]

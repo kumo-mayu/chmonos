@@ -289,6 +289,14 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         Subscriber subscriber;
         lock (_lock)
         {
+            // 入口でトークンを確かめた後、ここに来るまでに許しを取り消されると、消した控えを作り直して取り消したソフトを
+            // 最長30秒待たせ、控えも残していた（試験を並べた負荷で 11-27・11-30・12-01 に1回ずつ現れた）。錠の中で行が残っているかを見る。
+            // 取り消しの読み直し（OnClientsChanged）も同じ錠を取るので、この後に取り消されれば、そちらが控えを外して起こす
+            if (_book is { } book && book.ById(clientId) is null)
+            {
+                return new PluginEventsAnswer(Epoch, Math.Max(after, 0), false, 0, []);
+            }
+
             subscriber = SubscriberOf(clientId);
             subscriber.LastPolledAt = _clock();
             subscriber.Waiting++;
