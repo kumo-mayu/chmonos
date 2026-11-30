@@ -212,7 +212,7 @@ public sealed class ApiApprovalManifestTests
     }
 
     [Fact]
-    public Task 許しの窓のメニューの節は共通の部品で_追加する項目を200まで並べる() => UiThread.Run(async () =>
+    public Task 許しの窓のメニューの節は共通の部品で_自分では送らず窓全体で送る() => UiThread.Run(async () =>
     {
         var model = Model(Exe);
         var window = new ApiClientApprovalDialog(model, owner: null);
@@ -223,7 +223,9 @@ public sealed class ApiApprovalManifestTests
 
             var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
             Assert.Same(model.MenuLines, section.DataContext);
-            Assert.Equal(200, section.ListMaxHeight);
+            // 内側に送る枠を残すと、送れない時も枠がホイールを受け取り、並びの上で窓全体が送れなくなる
+            Assert.False(section.ScrollsOwnList);
+            Assert.IsNotType<System.Windows.Controls.ScrollViewer>(section.Content);
             Assert.Equal("メニューに追加する項目", section.AddedHeading);
             Assert.Equal(model.MenuItems, section.AddedList.Items.Cast<PluginMenuApprovalLine>());
             Assert.Empty(section.ChangedList.Items);
@@ -250,7 +252,8 @@ public sealed class ApiApprovalManifestTests
 
             var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
             Assert.Same(model.Lines, section.DataContext);
-            Assert.Equal(340, section.ListMaxHeight);
+            Assert.True(section.ScrollsOwnList);
+            Assert.Equal(340, Assert.IsType<System.Windows.Controls.ScrollViewer>(section.Content).MaxHeight);
             Assert.Equal("追加する項目", section.AddedHeading);
             Assert.Equal(
                 [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所")],

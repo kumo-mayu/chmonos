@@ -11,8 +11,9 @@
     <!--
         メニューの項目の節（追加する・変わる・なくなる）。「メニューの項目の許可」の窓と「APIの利用の許可」の窓（manifest）で同じ物を使う
         （docs/spec/plugin-manifest.md「窓」。写すと、片方だけ言い方や並びが変わる）。DataContext は PluginMenuChangeLines。
-        項目は最大32行並ぶので、並びだけを縦に送る。送る高さは窓ごとに ListMaxHeight で決める
-        （許し直しの窓は 340。manifest の窓は窓全体も送るので 200 に縮め、ほかの節が隠れすぎないようにする）
+        項目は最大32行並ぶので、許し直しの窓（中で送るのはここだけ）では並びだけを高さ 340 で縦に送る。
+        manifest の窓は窓全体を送るので ScrollsOwnList="False" で送る枠を外す。入れ子にすると、送れない時も内側の枠が
+        ホイールを受け取ってしまい、並びの上で窓全体が送れなくなる（ユーザ判断 2026-12-01・担当のおすすめ）
     -->
     <UserControl.Resources>
         <DataTemplate x:Key="PluginMenuApprovalLine" DataType="{x:Type vm:PluginMenuApprovalLine}">
@@ -22,7 +23,7 @@
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
-    <ScrollViewer MaxHeight="{Binding ListMaxHeight, ElementName=Root}" VerticalScrollBarVisibility="Auto" Focusable="False">
+    <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel>
             <StackPanel Visibility="{Binding HasAdded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <TextBlock Text="{Binding AddedHeading, ElementName=Root}" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
