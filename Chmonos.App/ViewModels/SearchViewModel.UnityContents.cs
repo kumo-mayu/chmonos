@@ -602,4 +602,32 @@ public sealed partial class SearchViewModel
 
         return changed;
     }
+
+    /// <summary>
+    /// 改変のアバターを変えた（改変の画面の「変更…」。U9）のを、今の検索の条件「改変」にも当てる。
+    /// 書き換え方は保存した検索と同じ関数（<see cref="SavedSearches.MoveModification(SearchModuleState, string, string, string)"/>）。
+    /// 当てないと、前のアバターの下の札が改変の一覧を読み直した時に黙って外れる。返すのは書き換えた条件の数
+    /// </summary>
+    internal int MoveModification(string id, string from, string to)
+    {
+        var changed = 0;
+        foreach (var module in Modules.OfType<ModificationModule>())
+        {
+            var state = module.Save();
+            var moved = SavedSearches.MoveModification(state, id, from, to);
+            if (!ReferenceEquals(state, moved))
+            {
+                module.Load(moved);
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            SaveModulesLater();
+            ApplyFilters();
+        }
+
+        return changed;
+    }
 }

@@ -245,6 +245,12 @@ internal sealed class TestApp
     /// <summary>出すはずだった、改変の名前の窓。</summary>
     public List<ModificationNameDialogViewModel> ModificationNameDialogs { get; } = [];
 
+    /// <summary>改変のアバターを変える窓への答え（窓は出ない）。アバターは窓の PickAvatar で選ぶ。既定は「キャンセル」。</summary>
+    public Func<ModificationAvatarDialogViewModel, bool> ChangeModificationAvatar { get; set; } = _ => false;
+
+    /// <summary>出すはずだった、改変のアバターを変える窓。</summary>
+    public List<ModificationAvatarDialogViewModel> ModificationAvatarDialogs { get; } = [];
+
     /// <summary>BOOTHに無い商品を名前だけで作るときの名前の窓への答え（窓は出ない）。名前は窓の Name を書き換えて決める。既定は「キャンセル」。</summary>
     public Func<LocalItemNameDialogViewModel, bool> NameLocalItem { get; set; } = _ => false;
 
@@ -439,6 +445,11 @@ internal sealed class TestApp
                 app.ModificationNameDialogs.Add(model);
                 return app.NameModification(model);
             };
+            ModificationAvatarDialogViewModel.Intercept = model =>
+            {
+                app.ModificationAvatarDialogs.Add(model);
+                return app.ChangeModificationAvatar(model);
+            };
             LocalItemNameDialogViewModel.Intercept = model =>
             {
                 app.LocalItemNameDialogs.Add(model);
@@ -615,6 +626,7 @@ internal sealed class TestApp
             RenameDialogAsk.Intercept = null;
             SavedSearchDialogAsk.Intercept = null;
             ModificationNameDialogViewModel.Intercept = null;
+            ModificationAvatarDialogViewModel.Intercept = null;
             LocalItemNameDialogViewModel.Intercept = null;
             LocalShopLinkDialogViewModel.Intercept = null;
             BulkTagDialogViewModel.Intercept = null;

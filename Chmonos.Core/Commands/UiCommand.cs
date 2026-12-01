@@ -442,6 +442,13 @@ public abstract record UiCommand
     /// </summary>
     public record DuplicateModification(string Id, string? Name = null, string? AvatarItemId = null) : UiCommand;
 
+    /// <summary>
+    /// 今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01）。ID と写真はそのまま。元のアバターの商品の行と行の「確認した」を外し、
+    /// <paramref name="ClearBlueprint"/> なら blueprint ID も外す。保存した検索の、前のアバターの下のこの改変も新しいアバターの下へ移す。
+    /// 結果は <see cref="CommandResult.ModificationAvatarChanged"/>
+    /// </summary>
+    public record ChangeModificationAvatar(string Id, string AvatarItemId, bool ClearBlueprint) : UiCommand;
+
     /// <summary>改変を消す。**貼った画像も一緒に消える**。聞くのは画面側</summary>
     public record DeleteModification(string Id) : UiCommand;
 
@@ -859,6 +866,9 @@ public abstract record CommandResult
 
     /// <summary>改変を作った。画面はこのIDを開く</summary>
     public record ModificationCreated(Models.ModificationRecord Record) : CommandResult;
+
+    /// <summary>改変のアバターを変えた。保存した検索をどこまで書けたかも持つ</summary>
+    public record ModificationAvatarChanged(Services.ModificationAvatarChangeResult Result) : CommandResult;
 
     /// <summary>改変の一覧が変わった（作った・消した）</summary>
     public record ModificationsChanged() : CommandResult;

@@ -987,6 +987,14 @@ public sealed class CommandHandler
                     ? new CommandResult.ModificationCreated(duplicated)
                     : new CommandResult.Failed("対象の改変が見つかりませんでした。");
 
+            case UiCommand.ChangeModificationAvatar changeAvatar:
+                if (_modifications is null)
+                {
+                    return MissingService("改変の編集");
+                }
+
+                return await ChangeModificationAvatarAsync(_modifications, changeAvatar, cancellationToken);
+
             case UiCommand.DeleteModification deleteMod:
                 if (_modifications is null)
                 {
@@ -1885,6 +1893,53 @@ public sealed class CommandHandler
             SavedSearches = saved,
             SavedSearchesFailed = savedFailed,
             ScanCopied = scanCopied,
+        });
+    }
+
+    /// <summary>
+    /// 改変のアバターを変え、保存した検索の条件を付いていかせる（U9）。改変 → 保存した検索の順に書く。
+    /// 保存した検索が書けなくても改変は戻さない（書けた分を言う。場所の付け替えと同じ）
+    /// </summary>
+    private async Task<CommandResult> ChangeModificationAvatarAsync(
+        IModificationService modifications, UiCommand.ChangeModificationAvatar command, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(command.AvatarItemId))
+        {
+            return new CommandResult.Failed("アバターを選んでください。");
+        }
+
+        if (await modifications.ChangeAvatarAsync(command.Id, command.AvatarItemId, command.ClearBlueprint, cancellationToken) is not { } change)
+        {
+            return new CommandResult.Failed("対象の改変が見つかりませんでした。");
+        }
+
+        var saved = 0;
+        var savedFailed = false;
+        if (change.Changed && _settings is not null)
+        {
+            try
+            {
+                await _settings.ChangeSavedSearchesAsync(
+                    list => new Services.SavedSearchList
+                    {
+                        Entries = Services.SavedSearches.MoveModification(list.Entries, change.Record.Id, change.From, change.Record.AvatarItemId, out saved),
+                    },
+                    cancellationToken);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                Diagnostics.AppLog.Error("保存した検索の改変のアバターの書き換え", exception);
+                saved = 0;
+                savedFailed = true;
+            }
+        }
+
+        return new CommandResult.ModificationAvatarChanged(new Services.ModificationAvatarChangeResult
+        {
+            Record = change.Record,
+            From = change.From,
+            SavedSearches = saved,
+            SavedSearchesFailed = savedFailed,
         });
     }
 

@@ -391,6 +391,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             parameter => parameter is ProjectCandidateRowViewModel);
         DeleteCommand = new RelayCommand(() => DeleteAsync().Forget());
         DuplicateCommand = new RelayCommand(() => DuplicateRequested?.Invoke(Record.Id));
+        ReassignAvatarCommand = new RelayCommand(() => ReassignAvatarRequested?.Invoke(Record.Id));
 
         ReloadAsync().Forget();
     }
@@ -461,6 +462,15 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     /// <summary>「複製」を押した。複製は左の一覧と右の開き方に関わるので、作るのは改変の画面（<see cref="ModificationHubViewModel"/>）で、ここは頼むだけ</summary>
     public event Action<string>? DuplicateRequested;
+
+    /// <summary>アバターの欄の「変更…」（U9）。組み込んだときだけ出す。</summary>
+    public RelayCommand ReassignAvatarCommand { get; }
+
+    /// <summary>
+    /// 「変更…」を押した。変えると左の一覧の置き場（アバターの下）と保存した検索・検索画面の条件が動くので、
+    /// 変えるのは改変の画面（<see cref="ModificationHubViewModel"/>）で、ここは頼むだけ（複製と同じ）
+    /// </summary>
+    public event Action<string>? ReassignAvatarRequested;
 
     /// <summary>記録を読み直した（名前・メモ・使ったもの・紐付けが変わったかもしれない）。組み込んだ側が左の一覧を合わせる。</summary>
     public event Action? Changed;

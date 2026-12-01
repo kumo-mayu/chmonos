@@ -774,6 +774,17 @@
                     <Border Style="{StaticResource Card}" Padding="20,18">
                         <StackPanel>
                             <TextBlock Text="アバター" Style="{StaticResource SectionLabel}" Margin="0,0,0,8" />
+                            <DockPanel>
+                            <!--
+                                今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01「右側ビューのアバターの箇所に変更ボタン」）。
+                                変えると左の一覧と保存した検索が動くので、改変の画面に組み込んだときだけ出す（複製・削除と同じ）
+                            -->
+                            <Button DockPanel.Dock="Right" Content="変更…" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                                    VerticalAlignment="Center" Command="{Binding ReassignAvatarCommand}"
+                                    AutomationProperties.AutomationId="ModificationChangeAvatar"
+                                    AutomationProperties.Name="アバターを変更"
+                                    ToolTip="この改変を別のアバターの改変にします。写真はそのままです。"
+                                    Visibility="{Binding IsEmbedded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <Button Style="{StaticResource MemberNameLink}" Command="{Binding OpenAvatarCommand}"
                                     AutomationProperties.AutomationId="ModificationOpenAvatar"
                                     AutomationProperties.Name="このアバターをアバターの管理で開く"
@@ -799,6 +810,7 @@
                                     </TextBlock>
                                 </DockPanel>
                             </Button>
+                            </DockPanel>
                         </StackPanel>
                     </Border>
 
