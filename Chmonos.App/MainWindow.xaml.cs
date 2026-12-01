@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Title = Services.WindowTitle.ForCurrentProcess();
 
         // Unityの開き閉じはこのアプリの外で起きる。「Unityが開いていません」と
         // 出したまま、実は開いている——という嘘を防ぐため、手前に戻ったら読み直す。

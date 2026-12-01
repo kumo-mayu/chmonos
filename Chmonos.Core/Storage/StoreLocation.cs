@@ -57,6 +57,9 @@ public static class StoreLocation
             ? System.IO.Path.GetFullPath(value.Trim())
             : null;
 
+    /// <summary>既定の場所を環境変数で差し替えているか（試験・確かめの道具の起動。窓の題に写しの名前を出すのに使う）。</summary>
+    public static bool IsDefaultRootOverridden => DefaultRootOverride is not null;
+
     /// <summary>
     /// 利用者の本当の保存先（<c>location.json</c> の指す先・既定の場所）を使ってよいプロセスか。
     /// **立てるのはアプリ本体だけ**（<c>App</c> が、入口が自分の実行ファイルのときに、起動の最初に立てる）。既定は使わせない。
