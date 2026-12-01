@@ -15,8 +15,9 @@ public sealed record ExtensionSchemaFile
     public string Label { get; init; } = string.Empty;
 
     /// <summary>
-    /// 宣言したソフトの名前（宣言した時の物）。許しの控えからは引かない：許しを取り消しても値と宣言は残し、
-    /// 設定の「つないでいるソフト」に名前で出すため（spec「画面」）
+    /// 宣言したソフトの名前（宣言した時の物。持ち主のソフトが manifest の送り直しで名前を変えて人が許したら、
+    /// この名前が前の名前の時だけ新しい名前に合わせる：docs/spec/plugin-manifest.md「名前の変更」）。許しの控えからは引かない：
+    /// 許しを取り消しても値と宣言は残し、設定の「つないでいるソフト」に名前で出すため（spec「画面」）
     /// </summary>
     public string Software { get; init; } = string.Empty;
 

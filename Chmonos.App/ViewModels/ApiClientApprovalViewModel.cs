@@ -93,6 +93,9 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
             : null;
         LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;
 
+        // 送り直しで名前を変えた（ユーザ判断 2026-12-01）。見出しは許した時の名前のまま（人が知っている方）で、節で「旧 → 新」を並べる
+        RenameText = change is { NameChanged: true } ? $"{change.NameBefore} → {change.NameAfter}" : null;
+
         var previous = request.Claim?.Owner;
         switch (request.Claim?.Claim)
         {
@@ -231,6 +234,11 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public string? LaunchExeBefore { get; }
 
     public bool HasLaunchExeBefore => LaunchExeBefore is not null;
+
+    /// <summary>送り直しで変えた名前（「旧 → 新」。変えていなければ null で節を出さない）。</summary>
+    public string? RenameText { get; }
+
+    public bool HasRename => RenameText is not null;
 
     public string ExePathText { get; }
 

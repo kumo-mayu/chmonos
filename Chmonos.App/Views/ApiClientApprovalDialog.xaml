@@ -40,6 +40,13 @@
                        AutomationProperties.AutomationId="ApiApproval.Version" />
         </StackPanel>
 
+        <!-- 送り直しで名前を変えた（ユーザ判断 2026-12-01）。名前もソフトが自分で付けた物なので、上の注意の下に置く -->
+        <StackPanel Visibility="{Binding HasRename, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <TextBlock Text="名前" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
+            <TextBlock Text="{Binding RenameText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="ApiApproval.Rename" />
+        </StackPanel>
+
         <TextBlock Text="実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
         <TextBlock Text="{Binding ExePathText}" Style="{StaticResource Mono}" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="ApiApproval.ExePath"
