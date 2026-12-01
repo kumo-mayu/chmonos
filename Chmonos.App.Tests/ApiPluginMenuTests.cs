@@ -168,11 +168,12 @@ public sealed class ApiPluginMenuTests
         // 2回目を押した後に、1回目の結果が来ても帯は変えない
         await menus.PressAsync(software, software.Items[0], PluginMenus.WhereItem, ids);
         var firstSeq = first.GetProperty("seq").GetInt64();
-        Assert.Equal(HttpStatusCode.OK, (await PostResultAsync(client, firstSeq, true, "古い結果")).StatusCode);
+        var epoch = answer.GetProperty("epoch").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await PostResultAsync(client, firstSeq, epoch, true, "古い結果")).StatusCode);
         await app.SettleAsync();
         Assert.Equal("作り物_道具に送りました。", menus.NoticeText);
 
-        Assert.Equal(HttpStatusCode.OK, (await PostResultAsync(client, firstSeq + 1, false, "開けませんでした")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostResultAsync(client, firstSeq + 1, epoch, false, "開けませんでした")).StatusCode);
         await app.SettleAsync();
         Assert.Equal("作り物_道具：開けませんでした", menus.NoticeText);
         Assert.True(menus.NoticeFailed);
@@ -181,8 +182,8 @@ public sealed class ApiPluginMenuTests
         Assert.False(menus.HasNotice);
     });
 
-    private static Task<HttpResponseMessage> PostResultAsync(HttpClient client, long seq, bool ok, string message)
-        => client.PostAsync($"/v1/plugin/events/{seq}/result", new StringContent(JsonSerializer.Serialize(new { ok, message }), Encoding.UTF8, "application/json"));
+    private static Task<HttpResponseMessage> PostResultAsync(HttpClient client, long seq, string? epoch, bool ok, string message)
+        => client.PostAsync($"/v1/plugin/events/{seq}/result", new StringContent(JsonSerializer.Serialize(new { ok, message, epoch }), Encoding.UTF8, "application/json"));
 
     [Fact]
     public Task 応答していないときに押すと送らずに帯で理由を言う() => Run(async (app, main, client) =>

@@ -470,17 +470,21 @@ public sealed class PluginMenuTests : IAsyncLifetime
         Assert.Equal("作り物の道具", result.Name);
 
         // 制御文字・ok の無い本文は断る
-        Assert.Equal("invalidMessage", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"ok":true,"message":"改行\nあり"}""")));
+        Assert.Equal("invalidMessage", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, $$"""{"ok":true,"message":"改行\nあり","epoch":"{{_hub.Epoch}}"}""")));
         Assert.Equal("invalidRequest", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"message":"済み"}""")));
 
+        // epoch は必ず書く（無いと前の起動の結果が今の別の出来事に当たり得る。2026-12-01）
+        Assert.Equal("invalidRequest", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"ok":true,"message":"済み"}""")));
+        Assert.Equal("invalidRequest", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"ok":true,"message":"済み","epoch":""}""")));
+
         // 別のソフト・無い通番・前の起動の名前は 404
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", OtherToken, """{"ok":true,"message":"済み"}""")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq + 5}/result", ToolToken, """{"ok":true,"message":"済み"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", OtherToken, $$"""{"ok":true,"message":"済み","epoch":"{{_hub.Epoch}}"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq + 5}/result", ToolToken, $$"""{"ok":true,"message":"済み","epoch":"{{_hub.Epoch}}"}""")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"ok":true,"message":"済み","epoch":"0000"}""")).StatusCode);
 
         // 時間が過ぎた結果は受けない
         _now += PluginEventHub.KeepSendsFor + TimeSpan.FromSeconds(1);
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, """{"ok":false,"message":"遅い"}""")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, $$"""{"ok":false,"message":"遅い","epoch":"{{_hub.Epoch}}"}""")).StatusCode);
         Assert.Single(results);
     }
 

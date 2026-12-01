@@ -323,7 +323,7 @@ public sealed record PluginMenuTarget(
     IReadOnlyList<CompatibleAvatarRef>? Avatars,
     IReadOnlyList<UserTagRef>? Tags);
 
-/// <summary>押した項目の結果（<c>POST /v1/plugin/events/{seq}/result</c>）。<see cref="Epoch"/> は書けば今の起動と照らす。</summary>
+/// <summary>押した項目の結果（<c>POST /v1/plugin/events/{seq}/result</c>）。<see cref="Ok"/> と <see cref="Epoch"/> は必ず書く（無ければ入口が 400。型で null を許すのは、無い時に読めない JSON ではなく欄の名前を添えて断るため）。Epoch は今の起動と照らす。</summary>
 public sealed record PluginResultBody(bool? Ok, string? Message, string? Epoch);
 
 /// <summary>結果を受けた答え（帯に出した文。切った後の物）。</summary>

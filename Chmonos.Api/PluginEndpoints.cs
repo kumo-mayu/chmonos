@@ -198,8 +198,15 @@ internal static class PluginEndpoints
                 throw QueryException.Invalid("invalidRequest", "ok に true か false を書いてください。");
             }
 
+            // epoch は必ず書かせる（Gemini の点検 P4・2026-12-01、配る前に決めた）。通番は起動ごとに1からなので、無いと前の起動の結果が
+            // 今の別の出来事の帯に出得る。ソフトは出来事を取った答えで必ず epoch を受けているので、書く手間は無い
+            if (string.IsNullOrEmpty(body.Epoch))
+            {
+                throw QueryException.Invalid("invalidRequest", "epoch に、出来事を取った時の答えの epoch を書いてください。");
+            }
+
             NoStore(context);
-            return Results.Json(hub.AcceptResult(client, seq, string.IsNullOrEmpty(body.Epoch) ? null : body.Epoch, ok, body.Message), json.PluginResultAnswer);
+            return Results.Json(hub.AcceptResult(client, seq, body.Epoch, ok, body.Message), json.PluginResultAnswer);
         })
             .Accepts<PluginResultBody>("application/json")
             .Produces<PluginResultAnswer>(StatusCodes.Status200OK, "application/json")

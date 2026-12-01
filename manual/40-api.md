@@ -408,7 +408,7 @@ Chmonos で開いている商品に合わせて表示を変えるツールのた
 2. 初めて送ったときと、項目を足した・変えたときは、Chmonos に「メニューの項目の許可」のウィンドウが開き、`202`（`pending`）で答えます。使う人が許可するまでは、前の項目のまま出ます。同じ内容を送り直しただけなら聞かれないので、起動のたびに送ってかまいません。項目を減らすだけのときも聞かれません。今の状態は `GET /v1/plugin/menu` の `state`（`approved`・`pending`・`denied`）で分かります。
 3. [画面の操作を知る](#画面の操作を知る次のバージョンから)と同じ `GET /v1/plugin/events` を繰り返します。購読していなくても、押されると `kind` が `menu` の出来事が届きます。`menu.id` が押された項目、`menu.items` が商品の並び（頼んでいない情報は `null`）です。
    ツールが60秒より長く取りに来ていないと、項目は灰色になり「応答していません」と出ます。
-4. 終わったら `POST /v1/plugin/events/{seq}/result` に `{"ok": true, "message": "プレビューを開きました"}` を送ります。Chmonos の下の帯の「送りました」が「ツールの名前：送った文」に替わります（100字まで。押してから10分以内）。
+4. 終わったら `POST /v1/plugin/events/{seq}/result` に `{"ok": true, "message": "プレビューを開きました", "epoch": "<出来事を取った答えの epoch>"}` を送ります（`epoch` は必ず書きます）。Chmonos の下の帯の「送りました」が「ツールの名前：送った文」に替わります（100字まで。押してから10分以内）。
 
 ```powershell
 Invoke-RestMethod "$base/v1/plugin/menu" -Method Put -Headers $headers -ContentType "application/json; charset=utf-8" `

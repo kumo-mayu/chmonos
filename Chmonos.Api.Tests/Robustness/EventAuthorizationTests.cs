@@ -155,9 +155,9 @@ public sealed class EventAuthorizationTests : LocalApiFixture
         }
         var results = new List<PluginMenuResult>();
         Hub.MenuResult += results.Add;
-        using var oldest = await Client.SendAsync(Request(HttpMethod.Post, $"/v1/plugin/events/{sends[0]}/result", """{"ok":true,"message":"完了"}"""));
+        using var oldest = await Client.SendAsync(Request(HttpMethod.Post, $"/v1/plugin/events/{sends[0]}/result", $$"""{"ok":true,"message":"完了","epoch":"{{Hub.Epoch}}"}"""));
         Assert.Equal(HttpStatusCode.NotFound, oldest.StatusCode);
-        using var next = await Client.SendAsync(Request(HttpMethod.Post, $"/v1/plugin/events/{sends[1]}/result", """{"ok":true,"message":"完了"}"""));
+        using var next = await Client.SendAsync(Request(HttpMethod.Post, $"/v1/plugin/events/{sends[1]}/result", $$"""{"ok":true,"message":"完了","epoch":"{{Hub.Epoch}}"}"""));
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
         Assert.Single(results);
     }

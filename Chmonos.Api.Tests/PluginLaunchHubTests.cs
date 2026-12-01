@@ -145,7 +145,7 @@ public sealed class PluginLaunchHubTests : IAsyncLifetime
         Assert.False(_hub.IsLaunchWaiting("tool"));
 
         // 積んだ押しは、ふつうに押した物と同じく結果を受けられる
-        var result = await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{menu.GetProperty("seq").GetInt64()}/result", """{"ok":true,"message":"開きました"}""");
+        var result = await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{menu.GetProperty("seq").GetInt64()}/result", $$"""{"ok":true,"message":"開きました","epoch":"{{_hub.Epoch}}"}""");
         Assert.Equal(HttpStatusCode.OK, result.StatusCode);
     }
 

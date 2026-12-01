@@ -159,7 +159,8 @@ public sealed class ApiPluginLaunchTests
         Assert.Equal("作り物_道具を起動しています…", menus.NoticeText);
         Assert.False(menus.NoticeFailed);
 
-        var events = (await setup.PollAsync()).GetProperty("events");
+        var polled = await setup.PollAsync();
+        var events = polled.GetProperty("events");
         var menu = Assert.Single(events.EnumerateArray());
         Assert.Equal("menu", menu.GetProperty("kind").GetString());
         await setup.WatchAsync();
@@ -167,7 +168,7 @@ public sealed class ApiPluginLaunchTests
 
         var seq = menu.GetProperty("seq").GetInt64();
         var posted = await setup.Client.PostAsync(
-            $"/v1/plugin/events/{seq}/result", new StringContent(JsonSerializer.Serialize(new { ok = true, message = "開きました" }), Encoding.UTF8, "application/json"));
+            $"/v1/plugin/events/{seq}/result", new StringContent(JsonSerializer.Serialize(new { ok = true, message = "開きました", epoch = polled.GetProperty("epoch").GetString() }), Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.OK, posted.StatusCode);
         await setup.App.SettleAsync();
         Assert.Equal("作り物_道具：開きました", menus.NoticeText);
