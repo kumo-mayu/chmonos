@@ -653,8 +653,7 @@
                                                                                         ToolTip="{Binding Tooltip}"
                                                                                         AutomationProperties.AutomationId="StatsDuplicatePlace"
                                                                                         AutomationProperties.Name="{Binding Path, StringFormat={}{0}をエクスプローラで開く}">
-                                                                                    <TextBlock Text="{Binding Path}" Style="{StaticResource Mono}"
-                                                                                               FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                                                                                    <controls:PathLine Path="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5" />
                                                                                 </Button>
                                                                             </DockPanel>
                                                                         </DataTemplate>

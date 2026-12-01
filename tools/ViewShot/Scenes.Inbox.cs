@@ -545,6 +545,25 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 同じ中身の置き場の行（Controls/PathLine。U5 2026-12-01）。長いパスを細い幅で間を省いて出せるかを見る
+        new Scene("stats-duplicates", "統計：同じ中身のファイルが2か所にある行（長い置き場のパスを PathLine で出す）", async context =>
+        {
+            var copy = Fake.Zip(@"控え\とても深いフォルダの中の\さらに深い作り物のフォルダ\item3.zip");
+            await SeedLibraryAsync(context, count: 8, change: (index, record) => index == 3
+                ? record with { Local = record.Local with { LocalFiles = [record.Local.LocalFiles[0] with { Paths = [.. record.Local.LocalFiles[0].Paths, copy] }] } }
+                : record);
+            var main = await context.StartAsync();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => main.Search.TotalCount == 8, "商品を読み終える");
+            main.ShowStatsCommand.Execute(null);
+            var stats = context.Screen<StatsViewModel>();
+            stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+            await SceneContext.UntilAsync(() => stats.HasDuplicates, "同じ中身の行が並ぶ");
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         // 期間を選んだ所（open.md 104）：上の帯の年の欄・タイルの2行目・期間で変わる欄の見出しの札。作り物の日付（2026-09-01）の年を選ぶ
         new Scene("stats-period", "統計：期間「年を選ぶ」で2026年（年の欄・タイルの期間の値・欄の見出しの期間の札）", async context =>
         {
