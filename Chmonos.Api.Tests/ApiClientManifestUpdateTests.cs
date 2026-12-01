@@ -77,6 +77,24 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 包まずに送った_manifest_は_初回と同じ形にするよう断り_何も書かない()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        var before = RowText();
+
+        // 初回の口と同じく { "manifest": … } で包む（2026-12-01 に決めた）。前の形（包まない）は読まずに断る
+        using var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest") { Content = new StringContent(ManifestOf(AllScopes), Encoding.UTF8, "application/json") };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await _client.SendAsync(message);
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("invalidRequest", document.RootElement.GetProperty("code").GetString());
+        Assert.Equal(before, RowText());
+        Assert.Equal(0, _approvals.Pending);
+    }
+
+    [Fact]
     public async Task 減るだけは聞かずに書く_権限を求めなくなった_項目が消えた()
     {
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
@@ -476,7 +494,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> SendPutAsync(string token, string manifest)
     {
-        var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest") { Content = new StringContent(manifest, Encoding.UTF8, "application/json") };
+        var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest") { Content = new StringContent("{\"manifest\":" + manifest + "}", Encoding.UTF8, "application/json") };
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return _client.SendAsync(message);
     }

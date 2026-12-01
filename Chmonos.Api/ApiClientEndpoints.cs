@@ -159,7 +159,16 @@ internal static class ApiClientEndpoints
             try
             {
                 using var document = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
-                manifest = PluginManifests.Check(document.RootElement);
+
+                // 初回の口（request）と同じく { "manifest": … } で包む（Gemini の点検 P3・2026-12-01、配る前に決めた）。
+                // ソフトは同じ manifest を初回と2回目で同じ形で送れ、取り違えない。包みの外は今は何も読まない（後から足す余地）
+                if (document.RootElement is not { ValueKind: JsonValueKind.Object } root
+                    || !root.TryGetProperty("manifest", out var element) || element.ValueKind != JsonValueKind.Object)
+                {
+                    throw QueryException.Invalid("invalidRequest", "manifest は { \"manifest\": { … } } の形で包んで送ってください（許可を求める時と同じ形）。");
+                }
+
+                manifest = PluginManifests.Check(element);
             }
             catch (JsonException)
             {
@@ -238,7 +247,7 @@ internal static class ApiClientEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithSummary("manifest を送り直す（ソフトのトークンで。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
+            .WithSummary("manifest を送り直す（ソフトのトークンで。本文は request と同じ { \"manifest\": … }。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
     }
 
     public const string ManifestPath = "/v1/clients/me/manifest";

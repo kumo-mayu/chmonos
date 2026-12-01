@@ -85,7 +85,7 @@ function Get-Token($Base, $StoreRoot, [switch]$Fresh) {
     if (-not $Fresh -and $tokens[$StoreRoot]) {
         $token = $tokens[$StoreRoot]
         try {
-            $sent = Send-Json "$Base/v1/clients/me/manifest" Put @{ Authorization = "Bearer $token" } $Manifest
+            $sent = Send-Json "$Base/v1/clients/me/manifest" Put @{ Authorization = "Bearer $token" } ('{"manifest":' + $Manifest + '}')
             # 200 は同じ（または聞かずに通る変更）。202 は変わった所があり Chmonos が人に聞いている（許すまでは前の内容のまま）
             if ($sent.state -eq 'pending') { Write-Host 'Chmonos の許可の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。' }
             elseif ($sent.state -eq 'denied') { Write-Host 'manifest の変更は反映されませんでした（もう一度動かすと聞き直されます）。' }

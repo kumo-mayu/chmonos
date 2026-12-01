@@ -322,7 +322,7 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> PutAsync(string token, string manifest)
     {
-        using var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest") { Content = new StringContent(manifest, Encoding.UTF8, "application/json") };
+        using var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest") { Content = new StringContent("{\"manifest\":" + manifest + "}", Encoding.UTF8, "application/json") };
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await _client.SendAsync(message);
         return (response.StatusCode, await JsonOf(response));
