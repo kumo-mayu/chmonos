@@ -30,12 +30,17 @@ internal sealed class ListAnchorKeeper
     private readonly Func<object, string?> _keyOf;
     private readonly Func<object, IEnumerable<string>> _keysOf;
     private readonly bool _evenIfHidden;
+    private readonly Func<object?, bool>? _loadMore;
     private (ListPositionSlot Slot, INotifyCollectionChanged Lines)? _current;
     private bool _scheduled;
 
     /// <param name="attach">DataContext から預かりと一覧の行の集まりを引く（その画面でなければ null）。</param>
     /// <param name="keyOf">行から鍵を引く（読むとき。先頭に見えていた行）。</param>
     /// <param name="keysOf">行が持つ鍵（当てるとき。カードの段なら段の全部のカード。列の数が変わっても探し当てられるように）。</param>
+    /// <param name="loadMore">
+    /// 戻す先の行がまだ読めていない時に呼ぶ（引数は DataContext）。続きを読み始めたら true。読んだ分の組み直しで、また当て直す。
+    /// 保管した通知が100件ずつ後から読む作りなので、離れた時に読んでいた所まで自分で読み足すために使う
+    /// </param>
     /// <param name="evenIfHidden">一覧を Hidden にしている間も位置を読む（<see cref="ListScrollAnchor.Capture(ItemsControl, Func{object, string?}, bool)"/>）。</param>
     public ListAnchorKeeper(
         FrameworkElement view,
@@ -43,8 +48,10 @@ internal sealed class ListAnchorKeeper
         Func<object?, (ListPositionSlot Slot, INotifyCollectionChanged Lines)?> attach,
         Func<object, string?> keyOf,
         Func<object, IEnumerable<string>> keysOf,
-        bool evenIfHidden = false)
+        bool evenIfHidden = false,
+        Func<object?, bool>? loadMore = null)
     {
+        _loadMore = loadMore;
         _view = view;
         _list = list;
         _attach = attach;
@@ -104,7 +111,11 @@ internal sealed class ListAnchorKeeper
         _scheduled = false;
         if (_current?.Slot.Pending is { } anchor && _view.IsLoaded)
         {
-            ListScrollAnchor.Restore(_list, anchor, _keysOf);
+            // 無ければ続きを読む。読めたら Lines が変わり、また Schedule される。読み切っても無ければそのまま（先頭）
+            if (!ListScrollAnchor.Restore(_list, anchor, _keysOf))
+            {
+                _loadMore?.Invoke(_view.DataContext);
+            }
         }
     }
 }

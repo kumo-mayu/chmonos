@@ -326,9 +326,9 @@ public sealed partial class MainViewModel
         // 変換を見ていたなら、変換の見方と選んでいた商品で戻す（ユーザ指示 2026-11-09。控えずに、アバターの見方で開き直していた）
         // 右の欄に重ねていた商品ページも控え、戻ったら重ね直す（open.md 95 行。フォルダ・改変の画面と同じ）
         AvatarsViewModel { IsConversionMode: true } avatars => new HistoryEntry("アバターの管理",
-            RestoreConversion(avatars.SelectedConversion?.ItemId, avatars.RightItem.Page?.Item.Id, avatars.SelectedConversionPair)),
+            RestoreConversion(avatars.SelectedConversion?.ItemId, avatars.RightItem.Page?.Item.Id, avatars.SelectedConversionPair, avatars.CaptureDetailScroll())),
         AvatarsViewModel avatars => new HistoryEntry("アバターの管理",
-            RestoreAvatars(avatars.Selected?.ItemId, avatars.IsBaseMode ? avatars.SelectedBase?.Name : null, avatars.RightItem.Page?.Item.Id)),
+            RestoreAvatars(avatars.Selected?.ItemId, avatars.IsBaseMode ? avatars.SelectedBase?.Name : null, avatars.RightItem.Page?.Item.Id, avatars.CaptureDetailScroll())),
         ModificationHubViewModel hub => HubEntry(hub.Level, hub.Selection),
         ShopsViewModel shops => ShopsEntry(shops.CaptureListAnchor()),
         FolderViewModel folders => FolderEntry(folders.SelectedRef),
@@ -337,7 +337,7 @@ public sealed partial class MainViewModel
         ResolveViewModel => new HistoryEntry("未確定", ShowResolve),
         // 保管した通知を見ていたなら、その見方（年月・商品・種類と選んでいた物）と絞りで戻す（商品ページを開いて戻ると、今の通知へ落ちないように。
         // 見方を控えずに、商品・種類で見ていても年月に戻っていた。open 146 の続き・ユーザ判断 2026-11-20）
-        InboxViewModel { Archive: { } archive } => ArchiveEntry(archive.Opening),
+        InboxViewModel { Archive: { } archive } => ArchiveEntry(archive.Opening, archive.ListPosition.Capture(), archive.ReadCount),
         // 今の通知・タグの管理・属性の管理は、一覧の見ていた位置も控える（U4・ユーザ判断 2026-12-01。ショップと同じ決まり）。
         // 控えないと、商品ページへ行って戻るたびに一覧の先頭から探し直していた
         InboxViewModel inbox => InboxEntry(inbox.ListPosition.Capture()),
@@ -401,8 +401,14 @@ public sealed partial class MainViewModel
     /// 保管した通知の見方を、選んでいた物（見方・月・商品・種類）と「商品名で絞る」の中身だけで控える。見方そのもの（目録と読んだ行）を抱えると、
     /// 履歴に残る間ずっと目録（50MB の月で約10MB）を持ち続ける。戻ったら目録は作り直す（全部の月の目録は、変わっていない月の控えを使う）
     /// </summary>
-    private HistoryEntry ArchiveEntry(ArchiveOpening opening)
-        => new("保管した通知", () => CurrentViewModel = new InboxViewModel(_services, this, archive: opening));
+    // 一覧の位置は、見方と一緒に控える（U4・ユーザ判断 2026-12-01）。保管した通知は100件ずつ後から読むので、
+    // 読んでいた件数も控え、戻した先の行が未読の分にあれば画面がそこまで読み足す
+    private HistoryEntry ArchiveEntry(ArchiveOpening opening, ListAnchor? anchor, int readCount) => new("保管した通知", () =>
+    {
+        var inbox = new InboxViewModel(_services, this, archive: opening);
+        inbox.Archive?.HoldPosition(anchor, readCount);
+        CurrentViewModel = inbox;
+    });
 
     /// <summary>
     /// 編集画面の中で商品を移るとき、今の商品を履歴に積む（ユーザ指示 2026-09-12：
@@ -614,15 +620,35 @@ public sealed partial class MainViewModel
     };
 
     /// <summary>アバター画面は、選んでいたアバターを選んだ状態で戻す。</summary>
-    private Action RestoreAvatars(string? selectedId, string? baseName, string? rightItemId)
-        => selectedId is null && baseName is null ? ShowAvatars
-            : rightItemId is null ? () => ShowAvatarAt(selectedId, baseName)
-            : () => CurrentViewModel = new AvatarsViewModel(_services, this, selectedId, baseName, rightItemId: rightItemId);
+    private Action RestoreAvatars(string? selectedId, string? baseName, string? rightItemId, double detailScroll)
+        => () =>
+        {
+            if (selectedId is null && baseName is null)
+            {
+                ShowAvatars();
+            }
+            else if (rightItemId is null)
+            {
+                ShowAvatarAt(selectedId, baseName);
+            }
+            else
+            {
+                CurrentViewModel = new AvatarsViewModel(_services, this, selectedId, baseName, rightItemId: rightItemId);
+            }
+
+            // 右の詳細を流していた位置（U4・ユーザ判断 2026-12-01）。中身は View が組み終えてから当てる
+            (CurrentViewModel as AvatarsViewModel)?.HoldDetailScroll(detailScroll);
+        };
 
     /// <summary>アバター画面の「変換」は、選んでいた商品か追加した組を選んだ状態で戻す（組の元・先から移って戻った時に、組へ戻る）。</summary>
-    private Action RestoreConversion(string? selectedId, string? rightItemId, Core.Models.ConversionPair? pair)
-        => () => CurrentViewModel = new AvatarsViewModel(
-            _services, this, openConversion: true, selectConversionItemId: selectedId, rightItemId: rightItemId, selectConversionPair: pair);
+    private Action RestoreConversion(string? selectedId, string? rightItemId, Core.Models.ConversionPair? pair, double detailScroll)
+        => () =>
+        {
+            var avatars = new AvatarsViewModel(
+                _services, this, openConversion: true, selectConversionItemId: selectedId, rightItemId: rightItemId, selectConversionPair: pair);
+            avatars.HoldDetailScroll(detailScroll);
+            CurrentViewModel = avatars;
+        };
 
     /// <summary>
     /// 商品ページは開き直した時点の中身で出す（覚えた時の中身は、その後の編集で古くなっている）。

@@ -63,7 +63,8 @@ internal static class ListScrollAnchor
 
     /// <summary>覚えた項目を、覚えたときと同じ高さに戻す。項目が無ければ何もしない（先頭のまま）。</summary>
     /// <param name="keysOf">一覧の項目が持つ鍵。行なら行に並ぶカード全部（列数が変わっても、その行を探し当てられるように）。</param>
-    public static void Restore(ItemsControl list, ListAnchor anchor, Func<object, IEnumerable<string>> keysOf)
+    /// <returns>戻す先の項目があって当てたか。無ければ false（まだ読めていない・消えた）。続きを読むかは呼んだ側が決める。</returns>
+    public static bool Restore(ItemsControl list, ListAnchor anchor, Func<object, IEnumerable<string>> keysOf)
     {
         var index = -1;
         for (var i = 0; i < list.Items.Count; i++)
@@ -77,20 +78,20 @@ internal static class ListScrollAnchor
 
         if (index < 0)
         {
-            return;
+            return false;
         }
 
         list.UpdateLayout();
         if (VisualTreeFinder.FindDescendantBreadthFirst<ScrollViewer>(list) is not { } viewer)
         {
-            return;
+            return true;
         }
 
         // 行単位で流す一覧（リストの表示）は、位置がそのまま行の番号。行の途中の高さは持てないので行の頭に合わせる
         if (viewer.CanContentScroll && VirtualizingPanel.GetScrollUnit(list) == ScrollUnit.Item)
         {
             viewer.ScrollToVerticalOffset(index);
-            return;
+            return true;
         }
 
         // px で流す一覧は、画面外の行の高さが見積もりなので、行の番号から量を計算しても合わない。
@@ -110,6 +111,8 @@ internal static class ListScrollAnchor
             var y = container.TranslatePoint(new Point(0, 0), viewer).Y;
             viewer.ScrollToVerticalOffset(viewer.VerticalOffset + y - anchor.Offset);
         }
+
+        return true;
     }
 
     /// <summary>
