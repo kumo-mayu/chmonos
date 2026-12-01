@@ -19,7 +19,7 @@ public sealed partial class SettingsViewModel
         get => s_sectionOpen.TryGetValue(nameof(SectionApiOpen), out var open) && open;
         set
         {
-            if (SectionApiOpen != value)
+            if (KeepsSectionState && SectionApiOpen != value)
             {
                 s_sectionOpen[nameof(SectionApiOpen)] = value;
                 OnPropertyChanged();

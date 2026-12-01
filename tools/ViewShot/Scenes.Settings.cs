@@ -45,10 +45,28 @@ internal static partial class Scenes
         SettingsHiddenItems("settings-hidden-cards", "設定の「隠したもの」：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
         SettingsHiddenItems("settings-hidden-list", "設定の「隠したもの」：非表示にした商品をリストで出した形", list: true),
         SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "表示"),
+        SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と節だけを開いた形", "共通素体"),
+        SettingsSearch("settings-search-none", "設定の探す欄：当たる設定が無いときの1行", "ぜったいにない言葉"),
+        SettingsSearch("settings-search-empty", "設定の探す欄：空のまま（探す前の形）", ""),
         SettingsModification(),
         SettingsSection("settings-about-links","設定の「Chmonos（クモノス）について」：GitHub・マニュアル・辞書の出典のリンク", "Chmonos（クモノス）について"),
         SettingsSection("settings-folders-collapsed", "設定の「取り込みと取得」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "取り込み元の履歴"),
     ];
+
+    /// <summary>設定の探す欄（U1）。<paramref name="query"/> を打った後の形。空なら探す前の形。</summary>
+    private static Scene SettingsSearch(string name, string description, string query)
+        => new(name, description, async context =>
+        {
+            var main = await context.StartAsync();
+            main.ShowSettings();
+            var settings = context.Screen<SettingsViewModel>();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            settings.SearchText = query;
+            await context.SettleAsync();
+            return new Shot(root);
+        });
 
     /// <summary>設定の節ひとつを撮る。<paramref name="focusText"/> の字を持つ枠が見える所を撮る。</summary>
     private static Scene SettingsSection(string name, string description, string sectionText)

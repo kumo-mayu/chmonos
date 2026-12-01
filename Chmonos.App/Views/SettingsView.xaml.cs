@@ -44,8 +44,75 @@ public partial class SettingsView : UserControl
 
     private void RememberScroll() => SettingsViewModel.PendingScrollOffset = PageScroll.VerticalOffset;
 
+    private SettingsSearchFilter? _filter;
+
+    /// <summary>字の型（Style）で、項目・説明・小見出し・区切り線を見分ける。説明は Caption を土台にした型（FieldNotice・EmptyNote）も含む。</summary>
+    private SettingsSearchRole Classify(FrameworkElement element)
+    {
+        if (element is Border { Child: null, Height: 1 })
+        {
+            return SettingsSearchRole.Divider;
+        }
+
+        if (element is TextBlock block)
+        {
+            if (StyleChainHas(block, "AreaTitle") || StyleChainHas(block, "SubTitle"))
+            {
+                return SettingsSearchRole.Heading;
+            }
+
+            if (StyleChainHas(block, "Caption"))
+            {
+                return SettingsSearchRole.Note;
+            }
+        }
+
+        return SettingsSearchRole.Row;
+    }
+
+    private bool StyleChainHas(FrameworkElement element, string resourceKey)
+    {
+        if (TryFindResource(resourceKey) is not Style target)
+        {
+            return false;
+        }
+
+        for (var style = element.Style; style is not null; style = style.BasedOn)
+        {
+            if (ReferenceEquals(style, target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>探す欄の字が入ったら当てる。節の開閉は結び付けの値のまま（探している間の物は保存しない）。</summary>
+    private void ApplySearch(SettingsViewModel settings)
+    {
+        _filter ??= new SettingsSearchFilter(SectionsPanel, Classify);
+        settings.SearchMatchCount = _filter.Apply(settings.SearchText);
+        PageScroll.ScrollToTop();
+    }
+
+    private void OnSearchKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && SettingsSearchBox.Text.Length > 0)
+        {
+            SettingsSearchBox.Clear();
+            e.Handled = true;
+        }
+    }
+
     private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(SettingsViewModel.SearchText) && sender is SettingsViewModel searching)
+        {
+            ApplySearch(searching);
+            return;
+        }
+
         if (e.PropertyName != nameof(SettingsViewModel.IsLoading) || sender is not SettingsViewModel { IsLoading: false }
             || SettingsViewModel.PendingScrollOffset is not { } offset)
         {
