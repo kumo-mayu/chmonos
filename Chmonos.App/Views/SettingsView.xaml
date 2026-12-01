@@ -80,8 +80,32 @@
             </Grid>
         </Border>
 
+        <!--
+            設定の中を探す欄（ユーザ判断 2026-12-01・点検 U1）。流しても見えるよう、スクロールの外の上に固定する。
+            打つと、当たった項目とそれを含む節だけを開いて出す（Views/SettingsSearchFilter）。候補は付けない（探す欄）
+        -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,10">
+            <Grid Width="360" HorizontalAlignment="Left">
+                <TextBox x:Name="SettingsSearchBox" MaxLength="200" Padding="9,6"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                         BorderBrush="{DynamicResource BorderStrong}"
+                         AutomationProperties.AutomationId="Settings.Search"
+                         AutomationProperties.Name="設定を探す"
+                         PreviewKeyDown="OnSearchKeyDown" />
+                <TextBlock Text="設定を探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
+                           Visibility="{Binding Text.IsEmpty, ElementName=SettingsSearchBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+            </Grid>
+        </Border>
+
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
-            <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
+            <StackPanel x:Name="SectionsPanel" MaxWidth="{StaticResource ReadingMaxWidth}">
+
+                <!-- 探して0件のとき（ui-empty-and-errors.md の「探して0件」：当てはまらなかったことと、直し方） -->
+                <TextBlock Style="{StaticResource EmptyNote}" Margin="0,24"
+                           AutomationProperties.AutomationId="Settings.SearchEmpty"
+                           Text="当てはまる設定がありません。言葉を変えるか、欄を空にしてください。"
+                           Visibility="{Binding ShowsNoSearchMatch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                 <!--
                     並びは「効く場所ごと」（ユーザ判断 2026-09-16）。前は「表示」に一覧・商品ページ・編集が混ざり、

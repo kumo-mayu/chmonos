@@ -319,7 +319,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private void SetSectionOpen(string key, bool value, string property)
     {
-        if (SectionOpen(key) != value)
+        if (KeepsSectionState && SectionOpen(key) != value)
         {
             s_sectionOpen[key] = value;
             OnPropertyChanged(property);
