@@ -439,12 +439,17 @@ public partial class MainWindow : Window
                 return false;
             }
 
-            // Ctrl+F は**どの画面でも**画面の中を探す（ユーザ判断 2026-09-20・B2）。
-            // 以前は検索とショップだけ検索画面へ移していたが、同じキーで見ていた画面を失うのは食い違い
+            // Ctrl+F は、今の画面に主の検索欄が見えていればそこへ移り、無ければ画面の中を探す（U6・ユーザ判断 2026-12-01。
+            // 2026-09-20・B2 の「どの画面でも画面内検索」を変えた。検索欄のある画面では、まず欄で絞るのが普通の動き）。
+            // 前の「検索画面へ移す」とは違い、画面は移らない（B2 で嫌った「見ていた画面を失う」は起きない）
             if (action == Services.ShortcutAction.FindInPage)
             {
                 e.Handled = true;
-                OpenFind();
+                if (!Controls.ScreenSearchBox.TryFocus(ScreenHost))
+                {
+                    OpenFind();
+                }
+
                 return true;
             }
 

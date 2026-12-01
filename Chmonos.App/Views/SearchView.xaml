@@ -2097,7 +2097,7 @@
                             </Style>
                         </Border.Style>
                         <Grid>
-                            <TextBox x:Name="QueryBox" MaxLength="500" Text="{Binding QueryText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                            <TextBox x:Name="QueryBox" controls:ScreenSearchBox.IsTarget="True" MaxLength="500" Text="{Binding QueryText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                      BorderThickness="0" VerticalContentAlignment="Center" Padding="10,0,34,0"
                                      FontSize="13" Background="Transparent"
                                      AutomationProperties.Name="検索欄" />

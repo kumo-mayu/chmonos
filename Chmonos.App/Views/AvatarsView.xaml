@@ -525,7 +525,7 @@
                         <StackPanel DockPanel.Dock="Top" Margin="14,12,14,0" DataContext="{Binding ConversionPairs}"
                                     Visibility="{Binding DataContext.IsConversionMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <Grid>
-                                <TextBox x:Name="ConversionPairSearchBox" Padding="8,6" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                <TextBox x:Name="ConversionPairSearchBox" controls:ScreenSearchBox.IsTarget="True" Padding="8,6" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                          AutomationProperties.Name="名前・ID・呼び方で探す" AutomationProperties.AutomationId="AvatarsConversionPairSearch"
                                          ToolTip="追加した組とプロファイルの商品を、名前・ID・呼び方で絞り込みます。" />
                                 <!-- 案内は欄そのものの字で出し分ける。Query は打ってから 200ms 遅れて入るので、それで決めると打った字と重なった（ユーザ判断 2026-11-20・①） -->
@@ -575,7 +575,7 @@
 
                         <Grid DockPanel.Dock="Top" Margin="14,12,14,10"
                               Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBox x:Name="AvatarSearchBox" Padding="8,6" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                            <TextBox x:Name="AvatarSearchBox" controls:ScreenSearchBox.IsTarget="True" Padding="8,6" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                  AutomationProperties.Name="名前・ID・呼び方で探す"
                                      ToolTip="アバター名・商品ID・BOOTHでの正式名・呼び方で絞り込みます。" />
                             <!--

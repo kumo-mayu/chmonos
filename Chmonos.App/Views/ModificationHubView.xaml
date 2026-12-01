@@ -948,7 +948,7 @@
                     <controls:SplitRowPanel Margin="0,12,0,0" Gap="6" MinLeftWidth="220">
                         <!-- 透かしは欄そのものの文字で出し分ける。Query は Delay=200 の後に変わるので、それで決めると打ってから 200ms 透かしが文字に重なる -->
                         <Grid>
-                            <TextBox x:Name="HubQueryBox" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}" Height="30"
+                            <TextBox x:Name="HubQueryBox" controls:ScreenSearchBox.IsTarget="True" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}" Height="30"
                                      VerticalContentAlignment="Center" Padding="7,0"
                                      AutomationProperties.Name="{Binding QueryPlaceholder}" />
                             <TextBlock Text="{Binding QueryPlaceholder}" Margin="10,0,0,0" Style="{StaticResource InputPlaceholder}"

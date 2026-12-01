@@ -87,7 +87,7 @@
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,10">
             <Grid Width="360" HorizontalAlignment="Left">
-                <TextBox x:Name="SettingsSearchBox" MaxLength="200" Padding="9,6"
+                <TextBox x:Name="SettingsSearchBox" controls:ScreenSearchBox.IsTarget="True" MaxLength="200" Padding="9,6"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                          BorderBrush="{DynamicResource BorderStrong}"
                          AutomationProperties.AutomationId="Settings.Search"

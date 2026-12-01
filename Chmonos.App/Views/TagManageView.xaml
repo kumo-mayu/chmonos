@@ -189,7 +189,7 @@
                             検索と追加は1本の欄（ユーザ指示 2026-10-02。「入力欄には候補を付ける」の例外・ui-input.md）。
                             打つと一覧が絞られ、欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない
                         -->
-                        <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                        <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" controls:ScreenSearchBox.IsTarget="True"
                                                Placeholder="検索、または追加（例：衣装）"
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddTopCommand}"
                                                SubmitCommand="{Binding SubmitFilterCommand}"

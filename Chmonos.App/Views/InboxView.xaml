@@ -401,7 +401,7 @@
                     </Grid>
                     <Grid Width="220"
                           Visibility="{Binding Archive.ShowsNameFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                        <TextBox x:Name="ArchiveFilterBox" Padding="6,3" VerticalAlignment="Center"
+                        <TextBox x:Name="ArchiveFilterBox" controls:ScreenSearchBox.IsTarget="True" Padding="6,3" VerticalAlignment="Center"
                                  AutomationProperties.AutomationId="InboxArchiveFilter" AutomationProperties.Name="商品名で絞る"
                                  Text="{Binding Archive.NameFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                         <TextBlock Text="商品名で絞る" IsHitTestVisible="False"
