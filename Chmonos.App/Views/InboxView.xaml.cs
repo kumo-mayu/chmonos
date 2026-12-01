@@ -32,12 +32,16 @@ public partial class InboxView : UserControl
             loadMore: context => context is InboxViewModel { Archive: { } archive } && archive.ContinueToRestore());
     }
 
-    /// <summary>今の通知の行の鍵。束は種類で1つ、知らせは自分の ID で引く（同じ商品の知らせが幾つもあるので商品 ID では引かない）。</summary>
-    private static IEnumerable<string> KeysOf(object line) => line switch
+    /// <summary>
+    /// 通知の行の鍵。束は種類で1つ、知らせは自分の ID と作った日時で引く（同じ商品の知らせが幾つもあるので商品 ID では引かない）。
+    /// 保管した通知は、同じ ID でも作った日時の違う知らせを別々に持つ（同じ商品の更新を何回も保管する）。ID だけだと、
+    /// 先に見つかった新しい方へ戻し、離れた古い方まで読み足さない（Codex 点検 2026-12-01 の 7）
+    /// </summary>
+    internal static IEnumerable<string> KeysOf(object line) => line switch
     {
         InboxViewModel or ArchiveHeadLine => ["head"],
         InboxHeadLine head => ["group:" + head.Group.Kind],
-        InboxRowLine row => ["note:" + row.Row.Record.Id],
+        InboxRowLine row => [$"note:{row.Row.Record.Id}@{row.Row.Record.CreatedAt.UtcTicks}"],
         _ => [],
     };
 

@@ -201,6 +201,32 @@ public class ListAnchorBackTests
     });
 
     [Fact]
+    public void 保管した通知の行の鍵は_同じIDでも作った日時が違えば別にする()
+    {
+        // 同じ商品の更新を何回も保管すると、同じ ID で日時の違う知らせが並ぶ。ID だけの鍵だと新しい方へ戻した（Codex 点検 2026-12-01 の 7）
+        static InboxRowLine Line(DateTimeOffset createdAt) => new(new NotificationRow
+        {
+            Record = new NotificationRecord
+            {
+                Id = "same",
+                Kind = NotificationKind.ItemUpdated,
+                ItemId = "9900601",
+                Title = "作り物の衣装",
+                Detail = "価格：500 → 800",
+                CreatedAt = createdAt,
+            },
+            KindText = "更新",
+        });
+
+        var older = Line(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.FromHours(9)));
+        var newer = Line(new DateTimeOffset(2026, 10, 20, 12, 0, 0, TimeSpan.FromHours(9)));
+        var olderAgain = Line(new DateTimeOffset(2026, 10, 1, 3, 0, 0, TimeSpan.Zero)); // 同じ時刻を別の時差で書いた物
+
+        Assert.NotEqual(InboxView.KeysOf(older).Single(), InboxView.KeysOf(newer).Single());
+        Assert.Equal(InboxView.KeysOf(older).Single(), InboxView.KeysOf(olderAgain).Single());
+    }
+
+    [Fact]
     public Task アバターの管理の右の詳細は_戻ると離れたときの位置を預かり_中身が伸びたら当て直し_人が触ったらやめる() => TestApp.Run(async app =>
     {
         var main = await app.StartAsync();
