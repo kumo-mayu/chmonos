@@ -71,7 +71,7 @@
                     <StackPanel DockPanel.Dock="Top" Margin="16,14">
                         <TextBlock Text="属性を検索・追加" Style="{StaticResource Caption}" Margin="2,0,0,4" />
                         <!-- 検索と追加は1本の欄（ユーザ指示 2026-10-02）。欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない -->
-                        <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                        <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" controls:ScreenSearchBox.IsTarget="True"
                                                Placeholder="検索、または追加（例：かっこいい）"
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddCommand}"
                                                SubmitCommand="{Binding SubmitFilterCommand}"
