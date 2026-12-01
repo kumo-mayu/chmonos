@@ -201,6 +201,16 @@ public sealed record ApiClientRecord
     /// </summary>
     public IReadOnlyList<string> AskedScopes { get; init; } = [];
 
+    /// <summary>
+    /// <see cref="AskedScopes"/> を控えた印（許した時・送り直しを書いた時に立てる）。空の <see cref="AskedScopes"/> が
+    /// 「何も求めなかった（読むだけ）」か「欄の無い前の行」かを分ける：前の行は許した種類を求めた種類とみなすが、
+    /// 読むだけで許した行にそうすると、人が設定で後から許した種類を、同じ空の送り直しが黙って外す（Codex の点検 2026-12-01 の 5）。
+    /// <see cref="AskedScopes"/> を null のまま持たないのは、欠けた配列は空として読む決まりを崩さないため。
+    /// 既定値は書き出さない：今ある控えに無い欄なので、形式の版は上げない（<see cref="LaunchRemoved"/> と同じ）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AskedScopesRecorded { get; init; }
+
     /// <summary>トークンの SHA-256（16進の小文字）。トークンは256ビットの乱数なので、塩や遅いハッシュは要らない。</summary>
     public string TokenHash { get; init; } = string.Empty;
 

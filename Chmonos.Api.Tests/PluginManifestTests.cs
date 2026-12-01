@@ -248,6 +248,19 @@ public sealed class ApiClientAskedScopesTests : LocalApiFixture
     }
 
     [Fact]
+    public async Task 控えた印は_空の求めでも書けて読み直せ_欄の無い前の控えでは立たない()
+    {
+        // 空の askedScopes を「何も求めなかった」と「欄の無い前の行」に分ける印（Codex の点検 2026-12-01 の 5）
+        await ReplaceClients(Record("a", TokenA) with { AskedScopes = [], AskedScopesRecorded = true }, Record("b", TokenB));
+
+        var text = await File.ReadAllTextAsync(Store.Paths.ApiClientsFile);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "\"askedScopesRecorded\": true"));
+        Assert.True(State.Clients.ById("a")!.AskedScopesRecorded);
+        Assert.Empty(State.Clients.ById("a")!.AskedScopes);
+        Assert.False(State.Clients.ById("b")!.AskedScopesRecorded);
+    }
+
+    [Fact]
     public async Task 控えの知らない求めた種類は捨てて読む()
     {
         await ReplaceClients(Record("a", TokenA) with { AskedScopes = ["future.scope", ApiScopes.Tags, ApiScopes.Tags] });
