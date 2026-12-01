@@ -19,7 +19,16 @@ public sealed partial class SettingsViewModel
     /// 商品ページで「この商品から外す」を押したファイル。
     /// 外した記録が見えないと、なぜその商品へ紐付かないのかを探す場所が無くなる。
     /// </summary>
-    public ExclusionListViewModel DetachedList => _detachedList ??= ExclusionLifting.ForDetached(_services, LoadAsync);
+    public ExclusionListViewModel DetachedList => _detachedList ??= MakeDetachedList();
+
+    private ExclusionListViewModel MakeDetachedList()
+    {
+        // 開閉の値を入れるのは作る時だけ。読み直すたびに入れると、設定を探して見た目だけで開けた一覧（行を作る印は部品が立てる）が、
+        // 1件戻した後の読み直しで畳んだ時の値へ戻り、残りの行が消えた（Codex 点検 2026-12-01 の 8）
+        var list = ExclusionLifting.ForDetached(_services, LoadAsync);
+        list.IsActive = s_detachedExpanded;
+        return list;
+    }
 
     private ExclusionListViewModel MakeExcludedList()
     {
@@ -72,9 +81,5 @@ public sealed partial class SettingsViewModel
 
     private static IReadOnlyList<ExclusionEntry> ExcludedEntries(IReadOnlyList<ExcludedFile> files) => ExclusionLifting.Entries(files);
 
-    private IReadOnlyList<ExclusionEntry> DetachedEntries(IReadOnlyList<DetachedRecord> records)
-    {
-        DetachedList.IsActive = s_detachedExpanded;
-        return ExclusionLifting.Entries(records);
-    }
+    private static IReadOnlyList<ExclusionEntry> DetachedEntries(IReadOnlyList<DetachedRecord> records) => ExclusionLifting.Entries(records);
 }

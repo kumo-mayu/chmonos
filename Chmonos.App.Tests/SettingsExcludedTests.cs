@@ -173,4 +173,22 @@ public class SettingsExcludedTests
         Assert.Equal(hash, Assert.Single(app.Services.Store.Unresolved.Load()).Hash);
         await UiThread.Until(() => s_main!.UnresolvedCount == 1, "ナビの未確定の数が増える");
     }));
+
+    [Fact]
+    public Task 外した記録の一覧は_見た目だけで開けて行を作り始めたら_読み直しても畳んだ時の値へ戻さない() => TestApp.Run(app => WithClosedAfterAsync(async () =>
+    {
+        // 設定を探すと、結び付けを外して三角を開け、部品が見えたところで行を作る印を立てる（開閉の値は畳んだまま）。
+        // その後の読み直し（1件戻した後など）で印を畳んだ時の値へ戻すと、残りの行が消えた（Codex 点検 2026-12-01 の 8）
+        s_main = await app.StartAsync();
+        var settings = new SettingsViewModel(app.Services, s_main);
+        s_last = settings;
+        Assert.False(settings.IsDetachedExpanded);
+        settings.DetachedList.IsActive = true;
+
+        await app.SettleAsync();
+        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+
+        Assert.True(settings.DetachedList.IsActive);
+        Assert.False(settings.IsDetachedExpanded);
+    }));
 }
