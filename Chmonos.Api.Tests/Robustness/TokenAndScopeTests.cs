@@ -91,6 +91,7 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         ["PUT /v1/modifications/{id}/memo"] = ApiScopes.Modifications,
         ["PUT /v1/modifications/{id}/blueprint-id"] = ApiScopes.Modifications,
         ["PUT /v1/modifications/{id}/unity-project"] = ApiScopes.Modifications,
+        ["PUT /v1/modifications/{id}/avatar"] = ApiScopes.Modifications,
         ["POST /v1/modifications/{id}/members"] = ApiScopes.Modifications,
         ["POST /v1/modifications/{id}/members/detach"] = ApiScopes.Modifications,
         ["POST /v1/modifications/{id}/members/restore"] = ApiScopes.Modifications,

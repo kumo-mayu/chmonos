@@ -28,6 +28,21 @@ public sealed partial class MainViewModel
                 RefreshCounts();
                 break;
             case "modifications":
+                // アバターを変えた時は、画面の「変更…」の後と同じ始末をする（ModificationHubViewModel.ChangeModificationAvatarAsync）。
+                // 今の検索の札は、改変の一覧を読み直すと前のアバターの下から外れるので、読み直しより先に移す
+                if (write.AvatarMove is { } move)
+                {
+                    Search.MoveModification(move.Id, move.From, move.To);
+                    Search.NoteModificationsChanged();
+                    if (move.SavedSearches > 0)
+                    {
+                        Search.RestoreSavedSearches();
+                    }
+
+                    // 使っている商品の見張りは改変の記録から数える。アバターの商品の行を外したので数え直す
+                    UsedItems.RequestAsync().Forget();
+                }
+
                 // 改変の画面は、窓が手前に戻ったときと同じく全部を読み直す（記録・アバター・プロジェクト）
                 (CurrentViewModel as ModificationHubViewModel)?.NoteWindowActivated();
 

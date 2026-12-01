@@ -39,6 +39,8 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
         "ConfirmAvatars", "CreateModification", "MarkNotificationsRead", "ResolveNotifications", "SaveItemLocal",
         "SetModificationMemberDetached", "SetNotificationRead", "TouchRecent", "ChangeItemLocal", "SetModificationMemo",
         "SetModificationBlueprintId", "SetModificationProject", "AddModificationMember",
+        // 登録簿に無いアバターを足すときも、名前は保存先の商品の記録から取る（ModificationService.EnsureInRegistryAsync）
+        "ChangeModificationAvatar",
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
