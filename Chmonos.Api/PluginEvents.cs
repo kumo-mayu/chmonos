@@ -569,7 +569,17 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     /// 行が無い（取り消された）・API が止まっていれば起動できない
     /// </summary>
     public PluginLaunchVerdict VerifyLaunch(string clientId, Func<string, PluginExeFingerprint?>? fingerprintOf = null)
-        => _book?.ById(clientId) is { } row ? PluginLaunches.Verify(row, fingerprintOf) : new PluginLaunchVerdict(PluginLaunchCheck.Unavailable, null);
+        => _book?.ById(clientId) is { } row ? PluginLaunches.Verify(row, fingerprintOf ?? LaunchFingerprintOf) : new PluginLaunchVerdict(PluginLaunchCheck.Unavailable, null);
+
+    /// <summary>確かめる時の指紋の取り方（試験が、確かめの間に待ちを差し込む口。無ければ exe を読む）。</summary>
+    public Func<string, PluginExeFingerprint?>? LaunchFingerprintOf { get; set; }
+
+    /// <summary>
+    /// 起動の直前に、確かめた <paramref name="verified"/> が今の行と同じかを照らす（<see cref="PluginLaunches.Matches"/>）。
+    /// 確かめている間に起動を外された・変わった時に false（App は起動せず <see cref="CancelLaunch"/> する）。exe は読まない
+    /// </summary>
+    public bool StillLaunchable(string clientId, PluginLaunchTarget verified)
+        => PluginLaunches.Matches(_book?.ById(clientId), verified);
 
     /// <summary>
     /// App がソフトを起動できる状況か（管理者で動いていない・窓を出している。docs/spec/plugin-launch.md「起動しない時」）。
