@@ -286,8 +286,51 @@
                 開くつまみは境の線の上（上の Border）にあるので、その下から並べる
             -->
             <DockPanel Visibility="{Binding IsFilterPanelCollapsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <!--
+                    保存した検索を呼ぶボタン（ユーザ判断 2026-12-01・U2）。開くつまみの下に置く。開く物は欄の中の「保存した検索」と同じ一覧（SavedSearchPopup）で、
+                    畳んでいる間はこのボタンの右に出す。今の検索が保存した検索と同じときは、欄の中のボタンと同じ決まりで右上に点を出す。
+                    開いている間にもう一度押すと閉じてすぐ開き直すので、開いている間は押しを素通りさせる（欄の中のボタンと同じ）
+                -->
+                <Button x:Name="SavedRailButton" DockPanel.Dock="Top" Width="26" Height="26" Margin="0,44,0,0" Padding="0" HorizontalAlignment="Center"
+                        Cursor="Hand" Click="OnSavedRailClick" PreviewKeyDown="OnSavedButtonKeyDown"
+                        AutomationProperties.AutomationId="SavedSearchesRailButton" AutomationProperties.Name="保存した検索"
+                        AutomationProperties.HelpText="{Binding CurrentSavedName}"
+                        ToolTip="保存した検索を開いて、今の検索を置き換えます。">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Grid>
+                                            <Border x:Name="Face" Background="Transparent" CornerRadius="5" BorderBrush="Transparent" BorderThickness="1">
+                                                <Path Data="M6,4 H14 V18 L10,14.5 L6,18 Z" Fill="{DynamicResource Accent}" Stretch="Uniform"
+                                                      Width="12" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Ellipse Width="6" Height="6" Margin="0,3,3,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                     Fill="{DynamicResource Accent}" Stroke="{DynamicResource Surface}" StrokeThickness="1"
+                                                     Visibility="{Binding ShowsCurrentSaved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                        </Grid>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsOpen, ElementName=SavedSearchPopup}" Value="True">
+                                    <Setter Property="IsHitTestVisible" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
                 <Border DockPanel.Dock="Top" Background="{DynamicResource AccentFill}" CornerRadius="8" Padding="5,1"
-                        Margin="0,48,0,0" HorizontalAlignment="Center" ToolTip="{Binding FilterSummary}"
+                        Margin="0,6,0,0" HorizontalAlignment="Center" ToolTip="{Binding FilterSummary}"
                         Visibility="{Binding ActiveFilterCount, Converter={x:Static vm:ZeroToCollapsedConverter.Instance}}">
                     <TextBlock Text="{Binding ActiveFilterCount}" Foreground="{DynamicResource OnAccent}" FontSize="11" FontWeight="Bold" />
                 </Border>
@@ -483,8 +526,22 @@
                             </ToggleButton.Style>
                         </ToggleButton>
                         <Popup x:Name="SavedSearchPopup" IsOpen="{Binding IsChecked, ElementName=SavedSearchesButton, Mode=TwoWay}" StaysOpen="False"
-                               PlacementTarget="{Binding ElementName=SavedAnchorRow}" Placement="Bottom" AllowsTransparency="True"
+                               AllowsTransparency="True"
                                Opened="OnSavedPopupOpened" Closed="OnSavedPopupClosed">
+                            <Popup.Style>
+                                <Style TargetType="Popup">
+                                    <!-- 局所値は触発の設定を負かすので、既定の置き方もここに書く -->
+                                    <Setter Property="PlacementTarget" Value="{Binding ElementName=SavedAnchorRow}" />
+                                    <Setter Property="Placement" Value="Bottom" />
+                                    <Style.Triggers>
+                                        <!-- 絞り込み欄を畳んでいる間は、欄の中の行が見えないので、畳んだ帯のボタンの右に出す（U2） -->
+                                        <DataTrigger Binding="{Binding IsFilterPanelCollapsed}" Value="True">
+                                            <Setter Property="PlacementTarget" Value="{Binding ElementName=SavedRailButton}" />
+                                            <Setter Property="Placement" Value="Right" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Popup.Style>
                             <Border x:Name="SavedSearchPanel" Width="280" Margin="0,2,8,8" Padding="10,8" CornerRadius="8"
                                     Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
                                     KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle"
