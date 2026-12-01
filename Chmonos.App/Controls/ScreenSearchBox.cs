@@ -42,4 +42,18 @@ public static class ScreenSearchBox
         box.SelectAll();
         return true;
     }
+
+    /// <summary>
+    /// Ctrl+F の行き先。主の検索欄の中にフォーカスがあれば画面内検索を開き、無ければ欄へ移る（欄も無ければ画面内検索）。
+    /// 欄のある画面では Ctrl+F が欄へ移るだけで、画面内検索を呼ぶ手が無かった。欄にいる時に押し直した人は、
+    /// すでに欄へ移りたい訳ではないので、次の候補の画面内検索へ回す（ユーザ判断 2026-12-01「Aで良いかな」）。
+    /// 印が部品に付く欄（<see cref="SearchAddBox"/>）も、中の TextBox にフォーカスがあれば「欄にいる」と数える。
+    /// </summary>
+    public static void RouteFind(DependencyObject screen, Action openFind)
+    {
+        if (FindTarget(screen) is { IsKeyboardFocusWithin: true } || !TryFocus(screen))
+        {
+            openFind();
+        }
+    }
 }
