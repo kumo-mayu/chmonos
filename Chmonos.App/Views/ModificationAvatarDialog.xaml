@@ -27,11 +27,9 @@
         <TextBlock Text="{Binding AvatarHint}" Style="{StaticResource FieldNotice}" Margin="0,4,0,0"
                    Visibility="{Binding ShowsAvatarHint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!-- blueprint ID がある改変だけ聞く（ユーザ判断 2026-12-01）。既定は残す（理由は ModificationAvatarDialogViewModel） -->
+        <!-- blueprint ID がある改変だけ聞く（ユーザ判断 2026-12-01）。既定は残す（理由は ModificationAvatarDialogViewModel）。見出しと説明は置かない（チェックボックスの字だけで伝わる。ユーザ判断 2026-12-01） -->
         <StackPanel Visibility="{Binding HasBlueprint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="VRChatのblueprint ID" Style="{StaticResource SectionLabel}" Margin="0,16,0,6" />
-            <TextBlock Text="{Binding BlueprintNote}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-            <CheckBox IsChecked="{Binding KeepBlueprint, Mode=TwoWay}" Foreground="{DynamicResource Text}" Margin="0,8,0,0"
+            <CheckBox IsChecked="{Binding KeepBlueprint, Mode=TwoWay}" Foreground="{DynamicResource Text}" Margin="0,16,0,0"
                       AutomationProperties.AutomationId="ModificationAvatarKeepBlueprint"
                       AutomationProperties.Name="blueprint IDを残す">
                 <TextBlock Text="blueprint IDを残す" TextWrapping="Wrap" />

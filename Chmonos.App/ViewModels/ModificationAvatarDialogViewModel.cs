@@ -135,11 +135,6 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    /// 残すと何が起きるか。どのアバターでアップロードしたかは言い切らない（間違えたアバターで作った改変では、変更先のアバターのこともある）
-    /// </summary>
-    public string BlueprintNote => "残すと「VRChatで着替える」は、今と同じアップロードに着替えます。";
-
     /// <summary>命令に渡す「blueprint ID を外す」。ID が無い改変では外す物が無い。</summary>
     public bool ClearBlueprint => HasBlueprint && !_keepBlueprint;
 
