@@ -316,7 +316,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 {
                     var answer = AnswerOf(subscriber, after, epoch);
                     remaining = until - DateTime.UtcNow;
-                    if (answer.Events.Count > 0 || answer.Reset || answer.Dropped > 0 || subscriber.Removed || remaining <= TimeSpan.Zero || cancellationToken.IsCancellationRequested)
+                    if (answer.Events.Count > 0 || answer.Reset || answer.Dropped > 0 || subscriber.Removed || subscriber.SaidBye || remaining <= TimeSpan.Zero || cancellationToken.IsCancellationRequested)
                     {
                         return answer;
                     }
@@ -438,13 +438,17 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
     /// <summary>
     /// ソフトが終わると知らせた（<c>POST /v1/plugin/bye</c>）：次に取りに来るまで応答していない扱いにする。
-    /// 待っている問い合わせが残っていても応答中にしない（終わるソフトの問い合わせは、閉じる途中で切れるまで残り得る）
+    /// 待っている問い合わせが残っていても応答中にしない（終わるソフトの問い合わせは、閉じる途中で切れるまで残り得る）。残っている待ちは空で返す
     /// </summary>
     internal void Bye(string clientId)
     {
         lock (_lock)
         {
-            SubscriberOf(clientId).SaidBye = true;
+            var subscriber = SubscriberOf(clientId);
+            subscriber.SaidBye = true;
+
+            // 残っている待ちを空で返す。終わるソフトが待ちの終わりを待ってから閉じる作りだと、最長30秒閉じられない（Gemini の点検 P6・2026-12-01）
+            Wake(subscriber);
         }
 
         MenusChanged?.Invoke();

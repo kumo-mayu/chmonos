@@ -92,6 +92,22 @@ public sealed class PluginLaunchHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 終わると知らせたら_残っている長い待ちは待ちの終わりを待たずに空で返る()
+    {
+        await PollAsync(0);
+        var waiting = GetAsync("/v1/plugin/events?after=0&wait=30");
+        await WaitUntilAsync(() => _hub.PollStateOf("tool").Waiting);
+        var started = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(HttpMethod.Post, PluginEndpoints.ByePath)).StatusCode);
+
+        // 待ちは 30 秒。起こさなければ 10 秒では返らない
+        using var response = await waiting.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(_hub.IsResponding("tool"));
+    }
+
+    [Fact]
     public async Task 起動の前に古い出来事を捨てると_次の取りに来で_dropped_に数え_待たずに返り続けない()
     {
         await PollAsync(0);
