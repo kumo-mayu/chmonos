@@ -88,6 +88,12 @@ public sealed class SortDivider : ViewModelBase
     /// </summary>
     public RelayCommand? HideDividersCommand { get; init; }
 
+    /// <summary>まとまりの商品を選ぶ・外す（右クリックの「このまとまりをすべて選択」。ユーザ判断 2026-12-01）。画面が札を作るときに付ける。</summary>
+    public Action? SelectGroup { get; set; }
+
+    /// <summary>まとまりの商品が全部選ばれているか（項目の言い方を「選択を解除」に替える）。</summary>
+    public Func<bool>? IsGroupAllSelected { get; set; }
+
     /// <summary>押せる札か（ショップの札で、ショップが分かる）。マウスの形・右クリックのメニュー・読み上げの「押す」を出し分ける。</summary>
     public bool IsPressable => OpenShopCommand is not null;
 

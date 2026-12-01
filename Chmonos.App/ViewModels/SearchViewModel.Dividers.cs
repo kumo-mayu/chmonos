@@ -78,6 +78,56 @@ public sealed partial class SearchViewModel
         }
     }
 
+    /// <summary>
+    /// 札のまとまりの商品（画面に出す並びで、その札の次から次の札の前まで）。札は鍵ごとに使い回すので、
+    /// 札に範囲を持たせず、開くたびに今の並びから引く。並びに無い札（絞り込みで消えた）は空
+    /// </summary>
+    internal List<ItemCardViewModel> CardsOfDivider(SortDivider divider)
+    {
+        var shown = DisplayItems;
+        var cards = new List<ItemCardViewModel>();
+        var found = false;
+        foreach (var entry in shown)
+        {
+            if (!found)
+            {
+                found = ReferenceEquals(entry, divider);
+            }
+            else if (entry is ItemCardViewModel card)
+            {
+                cards.Add(card);
+            }
+            else
+            {
+                break;
+            }
+        }
+
+        return cards;
+    }
+
+    /// <summary>まとまりの商品が全部選ばれているか（札の右クリックの項目の言い方を替える。商品が無ければ false）。</summary>
+    internal bool IsDividerAllSelected(SortDivider divider)
+        => CardsOfDivider(divider) is { Count: > 0 } cards && cards.All(card => card.IsSelected);
+
+    /// <summary>
+    /// 札の右クリック「このまとまりをすべて選択」。Ctrl+クリックと同じく今の選択に足す（ほかの選択は外さない）。
+    /// 全部選ばれているときは同じ項目が「このまとまりの選択を解除」になり、このまとまりだけを外す（Ctrl+クリックの足し引きに合わせた。
+    /// 押せなくして理由を出すより、続けて押すと元に戻る方が分かりやすい）。起点は動かさない（「すべて選択」と同じ）
+    /// </summary>
+    internal void SelectDivider(SortDivider divider)
+    {
+        var cards = CardsOfDivider(divider);
+        var select = !(cards.Count > 0 && cards.All(card => card.IsSelected));
+        ChangeSelectionTogether(() =>
+        {
+            foreach (var card in cards)
+            {
+                card.IsSelected = select;
+            }
+        });
+    }
+
     /// <summary>今出している札（試験・確かめ用）。</summary>
     internal IEnumerable<SortDivider> ShownDividers => DisplayItems.OfType<SortDivider>();
 
@@ -157,6 +207,8 @@ public sealed partial class SearchViewModel
                     };
             }
 
+            divider.SelectGroup ??= () => SelectDivider(divider);
+            divider.IsGroupAllSelected ??= () => IsDividerAllSelected(divider);
             kept[cacheKey] = divider;
             divider.Count = group.Count;
             shown.Add(divider);
