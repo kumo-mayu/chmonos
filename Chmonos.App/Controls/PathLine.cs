@@ -7,7 +7,7 @@ using System.Windows.Media;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 長いパスを1行に出す（公開前の点検 2026-10-01）。収まらなければ**間**を「…」にし、頭（ドライブ）と末尾（最後のフォルダ名）を残す。
+/// 長いパスを1行に出す（公開前の点検 2026-10-01）。収まらなければ**間**を「…」にし、頭（ドライブ）と末尾（最後の名前とその1つ上のフォルダ）を残す。
 /// 省いたときは吹き出しで全文を出す。
 ///
 /// 前は末尾を「…」で切っていたので、初回の窓で深い場所を選ぶと、選んだ結果いちばん見たい最後のフォルダ名
@@ -117,8 +117,13 @@ internal static class PathEllipsis
     public const string Mark = "…";
 
     /// <summary>
-    /// 収まるならそのまま。収まらなければ、最後の区切りから後ろ（「\Chmonos」）を残して頭を詰め、間を「…」にする。
-    /// 最後の名前だけでも収まらなければ、その名前の後ろを残す。区切りの無い名前は後ろを省く。
+    /// 収まるならそのまま。収まらなければ間を「…」にし、頭（ドライブ）と、最後の名前とその1つ上のフォルダ
+    /// （<c>C:\Users\…\作り物A\item3.zip</c>）を残す（ユーザ判断 2026-12-01。統計の同じ中身の2つの置き場は間のフォルダだけ違うので、
+    /// 頭と最後の名前だけだと同じ見た目になった）。縮める順は
+    /// ①頭を詰めて「上のフォルダ＋最後の名前」を残す（頭はドライブまでは残す）→
+    /// ②頭を詰めて最後の名前だけ残す（<c>C:\Us…\item3.zip</c>）→③「…」＋最後の名前→④その名前の後ろだけ。
+    /// ①を②より先にするのは、見分けに効くのは頭の途中の字（どれもほぼ共通）より上のフォルダ名だから。
+    /// 区切りの無い名前は後ろを省く。
     /// </summary>
     public static string Fit(string path, Func<string, bool> fits)
     {
@@ -137,6 +142,20 @@ internal static class PathEllipsis
 
         var head = path[..cut];
         var tail = path[cut..];
+
+        // ①：最後の名前の1つ上のフォルダも残す。頭が「ドライブ＋上のフォルダ」だけなら省ける所が無いので②へ
+        var parentCut = head.LastIndexOfAny(['\\', '/']);
+        var driveEnd = parentCut <= 0 ? -1 : head.IndexOfAny(['\\', '/'], 1);
+        if (driveEnd > 0 && driveEnd < parentCut)
+        {
+            var lead = head[..parentCut];
+            var withParent = head[parentCut..] + tail;
+            var leadKept = Longest(lead.Length, count => fits(lead[..count] + Mark + withParent));
+            if (leadKept >= driveEnd)
+            {
+                return lead[..leadKept] + Mark + withParent;
+            }
+        }
         var headKept = Longest(head.Length, count => fits(head[..count] + Mark + tail));
         if (headKept > 0 || fits(Mark + tail))
         {

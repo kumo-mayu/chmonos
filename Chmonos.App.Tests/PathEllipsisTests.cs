@@ -15,13 +15,38 @@ public class PathEllipsisTests
         => Assert.Equal(@"C:\Users\a\Chmonos", Fit(@"C:\Users\a\Chmonos", 40));
 
     [Fact]
-    public void 収まらなければ_頭と最後のフォルダ名を残して間を省く()
+    public void 収まらなければ_頭と最後の名前と1つ上のフォルダを残して間を省く()
     {
         var shown = Fit(@"D:\とても長いフォルダ\さらに長いフォルダ\素材\Chmonos", 20);
 
-        Assert.Equal(@"D:\とても長いフォル…\Chmonos", shown);
+        Assert.Equal(@"D:\とても長い…\素材\Chmonos", shown);
         Assert.Equal(20, shown.Length);
     }
+
+    /// <summary>統計の同じ中身の2つの置き場は間のフォルダだけ違う（2026-12-01）。1つ上のフォルダで見分けが付く</summary>
+    [Fact]
+    public void 間のフォルダだけ違う2つの置き場は_省いても見分けが付く()
+    {
+        var a = Fit(@"C:\Users\kumo\Downloads\作り物A\item3.zip", 30);
+        var b = Fit(@"C:\Users\kumo\Documents\作り物B\item3.zip", 30);
+
+        Assert.Equal(@"C:\Users\kumo\…\作り物A\item3.zip", a);
+        Assert.NotEqual(a, b);
+    }
+
+    [Theory]
+    [InlineData(26, @"C:\Users\k…\作り物A\item3.zip")]
+    [InlineData(21, @"C:\Us…\作り物A\item3.zip")]
+    [InlineData(18, @"C:…\作り物A\item3.zip")]
+    // 頭がドライブまで残せなければ（17 以下）、1つ上のフォルダは諦めて最後の名前だけ（今までの形）
+    [InlineData(17, @"C:\Use…\item3.zip")]
+    [InlineData(11, @"…\item3.zip")]
+    public void 幅が足りなければ_上のフォルダ_最後の名前だけ_の順に縮める(int width, string expected)
+        => Assert.Equal(expected, Fit(@"C:\Users\kumo\Downloads\作り物A\item3.zip", width));
+
+    [Fact]
+    public void 上のフォルダを残しても省ける所が無ければ_最後の名前だけにする()
+        => Assert.Equal(@"C:\ab…\item3.zip", Fit(@"C:\abcdefghijkl\item3.zip", 16));
 
     [Fact]
     public void 最後の区切りが末尾にあっても_その前の名前を残す()
