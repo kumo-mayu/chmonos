@@ -233,8 +233,8 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     {
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
-        // 欄の無い前の行（askedScopes が空）で、許しているのは tags と extensions
-        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Tags, ApiScopes.Extensions], AskedScopes = [] });
+        // 欄の無い前の行（askedScopes が空で、控えた印も無い）で、許しているのは tags と extensions
+        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Tags, ApiScopes.Extensions], AskedScopes = [], AskedScopesRecorded = false });
         _state.Clients.Reload();
 
         // 許した種類と同じ物は聞かない
@@ -242,7 +242,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         Assert.Equal(0, _approvals.Pending);
 
         // 行は求めた種類を控えたので、もう一度空にしてから、見張りを足して送る：増えたのは見張りだけ
-        await ChangeRowAsync(row => row with { AskedScopes = [] });
+        await ChangeRowAsync(row => row with { AskedScopes = [], AskedScopesRecorded = false });
         _state.Clients.Reload();
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
         var asked = await _approvals.NextAsync();
@@ -573,6 +573,43 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var row = _store.ApiClients.Load().Clients.Single();
         Assert.Equal(ApiScopes.All.Where(new[] { ApiScopes.Marks, ApiScopes.Tags, ApiScopes.Extensions }.Contains), row.Scopes);
         Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.AskedScopes);
+    }
+
+    [Fact]
+    public async Task 何も求めずに許した後に設定で許した種類は_同じ空の送り直しで消さない()
+    {
+        // 読むだけ（scopes: []）で許された。求めた種類は空として控える（欄の無い前の行とは別：Codex の点検 2026-12-01 の 5）
+        // 欄の宣言は extensions を求めないと書けないので、欄も名前空間も無い読むだけの manifest にする
+        const string readOnly = """{ "manifestVersion": 1, "name": "作り物の道具", "version": "0.4.0", "scopes": [] }""";
+        var token = await GrantAsync(readOnly, []);
+
+        // 人が設定で、求められていない「タグ」を許した
+        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Tags] });
+        _state.Clients.Reload();
+
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, readOnly)).Status);
+        Assert.Equal(0, _approvals.Pending);
+
+        var row = _store.ApiClients.Load().Clients.Single();
+        Assert.Equal([ApiScopes.Tags], row.Scopes);
+        Assert.Empty(row.AskedScopes);
+    }
+
+    [Fact]
+    public async Task 求めた種類の無い前の行は_送り直しで求めなくなった種類を外す()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        // 欄の無い前の行（askedScopes も、控えた印も無い）。許した種類を前に求めた種類とみなすので、求めなくなった見張りは外す
+        await ChangeRowAsync(row => row with { AskedScopes = [], AskedScopesRecorded = false });
+        _state.Clients.Reload();
+
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+
+        var row = _store.ApiClients.Load().Clients.Single();
+        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.Scopes);
+        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.AskedScopes);
+        Assert.True(row.AskedScopesRecorded);
     }
 
     [Fact]

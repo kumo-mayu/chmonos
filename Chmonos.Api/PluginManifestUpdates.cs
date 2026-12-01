@@ -77,8 +77,10 @@ public static class PluginManifestUpdates
     /// <summary>
     /// 行に manifest を当てた物。許す種類は、今許している種類から「前に求めていて今回求めなくなった種類」だけを外し、増えた種類のうち人が選んだ物を足した物。
     /// 求めていないのに許している種類（人が設定で後から許した物）は残す（ユーザが手で変えた設定を消さない。ユーザ判断 2026-11-30）。
-    /// <c>askedScopes</c> の無い前の行は、許した種類を前に求めた種類とみなす（比べと同じ）。
-    /// 求めた種類は manifest のとおりに控える（次の比べの元）。menu が無い manifest はメニューに触らない。
+    /// <c>askedScopes</c> の無い前の行（控えた印も無く空）は、許した種類を前に求めた種類とみなす（比べと同じ）。
+    /// 印のある空は「何も求めなかった」なので、外す種類は無い（読むだけで許した後に人が足した種類を、同じ送り直しで消さない。Codex の点検 2026-12-01 の 5）。
+    /// 印の無い中身のある行（印を足す前に書いた行）も、控えた物として扱う。
+    /// 求めた種類は manifest のとおりに控え、印を立てる（次の比べの元）。menu が無い manifest はメニューに触らない。
     /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）。
     /// 名前も manifest のとおり（違えば人が窓で許した後。聞かずに書く道は、名前が同じ時だけここへ来る）。
     /// 起動は <see cref="LaunchOf"/>
@@ -89,7 +91,7 @@ public static class PluginManifestUpdates
         ApiClientRecord row, PluginManifest manifest, PluginManifestChange change, IReadOnlyList<string> chosen,
         string? exePath = null, PluginExeFingerprint? fingerprint = null)
     {
-        var askedBefore = row.AskedScopes is { Count: > 0 } asked ? asked : row.Scopes;
+        var askedBefore = row.AskedScopesRecorded || row.AskedScopes.Count > 0 ? row.AskedScopes : row.Scopes;
         var dropped = askedBefore.Where(scope => !manifest.Scopes.Contains(scope, StringComparer.Ordinal)).ToHashSet(StringComparer.Ordinal);
         var granted = row.Scopes.Where(scope => !dropped.Contains(scope))
             .Concat(change.AddedScopes.Where(scope => chosen.Contains(scope, StringComparer.Ordinal))).ToHashSet(StringComparer.Ordinal);
@@ -98,6 +100,7 @@ public static class PluginManifestUpdates
             Name = manifest.Name,
             Scopes = ApiScopes.All.Where(granted.Contains).ToList(),
             AskedScopes = manifest.Scopes,
+            AskedScopesRecorded = true,
             Menu = manifest.Menu is { } items ? (items.Count == 0 ? null : PluginMenus.ToRecords(items)) : row.Menu,
             Namespace = manifest.Namespace,
             Launch = LaunchOf(row, manifest, change, exePath, fingerprint),
@@ -155,6 +158,7 @@ public static class PluginManifestUpdates
         => string.Equals(a.Name, b.Name, StringComparison.Ordinal)
             && a.Scopes.SequenceEqual(b.Scopes, StringComparer.Ordinal)
             && (a.AskedScopes ?? []).SequenceEqual(b.AskedScopes ?? [], StringComparer.Ordinal)
+            && a.AskedScopesRecorded == b.AskedScopesRecorded
             && PluginMenus.Same(PluginMenus.FromRecords(a.Menu), PluginMenus.FromRecords(b.Menu))
             && string.Equals(a.Namespace, b.Namespace, StringComparison.Ordinal)
             && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)

@@ -372,7 +372,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 }
 
                 result = ManifestWrite.Written;
-                var written = raw with { Name = next.Name, Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
+                var written = raw with { Name = next.Name, Scopes = next.Scopes, AskedScopes = next.AskedScopes, AskedScopesRecorded = next.AskedScopesRecorded, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
                 return ApiNamespaceOwners.Track(
                     list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
             },
@@ -860,6 +860,7 @@ internal sealed class ApiClientRequests
 
             // 求めた種類（人が外した種類を、送り直しのたびに聞き直さないため。docs/spec/plugin-manifest.md「askedScopes」）
             AskedScopes = entry.Info.Scopes,
+            AskedScopesRecorded = true,
 
             // manifest のメニューは、窓で人が見たので行と一緒に書く（別に聞き直さない。空の並びは書かない：消す宣言と同じ）
             Menu = entry.Info.Manifest?.Menu is { Count: > 0 } menu ? PluginMenus.ToRecords(menu) : null,
