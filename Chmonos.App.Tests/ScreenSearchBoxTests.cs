@@ -25,6 +25,37 @@ public partial class ScreenSearchBoxTests
     });
 
     [Fact]
+    public Task Ctrl_F_欄にいない時は欄へ移り_欄にいる時は画面内検索を開く() => WithScreen((root, marked, other) =>
+    {
+        var opened = 0;
+        other.Focus();
+        ScreenSearchBox.RouteFind(root, () => opened++);
+        Assert.True(marked.IsKeyboardFocused);
+        Assert.Equal(0, opened);
+
+        ScreenSearchBox.RouteFind(root, () => opened++);
+        Assert.Equal(1, opened);
+    });
+
+    [Fact]
+    public Task Ctrl_F_部品の中の欄にいる時も画面内検索を開く() => UiThread.Run(() =>
+    {
+        var inner = new TextBox();
+        var wrapper = new UserControl { Content = new StackPanel { Children = { inner } } };
+        ScreenSearchBox.SetIsTarget(wrapper, true);
+        var screen = new StackPanel { Children = { wrapper } };
+        Show(screen, () =>
+        {
+            var opened = 0;
+            ScreenSearchBox.RouteFind(screen, () => opened++);
+            Assert.True(inner.IsKeyboardFocused);
+            Assert.Equal(0, opened);
+            ScreenSearchBox.RouteFind(screen, () => opened++);
+            Assert.Equal(1, opened);
+        });
+    });
+
+    [Fact]
     public Task 印の欄が畳まれている時は_画面内検索に任せる() => WithScreen((root, marked, other) =>
     {
         // 左の一覧や絞り込み欄はユーザが畳める。勝手に開かずに、画面の中を探す方へ落とす

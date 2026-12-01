@@ -31,7 +31,7 @@ public static class Shortcuts
         ShortcutAction.SaveAndNext => "編集画面で保存して次へ・未確定で登録",
         ShortcutAction.Skip => "編集画面でスキップ",
         ShortcutAction.Previous => "編集画面で前へ",
-        ShortcutAction.FindInPage => "画面の中を探す",
+        ShortcutAction.FindInPage => "検索欄へ移る・画面の中を探す",
         ShortcutAction.Back => "直前の画面へ戻る",
         ShortcutAction.Forward => "戻った先から進む",
         ShortcutAction.ZoomIn => "表示を大きくする",
