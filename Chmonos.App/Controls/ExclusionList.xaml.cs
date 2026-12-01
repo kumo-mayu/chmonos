@@ -17,6 +17,16 @@ public partial class ExclusionList : UserControl
     public ExclusionList()
     {
         InitializeComponent();
+
+        // 行を作るのは見えている間だけ（閉じたら行を捨て、選んだ物は覚えている作り）。VM の開閉の値だけに任せると、
+        // 設定を探す間に結び付けを外して見た目だけで開けた三角では行が作られず、空の一覧が出た（2026-12-01）
+        IsVisibleChanged += (_, e) =>
+        {
+            if (DataContext is ViewModels.ExclusionListViewModel list)
+            {
+                list.IsActive = (bool)e.NewValue;
+            }
+        };
     }
 
     public double ListMaxHeight
