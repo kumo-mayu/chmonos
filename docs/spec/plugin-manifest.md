@@ -2,7 +2,7 @@
 
 > **要点**：ソフトが名前・名前空間・権限・欄の宣言・メニュー・起動のしかたを1つの JSON（manifest）にまとめて送り、窓1回で許してもらう。
 > 初回（とトークンを失くした時）は `POST /v1/clients/request` に `{ "manifest": { … } }`、2回目からはトークン付きの `PUT /v1/clients/me/manifest` で送り直し、同じなら聞かず、増えた所だけ聞き直す。
-> 段階：[実装中]（v1.3.0・未配布）。済んだのは **型と検証**・行の `askedScopes` の欄・初回の口（`request` が manifest を受け、許した時に行と宣言を書く）・窓の節（欄・メニュー・起動）・2回目からの口 `PUT /v1/clients/me/manifest`（2026-11-30）。起動（行の `launch`・起動そのもの）はまだ。経緯と決めた事の選択肢は [history/plugin-manifest-2026-11-30.md](../history/plugin-manifest-2026-11-30.md)。
+> 段階：[実装中]（v1.3.0・未配布）。済んだのは **型と検証**・行の `askedScopes` の欄・初回の口（`request` が manifest を受け、許した時に行と宣言を書く）・窓の節（欄・メニュー・起動）・2回目からの口 `PUT /v1/clients/me/manifest`（2026-11-30）・起動（行の `launch`・押した時の起動・設定の［起動を外す］。[plugin-launch.md](plugin-launch.md)）。経緯と決めた事の選択肢は [history/plugin-manifest-2026-11-30.md](../history/plugin-manifest-2026-11-30.md)。
 
 ## 形
 
