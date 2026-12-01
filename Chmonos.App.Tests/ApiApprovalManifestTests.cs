@@ -41,6 +41,11 @@ public sealed class ApiApprovalManifestTests
         Assert.Equal("確認", item.Label);
         Assert.Contains("渡す情報：", item.Detail, StringComparison.Ordinal);
         Assert.Equal(Exe + " -File \"C:/作り物/台本 置き場/run.ps1\"", model.LaunchCommandLine);
+
+        // 窓は1行目に実行ファイル、2行目から引数を1つずつ（空白を含む引数も1行）
+        Assert.Equal(
+            [new ApiClientLaunchLine(Exe, false), new ApiClientLaunchLine("-File", true), new ApiClientLaunchLine("\"C:/作り物/台本 置き場/run.ps1\"", true)],
+            model.LaunchCommandLines);
     }
 
     [Theory]
