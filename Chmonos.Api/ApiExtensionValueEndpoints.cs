@@ -252,7 +252,8 @@ internal static partial class ApiEndpoints
     /// 付け先の種類と鍵を続ける（全体は <c>[ns, "global"]</c>）。商品なら itemIds にも載せる（商品の知らせを見ている道具が拾えるように）。
     /// メモ欄は持ち主しか読めないので流さない。
     /// 呼ぶのは置き場の出来事（<see cref="ExtensionRepository.ValuesChanged"/>）だけ：API の書き込みも画面からの書き込みも移す処理も
-    /// そこを通るので、書く道ごとに呼ぶと二重に流れる（2026-11-29 に書く道ごとの呼び出しを消した）
+    /// そこを通るので、書く道ごとに呼ぶと二重に流れる（2026-11-29 に書く道ごとの呼び出しを消した）。
+    /// まとめて書く口だけは命令の ChangedBy を null にして置き場の出来事を止め、種類ごとに1件にまとめて自分で流す（<see cref="PublishBatchValues"/>）
     /// </summary>
     internal static void PublishValues(ChangeFeed feed, ExtensionValueChange change, DateTimeOffset at)
         => feed.Publish(

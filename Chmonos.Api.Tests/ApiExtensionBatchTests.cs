@@ -11,7 +11,8 @@ namespace Chmonos.Api.Tests;
 
 /// <summary>
 /// 外のソフトの情報の値をまとめて書く <c>POST /v1/extensions/{ns}/batch</c>（docs/spec/local-api-extensions-api.md「まとめて書く」）：
-/// 1件でも誤りがあれば何も書かない・件数の上限・確かめた後に付け先が消えた件の missing・錠の中で断った件の failed・持ち主だけ。
+/// 1件でも誤りがあれば何も書かない・件数の上限・確かめた後に付け先が消えた件の missing・錠の中で断った件の failed・持ち主だけ・
+/// 変化の知らせは付け先の種類ごとに1件（並んで来たほかの書き込みの知らせは1件ずつのまま）。
 /// 命令の口は本物の <see cref="CommandHandler"/>。商品・ソフトの名前・名前空間は作り物
 /// </summary>
 public sealed class ApiExtensionBatchTests : IAsyncLifetime
@@ -152,8 +153,21 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
             .ToList();
     }
 
+    /// <summary>値の知らせの parts・itemIds・changedBy（宣言の知らせは除く）。</summary>
+    private async Task<List<(string Parts, List<string> ItemIds, string? ChangedBy)>> ValueChangesAsync()
+    {
+        var (_, changes, _) = await SendAsync(HttpMethod.Get, "/v1/changes?since=0", token: TokenB);
+        return changes.GetProperty("changes").EnumerateArray()
+            .Where(change => change.GetProperty("kind").GetString() == "extensions" && change.GetProperty("parts")[1].GetString() != "schema")
+            .Select(change => (
+                string.Join('/', change.GetProperty("parts").EnumerateArray().Select(part => part.GetString())),
+                change.GetProperty("itemIds").EnumerateArray().Select(id => id.GetString()!).ToList(),
+                change.TryGetProperty("changedBy", out var by) ? by.GetString() : null))
+            .ToList();
+    }
+
     [Fact]
-    public async Task put_と_patch_と全体をまとめて書け_付け先ごとに知らせる()
+    public async Task put_と_patch_と全体をまとめて書け_付け先の種類ごとに1件知らせる()
     {
         await _store.Extensions.ChangeValuesAsync(Ns, ExtensionTarget.Item(ItemId(1))!, (_, _) =>
             new ExtensionValueFile { Values = new() { ["note"] = JsonDocument.Parse("\"前から\"").RootElement.Clone() } });
@@ -180,8 +194,15 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         var (_, global, _) = await SendAsync(HttpMethod.Get, $"/v1/extensions/{Ns}/data", token: TokenB);
         Assert.Equal("全体", global.GetProperty("values").GetProperty("note").GetString());
 
-        Assert.Equal([$"{Ns}/items/{ItemId(0)}", $"{Ns}/items/{ItemId(1)}", $"{Ns}/global"], await ExtensionChangesAsync());
+        // 鍵を省いた範囲の知らせ。商品は書いた ID を itemIds に載せる
+        AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(1)], Ns), ($"{Ns}/global", [], Ns)], await ValueChangesAsync());
     }
+
+    private static void AssertChanges(
+        IReadOnlyList<(string Parts, List<string> ItemIds, string? ChangedBy)> expected, IReadOnlyList<(string Parts, List<string> ItemIds, string? ChangedBy)> actual)
+        => Assert.Equal(
+            expected.Select(change => $"{change.Parts} [{string.Join(',', change.ItemIds)}] {change.ChangedBy}"),
+            actual.Select(change => $"{change.Parts} [{string.Join(',', change.ItemIds)}] {change.ChangedBy}"));
 
     /// <summary>誤りの1件は最後に置く（先頭だと、最初で止まるだけの作りでも通る）。前の正しい件も書かれず、知らせも流れない。</summary>
     [Theory]
@@ -255,6 +276,43 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(ExtensionLimits.BatchEntries, body.GetProperty("written").GetArrayLength());
         Assert.True(File.Exists(ValueFile(ExtensionLimits.BatchEntries - 1)));
+
+        // 200件でも知らせは1件（1件ずつ流すと、5回の batch で控えの1,000件があふれる）
+        var change = Assert.Single(await ValueChangesAsync());
+        Assert.Equal($"{Ns}/items", change.Parts);
+        Assert.Equal(Enumerable.Range(0, ExtensionLimits.BatchEntries).Select(ItemId), change.ItemIds);
+    }
+
+    /// <summary>
+    /// batch の途中に来たほかの書き込み（画面からの書き込み）の知らせと、batch の後の1件の PUT の知らせは、1件ずつのまま落とさない。
+    /// batch の間だけ置き場の出来事を止める作りだと、途中の書き込みの知らせが落ちる
+    /// </summary>
+    [Fact]
+    public async Task batch_の途中のほかの書き込みと_PUT_は1件ずつ知らせる()
+    {
+        var handler = new CommandHandler(null!, null!) { Extensions = _store.Extensions };
+        _beforeExecute = async command =>
+        {
+            if (command is UiCommand.ChangeExtensionValues { Target.Key: var key } && key == ItemId(1))
+            {
+                await handler.ExecuteAsync(new UiCommand.ChangeExtensionValues(Ns, ExtensionTarget.Item(ItemId(3))!, (_, _) =>
+                    new ExtensionValueFile { Values = new() { ["note"] = JsonDocument.Parse("\"人が直した\"").RootElement.Clone() } }, ExtensionWriters.User));
+            }
+        };
+
+        var (status, _, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }""")]);
+        Assert.Equal(HttpStatusCode.OK, status);
+        _beforeExecute = null;
+        var (put, _, _) = await SendAsync(HttpMethod.Put, $"/v1/items/{ItemId(2)}/extensions/{Ns}", """{ "values": { "polyCount": 3 } }""");
+        Assert.Equal(HttpStatusCode.OK, put);
+
+        AssertChanges(
+            [
+                ($"{Ns}/items/{ItemId(3)}", [ItemId(3)], ExtensionWriters.User),
+                ($"{Ns}/items", [ItemId(0), ItemId(1)], Ns),
+                ($"{Ns}/items/{ItemId(2)}", [ItemId(2)], Ns),
+            ],
+            await ValueChangesAsync());
     }
 
     [Theory]
@@ -298,7 +356,7 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         Assert.Equal((1, "items", ItemId(1)), (missing.GetProperty("index").GetInt32(), missing.GetProperty("target").GetString(), missing.GetProperty("key").GetString()));
         Assert.False(File.Exists(ValueFile(1)));
         Assert.True(File.Exists(ValueFile(2)));
-        Assert.Equal([$"{Ns}/items/{ItemId(0)}", $"{Ns}/items/{ItemId(2)}"], await ExtensionChangesAsync());
+        AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(2)], Ns)], await ValueChangesAsync());
     }
 
     /// <summary>確かめた後に欄を消し始めた件は、錠の中の確かめで断って failed に入れ、ほかの件は書く。</summary>
@@ -324,5 +382,24 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         var failed = Assert.Single(body.GetProperty("failed").EnumerateArray());
         Assert.Equal((1, "fieldBeingDeleted"), (failed.GetProperty("index").GetInt32(), failed.GetProperty("code").GetString()));
         Assert.False(File.Exists(ValueFile(1)));
+
+        // 部分的に断った batch でも、書けた件は知らせる
+        AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(2)], Ns)], await ValueChangesAsync());
+    }
+
+    /// <summary>途中で書けずに止まった batch でも、止まるまでに書けた件は知らせる（知らせは最後にまとめて流すので、止まった時も流す）。</summary>
+    [Fact]
+    public async Task 途中で止まった_batch_でも書けた件は知らせる()
+    {
+        _beforeExecute = command => command is UiCommand.ChangeExtensionValues { Target.Key: var key } && key == ItemId(2)
+            ? throw new IOException("作り物の書けない事")
+            : Task.CompletedTask;
+
+        var (status, _, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), Entry(2, """{ "polyCount": 3 }""")]);
+
+        Assert.NotEqual(HttpStatusCode.OK, status);
+        Assert.True(File.Exists(ValueFile(1)));
+        Assert.False(File.Exists(ValueFile(2)));
+        AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(1)], Ns)], await ValueChangesAsync());
     }
 }

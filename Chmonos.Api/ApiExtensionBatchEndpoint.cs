@@ -9,6 +9,7 @@ namespace Chmonos.Api;
 /// <summary>
 /// 外のソフトの情報の値をまとめて書く（<c>POST /v1/extensions/{ns}/batch</c>。docs/spec/local-api-extensions-api.md「まとめて書く」）。
 /// 1件ずつの PUT を何万回も受けると、ファイルの書き込み・変化の知らせ・画面の数え直しが同じ回数起きるため、1回で200件まで受ける。
+/// 変化の知らせは1回の batch につき付け先の種類ごとに1件（<see cref="PublishBatchValues"/>）。
 /// 先に全部を確かめ、1件でも誤りがあれば何も書かない（ユーザ判断 2026-11-28）。書くのは1件ずつ今の PUT・PATCH と同じ命令で、錠も1件ずつ取り直す
 /// </summary>
 internal static partial class ApiEndpoints
@@ -21,7 +22,7 @@ internal static partial class ApiEndpoints
 
     private static void MapExtensionBatch(WebApplication app)
     {
-        app.MapPost("/v1/extensions/{ns}/batch", async (ApiState state, ApiWriter writer, HttpContext context, string ns) =>
+        app.MapPost("/v1/extensions/{ns}/batch", async (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns) =>
         {
             var name = RequireNamespace(ns);
             RequireOwner(writer, context, name);
@@ -35,10 +36,10 @@ internal static partial class ApiEndpoints
             }
 
             var checkedEntries = CheckBatch(state, name, entries);
-            return ApiHost.Json(await WriteBatchAsync(state, writer, context, name, checkedEntries), QueryJson.Context.ExtensionBatchAnswer);
+            return ApiHost.Json(await WriteBatchAsync(state, writer, feed, context, name, checkedEntries), QueryJson.Context.ExtensionBatchAnswer);
         })
             .Takes<ExtensionBatchRequest>()
-            .Answers<ExtensionBatchAnswer>("ソフトの情報の値をまとめて書く（持ち主だけ。200件まで。1件ずつ put か patch。先に全部を確かめ、1件でも誤りがあれば何も書かず、何件目が何の誤りかを errors で返す。書き込み extensions）")
+            .Answers<ExtensionBatchAnswer>("ソフトの情報の値をまとめて書く（持ち主だけ。200件まで。1件ずつ put か patch。先に全部を確かめ、1件でも誤りがあれば何も書かず、何件目が何の誤りかを errors で返す。変化の知らせは付け先の種類ごとに1件。書き込み extensions）")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
@@ -170,16 +171,23 @@ internal static partial class ApiEndpoints
 
     /// <summary>
     /// 1件ずつ、今の PUT・PATCH と同じ命令で書く（錠は1件ごとに取り直す。全部を1回の錠で抱えると、その間ほかの書き込みと商品を外す片付けが待たされる）。
-    /// 変化の知らせは書けたその場で流す（途中で止まっても、書けた件の知らせを失わない）。画面への知らせは最後に1回。
-    /// やりかけの記録には載せない：1件ずつは今の PUT と同じで、送り直せば同じ結果になる
+    /// 変化の知らせは命令では流さず（<c>ChangedBy</c> を null にして置き場の出来事を止める）、最後に付け先の種類ごとに1件にまとめて流す
+    /// （ユーザ判断 2026-12-01）。止めるのはこの batch の命令だけなので、並んで来たほかの書き込みの知らせは今どおり1件ずつ流れる
+    /// （batch の間だけ置き場の出来事を全部止める作りにすると、それを落とす）。途中で止まっても finally で流すので、書けた件の知らせを失わない。
+    /// 画面への知らせも最後に1回。やりかけの記録には載せない：1件ずつは今の PUT と同じで、送り直せば同じ結果になる
     /// </summary>
     private static async Task<ExtensionBatchAnswer> WriteBatchAsync(
-        ApiState state, ApiWriter writer, HttpContext context, string ns, IReadOnlyList<CheckedBatchEntry> entries)
+        ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string ns, IReadOnlyList<CheckedBatchEntry> entries)
     {
         var written = new List<ExtensionBatchWritten>();
         var missing = new List<ExtensionBatchTargetRef>();
         var failed = new List<BatchEntryError>();
         var itemIds = new List<string>();
+
+        // 知らせに載せる種類と商品。錠の中で書く値ができた時点で控える：命令の戻りを待って控えると、書いた後に要求が切れて抜けた件を落とす
+        // （書けなかった件を余分に知らせても、受け手が読み直すだけで害は無い）
+        var changedKinds = new List<string>();
+        var changedItemIds = new List<string>();
         try
         {
             foreach (var entry in entries)
@@ -199,8 +207,21 @@ internal static partial class ApiEndpoints
                     var (values, problem) = ExtensionValues.Apply(schema, current, entry.Values, entry.Replace);
                     refused = problem;
                     file = values is null ? null : new ExtensionValueFile { Values = values };
+                    if (file is not null)
+                    {
+                        if (!changedKinds.Contains(entry.Target.Kind))
+                        {
+                            changedKinds.Add(entry.Target.Kind);
+                        }
+
+                        if (entry.Target.Kind == ExtensionTarget.Items)
+                        {
+                            changedItemIds.Add(entry.Target.Key);
+                        }
+                    }
+
                     return file;
-                }, ChangedBy: ns);
+                }, ChangedBy: null);
                 await writer.ExecuteAsync(command, context.RequestAborted);
 
                 if (gone)
@@ -224,6 +245,7 @@ internal static partial class ApiEndpoints
         }
         finally
         {
+            PublishBatchValues(feed, ns, changedKinds, changedItemIds, state.Clock());
             if (written.Count > 0)
             {
                 writer.NoteWritten("extensions", itemIds);
@@ -231,5 +253,18 @@ internal static partial class ApiEndpoints
         }
 
         return new ExtensionBatchAnswer(ns, written, missing, failed);
+    }
+
+    /// <summary>
+    /// まとめて書いた値の知らせ。種類ごとに1件で、parts は鍵を省いた <c>[ns, 付け先の種類]</c>（「この種類のどれかが変わった」。全体は1件の時と同じ形）。
+    /// 商品は書いた ID を itemIds に載せる：見張りの <c>changed</c> も1件の知らせに変わった商品の ID を全部載せるので、それにそろえた
+    /// （同じ batch で同じ付け先は2回書けないので、多くても200件）。changedBy は1件の時と同じく名前空間
+    /// </summary>
+    private static void PublishBatchValues(ChangeFeed feed, string ns, IReadOnlyList<string> kinds, IReadOnlyList<string> itemIds, DateTimeOffset at)
+    {
+        foreach (var kind in kinds)
+        {
+            feed.Publish("extensions", [ns, kind], kind == ExtensionTarget.Items ? itemIds : [], null, at, changedBy: ns);
+        }
     }
 }

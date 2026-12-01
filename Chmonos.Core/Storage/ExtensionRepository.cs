@@ -154,7 +154,8 @@ public sealed class ExtensionRepository(AppPaths paths)
     /// </summary>
     /// <param name="changedBy">
     /// 書いた側（<see cref="ExtensionWriters"/> か名前空間）。書けたら <see cref="ValuesChanged"/> で知らせる。null なら知らせない
-    /// （欄を値ごと消す時の付け先ごとの書き込み：数千件で知らせの控えからあふれるので、宣言の知らせだけにする決まり。試験の下ごしらえも）
+    /// （欄を値ごと消す時の付け先ごとの書き込み：数千件で知らせの控えからあふれるので、宣言の知らせだけにする決まり。
+    /// まとめて書く口：同じ理由で、口が付け先の種類ごとに1件にまとめて流す。試験の下ごしらえも）
     /// </param>
     public async Task<ExtensionValueFile?> ChangeValuesAsync(
         string ns,
