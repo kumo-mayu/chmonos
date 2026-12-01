@@ -48,6 +48,7 @@ internal static partial class Scenes
         SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と節だけを開いた形", "共通素体"),
         SettingsSearch("settings-search-none", "設定の探す欄：当たる設定が無いときの1行", "ぜったいにない言葉"),
         SettingsSearch("settings-search-empty", "設定の探す欄：空のまま（探す前の形）", ""),
+        SettingsSearchNested(),
         SettingsModification(),
         SettingsSection("settings-about-links","設定の「Chmonos（クモノス）について」：GitHub・マニュアル・辞書の出典のリンク", "Chmonos（クモノス）について"),
         SettingsSection("settings-folders-collapsed", "設定の「取り込みと取得」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "取り込み元の履歴"),
@@ -602,6 +603,24 @@ internal static partial class Scenes
         {
             Height = open ? 800 : SettingsHeight,
         };
+
+    /// <summary>設定の探す欄で、畳んだ入れ子の三角（除外したファイル）の中の字に当たる形。探している間だけ三角が開く。</summary>
+    private static Scene SettingsSearchNested()
+        => new("settings-search-nested", "設定の探す欄：畳んだ入れ子の三角（除外したファイル）の中の字「ファイル名で探す」に当たり、その三角だけが開いた形", async context =>
+        {
+            await SeedExcludedAsync(context, 3);
+            var main = await context.StartAsync();
+            main.ShowSettings();
+            var settings = context.Screen<SettingsViewModel>();
+            settings.IsExcludedExpanded = false;
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            await SceneContext.UntilAsync(() => settings.ExcludedList.CountText == "3 件", "除外の件数が出る");
+            settings.SearchText = "ファイル名で探す";
+            await context.SettleAsync();
+            return new Shot(root);
+        });
 
     /// <summary>未確定の「除外の解除…」の窓（open.md 132）。中身は設定の欄と同じ部品なので、窓の大きさの中で一覧が伸びるかを見る。</summary>
     private static Scene ResolveExclusionDialog(string name, string title, string? query)

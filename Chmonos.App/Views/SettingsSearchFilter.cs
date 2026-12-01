@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Documents;
 using Chmonos.Core.Search;
 using Chmonos.Core.Services;
@@ -38,6 +39,7 @@ internal sealed class SettingsSearchFilter
     private readonly Panel _sections;
     private readonly Func<FrameworkElement, SettingsSearchRole> _classify;
     private readonly List<(DependencyObject Target, DependencyProperty Property)> _touched = [];
+    private readonly List<(Expander Expander, BindingBase? Binding)> _detached = [];
 
     /// <param name="sections">節の枠（Border の中に Expander）が縦に並ぶ入れ物。</param>
     /// <param name="classify">要素の役割。画面は文字の型（Style）で見分ける。</param>
@@ -91,6 +93,45 @@ internal sealed class SettingsSearchFilter
         }
 
         _touched.Clear();
+
+        // 入れ子の三角は結び付けを外して開けたので、元の結び付けを付け直す（付け直すと保存してある値を引く）
+        foreach (var (expander, binding) in _detached)
+        {
+            if (binding is null)
+            {
+                expander.IsExpanded = false; // 結び付けが無い物は、開けた時点で畳んでいた
+            }
+            else
+            {
+                BindingOperations.SetBinding(expander, Expander.IsExpandedProperty, binding);
+            }
+        }
+
+        _detached.Clear();
+    }
+
+    /// <summary>
+    /// 当たった項目の中の畳んだ入れ子の三角を、中の字に当たったものだけ開ける。
+    /// 結び付け（保存先は VM や静的な値とまちまち）を一時的に外して開けるので、探している間の開閉は保存されない（節と同じ扱い）。
+    /// </summary>
+    private void OpenNested(DependencyObject node, IReadOnlyList<string> terms)
+    {
+        if (node is ItemsControl or TextBox or RichTextBox)
+        {
+            return;
+        }
+
+        if (node is Expander { IsExpanded: false } expander && Matches(terms, TextOf(expander.Content)))
+        {
+            _detached.Add((expander, BindingOperations.GetBindingBase(expander, Expander.IsExpandedProperty)));
+            BindingOperations.ClearBinding(expander, Expander.IsExpandedProperty);
+            expander.IsExpanded = true;
+        }
+
+        foreach (var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())
+        {
+            OpenNested(child, terms);
+        }
     }
 
     private int ApplyToSection(Expander expander, Panel content, IReadOnlyList<string> terms)
@@ -111,6 +152,10 @@ internal sealed class SettingsSearchFilter
                 {
                     found++;
                     anyRow = true;
+                    foreach (var element in unit.Elements)
+                    {
+                        OpenNested(element, terms);
+                    }
                 }
                 else
                 {

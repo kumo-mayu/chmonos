@@ -171,6 +171,64 @@ public class SettingsSearchTests
         Assert.True(settings.SectionDisplayOpen);
     });
 
+    private sealed class Fold : System.ComponentModel.INotifyPropertyChanged
+    {
+        private bool _open;
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+        public bool Open
+        {
+            get => _open;
+            set
+            {
+                _open = value;
+                PropertyChanged?.Invoke(this, new(nameof(Open)));
+            }
+        }
+    }
+
+    [Fact]
+    public Task 畳んだ入れ子の三角は_中の字に当たったときだけ開き_保存した値は変えず_戻すと元の開閉に戻る() => UiThread.Run(() =>
+    {
+        var fold = new Fold();
+        var inner = new Expander { Header = "除外したファイル", Content = new TextBlock { Text = "解除できます" } };
+        System.Windows.Data.BindingOperations.SetBinding(inner, Expander.IsExpandedProperty,
+            new System.Windows.Data.Binding(nameof(Fold.Open)) { Source = fold, Mode = System.Windows.Data.BindingMode.TwoWay });
+        var other = new Expander { Header = "別の三角", Content = new TextBlock { Text = "関係ない中身" } };
+        var row = new StackPanel();
+        row.Children.Add(new TextBlock { Text = "隠したもの" });
+        row.Children.Add(inner);
+        row.Children.Add(other);
+        var panel = new StackPanel();
+        panel.Children.Add(row);
+        var sections = new StackPanel();
+        sections.Children.Add(new Border { Child = new Expander { Header = "隠したもの", Content = panel } });
+        var filter = new SettingsSearchFilter(sections, _ => SettingsSearchRole.Row);
+
+        // 見出しだけに当たる語では入れ子を開けない
+        filter.Apply("除外");
+        Assert.False(inner.IsExpanded);
+
+        Assert.Equal(1, filter.Apply("解除"));
+        Assert.True(inner.IsExpanded);
+        Assert.False(other.IsExpanded);
+        Assert.False(fold.Open);
+
+        filter.Apply("関係ない");
+        Assert.True(other.IsExpanded);
+        Assert.False(inner.IsExpanded);
+
+        Assert.Null(filter.Apply(""));
+        Assert.False(inner.IsExpanded);
+        Assert.False(other.IsExpanded);
+        Assert.False(fold.Open);
+
+        // 戻した後も結び付けは生きている（保存してある値が変われば追う）
+        fold.Open = true;
+        Assert.True(inner.IsExpanded);
+    });
+
     [Fact]
     public Task 探して0件のときだけ_当てはまる設定が無い旨を出す() => TestApp.Run(async app =>
     {
