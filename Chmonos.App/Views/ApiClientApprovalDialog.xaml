@@ -193,9 +193,21 @@
             <TextBlock Text="押した時の起動" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
             <TextBlock Text="{Binding LaunchText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="ApiApproval.LaunchText" />
-            <TextBlock Text="{Binding LaunchCommandLine}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,6,0,0"
-                       AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine"
-                       Visibility="{Binding CanLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+            <!-- 1行目は実行ファイル、2行目からは引数を1つずつ字下げして並べる（引数の途中で折り返さず、切れ目を読み違えない） -->
+            <ItemsControl ItemsSource="{Binding LaunchCommandLines}" Margin="0,6,0,0"
+                          AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine"
+                          Visibility="{Binding CanLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock x:Name="Line" Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap" />
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsArgument}" Value="True">
+                                <Setter TargetName="Line" Property="Margin" Value="16,0,0,0" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
             <!-- 送り直しで起動する exe が変わった：前の exe も並べる（入れ直したのか、別の物かを人が見分ける） -->
             <StackPanel Visibility="{Binding HasLaunchExeBefore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <TextBlock Text="前に許可した実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,8,0,2" />

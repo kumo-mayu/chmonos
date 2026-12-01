@@ -3,6 +3,9 @@ using Chmonos.Core.Models;
 
 namespace Chmonos.App.ViewModels;
 
+/// <summary>起動のコマンドラインの1行（引数なら字下げして出す）。</summary>
+public sealed record ApiClientLaunchLine(string Text, bool IsArgument);
+
 /// <summary>書き込みか見張りの種類1つのチェック（許しの窓と、設定の「つないでいるソフト」の行）。</summary>
 public sealed class ApiScopeChoice : ViewModelBase
 {
@@ -89,8 +92,11 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         HasLaunch = change is not null ? change.LaunchChanged : manifest?.Launch is not null;
         var launchExe = change?.ExeAfter ?? request.ExePath;
         LaunchCommandLine = HasLaunch && manifest?.Launch is { } launch && launchExe is { } exe && PluginLaunches.IsLaunchable(request.Origin, exe)
-            ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(Quote))
+            ? string.Join(" ", new[] { exe }.Concat(launch.Args).Select(CommandLineSplitter.Quote))
             : null;
+        LaunchCommandLines = LaunchCommandLine is null
+            ? []
+            : [.. CommandLineSplitter.Split(LaunchCommandLine).Select((text, index) => new ApiClientLaunchLine(text, index > 0))];
         LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;
 
         var previous = request.Claim?.Owner;
@@ -158,15 +164,18 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     /// <summary>押した時に起動するコマンドライン全体（exe と引数。台本の中身は確かめられないので全体を見せる）。起動できない・求めていなければ null。</summary>
     public string? LaunchCommandLine { get; }
 
+    /// <summary>
+    /// コマンドラインを引数ごとの行に分けた物（1行目は実行ファイル、2行目からは引数）。窓は1行ずつ並べ、引数の途中では折り返さない
+    /// （「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断 2026-12-01）。1つの引数が幅を超えた時だけ、その中で折り返す
+    /// </summary>
+    public IReadOnlyList<ApiClientLaunchLine> LaunchCommandLines { get; }
+
     public bool CanLaunch => LaunchCommandLine is not null;
 
     /// <summary>起動の節の文。起動できない行（exe を引けない・ブラウザのページ・UNC）は、自分で起動してから使うよう言う（否定で終わらせず、次にする事を書く）。</summary>
     public string LaunchText => CanLaunch
         ? "メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。"
         : "メニューの項目は、このソフトを自分で起動してから使ってください。";
-
-    /// <summary>空白を含む物だけ引用符で囲む（窓で1つの引数の切れ目が分かるように。渡す時は ArgumentList で切れ目を保つ）。</summary>
-    private static string Quote(string arg) => arg.Length == 0 || arg.Any(char.IsWhiteSpace) ? $"\"{arg}\"" : arg;
 
     /// <summary>ソフトが名乗った名前空間（名乗らなければ null で行を出さない）。どの求めでも出す（docs/spec/local-api-extensions.md「名前空間」）。</summary>
     public string? Namespace { get; }
