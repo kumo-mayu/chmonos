@@ -210,13 +210,15 @@ public abstract record UiCommand
     /// 外のソフトの情報の値を変える（extensions/&lt;名前空間&gt;/&lt;付け先&gt;/&lt;鍵&gt;.json）。変え方には錠の中で今の宣言と値を渡す
     /// （宣言の置き換えと重ねない。値の確かめは今の宣言に当てる）。断るときは関数が null を返し、理由は呼び手が関数の外へ控える。
     /// <paramref name="ChangedBy"/> は変化の知らせの <c>changedBy</c>（ソフトはその名前空間・人は <see cref="Storage.ExtensionWriters.User"/>）。
-    /// 起点（<see cref="CommandOrigin"/>）から推さずに名指しさせるのは、試験の組み立てが API の命令を起点を付けずに流すため
+    /// 起点（<see cref="CommandOrigin"/>）から推さずに名指しさせるのは、試験の組み立てが API の命令を起点を付けずに流すため。
+    /// null なら置き場は知らせない：まとめて書く口（<c>POST /v1/extensions/{ns}/batch</c>）が、書き終えてから付け先の種類ごとに1件にまとめて流す
+    /// （1件ずつ流すと、数千件の同期で知らせの控えからあふれる。ユーザ判断 2026-12-01）
     /// </summary>
     public record ChangeExtensionValues(
         string Namespace,
         Storage.ExtensionTarget Target,
         Func<Models.ExtensionSchemaFile?, Models.ExtensionValueFile?, Models.ExtensionValueFile?> Change,
-        string ChangedBy) : UiCommand;
+        string? ChangedBy) : UiCommand;
 
     /// <summary>
     /// 外のソフトの情報の欄を値ごと消し始める（<c>DELETE /v1/extensions/{ns}/fields/{key}</c>）。やりかけの記録と宣言の印までを待ち、
