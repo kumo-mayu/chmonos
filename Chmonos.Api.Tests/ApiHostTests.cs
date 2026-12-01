@@ -294,6 +294,9 @@ public sealed class ApiHostTests : IAsyncLifetime
         // 許したページが ETag で取り直せるように、印を見せ、If-None-Match を許す（点検31）
         Assert.Contains("If-None-Match", answer.Headers.GetValues("Access-Control-Allow-Headers").Single());
 
+        // 拡張データの書き込みで上書きを防ぐ印 If-Match も許す（許さないと、ブラウザが本番の要求を送らない。Codex 点検 2026-12-01 の 6）
+        Assert.Contains("If-Match", answer.Headers.GetValues("Access-Control-Allow-Headers").Single().Split(", "));
+
         var allowed = Request(HttpMethod.Get, "/v1/items");
         allowed.Headers.Add("Origin", Origin);
         var page = await _client.SendAsync(allowed);

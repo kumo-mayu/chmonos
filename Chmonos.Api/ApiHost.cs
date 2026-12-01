@@ -441,7 +441,8 @@ internal static class ApiHost
                 // 事前の確かめにはトークンが付かないので誰か分からない。古いトークンの許しか、許したソフトが1つでもあれば許す
                 // （本当に書けるかは本番の要求でトークンの権限を見る）。読み取りだけのソフトも、項目の宣言を PUT で送る（plan 44 の②）
                 context.Response.Headers.AccessControlAllowMethods = state.AllowWrites || state.Clients.All.Count > 0 ? "GET, POST, PUT, PATCH, DELETE" : "GET, POST";
-                context.Response.Headers.AccessControlAllowHeaders = "Authorization, Content-Type, Last-Event-ID, If-None-Match";
+                // If-Match は拡張データの書き込みで上書きを防ぐ印（412）。許したページから送れないと、ブラウザが事前の確かめで止める（Codex 点検 2026-12-01 の 6）
+                context.Response.Headers.AccessControlAllowHeaders = "Authorization, Content-Type, Last-Event-ID, If-None-Match, If-Match";
                 context.Response.Headers.AccessControlMaxAge = "600";
                 context.Response.StatusCode = StatusCodes.Status204NoContent;
                 return;
