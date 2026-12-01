@@ -313,14 +313,174 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 名前を変えた送り直しは409_古い1本のトークンは403()
+    public async Task 名前だけを変えた送り直しは窓で聞き_許すと行と持ち主の記録と宣言の名前が変わり_次は聞かない()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        Assert.Equal("作り物の道具", _store.Extensions.LoadSchema(Ns)!.Software);
+
+        // schema の無い manifest でも宣言の名前は合わせる（宣言は残り、設定に名前で出る）
+        var renamed = NoSchema(Renamed(ManifestOf(AllScopes)));
+        Assert.DoesNotContain("schema", renamed, StringComparison.Ordinal);
+        var (status, body) = await PutAsync(token, renamed);
+        Assert.Equal(HttpStatusCode.Accepted, status);
+        Assert.Equal("pending", body.GetProperty("state").GetString());
+        var asked = await _approvals.NextAsync();
+
+        // 窓の名前と拒否の数え方は許した時の名前。新しい名前は Change に載る
+        Assert.Equal("作り物の道具", asked.Info.Name);
+        Assert.True(asked.Info.Change!.NameChanged);
+        Assert.Equal("作り物の道具", asked.Info.Change.NameBefore);
+        Assert.Equal(NewName, asked.Info.Change.NameAfter);
+        Assert.Empty(asked.Info.Scopes);
+        Assert.Equal("作り物の道具", Assert.Single(_state.Clients.All).Name);
+
+        asked.Answer(new ApiClientDecision(true, []));
+        await WaitStateAsync(token, "approved");
+
+        Assert.Equal(NewName, Assert.Single(_state.Clients.All).Name);
+        Assert.Equal(NewName, _store.ApiClients.Load().NamespaceOwners.Single(owner => owner.Namespace == Ns).Name);
+        Assert.Equal(NewName, _store.Extensions.LoadSchema(Ns)!.Software);
+
+        // 新しい名前で同じ物を送り直しても聞かない（同じトークンのまま使える）
+        var (again, againBody) = await PutAsync(token, renamed);
+        Assert.Equal(HttpStatusCode.OK, again);
+        Assert.Equal("approved", againBody.GetProperty("state").GetString());
+        Assert.Equal(0, _approvals.Pending);
+    }
+
+    [Fact]
+    public async Task 名前の変更を拒否したら前の名前のまま全部を保ち_拒否は前の名前で数える()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        var before = RowText();
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
+        (await _approvals.NextAsync()).Answer(ApiClientDecision.Refusal);
+        await WaitStateAsync(token, "denied");
+
+        Assert.Equal(before, RowText());
+        Assert.Equal("作り物の道具", _store.Extensions.LoadSchema(Ns)!.Software);
+        Assert.Equal("作り物の道具", _store.ApiClients.Load().NamespaceOwners.Single(owner => owner.Namespace == Ns).Name);
+        var refusal = Assert.Single(_store.ApiClients.Load().Refusals);
+        Assert.Equal(("作り物の道具", 1), (refusal.Name, refusal.Count));
+    }
+
+    [Fact]
+    public async Task 名前と権限が一緒に変わったら1つの窓で聞き_許すと両方を書く()
+    {
+        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
+        var asked = await _approvals.NextAsync();
+        Assert.True(asked.Info.Change!.NameChanged);
+        Assert.Equal([ApiScopes.WatchItemOpened], asked.Info.Scopes);
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.WatchItemOpened]));
+        await WaitStateAsync(token, "approved");
+
+        var row = Assert.Single(_state.Clients.All);
+        Assert.Equal(NewName, row.Name);
+        Assert.Equal(AllScopes.Order(StringComparer.Ordinal), row.Scopes.Order(StringComparer.Ordinal));
+        Assert.Equal(0, _approvals.Pending);
+    }
+
+    [Fact]
+    public async Task 許した後の名前の変更は_前の名前と新しい名前の拒否の記録を両方消す()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        await _handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with
+        {
+            Refusals = [new ApiClientRefusal { Name = "作り物の道具", ExePath = Exe, Count = 1 }, new ApiClientRefusal { Name = NewName, ExePath = Exe, Count = 2 }],
+        }));
+        _state.Clients.Reload();
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        await WaitStateAsync(token, "approved");
+
+        Assert.Empty(_store.ApiClients.Load().Refusals);
+    }
+
+    [Fact]
+    public async Task 新しい名前で止めている_同じ実行ファイルのほかのソフトの名前と重なるなら_窓を出さずに断る()
     {
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
-        using var renamed = await SendPutAsync(token, ManifestOf(AllScopes).Replace("作り物の道具", "別の名前", StringComparison.Ordinal));
-        Assert.Equal(HttpStatusCode.Conflict, renamed.StatusCode);
-        Assert.Equal("nameChanged", (await JsonOf(renamed)).GetProperty("code").GetString());
+        // 同じ exe（台本の通訳など）で、新しい名前の別のソフトを許してある
+        var other = await GrantAsync(ManifestOf([ApiScopes.Extensions], ns: "other-tool").Replace("作り物の道具", NewName, StringComparison.Ordinal), [ApiScopes.Extensions]);
+        Assert.NotEqual(token, other);
+        var before = RowText();
 
+        using (var response = await SendPutAsync(token, Renamed(ManifestOf(AllScopes))))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            var problem = await JsonOf(response);
+            Assert.Equal("nameTaken", problem.GetProperty("code").GetString());
+            Assert.Equal("name", problem.GetProperty("part").GetString());
+        }
+
+        await _handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with
+        {
+            Clients = list.Clients.Where(client => client.Name != NewName).ToList(),
+            Refusals = [new ApiClientRefusal { Name = NewName, ExePath = Exe, Count = 3, BlockedAt = DateTimeOffset.UnixEpoch }],
+        }));
+        _state.Clients.Reload();
+        using (var response = await SendPutAsync(token, Renamed(ManifestOf(AllScopes))))
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("requestBlocked", (await JsonOf(response)).GetProperty("code").GetString());
+        }
+
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal("作り物の道具", Assert.Single(_state.Clients.All).Name);
+    }
+
+    [Fact]
+    public async Task 窓の間に新しい名前の別のソフトが許されたら_錠の中で見直して書かない()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
+        var asked = await _approvals.NextAsync();
+
+        // 窓の間に、同じ exe・新しい名前の行が増えた（この行は変わらないので、行の比べ直しでは拾えない）
+        await _handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with
+        {
+            Clients = [.. list.Clients, new ApiClientRecord { Id = "other", Name = NewName, ExePath = Exe, TokenHash = new string('a', 64) }],
+        }));
+        _state.Clients.Reload();
+        asked.Answer(new ApiClientDecision(true, []));
+        await WaitStateAsync(token, "denied");
+
+        Assert.Equal(["作り物の道具", NewName], _store.ApiClients.Load().Clients.Select(client => client.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("作り物の道具", _store.Extensions.LoadSchema(Ns)!.Software);
+    }
+
+    [Fact]
+    public async Task 送り直しの名前は初回と同じ決まりで確かめる()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        using var response = await SendPutAsync(token, ManifestOf(AllScopes).Replace("作り物の道具", "改行\\nを含む名前", StringComparison.Ordinal));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("invalidName", (await JsonOf(response)).GetProperty("code").GetString());
+        Assert.Equal(0, _approvals.Pending);
+    }
+
+    [Fact]
+    public async Task トークンの無い求めで名前を変えると_今までどおり別のソフトとして名前空間を断る()
+    {
+        await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        using var request = await _client.PostAsync("/v1/clients/request",
+            new StringContent($$"""{ "manifest": {{Renamed(ManifestOf(AllScopes))}} }""", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.Conflict, request.StatusCode);
+        Assert.Equal("namespaceTaken", (await JsonOf(request)).GetProperty("code").GetString());
+        Assert.Equal("作り物の道具", Assert.Single(_state.Clients.All).Name);
+    }
+
+    [Fact]
+    public async Task 古い1本のトークンの送り直しは403()
+    {
         using var legacy = await SendPutAsync(LegacyToken, ManifestOf(AllScopes));
         Assert.Equal(HttpStatusCode.Forbidden, legacy.StatusCode);
         Assert.Equal("clientTokenRequired", (await JsonOf(legacy)).GetProperty("code").GetString());
@@ -470,6 +630,13 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
               "schema": { "label": "作り物の欄", "fields": {{fields}} },
               "menu": { "items": {{menu}} } }
             """;
+
+    private const string NewName = "作り物の道具 Pro";
+
+    private static string Renamed(string manifest) => manifest.Replace("\"作り物の道具\"", $"\"{NewName}\"", StringComparison.Ordinal);
+
+    private static string NoSchema(string manifest)
+        => manifest.Replace($$"""  "schema": { "label": "作り物の欄", "fields": {{Fields}} },""", string.Empty, StringComparison.Ordinal);
 
     /// <summary>初回の口で許しを求め、人が <paramref name="chosen"/> を選んで許し、トークンを受け取る。</summary>
     private async Task<string> GrantAsync(string manifest, IReadOnlyList<string> chosen)

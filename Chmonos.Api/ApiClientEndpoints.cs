@@ -175,12 +175,9 @@ internal static class ApiClientEndpoints
                 throw QueryException.Invalid("invalidJson", "送られた JSON が読めません。");
             }
 
-            // 名前は行の見分けに使う（同じソフトか・拒否の数え方）。トークンを持つ送り直しで名前を変えると、窓で人が見た名前と行が食い違う
-            if (!string.Equals(manifest.Name, client.Name, StringComparison.Ordinal))
-            {
-                throw new QueryException(409, "nameChanged",
-                    "名前は許可を求めた時から変えられません。名前を変えるときは /v1/clients/request で許可を求め直してください。") { Part = PluginManifests.PartName };
-            }
+            // 名前の変更は 409 にせず、比べで「聞く変更」にして窓で「旧 → 新」を聞く（ユーザ判断 2026-12-01。Gemini の点検 P1：名前空間を持つソフトは
+            // request で求め直すと別のソフトと見られ、人が設定で前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、
+            // トークンの無い request の口は、名前が違えば別のソフトのまま（黙って通すと別の台本にトークンが渡る）
 
             // 欄の宣言は先に今の宣言に当てる（PUT …/schema と同じ。型を変えた・消している途中の欄は 409 で、全体を受けず、人に聞かない）
             if (manifest is { Schema: { } schema, Namespace: { } schemaNs } && state.Clients.SchemaProblem(schemaNs, client.Name, schema) is { } problem)
@@ -212,8 +209,11 @@ internal static class ApiClientEndpoints
                 return Results.Json(ManifestAnswerOf(state, client.Id, ApiClientRequests.Approved, code, launch), json.ClientManifestAnswer);
             }
 
-            // ここからは人に聞く。止めている・画面が無いは、許しを求めるのと同じ数え方・同じ文
-            if (state.Clients.IsBlocked(client.Name, client.ExePath, client.Origin))
+            // ここからは人に聞く。止めている・画面が無いは、許しを求めるのと同じ数え方・同じ文。
+            // 名前を変えるなら、新しい名前で止めているソフトも止める（止めた名前へ、窓を通って化けさせない）
+            var renamed = !string.Equals(manifest.Name, client.Name, StringComparison.Ordinal);
+            if (state.Clients.IsBlocked(client.Name, client.ExePath, client.Origin)
+                || (renamed && state.Clients.IsBlocked(manifest.Name, client.ExePath, client.Origin)))
             {
                 throw new QueryException(403, "requestBlocked", "このソフトの求めは、拒否が続いたため止めています。Chmonos の設定の「API」で止めを外してから、もう一度求めてください。");
             }
@@ -232,6 +232,14 @@ internal static class ApiClientEndpoints
                     { Part = PluginManifests.PartNamespace };
             }
 
+            // 新しい名前が、同じ実行ファイル（オリジン）の別のソフトの名前と重なる：同じソフトの行が2つになるので断る（送り直しでは別の行を置き換えない。名前空間と同じ）
+            if (renamed && state.Clients.NameTaken(client.Id, manifest.Name, client.ExePath, client.Origin))
+            {
+                throw new QueryException(409, "nameTaken",
+                    $"名前「{manifest.Name}」は、同じ実行ファイルのほかのソフトが使っています。別の名前で送るか、Chmonos の設定の「API」の「つないでいるソフト」で、そのソフトの許可を取り消してから送ってください。")
+                    { Part = PluginManifests.PartName };
+            }
+
             if (!requests.SubmitManifest(client.Id, manifest, exePath))
             {
                 throw new QueryException(429, "tooManyRequests", "答えを待っている求めが多すぎます。先の求めに答えてから、もう一度送ってください。");
@@ -247,7 +255,7 @@ internal static class ApiClientEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithSummary("manifest を送り直す（ソフトのトークンで。本文は request と同じ { \"manifest\": … }。同じ・減るだけ・欄だけは聞かずに書く。権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
+            .WithSummary("manifest を送り直す（ソフトのトークンで。本文は request と同じ { \"manifest\": … }。同じ・減るだけ・欄だけは聞かずに書く。名前・権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
     }
 
     public const string ManifestPath = "/v1/clients/me/manifest";
@@ -381,6 +389,26 @@ internal static class ApiClientEndpoints
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// 送り直しで名前を変えた後、名前空間の宣言に書いたソフトの名前を合わせる（manifest に schema が無い・置き場を外した行でも：宣言は許しを取り消しても残り、
+    /// 設定に名前で出すので、古い名前が残ると同じソフトが2つの名前で出る）。宣言の名前が前の名前の時だけ変える：
+    /// 違う名前（引き継いだ前の持ち主が宣言したまま）は、このソフトが宣言した物ではないので触らない。欄は変えないので、値の読み手への知らせも出す（PUT …/schema と同じ）
+    /// </summary>
+    internal static async Task RenameSchemaSoftwareAsync(ApiState state, ApiWriter writer, ChangeFeed feed, string ns, string before, string after)
+    {
+        var changed = false;
+        var command = new UiCommand.ChangeExtensionSchema(ns, current =>
+        {
+            changed = current is not null && string.Equals(current.Software, before, StringComparison.Ordinal);
+            return changed ? current! with { Software = after } : null;
+        });
+        await writer.RunWithResultAsync(command, "extensions", _ => ([], []), CancellationToken.None);
+        if (changed)
+        {
+            feed.Publish("extensions", [ns, "schema"], [], null, state.Clock());
+        }
     }
 
     private static void NoStore(HttpContext context) => context.Response.Headers.CacheControl = "no-store";

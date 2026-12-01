@@ -95,10 +95,11 @@ public sealed class ApiApprovalManifestTests
     }
 
     /// <summary>送り直しの窓：前に tags・extensions を許し、menu は preview の1つ。manifest は見張りを足し、項目を1つ足す。</summary>
-    private static ApiClientApprovalViewModel UpdateModel(IReadOnlyList<string> scopes, string menu, PluginManifestLaunch? approvedLaunch = null, string? exeAfter = Exe)
+    private static ApiClientApprovalViewModel UpdateModel(
+        IReadOnlyList<string> scopes, string menu, PluginManifestLaunch? approvedLaunch = null, string? exeAfter = Exe, string name = "作り物の道具")
     {
         using var document = JsonDocument.Parse($$"""
-            { "manifestVersion": 1, "name": "作り物の道具", "version": "0.5.0", "namespace": "outfit-checker", "scopes": {{JsonSerializer.Serialize(scopes)}},
+            { "manifestVersion": 1, "name": "{{name}}", "version": "0.5.0", "namespace": "outfit-checker", "scopes": {{JsonSerializer.Serialize(scopes)}},
               "schema": { "label": "作り物の欄", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool" } ] },
               "menu": { "items": {{menu}} }, "launch": { "args": ["--from-chmonos"] } }
             """);
@@ -153,6 +154,26 @@ public sealed class ApiApprovalManifestTests
         Assert.Equal([ApiScopes.Marks], model.Scopes.Select(choice => choice.Scope));
         Assert.False(model.HasMenu);
     }
+
+    [Fact]
+    public void 送り直しで名前を変えたら_見出しは前の名前のまま_名前の節に前と今を並べる()
+    {
+        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions], $"[ {PreviewItem} ]", name: "作り物の道具 Pro");
+
+        Assert.Equal("「作り物の道具」が許可の内容を変えようとしています", model.Heading);
+        Assert.True(model.HasRename);
+        Assert.Equal("作り物の道具 → 作り物の道具 Pro", model.RenameText);
+
+        // 名前だけの変更：ほかの節は出さない
+        Assert.False(model.ShowsWriteSection);
+        Assert.False(model.HasMenu);
+        Assert.False(model.HasLaunch);
+        Assert.False(model.HasKept);
+    }
+
+    [Fact]
+    public void 送り直しで名前が同じなら名前の節を出さない()
+        => Assert.False(UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]").HasRename);
 
     [Fact]
     public void 送り直しで起動のexeが変わったら_前と今を並べる()

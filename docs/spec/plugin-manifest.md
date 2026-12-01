@@ -82,16 +82,16 @@
 - メニュー：「メニューの項目の許可」の窓と同じ部品（`Views/PluginMenuChangeView`・行は `PluginMenuChangeLines`）。写さない。初回なので追加する項目だけで、見出しは「メニューに追加する項目」。並びは自分では送らず、窓全体の送りに任せる（`ScrollsOwnList="False"`。入れ子にすると内側の枠がホイールを受け取って止める。ユーザ判断 2026-12-01）。許し直しの窓は並びだけを 340 で送る。
 - 起動：起動できれば「メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。」とコマンドライン全体（通訳の exe でも台本まで全部）。`launch` を書いたが起動できない行は「メニューの項目は、このソフトを自分で起動してから使ってください。」でコマンドは出さない。
 - 大きさ：幅 520 のまま。ボタンの上までを1つの縦の送りに入れ、ボタンは送りの外に固定（項目32個・欄64個でも押せる）。高さは作業領域の 8 割まで（`DialogFit.Prepare` の `heightShare`）。
-- 送り直しの窓（`ApiClientRequestInfo.Change` がある時。2026-11-30 実装）：見出しは「「{名前}」が許可の内容を変えようとしています」。変わった所だけを出す：増えた書き込み・見張りだけをチェックで並べ（前から許している種類は「許可済み：…」の1行。増えた種類が無ければ出さない）、増えた書き込みが無ければ「許可する変更」の節ごと出さない（「読み取りだけを許可します」は嘘になる）。欄の節は出さない（聞かない）。名前空間は変えた時だけ（知らせの段も）。メニューは前の宣言との違い（追加する・変わる・なくなる）。起動は増えた・変わった時だけで、exe が違えば「前に許可した実行ファイル」も並べる。「前に許可したソフトです…」は出さない（トークンは置き換わらない）。最後に「ほかは前に許可したままです。」。版・実行ファイル・オリジンはいつも出す（どのソフトかを見分ける所）。
-- 場面（ViewShot）：`api-client-approval-manifest`（初回）・`-many`／`-many-end`（項目32個・欄64個・狭い画面の8割の上と下）・`-launch`・`-launch-unavailable`・`-moved`（名前空間の知らせと一緒）・`-update`（送り直し：増えた種類2つ・メニューの足す／変わる／なくなる・起動の exe が変わった）。
+- 送り直しの窓（`ApiClientRequestInfo.Change` がある時。2026-11-30 実装）：見出しは「「{名前}」が許可の内容を変えようとしています」。変わった所だけを出す：増えた書き込み・見張りだけをチェックで並べ（前から許している種類は「許可済み：…」の1行。増えた種類が無ければ出さない）、増えた書き込みが無ければ「許可する変更」の節ごと出さない（「読み取りだけを許可します」は嘘になる）。欄の節は出さない（聞かない）。名前空間は変えた時だけ（知らせの段も）。名前は変えた時だけ「名前」の節に「旧 → 新」（見出しは前の名前）。メニューは前の宣言との違い（追加する・変わる・なくなる）。起動は増えた・変わった時だけで、exe が違えば「前に許可した実行ファイル」も並べる。「前に許可したソフトです…」は出さない（トークンは置き換わらない）。最後に「ほかは前に許可したままです。」。版・実行ファイル・オリジンはいつも出す（どのソフトかを見分ける所）。
+- 場面（ViewShot）：`api-client-approval-manifest`（初回）・`-many`／`-many-end`（項目32個・欄64個・狭い画面の8割の上と下）・`-launch`・`-launch-unavailable`・`-moved`（名前空間の知らせと一緒）・`-update`（送り直し：増えた種類2つ・メニューの足す／変わる／なくなる・起動の exe が変わった）・`-rename`（名前だけ）・`-rename-mixed`（長い名前と権限）。
 
 ## 送り直しの口 `PUT /v1/clients/me/manifest`（2026-11-30 実装）
 
 - [決定] 2回目から、トークン付きで 初回と同じく `{ "manifest": … }` で包んで送る（[決定] 配る前の 2026-12-01。Gemini の点検 P3：ソフトが同じ manifest を初回と2回目で同じ形で送れ、取り違えない。包みの外は後から足す余地。包まない形は 400 `invalidRequest`）。古い1本のトークンは 403 `clientTokenRequired`。トークンなしの再送を黙って通すと、窓なしでトークンを渡す穴になる（だから初回の口はいつも窓）。
-- 受けた時：検証（上）→ `name` が行と違えば 409 `nameChanged`（`part: "name"`。名前は行の見分けに使う [仮]）→ 欄の宣言を今の宣言に当てる（409 `fieldTypeChanged`・`fieldBeingDeleted`、`part: "schema"`。全体を受けず窓も出さない）→ 比べ（下の表）。
+- 受けた時：検証（上。`name` も初回と同じ決まり）→ 欄の宣言を今の宣言に当てる（409 `fieldTypeChanged`・`fieldBeingDeleted`、`part: "schema"`。全体を受けず窓も出さない）→ 比べ（下の表）。
 - 聞かない時は、`api-clients.json` の錠の中で今のファイルの行と比べ直し、やはり聞かないなら行（`scopes` は今許している物から「前に求めていて今回求めなくなった種類」だけを外す。求めていないのに許している種類〔人が設定で後から許した物〕は残す〔ユーザが手で変えた設定を消さない。ユーザ判断 2026-11-30〕・`askedScopes` は manifest のとおり・`menu`・`namespace`）を書き、続けて欄の宣言を書く（行が先・宣言が後。同じなら書かず知らせない）。200 `approved`。錠の中で聞く変更が見えたら（索引が古かった・間に人が設定で外した）聞く道へ。
-- 聞く時：止めている 403 `requestBlocked`・画面が無い 503 `approvalUnavailable`・名前空間が名前の違うソフト／同じ名前の別の行のもの 409 `namespaceTaken`（送り直しでは別の行を置き換えない [仮]）・列が溢れた 429。通れば許しの窓の列に入れ（ソフトごとに1つ。窓を出す前なら差し替え）、202 `pending`。許すまでは前の内容のまま全部を保つ。
-- 窓の中身は窓を出す直前のファイルの行で作る（索引は見張りが読み直すまで古い）。許したら錠の中で、その行と比べに使う部分（種類・求めた種類・メニュー・名前空間・exe・オリジン・起動）が同じか・名前空間の持ち主・欄の型を照らし、合えば行を書いて宣言を書く。合わなければ書かない（状態は `denied` [仮]。ソフトは送り直せば今の違いで聞かれる）。拒否・閉じた・聞けなかったは前のまま。拒否の数え方は今と同じ（マウスの［拒否］だけ数え、許すと0に戻す）。
+- 聞く時：止めている 403 `requestBlocked`・画面が無い 503 `approvalUnavailable`・名前空間が名前の違うソフト／同じ名前の別の行のもの 409 `namespaceTaken`（送り直しでは別の行を置き換えない [仮]）・名前を変えるなら、新しい名前で止めている 403 `requestBlocked`・新しい名前が同じ exe（オリジン）の別の行と重なる 409 `nameTaken`（`part: "name"`。同じソフトの行が2つになり、次の求め直しが両方を置き換えるため [仮]）・列が溢れた 429。通れば許しの窓の列に入れ（ソフトごとに1つ。窓を出す前なら差し替え）、202 `pending`。許すまでは前の内容のまま全部を保つ。
+- 窓の中身は窓を出す直前のファイルの行で作る（索引は見張りが読み直すまで古い）。許したら錠の中で、その行と比べに使う部分（名前・種類・求めた種類・メニュー・名前空間・exe・オリジン・起動）が同じか・名前空間の持ち主・欄の型・新しい名前の重なりを照らし、合えば行を書いて宣言を書く。合わなければ書かない（状態は `denied` [仮]。ソフトは送り直せば今の違いで聞かれる）。拒否・閉じた・聞けなかったは前のまま。拒否の数え方は今と同じ（マウスの［拒否］だけ数え、許すと0に戻す）。
 - `GET /v1/clients/me/manifest`：`state`（`approved`・`pending`・`denied`。起動の間だけ覚える）・今の `scopes`（`read` を含む）・`askedScopes`・`namespace`・`menu`・欄を書けなければ `schema: "failed"` と `schemaCode`。
 
 | 変わった所 | 窓 | 扱い |
@@ -104,7 +104,14 @@
 | メニューの項目が増えた・変わった | 出す | 追加する・変わる・なくなる |
 | `launch` が増えた・`args` が変わった・exe が行と違う | 出す | 起動の節。起動できない行（オリジン・exe を引けない・UNC）では比べない |
 | `namespace` を変えた・新しく名乗った | 出す | 名前空間の知らせの段（`Left` なら残った情報の件数） |
+| `name` を変えた（[決定] ユーザ判断 2026-12-01。前は 409 `nameChanged`） | 出す | 名前の節に「旧 → 新」。見出し・拒否の数え方は前の名前。許すと下の「名前の変更」 |
 | 増えると減るが混ざる | 出す | 窓には増えた・変わった所だけ。許せば全部、拒否なら全部前のまま |
+
+- 名前の変更（Gemini の点検 P1：前の 409 は request で求め直させたが、名前空間を持つソフトは名前が違うと `Held` で断られ、人が前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、request の口は今のまま（名前が違えば別のソフト。黙って通すと別の台本にトークンが渡る）。許したら：
+  - `api-clients.json` の錠の中で行の `name` を変える。今持つ名前空間の `namespaceOwners[].name` は `Track` が行から書き直す。手放した名前空間の記録（`releasedAt` 付き）は変えない（その時の名前の記録で、照らすのは exe とオリジン）。
+  - 拒否の記録は書き換えず、前の名前と新しい名前の両方を消す（許した時は0に戻す。新しい名前の記録が残ると、許したばかりの行が止まり得る）。
+  - 持っている名前空間の宣言の `software` が前の名前なら新しい名前にする（manifest に schema が無い・置き場を外した行でも。宣言は別のファイルで別の錠なので、行の後に書く [仮]）。違う名前（引き継いだ前の持ち主の宣言）は変えない。
+  - 変えないもの：窓の列・メニュー・出来事の列（行の ID で引く）、待っている request（その時の名前のまま）、ログ。
 
 - 起動の比べは行に控えた起動（引数と exe）と送り直しの接続の exe で行う（[plugin-launch.md](plugin-launch.md)「送り直しの比べ」）。
 - [決定] 個々の口（`PUT …/schema`・`PUT /v1/plugin/menu`）は残す。正は「後に書いた方」。manifest を丸ごとは控えない。行を書いた送り直し（聞かずに・許した後とも）は、まだ窓を出していない同じソフトの送り直しと、menu があれば `PUT /v1/plugin/menu` の聞き直しを取り下げる（メニューの口で同じ宣言が来た時と同じ。残すと古い宣言が後で許されて勝つ）。
@@ -117,5 +124,5 @@
 `ApiClientEndpoints`（request の manifest・結果を取った後の `WriteSchemaAsync`）・`ApiClientBook.AddAsync`（欄の型の照らし直し）・`ApiOpenApi.AddProblemPart`・`Chmonos.App/ViewModels/ApiClientApprovalViewModel.cs`（`Version`・`Fields`・`MenuLines`・`LaunchCommandLine`・`LaunchText`）・`Views/ApiClientApprovalDialog.xaml`・`Views/PluginMenuChangeView.xaml`（メニューの節の共通の部品）・`Services/DialogFit.cs`（`heightShare`）。
 試験 `PluginManifestTests`（正しい形・各欄の誤り・全体を受けない・今の口と同じ誤りの名前）・`ApiClientAskedScopesTests`（読み書き・null を空・書き出しに入らない）・
 `ApiClientManifestRequestTests`（許すと行と宣言を書く・置き場を外す・トークンの無い送り直しはいつも窓・両方の形は 400・`part`・409 の2つ・窓の間の型の変化と行の変化・仕様書）・`ApiApprovalManifestTests`（App。窓の節の中身・節を出す条件と文言・2つの窓が同じメニューの部品で同じ中身を出す・送り直しの窓は変わった所だけ）。
-送り直し：`Chmonos.Api/PluginManifestUpdates.cs`（`PluginManifestChange`・`Compare`・`Apply`・`SameState`）・`ApiClientBook.WriteManifestAsync`（錠の中の比べ直しと持ち主の記録）・`LoadRow`・`ApiClientRequests.ApplyQuietlyAsync`・`SubmitManifest`・`AskManifestAsync`・`WriteSchema`（`ApiHost` が渡す）・`ApiClientEndpoints`（`ManifestPath`・`WriteManifestSchemaAsync`）・`Chmonos.Query` の `ClientManifestAnswer`。
-試験 `ApiClientManifestUpdateTests`（表の各行・混ざった変更と拒否・askedScopes と空の古い行・設定で許した種類を残す・列で待つ間に書けない・宣言を書く所の例外・メニューの聞き直しの取り下げ・窓の間に行が変わる・錠の中の比べ直し・409・名前・403／503・仕様書）・`PluginManifestCompareTests`（起動の行・名前空間をやめる・menu の無い manifest）。
+送り直し：`Chmonos.Api/PluginManifestUpdates.cs`（`PluginManifestChange`・`Compare`・`Apply`・`SameState`）・`ApiClientBook.WriteManifestAsync`（錠の中の比べ直しと持ち主の記録）・`NameTaken`・`LoadRow`・`ApiClientRequests.ApplyQuietlyAsync`・`SubmitManifest`・`AskManifestAsync`・`WriteSchema`・`RenameSchemaSoftware`（`ApiHost` が渡す）・`ApiClientEndpoints`（`ManifestPath`・`WriteManifestSchemaAsync`・`RenameSchemaSoftwareAsync`）・`Chmonos.Query` の `ClientManifestAnswer`。
+試験 `ApiClientManifestUpdateTests`（表の各行・混ざった変更と拒否・askedScopes と空の古い行・設定で許した種類を残す・列で待つ間に書けない・宣言を書く所の例外・メニューの聞き直しの取り下げ・窓の間に行が変わる・錠の中の比べ直し・409・名前の変更〔窓・許す・拒否・混ざる・次は聞かない・止め・重なりと錠の中の見直し・request の口は今のまま〕・403／503・仕様書）・`PluginManifestCompareTests`（起動の行・名前空間をやめる・menu の無い manifest）。

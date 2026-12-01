@@ -323,7 +323,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
     /// <summary>
     /// 送り直しの manifest を行に書く（docs/spec/plugin-manifest.md「送り直しの比べ」）。錠の中で今の行（整えた物）を <paramref name="apply"/> に渡し、
-    /// 返った行の種類・求めた種類・メニュー・名前空間・起動だけを書く（トークンや日時は今の値のまま）。
+    /// 返った行の名前・種類・求めた種類・メニュー・名前空間・起動だけを書く（トークンや日時は今の値のまま）。
     /// 錠の外の写しで比べて書くと、間に人が設定で外した権限・項目を manifest が許し直し無しに戻す（<see cref="SetMenuIfOnlyRemovesAsync"/> と同じ考え）。
     /// 名前空間の持ち主の記録も同じ錠の中で合わせる（<see cref="AddAsync"/> と同じ）
     /// </summary>
@@ -360,8 +360,16 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                     return null;
                 }
 
+                // 名前を変えた先に、同じ名前・exe・オリジンの別の行がある（窓の間に request で許された）。書くと同じソフトの行が2つになり、
+                // 次の求め直しが両方を置き換える。入口でも断るが、窓の間に増えた物はここで拾う
+                if (!string.Equals(next.Name, row.Name, StringComparison.Ordinal) && NameTaken(clients, clientId, next.Name, row.ExePath, row.Origin))
+                {
+                    result = ManifestWrite.Stale;
+                    return null;
+                }
+
                 result = ManifestWrite.Written;
-                var written = raw with { Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
+                var written = raw with { Name = next.Name, Scopes = next.Scopes, AskedScopes = next.AskedScopes, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
                 return ApiNamespaceOwners.Track(
                     list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
             },
@@ -404,6 +412,15 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     }
 
     public static string HashOf(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+
+    /// <summary>
+    /// 送り直しで名前を変えた先が、ほかの行（同じ名前・exe・オリジン）と重なるか。台本の通訳（pwsh・python）は exe が同じなので、名前だけで分かれた行は普通にある。
+    /// 重なったまま書くと同じソフトの行が2つになり、次の求め直しの置き換えが両方を消す（どちらを残すかは人が決める事なので、送り直しでは変えない）
+    /// </summary>
+    public bool NameTaken(string clientId, string name, string? exePath, string? origin) => NameTaken(_index.All, clientId, name, exePath, origin);
+
+    private static bool NameTaken(IEnumerable<ApiClientRecord?> clients, string clientId, string name, string? exePath, string? origin)
+        => clients.Any(client => client is not null && client.Id != clientId && client.IsSame(name, exePath, origin));
 
     /// <summary>前に許した同じソフト（名前・exe・オリジンが同じ）があるか。</summary>
     public bool HasSame(string name, string? exePath, string? origin) => _index.All.Any(client => client.IsSame(name, exePath, origin));
@@ -1107,6 +1124,37 @@ internal sealed class ApiClientRequests
     /// </summary>
     public Func<string, string, PluginManifestSchema, Task<string?>>? WriteSchema { get; set; }
 
+    /// <summary>
+    /// 名前を変えた時に、欄の宣言に書いたソフトの名前を合わせる口（ApiHost が渡す。<see cref="WriteSchema"/> と同じく <c>UiCommand.ChangeExtensionSchema</c> を通す）。
+    /// 引数は名前空間・前の名前・新しい名前。宣言の名前が前の名前の時だけ書き換える
+    /// </summary>
+    public Func<string, string, string, Task>? RenameSchemaSoftware { get; set; }
+
+    /// <summary>
+    /// 名前を変える送り直しを許して行を書いた後の始末。新しい名前の拒否の記録も消す（前の名前の記録は <see cref="RememberAsync"/> が消す。
+    /// 新しい名前の記録が残ると、人が許したばかりの行が次の送り直しで止まる）。持っている名前空間の宣言の名前を合わせる：
+    /// 宣言は許しを取り消しても残り、設定に名前で出すので、manifest に schema が無い・置き場を外した行でも合わせる。
+    /// 宣言は別のファイル（別の錠）なので、行を書いた後に書く（初回の口の「行が先・宣言が後」と同じ順）。書けなくても行は戻さない（ログに残す）
+    /// </summary>
+    private async Task RenameAsync(ApiClientRecord before, PluginManifest manifest)
+    {
+        await _book.ForgetRefusalsAsync(manifest.Name, before.ExePath, before.Origin);
+        if (manifest.Namespace is not { } ns || RenameSchemaSoftware is not { } rename)
+        {
+            return;
+        }
+
+        try
+        {
+            await rename(ns, before.Name, manifest.Name);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !_stop.IsCancellationRequested)
+        {
+            // 窓の列の流れの中で呼ぶので、投げると後の求めが全部 pending のまま残る（WriteManifestSchemaAsync と同じ）
+            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{manifest.Name}」の欄の宣言（名前空間 {ns}）の名前を合わせられなかった（{exception.GetType().Name}）");
+        }
+    }
+
     /// <summary>送り直しの manifest の聞き直し1つ（ソフトごとに、まだ窓を出していない物は1つにまとめる。<see cref="MenuEntry"/> と同じ）。</summary>
     private sealed class ManifestEntry(string clientId, PluginManifest manifest, string? exePath)
     {
@@ -1334,7 +1382,12 @@ internal sealed class ApiClientRequests
                 }
             }
 
-            var blocked = _book.IsBlocked(row.Name, row.ExePath, row.Origin);
+            // 名前を変えるなら、新しい名前で止めている・同じ名前の別の行がある時も窓を出さずに断る（入口と同じ。止めた名前へ、窓を通って化けさせない）
+            var renamed = change.NameChanged;
+            var blocked = _book.IsBlocked(row.Name, row.ExePath, row.Origin) || (renamed && _book.IsBlocked(manifest.Name, row.ExePath, row.Origin));
+            taken |= renamed && _book.NameTaken(row.Id, manifest.Name, row.ExePath, row.Origin);
+
+            // 窓の名前・拒否の数え方は許した時の名前のまま（ほかの送り直しと同じ）。新しい名前は Change に載せて窓に「旧 → 新」で出す
             var info = new ApiClientRequestInfo(
                 row.Name, row.ExePath, row.Origin, change.AddedScopes, Replaces: false, _book.RefusalsLeft(row.Name, row.ExePath, row.Origin),
                 change.NamespaceChanged ? manifest.Namespace : null, claim, entries, manifest, change);
@@ -1360,7 +1413,7 @@ internal sealed class ApiClientRequests
             {
                 Core.Diagnostics.AppLog.Note(
                     "外から使う API",
-                    $"ソフト「{row.Name}」の manifest の送り直しを{(blocked ? "止めているので断った" : taken ? "名前空間をほかのソフトが使っているので断った" : "許さなかった")}");
+                    $"ソフト「{row.Name}」の manifest の送り直しを{(blocked ? "止めているので断った" : taken ? "名前空間か名前をほかのソフトが使っているので断った" : "許さなかった")}");
                 return true;
             }
 
@@ -1395,8 +1448,15 @@ internal sealed class ApiClientRequests
             }
 
             WithdrawOlderMenu(entry.ClientId, manifest);
+            if (renamed)
+            {
+                await RenameAsync(row, manifest);
+            }
+
             state = new ManifestState(Approved, await WriteManifestSchemaAsync(entry.ClientId, manifest));
-            Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを許した（増えた種類 {change.AddedScopes.Count}・許した {chosen.Count}）");
+            Core.Diagnostics.AppLog.Note(
+                "外から使う API",
+                $"ソフト「{row.Name}」の manifest の送り直しを許した（増えた種類 {change.AddedScopes.Count}・許した {chosen.Count}{(renamed ? $"・名前を「{manifest.Name}」へ" : string.Empty)}）");
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)

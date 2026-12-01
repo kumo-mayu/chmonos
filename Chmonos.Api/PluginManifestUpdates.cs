@@ -15,6 +15,8 @@ namespace Chmonos.Api;
 /// <param name="LaunchChanged">起動を足した・引数を変えた・起動する exe が控えと違う（起動できない行では比べない）。</param>
 /// <param name="ExeBefore">控えた起動の exe（無ければ行の exe。<see cref="ExeChanged"/> の時に前と今を並べる）。</param>
 /// <param name="ExeAfter">今の接続の exe。</param>
+/// <param name="NameBefore">行の名前（許した時の名前。省けば名前を比べていない）。</param>
+/// <param name="NameAfter">manifest の名前（行と違えば窓で「旧 → 新」を出して聞く。ユーザ判断 2026-12-01）。</param>
 public sealed record PluginManifestChange(
     IReadOnlyList<string> AddedScopes,
     IReadOnlyList<string> KeptScopes,
@@ -22,14 +24,22 @@ public sealed record PluginManifestChange(
     bool NamespaceChanged,
     bool LaunchChanged,
     string? ExeBefore,
-    string? ExeAfter)
+    string? ExeAfter,
+    string? NameBefore = null,
+    string? NameAfter = null)
 {
+    /// <summary>
+    /// 名前を変えた。トークンで本人と分かる送り直しの口だけで受ける（名前は人が窓で見て許した物なので、黙って変えず聞く）。
+    /// 前は 409 で断り request で求め直させたが、名前空間を持つソフトは名前が違うと別のソフトと見られ、求め直せなかった（Gemini の点検 P1）
+    /// </summary>
+    public bool NameChanged => NameBefore is not null && NameAfter is not null && !string.Equals(NameBefore, NameAfter, StringComparison.Ordinal);
+
     public bool ExeChanged => LaunchChanged && ExeAfter is not null && !string.Equals(ExeBefore, ExeAfter, StringComparison.OrdinalIgnoreCase);
 
     public bool MenuGrows => Menu is { OnlyRemoves: false };
 
     /// <summary>人に聞くか。減るだけ・欄だけの変更・何も変わらないは聞かない（今の「消えるだけなら聞かない」と同じ考え）。</summary>
-    public bool NeedsAsking => AddedScopes.Count > 0 || MenuGrows || NamespaceChanged || LaunchChanged;
+    public bool NeedsAsking => AddedScopes.Count > 0 || MenuGrows || NamespaceChanged || LaunchChanged || NameChanged;
 }
 
 /// <summary>送り直しの manifest の比べと、行への当て方（錠の中でも外でも同じ物を使う：比べの形がずれると、確かめ直しが外れる）。</summary>
@@ -61,7 +71,7 @@ public static class PluginManifestUpdates
             && (approvedLaunch is null
                 || !launch.Args.SequenceEqual(approvedLaunch.Args, StringComparer.Ordinal)
                 || !string.Equals(exeBefore, exePath, StringComparison.OrdinalIgnoreCase));
-        return new PluginManifestChange(added, kept, menuChange, namespaceChanged, launchChanged, exeBefore, exePath);
+        return new PluginManifestChange(added, kept, menuChange, namespaceChanged, launchChanged, exeBefore, exePath, row.Name, manifest.Name);
     }
 
     /// <summary>
@@ -70,6 +80,7 @@ public static class PluginManifestUpdates
     /// <c>askedScopes</c> の無い前の行は、許した種類を前に求めた種類とみなす（比べと同じ）。
     /// 求めた種類は manifest のとおりに控える（次の比べの元）。menu が無い manifest はメニューに触らない。
     /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）。
+    /// 名前も manifest のとおり（違えば人が窓で許した後。聞かずに書く道は、名前が同じ時だけここへ来る）。
     /// 起動は <see cref="LaunchOf"/>
     /// </summary>
     /// <param name="exePath">送り直しの接続の exe（引けなければ null）。</param>
@@ -84,6 +95,7 @@ public static class PluginManifestUpdates
             .Concat(change.AddedScopes.Where(scope => chosen.Contains(scope, StringComparer.Ordinal))).ToHashSet(StringComparer.Ordinal);
         return row with
         {
+            Name = manifest.Name,
             Scopes = ApiScopes.All.Where(granted.Contains).ToList(),
             AskedScopes = manifest.Scopes,
             Menu = manifest.Menu is { } items ? (items.Count == 0 ? null : PluginMenus.ToRecords(items)) : row.Menu,
@@ -138,9 +150,10 @@ public static class PluginManifestUpdates
                 && string.Equals(a.ExeSha256, b.ExeSha256, StringComparison.OrdinalIgnoreCase)
                 && a.ExeSize == b.ExeSize;
 
-    /// <summary>比べに使う部分（種類・求めた種類・メニュー・名前空間・exe・オリジン・起動）が同じか。最後に使った日時などは見ない。</summary>
+    /// <summary>比べに使う部分（名前・種類・求めた種類・メニュー・名前空間・exe・オリジン・起動）が同じか。最後に使った日時などは見ない。</summary>
     public static bool SameState(ApiClientRecord a, ApiClientRecord b)
-        => a.Scopes.SequenceEqual(b.Scopes, StringComparer.Ordinal)
+        => string.Equals(a.Name, b.Name, StringComparison.Ordinal)
+            && a.Scopes.SequenceEqual(b.Scopes, StringComparer.Ordinal)
             && (a.AskedScopes ?? []).SequenceEqual(b.AskedScopes ?? [], StringComparer.Ordinal)
             && PluginMenus.Same(PluginMenus.FromRecords(a.Menu), PluginMenus.FromRecords(b.Menu))
             && string.Equals(a.Namespace, b.Namespace, StringComparison.Ordinal)

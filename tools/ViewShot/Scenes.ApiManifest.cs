@@ -117,7 +117,36 @@ internal static partial class Scenes
             Width = null,
             Height = null,
         },
+
+        // 送り直しで名前だけを変えた（ユーザ判断 2026-12-01）：節がほぼ無い最小の窓。名前の節と「ほかは前に許可したままです。」の間を見る
+        RenamedUpdate("api-client-approval-manifest-rename", "APIの利用の許可の窓：manifest の送り直しで名前だけを変えた", "作り物の着せ替え確認 Pro", []),
+
+        // 名前と権限が一緒に変わった・長い名前の折り返し：1つの窓にまとめて出す
+        RenamedUpdate(
+            "api-client-approval-manifest-rename-mixed", "APIの利用の許可の窓：名前（長い）と権限を一緒に変えた送り直し",
+            "作り物の着せ替え確認ツール（衣装とアバターの組み合わせをまとめて確かめる版）", [ApiScopes.Tags]),
     ];
+
+    private static Scene RenamedUpdate(string name, string title, string newName, IReadOnlyList<string> extra)
+        => new(name, title, context =>
+        {
+            var row = new ApiClientRecord
+            {
+                Id = "row", Name = "作り物の着せ替え確認", ExePath = ManifestExe, Namespace = "outfit-checker",
+                Scopes = [ApiScopes.Extensions], AskedScopes = [ApiScopes.Extensions],
+            };
+            var scopes = string.Join(", ", new[] { ApiScopes.Extensions }.Concat(extra).Select(scope => $"\"{scope}\""));
+            var manifest = ParseManifest($$"""
+                { "manifestVersion": 1, "name": "{{newName}}", "version": "2.0.0", "namespace": "outfit-checker", "scopes": [{{scopes}}] }
+                """);
+            var change = PluginManifestUpdates.Compare(row, [], null, manifest, ManifestExe);
+            var request = new ApiClientRequestInfo(row.Name, row.ExePath, null, change.AddedScopes, Replaces: false, Manifest: manifest, Change: change);
+            return Task.FromResult(ManifestShot(request, maxHeight: null, scrollToEnd: false));
+        })
+        {
+            Width = null,
+            Height = null,
+        };
 
     private static Scene ManifestApproval(string name, string title, string? exe, string? origin, string json, double? maxHeight = null, bool scrollToEnd = false)
         => new(name, title, context =>

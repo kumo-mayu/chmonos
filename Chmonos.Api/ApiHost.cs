@@ -373,6 +373,11 @@ internal static class ApiHost
         requests.WriteSchema = options.Writes is null
             ? (_, _, _) => Task.FromResult<string?>("writeFailed")
             : (software, ns, schema) => ApiClientEndpoints.WriteManifestSchemaAsync(state, writer, feed, software, ns, schema);
+
+        // 送り直しで名前を変えた時の、宣言に書いたソフトの名前（書く物を持たない構成では宣言も書けないので、何もしない）
+        requests.RenameSchemaSoftware = options.Writes is null
+            ? null
+            : (ns, before, after) => ApiClientEndpoints.RenameSchemaSoftwareAsync(state, writer, feed, ns, before, after);
         builder.Services.AddSingleton(requests);
         builder.Services.AddSingleton(options.Owners ?? TcpConnectionOwners.Instance);
 
