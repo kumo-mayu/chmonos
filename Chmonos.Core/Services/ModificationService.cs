@@ -21,8 +21,11 @@ public interface IModificationService
         string name,
         CancellationToken cancellationToken = default);
 
-    /// <summary>複製を作って返す。元が無ければ null。<paramref name="name"/> が空なら名前は <c>DuplicateName</c> で決める。</summary>
-    Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// 複製を作って返す。元が無ければ null。<paramref name="name"/> が空なら名前は <c>DuplicateName</c> で決める。
+    /// <paramref name="avatarItemId"/> が空なら複製元と同じアバターの改変にする。
+    /// </summary>
+    Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, string? avatarItemId = null, CancellationToken cancellationToken = default);
 
     /// <summary>消す。**貼った画像も一緒に消える。**聞くのは呼ぶ側。</summary>
     Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default);
@@ -207,9 +210,11 @@ public sealed class ModificationService : IModificationService
     /// 写す：アバター・使ったもの（順・ファイル・unitypackage・種類）・メモ・Unityプロジェクトとの紐付け。
     /// 写さない：外した行（元の改変での判断なので、持ち越すと意味が薄れる）・blueprint ID
     /// （写すと2つの改変から同じアップロードへ着替えることになる）・写真（組み合わせた結果の姿なので、新しい改変には合わない）。
+    /// <paramref name="avatarItemId"/> で別のアバターの改変にできる（U9・ユーザ判断 2026-12-01「複製範囲は、普通の複製と同じ」）。
+    /// そのときだけ、元のアバターに結び付いた2つを使ったものから外す（<see cref="MembersForOtherAvatar"/>）。
     /// 元が無ければ null。
     /// </summary>
-    public async Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, CancellationToken cancellationToken = default)
+    public async Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, string? avatarItemId = null, CancellationToken cancellationToken = default)
     {
         var source = await _store.Modifications.LoadAsync(id, cancellationToken);
         if (source is null)
@@ -217,34 +222,59 @@ public sealed class ModificationService : IModificationService
             return null;
         }
 
-        // 人が窓で付けた名前はそのまま使う（同じ名前でも許す。作るときと同じ）
+        var target = avatarItemId?.Trim() is { Length: > 0 } picked ? picked : source.AvatarItemId;
+        var moved = !string.Equals(target, source.AvatarItemId, StringComparison.Ordinal);
+        if (moved)
+        {
+            // 作るときと同じく、登録簿に無いアバターはその場で足す（外から使う道は登録簿に無いIDも渡せる）
+            await EnsureInRegistryAsync(target, cancellationToken);
+        }
+
+        // 人が窓で付けた名前はそのまま使う（同じ名前でも許す。作るときと同じ）。番号は複製先のアバターの名前と比べて振る
         if (name?.Trim() is not { Length: > 0 } given)
         {
-            var existing = await LoadForAvatarAsync(source.AvatarItemId, cancellationToken);
+            var existing = await LoadForAvatarAsync(target, cancellationToken);
             given = DuplicateName(source.Name, existing.Select(record => record.Name));
         }
 
         name = given;
 
         var now = DateTimeOffset.Now;
+        var members = source.Members.Where(member => !member.Detached).ToList();
         var record = new ModificationRecord
         {
-            Id = ModificationId.For(source.AvatarItemId, name, now),
-            AvatarItemId = source.AvatarItemId,
+            Id = ModificationId.For(target, name, now),
+            AvatarItemId = target,
             Name = name,
             CreatedAt = now,
             UpdatedAt = now,
+
+            // 別のアバターへ写すときも紐付けは写す（普通の複製と同じ範囲）。1つのプロジェクトに何体も置く作り方があり、
+            // 外すと黙って手掛かりが消える。違うプロジェクトなら紐付け直すのは1回の操作で済む
             UnityProject = source.UnityProject,
             Memo = source.Memo,
-            Members = [.. source.Members.Where(member => !member.Detached)],
+            Members = moved ? MembersForOtherAvatar(members, source.AvatarItemId) : members,
 
-            // 写した使ったものを記録した時の姿なので、一緒に写す（写さないと、複製の側では同じ行の当時の版が分からなくなる）
+            // 写した使ったものを記録した時の姿なので、一緒に写す（写さないと、複製の側では同じ行の当時の版が分からなくなる）。
+            // 控えはプロジェクトの姿でアバターに依らないので、紐付けと一緒に別のアバターへも写す
             VpmSnapshots = source.VpmSnapshots,
         };
 
         await _store.Modifications.SaveAsync(record, cancellationToken);
         return record;
     }
+
+    /// <summary>
+    /// 別のアバターへ複製するときの使ったもの。普通の複製と同じ行から、元のアバターに結び付いた2つを外す。
+    /// ・元のアバターの商品そのものの行：元の体を入れた記録で、複製先の改変では別の体を入れたことになる（改変に足す候補でもアバター自身は出さない）。
+    /// ・行の「確認した」（<see cref="ModificationMember.UpdateCheckedAt"/>）：更新の促しは改変のアバターに当たる物だけ出すので、
+    ///   元のアバターで押した日時を持ち越すと、元には当たらず複製先に当たる更新を、見ないまま黙らせてしまう。
+    /// 使ったファイル（zip・unitypackage・版）は写す。元のアバター向けの版を選んでいても、複製先向けの物を推定で埋めない（推定値を自動で確定しない）
+    /// </summary>
+    internal static IReadOnlyList<ModificationMember> MembersForOtherAvatar(IEnumerable<ModificationMember> members, string sourceAvatarItemId)
+        => [.. members
+            .Where(member => !string.Equals(member.ItemId, sourceAvatarItemId, StringComparison.Ordinal))
+            .Select(member => member with { UpdateCheckedAt = null })];
 
     /// <summary>
     /// 複製の名前。「〇〇のコピー」、同じアバターに同じ名前があれば「〇〇のコピー 2」「〇〇のコピー 3」…。

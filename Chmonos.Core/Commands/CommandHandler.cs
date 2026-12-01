@@ -983,7 +983,7 @@ public sealed class CommandHandler
                     return new CommandResult.Failed("名前を入れてください。");
                 }
 
-                return await _modifications.DuplicateAsync(duplicateMod.Id, duplicateMod.Name, cancellationToken) is { } duplicated
+                return await _modifications.DuplicateAsync(duplicateMod.Id, duplicateMod.Name, duplicateMod.AvatarItemId, cancellationToken) is { } duplicated
                     ? new CommandResult.ModificationCreated(duplicated)
                     : new CommandResult.Failed("対象の改変が見つかりませんでした。");
 

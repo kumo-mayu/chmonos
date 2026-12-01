@@ -55,5 +55,48 @@ internal static partial class Scenes
             Width = 1280,
             Height = 700,
         },
+
+        // 複製の窓（U9・2026-12-01）：名前の欄の下に「複製先のアバター」。既定は複製元のアバターを選んだ形
+        new Scene("modification-duplicate-dialog", "改変の複製の窓：名前（元の名前・同じ名前の知らせ）と、複製先のアバター（既定は複製元）", context => DuplicateDialogAsync(context, retype: false))
+        {
+            Width = null,
+            Height = null,
+        },
+
+        new Scene("modification-duplicate-dialog-unpicked", "改変の複製の窓：複製先のアバターの欄を打ち直して選んでいない間（案内が出て、複製を押せない）", context => DuplicateDialogAsync(context, retype: true))
+        {
+            Width = null,
+            Height = null,
+        },
     ];
+
+    private static async Task<Shot> DuplicateDialogAsync(SceneContext context, bool retype)
+    {
+        await SeedModificationsAsync(context);
+        await context.Fake.ItemAsync("9900203", "作り物のアバター「ソラ」", record => record with
+        {
+            Booth = record.Booth with { Category = new Chmonos.Core.Models.BoothCategory { Id = 208, Name = "3Dキャラクター", ParentName = "3Dモデル" } },
+        });
+        await context.Seed.Avatars.UpdateAsync(registry => new Chmonos.Core.Models.AvatarRegistry
+        {
+            DetectedAt = registry.DetectedAt,
+            DetectionRevision = registry.DetectionRevision,
+            Entries = [.. registry.Entries, new Chmonos.Core.Models.AvatarRegistryEntry { ItemId = "9900203", DisplayName = "ソラ", AvatarOverride = true }],
+        });
+        await context.StartAsync();
+
+        var services = context.Services;
+        var source = (await services.Modifications.LoadAllAsync()).Modifications.First(record => record.Name == "夏の普段着");
+        var avatars = AvatarChoices.Build(services, null, await ModificationPicking.LoadOwnedItemsAsync(services), () => new Chmonos.App.Services.ThumbnailLoader(64));
+        var taken = (await services.Modifications.LoadForAvatarAsync(source.AvatarItemId)).Select(record => record.Name).ToList();
+        var model = ModificationNameDialogViewModel.ForDuplicate(source, avatars.NameOfId(source.AvatarItemId), avatars, id => id == source.AvatarItemId ? taken : []);
+        if (retype)
+        {
+            model.AvatarQuery = "ソ";
+        }
+
+        Console.WriteLine($"  複製先：{model.AvatarQuery}（選んでいる：{model.HasAvatar}・押せる：{model.CanCommit}・同じ名前：{model.IsTaken}）");
+        var window = new ModificationNameDialog(model);
+        return new Shot(SceneContext.Unwrap(window));
+    }
 }

@@ -79,4 +79,35 @@ public class PickModificationDuplicateTests
         Assert.Equal(model.Rows[2].Record.Id, model.PickedRecords[0].Id);
         Assert.True(model.CanCommit);
     });
+
+    /// <summary>この窓の「複製…」も、改変の画面と同じ窓で複製先のアバターを選べる（U9・2026-12-01）。入る行は複製先のアバターの名前を出す</summary>
+    [Fact]
+    public Task 複製先に別のアバターを選ぶと_そのアバターの改変として行が入る() => TestApp.Run(async app =>
+    {
+        await app.Store.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries =
+            [
+                new AvatarRegistryEntry { ItemId = "2000001", BoothName = "作り物のアバター", AvatarOverride = true },
+                new AvatarRegistryEntry { ItemId = "2000002", BoothName = "作り物の別アバター", AvatarOverride = true },
+            ],
+        });
+        await app.StartAsync();
+        var first = (CommandResult.ModificationCreated)await app.Services.Commands.ExecuteAsync(new UiCommand.CreateModification("2000001", "普段着"));
+        var model = ModificationPicking.BuildDialog(
+            app.Services, "改変に追加", "見出し", "", [first.Record], "既存", "追加", "空");
+
+        app.NameModification = dialog =>
+        {
+            Assert.Equal("作り物のアバター", dialog.AvatarQuery);
+            dialog.PickAvatarCommand.Execute("作り物の別アバター");
+            return true;
+        };
+        await model.DuplicateAsync(model.Rows[0]);
+
+        Assert.Equal(2, model.Rows.Count);
+        Assert.Equal("作り物の別アバター", model.Rows[1].AvatarText);
+        Assert.Equal("2000002", model.PickedRecords.Single().AvatarItemId);
+        Assert.Equal("普段着", (await app.Services.Modifications.LoadForAvatarAsync("2000002")).Single().Name);
+    });
 }

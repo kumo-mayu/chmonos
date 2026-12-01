@@ -850,4 +850,92 @@ public sealed class ModificationServiceTests : IDisposable
         Assert.Equal("普段着のコピー", first.Name);
         Assert.Equal("普段着のコピー 2", second.Name);
     }
+
+    // ---- 別のアバターへ複製（U9・2026-12-01） ----
+
+    [Fact]
+    public async Task 別のアバターへ複製すると_写す範囲は普通の複製と同じで_元のアバターの行と確認した日時だけ外す()
+    {
+        var id = await NewAsync("ギミック入り", "9900001");
+        var source = (await _service.LoadAsync(id))!;
+        var checkedAt = DateTimeOffset.Now.AddDays(-3);
+        var snapshots = new ModificationVpmSnapshot?[] { new() { At = DateTimeOffset.Now.AddDays(-5), Packages = [new ModificationVpmPackage("com.example.gimmick", null, "1.0.0")] } };
+        await _store.Modifications.SaveAsync(source with
+        {
+            Memo = "ギミックだけ",
+            UnityProject = @"D:\proj\base",
+            BlueprintId = "avtr_00000000-0000-0000-0000-000000000000",
+            Images = [new ModificationImage { FileName = "user-aaaa.webp" }],
+            VpmSnapshots = snapshots,
+            Members =
+            [
+                new ModificationMember { ItemId = "9900001", FileHash = "BODY" },
+                new ModificationMember { ItemId = "9900002", FileHash = "AAA", Package = "a.unitypackage", VariationId = 12, UpdateCheckedAt = checkedAt },
+                new ModificationMember { ItemId = "9900003", FileHash = "BBB", Detached = true },
+                new ModificationMember { ItemId = "9900004", FileHash = "CCC" },
+            ],
+        });
+
+        var copy = (await _service.DuplicateAsync(id, "ベースから", "9900009"))!;
+
+        var saved = (await _service.LoadAsync(copy.Id))!;
+        Assert.Equal("9900009", saved.AvatarItemId);
+        Assert.Equal("ベースから", saved.Name);
+        Assert.Equal("ギミックだけ", saved.Memo);
+        Assert.Equal(@"D:\proj\base", saved.UnityProject);
+        Assert.Equal("1.0.0", Assert.Single(Assert.Single(saved.RecordedVpm).Items).Version);
+        // 元のアバターそのものの行と外した行は写さない。残りは順・ファイル・unitypackage・版のまま、「確認した」だけ外す
+        Assert.Equal(["9900002", "9900004"], saved.Members.Select(member => member.ItemId));
+        Assert.Equal("AAA", saved.Members[0].FileHash);
+        Assert.Equal("a.unitypackage", saved.Members[0].Package);
+        Assert.Equal(12, saved.Members[0].VariationId);
+        Assert.All(saved.Members, member => Assert.Null(member.UpdateCheckedAt));
+        Assert.Null(saved.BlueprintId);
+        Assert.Empty(saved.Images);
+
+        // 登録簿に無かった複製先は、作るときと同じくその場で足す
+        Assert.Contains(_store.Avatars.Load().Entries, entry => entry.ItemId == "9900009");
+
+        // 元は変わらない
+        var original = (await _service.LoadAsync(id))!;
+        Assert.Equal("9900001", original.AvatarItemId);
+        Assert.Equal(4, original.Members.Count);
+        Assert.Equal(checkedAt, original.Members[1].UpdateCheckedAt);
+    }
+
+    [Fact]
+    public async Task 同じアバターを渡したときは普通の複製と同じで_確認した日時もアバターの行も写す()
+    {
+        var id = await NewAsync("普段着", "9900001");
+        var source = (await _service.LoadAsync(id))!;
+        var checkedAt = DateTimeOffset.Now.AddDays(-3);
+        await _store.Modifications.SaveAsync(source with
+        {
+            Members =
+            [
+                new ModificationMember { ItemId = "9900001", FileHash = "BODY" },
+                new ModificationMember { ItemId = "9900002", FileHash = "AAA", UpdateCheckedAt = checkedAt },
+            ],
+        });
+
+        var copy = (await _service.DuplicateAsync(id, avatarItemId: "9900001"))!;
+
+        Assert.Equal("9900001", copy.AvatarItemId);
+        Assert.Equal(["9900001", "9900002"], copy.Members.Select(member => member.ItemId));
+        Assert.Equal(checkedAt, copy.Members[1].UpdateCheckedAt);
+    }
+
+    [Fact]
+    public async Task 別のアバターへ名前を渡さずに複製すると_番号は複製先の名前と比べて振る()
+    {
+        var id = await NewAsync("普段着", "9900001");
+        await SaveAvatarAsync("9900001", "9900009");
+        await _service.CreateAsync("9900009", "普段着のコピー");
+
+        var copy = (await _service.DuplicateAsync(id, avatarItemId: "9900009"))!;
+
+        // 元のアバターには「普段着のコピー」が無いが、複製先にあるので 2 になる
+        Assert.Equal("普段着のコピー 2", copy.Name);
+        Assert.Equal("9900009", copy.AvatarItemId);
+    }
 }

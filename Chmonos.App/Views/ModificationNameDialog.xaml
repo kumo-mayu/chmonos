@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:Chmonos.App.ViewModels"
+        xmlns:controls="clr-namespace:Chmonos.App.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -23,6 +24,20 @@
         <TextBlock Text="同じ名前の改変が既にあります。" Style="{StaticResource FieldNotice}" Margin="0,4,0,0"
                    AutomationProperties.AutomationId="ModificationNameTaken"
                    Visibility="{Binding IsTaken, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+
+        <!-- 複製だけ：複製先のアバター（U9・2026-12-01）。既定は複製元のアバターで、名前は欄にそのまま出す（改変を選ぶ窓の欄と同じ作り）。
+             名前の欄を上に置くのは、多くは名前だけ変えて決めるので、開いた時のフォーカスから下へ読めるように -->
+        <StackPanel Visibility="{Binding CanPickAvatar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <TextBlock Text="複製先のアバター" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
+            <controls:SuggestBox Source="{Binding AvatarNames}" InfoSelector="{Binding AvatarSuggestInfoSelector}" GroupHeadings="{Binding AvatarGroupHeadings}"
+                                 IconSelector="{Binding AvatarIconSelector}" HoverIconSelector="{Binding AvatarHoverIconSelector}" CommitCommand="{Binding PickAvatarCommand}"
+                                 AllowNew="False" KeepsCommittedText="True"
+                                 Text="{Binding AvatarQuery, Mode=TwoWay}"
+                                 Placeholder="アバターの名前で探す"
+                                 AutomationProperties.AutomationId="ModificationDuplicateAvatar" AutomationProperties.Name="複製先のアバター" />
+            <TextBlock Text="{Binding AvatarHint}" Style="{StaticResource FieldNotice}" Margin="0,4,0,0"
+                       Visibility="{Binding HasAvatar, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+        </StackPanel>
 
         <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0" />
 
