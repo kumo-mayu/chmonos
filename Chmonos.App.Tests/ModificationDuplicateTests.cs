@@ -130,4 +130,74 @@ public class ModificationDuplicateTests
         var all = (await app.Store.Modifications.LoadAllAsync()).Modifications;
         Assert.Single(all, modification => modification.Name == "冬の改変");
     });
+
+    /// <summary>複製先の候補にする2体目のアバターを登録簿に足す。</summary>
+    private static Task AddOtherAvatarAsync(TestApp app) => app.Store.Avatars.UpdateAsync(registry => new AvatarRegistry
+    {
+        DetectedAt = registry.DetectedAt,
+        DetectionRevision = registry.DetectionRevision,
+        Entries = [.. registry.Entries, new AvatarRegistryEntry { ItemId = "9900005", BoothName = "作り物の別アバター", AvatarOverride = true }],
+    });
+
+    /// <summary>
+    /// 複製の窓で複製先のアバターを選べる（U9・ユーザ判断 2026-12-01）。既定は複製元のアバターで、そのままなら命令に複製先を渡さない。
+    /// 欄を打ち直して選んでいない間は押せず、同じ名前の知らせは選んだアバターの改変と比べる
+    /// </summary>
+    [Fact]
+    public Task 複製の窓で別のアバターを選ぶと_そのアバターの改変として作り右に開く() => TestApp.Run(async app =>
+    {
+        var (hub, source, _) = await OpenAsync(app);
+        await AddOtherAvatarAsync(app);
+        app.NameModification = model =>
+        {
+            Assert.True(model.CanPickAvatar);
+            Assert.Equal("作り物のアバター", model.AvatarQuery);
+            Assert.Null(model.ChangedAvatarItemId);
+            Assert.True(model.IsTaken); // 元のアバターには同じ名前「夏の改変」がある
+
+            model.AvatarQuery = "作り物の";
+            Assert.False(model.HasAvatar);
+            Assert.False(model.CanCommit);
+            Assert.False(model.IsTaken);
+
+            model.PickAvatarCommand.Execute("作り物の別アバター");
+            Assert.True(model.CanCommit);
+            Assert.Equal("9900005", model.ChangedAvatarItemId);
+            Assert.False(model.IsTaken); // 別のアバターには「夏の改変」が無い
+            return true;
+        };
+
+        await hub.DuplicateModificationAsync(source.Id);
+
+        var detail = Assert.IsType<ModificationViewModel>(hub.Detail);
+        Assert.Equal("9900005", detail.Record.AvatarItemId);
+        Assert.Equal("夏の改変", detail.Record.Name);
+        Assert.Equal("靴は最後", detail.Record.Memo);
+        Assert.Equal("9900002", Assert.Single(detail.Record.Members).ItemId);
+
+        var saved = (await app.Services.Modifications.LoadForAvatarAsync("9900005")).Single();
+        Assert.Equal(detail.Record.Id, saved.Id);
+        Assert.Equal("9900001", (await app.Services.Modifications.LoadAsync(source.Id))!.AvatarItemId);
+    });
+
+    [Fact]
+    public Task 複製先を元のアバターに選び直したら_普通の複製と同じく元のアバターに作る() => TestApp.Run(async app =>
+    {
+        var (hub, source, _) = await OpenAsync(app);
+        await AddOtherAvatarAsync(app);
+        app.NameModification = model =>
+        {
+            model.PickAvatarCommand.Execute("作り物の別アバター");
+            model.AvatarQuery = string.Empty;
+            model.PickAvatarCommand.Execute("作り物のアバター");
+            Assert.Null(model.ChangedAvatarItemId);
+            model.Name = "冬の改変";
+            return true;
+        };
+
+        await hub.DuplicateModificationAsync(source.Id);
+
+        Assert.Equal("9900001", Assert.IsType<ModificationViewModel>(hub.Detail).Record.AvatarItemId);
+        Assert.Empty(await app.Services.Modifications.LoadForAvatarAsync("9900005"));
+    });
 }

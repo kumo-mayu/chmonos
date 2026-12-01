@@ -39,44 +39,12 @@ public static class ModificationPicking
     {
         // 持っている商品の一覧（絵のため）を渡されれば、持っているかの判定もそこから取る
         ownedItemIds ??= ownedItems?.Keys.ToHashSet(StringComparer.Ordinal);
-        var registry = services.Store.Avatars.Load();
-        var names = Core.Services.AvatarNames.Map(registry.Entries);
-
-        string NameOf(AvatarRegistryEntry entry) => names[entry.ItemId];
-
-        // 候補はアバターだけ。重なる名前にショップ名を付ける Map は、アバターでない物も含む全件で
-        // 作ったまま（アバターの管理画面・商品ページと同じ名前を出すため）
-        var avatarEntries = registry.Entries.Where(Core.Services.AvatarService.IsAvatar).ToList();
-
-        // 持っているアバターを先に、その下にほかのアバター（メモ32-②。検索の対応アバターの候補と同じ分け方）。
-        // 名前が重なる物は1つにまとめるので、持っている方に1つでも入れば先に出す
-        bool IsOwned(AvatarRegistryEntry entry) => entry.IsOwnedManually || (ownedItemIds?.Contains(entry.ItemId) ?? false);
-        List<string> NamesOf(IEnumerable<AvatarRegistryEntry> entries) => entries
-            .Select(NameOf)
-            .Where(text => text.Length > 0)
-            .Distinct(StringComparer.CurrentCultureIgnoreCase)
-            .OrderBy(text => text, StringComparer.CurrentCulture)
-            .ToList();
-        var ownedNames = NamesOf(avatarEntries.Where(IsOwned));
-        var otherNames = NamesOf(avatarEntries.Where(entry => !IsOwned(entry)))
-            .Where(text => !ownedNames.Contains(text, StringComparer.CurrentCultureIgnoreCase))
-            .ToList();
-        var avatarNames = ownedNames.Concat(otherNames).ToList();
-
-        // 呼び方でも当たる案内（メモ58）。名前が重なって1つにまとめた物は、呼び方も合わせる
-        var infos = new Dictionary<string, Controls.SuggestInfo>(StringComparer.CurrentCultureIgnoreCase);
-        foreach (var entry in avatarEntries.OrderByDescending(IsOwned))
-        {
-            var name = NameOf(entry);
-            var more = AvatarSuggestionText.InfoOf(entry, name, IsOwned(entry) ? AvatarSuggestionText.OwnedGroup : AvatarSuggestionText.OtherGroup);
-            infos[name] = infos.TryGetValue(name, out var found)
-                ? found with { Hints = found.Hints.Concat(more.Hints).DistinctBy(hint => hint.Text).ToList() }
-                : more;
-        }
 
         // 絵は窓を開いている間だけ要る小さな物なので、窓専用の読み込み器を、絵が最初に要るときに作る
         ThumbnailLoader? loader = null;
         ThumbnailLoader Loader() => loader ??= new ThumbnailLoader(services.Settings.ThumbnailCacheBudgetMb);
+
+        var avatars = AvatarChoices.Build(services, ownedItemIds, ownedItems, Loader);
 
         PickModificationRowViewModel RowOf(ModificationRecord record) => new()
         {
@@ -85,63 +53,70 @@ public static class ModificationPicking
             IconPath = Core.Services.ModificationIcon.PathOf(services.Paths, record, ownedItems?.GetValueOrDefault(record.AvatarItemId), services.Settings.ShowRemovedBoothImages),
             Thumbnails = Loader,
             Record = record,
-            AvatarText = registry.Entries.FirstOrDefault(entry =>
-                string.Equals(entry.ItemId, record.AvatarItemId, StringComparison.Ordinal))
-                is { } found
-                    ? NameOf(found)
-                    : record.AvatarItemId,
+            AvatarText = avatars.NameOfId(record.AvatarItemId),
             ProjectName = Core.Models.DisplayText.FolderName(record.UnityProject),
             ProjectKey = Core.Services.UnityProjectPath.Normalize(record.UnityProject) ?? string.Empty,
         };
 
         var rows = records.Select(RowOf).ToList();
 
-        // 候補の名前から絵を引く。重なる名前は1つにまとめてあるので、持っている方（商品の1枚目がある方）を先に当てる
-        var iconIds = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
-        foreach (var entry in avatarEntries.OrderByDescending(IsOwned))
-        {
-            iconIds.TryAdd(NameOf(entry), entry.ItemId);
-        }
-
-        string? IconPathOf(string name)
-            => iconIds.TryGetValue(name, out var id)
-                ? Core.Services.AvatarImageSync.IconPath(services.Paths, id, ownedItems?.GetValueOrDefault(id), services.Settings.ShowRemovedBoothImages)
-                : null;
-
-        ImageSource? IconOf(string name) => IconPathOf(name) is { } path ? Loader().LoadForTile(path) : null;
-
-        // 乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。場所は頭の絵と同じ決め方で、読むのは吹き出しが開いた時
-        ImageSource? HoverOf(string name, Action onLoaded) => IconPathOf(name) is { } path ? Loader().PeekForCard(path, onLoaded) : null;
-
         return new PickModificationDialogViewModel(
             title,
             headingText,
             contextText,
             rows,
-            avatarNames,
-            text => avatarEntries.FirstOrDefault(entry =>
-                string.Equals(NameOf(entry), text, StringComparison.CurrentCultureIgnoreCase))?.ItemId)
+            avatars.Names,
+            avatars.Resolve)
         {
             ExistingLabel = existingLabel,
             RequireSameProject = requireSameProject,
             CommitLabel = commitLabel,
             EmptyText = emptyText,
             Files = files is { HasChoices: true } ? files : null,
-            OwnedAvatarCount = ownedNames.Count,
-            AvatarIconSelector = IconOf,
-            AvatarHoverIconSelector = HoverOf,
-            AvatarInfoSelector = name => infos.GetValueOrDefault(name),
+            OwnedAvatarCount = avatars.OwnedCount,
+            AvatarIconSelector = avatars.Icon,
+            AvatarHoverIconSelector = avatars.Hover,
+            AvatarInfoSelector = avatars.Info,
             RowFactory = RowOf,
-            Duplicator = record => DuplicateAsync(services, record, RowOf(record).AvatarText, title),
+            Duplicator = record => DuplicateAsync(services, record, title, avatars),
         };
     }
 
     /// <summary>
-    /// 窓の行の「複製」の中身。改変の画面の複製と同じく、元の名前を入れて全部選んだ名前の窓で聞き（ユーザ判断 2026-11-18）、
-    /// 同じ命令（<see cref="Core.Commands.UiCommand.DuplicateModification"/>：外した行・blueprint ID・写真は写さない）で作る。
+    /// 改変の「複製…」の名前の窓を出して複製する。改変の画面（行の右クリック・詳細の帯）と改変を選ぶ窓の行の「複製…」の両方が使う
+    /// （窓と命令を1か所にして、片方だけ複製先のアバターを選べる、のような食い違いを作らない）。
+    /// 窓には元の名前を入れて全部選んで開き（ユーザ判断 2026-11-18）、複製先のアバターは複製元を選んだ形で開く（U9・2026-12-01）。
+    /// 返すのは命令の答え。窓でやめたときと元が無いときは null（元が無いことは <paramref name="source"/> を渡す前に呼ぶ側が確かめる）
+    /// </summary>
+    /// <param name="avatars">アバターの候補。改変を選ぶ窓は自分の分を渡す（同じ読み込み器で絵を読む）。null ならここで作る。</param>
+    public static async Task<Core.Commands.CommandResult?> AskAndDuplicateAsync(AppServiceContainer services, ModificationRecord source, AvatarChoices? avatars = null)
+    {
+        if (avatars is null)
+        {
+            ThumbnailLoader? loader = null;
+            avatars = AvatarChoices.Build(services, null, await LoadOwnedItemsAsync(services), () => loader ??= new ThumbnailLoader(services.Settings.ThumbnailCacheBudgetMb));
+        }
+
+        // 同じ名前の知らせは、選んでいる複製先のアバターの改変と比べる
+        var taken = (await services.Modifications.LoadAllAsync()).Modifications
+            .GroupBy(record => record.AvatarItemId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group.Select(record => record.Name).ToList(), StringComparer.Ordinal);
+        var model = ModificationNameDialogViewModel.ForDuplicate(
+            source, avatars.NameOfId(source.AvatarItemId), avatars, avatarId => taken.GetValueOrDefault(avatarId) ?? []);
+        if (!ModificationNameDialogViewModel.Ask(model))
+        {
+            return null;
+        }
+
+        return await services.Commands.ExecuteAsync(
+            new Core.Commands.UiCommand.DuplicateModification(source.Id, model.Name.Trim(), model.ChangedAvatarItemId));
+    }
+
+    /// <summary>
+    /// 窓の行の「複製」の中身。改変の画面の複製と同じ窓・同じ命令（<see cref="AskAndDuplicateAsync"/>）で作る。
     /// やめた・作れなかったときは null（作れなかった理由は窓で言う）
     /// </summary>
-    public static async Task<ModificationRecord?> DuplicateAsync(AppServiceContainer services, ModificationRecord record, string avatarText, string title)
+    public static async Task<ModificationRecord?> DuplicateAsync(AppServiceContainer services, ModificationRecord record, string title, AvatarChoices? avatars = null)
     {
         // 窓に入れる名前は今の記録から（窓を開いた後に改変の画面で名前を変えたことがある）
         var source = await services.Modifications.LoadAsync(record.Id);
@@ -152,14 +127,12 @@ public static class ModificationPicking
         }
         else
         {
-            var taken = (await services.Modifications.LoadForAvatarAsync(source.AvatarItemId)).Select(other => other.Name).ToList();
-            var model = new ModificationNameDialogViewModel(ModificationNameDialogViewModel.Purpose.Duplicate, avatarText, source.Name, taken);
-            if (!ModificationNameDialogViewModel.Ask(model))
+            var result = await AskAndDuplicateAsync(services, source, avatars);
+            if (result is null)
             {
                 return null;
             }
 
-            var result = await services.Commands.ExecuteAsync(new Core.Commands.UiCommand.DuplicateModification(source.Id, model.Name.Trim()));
             if (result is Core.Commands.CommandResult.ModificationCreated created)
             {
                 return created.Record;

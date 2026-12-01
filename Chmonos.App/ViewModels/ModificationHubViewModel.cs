@@ -992,14 +992,13 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             return;
         }
 
-        var model = new ModificationNameDialogViewModel(
-            ModificationNameDialogViewModel.Purpose.Duplicate, AvatarNameOf(source.AvatarItemId), source.Name, await TakenNamesAsync(source.AvatarItemId));
-        if (!ModificationNameDialogViewModel.Ask(model))
+        // 窓（複製先のアバターを選ぶ欄つき）と命令は、改変を選ぶ窓の「複製…」と同じ道
+        var result = await ModificationPicking.AskAndDuplicateAsync(_services, source);
+        if (result is null)
         {
             return;
         }
 
-        var result = await _services.Commands.ExecuteAsync(new UiCommand.DuplicateModification(id, model.Name.Trim()));
         if (result is CommandResult.Failed failed)
         {
             Status = failed.Message;
