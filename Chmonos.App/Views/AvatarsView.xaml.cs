@@ -13,8 +13,25 @@ public partial class AvatarsView : UserControl
     {
         InitializeComponent();
 
-        // 戻る・進むで来たら、右の詳細を離れたときの位置へ（U4）。左の一覧は選んだ行を見える所へ流す作りが既にあるので、ここでは扱わない
+        // 戻る・進むで来たら、右の詳細を離れたときの位置へ（U4）
         _ = new DetailScrollKeeper(this, DetailScroll);
+
+        // 左の一覧も、離れたときに先頭に見えていた行へ戻す（U4 の残り・ユーザ判断 2026-12-01「Aにしましょう」）。
+        // 見方ごとに一覧も預かりも別。組み直しの知らせは一覧の Items から取る：変換の一覧は並べ直すたびに別の物へ差し替わるので、
+        // ViewModel の集まりに結ぶと最初の空の物にしか結ばれない（Items は ItemsSource を差し替えても同じ物で、Reset を出す）。
+        // 戻す先の行が、読み終えても無い・畳んだ見出しの中で見えない時は、見出しを開かずに預かりを捨て、今までどおり選んだ行の所へ流す
+        _avatarAnchor = new ListAnchorKeeper(this, AvatarList,
+            context => context is AvatarsViewModel vm ? (vm.AvatarListPosition, AvatarList.Items) : null,
+            row => AvatarKeysOf(row).FirstOrDefault(), AvatarKeysOf,
+            loadMore: context => GiveUp(context, vm => vm.AvatarListPosition, vm => !vm.IsLoading, ScrollToSelectedAvatar));
+        _ = new ListAnchorKeeper(this, BaseList,
+            context => context is AvatarsViewModel vm ? (vm.BaseListPosition, BaseList.Items) : null,
+            row => BaseKeysOf(row).FirstOrDefault(), BaseKeysOf,
+            loadMore: context => GiveUp(context, vm => vm.BaseListPosition, vm => !vm.IsLoading, () => { }));
+        _ = new ListAnchorKeeper(this, ConversionListBox,
+            context => context is AvatarsViewModel vm ? (vm.ConversionListPosition, ConversionListBox.Items) : null,
+            row => ConversionKeysOf(row).FirstOrDefault(), ConversionKeysOf,
+            loadMore: context => GiveUp(context, vm => vm.ConversionListPosition, vm => vm.IsConversionListLoaded, () => { }));
 
         // 共通素体の欄は候補付きの欄（`SuggestBox`）に替えた（I6）。
         // 編集できる ComboBox の癖（開いている間の Enter を自分で処理済みにする・項目の押下が親まで上がる）を
@@ -32,6 +49,47 @@ public partial class AvatarsView : UserControl
     }
 
     private readonly Controls.RowReorder _memberReorder;
+
+    private readonly ListAnchorKeeper _avatarAnchor;
+
+    /// <summary>左の一覧の行の鍵（アバターの見方）。見出し（Expander の頭）が先頭に見えていた時は、すぐ下の行が鍵になる（見出しは行ではない）。</summary>
+    public static IEnumerable<string> AvatarKeysOf(object row) => row is AvatarRowViewModel avatar ? [avatar.ItemId] : [];
+
+    /// <summary>左の一覧の行の鍵（共通素体の見方）。素体は名前で1つ。</summary>
+    public static IEnumerable<string> BaseKeysOf(object row) => row is AvatarBaseRowViewModel group ? [group.Name] : [];
+
+    /// <summary>
+    /// 左の一覧の行の鍵（変換の見方）。開き直すと行は作り直されるので、作り直しても変わらない物で引く（組の行は組の値。履歴が組を選び直すのと同じ）
+    /// </summary>
+    public static IEnumerable<string> ConversionKeysOf(object row) => row switch
+    {
+        ConversionPairsSection => ["section"],
+        ConversionPairGroup group => ["pairs:" + group.Name],
+        ConversionPairRow pair => ["pair:" + pair.Pair],
+        ConversionListEnd => ["end"],
+        ConversionItemRowViewModel item => ["item:" + item.ItemId],
+        _ => [],
+    };
+
+    /// <summary>戻す先の行に当てられなかった。一覧を読み終えていれば預かりを捨てて代わりの所へ流す（読む前なら、読んだ後の組み直しでまた当てる）。</summary>
+    private static bool GiveUp(object? context, Func<AvatarsViewModel, ListPositionSlot> slotOf, Func<AvatarsViewModel, bool> loaded, Action instead)
+    {
+        if (context is AvatarsViewModel vm && loaded(vm) && slotOf(vm).Pending is not null)
+        {
+            slotOf(vm).Release();
+            instead();
+        }
+
+        return false;
+    }
+
+    private void ScrollToSelectedAvatar()
+    {
+        if (AvatarList.SelectedItem is { } selected)
+        {
+            AvatarList.ScrollIntoView(selected);
+        }
+    }
 
     private AvatarsViewModel? Model => DataContext as AvatarsViewModel;
 
@@ -139,7 +197,9 @@ public partial class AvatarsView : UserControl
     /// 共通素体の中のアバターや商品ページの札から来たとき、選択は変わっても一覧は動かないので、
     /// 400体の中のどれが選ばれているのかが見えなかった（U16）。
     /// **畳んだ見出しの中を選んだなら開く。**畳んだままだと選んだ物が見えない。
-    /// 見た目だけの話なので、ViewModel には持たせない
+    /// 見た目だけの話なので、ViewModel には持たせない。
+    /// ただし戻る・進むで来て位置を預かっている間は、選んだ行の所へは流さず、離れたときに先頭に見えていた行に合わせ直す
+    /// （見出しは開く。開くと下の行がずれるので当て直す。選びは一覧を読んだ後に入るので、組み直しの知らせを待っても来ない）
     /// </summary>
     private void AvatarList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -147,6 +207,8 @@ public partial class AvatarsView : UserControl
         {
             return;
         }
+
+        var keepsPosition = Model?.AvatarListPosition.Pending is not null;
 
         if (CollectionViewSource.GetDefaultView(list.ItemsSource)?.Groups is { } groups)
         {
@@ -159,6 +221,12 @@ public partial class AvatarsView : UserControl
                     expander.IsExpanded = true;
                 }
             }
+        }
+
+        if (keepsPosition)
+        {
+            _avatarAnchor.Schedule();
+            return;
         }
 
         list.ScrollIntoView(selected);

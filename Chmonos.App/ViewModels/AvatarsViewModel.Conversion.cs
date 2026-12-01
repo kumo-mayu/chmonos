@@ -616,6 +616,7 @@ public sealed partial class AvatarsViewModel
                         _conversionItems = task.Result
                             .Select(pair => ConversionItemRowViewModel.Create(pair.Item, pair.Profiles, ConversionItemPicture(pair.Item)))
                             .ToList();
+                        IsConversionListLoaded = true;
                         ArrangeConversionItems(keep: null);
                         _selectedConversion = null;
                         // 組を選んでいる間は、読み直しで商品へ選びを奪わない（右はどちらか1つ）

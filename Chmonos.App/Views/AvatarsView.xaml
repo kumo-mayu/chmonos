@@ -628,7 +628,7 @@
                                 行に絵を足したら（U18）、画面を開いてから一覧が出るまでが3.7〜4.6秒から4.9〜6.2秒に延びた。
                                 まとめていても見える行だけ作らせると1.1〜1.8秒になった
                             -->
-                            <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                            <ListBox ItemsSource="{Binding Rows}" x:Name="AvatarList" SelectedItem="{Binding Selected, Mode=TwoWay}"
                                      SelectionChanged="AvatarList_SelectionChanged"
                                      VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
@@ -679,7 +679,7 @@
                             </ListBox>
 
                             <!-- 共通素体の一覧。選ぶと右にその素体の管理と、使っているアバターが出る -->
-                            <ListBox ItemsSource="{Binding ShownBases}" SelectedItem="{Binding SelectedBase, Mode=TwoWay}"
+                            <ListBox ItemsSource="{Binding ShownBases}" x:Name="BaseList" SelectedItem="{Binding SelectedBase, Mode=TwoWay}"
                                      ItemContainerStyle="{StaticResource AvatarBaseRowStyle}"
                                      BorderThickness="0" Background="Transparent" Margin="14,12,14,14"
                                      HorizontalContentAlignment="Stretch"
@@ -729,7 +729,7 @@
                                 選びは組の行か商品の行のどちらか1つ（SelectedConversionEntry）。
                                 外に流れを置いて節と一覧を積むと、一覧の高さが無限になって全行を作る。節は高いので、行ごとでなく画素で流す（行ごとだと節が1目盛りで飛ぶ）
                             -->
-                            <ListBox ItemsSource="{Binding ConversionList}" SelectedItem="{Binding SelectedConversionEntry, Mode=TwoWay}"
+                            <ListBox ItemsSource="{Binding ConversionList}" x:Name="ConversionListBox" SelectedItem="{Binding SelectedConversionEntry, Mode=TwoWay}"
                                      VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
                                      VirtualizingPanel.ScrollUnit="Pixel"
