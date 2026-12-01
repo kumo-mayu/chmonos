@@ -23,7 +23,21 @@ public partial class AttributeManageView : UserControl
                 Model.MoveAsync(from, to, after).Forget();
             }
         };
+
+        // 戻る・進むで来たら、右の一覧を離れたときの位置へ（U4）。商品ページを右に重ねている間は一覧を Hidden にするので、そこから離れても読む
+        _ = new ListAnchorKeeper(this, DetailList,
+            context => context is AttributeManageViewModel attributes ? (attributes.ListPosition, attributes.Lines) : null,
+            line => KeysOf(line).FirstOrDefault(), KeysOf, evenIfHidden: true);
     }
+
+    /// <summary>右の一覧の行の鍵。商品は1つの属性の中に1回しか出ないので、商品 ID で足りる。</summary>
+    private static IEnumerable<string> KeysOf(object line) => line switch
+    {
+        AttributeManageViewModel => ["head"],
+        ManageItemLine items => items.Items.Select(item => "item:" + item.ItemId),
+        ManageFoot => ["foot"],
+        _ => [],
+    };
 
     private AttributeManageViewModel? Model => DataContext as AttributeManageViewModel;
 

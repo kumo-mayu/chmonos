@@ -436,6 +436,9 @@ public sealed class InboxViewModel : ViewModelBase
     /// </summary>
     public ObservableCollection<object> Lines { get; } = [];
 
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
+    public ListPositionSlot ListPosition { get; } = new();
+
     private readonly Dictionary<NotificationGroup, InboxHeadLine> _headLines = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<NotificationRow, InboxRowLine> _rowLines = new(ReferenceEqualityComparer.Instance);
 

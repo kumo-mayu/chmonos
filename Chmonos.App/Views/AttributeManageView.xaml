@@ -218,7 +218,7 @@
             </DockPanel.Style>
             <!-- 右下の大きさのスライダー（検索と同じ。メモ10-④ 2026-10-02） -->
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
-            <controls:ContentItemsControl ItemsSource="{Binding Lines}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
+            <controls:ContentItemsControl x:Name="DetailList" ItemsSource="{Binding Lines}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
                                           VirtualizingPanel.IsVirtualizing="True"
                                           VirtualizingPanel.VirtualizationMode="Recycling"
                                           VirtualizingPanel.ScrollUnit="Pixel"

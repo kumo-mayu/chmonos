@@ -35,6 +35,50 @@ public partial class TagManageView : UserControl
                 Model.MoveSubAsync(movedSub, targetSub, after).Forget();
             }
         };
+
+        // 戻る・進むで来たら、右の一覧を離れたときの位置へ（U4）。商品ページを右に重ねている間は一覧を Hidden にするので、そこから離れても読む
+        _ = new ListAnchorKeeper(this, DetailList,
+            context => context is TagManageViewModel tags ? (tags.ListPosition, tags.Lines) : null,
+            line => KeysOf(line).FirstOrDefault(), KeysOf, evenIfHidden: true);
+    }
+
+    /// <summary>
+    /// 右の一覧の行の鍵。同じ商品は幾つもの小分類に出るので、商品の段は「どの小分類の下か」も鍵に入れる
+    /// （商品 ID だけだと、戻したときに上の別の小分類の同じ商品に着く）。小分類の名前は大分類の中でだけ重ならないので大分類も入れる
+    /// </summary>
+    private IEnumerable<string> KeysOf(object line) => line switch
+    {
+        TagManageViewModel => ["head"],
+        TagSubRow sub => [SubKey(sub)],
+        TagSubRunLine run => run.Subs.Select(SubKey),
+        TagSubFootLine foot => ["foot:" + SubKey(foot.Sub)],
+        ManageItemLine items when SubAbove(items) is { } sub => items.Items.Select(item => $"item:{SubKey(sub)}/{item.ItemId}"),
+        ManageFoot => ["foot"],
+        _ => [],
+    };
+
+    private static string SubKey(TagSubRow sub) => $"sub:{sub.Top}/{sub.Name}";
+
+    /// <summary>
+    /// 商品の段の上の小分類。段は小分類の見出しのすぐ後に並ぶ（TagManageViewModel.RebuildLines）。
+    /// 一覧を遡るので段の数に比例するが、戻す間（人が触るまで）しか呼ばない
+    /// </summary>
+    private TagSubRow? SubAbove(ManageItemLine line)
+    {
+        if (Model?.Lines is not { } lines)
+        {
+            return null;
+        }
+
+        for (var i = lines.IndexOf(line); i >= 0; i--)
+        {
+            if (lines[i] is TagSubRow sub)
+            {
+                return sub;
+            }
+        }
+
+        return null;
     }
 
     private TagManageViewModel? Model => DataContext as TagManageViewModel;

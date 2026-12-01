@@ -1,0 +1,110 @@
+using System.Collections.Specialized;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using Chmonos.App.ViewModels;
+
+namespace Chmonos.App.Views;
+
+/// <summary>
+/// 戻る・進むで来た画面の一覧を、離れたときの位置へ戻す（U4・ユーザ判断 2026-12-01。通知・タグの管理・属性の管理）。
+/// 画面の View に1つ置き、画面の預かり（<see cref="ListPositionSlot"/>）と一覧を結ぶ。
+/// </summary>
+/// <remarks>
+/// <para>
+/// 当てる時機：これらの画面は中身を裏で何回かに分けて読む（通知は知らせのファイル、タグは大分類を読んでから開いた小分類ごとに商品を読む。
+/// 幅が決まるまで商品の段も組まない）。1回だけ当てると、読み足しで上に段が増えて見ていた物が下へずれる。
+/// そこで一覧を組み直すたびに当て直し、人が一覧を触った（流した・押した・キーを打った）ところで預かりを捨てる。
+/// 戻す先の物が無ければ（消えた・絞りで外れた）何もしない＝先頭のまま。
+/// </para>
+/// <para>
+/// 同じ型の画面が続くと View は使い回されるので、Loaded ではなく DataContext の付け替えで結び直す（ショップの一覧と同じ）。
+/// </para>
+/// </remarks>
+internal sealed class ListAnchorKeeper
+{
+    private readonly FrameworkElement _view;
+    private readonly ItemsControl _list;
+    private readonly Func<object?, (ListPositionSlot Slot, INotifyCollectionChanged Lines)?> _attach;
+    private readonly Func<object, string?> _keyOf;
+    private readonly Func<object, IEnumerable<string>> _keysOf;
+    private readonly bool _evenIfHidden;
+    private (ListPositionSlot Slot, INotifyCollectionChanged Lines)? _current;
+    private bool _scheduled;
+
+    /// <param name="attach">DataContext から預かりと一覧の行の集まりを引く（その画面でなければ null）。</param>
+    /// <param name="keyOf">行から鍵を引く（読むとき。先頭に見えていた行）。</param>
+    /// <param name="keysOf">行が持つ鍵（当てるとき。カードの段なら段の全部のカード。列の数が変わっても探し当てられるように）。</param>
+    /// <param name="evenIfHidden">一覧を Hidden にしている間も位置を読む（<see cref="ListScrollAnchor.Capture(ItemsControl, Func{object, string?}, bool)"/>）。</param>
+    public ListAnchorKeeper(
+        FrameworkElement view,
+        ItemsControl list,
+        Func<object?, (ListPositionSlot Slot, INotifyCollectionChanged Lines)?> attach,
+        Func<object, string?> keyOf,
+        Func<object, IEnumerable<string>> keysOf,
+        bool evenIfHidden = false)
+    {
+        _view = view;
+        _list = list;
+        _attach = attach;
+        _keyOf = keyOf;
+        _keysOf = keysOf;
+        _evenIfHidden = evenIfHidden;
+
+        view.DataContextChanged += (_, e) => Attach(e.NewValue);
+        view.Loaded += (_, _) => Schedule();
+
+        // 人が画面を使い始めたら、読み込みの続きで引き戻さない。一覧の外（左の一覧・検索欄）も見る：
+        // タグの管理で別の大分類を選んで戻したときに、組み直しで覚えた位置へ飛ばないように
+        view.PreviewMouseWheel += (_, _) => Release();
+        view.PreviewMouseDown += (_, _) => Release();
+        view.PreviewKeyDown += (_, _) => Release();
+        Attach(view.DataContext);
+    }
+
+    private void Attach(object? dataContext)
+    {
+        if (_current is { } old)
+        {
+            old.Lines.CollectionChanged -= OnLinesChanged;
+            old.Slot.Reader = null;
+        }
+
+        _current = _attach(dataContext);
+        if (_current is { } now)
+        {
+            now.Slot.Reader = () => ListScrollAnchor.Capture(_list, _keyOf, _evenIfHidden);
+            now.Lines.CollectionChanged += OnLinesChanged;
+            Schedule();
+        }
+    }
+
+    private void Release() => _current?.Slot.Release();
+
+    private void OnLinesChanged(object? sender, NotifyCollectionChangedEventArgs e) => Schedule();
+
+    /// <summary>
+    /// 組み直しの知らせは1回の組み直しで何十も来るので、まとめて1回当てる。Loaded の優先度で待つと、
+    /// 幅から段を切り直す分まで配置が済んでから当てられる
+    /// </summary>
+    private void Schedule()
+    {
+        if (_scheduled || _current?.Slot.Pending is null || !_view.IsLoaded)
+        {
+            return;
+        }
+
+        _scheduled = true;
+        _view.Dispatcher.InvokeAsync(Apply, DispatcherPriority.Loaded);
+    }
+
+    private void Apply()
+    {
+        _scheduled = false;
+        if (_current?.Slot.Pending is { } anchor && _view.IsLoaded)
+        {
+            ListScrollAnchor.Restore(_list, anchor, _keysOf);
+        }
+    }
+}
