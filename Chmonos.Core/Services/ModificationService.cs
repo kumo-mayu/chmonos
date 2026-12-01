@@ -27,6 +27,12 @@ public interface IModificationService
     /// </summary>
     Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, string? avatarItemId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// 今ある改変のアバターを変える（U9）。ID・写真は変えない。元のアバターの商品の行と、行の「確認した」を外す（複製と同じ）。
+    /// <paramref name="clearBlueprint"/> なら blueprint ID も外す。改変が無ければ null
+    /// </summary>
+    Task<ModificationAvatarChange?> ChangeAvatarAsync(string id, string avatarItemId, bool clearBlueprint, CancellationToken cancellationToken = default);
+
     /// <summary>消す。**貼った画像も一緒に消える。**聞くのは呼ぶ側。</summary>
     Task<bool> DeleteAsync(string id, CancellationToken cancellationToken = default);
 
@@ -265,7 +271,65 @@ public sealed class ModificationService : IModificationService
     }
 
     /// <summary>
-    /// 別のアバターへ複製するときの使ったもの。普通の複製と同じ行から、元のアバターに結び付いた2つを外す。
+    /// 今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01「右側ビューのアバターの箇所に変更ボタン」「写真はそのままで良い」）。
+    /// ・ID（<c>mod-…</c>）と写真の置き場（<c>images/_mods/&lt;id&gt;</c>）は変えない。ID を作り直すと写真のフォルダ・保存した検索・外のソフトの値が全部迷子になる。
+    /// ・使ったものは、別のアバターへの複製と同じく元のアバターに結び付いた2つを外す（<see cref="MembersForOtherAvatar"/>）。
+    ///   外した行は残す（複製と違い、同じ改変の中での判断なので持ち越してよい）。
+    /// ・blueprint ID は、外すかを窓で聞いた答え（<paramref name="clearBlueprint"/>）に従う。前のアバターでアップロードした物なので、
+    ///   残すと「VRChatで着替える」は前のアバターへ着替える（ユーザ判断 同日「blueprint IDは聞き」）。
+    /// ・Unity プロジェクトの紐付けと VPM の控えは残す（プロジェクトの姿でアバターに依らない。複製と同じ）。
+    /// どのアバターから変えたかは錠の中の今の値で決める（保存した検索の書き換えに使う）。同じアバターなら書かない
+    /// </summary>
+    public async Task<ModificationAvatarChange?> ChangeAvatarAsync(string id, string avatarItemId, bool clearBlueprint, CancellationToken cancellationToken = default)
+    {
+        var target = avatarItemId?.Trim() ?? string.Empty;
+        if (target.Length == 0)
+        {
+            return null;
+        }
+
+        if (await _store.Modifications.LoadAsync(id, cancellationToken) is not { } current)
+        {
+            return null;
+        }
+
+        if (string.Equals(current.AvatarItemId, target, StringComparison.Ordinal))
+        {
+            return new ModificationAvatarChange(current, current.AvatarItemId);
+        }
+
+        // 作る・複製と同じく、登録簿に無いアバターはその場で足す（外から使う道は登録簿に無いIDも渡せる）
+        await EnsureInRegistryAsync(target, cancellationToken);
+
+        string? from = null;
+        ModificationRecord? written = null;
+        var found = await _store.Modifications.UpdateAsync(
+            id,
+            record =>
+            {
+                from = record.AvatarItemId;
+                if (string.Equals(record.AvatarItemId, target, StringComparison.Ordinal))
+                {
+                    written = record;
+                    return record;
+                }
+
+                written = record with
+                {
+                    AvatarItemId = target,
+                    Members = MembersForOtherAvatar(record.Members, record.AvatarItemId),
+                    BlueprintId = clearBlueprint ? null : record.BlueprintId,
+                    UpdatedAt = DateTimeOffset.Now,
+                };
+                return written;
+            },
+            cancellationToken);
+
+        return found && written is not null && from is not null ? new ModificationAvatarChange(written, from) : null;
+    }
+
+    /// <summary>
+    /// 別のアバターへ複製するとき・改変のアバターを変えるとき（<see cref="ChangeAvatarAsync"/>）の使ったもの。元のアバターに結び付いた2つを外す。
     /// ・元のアバターの商品そのものの行：元の体を入れた記録で、複製先の改変では別の体を入れたことになる（改変に足す候補でもアバター自身は出さない）。
     /// ・行の「確認した」（<see cref="ModificationMember.UpdateCheckedAt"/>）：更新の促しは改変のアバターに当たる物だけ出すので、
     ///   元のアバターで押した日時を持ち越すと、元には当たらず複製先に当たる更新を、見ないまま黙らせてしまう。

@@ -550,6 +550,84 @@ public static class SavedSearches
         return result;
     }
 
+    // ---- 改変のアバターの変更に付いていく（U9・ユーザ判断 2026-12-01） ----
+    // 条件「改変」は「アバター＋改変 ID」で持つ。画面の札はアバターの改変の一覧に無い改変を外し（ModificationAvatarRow.SetSources）、
+    // 改変が1つも無くなったアバターの枠も外す。古いアバターの下に残すと、呼び出したとき黙って札が外れ、
+    // 「そのアバターの改変のどれか」へ広がるか、条件ごと消える
+
+    private static readonly string ModificationKind = nameof(SearchModuleKind.Modification);
+
+    /// <summary>
+    /// 条件1つの中で、<paramref name="from"/> の下にある改変 <paramref name="id"/> を <paramref name="to"/> の下へ移す。
+    /// ・古いアバターの枠から外す。外して空になった枠は消す（空の枠は「そのアバターの改変のどれか」になり、広がるため）。
+    /// ・新しいアバターの枠が改変を選んでいれば足す。改変を選んでいない枠（どれか）なら、移した改変も含むので足さない。
+    /// ・新しいアバターの枠が無ければ、古い枠の所に作る（並びを崩さない）。
+    /// 古い枠に他の改変も残るときは、枠どうしの AND／OR で結ぶ形になる（前は同じ枠の中）。厳密には同じにできないが、まれなので受ける。
+    /// 当たらなければ同じ物を返す（書き換えたかを参照で見分ける）
+    /// </summary>
+    public static SearchModuleState MoveModification(SearchModuleState module, string id, string from, string to)
+    {
+        static bool Same(string left, string right) => string.Equals(left, right, StringComparison.Ordinal);
+        if (module.Kind != ModificationKind
+            || Same(from, to)
+            || !module.Modifications.Any(condition => Same(condition.Avatar, from) && condition.Modifications.Contains(id, StringComparer.Ordinal)))
+        {
+            return module;
+        }
+
+        var placed = module.Modifications.Any(condition => Same(condition.Avatar, to));
+        var result = new List<ModificationCondition>();
+        foreach (var condition in module.Modifications)
+        {
+            if (Same(condition.Avatar, from) && condition.Modifications.Contains(id, StringComparer.Ordinal))
+            {
+                var rest = condition.Modifications.Where(other => !Same(other, id)).ToList();
+                if (rest.Count > 0)
+                {
+                    result.Add(condition with { Modifications = rest });
+                }
+
+                if (!placed)
+                {
+                    result.Add(new ModificationCondition { Avatar = to, Modifications = [id], MatchAll = condition.MatchAll });
+                    placed = true;
+                }
+            }
+            else if (Same(condition.Avatar, to) && condition.Modifications.Count > 0 && !condition.Modifications.Contains(id, StringComparer.Ordinal))
+            {
+                result.Add(condition with { Modifications = [.. condition.Modifications, id] });
+            }
+            else
+            {
+                result.Add(condition);
+            }
+        }
+
+        return module with { Modifications = result };
+    }
+
+    /// <summary>保存した検索の全部に <see cref="MoveModification(SearchModuleState, string, string, string)"/> を当てる。並びと名前は触らない。</summary>
+    public static IReadOnlyList<SearchHistoryEntry> MoveModification(
+        IEnumerable<SearchHistoryEntry> entries, string id, string from, string to, out int changed)
+    {
+        var count = 0;
+        var result = entries
+            .Select(entry =>
+            {
+                var modules = entry.Modules.Select(module => MoveModification(module, id, from, to)).ToList();
+                if (modules.SequenceEqual(entry.Modules, ReferenceEqualityComparer.Instance))
+                {
+                    return entry;
+                }
+
+                count++;
+                return entry with { Modules = modules };
+            })
+            .ToList();
+        changed = count;
+        return result;
+    }
+
     /// <summary>頭（<paramref name="side"/>。対応アバターは空）の後ろが「base:旧名」なら「base:新名」にする。</summary>
     private static string RenamedBaseKey(string key, string side, string oldName, string newName)
         => key.StartsWith(side + BaseKeyPrefix, StringComparison.Ordinal) && SameTag(key[(side.Length + BaseKeyPrefix.Length)..], oldName)

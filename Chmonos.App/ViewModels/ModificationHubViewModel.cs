@@ -765,6 +765,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     {
         var modification = new ModificationViewModel(record, _services, _main, _thumbnails) { IsEmbedded = true, OpenItemInPane = OpenItemInRightPane };
         modification.DuplicateRequested += id => DuplicateModificationAsync(id).Forget();
+        modification.ReassignAvatarRequested += id => ChangeModificationAvatarAsync(id).Forget();
 
         // 開いた直後の読み込みでも Changed が来る。そのときは一覧を組み直さない（開くたびに一覧が動かないように）
         var first = true;
@@ -1011,6 +1012,83 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             ShowModification(created.Record);
         }
     }
+
+    private bool _changingAvatar;
+
+    /// <summary>
+    /// 詳細の帯のアバターの欄の「変更…」（U9・ユーザ判断 2026-12-01）。窓で変更先のアバターと blueprint ID を外すかを聞き、
+    /// 変えたら左の一覧・検索画面の条件・保存した検索を合わせて、変えた改変を開き直す。
+    /// 窓を出す前に待っている名前・blueprint ID を書く：後から書かれると、窓で外した blueprint ID を打ち途中の値で書き戻す。
+    /// 窓に渡す記録は書いた後の今の値から読む（blueprint ID が有るかで聞くかを決めるため）
+    /// </summary>
+    public async Task ChangeModificationAvatarAsync(string id)
+    {
+        // 押し直しで2本走らせない（2本目は窓を開いた時の古いアバターから変えることになる）
+        if (_changingAvatar)
+        {
+            return;
+        }
+
+        _changingAvatar = true;
+        try
+        {
+            if (Detail is ModificationViewModel open && open.Record.Id == id)
+            {
+                await open.FlushPendingWritesAsync();
+            }
+
+            if (await _services.Modifications.LoadAsync(id) is not { } record)
+            {
+                Status = "対象の改変が見つかりませんでした。";
+                await RefreshRecordsAsync();
+                return;
+            }
+
+            ThumbnailLoader? loader = null;
+            var avatars = AvatarChoices.Build(
+                _services, null, await ModificationPicking.LoadOwnedItemsAsync(_services),
+                () => loader ??= new ThumbnailLoader(_services.Settings.ThumbnailCacheBudgetMb));
+            var model = new ModificationAvatarDialogViewModel(record, avatars);
+            if (!ModificationAvatarDialogViewModel.Ask(model) || model.AvatarItemId is not { } target)
+            {
+                return;
+            }
+
+            var result = await _services.Commands.ExecuteAsync(new UiCommand.ChangeModificationAvatar(id, target, model.ClearBlueprint));
+            if (result is not CommandResult.ModificationAvatarChanged { Result: var changed })
+            {
+                Status = (result as CommandResult.Failed)?.Message ?? "アバターを変更できませんでした。";
+                return;
+            }
+
+            // 札は改変の一覧を読み直すと前のアバターの下から外れるので、読み直しを頼む前に書き換える
+            _main.Search.MoveModification(id, changed.From, changed.Record.AvatarItemId);
+            _main.Search.NoteModificationsChanged();
+            if (changed.SavedSearches > 0)
+            {
+                _main.Search.RestoreSavedSearches();
+            }
+
+            // 使っている商品の見張りは改変の記録から数える。アバターの商品の行を外したので数え直す
+            _main.UsedItems.RequestAsync().Forget();
+
+            await RefreshRecordsAsync();
+            ShowModification(changed.Record);
+
+            // できたことは言わない（右に開き直した改変のアバターの欄に出る。作るときと同じ・spec「操作の結果の知らせの置き場」）。
+            // 保存した検索だけ書けなかったときは、改変は変わっていることと一緒に言う
+            if (changed.SavedSearchesFailed)
+            {
+                Status = SavedSearchesNotMovedText;
+            }
+        }
+        finally
+        {
+            _changingAvatar = false;
+        }
+    }
+
+    internal const string SavedSearchesNotMovedText = "アバターは変更しました。保存した検索は書き込めず、前のアバターのままです。";
 
     public async Task DeleteModificationAsync(string id)
     {

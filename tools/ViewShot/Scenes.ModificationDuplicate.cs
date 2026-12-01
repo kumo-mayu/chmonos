@@ -68,7 +68,84 @@ internal static partial class Scenes
             Width = null,
             Height = null,
         },
+
+        // 改変のアバターの変更（U9・2026-12-01）：詳細の右の列のアバターの欄に「変更…」。右の列が細い（最小 320）幅でも名前と並ぶか
+        new Scene("modification-change-avatar", "改変の画面：詳細の右の列のアバターの欄に「変更…」（名前の右）", async context =>
+        {
+            await SeedModificationsAsync(context);
+            var main = await context.StartAsync();
+            main.ShowModifications(ModificationHubLevel.Modification);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+
+            var hub = context.Screen<ModificationHubViewModel>();
+            await SceneContext.UntilAsync(() => hub.Lines.OfType<HubModLine>().Any(), "一覧が並ぶ");
+            hub.ShowModificationCommand.Execute(hub.Lines.OfType<HubModLine>().First().Row.Record);
+            await SceneContext.UntilAsync(() => hub.Detail is ModificationViewModel, "右に詳細が開く");
+            await context.SettleAsync();
+
+            var detail = (ModificationViewModel)hub.Detail!;
+            var button = Look.All<Button>(root).FirstOrDefault(entry =>
+                System.Windows.Automation.AutomationProperties.GetAutomationId(entry) == "ModificationChangeAvatar")
+                ?? throw new InvalidOperationException("アバターの欄の「変更…」のボタンがありません。");
+            if (!ReferenceEquals(button.Command, detail.ReassignAvatarCommand) || !button.IsVisible)
+            {
+                throw new InvalidOperationException("アバターの欄の「変更…」の命令が違うか、見えていません。");
+            }
+
+            return new Shot(root);
+        })
+        {
+            Width = 1280,
+            Height = 700,
+        },
+
+        new Scene("modification-change-avatar-dialog", "改変のアバターを変える窓：変更先を選び、blueprint ID を残すかを聞く（既定は残す）", context => ChangeAvatarDialogAsync(context, blueprint: true))
+        {
+            Width = null,
+            Height = null,
+        },
+
+        new Scene("modification-change-avatar-dialog-plain", "改変のアバターを変える窓：blueprint ID が無い改変（聞かない）・まだ選んでいない", context => ChangeAvatarDialogAsync(context, blueprint: false))
+        {
+            Width = null,
+            Height = null,
+        },
     ];
+
+    private static async Task<Shot> ChangeAvatarDialogAsync(SceneContext context, bool blueprint)
+    {
+        await SeedModificationsAsync(context);
+        await context.Fake.ItemAsync("9900203", "作り物のアバター「ソラ」", record => record with
+        {
+            Booth = record.Booth with { Category = new Chmonos.Core.Models.BoothCategory { Id = 208, Name = "3Dキャラクター", ParentName = "3Dモデル" } },
+        });
+        await context.Seed.Avatars.UpdateAsync(registry => new Chmonos.Core.Models.AvatarRegistry
+        {
+            DetectedAt = registry.DetectedAt,
+            DetectionRevision = registry.DetectionRevision,
+            Entries = [.. registry.Entries, new Chmonos.Core.Models.AvatarRegistryEntry { ItemId = "9900203", DisplayName = "ソラ", AvatarOverride = true }],
+        });
+        await context.StartAsync();
+
+        var services = context.Services;
+        var source = (await services.Modifications.LoadAllAsync()).Modifications.First(record => record.Name == "夏の普段着");
+        if (blueprint)
+        {
+            source = source with { BlueprintId = "avtr_00000000-0000-0000-0000-000000000001" };
+        }
+
+        var avatars = AvatarChoices.Build(services, null, await ModificationPicking.LoadOwnedItemsAsync(services), () => new Chmonos.App.Services.ThumbnailLoader(64));
+        var model = new ModificationAvatarDialogViewModel(source, avatars);
+        if (blueprint)
+        {
+            model.PickAvatar("ソラ");
+        }
+
+        Console.WriteLine($"  変更先：{model.AvatarQuery}（押せる：{model.CanCommit}・blueprint を聞く：{model.HasBlueprint}・元の行が外れる：{model.DropsOwnAvatarRow}）");
+        var window = new ModificationAvatarDialog(model);
+        return new Shot(SceneContext.Unwrap(window));
+    }
 
     private static async Task<Shot> DuplicateDialogAsync(SceneContext context, bool retype)
     {

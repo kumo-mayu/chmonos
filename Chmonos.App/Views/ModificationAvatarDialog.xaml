@@ -1,0 +1,51 @@
+<Window x:Class="Chmonos.App.Views.ModificationAvatarDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Chmonos.App.ViewModels"
+        xmlns:controls="clr-namespace:Chmonos.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance Type=vm:ModificationAvatarDialogViewModel}"
+        Title="{Binding Title}"
+        Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource Surface}">
+    <!-- 改変のアバターを変える窓（U9・2026-12-01）。欄の作りは複製の窓の「複製先のアバター」と同じ -->
+    <StackPanel Margin="22,20">
+        <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" />
+        <TextBlock Text="{Binding ContextText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,7,0,0" />
+
+        <TextBlock Text="変更先のアバター" Style="{StaticResource SectionLabel}" Margin="0,16,0,6" />
+        <controls:SuggestBox x:Name="AvatarBox"
+                             Source="{Binding AvatarNames}" InfoSelector="{Binding AvatarSuggestInfoSelector}" GroupHeadings="{Binding AvatarGroupHeadings}"
+                             IconSelector="{Binding AvatarIconSelector}" HoverIconSelector="{Binding AvatarHoverIconSelector}" CommitCommand="{Binding PickAvatarCommand}"
+                             AllowNew="False" KeepsCommittedText="True"
+                             Text="{Binding AvatarQuery, Mode=TwoWay}"
+                             Placeholder="アバターの名前で探す"
+                             AutomationProperties.AutomationId="ModificationAvatarChangeBox" AutomationProperties.Name="変更先のアバター" />
+        <TextBlock Text="{Binding AvatarHint}" Style="{StaticResource FieldNotice}" Margin="0,4,0,0"
+                   Visibility="{Binding ShowsAvatarHint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+
+        <!-- blueprint ID がある改変だけ聞く（ユーザ判断 2026-12-01）。既定は残す（理由は ModificationAvatarDialogViewModel） -->
+        <StackPanel Visibility="{Binding HasBlueprint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <TextBlock Text="VRChatのblueprint ID" Style="{StaticResource SectionLabel}" Margin="0,16,0,6" />
+            <TextBlock Text="{Binding BlueprintNote}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+            <CheckBox IsChecked="{Binding KeepBlueprint, Mode=TwoWay}" Foreground="{DynamicResource Text}" Margin="0,8,0,0"
+                      AutomationProperties.AutomationId="ModificationAvatarKeepBlueprint"
+                      AutomationProperties.Name="blueprint IDを残す">
+                <TextBlock Text="blueprint IDを残す" TextWrapping="Wrap" />
+            </CheckBox>
+        </StackPanel>
+
+        <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Content="変更" Style="{StaticResource PrimaryButton}" Click="OnCommit"
+                    IsDefault="True" IsEnabled="{Binding CanCommit}"
+                    AutomationProperties.AutomationId="ModificationAvatarChangeCommit" />
+            <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                    IsCancel="True" Click="OnCancel" />
+        </StackPanel>
+    </StackPanel>
+</Window>
