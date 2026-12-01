@@ -216,6 +216,10 @@
                             <DataTrigger Binding="{Binding IsSelectionMode}" Value="True">
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
+                            <!-- 帯の無い画面（改変・管理）のカードは IsSelectionMode が付かないので、選んだカード自身の印で出す -->
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
                             <!-- 選んでも送る先の無い画面（アバターの管理）では出さない（メモ9-⑤）。後に書いて上の2つより勝たせる -->
                             <DataTrigger Binding="{Binding CanSelect}" Value="False">
                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -263,6 +267,10 @@
                 <Setter Property="Visibility" Value="Visible" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsSelectionMode}" Value="True">
+                <Setter Property="Visibility" Value="Visible" />
+            </DataTrigger>
+            <!-- 選んでいるカードは乗せなくても出す（IsSelectionMode は帯のある画面が付ける印で、改変・管理の画面のカードには付かない） -->
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
                 <Setter Property="Visibility" Value="Visible" />
             </DataTrigger>
         </Style.Triggers>

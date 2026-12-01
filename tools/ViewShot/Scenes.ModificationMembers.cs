@@ -68,6 +68,13 @@ internal static partial class Scenes
             Height = 1500,
         },
 
+        new Scene("modification-members-selected-cards", "改変の詳細：カードを2枚選んだ所（乗せなくても選んだ印が見える・選んでいないカードには出ない）", async context =>
+            await RepickDetailShotAsync(context, list: false, grouped: true, selectCards: true))
+        {
+            Width = 1280,
+            Height = 1500,
+        },
+
         new Scene("modification-members-grouped-list", "改変の詳細：1商品1欄（1行＝1商品・名前の下にファイルと操作・操作の列は欄の「移動 ▾」）（リスト）", async context =>
             await RepickDetailShotAsync(context, list: true, grouped: true))
         {
@@ -261,7 +268,7 @@ internal static partial class Scenes
     /// 選び直しの入口（ユーザ指示 2026-11-11）。衣装は古い版の zip を記録していて、新しい版の zip が手元に来ている（新しい版の札と「更新 ▾」が出る）
     /// </summary>
     /// <param name="grouped">衣装の2つ目のファイル（新しい版）の行を最後に足す。1商品1欄で、離れた同じ商品の行が1つの欄にまとまるかを見る（ユーザ判断 2026-11-20）。</param>
-    private static async Task<Shot> RepickDetailShotAsync(SceneContext context, bool list, bool grouped = false)
+    private static async Task<Shot> RepickDetailShotAsync(SceneContext context, bool list, bool grouped = false, bool selectCards = false)
     {
         var avatar = await context.Fake.ItemAsync("9900201", "作り物のアバター「ミナト」", record => record with
         {
@@ -327,6 +334,15 @@ internal static partial class Scenes
         if (list)
         {
             detail.ShowListCommand.Execute(null);
+        }
+
+        // 選んだカードの印（乗せなくても見えるか）。先頭の2枚を選び、3枚目は選ばない
+        if (selectCards)
+        {
+            foreach (var group in detail.MemberGroups.Take(2))
+            {
+                group.Card!.IsSelected = true;
+            }
         }
 
         await context.SettleAsync();

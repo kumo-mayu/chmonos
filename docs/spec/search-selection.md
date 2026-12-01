@@ -39,3 +39,4 @@
 - 書き込みは `UiCommand.ChangeItems`（`Core/Services/BulkItemChange`）1本。商品ごとに `ChangeLocalAsync` で**今の値に当てる**（カードの写しが古くても、ほかの欄・ほかのタグを消さない）。名指しの欄だけを書く
 - 変わらない商品は書かない（`WriteIfChangedAsync`）。書いた後に記録を読み直してカードに映し、選択は残す（非表示にした物は一覧と選択から外す）
 - 試験：`SelectionBarBulkTests`（App）・`BulkItemChangeTests`（Core）
+- **選んだカードの箱**：左上の選ぶ箱は、乗せた時・`IsSelectionMode`（帯のある画面が、1件でも選ぶと全カードに付ける）・**そのカード自身が選ばれている時**に出す（`CardOverlayHost` と箱の枠の両方。ユーザ指摘 2026-12-01）。帯の無い画面（改変・タグと属性の管理・設定）のカードは `IsSelectionMode` が付かないので、自身の `IsSelected` で見分けられるようにした。選べない画面（アバターの管理。`CanSelect` が偽）は出さない。試験：`CardSelectionMarkTests`
