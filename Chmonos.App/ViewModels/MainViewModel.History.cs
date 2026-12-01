@@ -326,9 +326,12 @@ public sealed partial class MainViewModel
         // 変換を見ていたなら、変換の見方と選んでいた商品で戻す（ユーザ指示 2026-11-09。控えずに、アバターの見方で開き直していた）
         // 右の欄に重ねていた商品ページも控え、戻ったら重ね直す（open.md 95 行。フォルダ・改変の画面と同じ）
         AvatarsViewModel { IsConversionMode: true } avatars => new HistoryEntry("アバターの管理",
-            RestoreConversion(avatars.SelectedConversion?.ItemId, avatars.RightItem.Page?.Item.Id, avatars.SelectedConversionPair, avatars.CaptureDetailScroll())),
+            RestoreConversion(avatars.SelectedConversion?.ItemId, avatars.RightItem.Page?.Item.Id, avatars.SelectedConversionPair, avatars.CaptureDetailScroll(),
+                avatars.ConversionListPosition.Capture())),
+        // 左の一覧は今の見方の物だけ控える（U4 の残り・ユーザ判断 2026-12-01）
         AvatarsViewModel avatars => new HistoryEntry("アバターの管理",
-            RestoreAvatars(avatars.Selected?.ItemId, avatars.IsBaseMode ? avatars.SelectedBase?.Name : null, avatars.RightItem.Page?.Item.Id, avatars.CaptureDetailScroll())),
+            RestoreAvatars(avatars.Selected?.ItemId, avatars.IsBaseMode ? avatars.SelectedBase?.Name : null, avatars.RightItem.Page?.Item.Id, avatars.CaptureDetailScroll(),
+                avatars.CurrentListPosition.Capture())),
         ModificationHubViewModel hub => HubEntry(hub.Level, hub.Selection),
         ShopsViewModel shops => ShopsEntry(shops.CaptureListAnchor()),
         FolderViewModel folders => FolderEntry(folders.SelectedRef),
@@ -620,7 +623,7 @@ public sealed partial class MainViewModel
     };
 
     /// <summary>アバター画面は、選んでいたアバターを選んだ状態で戻す。</summary>
-    private Action RestoreAvatars(string? selectedId, string? baseName, string? rightItemId, double detailScroll)
+    private Action RestoreAvatars(string? selectedId, string? baseName, string? rightItemId, double detailScroll, ListAnchor? listAnchor)
         => () =>
         {
             if (selectedId is null && baseName is null)
@@ -637,16 +640,23 @@ public sealed partial class MainViewModel
             }
 
             // 右の詳細を流していた位置（U4・ユーザ判断 2026-12-01）。中身は View が組み終えてから当てる
-            (CurrentViewModel as AvatarsViewModel)?.HoldDetailScroll(detailScroll);
+            if (CurrentViewModel is AvatarsViewModel avatars)
+            {
+                avatars.HoldDetailScroll(detailScroll);
+
+                // 左の一覧の先頭に見えていた行。素体の見方は読み終えてから切り替わるので、見方でなく控えた素体の有無で預け先を決める
+                (baseName is null ? avatars.AvatarListPosition : avatars.BaseListPosition).Hold(listAnchor);
+            }
         };
 
     /// <summary>アバター画面の「変換」は、選んでいた商品か追加した組を選んだ状態で戻す（組の元・先から移って戻った時に、組へ戻る）。</summary>
-    private Action RestoreConversion(string? selectedId, string? rightItemId, Core.Models.ConversionPair? pair, double detailScroll)
+    private Action RestoreConversion(string? selectedId, string? rightItemId, Core.Models.ConversionPair? pair, double detailScroll, ListAnchor? listAnchor)
         => () =>
         {
             var avatars = new AvatarsViewModel(
                 _services, this, openConversion: true, selectConversionItemId: selectedId, rightItemId: rightItemId, selectConversionPair: pair);
             avatars.HoldDetailScroll(detailScroll);
+            avatars.ConversionListPosition.Hold(listAnchor);
             CurrentViewModel = avatars;
         };
 
