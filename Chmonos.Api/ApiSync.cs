@@ -24,12 +24,13 @@ internal sealed class ChangeFeed
 
     /// <param name="sendId">Unity へ送る送りの ID（<c>unity</c> の知らせだけ）。</param>
     /// <param name="changedBy">ソフトの情報の値を書いた側（<c>extensions</c> の値の知らせだけ）。</param>
+    /// <param name="keys">まとめて書いた値の知らせで、商品以外の付け先に書いた鍵（<see cref="ChangeEventRef.Keys"/>）。</param>
     public ChangeEventRef Publish(
-        string kind, IReadOnlyList<string> parts, IReadOnlyList<string> itemIds, string? busy, DateTimeOffset at, string? sendId = null, string? changedBy = null)
+        string kind, IReadOnlyList<string> parts, IReadOnlyList<string> itemIds, string? busy, DateTimeOffset at, string? sendId = null, string? changedBy = null, IReadOnlyList<string>? keys = null)
     {
         lock (_gate)
         {
-            var change = new ChangeEventRef(++_sequence, kind, parts, itemIds, busy, at, sendId, changedBy);
+            var change = new ChangeEventRef(++_sequence, kind, parts, itemIds, busy, at, sendId, changedBy, keys);
             _recent.AddLast(change);
             if (_recent.Count > Capacity)
             {

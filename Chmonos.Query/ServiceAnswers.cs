@@ -39,10 +39,16 @@ public sealed record VersionAnswer(string Api, string App, int StoreFormat, int 
 /// ソフトの情報の値を書いた側（<c>kind: extensions</c> の値の知らせだけ）。ソフトが書いた時はその名前空間、人が編集画面で直した時は <c>user</c>、
 /// Chmonos が付け先に付いて移した時は <c>chmonos</c>（ユーザ判断 2026-11-29。ソフトが自分の書き込みを見分けて、読み直しを省けるように）
 /// </param>
+/// <param name="Keys">
+/// まとめて書いた（<c>POST /v1/extensions/{ns}/batch</c>）値の知らせで、商品以外の付け先（改変・ファイル・ショップ）に書いた鍵。
+/// 知らせは付け先の種類ごとに1件で parts は <c>[ns, 種類]</c> なので、鍵が無いと受け手はどれを読み直すか決められない（ユーザ判断 2026-12-01「Bにしましょう」）。
+/// 商品は <see cref="ItemIds"/> に載せ、ここには入れない。ほかの知らせでは省く
+/// </param>
 public sealed record ChangeEventRef(
     long Seq, string Kind, IReadOnlyList<string> Parts, IReadOnlyList<string> ItemIds, string? Busy, DateTimeOffset At,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? SendId = null,
-    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangedBy = null);
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? ChangedBy = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Keys = null);
 
 /// <param name="Reload">頼んだ通番からの変化を全部は持っていない（古すぎる・API が起動し直した）。外の道具は全部を取り直す。</param>
 public sealed record ChangesAnswer(string Epoch, long Sequence, bool Reload, IReadOnlyList<ChangeEventRef> Changes);

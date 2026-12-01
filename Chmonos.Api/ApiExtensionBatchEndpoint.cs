@@ -184,10 +184,9 @@ internal static partial class ApiEndpoints
         var failed = new List<BatchEntryError>();
         var itemIds = new List<string>();
 
-        // 知らせに載せる種類と商品。錠の中で書く値ができた時点で控える：命令の戻りを待って控えると、書いた後に要求が切れて抜けた件を落とす
+        // 知らせに載せる種類と鍵（書いた順）。錠の中で書く値ができた時点で控える：命令の戻りを待って控えると、書いた後に要求が切れて抜けた件を落とす
         // （書けなかった件を余分に知らせても、受け手が読み直すだけで害は無い）
-        var changedKinds = new List<string>();
-        var changedItemIds = new List<string>();
+        var changed = new List<(string Kind, List<string> Keys)>();
         try
         {
             foreach (var entry in entries)
@@ -209,15 +208,14 @@ internal static partial class ApiEndpoints
                     file = values is null ? null : new ExtensionValueFile { Values = values };
                     if (file is not null)
                     {
-                        if (!changedKinds.Contains(entry.Target.Kind))
+                        var index = changed.FindIndex(group => group.Kind == entry.Target.Kind);
+                        if (index < 0)
                         {
-                            changedKinds.Add(entry.Target.Kind);
+                            changed.Add((entry.Target.Kind, []));
+                            index = changed.Count - 1;
                         }
 
-                        if (entry.Target.Kind == ExtensionTarget.Items)
-                        {
-                            changedItemIds.Add(entry.Target.Key);
-                        }
+                        changed[index].Keys.Add(entry.Target.Key);
                     }
 
                     return file;
@@ -245,7 +243,7 @@ internal static partial class ApiEndpoints
         }
         finally
         {
-            PublishBatchValues(feed, ns, changedKinds, changedItemIds, state.Clock());
+            PublishBatchValues(feed, ns, changed, state.Clock());
             if (written.Count > 0)
             {
                 writer.NoteWritten("extensions", itemIds);
@@ -257,14 +255,18 @@ internal static partial class ApiEndpoints
 
     /// <summary>
     /// まとめて書いた値の知らせ。種類ごとに1件で、parts は鍵を省いた <c>[ns, 付け先の種類]</c>（「この種類のどれかが変わった」。全体は1件の時と同じ形）。
-    /// 商品は書いた ID を itemIds に載せる：見張りの <c>changed</c> も1件の知らせに変わった商品の ID を全部載せるので、それにそろえた
-    /// （同じ batch で同じ付け先は2回書けないので、多くても200件）。changedBy は1件の時と同じく名前空間
+    /// 商品は書いた ID を itemIds に載せる：見張りの <c>changed</c> も1件の知らせに変わった商品の ID を全部載せるので、それにそろえた。
+    /// 改変・ファイル・ショップは書いた鍵を keys に載せる：鍵が無いと受け手はどれを読み直すか決められず、値のある付け先を引く口も商品にしか無い
+    /// （ユーザ判断 2026-12-01「Bにしましょう」）。全体は鍵が1つなので載せない。
+    /// 同じ batch で同じ付け先は2回書けないので、どちらも多くても200件。changedBy は1件の時と同じく名前空間
     /// </summary>
-    private static void PublishBatchValues(ChangeFeed feed, string ns, IReadOnlyList<string> kinds, IReadOnlyList<string> itemIds, DateTimeOffset at)
+    private static void PublishBatchValues(ChangeFeed feed, string ns, IReadOnlyList<(string Kind, List<string> Keys)> changed, DateTimeOffset at)
     {
-        foreach (var kind in kinds)
+        foreach (var (kind, keys) in changed)
         {
-            feed.Publish("extensions", [ns, kind], kind == ExtensionTarget.Items ? itemIds : [], null, at, changedBy: ns);
+            var isItems = kind == ExtensionTarget.Items;
+            var hasKeys = !isItems && kind != ExtensionTarget.GlobalKind;
+            feed.Publish("extensions", [ns, kind], isItems ? keys : [], null, at, changedBy: ns, keys: hasKeys ? keys : null);
         }
     }
 }

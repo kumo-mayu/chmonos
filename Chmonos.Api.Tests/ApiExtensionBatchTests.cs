@@ -198,6 +198,45 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(1)], Ns), ($"{Ns}/global", [], Ns)], await ValueChangesAsync());
     }
 
+    [Fact]
+    public async Task 商品以外の付け先は_書いた鍵を_keys_に載せ_商品と全体には載せない()
+    {
+        // 改変・ファイル・ショップは鍵が無いと、受け手はどれを読み直すか決められない（値のある付け先を引く口も商品にしか無い。ユーザ判断 2026-12-01）
+        // ショップとファイルは記録に在る物だけが付け先になるので、2つのショップと1つのファイルを持つ商品を足して立て直す
+        var hash = new string('a', 64);
+        await StopHostAsync();
+        await _store.Items.SaveAsync(new ItemRecord
+        {
+            Id = "9709001",
+            Booth = new BoothBlock { Name = "作り物の靴", Shop = new BoothShop { Name = "作り物の店", Subdomain = "sample-shop" } },
+            Local = new LocalBlock { LocalFiles = [new LocalFileRecord { Hash = hash.ToUpperInvariant(), Paths = [@"D:\作り物\shoes.zip"], SizeBytes = 1 }] },
+        });
+        await _store.Items.SaveAsync(new ItemRecord
+        {
+            Id = "9709002",
+            Booth = new BoothBlock { Name = "作り物の鞄", Shop = new BoothShop { Name = "作り物の店2", Subdomain = "other-shop" } },
+        });
+        await StartHostAsync();
+        var (status, body, _) = await BatchAsync(
+        [
+            Entry(0, """{ "note": "一" }"""),
+            """{ "target": "shops", "key": "Sample-Shop", "values": { "note": "店" } }""",
+            """{ "target": "shops", "key": "other-shop", "values": { "note": "店2" } }""",
+            $$"""{ "target": "files", "key": "{{hash}}", "values": { "note": "ファイル" } }""",
+            """{ "target": "global", "values": { "note": "全体" } }""",
+        ]);
+        Assert.True(status == HttpStatusCode.OK, body.ToString());
+
+        var (_, changes, _) = await SendAsync(HttpMethod.Get, "/v1/changes?since=0", token: TokenB);
+        var keys = changes.GetProperty("changes").EnumerateArray()
+            .Where(change => change.GetProperty("kind").GetString() == "extensions" && change.GetProperty("parts")[1].GetString() != "schema")
+            .Select(change => $"{change.GetProperty("parts")[1].GetString()}:{(change.TryGetProperty("keys", out var list) ? string.Join(',', list.EnumerateArray().Select(key => key.GetString())) : "なし")}")
+            .ToList();
+
+        // 鍵は付け先の決まりでそろえた形（ショップは小文字・ファイルは大文字）
+        Assert.Equal(["items:なし", "shops:sample-shop,other-shop", $"files:{hash.ToUpperInvariant()}", "global:なし"], keys);
+    }
+
     private static void AssertChanges(
         IReadOnlyList<(string Parts, List<string> ItemIds, string? ChangedBy)> expected, IReadOnlyList<(string Parts, List<string> ItemIds, string? ChangedBy)> actual)
         => Assert.Equal(
