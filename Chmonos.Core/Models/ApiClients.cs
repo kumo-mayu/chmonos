@@ -38,7 +38,10 @@ public sealed record ApiNamespaceOwner
 {
     public string Namespace { get; init; } = string.Empty;
 
-    /// <summary>許した時にソフトが名乗った名前（本人の確かめではない。画面に出すため）。</summary>
+    /// <summary>
+    /// ソフトが名乗った名前（本人の確かめではない。画面に出すため）。今持っている間は許しの行の名前（送り直しで名前を変えると、それに合わせて書き直る）、
+    /// 手放した後は手放した時の名前のまま（同じソフトかは名前でなく exe とオリジンで照らす）
+    /// </summary>
     public string Name { get; init; } = string.Empty;
 
     public string? ExePath { get; init; }

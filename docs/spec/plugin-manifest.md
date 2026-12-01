@@ -45,7 +45,7 @@
 
 たとえば `name` も `version` も空なら `invalidVersion` が返る。順は外への約束としては弱い（ソフトは1つずつ直せばよい）。
 
-- 状態の要る確かめ（止めている `requestBlocked`・画面が無い `approvalUnavailable`・名前空間の持ち主 `namespaceTaken`・欄の型を変えた `fieldTypeChanged`・消している途中 `fieldBeingDeleted`）は検証に入れない。exe・今の控え・今の宣言と錠が要るので、口と書く所で行う（下の「初回の口」）。
+- 状態の要る確かめ（止めている `requestBlocked`・画面が無い `approvalUnavailable`・名前空間の持ち主 `namespaceTaken`・送り直しで変えた名前の重なり `nameTaken`・欄の型を変えた `fieldTypeChanged`・消している途中 `fieldBeingDeleted`）は検証に入れない。exe・今の控え・今の宣言と錠が要るので、口と書く所で行う（下の「初回の口」）。
 
 ## launch
 
@@ -107,10 +107,10 @@
 | `name` を変えた（[決定] ユーザ判断 2026-12-01。前は 409 `nameChanged`） | 出す | 名前の節に「旧 → 新」。見出し・拒否の数え方は前の名前。許すと下の「名前の変更」 |
 | 増えると減るが混ざる | 出す | 窓には増えた・変わった所だけ。許せば全部、拒否なら全部前のまま |
 
-- 名前の変更（Gemini の点検 P1：前の 409 は request で求め直させたが、名前空間を持つソフトは名前が違うと `Held` で断られ、人が前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、request の口は今のまま（名前が違えば別のソフト。黙って通すと別の台本にトークンが渡る）。許したら：
+- 名前の変更（Gemini の点検 P1：前の 409 は request で求め直させたが、名前空間を持つソフトは名前が違うと `Held` で断られ、人が前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、request の口は今のまま（名前が違えば別のソフト。黙って通すと別の台本にトークンが渡る）。経緯と [仮] の理由は [history/plugin-rename-2026-12-01.md](../history/plugin-rename-2026-12-01.md)。許したら：
   - `api-clients.json` の錠の中で行の `name` を変える。今持つ名前空間の `namespaceOwners[].name` は `Track` が行から書き直す。手放した名前空間の記録（`releasedAt` 付き）は変えない（その時の名前の記録で、照らすのは exe とオリジン）。
   - 拒否の記録は書き換えず、前の名前と新しい名前の両方を消す（許した時は0に戻す。新しい名前の記録が残ると、許したばかりの行が止まり得る）。
-  - 持っている名前空間の宣言の `software` が前の名前なら新しい名前にする（manifest に schema が無い・置き場を外した行でも。宣言は別のファイルで別の錠なので、行の後に書く [仮]）。違う名前（引き継いだ前の持ち主の宣言）は変えない。
+  - 持っている名前空間の宣言の `software` が前の名前なら新しい名前にする（manifest に schema が無い・置き場を外した行でも。宣言の錠〔`ExtensionRepository.ChangeSchemaAsync`〕は行の錠〔`JsonFileStore.TryUpdateAsync`〕と別の `SemaphoreSlim` で、入れ子にすると固まり得るので、行の後に書く。書けなくても行は戻さずログに残す）。違う名前（引き継いだ前の持ち主の宣言）は変えない。
   - 変えないもの：窓の列・メニュー・出来事の列（行の ID で引く）、待っている request（その時の名前のまま）、ログ。
 
 - 起動の比べは行に控えた起動（引数と exe）と送り直しの接続の exe で行う（[plugin-launch.md](plugin-launch.md)「送り直しの比べ」）。
@@ -125,4 +125,4 @@
 試験 `PluginManifestTests`（正しい形・各欄の誤り・全体を受けない・今の口と同じ誤りの名前）・`ApiClientAskedScopesTests`（読み書き・null を空・書き出しに入らない）・
 `ApiClientManifestRequestTests`（許すと行と宣言を書く・置き場を外す・トークンの無い送り直しはいつも窓・両方の形は 400・`part`・409 の2つ・窓の間の型の変化と行の変化・仕様書）・`ApiApprovalManifestTests`（App。窓の節の中身・節を出す条件と文言・2つの窓が同じメニューの部品で同じ中身を出す・送り直しの窓は変わった所だけ）。
 送り直し：`Chmonos.Api/PluginManifestUpdates.cs`（`PluginManifestChange`・`Compare`・`Apply`・`SameState`）・`ApiClientBook.WriteManifestAsync`（錠の中の比べ直しと持ち主の記録）・`NameTaken`・`LoadRow`・`ApiClientRequests.ApplyQuietlyAsync`・`SubmitManifest`・`AskManifestAsync`・`WriteSchema`・`RenameSchemaSoftware`（`ApiHost` が渡す）・`ApiClientEndpoints`（`ManifestPath`・`WriteManifestSchemaAsync`・`RenameSchemaSoftwareAsync`）・`Chmonos.Query` の `ClientManifestAnswer`。
-試験 `ApiClientManifestUpdateTests`（表の各行・混ざった変更と拒否・askedScopes と空の古い行・設定で許した種類を残す・列で待つ間に書けない・宣言を書く所の例外・メニューの聞き直しの取り下げ・窓の間に行が変わる・錠の中の比べ直し・409・名前の変更〔窓・許す・拒否・混ざる・次は聞かない・止め・重なりと錠の中の見直し・request の口は今のまま〕・403／503・仕様書）・`PluginManifestCompareTests`（起動の行・名前空間をやめる・menu の無い manifest）。
+試験 `ApiClientManifestUpdateTests`（表の各行・混ざった変更と拒否・askedScopes と空の古い行・設定で許した種類を残す・列で待つ間に書けない・宣言を書く所の例外・メニューの聞き直しの取り下げ・窓の間に行が変わる・錠の中の比べ直し・409・名前の変更〔窓・許す・拒否・混ざる・次は聞かない・止め・重なりと錠の中の見直し・request の口は今のまま・変えた後の新しい名前の求め直しは置き換え・宣言の無い名前空間〕・403／503・仕様書）・`PluginManifestCompareTests`（起動の行・名前空間をやめる・menu の無い manifest）。

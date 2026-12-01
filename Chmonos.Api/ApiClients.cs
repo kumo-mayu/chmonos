@@ -52,7 +52,8 @@ public sealed record NamespaceClaimState(NamespaceClaim Claim, ApiClientRowStamp
 /// </param>
 /// <param name="Change">
 /// 許したソフトが送り直した manifest の、前の許しとの違い（<c>PUT /v1/clients/me/manifest</c>。窓は変わった所だけを出す）。初回の求めは null。
-/// この時の <see cref="Scopes"/> は増えた種類だけ、<see cref="Namespace"/> は変えた時だけ
+/// この時の <see cref="Scopes"/> は増えた種類だけ、<see cref="Namespace"/> は変えた時だけ。<see cref="Name"/> は許した時の名前のまま
+/// （窓の見出しと拒否の数え方。名前を変えた時の新しい名前は <see cref="PluginManifestChange.NameAfter"/>）
 /// </param>
 public sealed record ApiClientRequestInfo(
     string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null,
@@ -67,7 +68,9 @@ internal enum ManifestWrite
     /// <summary>今の行と同じなので書かなかった。</summary>
     Unchanged,
 
-    /// <summary>今の行では比べが合わない（窓の間に行が変わった・錠の外で見たより増えていた）ので書かなかった。</summary>
+    /// <summary>
+    /// 今の控えでは比べが合わない（窓の間に行が変わった・錠の外で見たより増えていた・変えた先の名前がほかの行と重なった）ので書かなかった。
+    /// </summary>
     Stale,
 
     /// <summary>行が無い（取り消された）。</summary>
@@ -1134,7 +1137,9 @@ internal sealed class ApiClientRequests
     /// 名前を変える送り直しを許して行を書いた後の始末。新しい名前の拒否の記録も消す（前の名前の記録は <see cref="RememberAsync"/> が消す。
     /// 新しい名前の記録が残ると、人が許したばかりの行が次の送り直しで止まる）。持っている名前空間の宣言の名前を合わせる：
     /// 宣言は許しを取り消しても残り、設定に名前で出すので、manifest に schema が無い・置き場を外した行でも合わせる。
-    /// 宣言は別のファイル（別の錠）なので、行を書いた後に書く（初回の口の「行が先・宣言が後」と同じ順）。書けなくても行は戻さない（ログに残す）
+    /// 宣言の錠（<c>ExtensionRepository.ChangeSchemaAsync</c> の SemaphoreSlim）は、行の錠（<c>JsonFileStore.TryUpdateAsync</c> の SemaphoreSlim）と別の物で、
+    /// 行の錠の中で宣言を待つと錠を入れ子にする事になる（固まり得る）ので、行を書いた後に書く（初回の口の「行が先・宣言が後」と同じ順）。
+    /// 書けなくても行は戻さない（ログに残す）
     /// </summary>
     private async Task RenameAsync(ApiClientRecord before, PluginManifest manifest)
     {

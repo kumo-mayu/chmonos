@@ -479,6 +479,51 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 名前を変えた後は_新しい名前の求めが同じソフトとして前の行を置き換える()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        await WaitStateAsync(token, "approved");
+        var renamedId = Assert.Single(_state.Clients.All).Id;
+
+        // トークンを失くして新しい名前で求め直した：名前空間は同じソフトの物なので断らず、前に許可したソフトとして置き換える
+        using var request = await _client.PostAsync("/v1/clients/request",
+            new StringContent($$"""{ "manifest": {{Renamed(ManifestOf(AllScopes))}} }""", Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.Accepted, request.StatusCode);
+        var asked = await _approvals.NextAsync();
+        Assert.True(asked.Info.Replaces);
+        Assert.Equal(NamespaceClaim.Free, asked.Info.Claim!.Claim);
+        asked.Answer(new ApiClientDecision(true, AllScopes));
+
+        var requestId = (await JsonOf(request)).GetProperty("requestId").GetString();
+        using var result = await _client.PostAsync("/v1/clients/request/result",
+            new StringContent(JsonSerializer.Serialize(new { requestId, wait = 5 }), Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+
+        var row = Assert.Single(_state.Clients.All);
+        Assert.Equal(NewName, row.Name);
+        Assert.NotEqual(renamedId, row.Id);
+        Assert.Equal(Ns, row.Namespace);
+    }
+
+    [Fact]
+    public async Task 宣言の無い名前空間で名前を変えても_行だけを変えて宣言を作らない()
+    {
+        var token = await GrantAsync(NoSchema(ManifestOf(AllScopes)), AllScopes);
+        Assert.Null(_store.Extensions.LoadSchema(Ns));
+
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, NoSchema(Renamed(ManifestOf(AllScopes))))).Status);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        var body = await WaitStateAsync(token, "approved");
+
+        Assert.Equal(NewName, Assert.Single(_state.Clients.All).Name);
+        Assert.Equal(NewName, _store.ApiClients.Load().NamespaceOwners.Single(owner => owner.Namespace == Ns).Name);
+        Assert.Null(_store.Extensions.LoadSchema(Ns));
+        Assert.False(body.TryGetProperty("schemaCode", out var code) && code.ValueKind != JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task 古い1本のトークンの送り直しは403()
     {
         using var legacy = await SendPutAsync(LegacyToken, ManifestOf(AllScopes));
