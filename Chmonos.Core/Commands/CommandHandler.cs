@@ -1897,8 +1897,19 @@ public sealed class CommandHandler
     }
 
     /// <summary>
+    /// 改変のアバターの変更を、改変ごとに1本ずつ通す錠（<see cref="ChangeModificationAvatarAsync"/>）。
+    /// 改変の錠（置き場）は改変を書く間だけで、保存した検索はその外で別の錠で書く。同じ改変に X→Y・Y→Z が重なると
+    /// （API を2本同時など）、X→Y の保存した検索の書き換えが Y→Z の後に走り、改変は Z なのに保存した検索は Y の下に残った
+    /// （Codex の点検 2026-12-01 の 4）。改変の書き込みから保存した検索の書き換えまでをこの錠の中に並べる。
+    /// </summary>
+    private readonly Storage.KeyedGate<string> _avatarChangeLocks = new(StringComparer.Ordinal);
+
+    /// <summary>
     /// 改変のアバターを変え、保存した検索の条件を付いていかせる（U9）。改変 → 保存した検索の順に書く。
-    /// 保存した検索が書けなくても改変は戻さない（書けた分を言う。場所の付け替えと同じ）
+    /// 保存した検索が書けなくても改変は戻さない（書けた分を言う。場所の付け替えと同じ）。
+    /// 錠の順は「この改変の変更の錠（外・最後まで持つ）→ 改変の置き場の錠（書く間だけ）→ 保存した検索の錠（書く間だけ）」。
+    /// 中の2つは入れ子にせず順に取って放すので、ほかの道と逆順になる組は無い。<see cref="Storage.StoreWriteGate"/> は1ファイルを書く間だけ数えるので、
+    /// 外の錠を持ったまま門で待っても、引越し側は書き込みの抜けを待つだけで、この錠は取らない
     /// </summary>
     private async Task<CommandResult> ChangeModificationAvatarAsync(
         IModificationService modifications, UiCommand.ChangeModificationAvatar command, CancellationToken cancellationToken)
@@ -1908,6 +1919,21 @@ public sealed class CommandHandler
             return new CommandResult.Failed("アバターを選んでください。");
         }
 
+        var gate = _avatarChangeLocks.For(command.Id);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await ChangeModificationAvatarLockedAsync(modifications, command, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<CommandResult> ChangeModificationAvatarLockedAsync(
+        IModificationService modifications, UiCommand.ChangeModificationAvatar command, CancellationToken cancellationToken)
+    {
         if (await modifications.ChangeAvatarAsync(command.Id, command.AvatarItemId, command.ClearBlueprint, cancellationToken) is not { } change)
         {
             return new CommandResult.Failed("対象の改変が見つかりませんでした。");
