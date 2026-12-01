@@ -562,6 +562,46 @@ public sealed class InboxArchiveViewModel : ViewModelBase
         await ReadNextAsync(turn);
     }
 
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。</summary>
+    public ListPositionSlot ListPosition { get; } = new();
+
+    /// <summary>離れたときまでに読んでいた件数。戻した先の行がまだ読めていない時、ここまでは自分で読み足す。</summary>
+    public int ReadCount => _requested;
+
+    private int _restoreUpTo;
+
+    /// <summary>戻る・進むで開き直したときに、位置と、そこまで読み足す件数を預ける。</summary>
+    internal void HoldPosition(ListAnchor? anchor, int readCount)
+    {
+        ListPosition.Hold(anchor);
+        _restoreUpTo = readCount;
+    }
+
+    /// <summary>
+    /// 戻す先の行がまだ読めていない時に画面が呼ぶ。離れたときに読んでいた件数まで、続きを読む（それより先は読まない。
+    /// 月を丸ごと読むと作業セットが膨らむので、見ていた所までに限る）。読み始めた（読んでいる最中も）なら true
+    /// </summary>
+    public bool ContinueToRestore()
+    {
+        if (ListPosition.Pending is null || _state != ArchiveState.Ready || _requested >= _restoreUpTo && !IsLoadingMore)
+        {
+            return false;
+        }
+
+        if (IsLoadingMore)
+        {
+            return true;
+        }
+
+        if (!HasMore)
+        {
+            return false;
+        }
+
+        LoadMoreAsync().Forget();
+        return true;
+    }
+
     /// <summary>一覧の終わりに近づいたら画面が呼ぶ。読んでいる最中・残りが無いときは何もしない。</summary>
     public Task LoadMoreAsync()
     {

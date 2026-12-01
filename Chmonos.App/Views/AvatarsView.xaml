@@ -1032,7 +1032,7 @@
                     右：選んだアバターの詳細と、共通素体の管理。右の「商品ページを開く」で開いた商品ページは上に重ね、こちらは隠すだけ
                     （open.md 95 行。フォルダ・改変の画面と同じ）。Collapsed でなく Hidden にするのは、戻った時に流した位置を切り詰めないため
                 -->
-                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+                <ScrollViewer x:Name="DetailScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
                     <ScrollViewer.Style>
                         <Style TargetType="ScrollViewer">
                             <Style.Triggers>

@@ -13,6 +13,9 @@ public partial class AvatarsView : UserControl
     {
         InitializeComponent();
 
+        // 戻る・進むで来たら、右の詳細を離れたときの位置へ（U4）。左の一覧は選んだ行を見える所へ流す作りが既にあるので、ここでは扱わない
+        _ = new DetailScrollKeeper(this, DetailScroll);
+
         // 共通素体の欄は候補付きの欄（`SuggestBox`）に替えた（I6）。
         // 編集できる ComboBox の癖（開いている間の Enter を自分で処理済みにする・項目の押下が親まで上がる）を
         // ここで受け直していたが、その手当てごと要らなくなった

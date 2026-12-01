@@ -20,16 +20,22 @@ public partial class InboxView : UserControl
         // 一覧の中の ScrollViewer は見方を切り替えるまで作られないので、上がってくる知らせで受ける
         ArchiveList.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnArchiveScrolled));
 
-        // 戻る・進むで来たら、今の通知の一覧を離れたときの位置へ（U4）。保管した通知は100件ずつ後から読むので外した（ui-rules.md）
+        // 戻る・進むで来たら、今の通知の一覧を離れたときの位置へ（U4）
         _ = new ListAnchorKeeper(this, LinesList,
             context => context is InboxViewModel { Archive: null } inbox ? (inbox.ListPosition, inbox.Lines) : null,
             line => KeysOf(line).FirstOrDefault(), KeysOf);
+
+        // 保管した通知も同じ。ただし100件ずつ後から読むので、戻す先の行が未読なら離れたときに読んでいた件数まで読み足す
+        _ = new ListAnchorKeeper(this, ArchiveList,
+            context => context is InboxViewModel { Archive: { } archive } ? (archive.ListPosition, archive.Lines) : null,
+            line => KeysOf(line).FirstOrDefault(), KeysOf,
+            loadMore: context => context is InboxViewModel { Archive: { } archive } && archive.ContinueToRestore());
     }
 
     /// <summary>今の通知の行の鍵。束は種類で1つ、知らせは自分の ID で引く（同じ商品の知らせが幾つもあるので商品 ID では引かない）。</summary>
     private static IEnumerable<string> KeysOf(object line) => line switch
     {
-        InboxViewModel => ["head"],
+        InboxViewModel or ArchiveHeadLine => ["head"],
         InboxHeadLine head => ["group:" + head.Group.Kind],
         InboxRowLine row => ["note:" + row.Row.Record.Id],
         _ => [],

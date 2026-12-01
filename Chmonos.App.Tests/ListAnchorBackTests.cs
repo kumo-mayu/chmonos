@@ -124,10 +124,141 @@ public class ListAnchorBackTests
         Assert.Equal(new ListAnchor("key5", -10), slot.Capture());
     });
 
+    [Fact]
+    public Task 戻す先の行がまだ読めていなければ_続きを読む手順を呼び_読めたところで当てる() => WithKeeper((view, list, lines, slot) =>
+    {
+        slot.Hold(new ListAnchor("key8", 0));
+        lines.Add("key0");
+        lines.Add("key1");
+        Settle(view);
+        Settle(view);
+
+        Assert.Equal(14, lines.Count); // 2 → 8 → 14 で key8 に届いたら、それ以上は読まない
+        Assert.Equal(8 * RowHeight, Viewer(list).VerticalOffset, 1);
+    }, loadMore: lines =>
+    {
+        // 見つかるまで6行ずつ読み足す（保管した通知が100件ずつ読むのと同じ形）。20行まで読んだら終わり
+        if (lines.Count >= 20)
+        {
+            return false;
+        }
+
+        foreach (var index in Enumerable.Range(lines.Count, 6))
+        {
+            lines.Add($"key{index}");
+        }
+
+        return true;
+    });
+
+    [Fact]
+    public Task 保管した通知は_戻すと離れたときに読んでいた件数まで読み足す() => TestApp.Run(async app =>
+    {
+        await app.AddItemAsync(Make.Item("1000001", "作り物の衣装"));
+        await app.Store.NotificationArchive.AppendAsync(Enumerable.Range(0, 250).Select(i => new NotificationRecord
+        {
+            Id = $"oct-{i:D3}",
+            Kind = NotificationKind.ItemUpdated,
+            ItemId = "9900601",
+            Title = "作り物の衣装",
+            Detail = "価格：500 → 800",
+            CreatedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.FromHours(9)).AddMinutes(i),
+            IsRead = true,
+        }).ToList());
+        var main = await app.StartAsync();
+        main.ShowInbox();
+        await app.SettleAsync();
+        ((InboxViewModel)main.CurrentViewModel!).ShowArchiveCommand.Execute(null);
+        var archive = Assert.IsType<InboxViewModel>(main.CurrentViewModel).Archive!;
+        await archive.Pending;
+        await archive.LoadMoreAsync();
+        await archive.LoadMoreAsync();
+        Assert.Equal(250, archive.ReadCount);
+        archive.ListPosition.Reader = () => Remembered;
+
+        main.ShowItem((await app.Store.Items.LoadAsync("1000001"))!);
+        main.GoBack();
+
+        var back = Assert.IsType<InboxViewModel>(main.CurrentViewModel).Archive!;
+        Assert.NotSame(archive, back);
+        await back.Pending;
+        Assert.Equal(Remembered, back.ListPosition.Pending);
+        Assert.Equal(100, back.ReadCount); // 開き直した直後は最初の100件だけ
+
+        // 戻す先が未読の分にある間は、離れたときの件数まで続けて読む
+        while (back.ContinueToRestore())
+        {
+            await back.Pending;
+        }
+
+        Assert.Equal(250, back.ReadCount);
+        Assert.False(back.ContinueToRestore()); // 上限まで読んだら、これ以上は読まない
+
+        // 人が触って預かりを捨てたら、読み足さない
+        back.ListPosition.Release();
+        Assert.False(back.ContinueToRestore());
+        await app.SettleAsync();
+    });
+
+    [Fact]
+    public Task アバターの管理の右の詳細は_戻ると離れたときの位置を預かり_中身が伸びたら当て直し_人が触ったらやめる() => TestApp.Run(async app =>
+    {
+        var main = await app.StartAsync();
+        main.ShowAvatars();
+        var avatars = Assert.IsType<AvatarsViewModel>(main.CurrentViewModel);
+        Assert.Null(avatars.PendingDetailScroll);
+
+        // 履歴が位置を控えて、新しい画面へ預ける
+        avatars.DetailScrollReader = () => 600;
+        main.ShowSettings();
+        main.GoBack();
+        var back = Assert.IsType<AvatarsViewModel>(main.CurrentViewModel);
+        Assert.NotSame(avatars, back);
+        Assert.Equal(600, back.PendingDetailScroll);
+
+        // 中身は開いた後に組まれて伸びる。短い間は切り詰められ、伸びたら当て直す
+        var body = new Border { Height = 100 };
+        var viewer = new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        var host = new Border { Height = 200, Width = 200, Child = viewer };
+        _ = new DetailScrollKeeper(host, viewer);
+        using var source = new HwndSource(new HwndSourceParameters("DetailScrollKeeperTests")
+        {
+            WindowStyle = unchecked((int)0x80000000),
+            ExtendedWindowStyle = 0x00000080,
+            PositionX = -30000,
+            PositionY = -30000,
+            Width = 1,
+            Height = 1,
+        })
+        {
+            RootVisual = host,
+        };
+        host.DataContext = back;
+        Settle(host);
+        Assert.Equal(0, viewer.VerticalOffset, 1);
+
+        body.Height = 2000;
+        Settle(host);
+        Settle(host);
+        Assert.Equal(600, viewer.VerticalOffset, 1);
+        Assert.Equal(600, back.CaptureDetailScroll(), 1);
+
+        // 人がホイールを回したら、それ以降は引き戻さない
+        host.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+        Assert.Null(back.PendingDetailScroll);
+        viewer.ScrollToVerticalOffset(0);
+        body.Height = 3000;
+        Settle(host);
+        Assert.Equal(0, viewer.VerticalOffset, 1);
+        await app.SettleAsync();
+    });
+
     private const double RowHeight = 40;
 
     /// <summary>仮想化した一覧（管理の画面・通知と同じ組み方）を、外に出さない窓に置いて結ぶ。行は文字列で、そのまま鍵にする。</summary>
-    private static Task WithKeeper(Action<Border, ItemsControl, ObservableCollection<object>, ListPositionSlot> body) => UiThread.Run(() =>
+    private static Task WithKeeper(
+        Action<Border, ItemsControl, ObservableCollection<object>, ListPositionSlot> body,
+        Func<ObservableCollection<object>, bool>? loadMore = null) => UiThread.Run(() =>
     {
         var lines = new ObservableCollection<object>();
         var slot = new ListPositionSlot();
@@ -146,7 +277,7 @@ public class ListAnchorBackTests
 
         var host = new Border { Height = 200, Width = 200, Child = list, DataContext = slot };
         _ = new ListAnchorKeeper(host, list, context => context is ListPositionSlot found ? (found, lines) : null,
-            line => line as string, line => line is string key ? [key] : [], evenIfHidden: true);
+            line => line as string, line => line is string key ? [key] : [], evenIfHidden: true, loadMore: loadMore is null ? null : _ => loadMore(lines));
 
         using var source = new HwndSource(new HwndSourceParameters("ListAnchorBackTests")
         {
