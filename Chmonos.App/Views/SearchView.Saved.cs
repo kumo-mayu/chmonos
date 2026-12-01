@@ -23,6 +23,12 @@ public partial class SearchView
     /// 開いたら先頭の行（無ければ「今の検索を保存」）に止まる。開いたのに止まり先がボタンのままだと、
     /// 矢印を押しても何も選べない
     /// </summary>
+    /// <summary>畳んだ帯のボタンから開く（U2。開く一覧も、選んだときの動きも、欄の中のボタンと同じ物）。</summary>
+    private void OnSavedRailClick(object sender, RoutedEventArgs e) => SavedSearchesButton.IsChecked = true;
+
+    /// <summary>閉じたときに戻る先。畳んでいる間は欄の中のボタンが見えないので、帯のボタンへ戻す。</summary>
+    private System.Windows.Controls.Control SavedReturnTarget => SavedRailButton.IsVisible ? SavedRailButton : SavedSearchesButton;
+
     private void OnSavedPopupOpened(object? sender, EventArgs e)
         => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
@@ -46,7 +52,7 @@ public partial class SearchView
             {
                 if (Keyboard.FocusedElement is null)
                 {
-                    SavedSearchesButton.Focus();
+                    SavedReturnTarget.Focus();
                 }
             });
         }
@@ -75,7 +81,7 @@ public partial class SearchView
     private void CloseSavedPopup()
     {
         SavedSearchesButton.IsChecked = false;
-        SavedSearchesButton.Focus();
+        SavedReturnTarget.Focus();
     }
 
     /// <summary>
@@ -89,6 +95,7 @@ public partial class SearchView
         var ours = focused is null
             || SavedSearchPopup.IsOpen
             || ReferenceEquals(focused, SavedSearchesButton)
+            || ReferenceEquals(focused, SavedRailButton)
             || IsWithin(SavedSearchPanel, focused);
         if (!ours)
         {
