@@ -312,6 +312,7 @@ public sealed partial class SearchViewModel
 
         // フォルダごとにまとめて出す（フォルダの外の物を先に）。上へ・下へはフォルダの中で動かすので、端もフォルダの中で決める
         var grouped = SavedSearches.Grouped(_saved);
+        var folderNames = SavedSearches.Folders(_saved).ToList();
         string? previousFolder = null;
         var first = true;
         for (var index = 0; index < grouped.Count; index++)
@@ -331,8 +332,10 @@ public sealed partial class SearchViewModel
 
             var canMoveUp = index > 0 && SavedSearches.SameFolder(SavedSearches.FolderOf(grouped[index - 1]), folder);
             var canMoveDown = index < grouped.Count - 1 && SavedSearches.SameFolder(SavedSearches.FolderOf(grouped[index + 1]), folder);
+            var folderOrder = folder is null ? -1 : folderNames.FindIndex(other => SavedSearches.SameName(other, folder));
             var header = folder is not null && (first || !SavedSearches.SameFolder(previousFolder, folder)) ? folder : null;
-            SavedRows.Add(new SavedSearchRow(this, entry, summary, canMoveUp, canMoveDown, header, SavedFolderTargets(folder)));
+            SavedRows.Add(new SavedSearchRow(this, entry, summary, canMoveUp, canMoveDown, header, SavedFolderTargets(folder),
+                canMoveFolderUp: folderOrder > 0, canMoveFolderDown: folderOrder >= 0 && folderOrder < folderNames.Count - 1));
             previousFolder = folder;
             first = false;
         }
@@ -436,6 +439,12 @@ public sealed partial class SearchViewModel
             list => SavedSearches.RemoveFolder(list, folder),
             focus: FirstSavedIn(folder) ?? string.Empty);
 
+    /// <summary>フォルダを1つ上・下の隣のフォルダと入れ替える（見出しの「…」と右クリック。行の上へ・下へと同じ言い方）。止まり直すのは、そのフォルダの先頭の行</summary>
+    public Task MoveSavedFolderAsync(string folder, int delta)
+        => ChangeSavedAsync(
+            list => SavedSearches.MoveFolder(list, folder, delta),
+            focus: FirstSavedIn(folder) ?? string.Empty);
+
     private string? FirstSavedIn(string folder)
         => _saved.FirstOrDefault(entry => SavedSearches.SameFolder(SavedSearches.FolderOf(entry), folder))?.Name;
 }
@@ -456,7 +465,8 @@ public sealed class SavedSearchRow : ViewModelBase
 
     internal SavedSearchRow(
         SearchViewModel owner, SearchHistoryEntry entry, string summary, bool canMoveUp, bool canMoveDown,
-        string? folderHeader = null, IReadOnlyList<SavedFolderTarget>? folderTargets = null)
+        string? folderHeader = null, IReadOnlyList<SavedFolderTarget>? folderTargets = null,
+        bool canMoveFolderUp = false, bool canMoveFolderDown = false)
     {
         Entry = entry;
         Summary = summary;
@@ -480,6 +490,8 @@ public sealed class SavedSearchRow : ViewModelBase
         {
             RenameFolderCommand = new RelayCommand(() => owner.RenameSavedFolderFromMenu(folderHeader));
             RemoveFolderCommand = new RelayCommand(() => owner.RemoveSavedFolderAsync(folderHeader).Forget());
+            MoveFolderUpCommand = new RelayCommand(() => owner.MoveSavedFolderAsync(folderHeader, -1).Forget(), () => canMoveFolderUp);
+            MoveFolderDownCommand = new RelayCommand(() => owner.MoveSavedFolderAsync(folderHeader, +1).Forget(), () => canMoveFolderDown);
         }
 
         ApplyCommand = new RelayCommand(() => owner.ApplySaved(entry));
@@ -505,6 +517,11 @@ public sealed class SavedSearchRow : ViewModelBase
 
     /// <summary>見出しの「…」：フォルダを削除（中身はフォルダの外へ。見出しのある行だけ）。</summary>
     public RelayCommand? RemoveFolderCommand { get; }
+
+    /// <summary>見出しの「…」：フォルダを上へ・下へ（隣のフォルダと入れ替え。端では押せない。見出しのある行だけ）。</summary>
+    public RelayCommand? MoveFolderUpCommand { get; }
+
+    public RelayCommand? MoveFolderDownCommand { get; }
 
     /// <summary>名前の無い行（手で書いた JSON）は要約を名前の代わりに出す。</summary>
     public string Name => Entry.IsNamed ? Entry.Name! : Summary;
