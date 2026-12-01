@@ -23,6 +23,11 @@ public sealed class SortDividerBorder : Border
     /// <summary>札と一覧の余白の右クリックの項目の名前。設定の「並べ替えたとき、まとまりごとに区切りを表示」の後ろ半分で、同じ値だと分かるようにする</summary>
     public const string SortDividerMenuHeader = "まとまりごとに区切りを表示";
 
+    /// <summary>札の右クリックの項目（ユーザ判断 2026-12-01）。まとまりが全部選ばれているときは <see cref="DeselectGroupHeader"/> になる</summary>
+    public const string SelectGroupHeader = "このまとまりをすべて選択";
+
+    public const string DeselectGroupHeader = "このまとまりの選択を解除";
+
     private MouseButton? _pressed;
 
     public SortDividerBorder()
@@ -72,7 +77,7 @@ public sealed class SortDividerBorder : Border
     /// </summary>
     internal static ContextMenu? BuildMenu(SortDivider divider)
     {
-        if (!divider.IsPressable && divider.HideDividersCommand is null)
+        if (!divider.IsPressable && divider.HideDividersCommand is null && divider.SelectGroup is null)
         {
             return null;
         }
@@ -90,6 +95,25 @@ public sealed class SortDividerBorder : Border
             }
 
             menu.Items.Add(booth);
+        }
+
+        if (divider.SelectGroup is { } selectGroup)
+        {
+            // 札は商品ではなく、キーボードにも止まらない（2026-10-01）ので、まとまりを選ぶ入口はこのメニューだけ。
+            // 全部選ばれているときは言い方を替える（開くたびに見直す。札は使い回され、選び方は札の外で変わる）
+            if (menu.Items.Count > 0)
+            {
+                menu.Items.Add(new Separator());
+            }
+
+            var select = Item(SelectGroupHeader, "SortDivider.Menu.SelectGroup", new RelayCommand(selectGroup));
+            menu.Opened += (_, _) =>
+            {
+                var header = divider.IsGroupAllSelected?.Invoke() == true ? DeselectGroupHeader : SelectGroupHeader;
+                select.Header = header;
+                System.Windows.Automation.AutomationProperties.SetName(select, header);
+            };
+            menu.Items.Add(select);
         }
 
         if (divider.HideDividersCommand is { } hide)
