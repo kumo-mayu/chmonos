@@ -386,4 +386,20 @@ public sealed class ApiExtensionBatchTests : IAsyncLifetime
         // 部分的に断った batch でも、書けた件は知らせる
         AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(2)], Ns)], await ValueChangesAsync());
     }
+
+    /// <summary>途中で書けずに止まった batch でも、止まるまでに書けた件は知らせる（知らせは最後にまとめて流すので、止まった時も流す）。</summary>
+    [Fact]
+    public async Task 途中で止まった_batch_でも書けた件は知らせる()
+    {
+        _beforeExecute = command => command is UiCommand.ChangeExtensionValues { Target.Key: var key } && key == ItemId(2)
+            ? throw new IOException("作り物の書けない事")
+            : Task.CompletedTask;
+
+        var (status, _, _) = await BatchAsync([Entry(0, """{ "polyCount": 1 }"""), Entry(1, """{ "polyCount": 2 }"""), Entry(2, """{ "polyCount": 3 }""")]);
+
+        Assert.NotEqual(HttpStatusCode.OK, status);
+        Assert.True(File.Exists(ValueFile(1)));
+        Assert.False(File.Exists(ValueFile(2)));
+        AssertChanges([($"{Ns}/items", [ItemId(0), ItemId(1)], Ns)], await ValueChangesAsync());
+    }
 }
