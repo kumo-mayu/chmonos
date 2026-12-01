@@ -887,7 +887,7 @@ internal sealed class ApiClientRequests
                 $"ソフト「{record.Name}」が名前空間「{record.Namespace}」を{(taken.Claim == NamespaceClaim.Moved ? "前の許しから置き換えた" : "前の持ち主から引き継いだ")}");
         }
 
-        var launchAnswer = entry.Info.Manifest?.Launch is not null && record.Launch is null ? PluginLaunches.Unavailable : null;
+        var launchAnswer = PluginLaunches.StateOf(record, entry.Info.Manifest?.Launch is not null && record.Launch is null);
         return (new ClientResultAnswer(Approved, token, record.Id, record.Scopes, Launch: launchAnswer), entry.Info.Manifest);
     }
 

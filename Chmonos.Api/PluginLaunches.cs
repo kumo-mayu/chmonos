@@ -34,6 +34,20 @@ public static class PluginLaunches
     /// <summary>答えの <c>launch</c>：manifest に起動を書いたが、この行では起動できない。</summary>
     public const string Unavailable = "unavailable";
 
+    /// <summary>答えの <c>launch</c>：起動を許していて、押した時に動いていなければ起動する。</summary>
+    public const string Enabled = "enabled";
+
+    /// <summary>答えの <c>launch</c>：人が設定で起動だけを外した（同じ manifest の送り直しでは戻らない）。</summary>
+    public const string Removed = "removed";
+
+    /// <summary>
+    /// 答えの <c>launch</c> を行から決める（Gemini の点検 P2・2026-12-01）。前は unavailable の時しか返さず、
+    /// 設定で起動を外されたソフトが同じ manifest を送り直すと 200 で何も無く、起動が効くと取り違えた。
+    /// この接続で起動できないと分かっている時（<paramref name="unavailable"/>）はそれを先にする。起動を宣言していない・控えていない行は null
+    /// </summary>
+    public static string? StateOf(ApiClientRecord? row, bool unavailable = false)
+        => unavailable ? Unavailable : row?.Launch is null ? null : row.LaunchRemoved ? Removed : Enabled;
+
     /// <summary>
     /// 起動できる行か。ブラウザのページ（オリジンの行）は exe を持たず、exe を引けなかった行は起動する物が無い。
     /// UNC（<c>\\</c> で始まる）など手元のディスクでない場所は、置き場の持ち主が中身を替えられ、届かない時に押すたびに待たされるので起動しない

@@ -264,7 +264,7 @@ internal static class ApiClientEndpoints
             state.Clients.MenuOf(clientId),
             schemaCode is null ? null : "failed",
             schemaCode,
-            launch);
+            PluginLaunches.StateOf(row, launch == PluginLaunches.Unavailable));
     }
 
     /// <summary>ソフトごとのトークンの要求か。api.json のトークンはどのソフトか分からず、行が無いので断る。</summary>

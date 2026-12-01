@@ -126,7 +126,7 @@ public sealed record ClientResultRequest(string RequestId, int? Wait);
 /// <param name="Schema">
 /// manifest の欄の宣言を書けなかった時だけ <c>failed</c>（トークンは渡す。ソフトは宣言を送り直す）。理由は <see cref="SchemaCode"/>（<c>fieldTypeChanged</c> など）。ほかは省く
 /// </param>
-/// <param name="Launch">manifest に起動を書いたが、この行では起動できない時だけ <c>unavailable</c>（ブラウザのページ・exe を確かめられない・UNC）。ほかは省く。</param>
+/// <param name="Launch">起動の状態（docs/spec/plugin-launch.md）：<c>enabled</c>（押した時に起動する）・<c>removed</c>（人が設定で起動を外した）・<c>unavailable</c>（manifest に起動を書いたが、この接続では起動できない：ブラウザのページ・exe を確かめられない・UNC）。起動を宣言していなければ省く。</param>
 public sealed record ClientResultAnswer(
     string State, string? Token, string? ClientId, IReadOnlyList<string>? Scopes,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,
@@ -267,7 +267,7 @@ public sealed record PluginMenuAnswer(string State, IReadOnlyList<PluginMenuItem
 /// ほかの欄は今の行の中身（許した種類・求められた種類・名前空間・メニュー）
 /// </summary>
 /// <param name="Schema">欄の宣言を書けなかった時だけ <c>failed</c>（理由は <see cref="SchemaCode"/>）。ほかは省く。</param>
-/// <param name="Launch">manifest に起動を書いたが、この行では起動できない時だけ <c>unavailable</c>（ブラウザのページ・exe を確かめられない・UNC。docs/spec/plugin-launch.md）。ほかは省く。</param>
+/// <param name="Launch">起動の状態（docs/spec/plugin-launch.md）：<c>enabled</c>（押した時に起動する）・<c>removed</c>（人が設定で起動を外した）・<c>unavailable</c>（manifest に起動を書いたが、この接続では起動できない：ブラウザのページ・exe を確かめられない・UNC）。起動を宣言していなければ省く。</param>
 public sealed record ClientManifestAnswer(
     string State, IReadOnlyList<string> Scopes, IReadOnlyList<string> AskedScopes, string? Namespace, IReadOnlyList<PluginMenuItemRef> Menu,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Schema = null,

@@ -61,9 +61,9 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
     [Fact]
     public async Task 許すと_起動を接続の_exe_と指紋で控え_押した時の確かめが通る()
     {
-        var (_, answer) = await GrantAsync(ManifestOf("--serve"));
+        var (token, answer) = await GrantAsync(ManifestOf("--serve"));
 
-        Assert.False(answer.TryGetProperty("launch", out _));
+        Assert.Equal(PluginLaunches.Enabled, answer.GetProperty("launch").GetString());
         var launch = Row().Launch!;
         Assert.Equal(_exe, launch.ExePath);
         Assert.Equal(["--serve"], launch.Args);
@@ -72,6 +72,7 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
 
         var verdict = PluginLaunches.Verify(Row());
         Assert.Equal(PluginLaunchCheck.Ok, verdict.Check);
+        Assert.Equal(PluginLaunches.Enabled, (await GetManifestAsync(token)).GetProperty("launch").GetString());
         Assert.Equal(_exe, verdict.Target!.ExePath);
         Assert.Equal(Path.GetDirectoryName(_exe), verdict.Target.WorkingDirectory);
     }
@@ -211,10 +212,14 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
 
         // ソフトを更新して送り直しても（指紋は新しくなる）聞かず、外したままにする
         await File.WriteAllTextAsync(_exe, "作り物の exe の2版（長さも違う）");
-        var (status, _) = await PutAsync(token, ManifestOf("--serve"));
+        var (status, body) = await PutAsync(token, ManifestOf("--serve"));
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(0, _approvals.Pending);
         Assert.True(Row().LaunchRemoved);
+
+        // 外された事をソフトが答えで知れる（前は何も返さず、起動が効くと取り違えた。2026-12-01）
+        Assert.Equal(PluginLaunches.Removed, body.GetProperty("launch").GetString());
+        Assert.Equal(PluginLaunches.Removed, (await GetManifestAsync(token)).GetProperty("launch").GetString());
         Assert.False(PluginLaunches.IsAllowed(Row()));
         Assert.Equal(PluginLaunches.FingerprintOf(_exe)!.Sha256, Row().Launch!.ExeSha256);
     }
@@ -326,6 +331,14 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
         message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await _client.SendAsync(message);
         return (response.StatusCode, await JsonOf(response));
+    }
+
+    private async Task<JsonElement> GetManifestAsync(string token)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Get, "/v1/clients/me/manifest");
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await _client.SendAsync(message);
+        return JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
     }
 
     private async Task WaitStateAsync(string token, string state)
