@@ -255,7 +255,8 @@ public sealed class ExtensionRepository(AppPaths paths)
     /// 付け先の鍵が変わった（商品 ID の付け替え・統合）時に、名前空間ごとに値とメモを移す（spec「付け先の変化」）。
     /// 移す先に値かメモが1つでもあれば移す先の組を残して元を消し、無ければ元の組を移す（属性の「移す先に1つでも付いていれば移す先の組」と同じ）。
     /// 値とメモを組で扱うのは、メモがソフトの同期の印など値と対の物を持つため（片方だけ移すと食い違う）。
-    /// 何回当てても同じ結果になる（止まった付け替えの続きでも呼ぶ）
+    /// 何回当てても同じ結果になる（止まった付け替えの続きでも呼ぶ）。ただし「移す先に値だけ・元にメモ欄だけ」は、
+    /// 値を移した後・メモ欄を移す前に止まった続きと見て、残ったメモ欄を移す（移す先を残す扱いにしない）
     /// </summary>
     /// <param name="keepSourceOnConflict">
     /// 真なら、移す先を残した名前空間の元の組を消さずに残す（ショップの鍵の付け替え。ユーザ判断 2026-11-28「A」：
@@ -287,6 +288,23 @@ public sealed class ExtensionRepository(AppPaths paths)
                     var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
                     if (!pairs.Any(pair => File.Exists(pair.Item1)))
                     {
+                        continue;
+                    }
+
+                    // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
+                    // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
+                    // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
+                    // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
+                    var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
+                        && !File.Exists(pairs[0].Item1) && File.Exists(pairs[1].Item1);
+                    if (resumed)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(pairs[1].Item2)!);
+                        File.Move(pairs[1].Item1, pairs[1].Item2);
+                        // 止まった回は知らせ（下の Invoke）と消している途中の欄の落としに届いていないので、ここで流す
+                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
+                        changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
+                        moved.Add(ns);
                         continue;
                     }
 

@@ -1028,4 +1028,38 @@ public class ItemIdChangeTests : IDisposable
         Assert.Null(_store.Extensions.LoadValues("outfit-checker", ExtensionTarget.Item(LocalId)!));
         Assert.Null(_store.Extensions.LoadMemo("outfit-checker", ExtensionTarget.Item(LocalId)!));
     }
+
+    /// <summary>
+    /// 値を移した後・メモ欄を移す前に止まった付け替えの続きは、残ったメモ欄を移す（Codex の点検 2026-12-01 の 1）。
+    /// 前は「移す先に値がある」を本当の重なりと取り違え、元に残ったメモ欄（同期の印など。戻せない）を消していた。
+    /// 止まった回は知らせに届いていないので、続きで元と先を1回ずつ知らせる
+    /// </summary>
+    [Fact]
+    public async Task 値だけ移して止まった付け替えの続きはメモ欄を消さずに移す()
+    {
+        await SaveLocalItemAsync(new LocalBlock { LocalFiles = [File("aaa")] });
+        await PutExtensionAsync(LocalId, 7, memo: "同期の印");
+        var from = ExtensionTarget.Item(LocalId)!;
+        var to = ExtensionTarget.Item(RealId)!;
+        // 止まった所を作る：値のファイルだけが移す先へ移り、メモ欄は元に残っている
+        var valueTo = _store.Extensions.ValuePath("outfit-checker", to);
+        Directory.CreateDirectory(Path.GetDirectoryName(valueTo)!);
+        System.IO.File.Move(_store.Extensions.ValuePath("outfit-checker", from), valueTo);
+        var seen = new List<ExtensionValueChange>();
+        _store.Extensions.ValuesChanged += change => { lock (seen) { seen.Add(change); } };
+
+        Assert.Equal(ItemIdChangeOutcome.Moved, await _service.ChangeItemIdAsync(LocalId, RealId));
+
+        Assert.Equal(7, ExtensionValue(RealId));
+        Assert.Equal("同期の印", _store.Extensions.LoadMemo("outfit-checker", to)?.Memo?.GetString());
+        Assert.Null(_store.Extensions.LoadValues("outfit-checker", from));
+        Assert.Null(_store.Extensions.LoadMemo("outfit-checker", from));
+        Assert.Equal(
+            new[]
+            {
+                new ExtensionValueChange("outfit-checker", from, ExtensionWriters.Chmonos),
+                new ExtensionValueChange("outfit-checker", to, ExtensionWriters.Chmonos),
+            }.OrderBy(change => change.Target.ToString()),
+            seen.OrderBy(change => change.Target.ToString()));
+    }
 }
