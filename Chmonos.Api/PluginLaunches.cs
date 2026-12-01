@@ -19,8 +19,11 @@ public enum PluginLaunchCheck
     Changed,
 }
 
-/// <summary>起動する物。作業フォルダは exe のフォルダ（docs/spec/plugin-launch.md。台本の場所は引数で渡せる）。</summary>
-public sealed record PluginLaunchTarget(string ExePath, IReadOnlyList<string> Args, string WorkingDirectory);
+/// <summary>
+/// 起動する物。作業フォルダは exe のフォルダ（docs/spec/plugin-launch.md。台本の場所は引数で渡せる）。
+/// <paramref name="Fingerprint"/> は確かめた時の控えの指紋で、起動の直前に今の行と照らし直す物（<see cref="PluginLaunches.Matches"/>）
+/// </summary>
+public sealed record PluginLaunchTarget(string ExePath, IReadOnlyList<string> Args, string WorkingDirectory, PluginExeFingerprint? Fingerprint = null);
 
 /// <summary>判定と、起動してよい時の起動する物。</summary>
 public sealed record PluginLaunchVerdict(PluginLaunchCheck Check, PluginLaunchTarget? Target);
@@ -104,6 +107,21 @@ public static class PluginLaunches
         }
 
         return new PluginLaunchVerdict(
-            PluginLaunchCheck.Ok, new PluginLaunchTarget(launch.ExePath, launch.Args, Path.GetDirectoryName(launch.ExePath) ?? string.Empty));
+            PluginLaunchCheck.Ok,
+            new PluginLaunchTarget(launch.ExePath, launch.Args, Path.GetDirectoryName(launch.ExePath) ?? string.Empty, new PluginExeFingerprint(launch.ExeSha256, launch.ExeSize)));
     }
+
+    /// <summary>
+    /// 確かめた <paramref name="verified"/> が、今の行の起動と同じかを照らす（起動の直前。exe は読まない）。
+    /// 確かめている間（exe を読む間）に、設定で起動を外す・manifest の送り直しで exe・引数・指紋が変わると、
+    /// 前の物で起動してしまうため（Codex の点検・2026-12-01）。exe・引数・指紋（ハッシュと大きさ）のどれかが違えば別物とする：
+    /// 引数は人が許した起動の一部で、指紋は許した exe そのもの。行が無い・許していなければ（<see cref="IsAllowed"/>）合わない
+    /// </summary>
+    public static bool Matches(ApiClientRecord? row, PluginLaunchTarget verified)
+        => row is not null && IsAllowed(row) && row.Launch is { } launch
+            && string.Equals(launch.ExePath, verified.ExePath, StringComparison.OrdinalIgnoreCase)
+            && launch.Args.SequenceEqual(verified.Args, StringComparer.Ordinal)
+            && verified.Fingerprint is { } print
+            && launch.ExeSize == print.Size
+            && string.Equals(launch.ExeSha256, print.Sha256, StringComparison.OrdinalIgnoreCase);
 }

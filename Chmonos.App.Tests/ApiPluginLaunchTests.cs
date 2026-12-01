@@ -266,6 +266,54 @@ public sealed class ApiPluginLaunchTests
     });
 
     [Fact]
+    public Task 確かめている間に起動を外されたら_前の実行ファイルで起動せず_起動待ちを捨てて応答していないと言う() => Run(async setup =>
+    {
+        // 確かめ（exe を読む所）に待ちを差し込み、その間に設定で起動を外す
+        var inside = new SemaphoreSlim(0);
+        var release = new SemaphoreSlim(0);
+        setup.App.Services.PluginEvents.LaunchFingerprintOf = path =>
+        {
+            var print = PluginLaunches.FingerprintOf(path);
+            inside.Release();
+            release.Wait();
+            return print;
+        };
+
+        var press = setup.PressAsync();
+        await inside.WaitAsync();
+
+        var settings = new SettingsViewModel(setup.App.Services, setup.Main);
+        settings.ApiClients.Single().RemoveLaunchCommand.Execute(null);
+        await setup.App.SettleAsync();
+        settings.OnLeaving();
+
+        release.Release();
+        await press;
+
+        Assert.Empty(setup.Launcher.Started);
+        Assert.False(setup.App.Services.PluginEvents.IsLaunchWaiting("tool"));
+        Assert.Equal("作り物_道具が応答していません。", setup.Menus.NoticeText);
+        Assert.True(setup.Menus.NoticeFailed);
+    });
+
+    [Fact]
+    public void 起動の照らし直しは_行が無い_起動を外した_exeと引数と指紋のどれかが違う時に合わない()
+    {
+        var launch = new ApiClientLaunchRecord { ExePath = @"C:\作り物\道具.exe", Args = ["--a", "b"], ExeSha256 = "ab12", ExeSize = 10 };
+        var row = new ApiClientRecord { Id = "tool", Name = Name, Launch = launch };
+        var target = new PluginLaunchTarget(launch.ExePath, ["--a", "b"], @"C:\作り物", new PluginExeFingerprint("AB12", 10));
+
+        Assert.True(PluginLaunches.Matches(row, target));
+        Assert.False(PluginLaunches.Matches(null, target));
+        Assert.False(PluginLaunches.Matches(row with { LaunchRemoved = true }, target));
+        Assert.False(PluginLaunches.Matches(row with { Launch = launch with { ExePath = @"C:\作り物\別.exe" } }, target));
+        Assert.False(PluginLaunches.Matches(row with { Launch = launch with { Args = ["--a"] } }, target));
+        Assert.False(PluginLaunches.Matches(row with { Launch = launch with { ExeSha256 = "cd34" } }, target));
+        Assert.False(PluginLaunches.Matches(row with { Launch = launch with { ExeSize = 11 } }, target));
+        Assert.False(PluginLaunches.Matches(row, target with { Fingerprint = null }));
+    }
+
+    [Fact]
     public Task 起動できない状況では灰色で起動しない() => Run(async setup =>
     {
         var menus = setup.Menus;

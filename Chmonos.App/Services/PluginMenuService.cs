@@ -144,6 +144,16 @@ public sealed class PluginMenuService : ViewModelBase
             return;
         }
 
+        // 確かめてから持つまでの間に、設定で起動を外された・manifest の送り直しで起動が変わった時は、前の exe と引数で起動しない
+        if (!_hub.StillLaunchable(clientId, target))
+        {
+            _hub.CancelLaunch(clientId);
+            _current = null;
+            _launching = null;
+            ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.NotResponding));
+            return;
+        }
+
         IPluginProcess started;
         try
         {
