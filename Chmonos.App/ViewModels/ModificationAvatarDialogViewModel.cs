@@ -38,12 +38,25 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
     public string ContextText => $"「{ModificationName}」のアバター：{CurrentAvatarName}";
 
     /// <summary>
-    /// 何が残り、取り返しがつくか。今のアバターの商品の行があれば外れる事を言う（戻しても行は戻らない）。
-    /// 無ければ、アバターだけが替わるので同じ手順で戻せる
+    /// 何が残り、取り返しがつくか（`ui-dialogs.md`「取り返しがつくか」）。今のアバターの商品の行があれば外れる事を言う。
+    /// 行も blueprint ID も外さないときだけ、アバターが替わるだけなので同じ手順で戻せる。外した物は戻しても元に戻らない
     /// </summary>
-    public string Note => DropsOwnAvatarRow
-        ? $"写真・メモ・紐付けたプロジェクトはそのままです。使ったものから{CurrentAvatarName}は外れ、戻しても元に戻りません。"
-        : "写真・使ったもの・メモ・紐付けたプロジェクトはそのままです。同じ手順で戻せます。";
+    public string Note
+    {
+        get
+        {
+            var kept = DropsOwnAvatarRow
+                ? $"写真・メモ・紐付けたプロジェクトはそのままで、使ったものから{CurrentAvatarName}が外れます。"
+                : "写真・使ったもの・メモ・紐付けたプロジェクトはそのままです。";
+            var undo = !DropsOwnAvatarRow && !ClearBlueprint
+                ? "同じ手順で戻せます。"
+                : DropsOwnAvatarRow ? "外れた物は、戻しても元に戻りません。" : "外したblueprint IDは元に戻せません。";
+            return kept + undo;
+        }
+    }
+
+    /// <summary>変えた後、同じ手順で元に戻せるか（Note と同じ判定。試験が見る）。</summary>
+    public bool IsReversible => !DropsOwnAvatarRow && !ClearBlueprint;
 
     /// <summary>使ったものに今のアバターの商品そのものの行があるか（変えると外れる。複製と同じ）。</summary>
     public bool DropsOwnAvatarRow { get; }
@@ -111,10 +124,21 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
     public bool KeepBlueprint
     {
         get => _keepBlueprint;
-        set => SetField(ref _keepBlueprint, value);
+        set
+        {
+            if (SetField(ref _keepBlueprint, value))
+            {
+                OnPropertyChanged(nameof(ClearBlueprint));
+                OnPropertyChanged(nameof(IsReversible));
+                OnPropertyChanged(nameof(Note));
+            }
+        }
     }
 
-    public string BlueprintNote => $"{CurrentAvatarName}でアップロードしたIDです。残すと「VRChatで着替える」で{CurrentAvatarName}に着替えます。";
+    /// <summary>
+    /// 残すと何が起きるか。どのアバターでアップロードしたかは言い切らない（間違えたアバターで作った改変では、変更先のアバターのこともある）
+    /// </summary>
+    public string BlueprintNote => "残すと「VRChatで着替える」は、今と同じアップロードに着替えます。";
 
     /// <summary>命令に渡す「blueprint ID を外す」。ID が無い改変では外す物が無い。</summary>
     public bool ClearBlueprint => HasBlueprint && !_keepBlueprint;

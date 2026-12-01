@@ -38,6 +38,9 @@ public class ModificationAvatarChangeTests
         var id = created.Record.Id;
         await app.Services.Commands.ExecuteAsync(new UiCommand.AddModificationMember(id, new ModificationMember { ItemId = Avatar }));
         await app.Services.Commands.ExecuteAsync(new UiCommand.AddModificationMember(id, new ModificationMember { ItemId = "9900002" }));
+        // 外した行：元のアバターの商品の行は外した印でも外し、ほかの商品の外した行は残す（同じ改変の中での判断なので持ち越す）
+        await app.Services.Commands.ExecuteAsync(new UiCommand.AddModificationMember(id, new ModificationMember { ItemId = "9900002", Detached = true }));
+        await app.Services.Commands.ExecuteAsync(new UiCommand.AddModificationMember(id, new ModificationMember { ItemId = Avatar, Detached = true }));
         await app.Services.Commands.ExecuteAsync(new UiCommand.CheckModificationUpdate(id, "9900002"));
         await app.Services.Commands.ExecuteAsync(new UiCommand.SetModificationMemo(id, "靴は最後"));
         await app.Services.Commands.ExecuteAsync(new UiCommand.SetModificationProject(id, @"D:\unity\作り物"));
@@ -61,7 +64,7 @@ public class ModificationAvatarChangeTests
     };
 
     [Fact]
-    public Task 詳細のボタンで変えると_IDと写真の置き場とメモと紐付けは残し_元のアバターの行と確認した日時を外す() => TestApp.Run(async app =>
+    public Task 詳細のボタンで変えると_IDとメモと紐付けとほかの外した行は残し_元のアバターの行と確認した日時を外す() => TestApp.Run(async app =>
     {
         var (hub, source, _) = await OpenAsync(app);
         PickOther(app);
@@ -76,7 +79,8 @@ public class ModificationAvatarChangeTests
         Assert.Equal("夏の改変", saved.Name);
         Assert.Equal("靴は最後", saved.Memo);
         Assert.Equal(source.UnityProject, saved.UnityProject);
-        var member = Assert.Single(saved.Members);
+        Assert.Equal([("9900002", false), ("9900002", true)], saved.Members.Select(row => (row.ItemId, row.Detached)));
+        var member = saved.Members[0];
         Assert.Equal("9900002", member.ItemId);
         Assert.Null(member.UpdateCheckedAt);
 
@@ -85,7 +89,10 @@ public class ModificationAvatarChangeTests
 
         // 左の一覧も新しいアバターの下へ
         Assert.Empty(await app.Services.Modifications.LoadForAvatarAsync(Avatar));
-        Assert.Equal("「夏の改変」を作り物の別アバターの改変にしました。", hub.Status);
+        Assert.Equal(source.Images, saved.Images);
+
+        // できたことは言わない（右に開き直した改変に出る）
+        Assert.DoesNotContain("アバター", hub.Status, StringComparison.Ordinal);
     });
 
     [Fact]
@@ -108,6 +115,8 @@ public class ModificationAvatarChangeTests
             Assert.True(model.CanCommit);
             model.KeepBlueprint = false;
             Assert.True(model.ClearBlueprint);
+            Assert.False(model.IsReversible);
+            Assert.EndsWith("外れた物は、戻しても元に戻りません。", model.Note, StringComparison.Ordinal);
             return true;
         };
 

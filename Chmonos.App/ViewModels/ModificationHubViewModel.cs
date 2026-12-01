@@ -1074,7 +1074,13 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
             await RefreshRecordsAsync();
             ShowModification(changed.Record);
-            Status = ChangedAvatarText(changed.Record.Name, avatars.NameOfId(changed.Record.AvatarItemId), changed.SavedSearchesFailed);
+
+            // できたことは言わない（右に開き直した改変のアバターの欄に出る。作るときと同じ・spec「操作の結果の知らせの置き場」）。
+            // 保存した検索だけ書けなかったときは、改変は変わっていることと一緒に言う
+            if (changed.SavedSearchesFailed)
+            {
+                Status = SavedSearchesNotMovedText;
+            }
         }
         finally
         {
@@ -1082,10 +1088,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         }
     }
 
-    /// <summary>アバターを変えた知らせ。保存した検索が書けなかったときだけ、そのことを足す（改変は変わっている）。</summary>
-    internal static string ChangedAvatarText(string name, string avatarName, bool savedSearchesFailed)
-        => $"「{name}」を{avatarName}の改変にしました。"
-            + (savedSearchesFailed ? "保存した検索は書き込めず、前のアバターのままです。" : string.Empty);
+    internal const string SavedSearchesNotMovedText = "アバターは変更しました。保存した検索は書き込めず、前のアバターのままです。";
 
     public async Task DeleteModificationAsync(string id)
     {
