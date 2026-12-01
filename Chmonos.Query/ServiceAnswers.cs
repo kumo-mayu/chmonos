@@ -92,6 +92,12 @@ public sealed record BaseLinkRequest(string BaseName);
 /// <summary>書き込みの要求：改変を作る（アバター1体＋名前）。</summary>
 public sealed record ModificationCreateRequest(string AvatarId, string Name);
 
+/// <summary>
+/// 書き込みの要求：改変のアバターを変える（アバター1体）。<paramref name="ClearBlueprintId"/> は blueprint ID を外すか。
+/// 省くと残す（画面の窓の既定と同じ。外すと打ち直すしかなく、残せば blueprint-id の口で1回で外せる）
+/// </summary>
+public sealed record ModificationAvatarRequest(string AvatarId, bool ClearBlueprintId = false);
+
 /// <summary>書き込みの要求：改変の blueprint ID（<c>avtr_</c>＋GUID。null か空で外す）。</summary>
 public sealed record BlueprintIdRequest(string? BlueprintId);
 

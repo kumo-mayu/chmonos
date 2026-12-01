@@ -62,6 +62,7 @@ namespace Chmonos.Query;
 [JsonSerializable(typeof(AvatarConfirmRequest))]
 [JsonSerializable(typeof(BaseLinkRequest))]
 [JsonSerializable(typeof(ModificationCreateRequest))]
+[JsonSerializable(typeof(ModificationAvatarRequest))]
 [JsonSerializable(typeof(BlueprintIdRequest))]
 [JsonSerializable(typeof(UnityProjectRequest))]
 [JsonSerializable(typeof(RevealRequest))]

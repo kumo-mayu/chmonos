@@ -101,7 +101,7 @@
 | `notifications` | 通知の既読・解消 | `PUT /v1/notifications/{id}/read`・`POST /v1/notifications/read`・`…/resolve` |
 | `tags` | タグ・属性・メモ | 商品の `user-tags`・`attributes`・`memo`、一覧に足す `POST /v1/user-tags`・`/v1/attributes` |
 | `avatars` | 対応アバター・共通素体 | `…/avatars`・`…/avatars/remove`・`…/avatars/confirm`・`…/avatar-bases`・`…/avatar-bases/remove` |
-| `modifications` | 改変 | `POST /v1/modifications`・改変の `memo`・`blueprint-id`・`unity-project`・`members`（足す・外す・戻す） |
+| `modifications` | 改変 | `POST /v1/modifications`・改変の `memo`・`blueprint-id`・`unity-project`・`avatar`・`members`（足す・外す・戻す） |
 | `unity` | Unityへ送る | `POST …/send-to-unity`（商品・改変）・`/v1/unity/sends/{sendId}/cancel` |
 | `open` | 画面・エクスプローラで開く | `POST …/show`・`…/reveal`（データは変えないが、使う人の画面を動かす） |
 | `extensions` | ソフトの情報の置き場 | `PUT /v1/extensions/{ns}/schema` など。書けるのは許しを求めた時に名乗った名前空間（`namespace`）だけ（403 `notOwner`）。古いトークンには許さない（`me` にも出さない）。[local-api-extensions.md](local-api-extensions.md) |

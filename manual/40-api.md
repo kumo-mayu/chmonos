@@ -465,6 +465,7 @@ while ($true) {
 | 共通素体を足す・消す | `POST /v1/items/{商品ID}/avatar-bases`・`…/avatar-bases/remove` | `{"baseName": "…"}` |
 | 改変を作る | `POST /v1/modifications` | `{"avatarId": "…", "name": "普段着"}` |
 | 改変のメモ・blueprint ID・Unity プロジェクトを書く | `PUT /v1/modifications/{ID}/memo`・`…/blueprint-id`・`…/unity-project` | `{"memo": "…"}`・`{"blueprintId": "avtr_…"}`・`{"path": "…"}` |
+| 改変のアバターを変える（次のバージョンから） | `PUT /v1/modifications/{ID}/avatar` | `{"avatarId": "…"}`（blueprint ID も外すときは `"clearBlueprintId": true`） |
 | 改変に使った物を足す・外す・戻す | `POST /v1/modifications/{ID}/members`・`…/members/detach`・`…/members/restore` | `{"itemId": "…"}` |
 | 改変に使った物を順に Unity へ送る（v1.2.0 から） | `POST /v1/modifications/{ID}/send-to-unity` | `{"choices": [{"index": 1, "entry": "…"}]}`（選ぶ物が無ければ `{}`） |
 | Unity へ送るのを止める（v1.2.0 から） | `POST /v1/unity/sends/{送りのID}/cancel` | なし |

@@ -10,7 +10,8 @@ namespace Chmonos.Api;
 ///
 /// 出すのは、人の選択をそのまま写す物と、取り返しのつく物だけ：
 /// - 対応アバター・共通素体を名指しで足す・消す（消した印を残す。画面の「消したもの」から戻せる）・確認待ちを名指しで確認済みにする。まとめての確定は出さない（推定が人を介さず確定になる）
-/// - 改変を作る・メモ・blueprint ID・Unity プロジェクト・使った物を足す・外す・戻す。改変を消す・名前を変える・使った物を完全に消すは画面に残す
+/// - 改変を作る・メモ・blueprint ID・Unity プロジェクト・アバターを変える・使った物を足す・外す・戻す。改変を消す・名前を変える・使った物を完全に消すは画面に残す
+///   （アバターの変更は 2026-12-01 ユーザ判断「4を今やりましょう」。ID・写真・メモはそのままで、変え直せば戻る。外れるのは元のアバターの商品の行と行の「確認した」だけ）
 /// 変え方は画面と同じ関数（<see cref="AvatarService.WithManualAvatarLink"/> など）を通し、「消した」「確認待ち」の扱いを揃える。
 /// **書く前の確かめは保存先の今の記録で行う**（API の写しは取り込みの間は古いまま。写しで確かめると、取り込みの途中に 202 で受けた書き込みを
 /// 続く要求が知らず、作った改変へ書けない・足した対応アバターを消せない・同じ名前の改変を重ねて作れた。点検38）。答えは今までどおり写しから作る
@@ -182,6 +183,35 @@ internal static partial class ApiEndpoints
             return await ModificationAfterWriteAsync(state, writer, new UiCommand.SetModificationProject(id, path), id, context);
         })
             .Takes<UnityProjectRequest>().Answers<ModificationRef>("改変に Unity プロジェクトを結ぶ（null で外す。書き込み）");
+
+        app.MapPut("/v1/modifications/{id}/avatar", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
+        {
+            var body = await ReadAsync(context.Request, json.ModificationAvatarRequest);
+            await GuardModificationAsync(writer, state, context, id);
+
+            // 作る口と同じくアバターに限る。命令は登録簿に無い商品をその場でアバターとして足すので、帽子などを渡すと登録簿が汚れる。
+            // 持っているかは見ない（画面の窓も、持っていないアバターを下に並べて選ばせる）
+            var avatar = RequireAvatar(state.Store, body.AvatarId);
+
+            // 保存した検索の書き換えも同じ命令の中（画面の「変更…」と同じ）。書いたファイルは改変と保存した検索の2つで、
+            // 両方を写しの読み直しに入れる（入れないと直後の GET /v1/saved-searches が前のアバターのまま）。
+            // 今と同じアバターなら命令は何も書かない。blueprint ID も外さない（外すのは blueprint-id の口。PUT は同じ値を置いても変わらない）
+            var (busy, _) = await writer.RunWithResultAsync(
+                new UiCommand.ChangeModificationAvatar(id, avatar.ItemId, body.ClearBlueprintId),
+                "modifications",
+                _ => ([id], [state.Paths.ModificationFile(id), state.Paths.SavedSearchesFile]),
+                context.RequestAborted,
+                result => result is CommandResult.ModificationAvatarChanged { Result: var changed } && changed.From != changed.Record.AvatarItemId
+                    ? new ApiModificationMove(id, changed.From, changed.Record.AvatarItemId, changed.SavedSearches)
+                    : null);
+
+            // 保存した検索だけ書けなかった時も、改変は変わっているので変えた改変を返す（命令がアプリのログに残す。画面も改変は戻さない）
+            return busy is not null
+                ? Results.Json(new AcceptedAnswer(busy), json.AcceptedAnswer, statusCode: StatusCodes.Status202Accepted)
+                : ApiHost.Json(Catalogs.Modification(state.Snapshot, id, includeDetached: true), json.ModificationRef);
+        })
+            .Takes<ModificationAvatarRequest>().Answers<ModificationRef>(
+                "改変のアバターを変える（ID・写真はそのまま。元のアバターの商品の行と行の「確認した」を外し、保存した検索の条件も移す。clearBlueprintId で blueprint ID も外す。書き込み）");
 
         app.MapPost("/v1/modifications/{id}/members", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {

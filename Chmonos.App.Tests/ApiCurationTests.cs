@@ -195,6 +195,94 @@ public sealed class ApiCurationTests
     });
 
     /// <summary>
+    /// 改変のアバターを変える（U9 の API。ユーザ判断 2026-12-01「4を今やりましょう」）。画面の「変更…」と同じ命令なので、
+    /// 元のアバターの商品の行が外れ、blueprint ID は既定で残り、保存した検索と画面の今の検索の札も新しいアバターの下へ移る。
+    /// 変化の知らせには改変と保存した検索の両方が載る
+    /// </summary>
+    [Fact]
+    public Task 改変のアバターを変えると_元のアバターの行が外れ_保存した検索と今の検索の札も移る() => Run(async (app, client) =>
+    {
+        const string Blueprint = "avtr_01234567-89ab-cdef-0123-456789abcdef";
+        var created = await PostAsync(client, "/v1/modifications", $$"""{"avatarId":"{{AvatarA}}","name":"普段着"}""");
+        var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetString()!;
+        await PostAsync(client, $"/v1/modifications/{id}/members", $$"""{"itemId":"{{AvatarA}}"}""");
+        await PostAsync(client, $"/v1/modifications/{id}/members", $$"""{"itemId":"{{Outfit}}"}""");
+        await PutAsync(client, $"/v1/modifications/{id}/blueprint-id", $$"""{"blueprintId":"{{Blueprint}}"}""");
+
+        await app.Services.Commands.ExecuteAsync(new Core.Commands.UiCommand.ChangeSavedSearches(_ => new Core.Services.SavedSearchList
+        {
+            Entries =
+            [
+                new SearchHistoryEntry
+                {
+                    Name = "普段着の物",
+                    Modules = [new SearchModuleState
+                    {
+                        Kind = nameof(SearchModuleKind.Modification),
+                        Enabled = true,
+                        Modifications = [new ModificationCondition { Avatar = AvatarA, Modifications = [id] }],
+                    }],
+                },
+            ],
+        }));
+        var main = app.Main!;
+        var condition = Assert.IsType<ViewModels.ModificationModule>(SearchModules.Add(main.Search, SearchModuleKind.Modification));
+        condition.Load(new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.Modification),
+            Enabled = true,
+            Modifications = [new ModificationCondition { Avatar = AvatarA, Modifications = [id] }],
+        });
+        var since = JsonDocument.Parse(await client.GetStringAsync("/v1/changes")).RootElement.GetProperty("sequence").GetInt64();
+
+        var moved = await PutAsync(client, $"/v1/modifications/{id}/avatar", $$"""{"avatarId":"{{AvatarB}}"}""");
+        Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+        Assert.Equal(AvatarB, JsonDocument.Parse(await moved.Content.ReadAsStringAsync()).RootElement.GetProperty("avatarId").GetString());
+
+        var record = (await app.Store.Modifications.LoadAsync(id))!;
+        Assert.Equal((AvatarB, "普段着", Blueprint), (record.AvatarItemId, record.Name, record.BlueprintId));
+        Assert.Equal([Outfit], record.Members.Select(member => member.ItemId));
+
+        var saved = Assert.Single(Assert.Single(app.Store.SavedSearches.Load().Entries).Modules.Single().Modifications);
+        Assert.Equal((AvatarB, id), (saved.Avatar, Assert.Single(saved.Modifications)));
+        await UiThread.Until(() => condition.Rows.SingleOrDefault()?.Avatar == AvatarB, "今の検索の札も新しいアバターの下へ移る");
+        Assert.Equal([id], condition.Rows.Single().Chips.Select(chip => chip.Key));
+
+        var parts = JsonDocument.Parse(await client.GetStringAsync($"/v1/changes?since={since}")).RootElement.GetProperty("changes")
+            .EnumerateArray().SelectMany(change => change.GetProperty("parts").EnumerateArray().Select(part => part.GetString())).ToList();
+        Assert.Contains("modifications", parts);
+        Assert.Contains("savedSearches", parts);
+
+        // 外すと答えたときだけ blueprint ID を外す
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(client, $"/v1/modifications/{id}/avatar", $$"""{"avatarId":"{{AvatarA}}","clearBlueprintId":true}""")).StatusCode);
+        record = (await app.Store.Modifications.LoadAsync(id))!;
+        Assert.Equal((AvatarA, (string?)null), (record.AvatarItemId, record.BlueprintId));
+
+        // 今と同じアバターなら何も書かない（blueprint ID も外さない。外すのは blueprint-id の口）
+        await PutAsync(client, $"/v1/modifications/{id}/blueprint-id", $$"""{"blueprintId":"{{Blueprint}}"}""");
+        var before = (await app.Store.Modifications.LoadAsync(id))!;
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(client, $"/v1/modifications/{id}/avatar", $$"""{"avatarId":"{{AvatarA}}","clearBlueprintId":true}""")).StatusCode);
+        var same = (await app.Store.Modifications.LoadAsync(id))!;
+        Assert.Equal((Blueprint, before.UpdatedAt), (same.BlueprintId, same.UpdatedAt));
+    });
+
+    [Fact]
+    public Task 改変のアバターは_アバターでない商品と無い改変へは変えない() => Run(async (app, client) =>
+    {
+        var created = await PostAsync(client, "/v1/modifications", $$"""{"avatarId":"{{AvatarA}}","name":"普段着"}""");
+        var id = JsonDocument.Parse(await created.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetString()!;
+
+        // アバターでない帽子・登録簿に無い商品・アバターを書き忘れた本文は 400（命令は登録簿に無い商品をアバターとして足すので、通すと登録簿が汚れる）
+        Assert.Equal("unknownAvatar", await CodeOf(await PutAsync(client, $"/v1/modifications/{id}/avatar", $$"""{"avatarId":"{{Hat}}"}""")));
+        Assert.Equal("unknownAvatar", await CodeOf(await PutAsync(client, $"/v1/modifications/{id}/avatar", """{"avatarId":"9600499"}""")));
+        Assert.Equal("unknownAvatar", await CodeOf(await PutAsync(client, $"/v1/modifications/{id}/avatar", """{}""")));
+        Assert.DoesNotContain(app.Store.Avatars.Load().Entries, entry => entry.ItemId == "9600499" || (entry.ItemId == Hat && entry.AvatarOverride == true));
+        Assert.Equal(AvatarA, (await app.Store.Modifications.LoadAsync(id))!.AvatarItemId);
+
+        Assert.Equal("modificationNotFound", await CodeOf(await PutAsync(client, "/v1/modifications/mod-00000000/avatar", $$"""{"avatarId":"{{AvatarB}}"}""")));
+    });
+
+    /// <summary>
     /// 取り込みの途中（写しを差し替えない間）に作った改変へ続けて書け、同じ名前は重ねて作れない（点検38：前は写しで確かめていて、404 になり、同じ名前も通った）
     /// </summary>
     [Fact]

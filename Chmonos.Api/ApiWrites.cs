@@ -5,7 +5,14 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>外から使う API が書いた物（画面へ知らせる。<paramref name="Kind"/> は items・notifications など、<paramref name="Ids"/> は書いた物の ID）。</summary>
-public sealed record ApiWrite(string Kind, IReadOnlyList<string> Ids);
+/// <param name="AvatarMove">
+/// 改変のアバターを変えた時だけ：どのアバターからどのアバターへ移したか。画面の今の検索の条件「改変」の札を、画面の「変更…」と同じく
+/// 前のアバターの下から移すのに要る（移さないと、改変の一覧を読み直した時に札が黙って外れる。docs/history/modifications.md §11）
+/// </param>
+public sealed record ApiWrite(string Kind, IReadOnlyList<string> Ids, ApiModificationMove? AvatarMove = null);
+
+/// <summary>改変 <paramref name="Id"/> のアバターを <paramref name="From"/> から <paramref name="To"/> へ変えた。<paramref name="SavedSearches"/> は書き換えた保存した検索の数。</summary>
+public sealed record ApiModificationMove(string Id, string From, string To, int SavedSearches);
 
 /// <summary>
 /// 書き込みの API がアプリから受け取る物（docs/history/headless-core-2026-10-13.md 段3）。API のライブラリはアプリを参照しないので、口を渡してもらう。
@@ -150,8 +157,10 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     /// <summary>
     /// <see cref="RunAsync"/> と同じ。書いた物が命令の結果で決まるとき（改変を作ると ID が決まる）に、結果から ID と書いたファイルを決める
     /// </summary>
+    /// <param name="avatarMove">画面へ知らせる改変のアバターの移し（<see cref="ApiWrite.AvatarMove"/>。改変のアバターを変える道だけ）。</param>
     public async Task<(string? Busy, CommandResult Result)> RunWithResultAsync(
-        UiCommand command, string kind, Func<CommandResult, (IReadOnlyList<string> Ids, IEnumerable<string> Files)> written, CancellationToken cancellationToken)
+        UiCommand command, string kind, Func<CommandResult, (IReadOnlyList<string> Ids, IEnumerable<string> Files)> written, CancellationToken cancellationToken,
+        Func<CommandResult, ApiModificationMove?>? avatarMove = null)
     {
         var result = await hooks!.Execute(command, cancellationToken);
         if (result is CommandResult.Failed failed)
@@ -165,7 +174,7 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             sync.Note(file);
         }
 
-        hooks.Written?.Invoke(new ApiWrite(kind, ids));
+        hooks.Written?.Invoke(new ApiWrite(kind, ids, avatarMove?.Invoke(result)));
         if (sync.Busy is { } busy)
         {
             return (busy, result);
