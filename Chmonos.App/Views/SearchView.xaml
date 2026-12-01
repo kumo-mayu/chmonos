@@ -596,6 +596,10 @@
                                                                                      AutomationProperties.Name="{Binding FolderHeader, StringFormat=フォルダ「{0}」の操作}">
                                                                             <MenuItem Header="フォルダの名前を変更…" AutomationProperties.Name="フォルダの名前を変更" Command="{Binding RenameFolderCommand}"
                                                                                       AutomationProperties.AutomationId="SavedSearch.FolderMenu.Rename" />
+                                                                            <MenuItem Header="上へ移動" AutomationProperties.Name="上へ移動" Command="{Binding MoveFolderUpCommand}"
+                                                                                      AutomationProperties.AutomationId="SavedSearch.FolderMenu.MoveUp" />
+                                                                            <MenuItem Header="下へ移動" AutomationProperties.Name="下へ移動" Command="{Binding MoveFolderDownCommand}"
+                                                                                      AutomationProperties.AutomationId="SavedSearch.FolderMenu.MoveDown" />
                                                                             <Separator />
                                                                             <MenuItem Header="フォルダを削除" AutomationProperties.Name="フォルダを削除" Command="{Binding RemoveFolderCommand}"
                                                                                       Style="{StaticResource DangerMenuItem}"

@@ -79,6 +79,37 @@ public class SavedSearchesTests
     }
 
     [Fact]
+    public void フォルダの上へ下へは_隣のフォルダと中身ごと入れ替え_フォルダの外の物は先頭のまま_端では動かさない()
+    {
+        // 並びの中で行が入り組んでいても（衣装・髪・小物の初出の順）、塊ごと動かして、飛び越えるのは隣の1つだけ
+        IReadOnlyList<SearchHistoryEntry> list =
+            [InFolder("o1", null), InFolder("a1", "衣装"), InFolder("h1", "髪"), InFolder("k1", "小物"), InFolder("h2", "髪"), InFolder("o2", null), InFolder("a2", "衣装")];
+
+        Assert.Equal(["衣装", "髪", "小物"], SavedSearches.Folders(list));
+
+        var down = SavedSearches.MoveFolder(list, "衣装", +1);
+        Assert.Equal(["髪", "衣装", "小物"], SavedSearches.Folders(down));
+        Assert.Equal(["o1", "o2", "h1", "h2", "a1", "a2", "k1"], Names(SavedSearches.Grouped(down)));
+
+        var up = SavedSearches.MoveFolder(list, "小物", -1);
+        Assert.Equal(["衣装", "小物", "髪"], SavedSearches.Folders(up));
+
+        // 保存の形は変わらない：行は1つも増減せず、各行の中身・フォルダの欄もそのまま（並びだけが替わる）
+        Assert.Equal(list.Select(entry => entry.Name).Order(), down.Select(entry => entry.Name).Order());
+        Assert.All(down, entry => Assert.Equal(list.Single(other => other.Name == entry.Name), entry));
+
+        // 端・無いフォルダ・空の向きは何もしない。名前は前後の空白を除いて引く
+        Assert.Equal(Names(list), Names(SavedSearches.MoveFolder(list, "衣装", -1)));
+        Assert.Equal(Names(list), Names(SavedSearches.MoveFolder(list, "小物", +1)));
+        Assert.Equal(Names(list), Names(SavedSearches.MoveFolder(list, "消えた", +1)));
+        Assert.Equal(Names(list), Names(SavedSearches.MoveFolder(list, "衣装", 0)));
+        Assert.Equal(Names(down), Names(SavedSearches.MoveFolder(list, " 衣装 ", +1)));
+
+        // 2つの所から同時に同じ向きへ動かしたら、今の並びに2回当てる（行の上へ・下へと同じ。見えている物は端で止まる）
+        Assert.Equal(["髪", "小物", "衣装"], SavedSearches.Folders(SavedSearches.MoveFolder(SavedSearches.MoveFolder(down, "衣装", +1), "衣装", +1)));
+    }
+
+    [Fact]
     public void 上へ下へは同じフォルダの中の隣と入れ替え_フォルダの中の端では動かさない()
     {
         IReadOnlyList<SearchHistoryEntry> list = [InFolder("a", "衣装"), InFolder("b", null), InFolder("c", "衣装"), InFolder("d", null)];

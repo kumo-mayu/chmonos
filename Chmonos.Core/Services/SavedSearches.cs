@@ -131,6 +131,32 @@ public static class SavedSearches
         return list;
     }
 
+    /// <summary>
+    /// フォルダを1つ上（<paramref name="delta"/> = -1）か下（+1）の隣のフォルダと入れ替える（ユーザ判断 2026-12-01。フォルダの順は
+    /// <see cref="Folders"/>＝並びに初めて出てきた順）。**並びの配列の中で、そのフォルダの行の塊を動かす**だけで、保存の形は変えない
+    /// （古い版で読んでも、行の順が替わるだけで壊れない）。フォルダの外の物は先頭に固定で、外の塊とは入れ替えない。端・名前の無いフォルダは何もしない。
+    /// 下へは「下の隣のフォルダを上へ」と同じに作る：塊を末尾へ運ぶと、間のフォルダの初出より後ろになって2つ飛び越えてしまう
+    /// （例：A1 B1 C1 B2 で A を下へ→B1 C1 B2 A1 は B・C・A の順になる）
+    /// </summary>
+    public static IReadOnlyList<SearchHistoryEntry> MoveFolder(IEnumerable<SearchHistoryEntry> entries, string folder, int delta)
+    {
+        var list = entries.ToList();
+        var order = Folders(list);
+        var at = order.ToList().FindIndex(other => SameName(other, folder.Trim()));
+        var step = Math.Sign(delta);
+        if (at < 0 || step == 0 || at + step < 0 || at + step >= order.Count)
+        {
+            return list;
+        }
+
+        // 上へ動かす側（上げる側）と、その上に居るフォルダ
+        var (up, above) = step < 0 ? (order[at], order[at + step]) : (order[at + step], order[at]);
+        var block = list.Where(entry => SameFolder(FolderOf(entry), up)).ToList();
+        list.RemoveAll(entry => SameFolder(FolderOf(entry), up));
+        list.InsertRange(list.FindIndex(entry => SameFolder(FolderOf(entry), above)), block);
+        return list;
+    }
+
     // ---- フォルダ（1階層・ユーザ判断 2026-11-27） ----
     // フォルダの一覧は持たず、1件ごとの欄（SearchHistoryEntry.Folder）だけで表す。中身の無いフォルダは残らない。
     // 一覧はフォルダの外の物を先に、フォルダは並びに初めて出てきた順で出す（並びは人が決めた順のまま、まとめて見せる）

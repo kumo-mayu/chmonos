@@ -567,6 +567,31 @@ public class SavedSearchTests
     });
 
     [Fact]
+    public Task フォルダの見出しの上へ下へは_隣のフォルダと中身ごと入れ替え_端のフォルダでは押せない() => TestApp.Run(async app =>
+    {
+        var search = await WithFoldersAsync(app);
+        Assert.Equal(["D", "A", "C", "B"], Names(search));
+
+        // 見出しの付いた行（フォルダの先頭の行）だけが持つ。フォルダの外の行は持たない
+        Assert.Null(Row(search, "D").MoveFolderUpCommand);
+        Assert.Null(Row(search, "C").MoveFolderUpCommand);
+        Assert.False(Row(search, "A").MoveFolderUpCommand!.CanExecute(null));
+        Assert.True(Row(search, "A").MoveFolderDownCommand!.CanExecute(null));
+        Assert.True(Row(search, "B").MoveFolderUpCommand!.CanExecute(null));
+        Assert.False(Row(search, "B").MoveFolderDownCommand!.CanExecute(null));
+
+        Row(search, "A").MoveFolderDownCommand!.Execute(null);
+        await UiThread.Until(() => Names(search).SequenceEqual(["D", "B", "A", "C"]), "フォルダが入れ替わる");
+
+        // 中身ごと動き、フォルダの欄は変わらない。端は逆になる
+        var stored = app.Store.SavedSearches.Load().Entries.ToDictionary(entry => entry.Name ?? "", entry => entry.Folder);
+        Assert.Equal(new Dictionary<string, string?> { ["A"] = "衣装", ["B"] = "髪", ["C"] = "衣装", ["D"] = null }, stored);
+        Assert.False(Row(search, "B").MoveFolderUpCommand!.CanExecute(null));
+        Assert.True(Row(search, "B").MoveFolderDownCommand!.CanExecute(null));
+        Assert.False(Row(search, "A").MoveFolderDownCommand!.CanExecute(null));
+    });
+
+    [Fact]
     public Task フォルダの名前の変更と削除は_中身をまとめて動かし_保存した検索は消さない() => TestApp.Run(async app =>
     {
         var search = await WithFoldersAsync(app);
