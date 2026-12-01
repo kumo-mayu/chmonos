@@ -83,14 +83,13 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <!-- 行を押しても選べるよう、チェックの中身にパスと2段目を入れる（行の右のボタンは別） -->
-                                    <CheckBox Grid.Column="0" VerticalAlignment="Center" VerticalContentAlignment="Center"
+                                    <!-- 行を押しても選べるよう、チェックの中身にパスと2段目を入れる（行の右のボタンは別）。パスの部品は横に伸びる置き方でないと省いた幅のまま広がらないので、チェックを横に伸ばす -->
+                                    <CheckBox Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalAlignment="Center" VerticalContentAlignment="Center"
                                               IsChecked="{Binding IsChecked, Mode=TwoWay}"
                                               AutomationProperties.AutomationId="ExclusionList.Check"
                                               AutomationProperties.Name="{Binding Path}">
                                         <StackPanel Margin="4,0,12,0">
-                                            <TextBlock Text="{Binding Path}" Style="{StaticResource Mono}" FontSize="11.5"
-                                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                                            <controls:PathLine Path="{Binding Path}" Style="{StaticResource Mono}" FontSize="11.5" />
                                             <TextBlock Text="{Binding SubText}" Style="{StaticResource Caption}"
                                                        Visibility="{Binding SubText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
                                         </StackPanel>
