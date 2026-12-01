@@ -207,6 +207,9 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// </summary>
     public ObservableCollection<object> Lines { get; } = [];
 
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
+    public ListPositionSlot ListPosition { get; } = new();
+
     private ManageFoot? _foot;
 
     protected ManageFoot Foot => _foot ??= new ManageFoot(this);

@@ -338,10 +338,12 @@ public sealed partial class MainViewModel
         // 保管した通知を見ていたなら、その見方（年月・商品・種類と選んでいた物）と絞りで戻す（商品ページを開いて戻ると、今の通知へ落ちないように。
         // 見方を控えずに、商品・種類で見ていても年月に戻っていた。open 146 の続き・ユーザ判断 2026-11-20）
         InboxViewModel { Archive: { } archive } => ArchiveEntry(archive.Opening),
-        InboxViewModel => new HistoryEntry("通知", ShowInbox),
+        // 今の通知・タグの管理・属性の管理は、一覧の見ていた位置も控える（U4・ユーザ判断 2026-12-01。ショップと同じ決まり）。
+        // 控えないと、商品ページへ行って戻るたびに一覧の先頭から探し直していた
+        InboxViewModel inbox => InboxEntry(inbox.ListPosition.Capture()),
         // 選んでいた名前は各画面が覚えている。右の欄に重ねていた商品ページだけ控え、戻ったら重ね直す（open.md 95 行）
-        TagManageViewModel tags => TagManageEntry(tags.RightItem.Page?.Item.Id),
-        AttributeManageViewModel attributes => AttributeManageEntry(attributes.RightItem.Page?.Item.Id),
+        TagManageViewModel tags => TagManageEntry(tags.RightItem.Page?.Item.Id, tags.ListPosition.Capture()),
+        AttributeManageViewModel attributes => AttributeManageEntry(attributes.RightItem.Page?.Item.Id, attributes.ListPosition.Capture()),
         SettingsViewModel => new HistoryEntry("設定", ShowSettings),
         EditViewModel edit => EditEntry(edit),
         _ => null,
@@ -373,11 +375,27 @@ public sealed partial class MainViewModel
 
     private HistoryEntry FolderEntry(FolderRowRef? row) => new("フォルダ", () => ShowFolders(row));
 
-    private HistoryEntry TagManageEntry(string? rightItemId) => new("タグの管理",
-        rightItemId is null ? ShowTagManage : () => CurrentViewModel = new TagManageViewModel(_services, this, rightItemId));
+    // 位置は作った画面に預けるだけ。一覧は裏で読んでいる最中なので、当てるのは View が組み直しを見てから（ListAnchorKeeper）
+    private HistoryEntry InboxEntry(ListAnchor? anchor) => new("通知", () =>
+    {
+        var inbox = new InboxViewModel(_services, this);
+        inbox.ListPosition.Hold(anchor);
+        CurrentViewModel = inbox;
+    });
 
-    private HistoryEntry AttributeManageEntry(string? rightItemId) => new("属性の管理",
-        rightItemId is null ? ShowAttributeManage : () => CurrentViewModel = new AttributeManageViewModel(_services, this, rightItemId));
+    private HistoryEntry TagManageEntry(string? rightItemId, ListAnchor? anchor) => new("タグの管理", () =>
+    {
+        var tags = new TagManageViewModel(_services, this, rightItemId);
+        tags.ListPosition.Hold(anchor);
+        CurrentViewModel = tags;
+    });
+
+    private HistoryEntry AttributeManageEntry(string? rightItemId, ListAnchor? anchor) => new("属性の管理", () =>
+    {
+        var attributes = new AttributeManageViewModel(_services, this, rightItemId);
+        attributes.ListPosition.Hold(anchor);
+        CurrentViewModel = attributes;
+    });
 
     /// <summary>
     /// 保管した通知の見方を、選んでいた物（見方・月・商品・種類）と「商品名で絞る」の中身だけで控える。見方そのもの（目録と読んだ行）を抱えると、

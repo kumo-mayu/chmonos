@@ -14,16 +14,21 @@ internal static class ListScrollAnchor
 {
     /// <summary>今の位置を読む。先頭にいるとき・まだ組めていないときは null（戻すときも先頭のままでよい）。</summary>
     /// <param name="keyOf">一覧の項目（行・カード）から鍵を引く。行なら先頭のカードの鍵。</param>
-    public static ListAnchor? Capture(ItemsControl list, Func<object, string?> keyOf)
-        => VisualTreeFinder.FindDescendantBreadthFirst<ScrollViewer>(list) is { } viewer ? Capture(viewer, list, keyOf) : null;
+    /// <param name="evenIfHidden">
+    /// 隠した（Hidden）一覧でも読む。タグ・属性の管理は商品ページを右の欄に重ねる間、一覧を Hidden にして配置を残すので、
+    /// そこから別の画面へ移っても位置を控えられるように（畳んだ〈Collapsed〉一覧は配置が無いので、どのみち読めない）
+    /// </param>
+    public static ListAnchor? Capture(ItemsControl list, Func<object, string?> keyOf, bool evenIfHidden = false)
+        => VisualTreeFinder.FindDescendantBreadthFirst<ScrollViewer>(list) is { } viewer ? Capture(viewer, list, keyOf, evenIfHidden) : null;
 
     /// <summary>
     /// 一覧を外の ScrollViewer の中に置いているとき（ショップの中：1本のスクロール）の読み出し。
     /// 一覧は仮想化しない（全部の項目の入れ物がある）ので、位置は外の ScrollViewer の上端からのずれで持つ
     /// </summary>
-    public static ListAnchor? Capture(ScrollViewer viewer, ItemsControl list, Func<object, string?> keyOf)
+    public static ListAnchor? Capture(ScrollViewer viewer, ItemsControl list, Func<object, string?> keyOf, bool evenIfHidden = false)
     {
-        if (!list.IsVisible || viewer.VerticalOffset <= 0 || FindItemsHost(list) is not { } host)
+        var shown = list.IsVisible || (evenIfHidden && list.Visibility == Visibility.Visible && list.ActualHeight > 0);
+        if (!shown || viewer.VerticalOffset <= 0 || FindItemsHost(list) is not { } host)
         {
             return null;
         }
@@ -34,7 +39,8 @@ internal static class ListScrollAnchor
         {
             // 使い回しを待っている入れ物も子に残る（前の位置のまま）。項目とつながっている物だけを見る
             var item = list.ItemContainerGenerator.ItemFromContainer(child);
-            if (item == DependencyProperty.UnsetValue || !child.IsVisible)
+            // 隠した一覧の中では IsVisible がどれも false なので、入れ物そのものの Visibility で見る
+            if (item == DependencyProperty.UnsetValue || (evenIfHidden ? child.Visibility != Visibility.Visible : !child.IsVisible))
             {
                 continue;
             }
