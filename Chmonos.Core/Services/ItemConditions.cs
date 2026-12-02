@@ -325,33 +325,85 @@ public sealed class ModificationsCondition(IReadOnlyList<ModificationCondition> 
                 : condition.Modifications.Any(id => usage.InModification(id, itemId));
 }
 
-/// <summary>編集状況（見る項目が未入力か）。取り込みの③を待っている商品は「未入力のみ」に数えない（編集画面に出てこないため）。</summary>
+/// <summary>
+/// 編集状況（見る項目が未入力か）。取り込みの③を待っている商品は「未入力のみ」に数えない（編集画面に出てこないため）。
+///
+/// 項目には、ほかのソフトの人が直せる欄（<c>editable</c>）も入れられる（<paramref name="extensions"/>・<c>ext:名前空間/欄</c>。
+/// docs/spec/local-api-extensions-search.md「条件「編集状況」に、人が直せる欄を足す」）。未入力かは、置き場がメモリに持つ「値がある商品」の集まりで見る。
+/// 宣言から消えた・editable でなくなった欄は数えず、残りの項目だけで照らす。残りが1つも無い時と、欄を読み終える前は、
+/// 未入力のみ・入力済みのみのどちらにも当てない（拡張のほかの条件と同じく、分かるまで当てない）
+/// </summary>
 public sealed class EditStatusCondition(
     string key,
     IReadOnlyList<EditField> fields,
     bool matchAll,
-    Func<ItemRecord, SearchModuleContext, bool> isAwaiting) : ItemCondition
+    Func<ItemRecord, SearchModuleContext, bool> isAwaiting,
+    IReadOnlyList<string>? extensions = null) : ItemCondition
 {
     public const string MissingKey = "unedited";
     public const string FilledKey = "edited";
     public const string NeutralKey = "both";
 
+    private readonly IReadOnlyList<string> _extensions = extensions ?? [];
+    private IReadOnlyList<Storage.ExtensionSearchField> _filled = [];
+
+    // 準備の前は、ほかのソフトの欄を見る条件を照らせない物とする（欄を引かずに照らすと、欄だけの条件で「すべてが未入力」が全部に当たる）
+    private bool _unknown = extensions is { Count: > 0 };
+
     public override bool IsActive => key != NeutralKey;
+
+    /// <summary>ほかのソフトの欄を引き、照らせる物だけを残す。<see cref="MatchesKey"/> の前に呼ぶ（ほかの条件と同じく絞り込みの1回の始め）</summary>
+    public override void Prepare(SearchModuleContext context)
+    {
+        var view = context.Extensions;
+        var usable = new List<Storage.ExtensionSearchField>();
+        var waiting = false;
+        foreach (var name in _extensions)
+        {
+            var parsed = EditFieldsMissing.ParseExtensionKey(name);
+            var field = parsed is { } reference ? view.Field(reference.Namespace, reference.Key) : null;
+            if (field is { Filled: not null })
+            {
+                if (field.IsLoaded)
+                {
+                    usable.Add(field);
+                }
+                else
+                {
+                    waiting = true;
+                }
+            }
+            else if (!view.IsReady)
+            {
+                // 宣言を読み終える前は、無い欄と、まだ読んでいない欄の区別が付かない
+                waiting = true;
+            }
+        }
+
+        _filled = usable;
+        _unknown = waiting || (fields.Count == 0 && usable.Count == 0);
+    }
 
     public override bool Matches(ItemRecord item, SearchModuleContext context) => MatchesKey(item, context, key);
 
-    /// <summary>選択肢ごとの件数にも使う。</summary>
+    /// <summary>画面は「除く」を持たないが、API の <c>not</c> で来る。照らせない時は、拡張のほかの条件と同じく除く時も当てない。</summary>
+    public override bool MatchesExcluded(ItemRecord item, SearchModuleContext context) => !_unknown && !Matches(item, context);
+
+    /// <summary>
+    /// 選択肢ごとの件数にも使う。照らせない時（<see cref="Prepare"/> の後の <c>_unknown</c>）は未入力のみ・入力済みのみのどちらも外す
+    /// （入力済みのみは未入力の反対なので、そのままだと全部の商品に当たる）
+    /// </summary>
     public bool MatchesKey(ItemRecord item, SearchModuleContext context, string choice) => choice switch
     {
-        MissingKey => !isAwaiting(item, context) && Missing(item),
-        FilledKey => !Missing(item),
+        MissingKey => !_unknown && !isAwaiting(item, context) && Missing(item),
+        FilledKey => !_unknown && !Missing(item),
         _ => true,
     };
 
     private bool Missing(ItemRecord item)
         => matchAll
-            ? fields.All(field => EditFieldsMissing.IsMissing(item, field))
-            : fields.Any(field => EditFieldsMissing.IsMissing(item, field));
+            ? fields.All(field => EditFieldsMissing.IsMissing(item, field)) && _filled.All(field => !field.IsFilled(item.Id))
+            : fields.Any(field => EditFieldsMissing.IsMissing(item, field)) || _filled.Any(field => !field.IsFilled(item.Id));
 }
 
 /// <summary>更新通知あり（未読の「商品の更新」の知らせが、選んだ種類を含むか）。</summary>

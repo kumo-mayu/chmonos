@@ -580,6 +580,31 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task 編集状況の項目に_人が直せる欄をextの名前で書ける()
+    {
+        var snapshot = await SnapshotAsync(async store =>
+        {
+            await SeedExtensionsAsync(store);
+            await store.Extensions.ChangeSchemaAsync("outfit-checker", schema => schema! with
+            {
+                Fields = [.. schema!.Fields, new() { Key = "fitsWell", Label = "よく合う", Type = ExtensionFieldTypes.Bool, Editable = true }],
+            });
+            await PutExtensionAsync(store, "9700001", """{ "fitsWell": false }""");
+        });
+        ConditionRequest Edit(string choice, params string[] fields) => new() { Kind = "editStatus", Choice = choice, Fields = fields };
+
+        // 真偽の「いいえ」も人が選んだ値なので入力済み。名前空間は extension と同じく畳む
+        Assert.Equal(["9700001"], Ids(snapshot, Condition(Edit("edited", "ext:Outfit-Checker/fitsWell"))));
+        Assert.Equal(["9700002", "9700003", "9700004", "9700005"], Ids(snapshot, Condition(Edit("unedited", "ext:outfit-checker/fitsWell"))));
+
+        // 宣言に無い欄は断らず、全部の項目が無ければ当たらない（not でも当たらない）
+        Assert.Empty(Ids(snapshot, Condition(Edit("unedited", "ext:outfit-checker/missing"))));
+        Assert.Empty(Ids(snapshot, new SearchExpression { Not = Condition(Edit("edited", "ext:outfit-checker/missing")) }));
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Edit("unedited", "ext:a b/fitsWell")))).Code);
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Edit("unedited", "ext:outfit-checker/")))).Code);
+    }
+
+    [Fact]
     public async Task 拡張の欄の件数は_選択肢と真偽を値ごとに_数は記録のある無いだけを数え_whereの拡張の条件で絞る()
     {
         var snapshot = await SnapshotAsync(async store =>

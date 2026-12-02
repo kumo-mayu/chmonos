@@ -110,7 +110,10 @@ public sealed record DisplaySettingsRef(bool ShowAdult, bool ShowHiddenCountInSe
 /// <param name="Shape">値の形：<c>extension</c>（choices は真偽の欄の選択肢）・<c>choice</c>・<c>list</c>・<c>avatar</c>・<c>range</c>・<c>date</c>・<c>attribute</c>・<c>userTag</c>・<c>modification</c>・<c>editStatus</c>・<c>updateNotice</c>・<c>recent</c>・<c>savedSearch</c>。</param>
 /// <param name="Choices">選ぶ条件の選択肢（先頭が既定）。</param>
 /// <param name="Options">選ぶ条件の補助の切り替え（名前と既定）。</param>
-/// <param name="Fields">編集状況の項目・更新通知ありの種類の名前。</param>
+/// <param name="Fields">
+/// 編集状況の項目・更新通知ありの種類の名前。編集状況はこのほかに、ほかのソフトの人が直せる欄を <c>ext:名前空間/欄</c> で書ける
+/// （欄はソフトの宣言で変わるので、ここには並べない。宣言は <c>/v1/extensions</c> で読む）。
+/// </param>
 public sealed record ConditionKindRef(string Kind, string Shape, IReadOnlyList<string>? Choices, IReadOnlyDictionary<string, bool>? Options, bool AllowsAll, IReadOnlyList<string>? Fields);
 
 /// <summary>商品以外の答えを作る。</summary>

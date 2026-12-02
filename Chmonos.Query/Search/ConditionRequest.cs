@@ -388,14 +388,27 @@ public static class ConditionKinds
                     MatchAll = matchAll,
                 };
 
+            // ほかのソフトの人が直せる欄は ext:名前空間/欄 で書く。形だけ確かめ、宣言に無い欄は断らない（extension と同じく、宣言は写しの外で変わる。
+            // 無い欄は数えず、全部の項目が無ければ当たらない。spec local-api-extensions-search.md「条件「編集状況」に、人が直せる欄を足す」）
             case SearchModuleKind.Unedited:
-                var fields = request.Fields ?? [];
-                foreach (var field in fields)
+                var fields = new List<string>();
+                foreach (var field in request.Fields ?? [])
                 {
+                    // 名前空間は extension の namespace と同じく畳んで書く（大文字で書いた条件も、画面で足した条件と同じ欄を指す）
+                    if (EditFieldsMissing.ParseExtensionKey(field) is { } reference
+                        && ExtensionNamespace.Normalize(reference.Namespace) is { } editableNs
+                        && reference.Key.Trim().Length > 0)
+                    {
+                        fields.Add(EditFieldsMissing.ExtensionKeyOf(editableNs, reference.Key.Trim()));
+                        continue;
+                    }
+
                     if (!EditFieldsMissing.All.Any(known => EditFieldsMissing.KeyOf(known) == field))
                     {
                         throw QueryException.Invalid("invalidCondition", $"editStatus の項目にありません: {field}");
                     }
+
+                    fields.Add(field);
                 }
 
                 return state with

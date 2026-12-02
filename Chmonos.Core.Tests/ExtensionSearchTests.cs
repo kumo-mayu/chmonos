@@ -491,4 +491,75 @@ public sealed class ExtensionSearchTests : IDisposable
         // 指定なしの行は書かない行と同じ
         Assert.Equal(GroupState(("fits", "yes")).Fingerprint, GroupState(("fits", "yes"), ("grade", "")).Fingerprint);
     }
+
+    // ---- 条件「編集状況」の、人が直せる欄（editable）の項目 ----
+
+    private static SearchModuleState EditState(string choice, bool matchAll, params string[] fields) => new()
+    {
+        Kind = nameof(SearchModuleKind.Unedited),
+        Choice = choice,
+        Fields = fields,
+        MatchAll = matchAll,
+    };
+
+    private static string Ext(string key) => EditFieldsMissing.ExtensionKeyOf(Ns, key);
+
+    [Fact]
+    public async Task 編集状況のeditableの欄は_値がある商品だけが入力済み()
+    {
+        await SeedAndLoadAsync();
+
+        // 9600001 は一覧に1つ、9600002 は空の一覧（未入力）、9600003 は値が無い
+        Assert.Equal(["9600002", "9600003"], Hits(EditState(EditStatusCondition.MissingKey, false, Ext("tags"))));
+        Assert.Equal(["9600001"], Hits(EditState(EditStatusCondition.FilledKey, false, Ext("tags"))));
+
+        // 組み込みの項目と一緒に（作り物の商品はユーザータグが無い＝どれも未入力）
+        Assert.Equal(["9600002", "9600003"], Hits(EditState(EditStatusCondition.MissingKey, true, "userTags", Ext("tags"))));
+        Assert.Equal(["9600001", "9600002", "9600003"], Hits(EditState(EditStatusCondition.MissingKey, false, "userTags", Ext("tags"))));
+        Assert.Equal(["9600001"], Hits(EditState(EditStatusCondition.FilledKey, true, "userTags", Ext("tags"))));
+    }
+
+    [Fact]
+    public async Task 編集状況のeditableの欄は_読み終える前はどちらにも当たらない()
+    {
+        await SeedAndLoadAsync();
+
+        // 入力済みのみは未入力の反対なので、照らせない時に外さないと全部に当たる
+        Assert.Empty(Hits(EditState(EditStatusCondition.MissingKey, false, "userTags", Ext("tags")), view: ExtensionSearchView.Empty));
+        Assert.Empty(Hits(EditState(EditStatusCondition.FilledKey, false, Ext("tags")), view: ExtensionSearchView.Empty));
+        Assert.Empty(Hits(EditState(EditStatusCondition.FilledKey, true, Ext("tags")), view: ExtensionSearchView.Empty));
+    }
+
+    [Fact]
+    public async Task 編集状況の無くなった欄とeditableでない欄は数えず_全部無ければ当たらない()
+    {
+        await SeedAndLoadAsync();
+
+        // 残りの項目（ユーザータグ）だけで照らす
+        Assert.Equal(["9600001", "9600002", "9600003"], Hits(EditState(EditStatusCondition.MissingKey, true, "userTags", Ext("gone"), Ext("poly"))));
+
+        // 全部の項目が無くなったら、未入力のみ・入力済みのみのどちらにも当たらない
+        Assert.Empty(Hits(EditState(EditStatusCondition.MissingKey, false, Ext("gone"), Ext("poly"))));
+        Assert.Empty(Hits(EditState(EditStatusCondition.FilledKey, true, Ext("gone"))));
+
+        // 宣言から editable を外すと、その欄は数えない
+        await DeclareAsync(Fields().Select(field => field.Key == "tags" ? field with { Editable = null } : field).ToArray());
+        Assert.Empty(Hits(EditState(EditStatusCondition.MissingKey, false, Ext("tags"))));
+    }
+
+    [Fact]
+    public void 編集状況の状態は_ほかのソフトの欄だけでも既定に戻さない()
+    {
+        var (fields, extensions) = EditFieldsMissing.ParseAll([Ext("tags"), "知らない", Ext("tags"), "ext:形が違う"]);
+        Assert.Empty(fields);
+        Assert.Equal([Ext("tags")], extensions);
+        Assert.Equal((Ns, "tags"), EditFieldsMissing.ParseExtensionKey(Ext("tags")));
+
+        // 組み込みだけを見る口（v1.2.0 と同じ読み方）は、ext だけなら既定
+        Assert.Equal([EditField.UserTags], EditFieldsMissing.Parse([Ext("tags")]));
+
+        // 指紋は項目の名前を並べ替えて入れるので、ext の項目の有無で変わり、並びでは変わらない
+        Assert.NotEqual(EditState("unedited", false, "memo").Fingerprint, EditState("unedited", false, "memo", Ext("tags")).Fingerprint);
+        Assert.Equal(EditState("unedited", false, Ext("tags"), "memo").Fingerprint, EditState("unedited", false, "memo", Ext("tags")).Fingerprint);
+    }
 }

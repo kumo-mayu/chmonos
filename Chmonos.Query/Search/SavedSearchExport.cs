@@ -262,13 +262,15 @@ public static class SavedSearchExport
                     Match = Match(state.MatchAll),
                 }, null);
 
-            // 知らない項目の名前は Core も読み飛ばす。API はそれを間違いとして返すので、知っている物だけを書く
+            // 知らない項目の名前は Core も読み飛ばす。API はそれを間違いとして返すので、知っている物だけを書く。
+            // ほかのソフトの欄（ext:名前空間/欄）は、宣言から消えていても書く（Core は数えないだけで、落とすと欄だけの条件がユーザータグの条件に化ける）
             case SearchModuleKind.Unedited:
                 return (new ConditionRequest
                 {
                     Kind = name,
                     Choice = state.Choice is EditStatusCondition.MissingKey or EditStatusCondition.FilledKey or EditStatusCondition.NeutralKey ? state.Choice : EditStatusCondition.MissingKey,
-                    Fields = state.Fields.Where(field => EditFieldsMissing.All.Any(known => EditFieldsMissing.KeyOf(known) == field)).ToList(),
+                    Fields = state.Fields.Where(field => EditFieldsMissing.All.Any(known => EditFieldsMissing.KeyOf(known) == field)
+                        || EditFieldsMissing.ParseExtensionKey(field) is not null).ToList(),
                     Match = Match(state.MatchAll),
                 }, null);
 

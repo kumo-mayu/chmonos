@@ -372,9 +372,10 @@ public static class SearchModuleConditions
                 state.Choice is EditStatusCondition.MissingKey or EditStatusCondition.FilledKey or EditStatusCondition.NeutralKey
                     ? state.Choice
                     : EditStatusCondition.MissingKey,
-                EditFieldsMissing.Parse(state.Fields),
+                EditFieldsMissing.ParseAll(state.Fields).Fields,
                 state.MatchAll,
-                (item, context) => context.IsAwaitingDetection(item.Id)),
+                (item, context) => context.IsAwaitingDetection(item.Id),
+                EditFieldsMissing.ParseAll(state.Fields).Extensions),
             SearchModuleKind.Updated => new UpdateNoticeCondition(
                 state.Choice is UpdateNoticeCondition.UpdatedKey or UpdateNoticeCondition.OtherKey or UpdateNoticeCondition.NeutralKey
                     ? state.Choice

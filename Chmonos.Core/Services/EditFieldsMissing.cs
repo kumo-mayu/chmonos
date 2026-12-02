@@ -116,6 +116,7 @@ public static class EditFieldsMissing
     /// <summary>
     /// 状態の名前を読む。知らない名前は黙って飛ばし（種類の名前と同じ扱い）、残りが無ければ既定に戻す
     /// （手で直した JSON で「何も選ばない条件」を作らない）。並びは画面の順に揃える。
+    /// ほかのソフトの欄の項目（<c>ext:</c>）も知らない名前として飛ばす（v1.2.0 と同じ読み方）。両方を読むのは <see cref="ParseAll"/>
     /// </summary>
     public static IReadOnlyList<EditField> Parse(IEnumerable<string> keys)
     {
@@ -123,5 +124,35 @@ public static class EditFieldsMissing
             .OfType<EditField>()
             .ToHashSet();
         return known.Count == 0 ? Default : All.Where(known.Contains).ToList();
+    }
+
+    /// <summary>
+    /// ほかのソフトの人が直せる欄（<c>editable</c>）の項目を、状態に書く時の頭（docs/spec/local-api-extensions-search.md「条件「編集状況」に、人が直せる欄を足す」）。
+    /// 組み込みの項目と同じ <c>fields</c> に入れる。v1.2.0 は知らない名前を飛ばす（<see cref="Parse"/> と同じ作り）ので、形式の版は上げない
+    /// </summary>
+    public const string ExtensionPrefix = "ext:";
+
+    /// <summary>ほかのソフトの欄の項目の名前（<c>ext:名前空間/欄</c>）。</summary>
+    public static string ExtensionKeyOf(string ns, string key) => ExtensionPrefix + ExtensionCondition.Reference(ns, key);
+
+    /// <summary><see cref="ExtensionKeyOf"/> の形を分ける。形が合わなければ null。</summary>
+    public static (string Namespace, string Key)? ParseExtensionKey(string? name)
+        => name is not null && name.StartsWith(ExtensionPrefix, StringComparison.Ordinal)
+            ? ExtensionCondition.ParseReference(name[ExtensionPrefix.Length..])
+            : null;
+
+    /// <summary>
+    /// 状態の名前を、組み込みの項目とほかのソフトの欄の項目（<c>ext:名前空間/欄</c>・書いた順・重なりは1つ）に分けて読む。
+    /// 知らない名前は飛ばし、**どちらも残らない時だけ**既定に戻す（ほかのソフトの欄だけの条件を、ユーザータグの条件に化けさせない）。
+    /// ほかのソフトの欄は、宣言から消えていてもそのまま返す（画面は薄くして書き戻し、照らす時は数えない）
+    /// </summary>
+    public static (IReadOnlyList<EditField> Fields, IReadOnlyList<string> Extensions) ParseAll(IEnumerable<string> keys)
+    {
+        var list = keys.ToList();
+        var known = list.Select(key => All.Cast<EditField?>().FirstOrDefault(field => KeyOf(field!.Value) == key))
+            .OfType<EditField>()
+            .ToHashSet();
+        var extensions = list.Where(key => ParseExtensionKey(key) is not null).Distinct(StringComparer.Ordinal).ToList();
+        return known.Count == 0 && extensions.Count == 0 ? (Default, []) : (All.Where(known.Contains).ToList(), extensions);
     }
 }
