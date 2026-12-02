@@ -1,7 +1,7 @@
 # 拡張データの検索とメモリ [採用]
 
 > **要点**：ほかのソフトの欄は、宣言で `search: true` を付けた物だけをメモリに持ち、検索の条件にする。条件は「＋ 条件を追加」に欄ごとに並べ、今の部品（範囲・日付・候補から積む・三項）を型から当てはめる。
-> 段階：[採用]（2026-11-27・ユーザ判断「OKです。それらのできないことは仕様とします」）。メモリに持つ欄・数／真偽／選択肢の条件・API の条件 `extension`・画面の部品（数・真偽・選択肢）・API の件数（facets）は［実装 2026-12-02］。日付・文字の一覧・`avatarList`・文字・URL の条件（Core の判定・API・facets・画面の節）は［実装 2026-12-02］。数の目盛り（`scale`・`foldBelow`・`ignoreOutliers`・`step`）は［実装 2026-12-02］（group・編集状況の項目はまだ）。拡張データの全体は [local-api-extensions.md](local-api-extensions.md)、今の検索の条件は [search-filters.md](search-filters.md)。
+> 段階：[採用]（2026-11-27・ユーザ判断「OKです。それらのできないことは仕様とします」）。メモリに持つ欄・数／真偽／選択肢の条件・API の条件 `extension`・画面の部品（数・真偽・選択肢）・API の件数（facets）は［実装 2026-12-02］。日付・文字の一覧・`avatarList`・文字・URL の条件（Core の判定・API・facets・画面の節）は［実装 2026-12-02］。数の目盛り（`scale`・`foldBelow`・`ignoreOutliers`・`step`）は［実装 2026-12-02］。group の Core の判定・API の条件 `extensionGroup`・商品ページと編集画面の見出しは［実装 2026-12-02］（group の画面の部品・編集状況の項目はまだ）。拡張データの全体は [local-api-extensions.md](local-api-extensions.md)、今の検索の条件は [search-filters.md](search-filters.md)。
 
 ## なぜ
 
@@ -99,6 +99,7 @@
 - 商品ページ・編集画面でも、group ごとに見出しを付けてまとめて出す。`editable` の欄も同じまとまりで出す（人が規約を読んで入れる形も取れる）。
 - よく使う組み合わせ（例「配信で使える」）は、保存した検索にして条件「保存した検索」で使える（[search-saved.md](search-saved.md)）。
 - 保存した検索・画面の状態には、名前空間・group と、行ごとの欄の名前と選んだ値を持つ。欄が無くなった行は「この欄はありません」と出して絞らない。
+  ［実装 2026-12-02：種類 `ExtensionGroup`。`choice` に `名前空間/group`（全部の行が指定なしでも残る）、`fields` と `items` に値を選んだ行の対（指定なしの行は書かないか値を空にする）。どれも v1.2.0 にある欄で、v1.2.0 は知らない種類を読み飛ばす（タグ v1.2.0 の `Enum.TryParse`）ので、形式の版は上げない。指紋は行を `欄=値` の対で並べ替える。group の欄が1つも無い（ソフトを消した・group をやめた）時と、読み終える前は当たらない（単独の欄の条件と同じ）。除く時は、どれかの欄に値のある商品のうち当たらない物。API は `extensionGroup`（[local-api-shapes.md](local-api-shapes.md)）で、行ごとの件数は facets の欄ごとの件数にほかの行を `where` で書く］
 
 ## 条件「編集状況」に、人が直せる欄を足す [決定]
 
