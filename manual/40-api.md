@@ -186,7 +186,7 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 |---|---|
 | `GET /v1/items`・`GET /v1/items/{id}` | 商品の一覧・商品1件 |
 | `POST /v1/search` | 式で検索した商品 |
-| `POST /v1/search/facets` | 検索の結果の中での、カテゴリ・対応アバターなどの件数 |
+| `POST /v1/search/facets` | 検索の結果の中での、カテゴリ・対応アバターなどの件数。（次のバージョンから）ソフトの情報の欄も数えられます（下の「件数を数える欄」） |
 | `GET /v1/search/conditions` | 検索の式に使える条件の種類 |
 | `GET /v1/avatars`・`GET /v1/avatar-bases` | アバター・共通素体 |
 | `GET /v1/files/lookup?path=…` | ファイルの場所からどの商品の物かを引く（`?hash=` でも引ける） |
@@ -239,6 +239,19 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 - （v1.2.0 から）一覧の1件には並べ替えに使う値（`publishedAt`・`acquiredAt`・`wishCount`・`paid`）と BOOTH の値段（`priceText`）も入ります。`acquiredAt` は並べ替えと同じく、購入の日付のうち最も早い日です（購入の記録が無ければ商品の入手日）。商品の詳細の `acquiredAt` も同じ値で、入手日の欄に入れた値そのものは `acquiredAtEntered` にあります。
 - （v1.2.0 から）条件 `unityProject` の場所は、`/` 区切りでも、末尾に区切りがあっても当たります。
 - （次のバージョンから）条件 `savedSearch` は、アプリで保存した検索に当たる商品です。`values` に名前を1つ書きます（例：`{"kind": "savedSearch", "values": ["夏の衣装"]}`）。名前は `GET /v1/saved-searches` で調べられます。保存した検索の今の中身で当て、表示順は使いません。元の検索文字列を使わないときは `"useText": false` を送ります。名前が無いときは何にも当たりません。
+- （次のバージョンから）条件 `extension` は、ソフトが商品に置いた情報の値で探します。`namespace` に名前空間、`field` に欄を書きます。使えるのは、宣言で `"search": true` を付けた数・真偽・選択肢の欄です。数は `min`・`max`（小数も書けます）、真偽は `choice`（`yes`・`no`・`both`）、選択肢は `values` と `match`（`any`・`all`）で絞ります（例：`{"kind": "extension", "namespace": "outfit-checker", "field": "polygons", "max": 70000}`）。
+  - 値の無い商品は `"unspecified": true` を送ると出ます。値のある商品だけを外すときは `"matched": false` も送ります。両方を `false` にはできません。
+  - 欄が無いとき・ソフトの情報をまだ読み終えていないときは、何にも当たりません（`not` で囲んでも当たりません）。
+
+### 件数を数える欄
+
+`POST /v1/search/facets` の `fields` には、`category`・`boothTag`・`shop`・`avatar`・`userTag`・`attribute` を書けます。数えるのは `where` に当たった商品の中です。
+
+（次のバージョンから）ソフトの情報の欄は `extension:名前空間/欄` と書きます（例：`"fields": ["extension:outfit-checker/size"]`）。`fields` を省いたときは数えません。
+
+- 選択肢の欄は値ごと（`name` に表示名）、真偽の欄は `yes`・`no` ごとに数えます。数の欄は値ごとには数えず、空の配列です。
+- どの欄も、値のある商品と無い商品の数が `extensionGroups` に入ります（例：`"extensionGroups": { "extension:outfit-checker/polygons": { "matched": 12, "unspecified": 30 } }`）。
+- 宣言に無い欄と、`"search": true` を付けていない欄は 400 `unknownFacet` で断ります。ソフトの情報をまだ読み終えていない欄は 0 件です。
 
 ## 詳しい情報を足す
 
