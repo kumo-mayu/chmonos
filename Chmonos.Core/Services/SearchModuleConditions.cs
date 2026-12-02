@@ -386,6 +386,7 @@ public static class SearchModuleConditions
             SearchModuleKind.Profile => ProfileFrom(state),
             SearchModuleKind.SavedSearch => new SavedSearchCondition(state.Items.FirstOrDefault() ?? string.Empty, !state.IgnoreText),
             SearchModuleKind.Extension => ExtensionCondition.From(state),
+            SearchModuleKind.ExtensionGroup => ExtensionGroupCondition.From(state),
             _ => null,
         };
     }
@@ -397,7 +398,7 @@ public static class SearchModuleConditions
     public static bool SupportsExclude(SearchModuleKind kind)
         => ListOf(kind) is not null || RangeOf(kind) is not null || DateOf(kind) is not null
             || kind is SearchModuleKind.Attribute or SearchModuleKind.Modification or SearchModuleKind.Recent
-                or SearchModuleKind.UserTag or SearchModuleKind.SavedSearch or SearchModuleKind.Extension;
+                or SearchModuleKind.UserTag or SearchModuleKind.SavedSearch or SearchModuleKind.Extension or SearchModuleKind.ExtensionGroup;
 
     /// <summary>同じ種類を1つのまとまりにし、どれかに当たれば通す種類か（範囲・日付。画面の SearchModuleInfo.OrSameKind と同じ）</summary>
     public static bool OrSameKind(SearchModuleKind kind) => RangeOf(kind) is not null || DateOf(kind) is not null;

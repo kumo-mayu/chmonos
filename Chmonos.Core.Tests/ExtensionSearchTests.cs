@@ -412,4 +412,83 @@ public sealed class ExtensionSearchTests : IDisposable
         Assert.Equal(["9600001", "9600002"], Hits(State("memo") with { Items = ["  "] }));
         Assert.Equal(["9600002"], Hits(State("memo") with { Items = ["abc"] }, exclude: true));
     }
+
+    private const string Terms = "作り物の規約";
+
+    /// <summary>group にまとめた選択肢 grade と真偽 fits・まとめない数 poly。9600003 はまとめた欄に値が無い。</summary>
+    private async Task SeedGroupAsync()
+    {
+        await DeclareAsync(
+            Field("poly", ExtensionFieldTypes.Number),
+            Field("fits", ExtensionFieldTypes.Bool) with { Group = Terms },
+            Field("grade", ExtensionFieldTypes.Choice) with { Group = Terms });
+        await PutAsync("9600001", new { poly = 1, fits = true, grade = "a" });
+        await PutAsync("9600002", new { poly = 2, fits = false });
+        await PutAsync("9600003", new { poly = 3 });
+        _store = new DataStore(new AppPaths(_root));
+        await Repo.LoadSearchIndexAsync();
+    }
+
+    private static SearchModuleState GroupState(params (string Key, string Value)[] rows) => new()
+    {
+        Kind = nameof(SearchModuleKind.ExtensionGroup),
+        Choice = ExtensionCondition.Reference(Ns, Terms),
+        Fields = rows.Select(row => ExtensionCondition.Reference(Ns, row.Key)).ToList(),
+        Items = rows.Select(row => row.Value).ToList(),
+    };
+
+    [Fact]
+    public async Task groupは行どうしAND_指定なしの行は絞らず_記録の無い商品はどの欄にも値が無い物()
+    {
+        await SeedGroupAsync();
+
+        Assert.Equal(["9600001"], Hits(GroupState(("fits", "yes"))));
+        Assert.Equal(["9600002"], Hits(GroupState(("fits", "no"))));
+        Assert.Equal(["9600001"], Hits(GroupState(("fits", "yes"), ("grade", "a"))));
+        Assert.Empty(Hits(GroupState(("fits", "no"), ("grade", "a"))));
+
+        // 値の空の行は「指定なし」
+        Assert.Equal(["9600001"], Hits(GroupState(("fits", ""), ("grade", "a"))));
+
+        // 行が無くても、記録のある商品（まとめたどれかの欄に値がある）だけ
+        Assert.Equal(["9600001", "9600002"], Hits(GroupState()));
+
+        // 記録の無い商品は、まとめたどの欄にも値が無い商品（9600002 は grade が無くても fits がある）
+        Assert.Equal(["9600003"], Hits(GroupState() with { ShowMatched = false, ShowUnspecified = true }));
+        Assert.Equal(["9600001", "9600003"], Hits(GroupState(("grade", "a")) with { ShowUnspecified = true }));
+
+        // 除く時は、どれかの欄に値のある商品のうち当たらない物だけ
+        Assert.Equal(["9600002"], Hits(GroupState(("fits", "yes")), exclude: true));
+    }
+
+    [Fact]
+    public async Task groupの無くなった行は絞らず_group全体が無い時と読み終える前は当てない()
+    {
+        await SeedGroupAsync();
+
+        // 宣言に無い欄・group の外の欄の行は絞らない
+        Assert.Equal(["9600001"], Hits(GroupState(("gone", "yes"), ("grade", "a"))));
+        Assert.Equal(["9600001", "9600002"], Hits(GroupState(("poly", "yes"))));
+
+        // group ごと無い・名前空間が違う
+        Assert.Empty(Hits(GroupState(("fits", "yes")) with { Choice = ExtensionCondition.Reference(Ns, "無いまとまり") }));
+        Assert.Empty(Hits(GroupState() with { Choice = ExtensionCondition.Reference(Ns, "無いまとまり"), ShowMatched = false, ShowUnspecified = true }));
+
+        // 読み終える前は、記録の無い商品とも言えない
+        Assert.Empty(Hits(GroupState() with { ShowUnspecified = true }, view: ExtensionSearchView.Empty));
+    }
+
+    [Fact]
+    public void groupの指紋は行の対で見て_指定なしの行と書かない行は同じ()
+    {
+        var yesNo = GroupState(("fits", "yes"), ("grade", "b"));
+        var swapped = GroupState(("fits", "no"), ("grade", "a")) with { Items = ["b", "yes"], Fields = [ExtensionCondition.Reference(Ns, "fits"), ExtensionCondition.Reference(Ns, "grade")] };
+        Assert.NotEqual(yesNo.Fingerprint, swapped.Fingerprint);
+
+        // 行の順は結果を変えない
+        Assert.Equal(yesNo.Fingerprint, GroupState(("grade", "b"), ("fits", "yes")).Fingerprint);
+
+        // 指定なしの行は書かない行と同じ
+        Assert.Equal(GroupState(("fits", "yes")).Fingerprint, GroupState(("fits", "yes"), ("grade", "")).Fingerprint);
+    }
 }

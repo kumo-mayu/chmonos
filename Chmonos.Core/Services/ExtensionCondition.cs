@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 /// ほかのソフトの情報の欄1つで絞る条件（docs/spec/local-api-extensions-search.md「検索の条件」）。照らすのは商品に付けた値だけで、
 /// メモリに持つ欄（宣言で <c>search: true</c>）の値を材料（<see cref="SearchModuleContext.Extensions"/>）から引く。
 /// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす）・日付は始まり・終わり・真偽は三項・
-/// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」。表と group はまだ作っていない（その型の欄では当たらない）。
+/// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」。表はまだ作っていない（その型の欄では当たらない）。group にまとめた欄は <see cref="ExtensionGroupCondition"/> でも絞れる（この条件も欄1つでそのまま使える）。
 ///
 /// どの型にも「記録のある商品」（<paramref name="showMatched"/>）・「記録の無い商品」（<paramref name="showUnspecified"/>）を持つ
 /// （条件「最近」・対応アバターと同じ形。両方外した形は作らない）。値の無い商品は値の条件と照らさず、出すかどうかだけ。

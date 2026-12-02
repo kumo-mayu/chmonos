@@ -164,7 +164,7 @@ public sealed record SearchModuleState
 
             // 除くかどうかで結果が逆になるので、指紋に入れる（同じ値の「含む」と「除く」を履歴の1件にまとめない）
             text.Append(Exclude ? '1' : '0').Append(Separator);
-            text.Append(string.Join((char)0x1E, Items.OrderBy(item => item, StringComparer.Ordinal))).Append(Separator);
+            text.Append(string.Join((char)0x1E, FingerprintItems)).Append(Separator);
             text.Append(FingerprintChoice).Append(Separator).Append(min).Append(Separator).Append(max).Append(Separator);
             text.Append(string.Join(
                 (char)0x1E,
@@ -180,7 +180,7 @@ public sealed record SearchModuleState
             text.Append(Separator);
 
             // 項目は選んだ順が結果を変えないので、並べ替えてから比べる
-            text.Append(string.Join((char)0x1E, Fields.OrderBy(name => name, StringComparer.Ordinal)));
+            text.Append(string.Join((char)0x1E, FingerprintFields));
             text.Append(Separator);
 
             // 改変もユーザータグと同じく、足した順を並べ替えてから比べる
@@ -199,6 +199,20 @@ public sealed record SearchModuleState
     /// そのままだと、API で保存した条件を画面で開いて保存し直しただけで指紋が変わり、履歴に同じ条件が2件並ぶ。
     /// ほかの種類は今の指紋（前に書いた履歴の重なりの判定）を変えないよう、そのまま入れる
     /// </summary>
+    /// <summary>
+    /// 指紋に入れる積んだ値。条件「ほかのソフトの情報」の group の部品は、Fields と Items が行ごとの対（<c>ExtensionGroupCondition</c>）なので、
+    /// 値を選んだ行だけを <c>欄=値</c> にして並べ替える（別々に並べ替えると「a=はい・b=いいえ」と「a=いいえ・b=はい」が同じ指紋になる。
+    /// 値の空の行は「指定なし」で、書かない行と同じに読む）。ほかの種類は今の指紋を変えないよう、そのまま並べ替える
+    /// </summary>
+    private IEnumerable<string> FingerprintItems
+        => Kind == nameof(SearchModuleKind.ExtensionGroup)
+            ? Fields.Zip(Items).Where(pair => !string.IsNullOrEmpty(pair.Second)).Select(pair => $"{pair.First}={pair.Second}").Order(StringComparer.Ordinal)
+            : Items.OrderBy(item => item, StringComparer.Ordinal);
+
+    /// <summary>指紋に入れる項目。group の部品は行を <see cref="FingerprintItems"/> に入れたので、ここには入れない。</summary>
+    private IEnumerable<string> FingerprintFields
+        => Kind == nameof(SearchModuleKind.ExtensionGroup) ? [] : Fields.OrderBy(name => name, StringComparer.Ordinal);
+
     private string? FingerprintChoice
         => Kind == nameof(SearchModuleKind.Extension) && Choice is not ("yes" or "no") ? "both" : Choice;
 

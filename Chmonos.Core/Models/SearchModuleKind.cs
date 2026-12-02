@@ -66,7 +66,13 @@ public enum SearchModuleKind
     /// ほかのソフトの情報の欄1つ（docs/spec/local-api-extensions-search.md「検索の条件」・2026-12-02）。欄は <see cref="SearchModuleState.Fields"/> の1つ目に <c>名前空間/欄</c>。
     /// 欄の名前を新しい欄に置かないのは、v1.2.0 が知らない欄を書き戻す時に落とすため（今ある欄なら残る）。
     /// v1.2.0 は知らない種類の状態を読み飛ばす（画面の状態・履歴は Enum.TryParse で外れる）ので、形式の版は上げない。
-    /// 画面の部品はまだ無い（画面は、この種類の状態を読み飛ばす）
     /// </summary>
     Extension,
+
+    /// <summary>
+    /// ほかのソフトの情報で、宣言の <c>group</c> にまとめた欄を1つの部品で絞る（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。
+    /// 持ち方は <c>ExtensionGroupCondition</c>（Choice に <c>名前空間/group</c>、Fields と Items に行の対）。どれも v1.2.0 にある欄で、
+    /// v1.2.0 は知らない種類の状態を読み飛ばす（<see cref="Extension"/> と同じ。タグ v1.2.0 の Enum.TryParse で確かめた）ので、形式の版は上げない
+    /// </summary>
+    ExtensionGroup,
 }
