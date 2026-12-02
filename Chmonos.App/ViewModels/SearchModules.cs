@@ -469,6 +469,12 @@ public abstract class SearchModule : ReorderableRow
     /// </summary>
     protected abstract ItemCondition BuildCondition();
 
+    /// <summary>
+    /// 和集合でつなぐまとまりの鍵（<see cref="SearchFilterPass.Units"/>）。null は1つで照らす。
+    /// 判定は Core の <see cref="SearchModuleConditions.OrGroupKey"/> 1か所にし、保存した検索・API と同じ束ね方にする
+    /// </summary>
+    internal string? OrGroupKey(SearchModuleContext context) => SearchModuleConditions.OrGroupKey(Kind, ConditionFor(context));
+
     /// <summary>作った判定。値が変わると捨てる（<see cref="PropertyChanged"/>・<see cref="Unprepare"/>）。</summary>
     protected ItemCondition ConditionFor(SearchModuleContext context)
     {

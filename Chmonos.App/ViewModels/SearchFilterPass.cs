@@ -49,7 +49,7 @@ public sealed class SearchFilterPass
             module.Prepare(context);
         }
 
-        var units = Units(all.Where(module => module.IsActive));
+        var units = Units(all.Where(module => module.IsActive), context);
         var unitOf = new Dictionary<SearchModule, int>(ReferenceEqualityComparer.Instance);
         for (var index = 0; index < units.Count; index++)
         {
@@ -107,28 +107,30 @@ public sealed class SearchFilterPass
 
     /// <summary>
     /// 効いている条件を照らす単位に分ける。並びは画面の並び（まとまりは最初の1つの位置）。
-    /// 和集合でつなぐ種類は、離れて置いてあっても同じまとまり（並べ替えで結果が変わらないように）。
+    /// 和集合でつなぐ物は、離れて置いてあっても同じまとまり（並べ替えで結果が変わらないように）。
+    /// まとめる鍵は保存した検索・API と同じ `SearchModuleConditions.OrGroupKey`（範囲・日付は種類、拡張の数は種類と欄）。
+    /// 前は種類だけで束ねていたので、拡張の同じ欄に帯を2つ置くと画面だけ AND になり、保存した検索の結果と食い違った
     /// </summary>
-    internal static List<Unit> Units(IEnumerable<SearchModule> active)
+    internal static List<Unit> Units(IEnumerable<SearchModule> active, SearchModuleContext context)
     {
         var units = new List<Unit>();
-        var byKind = new Dictionary<SearchModuleKind, Unit>();
+        var byKey = new Dictionary<string, Unit>(StringComparer.Ordinal);
         foreach (var module in active)
         {
-            if (!module.Info.OrSameKind)
+            if (module.OrGroupKey(context) is not { } key)
             {
                 units.Add(new Unit([module]));
                 continue;
             }
 
-            if (byKind.TryGetValue(module.Kind, out var unit))
+            if (byKey.TryGetValue(key, out var unit))
             {
                 unit.Members.Add(module);
                 continue;
             }
 
             unit = new Unit([module]);
-            byKind[module.Kind] = unit;
+            byKey[key] = unit;
             units.Add(unit);
         }
 

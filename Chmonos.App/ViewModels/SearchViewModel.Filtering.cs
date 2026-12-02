@@ -302,7 +302,7 @@ public sealed partial class SearchViewModel
     /// 「 / 」で並べると、ほかの条件と同じく全部に当てはまる物に読める。除く物はそれぞれ「除く：」で続ける。
     /// </summary>
     private List<string> FilterParts()
-        => SearchFilterPass.Units(Modules.Where(module => module.IsActive))
+        => SearchFilterPass.Units(Modules.Where(module => module.IsActive), CreateModuleContext())
             .SelectMany(unit =>
             {
                 var included = unit.Members.Where(module => !module.IsExcluded).Select(module => module.SummaryText).ToList();
