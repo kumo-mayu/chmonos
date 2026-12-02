@@ -26,6 +26,14 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Field { get; init; }
 
+    /// <summary>拡張の group の部品：宣言の group の名前。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Group { get; init; }
+
+    /// <summary>拡張の group の部品：値を選んだ行（欄の名前と、選択肢の値か yes・no）。書かない欄は「指定なし」。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ExtensionGroupRowRequest>? Rows { get; init; }
+
     /// <summary>積む値（カテゴリ・BOOTHタグ・ショップの鍵・フォルダ・Unity プロジェクト）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Values { get; init; }
@@ -216,6 +224,7 @@ public static class ConditionKinds
         ("updateNotice", SearchModuleKind.Updated),
         ("savedSearch", SearchModuleKind.SavedSearch),
         ("extension", SearchModuleKind.Extension),
+        ("extensionGroup", SearchModuleKind.ExtensionGroup),
     ];
 
     public static SearchModuleKind? Of(string? name)
@@ -481,6 +490,51 @@ public static class ConditionKinds
                     ShowUnspecified = showValueless,
                 };
 
+            // group や欄が無い時も、extension と同じく断らずに受ける（無くなった行は絞らず、group ごと無ければ当たらない。spec「欄をまとめる（group）」）。
+            // 値が宣言の選択肢にあるかも見ない（宣言は写しの外で変わる）。同じ欄の2行は、どちらで読むかが決まらないので断る
+            case SearchModuleKind.ExtensionGroup:
+                var groupNs = ExtensionNamespace.Normalize(request.Namespace)
+                    ?? throw QueryException.Invalid("invalidCondition", $"extensionGroup の namespace の形が合いません: {request.Namespace}");
+                if (string.IsNullOrWhiteSpace(request.Group))
+                {
+                    throw QueryException.Invalid("invalidCondition", "extensionGroup は group にまとまりの名前を書きます。");
+                }
+
+                var showGrouped = request.Matched ?? true;
+                var showUngrouped = request.Unspecified ?? false;
+                if (!showGrouped && !showUngrouped)
+                {
+                    throw QueryException.Invalid("invalidCondition", "extensionGroup の matched と unspecified を両方 false にはできません。");
+                }
+
+                var rowKeys = new List<string>();
+                var rowValues = new List<string>();
+                foreach (var row in request.Rows ?? [])
+                {
+                    if (string.IsNullOrWhiteSpace(row?.Field) || string.IsNullOrWhiteSpace(row.Value))
+                    {
+                        throw QueryException.Invalid("invalidCondition", "extensionGroup の rows は field と value を書きます（指定なしの欄は書きません）。");
+                    }
+
+                    var rowKey = ExtensionCondition.Reference(groupNs, row.Field.Trim());
+                    if (rowKeys.Contains(rowKey))
+                    {
+                        throw QueryException.Invalid("invalidCondition", $"extensionGroup の rows に同じ欄が2つあります: {row.Field.Trim()}");
+                    }
+
+                    rowKeys.Add(rowKey);
+                    rowValues.Add(row.Value.Trim());
+                }
+
+                return state with
+                {
+                    Choice = ExtensionCondition.Reference(groupNs, request.Group.Trim()),
+                    Fields = rowKeys,
+                    Items = rowValues,
+                    ShowMatched = showGrouped,
+                    ShowUnspecified = showUngrouped,
+                };
+
             // 名前が無い・保存した検索に無い・輪のときも、画面と同じく何にも当たらない条件として受ける（名前の間違いは0件で分かる）
             case SearchModuleKind.SavedSearch:
                 if (request.Values is not [var savedName] || savedName.Trim().Length == 0)
@@ -507,3 +561,8 @@ public static class ConditionKinds
             ? value
             : throw QueryException.Invalid("invalidChoice", $"選択肢にありません: {value}（{string.Join("・", allowed)}）");
 }
+
+/// <summary>拡張の group の部品の行1つ（<see cref="ConditionRequest.Rows"/>）。</summary>
+/// <param name="Field">欄の名前（group にまとめた選択肢か真偽の欄）。</param>
+/// <param name="Value">選択肢の値か、真偽の <c>yes</c>・<c>no</c>。</param>
+public sealed record ExtensionGroupRowRequest(string? Field, string? Value);

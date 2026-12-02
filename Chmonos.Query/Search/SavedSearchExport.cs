@@ -333,6 +333,27 @@ public static class SavedSearchExport
                     Unspecified = state.ShowUnspecified ? true : null,
                 }, null);
 
+            // 値の空の行（指定なし）は書かない（API は指定なしの行を書かない形。状態に戻すと同じ指紋になる）
+            case SearchModuleKind.ExtensionGroup:
+                if (ExtensionCondition.ParseReference(state.Choice) is not var (groupNs, groupName))
+                {
+                    return (null, "unsupportedValue");
+                }
+
+                var rows = state.Fields.Zip(state.Items)
+                    .Where(pair => !string.IsNullOrEmpty(pair.Second) && ExtensionCondition.ParseReference(pair.First)?.Namespace == groupNs)
+                    .Select(pair => new ExtensionGroupRowRequest(ExtensionCondition.ParseReference(pair.First)!.Value.Key, pair.Second))
+                    .ToList();
+                return (new ConditionRequest
+                {
+                    Kind = name,
+                    Namespace = groupNs,
+                    Group = groupName,
+                    Rows = rows,
+                    Matched = state.ShowMatched || !state.ShowUnspecified ? null : false,
+                    Unspecified = state.ShowUnspecified ? true : null,
+                }, null);
+
             // 入れ子は名前のまま渡す（中身を開かない。同じ名前の条件 savedSearch で同じ答え）
             case SearchModuleKind.SavedSearch:
                 return (new ConditionRequest { Kind = name, Values = [state.Items[0].Trim()], UseText = state.IgnoreText ? false : null }, null);

@@ -520,6 +520,7 @@ public static class Catalogs
                     SearchModuleKind.UserTag => new ConditionKindRef(name, "userTag", null, null, true, null),
                     SearchModuleKind.SavedSearch => new ConditionKindRef(name, "savedSearch", null, null, false, null),
                     SearchModuleKind.Extension => new ConditionKindRef(name, "extension", [ExtensionCondition.YesKey, ExtensionCondition.NoKey, SearchModuleConditions.BothKey], null, true, null),
+                    SearchModuleKind.ExtensionGroup => new ConditionKindRef(name, "extensionGroup", null, null, false, null),
                     _ => new ConditionKindRef(name, "modification", null, null, true, null),
                 };
             })

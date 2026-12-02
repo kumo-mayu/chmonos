@@ -628,6 +628,57 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Null(SearchEngine.Facets(snapshot, new FacetsRequest(), Now).ExtensionGroups);
     }
 
+    /// <summary>group の部品：行どうし AND・行の件数は facets の欄ごとに数え、ほかの行は where に書く。書き出して戻すと同じ指紋</summary>
+    [Fact]
+    public async Task 拡張のgroupの条件は_行どうしANDで絞り_行の件数はほかの行のもとでfacetsで数える()
+    {
+        var snapshot = await SnapshotAsync(async store =>
+        {
+            await SeedExtensionsAsync(store);
+            await store.Extensions.ChangeSchemaAsync("outfit-checker", schema => schema! with
+            {
+                Fields = schema!.Fields.Select(field => field.Key is "fits" or "grade" ? field with { Group = "作り物の規約" } : field).ToList(),
+            });
+        });
+        ConditionRequest Group(params (string Field, string Value)[] rows) => Grouped("作り物の規約", null, null, rows);
+        ConditionRequest Grouped(string group, bool? matched, bool? unspecified, params (string Field, string Value)[] rows)
+            => new() { Kind = "extensionGroup", Namespace = "Outfit-Checker", Group = group, Matched = matched, Unspecified = unspecified, Rows = rows.Select(row => new ExtensionGroupRowRequest(row.Field, row.Value)).ToList() };
+
+        Assert.Equal(["9700001"], Ids(snapshot, Condition(Group(("fits", "yes"), ("grade", "a")))));
+        Assert.Empty(Ids(snapshot, Condition(Group(("fits", "yes"), ("grade", "b")))));
+        Assert.Equal(["9700001", "9700002"], Ids(snapshot, Condition(Group())));
+        Assert.Equal(["9700003", "9700004", "9700005"], Ids(snapshot, Condition(Grouped("作り物の規約", false, true))));
+        Assert.Equal(["9700002"], Ids(snapshot, new SearchExpression { Not = Condition(Group(("fits", "yes"))) }));
+
+        // 無くなった行は絞らず、group ごと無ければ当たらない
+        Assert.Equal(["9700002"], Ids(snapshot, Condition(Group(("gone", "yes"), ("fits", "no")))));
+        Assert.Empty(Ids(snapshot, Condition(Grouped("無いまとまり", null, true))));
+
+        // 行 grade の件数は、ほかの行（fits=no）を where に書いて欄ごとに数える
+        var counted = SearchEngine.Facets(snapshot, new FacetsRequest { Where = Condition(Group(("fits", "no"))), Fields = ["extension:outfit-checker/grade"] }, Now);
+        Assert.Equal([("b", 1)], counted.Fields["extension:outfit-checker/grade"].Select(value => (value.Value, value.Count)));
+
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Group(("fits", "yes"), ("fits", "no"))))).Code);
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Group(("fits", ""))))).Code);
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Grouped(" ", null, null)))).Code);
+        Assert.Contains(Catalogs.ConditionKinds(), kind => kind.Kind == "extensionGroup");
+
+        // 画面の状態（指定なしの行も値の空の行で持つ）を書き出して戻すと、同じ指紋になる
+        var state = new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.ExtensionGroup),
+            Choice = ExtensionCondition.Reference("outfit-checker", "作り物の規約"),
+            Fields = [ExtensionCondition.Reference("outfit-checker", "fits"), ExtensionCondition.Reference("outfit-checker", "grade")],
+            Items = ["", "a"],
+            ShowUnspecified = true,
+        };
+        var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [state] }, SearchModuleContext.Unused);
+        Assert.Empty(unconverted);
+        var request = query.Where!.Condition ?? query.Where.And!.Single().Condition!;
+        Assert.Equal(["grade=a"], request.Rows!.Select(row => $"{row.Field}={row.Value}"));
+        Assert.Equal(state.Fingerprint, ConditionKinds.ToState(request).Fingerprint);
+    }
+
     [Fact]
     public void 保存した検索の拡張の条件は_APIの形に書き出せ_同じ状態に戻る()
     {
