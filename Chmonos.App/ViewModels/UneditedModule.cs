@@ -33,6 +33,7 @@ public sealed class UneditedModule : SearchModule
     // ほかのソフトの欄の項目（ext:名前空間/欄）。入れた順
     private List<string> _extensions = [];
     private IReadOnlyList<EditFieldToggle> _toggles = [];
+    private string? _toggleShape;
 
     /// <summary>番号が替わったら、項目のトグルの ID も振り直す。</summary>
     protected override void OnOrdinalChanged()
@@ -92,14 +93,19 @@ public sealed class UneditedModule : SearchModule
             shown.Add(new EditFieldToggle(this, name, label, isMissing: known));
         }
 
+        // 値を1つ書くたびにも呼ばれる。並びが同じなら作り直さない（作り直すと項目の数が一度消え、押したチェックのフォーカスも外れる）
+        var shape = string.Join('\n', shown.Skip(_builtIns.Count).Select(toggle => $"{toggle.ExtensionKey}\t{toggle.Label}\t{toggle.IsMissing}"));
+        Unprepare();
+        if (shape == _toggleShape)
+        {
+            return;
+        }
+
+        _toggleShape = shape;
         _toggles = shown;
         OnPropertyChanged(nameof(Fields));
         OnPropertyChanged(nameof(CollapsedSummary));
-        Unprepare();
     }
-
-    /// <summary>ほかのソフトの欄の項目を入れているか（宣言が変わった時に絞り直すかを決める）。</summary>
-    public bool UsesExtensions => _extensions.Count > 0;
 
     private static string FieldLabel(ExtensionField field) => field.Label.Trim().Length > 0 ? field.Label.Trim() : field.Key;
 
@@ -337,14 +343,11 @@ public sealed class UneditedModule : SearchModule
     {
         var wanted = fields.ToHashSet();
         _fields = EditFieldsMissing.All.Where(wanted.Contains).ToList();
-        var before = _extensions;
         _extensions = extensions.Distinct(StringComparer.Ordinal).ToList();
 
-        // 並ばない欄（宣言から消えた・読み込み中）の項目が増減したら並べ直す。外した無い欄は、並べ直すまで外した印のまま残る
-        if (_extensions.Except(before, StringComparer.Ordinal).Any(name => _toggles.All(toggle => toggle.ExtensionKey != name)))
-        {
-            RefreshSource();
-        }
+        // 並ばない欄（宣言から消えた・読み込み中）は入れている間だけ項目に出すので、入れた物が変わったら並べ直す（並びが同じなら作り直さない）。
+        // 無くなった欄の項目を外すと、その項目は消える（もう選び直せない欄なので残さない）
+        RefreshSource();
 
         foreach (var toggle in Fields)
         {

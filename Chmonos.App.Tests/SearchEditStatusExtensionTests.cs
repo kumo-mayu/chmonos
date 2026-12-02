@@ -46,7 +46,7 @@ public class SearchEditStatusExtensionTests
     private static Task WriteAsync(ExtensionRepository repo, string itemId, string json)
     {
         var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
-        return repo.ChangeValuesAsync(Ns, ExtensionTarget.Item(itemId)!, (_, _) => new ExtensionValueFile { Values = values });
+        return repo.ChangeValuesAsync(Ns, ExtensionTarget.Item(itemId)!, (_, _) => new ExtensionValueFile { Values = values }, changedBy: ExtensionWriters.User);
     }
 
     private static UneditedModule Open(SearchViewModel search, params string[] fields)
@@ -81,8 +81,14 @@ public class SearchEditStatusExtensionTests
         count.IsOn = false;
         Assert.True(count.IsOn);
 
+        // 値を入れると結果と項目の数から外れる。項目は作り直さない（数が一度消え、フォーカスも外れるため）
+        await WriteAsync(app.Services.Store.Extensions, "3000003", """{"polygons": 9000, "count": 1}""");
+        await UiThread.Until(() => search.ResultSummary == "2 件", "値を入れた商品が外れる");
+        Assert.Same(count, module.Fields.Single(toggle => toggle.ExtensionKey == Ext("count")));
+        Assert.Equal("作り物の道具：回数（2）", count.Display);
+
         module.Selected = module.Options.Single(option => option.Key == EditStatusCondition.FilledKey);
-        await UiThread.Until(() => search.ResultSummary == "2 件", "入力済みの商品に絞る");
+        await UiThread.Until(() => search.ResultSummary == "3 件", "入力済みの商品に絞る");
     });
 
     [Fact]
