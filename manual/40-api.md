@@ -269,7 +269,7 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 | `variationTargets` | （次のバージョンから）バリエーションごとの対応アバターを、自分で決めた物と名前から見つけた物に分けて（`variationTargetSources`） |
 | `contentUpdate` | （次のバージョンから）BOOTH で中身の更新を見つけた日時と、その後に新しいファイルを取り込んだか |
 | `conversionTargets` | （次のバージョンから）変換ツールのプロファイルのつなぎ先を、外した物も含めて全部 |
-| `extensions` | （次のバージョンから）ソフトが商品に置いた情報の値（`{ "名前空間": { 欄: 値 } }`）。宣言した欄だけで、メモ欄と宣言から外した欄は入りません。値が無ければ `{}` です。商品1件と `POST /v1/items/batch` で使えます（一覧と検索ではまだ使えません） |
+| `extensions` | （次のバージョンから）ソフトが商品に置いた情報の値（`{ "名前空間": { 欄: 値 } }`）。宣言した欄だけで、メモ欄と宣言から外した欄は入りません。値が無ければ `{}` です。商品1件と `POST /v1/items/batch` で使えます。一覧と検索でも使えます（下） |
 
 例：`/v1/items/1234567?include=avatarLinks,images`
 
@@ -278,6 +278,10 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 （次のバージョンから）ファイルの1件には、Chmonos に最初に記録した日時（`registeredAt`）と、ダウンロード元の記録から読んだ BOOTH のダウンロード（`downloadSource` の `downloadableId`・`itemUrl`）も入ります。古いバージョンで記録したファイルの `registeredAt` は `null` です。`downloadSource` が `null` ならまだ読んでいません。中の2つが `null` なら、読んだけれど BOOTH から落とした物と分かりませんでした。フォルダの1件にも `registeredAt` が入ります。
 
 （v1.2.0 から）`POST /v1/items/batch` の `include` は `["avatarLinks", "images"]` のような配列でも送れます。
+
+（次のバージョンから）商品の一覧（`GET /v1/items?include=extensions`）と検索（`POST /v1/search` の本文に `"include": ["extensions"]`）でも、商品ごとに `extensions` を受け取れます。入るのは、宣言で `"search": true` を付けた欄の値だけです。ほかの欄も読みたいときは、商品1件か `POST /v1/items/batch` で読んでください。一覧と検索で使える名前は `extensions` だけです。
+- 値の形は商品1件と同じです。ただし数は書いた形のままとは限りません（`1500.0` は `1500` で返ります）。
+- Chmonos を起動した直後など、ソフトの情報を読み込んでいる間は、その欄の値がまだ入りません。
 
 ## 画像の形式と大きさ
 
