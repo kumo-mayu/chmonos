@@ -309,5 +309,13 @@
     "options": null,
     "allowsAll": true,
     "fields": null
+  },
+  {
+    "kind": "extensionGroup",
+    "shape": "extensionGroup",
+    "choices": null,
+    "options": null,
+    "allowsAll": false,
+    "fields": null
   }
 ]
