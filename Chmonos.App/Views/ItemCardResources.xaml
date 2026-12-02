@@ -1158,9 +1158,8 @@
         <Grid VerticalAlignment="Center">
             <TextBlock Text="{Binding ListRow.Shop}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"
                        Visibility="{Binding IsFolder, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-            <TextBlock Text="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
-                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"
-                       Visibility="{Binding IsFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+            <controls:PathLine Path="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                               Visibility="{Binding IsFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
         </Grid>
         </Border>
     </DataTemplate>
