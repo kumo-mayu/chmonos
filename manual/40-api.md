@@ -242,6 +242,7 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 - （次のバージョンから）条件 `extension` は、ソフトが商品に置いた情報の値で探します。`namespace` に名前空間、`field` に欄を書きます。使えるのは、宣言で `"search": true` を付けた欄です（表の欄は使えません）。数は `min`・`max`（小数も書けます）、真偽は `choice`（`yes`・`no`・`both`）、選択肢と文字の一覧は `values` と `match`（`any`・`all`）で絞ります（例：`{"kind": "extension", "namespace": "outfit-checker", "field": "polygons", "max": 70000}`）。日付は `from`・`to`（`2026-03-01` の形）、`avatarList` は `avatars`（アバターの商品ID）と `bases`（共通素体の名前）、文字と URL は `values` に含む文字を1つ書きます。同じ条件を Chmonos の検索画面でも使えます。
 - （次のバージョンから）宣言で `group` にまとめた欄は、条件 `extensionGroup` でまとめて絞れます。`namespace` と `group` を書き、`rows` に絞る欄と値を並べます（例：`{"kind": "extensionGroup", "namespace": "license-notes", "group": "利用規約", "rows": [{"field": "streaming", "value": "ok"}, {"field": "commercial", "value": "yes"}]}`）。値は選択肢の値か、真偽の `yes`・`no` です。並べた欄は全部に当てはまる商品だけが残り、書かない欄では絞りません。`unspecified` を `true` にすると、まとめたどの欄にも値が無い商品も出ます。欄ごとの件数は、件数の API の `extension:<名前空間>/<欄>` で数えられます。
   - 値の無い商品は `"unspecified": true` を送ると出ます。値のある商品だけを外すときは `"matched": false` も送ります。両方を `false` にはできません。
+  - 宣言で `"ignoreOutliers": true` を付けた数の欄では、桁違いに大きい数の商品は当たりません（検索画面の「外れ値を無視」と同じです）。当てたいときは `"ignoreOutliers": false` を送ります。
   - 欄が無いとき・ソフトの情報をまだ読み終えていないときは、何にも当たりません（`not` で囲んでも当たりません）。
 
 ### 件数を数える欄
