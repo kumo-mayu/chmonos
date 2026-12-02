@@ -329,7 +329,7 @@ public sealed class ExtensionModule : SearchModule
     }
 
     /// <summary>外れ値の説明（価格と同じ形。境が出せない時は括弧を付けない）。</summary>
-    public string OutlierLabel => OutlierFence is { } fence ? $"外れ値（{Format(fence)}{Unit}以上）を無視" : "外れ値を無視";
+    public string OutlierLabel => OutlierFence is { } fence ? $"外れ値（{fence.ToString("#,0.###", CultureInfo.CurrentCulture)}{Unit}以上）を無視" : "外れ値を無視";
 
     // 配り方と外れ値の境は端と一緒に決まるので、読む前に端を決めておく
     private bool LogScale => Bounds.Low <= Bounds.High && _logScale;

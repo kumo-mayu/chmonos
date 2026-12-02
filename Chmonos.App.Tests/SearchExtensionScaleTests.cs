@@ -97,7 +97,7 @@ public class SearchExtensionScaleTests
         Assert.True(module.SupportsOutliers);
         Assert.True(module.OutliersApply);
         Assert.True(module.IgnoreOutliers);
-        Assert.Equal("外れ値（1000g以上）を無視", module.OutlierLabel);
+        Assert.Equal("外れ値（1,000g以上）を無視", module.OutlierLabel);
         Assert.Equal("200", module.MaximumLabel);
         Assert.Contains("左の1目盛が 0〜50g、その先は対数です。", module.MinHint);
         // 足した時は「記録のある商品」だけを出す条件として効くので、外れ値の商品はもう外れている（スライダに出ない商品を結果にも出さない）
