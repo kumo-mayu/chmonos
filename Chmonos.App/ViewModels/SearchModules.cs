@@ -192,6 +192,9 @@ public static class SearchModuleCatalog
         // メニューには種類ではなく欄が「ソフトの名前：欄の名前」で並ぶ（見出し「ほかのソフトの情報」）。ここの名前は欄が無い時の見出しに使う。
         // 同じ欄の数の範囲どうしは和集合だが、鍵が種類と欄なので OrSameKind（種類だけで束ねる）は立てない（SearchModuleConditions.OrGroupKey）
         new(SearchModuleKind.Extension, OtherSoftware, "ほかのソフトが記録した値で絞ります。", AllowsMany: true),
+
+        // 宣言の group にまとめた欄を1つで絞る部品（ExtensionGroupModule）。メニューには「ソフトの名前：まとまりの名前」で、単独の欄と同じ見出しに並ぶ
+        new(SearchModuleKind.ExtensionGroup, OtherSoftware, "ほかのソフトが記録した値をまとめて絞ります。", AllowsMany: true),
     ];
 
     /// <summary>

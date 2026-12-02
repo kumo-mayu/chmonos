@@ -251,11 +251,15 @@ public class SearchModuleConditionParityTests
                 new() { Key = "n", Label = "数", Type = ExtensionFieldTypes.Number, Search = true },
                 new() { Key = "b", Label = "真偽", Type = ExtensionFieldTypes.Bool, Search = true },
                 new() { Key = "c", Label = "選択肢", Type = ExtensionFieldTypes.Choice, Search = true, Options = [new() { Value = "x", Label = "エックス" }, new() { Value = "y", Label = "ワイ" }] },
+
+                // group にまとめた欄（条件 ExtensionGroup の行。選択肢と真偽を1つずつ）
+                new() { Key = "gc", Label = "まとめた選択肢", Type = ExtensionFieldTypes.Choice, Search = true, Group = "まとまり", Options = [new() { Value = "x", Label = "エックス" }, new() { Value = "y", Label = "ワイ" }] },
+                new() { Key = "gb", Label = "まとめた真偽", Type = ExtensionFieldTypes.Bool, Search = true, Group = "まとまり" },
             ],
         });
         for (var index = 0; index < items.Count; index += 2)
         {
-            var values = System.Text.Json.JsonSerializer.SerializeToElement(new { n = index * 10.5, b = index % 4 == 0, c = index % 4 == 0 ? "x" : "y" })
+            var values = System.Text.Json.JsonSerializer.SerializeToElement(new { n = index * 10.5, b = index % 4 == 0, c = index % 4 == 0 ? "x" : "y", gc = index % 3 == 0 ? "x" : "y", gb = index % 4 == 2 })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync("fitting", ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });
         }
@@ -279,6 +283,23 @@ public class SearchModuleConditionParityTests
             yield return Extension("fitting/gone", exclude);
         }
     }
+
+    /// <summary>group の条件の値（行1つ・2つ・無くなった行・まとまりごと無い・記録のある／無い・除く）。</summary>
+    private static IEnumerable<SearchModuleState> ExtensionGroupStates()
+    {
+        foreach (var exclude in new[] { false, true })
+        {
+            yield return Group("まとまり", exclude);
+            yield return Group("まとまり", exclude) with { Fields = ["fitting/gc"], Items = ["x"] };
+            yield return Group("まとまり", exclude) with { Fields = ["fitting/gc", "fitting/gb"], Items = ["y", "no"], ShowUnspecified = true };
+            yield return Group("まとまり", exclude) with { Fields = ["fitting/gone", "fitting/gb"], Items = ["x", "yes"] };
+            yield return Group("まとまり", exclude) with { ShowMatched = false, ShowUnspecified = true };
+            yield return Group("無いまとまり", exclude) with { Fields = ["fitting/gc"], Items = ["x"] };
+        }
+    }
+
+    private static SearchModuleState Group(string group, bool exclude)
+        => new() { Kind = nameof(SearchModuleKind.ExtensionGroup), Choice = $"fitting/{group}", Exclude = exclude };
 
     private static SearchModuleState Extension(string reference, bool exclude)
         => new() { Kind = nameof(SearchModuleKind.Extension), Fields = [reference], Exclude = exclude };
@@ -313,7 +334,7 @@ public class SearchModuleConditionParityTests
             search.QueryText = string.Empty;
         }
 
-        if (kind == SearchModuleKind.Extension)
+        if (kind is SearchModuleKind.Extension or SearchModuleKind.ExtensionGroup)
         {
             await DeclareExtensionAsync(app, search, items);
         }
@@ -321,7 +342,12 @@ public class SearchModuleConditionParityTests
         var module = SearchModules.Add(search, kind);
         var context = search.CreateModuleContext();
 
-        var states = kind == SearchModuleKind.Extension ? ExtensionStates().ToList() : States(kind).ToList();
+        var states = kind switch
+        {
+            SearchModuleKind.Extension => ExtensionStates().ToList(),
+            SearchModuleKind.ExtensionGroup => ExtensionGroupStates().ToList(),
+            _ => States(kind).ToList(),
+        };
         foreach (var state in states.Count == 0 ? [module.Save()] : states)
         {
             module.Load(state);

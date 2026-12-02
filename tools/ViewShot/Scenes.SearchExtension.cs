@@ -69,6 +69,23 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-extension-group", "ほかのソフトの情報：group にまとめた欄の部品（配信を選んだ・商用は指定なし・欄が無くなった行）と、記録の無い商品も出す", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            search.ApplySaved(new SearchHistoryEntry
+            {
+                Modules =
+                [
+                    new SearchModuleState
+                    {
+                        Kind = nameof(SearchModuleKind.ExtensionGroup), Choice = $"{ExtensionNs}/規約",
+                        Fields = [$"{ExtensionNs}/stream", $"{ExtensionNs}/gone"], Items = ["ok", "yes"], ShowUnspecified = true,
+                    },
+                ],
+            });
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
     ];
 
     /// <summary>作り物の8件のうち偶数番に値を書き、数・真偽・選択肢・日付・文字の一覧・avatarList・文字の欄を宣言して読み込む。</summary>
@@ -93,6 +110,14 @@ internal static partial class Scenes
                 new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
                 new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
 
+                // group にまとめた欄（選択肢と真偽）
+                new()
+                {
+                    Key = "stream", Label = "配信での利用", Type = ExtensionFieldTypes.Choice, Search = true, Group = "規約",
+                    Options = [new() { Value = "ok", Label = "可" }, new() { Value = "ng", Label = "不可" }, new() { Value = "ask", Label = "要相談" }],
+                },
+                new() { Key = "commercial", Label = "商用利用", Type = ExtensionFieldTypes.Bool, Search = true, Group = "規約" },
+
                 // 目盛りの宣言（価格と同じ畳み＋対数と「外れ値を無視」）を撮る欄
                 new()
                 {
@@ -115,6 +140,8 @@ internal static partial class Scenes
                 fits = new[] { index < 4 ? "9900901" : "9900902" },
                 memo = index % 4 == 0 ? "丈が短め" : "ちょうど良い",
                 weight = 30 + (index * 40),
+                stream = index < 4 ? "ok" : "ng",
+                commercial = index % 4 == 0,
             })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync(ExtensionNs, ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });

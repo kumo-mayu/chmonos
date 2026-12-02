@@ -68,7 +68,7 @@ internal static partial class Scenes
     /// 保存した検索は足す時に名前を選ぶので、足した直後が値を入れた姿になる
     /// </summary>
     /// <summary>足すのに下ごしらえの要る種類（ほかのソフトの情報は欄の宣言と読み込みが要る）。自分の場面で撮る（search-extension-*）</summary>
-    private static readonly HashSet<SearchModuleKind> OwnScenes = [SearchModuleKind.Extension];
+    private static readonly HashSet<SearchModuleKind> OwnScenes = [SearchModuleKind.Extension, SearchModuleKind.ExtensionGroup];
 
     private static readonly HashSet<SearchModuleKind> NoSetState =
         [SearchModuleKind.Modification, SearchModuleKind.UnityProject, SearchModuleKind.UnityProjectContents, SearchModuleKind.Unedited, SearchModuleKind.SavedSearch];

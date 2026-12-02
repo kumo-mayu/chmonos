@@ -320,7 +320,7 @@ public sealed partial class SearchViewModel
             .Select(pair => (Namespace: pair.Key, Software: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values
                 .Where(field => field is { Values: not null, Field.Search: true } && ExtensionCondition.IsSearchable(field.Field.Type))
                 .OrderBy(field => field.Order)
-                .Select(field => (field.Field.Key, Label: field.Field.Label.Trim().Length > 0 ? field.Field.Label.Trim() : field.Field.Key))
+                .Select(field => (field.Field.Key, Label: field.Field.Label.Trim().Length > 0 ? field.Field.Label.Trim() : field.Field.Key, Group: GroupOf(field.Field)))
                 .ToList()))
             .Where(group => group.Fields.Count > 0)
             .OrderBy(group => group.Software, StringComparer.CurrentCulture);
@@ -331,8 +331,25 @@ public sealed partial class SearchViewModel
                 entries.Add(new SearchModuleMenuSeparator());
             }
 
+            // group にまとめた欄は、まとまりの最初の欄の位置に1つだけ並べ、単独の欄の並びからは外す（spec「欄をまとめる（group）」）
+            var groupsShown = new HashSet<string>(StringComparer.Ordinal);
             foreach (var field in group.Fields)
             {
+                if (field.Group is { } groupName)
+                {
+                    if (groupsShown.Add(groupName))
+                    {
+                        var groupReference = ExtensionCondition.Reference(group.Namespace, groupName);
+                        entries.Add(new SearchModuleMenuEntry(
+                            $"{group.Software}：{groupName}",
+                            "このソフトが記録した値をまとめて絞ります。",
+                            () => AddExtensionGroupModule(groupReference),
+                            SearchModuleKind.ExtensionGroup));
+                    }
+
+                    continue;
+                }
+
                 var reference = ExtensionCondition.Reference(group.Namespace, field.Key);
                 entries.Add(new SearchModuleMenuEntry(
                     $"{group.Software}：{field.Label}",
@@ -348,6 +365,19 @@ public sealed partial class SearchViewModel
     private void AddExtensionModule(string reference)
     {
         var added = AddModule(SearchModuleKind.Extension, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [reference] });
+        ModuleAdded?.Invoke(added);
+    }
+
+    /// <summary>
+    /// 欄が group の行になるなら、そのまとまりの名前（前後の空白を除く）。判定は Core の <see cref="ExtensionGroupCondition.BelongsTo"/> と同じ式にし、
+    /// メニューで単独から外した欄が必ず部品の行に出るようにする
+    /// </summary>
+    private static string? GroupOf(ExtensionField field)
+        => field.Group?.Trim() is { Length: > 0 } name && ExtensionGroupCondition.BelongsTo(field, name) ? name : null;
+
+    private void AddExtensionGroupModule(string reference)
+    {
+        var added = AddModule(SearchModuleKind.ExtensionGroup, new SearchModuleState { Kind = nameof(SearchModuleKind.ExtensionGroup), Choice = reference });
         ModuleAdded?.Invoke(added);
     }
 
@@ -397,6 +427,12 @@ public sealed partial class SearchViewModel
 
         var used = false;
         foreach (var module in Modules.OfType<ExtensionModule>())
+        {
+            module.RefreshSource();
+            used |= module.IsEnabled;
+        }
+
+        foreach (var module in Modules.OfType<ExtensionGroupModule>())
         {
             module.RefreshSource();
             used |= module.IsEnabled;
@@ -1151,6 +1187,9 @@ public sealed partial class SearchViewModel
 
         // ほかのソフトの欄（docs/spec/local-api-extensions-search.md）。欄の姿は照らすたびに置き場の索引から読む
         SearchModuleKind.Extension => ExtensionModuleWithAvatars(new ExtensionModule(() => _services.Store.Extensions.SearchIndex.Current)),
+
+        // group にまとめた欄（spec「欄をまとめる（group）」）。単独の欄と同じく、姿は照らすたびに置き場の索引から読む
+        SearchModuleKind.ExtensionGroup => new ExtensionGroupModule(() => _services.Store.Extensions.SearchIndex.Current),
 
         SearchModuleKind.Profile => new ProfileModule(ProfileSide("変換元のアバターか共通素体"), ProfileSide("変換先のアバターか共通素体")),
 

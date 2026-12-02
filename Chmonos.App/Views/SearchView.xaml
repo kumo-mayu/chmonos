@@ -1055,6 +1055,53 @@
                                 </DataTemplate>
 
                                 <!--
+                                    ほかのソフトの情報の group（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。1欄1行で、
+                                    行の名前を上に、選ぶ欄を下に置く（幅285では横に並べると欄の名前も選択肢も切れる）。
+                                    欄が無くなった行は選ばせず「この欄はありません」と書く。「表示するもの」は単独の欄と同じ作りで部品に1つ
+                                -->
+                                <DataTemplate DataType="{x:Type vm:ExtensionGroupModule}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Description}" FontSize="12.5" Margin="0,0,0,6" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Name'}"
+                                                   Visibility="{Binding HasDescription, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                        <TextBlock Text="{Binding ProblemText}" FontSize="12" Foreground="{DynamicResource Warn}" TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Problem'}"
+                                                   Visibility="{Binding HasProblem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                        <controls:ContentItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:ExtensionGroupRow}">
+                                                    <StackPanel Margin="0,0,0,6">
+                                                        <TextBlock Text="{Binding Label}" FontSize="12" Margin="0,0,0,2" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                                                        <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                                                  DisplayMemberPath="Display" Height="28" FontSize="12.5"
+                                                                  AutomationProperties.Name="{Binding Label}"
+                                                                  Visibility="{Binding IsAvailable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                        <TextBlock Text="{Binding MissingText}" FontSize="12" Foreground="{DynamicResource Warn}" TextWrapping="Wrap"
+                                                                   Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </controls:ContentItemsControl>
+                                        <StackPanel Margin="0,2,0,0" Visibility="{Binding ShowsRecordToggles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                            <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                                            <CheckBox IsChecked="{Binding ShowMatched, Mode=TwoWay}"
+                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowMatched'}"
+                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録のある商品を表示{0}}"
+                                                      ToolTip="選んだ値にすべて合う商品を表示します。">
+                                                <TextBlock Text="{Binding RecordedLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                            </CheckBox>
+                                            <CheckBox IsChecked="{Binding ShowUnspecified, Mode=TwoWay}" Margin="0,3,0,0"
+                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowUnspecified'}"
+                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録の無い商品を表示{0}}"
+                                                      ToolTip="どの欄にも値がまだ無い商品も表示します。">
+                                                <TextBlock Text="{Binding UnrecordedLabel}" FontSize="12" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource Text}" />
+                                            </CheckBox>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+
+                                <!--
                                     編集状況（2026-10-01。前の「未編集」）。三項に、どの項目を見るかのトグルを足した形。
                                     項目の件数は他の条件のもとでその項目が未入力の商品の数。最後の1つは外せない（全部切ると何も選ばない）
                                 -->
