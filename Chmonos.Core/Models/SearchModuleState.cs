@@ -164,7 +164,7 @@ public sealed record SearchModuleState
             // 除くかどうかで結果が逆になるので、指紋に入れる（同じ値の「含む」と「除く」を履歴の1件にまとめない）
             text.Append(Exclude ? '1' : '0').Append(Separator);
             text.Append(string.Join((char)0x1E, Items.OrderBy(item => item, StringComparer.Ordinal))).Append(Separator);
-            text.Append(Choice).Append(Separator).Append(Min).Append(Separator).Append(Max).Append(Separator);
+            text.Append(FingerprintChoice).Append(Separator).Append(Min).Append(Separator).Append(Max).Append(Separator);
             text.Append(string.Join(
                 (char)0x1E,
                 Ranges.OrderBy(range => range.Name, StringComparer.Ordinal).Select(range => $"{range.Name}:{range.Min}-{range.Max}")));
@@ -191,4 +191,13 @@ public sealed record SearchModuleState
             return text.ToString();
         }
     }
+
+    /// <summary>
+    /// 指紋に入れる選んだ物。条件「ほかのソフトの情報」は yes・no 以外を「両方」と読む（<c>ExtensionCondition.From</c>）が、
+    /// API の道（<c>ConditionRequest</c>・保存した検索の書き出し）は「両方」を null で書き、画面の部品は "both" で書き戻す。
+    /// そのままだと、API で保存した条件を画面で開いて保存し直しただけで指紋が変わり、履歴に同じ条件が2件並ぶ。
+    /// ほかの種類は今の指紋（前に書いた履歴の重なりの判定）を変えないよう、そのまま入れる
+    /// </summary>
+    private string? FingerprintChoice
+        => Kind == nameof(SearchModuleKind.Extension) && Choice is not ("yes" or "no") ? "both" : Choice;
 }

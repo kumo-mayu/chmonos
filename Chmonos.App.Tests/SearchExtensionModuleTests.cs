@@ -363,6 +363,35 @@ public class SearchExtensionModuleTests
     });
 
     [Fact]
+    public Task APIの道で作った条件を画面で開いて保存し直しても_指紋は変わらない() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        // API の道（ConditionRequest）は choice を省くと null で書き、画面の部品は「両方」を both で書き戻す。意味は同じなので指紋も同じにする
+        foreach (var request in new[]
+        {
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "polygons", Min = 1500.5, Unspecified = true },
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "ok" },
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "size", Values = ["s"] },
+        })
+        {
+            var written = Chmonos.Query.Search.ConditionKinds.ToState(request);
+            Assert.Null(written.Choice);
+            var module = Open(search, written);
+            Assert.Equal(ExtensionFieldStatus.Ready, module.Status);
+
+            var saved = module.Save();
+            Assert.Equal(SearchModuleConditions.BothKey, saved.Choice);
+            Assert.Equal(written.Fingerprint, saved.Fingerprint);
+        }
+
+        // yes・no は区別したまま（null と both だけを同じに読む）
+        var yes = Chmonos.Query.Search.ConditionKinds.ToState(new() { Kind = "extension", Namespace = Ns, Field = "ok", Choice = ExtensionCondition.YesKey });
+        Assert.NotEqual(yes.Fingerprint, (yes with { Choice = null }).Fingerprint);
+        Assert.Equal(yes.Fingerprint, Open(search, yes).Save().Fingerprint);
+    });
+
+    [Fact]
     public Task 保存した検索に入れて読み戻すと_同じ欄と値の条件になる() => TestApp.Run(async app =>
     {
         var search = await StartLoadedAsync(app);
