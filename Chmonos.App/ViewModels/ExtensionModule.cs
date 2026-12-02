@@ -23,13 +23,18 @@ public enum ExtensionFieldStatus
 /// <summary>
 /// 条件「ほかのソフトの情報」の欄1つ（docs/spec/local-api-extensions-search.md「検索の条件」）。照らす中身は Core の <see cref="ExtensionCondition"/>（API と同じ）。
 ///
-/// **部品は1つで、中に型ごとの節（数・真偽・選択肢）を持つ**。保存した状態は欄の名前（<c>名前空間/欄</c>）しか持たず、
+/// **部品は1つで、中に型ごとの節（数・日付・真偽・選択肢・文字の一覧・avatarList・文字と URL）を持つ**。保存した状態は欄の名前（<c>名前空間/欄</c>）しか持たず、
 /// 読み込み前や欄が無くなった時は型が分からないため、型ごとに部品を分けると、開いた時にどの部品を作るか決められない。
 /// 型が分からない間も、読んだ値（下限・上限・選んだ物・積んだ値）はそのまま書き戻す（API で保存した条件を開いて保存し直しても壊さない）。
 ///
+/// **値の正本はこの部品が持つ**（下限・上限とその Enabled・積んだ値・AND）。中の部品（日付・候補から積む部品）は見せるためだけに置き、
+/// 中へ入れるのは読んだ時・クリアした時・欄の姿が変わった時だけ、こちらへ写すのは人が触った時だけにする（型の分からない間に中の部品の既定で値が変わらない）。
+///
 /// 数の節は double（小数も持つ）で、見た目は範囲（<see cref="RangeModule"/>）と同じ形。目盛りは直線だけ（対数などは次の段）。
-/// 選択肢の節は候補から積む部品（<see cref="ListModule"/>）を中に持ち、その見た目を使う。
-/// 「記録のある商品」「記録の無い商品」はどの型にも出す（条件「最近」と同じ。両方は外せない）
+/// 日付の節は日付の部品（<see cref="DateModule"/>。端の既定は入れない）を中に持ち、その見た目を使う。
+/// 選択肢・文字の一覧・avatarList の節は候補から積む部品（<see cref="ListModule"/>）を型ごとに中に持つ（avatarList の札だけ絵を出すので分ける）。
+/// 文字と URL は「含む」の欄1つ（状態の Items の1つ目）。
+/// 「記録のある商品」「記録の無い商品」はどの型にも出す（条件「最近」と同じ。両方は外せない。中の部品の群は使わない）
 /// </summary>
 public sealed class ExtensionModule : SearchModule
 {
@@ -66,6 +71,15 @@ public sealed class ExtensionModule : SearchModule
     private IReadOnlyList<HistogramBar>? _histogram;
     private RelayCommand? _clearMin;
     private RelayCommand? _clearMax;
+    private RelayCommand? _clearContains;
+
+    // 積んだ値と AND（選択肢・文字の一覧・avatarList の札、文字・URL の「含む」の字）。中の部品ではなくここが正本
+    private List<string> _items = [];
+    private bool _matchAll;
+
+    // avatarList の件数を数える時の、札ごとの当たるアバター（照らす度に共通素体の仲間を引かない。対応の索引が替われば作り直す）
+    private AvatarCompatibilityIndex? _targetsIndex;
+    private readonly Dictionary<string, IReadOnlySet<string>> _targets = new(StringComparer.Ordinal);
 
     public ExtensionModule(Func<ExtensionSearchView> view)
         : base(SearchModuleKind.Extension)
@@ -86,14 +100,35 @@ public sealed class ExtensionModule : SearchModule
             "選択肢を入力",
             "選べる値はありません",
             (item, context, key, _) => ValueOf(item) is string value && value == key);
-        Choices.Changed += () =>
+
+        // 文字の一覧の節。候補は記録のある値から（RefreshSource）。比べ方は Core と同じ字のまま
+        TextValues = new ListModule(
+            SearchModuleKind.Extension,
+            allowsAnd: true,
+            "値を入力",
+            "選べる値はありません",
+            (item, context, key, _) => ValueOf(item) is string[] texts && texts.Any(text => ExtensionCondition.SameText(text, key)));
+
+        // avatarList の節。候補と札は対応アバターと同じ（候補は検索の画面が入れる）。共通素体の札は仲間のどれかが一覧にあれば当たる
+        Avatars = new ListModule(
+            SearchModuleKind.Extension,
+            allowsAnd: true,
+            "名前、ID、素体で絞り込む",
+            "アバターがまだ見つかっていません。アバターの管理から検出できます。",
+            (item, context, key, _) => ValueOf(item) is string[] avatars && avatars.Any(TargetsOf(key, context).Contains));
+
+        foreach (var list in new[] { Choices, TextValues, Avatars })
         {
-            if (!_loading)
-            {
-                OnPropertyChanged(nameof(SummaryText));
-                NotifyChanged();
-            }
+            list.Changed += () => OnListChanged(list);
+        }
+
+        // 日付の節。端の既定は入れない（Min・Max は数の欄と共用の正本なので、開いただけで書き換えない）。
+        // 照らすのは外の条件なので、中の照らし方は使わない
+        Dates = new DateModule(SearchModuleKind.Extension, (item, predicate) => ValueOf(item) is DateOnly date && predicate(date))
+        {
+            FillsDefaults = false,
         };
+        Dates.PropertyChanged += OnDatesChanged;
         RefreshSource();
     }
 
@@ -118,6 +153,15 @@ public sealed class ExtensionModule : SearchModule
     public bool IsBool => _status == ExtensionFieldStatus.Ready && FieldType == ExtensionFieldTypes.Bool;
 
     public bool IsChoice => _status == ExtensionFieldStatus.Ready && FieldType == ExtensionFieldTypes.Choice;
+
+    public bool IsDate => _status == ExtensionFieldStatus.Ready && FieldType == ExtensionFieldTypes.Date;
+
+    public bool IsTextList => _status == ExtensionFieldStatus.Ready && FieldType == ExtensionFieldTypes.TextList;
+
+    public bool IsAvatarList => _status == ExtensionFieldStatus.Ready && FieldType == ExtensionFieldTypes.AvatarList;
+
+    /// <summary>文字と URL（どちらも「含む」の欄）。</summary>
+    public bool IsText => _status == ExtensionFieldStatus.Ready && FieldType is ExtensionFieldTypes.Text or ExtensionFieldTypes.Url;
 
     /// <summary>「表示するもの」は照らせる時だけ出す（照らせない欄は何も当たらないので、切り替えても変わらない）。</summary>
     public bool ShowsRecordToggles => _status == ExtensionFieldStatus.Ready;
@@ -165,6 +209,11 @@ public sealed class ExtensionModule : SearchModule
         ExtensionFieldTypes.Number => "ほかのソフトが記録した数で絞ります。",
         ExtensionFieldTypes.Bool => "ほかのソフトが記録した「はい・いいえ」で絞ります。",
         ExtensionFieldTypes.Choice => "ほかのソフトが記録した選択肢で絞ります。",
+        ExtensionFieldTypes.Date => "ほかのソフトが記録した日付で絞ります。",
+        ExtensionFieldTypes.TextList => "ほかのソフトが記録した値で絞ります。",
+        ExtensionFieldTypes.AvatarList => "ほかのソフトが記録したアバターで絞ります。",
+        ExtensionFieldTypes.Text => "ほかのソフトが記録した文字で絞ります。",
+        ExtensionFieldTypes.Url => "ほかのソフトが記録したURLで絞ります。",
         _ => base.Hint,
     };
 
@@ -272,6 +321,46 @@ public sealed class ExtensionModule : SearchModule
     /// <summary>候補から積む部品（見た目は候補から積む条件と同じ）。</summary>
     public ListModule Choices { get; }
 
+    // ---- 日付の節 ----
+
+    /// <summary>日付の部品（見た目は公開日などの日付の条件と同じ。端の既定は入れない）。</summary>
+    public DateModule Dates { get; }
+
+    // ---- 文字の一覧・avatarList の節 ----
+
+    public ListModule TextValues { get; }
+
+    /// <summary>avatarList の札（鍵は対応アバターと同じ <c>avatar:</c>・<c>base:</c>）。候補は検索の画面が入れる。</summary>
+    public ListModule Avatars { get; }
+
+    // ---- 文字・URL の節 ----
+
+    /// <summary>値に含む字（状態の Items の1つ目。空なら値で絞らない）。</summary>
+    public string ContainsText
+    {
+        get => _items.FirstOrDefault() ?? string.Empty;
+        set
+        {
+            var next = string.IsNullOrWhiteSpace(value) ? [] : new List<string> { value };
+            if (next.SequenceEqual(_items, StringComparer.Ordinal))
+            {
+                return;
+            }
+
+            _items = next;
+            OnPropertyChanged(nameof(ContainsText));
+            OnPropertyChanged(nameof(HasContains));
+            OnPropertyChanged(nameof(SummaryText));
+            NotifyChangedSoon();
+        }
+    }
+
+    public bool HasContains => ContainsText.Length > 0;
+
+    public RelayCommand ClearContainsCommand => _clearContains ??= new(() => ContainsText = string.Empty);
+
+    public string ContainsHint => "この文字を含む値の商品を表示します。";
+
     // ---- 表示するもの ----
 
     /// <summary>記録のある商品（値の条件に当たる物）を出すか。最後の1つは外せない。</summary>
@@ -302,8 +391,7 @@ public sealed class ExtensionModule : SearchModule
         var parsed = ExtensionCondition.ParseReference(_reference);
         var field = parsed is { } reference ? view.Field(reference.Namespace, reference.Key) : null;
         _softwareLabel = parsed is { } named && view.Labels.TryGetValue(named.Namespace, out var label) ? label : null;
-        var searchable = field is { Values: not null, Field.Search: true }
-            && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice;
+        var searchable = field is { Values: not null, Field.Search: true } && ExtensionCondition.IsSearchable(field.Field.Type);
         _status = field is null
             // 宣言を全部読めていれば、無い欄は無い（宣言の後に値の読み込みが失敗しても、宣言に無い欄まで「読み込めませんでした」と言わない）
             ? view.IsReady ? ExtensionFieldStatus.Missing : view.HasFailed ? ExtensionFieldStatus.Failed : ExtensionFieldStatus.Loading
@@ -325,6 +413,30 @@ public sealed class ExtensionModule : SearchModule
         try
         {
             Choices.SetSuggestions((_field?.Field.Options ?? []).Select(option => (OptionText(option), option.Value)));
+
+            // 文字の一覧の候補は記録のある値（宣言に選択肢が無い）。比べ方は字のままなので、字のまま重ねない
+            TextValues.SetSuggestions(FieldType == ExtensionFieldTypes.TextList && _field?.Values is { } values
+                ? values.Values.OfType<string[]>().SelectMany(texts => texts)
+                    .Where(text => text.Trim().Length > 0)
+                    .Distinct(StringComparer.Ordinal)
+                    .Order(StringComparer.CurrentCulture)
+                    .Select(text => (text, text))
+                : []);
+
+            // 欄の型が変わった時に、前の型で触った部品の札が残らないよう、正本から入れ直す
+            foreach (var list in new[] { Choices, TextValues, Avatars })
+            {
+                if (!list.Chips.Select(chip => chip.Key).SequenceEqual(_items, StringComparer.Ordinal) || list.MatchAll != _matchAll)
+                {
+                    LoadList(list);
+                }
+            }
+
+            if (Dates.SinceText != (_minText ?? string.Empty) || Dates.TillText != (_maxText ?? string.Empty)
+                || Dates.SinceEnabled != _minEnabled || Dates.TillEnabled != _maxEnabled)
+            {
+                LoadDates();
+            }
         }
         finally
         {
@@ -335,6 +447,7 @@ public sealed class ExtensionModule : SearchModule
         foreach (var name in new[]
         {
             nameof(Status), nameof(ProblemText), nameof(HasProblem), nameof(IsNumber), nameof(IsBool), nameof(IsChoice),
+            nameof(IsDate), nameof(IsTextList), nameof(IsAvatarList), nameof(IsText),
             nameof(ShowsRecordToggles), nameof(Label), nameof(Description), nameof(HasDescription), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
             nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition), nameof(Histogram), nameof(HasHistogram),
             nameof(IsActive), nameof(SummaryText), nameof(CollapsedSummary),
@@ -373,21 +486,15 @@ public sealed class ExtensionModule : SearchModule
         _selected = BoolOptions[2];
         _showMatched = true;
         _showUnspecified = true;
-        _loading = true;
-        try
-        {
-            Choices.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension) });
-        }
-        finally
-        {
-            _loading = false;
-        }
+        _items = [];
+        _matchAll = false;
+        LoadParts();
 
         foreach (var name in new[]
         {
             nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
             nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified),
-            nameof(SummaryText),
+            nameof(ContainsText), nameof(HasContains), nameof(SummaryText),
         })
         {
             OnPropertyChanged(name);
@@ -408,9 +515,9 @@ public sealed class ExtensionModule : SearchModule
             var condition = (ExtensionCondition)ConditionFor(context);
             _matchedCount = items.Count(item => field.TryGetValue(item.Id, out var value) && condition.ValueMatches(field.Field.Type, value));
             _unspecifiedCount = items.Count(item => !field.TryGetValue(item.Id, out _));
-            if (IsChoice)
+            if (ActiveList is { } list)
             {
-                Choices.RefreshCounts(items, context);
+                list.RefreshCounts(items, context);
             }
             else if (IsBool)
             {
@@ -426,7 +533,13 @@ public sealed class ExtensionModule : SearchModule
         OnPropertyChanged(nameof(UnrecordedLabel));
     }
 
-    protected override void OnOrdinalChanged() => Choices.Ordinal = Ordinal;
+    protected override void OnOrdinalChanged()
+    {
+        Choices.Ordinal = Ordinal;
+        TextValues.Ordinal = Ordinal;
+        Avatars.Ordinal = Ordinal;
+        Dates.Ordinal = Ordinal;
+    }
 
     /// <summary>型が分からない間も、読んだ値は全部そのまま書く（保存し直しで API の条件を壊さない）。</summary>
     protected override SearchModuleState Write(SearchModuleState state)
@@ -438,8 +551,8 @@ public sealed class ExtensionModule : SearchModule
             MinEnabled = _minEnabled,
             MaxEnabled = _maxEnabled,
             Choice = _selected.Key,
-            Items = Choices.Chips.Select(chip => chip.Key).ToList(),
-            MatchAll = Choices.MatchAll,
+            Items = _items.ToList(),
+            MatchAll = _matchAll,
             ShowMatched = _showMatched,
             ShowUnspecified = _showUnspecified,
 
@@ -465,20 +578,14 @@ public sealed class ExtensionModule : SearchModule
         // 両方切った状態は作らない（Core の読み方と同じく、記録のある商品を出す側に戻す）
         _showUnspecified = state.ShowUnspecified;
         _showMatched = state.ShowMatched || !_showUnspecified;
-        _loading = true;
-        try
-        {
-            Choices.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Items = state.Items, MatchAll = state.MatchAll });
-        }
-        finally
-        {
-            _loading = false;
-        }
+        _items = state.Items.ToList();
+        _matchAll = state.MatchAll;
+        LoadParts();
 
         foreach (var name in new[]
         {
             nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
-            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified),
+            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(ContainsText), nameof(HasContains),
         })
         {
             OnPropertyChanged(name);
@@ -494,7 +601,11 @@ public sealed class ExtensionModule : SearchModule
         ExtensionFieldTypes.Number => (_minEnabled && ExtensionCondition.ParseDouble(_minText) is not null)
             || (_maxEnabled && ExtensionCondition.ParseDouble(_maxText) is not null),
         ExtensionFieldTypes.Bool => _selected.Key != BothKey,
-        ExtensionFieldTypes.Choice => Choices.Chips.Count > 0,
+        ExtensionFieldTypes.Choice or ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList => _items.Count > 0,
+
+        // 日付と含むは Core（ExtensionCondition.Prepare）と同じ読み方：読めない境・畳むと空の字は絞らない
+        ExtensionFieldTypes.Date => Dates.Since is not null || Dates.Till is not null,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => SearchQuery.Normalize(ContainsText.Trim()).Length > 0,
         _ => false,
     };
 
@@ -502,9 +613,121 @@ public sealed class ExtensionModule : SearchModule
     {
         ExtensionFieldTypes.Number => RangeText,
         ExtensionFieldTypes.Bool => _selected.Key == BothKey ? string.Empty : _selected.Label,
-        ExtensionFieldTypes.Choice => JoinValues(Choices.Chips.Select(chip => chip.Text), Choices.MatchAll),
+        ExtensionFieldTypes.Date => string.Join(" ", new[]
+        {
+            Dates.Since is { } since ? $"{since:yyyy-MM-dd}から" : null,
+            Dates.Till is { } till ? $"{till:yyyy-MM-dd}まで" : null,
+        }.OfType<string>()),
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => FiltersValue ? $"「{ContainsText.Trim()}」を含む" : string.Empty,
+        _ when ActiveList is { } list => JoinValues(list.Chips.Select(chip => chip.Text), _matchAll),
         _ => string.Empty,
     };
+
+    /// <summary>今の型で見せている候補から積む部品（選択肢・文字の一覧・avatarList）。ほかの型は null。</summary>
+    private ListModule? ActiveList => FieldType switch
+    {
+        ExtensionFieldTypes.Choice => Choices,
+        ExtensionFieldTypes.TextList => TextValues,
+        ExtensionFieldTypes.AvatarList => Avatars,
+        _ => null,
+    };
+
+    /// <summary>正本の値を中の部品へ入れる（読んだ時・クリアした時）。中の部品の知らせはこちらへ写さない。</summary>
+    private void LoadParts()
+    {
+        _loading = true;
+        try
+        {
+            foreach (var list in new[] { Choices, TextValues, Avatars })
+            {
+                LoadList(list);
+            }
+
+            LoadDates();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void LoadDates()
+        => Dates.Load(new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.Extension),
+            Min = _minText,
+            Max = _maxText,
+            MinEnabled = _minEnabled,
+            MaxEnabled = _maxEnabled,
+        });
+
+    private void LoadList(ListModule list)
+        => list.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Items = _items, MatchAll = _matchAll });
+
+    /// <summary>人が札を積んだ・外した・AND を切り替えた。触った部品から正本へ写す。</summary>
+    private void OnListChanged(ListModule list)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        _items = list.Chips.Select(chip => chip.Key).ToList();
+        _matchAll = list.MatchAll;
+        OnPropertyChanged(nameof(SummaryText));
+        NotifyChanged();
+    }
+
+    /// <summary>
+    /// 人が日付を打った・切り替えた。字は遅れて来る Changed ではなく、変わった時に写す（打った直後に保存しても古い字を書かない）。
+    /// 空欄は数の欄と同じく null で持つ
+    /// </summary>
+    private void OnDatesChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        switch (args.PropertyName)
+        {
+            case nameof(DateModule.SinceText):
+                _minText = string.IsNullOrWhiteSpace(Dates.SinceText) ? null : Dates.SinceText;
+                break;
+            case nameof(DateModule.TillText):
+                _maxText = string.IsNullOrWhiteSpace(Dates.TillText) ? null : Dates.TillText;
+                break;
+            case nameof(DateModule.SinceEnabled):
+                _minEnabled = Dates.SinceEnabled;
+                break;
+            case nameof(DateModule.TillEnabled):
+                _maxEnabled = Dates.TillEnabled;
+                break;
+            default:
+                return;
+        }
+
+        OnPropertyChanged(nameof(SummaryText));
+        NotifyChangedSoon();
+    }
+
+    /// <summary>avatarList の札1つで当たるアバター（Core と同じ <see cref="ExtensionCondition.AvatarTargets"/>）。</summary>
+    private IReadOnlySet<string> TargetsOf(string key, SearchModuleContext context)
+    {
+        if (!ReferenceEquals(_targetsIndex, context.Compatibility))
+        {
+            _targetsIndex = context.Compatibility;
+            _targets.Clear();
+        }
+
+        if (!_targets.TryGetValue(key, out var targets))
+        {
+            targets = ExtensionCondition.AvatarTargets(key, context.Compatibility);
+            _targets[key] = targets;
+        }
+
+        return targets;
+    }
 
     private string RangeText
     {

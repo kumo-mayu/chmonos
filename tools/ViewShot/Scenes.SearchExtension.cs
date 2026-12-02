@@ -2,12 +2,13 @@ using System.Text.Json;
 using System.Windows;
 using Chmonos.App.ViewModels;
 using Chmonos.Core.Models;
+using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 
 namespace ViewShot;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）。欄の型ごとの節（数・真偽・選択肢）と、
+/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）。欄の型ごとの節（数・真偽・選択肢と、日付・文字の一覧・avatarList・文字）と、
 /// 照らせない時の文（欄が無い）を撮る。メニューの並びと文言は試験（SearchExtensionModuleTests）で見る
 /// </summary>
 internal static partial class Scenes
@@ -29,6 +30,21 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-extension-more-types", "ほかのソフトの情報：日付（始まりを入れた）・文字の一覧（1つ積んだ）・アバター（1人積んだ）・文字（含む字を入れた）の4つの条件", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            var made = AddExtension(search, "作り物の試着ツール：試した日");
+            made.Dates.SinceText = "2026-03-01";
+            var tags = AddExtension(search, "作り物の試着ツール：気になった所");
+            tags.TextValues.Add("袖");
+            var fits = AddExtension(search, "作り物の試着ツール：試したアバター");
+            // 一覧の2人はアバターと見なされていない（候補に出ない）ので、鍵で積む。照らすのは ID
+            fits.Avatars.AddKey(SearchModuleConditions.AvatarKey + "9900901", text: "作り物アバター甲");
+            var memo = AddExtension(search, "作り物の試着ツール：メモ");
+            memo.ContainsText = "良い";
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
         new("search-extension-problem", "ほかのソフトの情報：欄が無くなった条件（保存した時の名前と「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
@@ -47,7 +63,7 @@ internal static partial class Scenes
         }),
     ];
 
-    /// <summary>作り物の8件のうち偶数番に値を書き、数・真偽・選択肢の欄を宣言して読み込む。</summary>
+    /// <summary>作り物の8件のうち偶数番に値を書き、数・真偽・選択肢・日付・文字の一覧・avatarList・文字の欄を宣言して読み込む。</summary>
     private static async Task<(SearchViewModel Search, FrameworkElement Root)> StartExtensionFiltersAsync(SceneContext context)
     {
         var (search, root) = await StartCatalogFiltersAsync(context);
@@ -64,12 +80,26 @@ internal static partial class Scenes
                     Key = "size", Label = "大きさ", Type = ExtensionFieldTypes.Choice, Search = true,
                     Options = [new() { Value = "s", Label = "小さい" }, new() { Value = "l", Label = "大きい" }],
                 },
+                new() { Key = "tried", Label = "試した日", Type = ExtensionFieldTypes.Date, Search = true },
+                new() { Key = "notes", Label = "気になった所", Type = ExtensionFieldTypes.TextList, Search = true },
+                new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
+                new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
             ],
         });
         var items = search.CreateModuleContext().Items;
         for (var index = 0; index < items.Count; index += 2)
         {
-            var values = JsonSerializer.SerializeToElement(new { polygons = 15000 + (index * 9000), physbones = index % 4 == 0, size = index < 4 ? "s" : "l" })
+            // 日付・文字の一覧・アバター（StartCatalogFiltersAsync のアバターの一覧の2人）・文字も散らす
+            var values = JsonSerializer.SerializeToElement(new
+            {
+                polygons = 15000 + (index * 9000),
+                physbones = index % 4 == 0,
+                size = index < 4 ? "s" : "l",
+                tried = $"2026-0{1 + index}-15",
+                notes = index < 4 ? new[] { "袖", "丈" } : ["襟"],
+                fits = new[] { index < 4 ? "9900901" : "9900902" },
+                memo = index % 4 == 0 ? "丈が短め" : "ちょうど良い",
+            })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync(ExtensionNs, ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });
         }

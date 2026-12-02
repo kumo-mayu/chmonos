@@ -26,10 +26,35 @@ public class SearchExtensionModuleTests
             Options = [new() { Value = "s", Label = "小" }, new() { Value = "l", Label = "大" }],
         },
 
-        // メニューに出さない欄：検索に使えない型・search を付けていない欄（editable だけでもメモリには持つ）
+        new() { Key = "made", Label = "作った日", Type = ExtensionFieldTypes.Date, Search = true },
+        new() { Key = "tags", Label = "札", Type = ExtensionFieldTypes.TextList, Search = true },
+        new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
         new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
+        new() { Key = "page", Label = "ページ", Type = ExtensionFieldTypes.Url, Search = true },
+
+        // メニューに出さない欄：検索に使えない型（表）・search を付けていない欄（editable だけでもメモリには持つ）
+        new()
+        {
+            Key = "rows", Label = "結果", Type = ExtensionFieldTypes.Table, Search = true,
+            Columns = [new() { Key = "c", Label = "列", Type = ExtensionFieldTypes.Text }],
+        },
         new() { Key = "count", Label = "回数", Type = ExtensionFieldTypes.Number, Editable = true },
     ];
+
+    // 作り物のアバター。アオイとモモは「作り物素体」に入り、ユキはどの素体にも入っていない
+    private const string Aoi = "9800701";
+    private const string Momo = "9800702";
+    private const string Yuki = "9800703";
+
+    private static AvatarRegistryEntry Avatar(string id, string name, string? baseName = null) => new()
+    {
+        ItemId = id,
+        BoothName = $"作り物のアバター「{name}」",
+        DisplayName = name,
+        Category = "3Dキャラクター",
+        AvatarOverride = true,
+        BaseName = baseName,
+    };
 
     /// <summary>作り物の8件のうち 1〜3 に値を書く（4 以降は記録の無い商品）。</summary>
     private static async Task SeedAsync(TestApp app)
@@ -39,11 +64,16 @@ public class SearchExtensionModuleTests
             await app.AddItemAsync(Make.Item($"300000{index}", $"作り物の衣装{index}"));
         }
 
+        await app.Store.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries = [Avatar(Aoi, "アオイ", "作り物素体"), Avatar(Momo, "モモ", "作り物素体"), Avatar(Yuki, "ユキ")],
+            BaseGroups = [new AvatarBaseGroup { Name = "作り物素体" }],
+        });
         var repo = app.Services.Store.Extensions;
         await repo.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile { Label = "作り物の道具", Software = "作り物のソフト", Fields = Fields });
-        await WriteAsync(repo, "3000001", """{"polygons": 1000, "ok": true, "size": "s"}""");
-        await WriteAsync(repo, "3000002", """{"polygons": 2500.5, "ok": false, "size": "l"}""");
-        await WriteAsync(repo, "3000003", """{"polygons": 9000, "ok": true, "size": "l"}""");
+        await WriteAsync(repo, "3000001", """{"polygons": 1000, "ok": true, "size": "s", "made": "2026-01-10", "tags": ["夏", "水着"], "fits": ["9800701"], "memo": "Sample note", "page": "https://example.com/a"}""");
+        await WriteAsync(repo, "3000002", """{"polygons": 2500.5, "ok": false, "size": "l", "made": "2026-03-05", "tags": ["冬"], "fits": ["9800702"], "memo": "ほかのメモ", "page": "https://example.com/b"}""");
+        await WriteAsync(repo, "3000003", """{"polygons": 9000, "ok": true, "size": "l", "made": "2026-06-20", "tags": ["夏"], "fits": ["9800703"]}""");
     }
 
     private static Task WriteAsync(ExtensionRepository repo, string itemId, string json)
@@ -85,7 +115,11 @@ public class SearchExtensionModuleTests
         var search = await StartLoadedAsync(app);
 
         Assert.Equal(
-            new[] { "作り物の道具：ポリゴン数", "作り物の道具：試着できた", "作り物の道具：大きさ" },
+            new[]
+            {
+                "作り物の道具：ポリゴン数", "作り物の道具：試着できた", "作り物の道具：大きさ", "作り物の道具：作った日", "作り物の道具：札",
+                "作り物の道具：試したアバター", "作り物の道具：メモ", "作り物の道具：ページ",
+            },
             ExtensionEntries(search).Select(entry => entry.Label));
 
         // 見出しは保存した検索の前（種類の見出しの後）
@@ -152,6 +186,107 @@ public class SearchExtensionModuleTests
         size.Choices.Add("大");
         await UiThread.Until(() => search.ResultSummary == "1 件", "大で絞る");
         Assert.Equal("作り物の道具：大きさ：大", size.SummaryText);
+    });
+
+    [Fact]
+    public Task 日付の欄は_始まりと終わりで絞り_足しただけでは境を入れない() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：作った日");
+        await app.SettleAsync();
+
+        // 公開日の条件と違い、手元の端を欄に入れない（Min・Max は数の欄と共用の値なので、足しただけで書き換えない）
+        Assert.True(module.IsDate);
+        Assert.Equal("ほかのソフトが記録した日付で絞ります。", module.Hint);
+        Assert.Equal((string.Empty, string.Empty, true, true), (module.Dates.SinceText, module.Dates.TillText, module.Dates.SinceEnabled, module.Dates.TillEnabled));
+        var added = module.Save();
+        Assert.Equal(((string?)null, (string?)null, true, true), (added.Min, added.Max, added.MinEnabled, added.MaxEnabled));
+        Assert.Equal("3 件", search.ResultSummary);
+
+        module.Dates.SinceText = "2026-02-01";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "始まりで絞る");
+        module.Dates.TillText = "2026年4月30日";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "終わりでも絞る");
+        Assert.Equal("作り物の道具：作った日：2026-02-01から 2026-04-30まで", module.SummaryText);
+        Assert.Equal(("2026-02-01", "2026年4月30日"), (module.Save().Min, module.Save().Max));
+
+        // 終わりを切ると、打った字は残したまま効かない
+        module.Dates.TillEnabled = false;
+        await UiThread.Until(() => search.ResultSummary == "2 件", "終わりを切る");
+        Assert.False(module.Save().MaxEnabled);
+        Assert.Equal("2026年4月30日", module.Save().Max);
+
+        // クリアは空欄（制限しない）に戻す
+        module.Clear();
+        Assert.Equal((string.Empty, string.Empty, true, true), (module.Dates.SinceText, module.Dates.TillText, module.Dates.SinceEnabled, module.Dates.TillEnabled));
+        Assert.Equal(((string?)null, (string?)null), (module.Save().Min, module.Save().Max));
+    });
+
+    [Fact]
+    public Task 文字の一覧は_記録のある値から積んで絞る() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：札");
+        await app.SettleAsync();
+
+        Assert.True(module.IsTextList);
+        Assert.Equal(new[] { "夏", "水着", "冬" }.Order(StringComparer.CurrentCulture), module.TextValues.Suggestions);
+        module.TextValues.Add("夏");
+        await UiThread.Until(() => search.ResultSummary == "2 件", "夏で絞る");
+        Assert.Equal("作り物の道具：札：夏", module.SummaryText);
+        Assert.Equal(["夏"], module.Save().Items);
+
+        // AND は1つの商品の一覧に全部ある物だけ
+        module.TextValues.Add("水着");
+        module.TextValues.MatchAll = true;
+        await UiThread.Until(() => search.ResultSummary == "1 件", "夏と水着の両方");
+        Assert.True(module.Save().MatchAll);
+    });
+
+    [Fact]
+    public Task avatarListは_アバターの札はそのIDで_共通素体の札は仲間のどれかで当たる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：試したアバター");
+        await app.SettleAsync();
+
+        Assert.True(module.IsAvatarList);
+        Assert.Contains("ユキ", module.Avatars.Suggestions);
+        Assert.Contains("作り物素体（共通素体）", module.Avatars.Suggestions);
+
+        module.Avatars.Add("作り物素体（共通素体）");
+        await UiThread.Until(() => search.ResultSummary == "2 件", "素体の仲間（アオイ・モモ）で絞る");
+        Assert.Equal([SearchModuleConditions.BaseKey + "作り物素体"], module.Save().Items);
+
+        module.Avatars.Add("ユキ");
+        await UiThread.Until(() => search.ResultSummary == "3 件", "ユキも足す（OR）");
+        Assert.Equal("作り物の道具：試したアバター：作り物素体（共通素体）・ユキ", module.SummaryText);
+    });
+
+    [Fact]
+    public Task 文字とURLは_含む字で大文字小文字を気にせず絞る() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var memo = Add(search, "作り物の道具：メモ");
+        await app.SettleAsync();
+        Assert.True(memo.IsText);
+        Assert.Equal("2 件", search.ResultSummary);
+
+        memo.ContainsText = "SAMPLE";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "含む字で絞る");
+        Assert.Equal("作り物の道具：メモ：「SAMPLE」を含む", memo.SummaryText);
+        Assert.Equal(["SAMPLE"], memo.Save().Items);
+
+        // 空白だけは絞らない（記録のある商品だけに戻る）
+        memo.ContainsText = " ";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "空にすると記録のある商品");
+        Assert.Empty(memo.Save().Items);
+
+        var page = Add(search, "作り物の道具：ページ");
+        Assert.True(page.IsText);
+        Assert.Equal("ほかのソフトが記録したURLで絞ります。", page.Hint);
+        page.ContainsText = "/b";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "URLで絞る");
     });
 
     [Fact]

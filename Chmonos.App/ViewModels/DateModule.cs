@@ -88,6 +88,13 @@ public sealed class DateModule : SearchModule
     /// </summary>
     public Func<bool, IEnumerable<DateOnly>>? AllDatesOf { get; set; }
 
+    /// <summary>
+    /// 足した時・クリアした時に、手元の端の日付を欄へ入れるか（既定は入れる）。
+    /// 条件「ほかのソフトの情報」の日付の節は切る：状態の Min・Max は数の欄と共用で、型の分からない間も読んだまま書き戻す決まりなので、
+    /// 開いただけで字や Enabled を書き換えると、API で保存した条件が保存し直しで変わる。空欄は「制限しない」（Core の読み方）
+    /// </summary>
+    public bool FillsDefaults { get; init; } = true;
+
     public string SinceText
     {
         get => _sinceText;
@@ -168,7 +175,7 @@ public sealed class DateModule : SearchModule
         _dataSince = dates.Count == 0 ? null : dates.Min();
         _dataTill = dates.Count == 0 ? null : dates.Max();
 
-        if (!_valuesFromState && !_defaultsApplied)
+        if (FillsDefaults && !_valuesFromState && !_defaultsApplied)
         {
             _defaultsApplied = true;
             _sinceText = DateTextOf(_dataSince);
@@ -290,6 +297,15 @@ public sealed class DateModule : SearchModule
         _valuesFromState = false;
         _defaultsApplied = false;
         _purchaseScope = PurchaseScopes.FirstOrDefault();
+        if (!FillsDefaults)
+        {
+            // 端を入れない時の「足した時の姿」は空欄（制限しない）
+            _sinceText = string.Empty;
+            _tillText = string.Empty;
+            OnPropertyChanged(nameof(SinceText));
+            OnPropertyChanged(nameof(TillText));
+        }
+
         OnPropertyChanged(nameof(SinceEnabled));
         OnPropertyChanged(nameof(TillEnabled));
         OnPropertyChanged(nameof(PurchaseScope));

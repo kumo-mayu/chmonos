@@ -309,7 +309,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた数・真偽・選択肢）を「ソフトの名前：欄の名前」で宣言の順に並べる。
+    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を「ソフトの名前：欄の名前」で宣言の順に並べる。
     /// まとまりの間に区切り線を引く。使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
     /// </summary>
     private IEnumerable<SearchModuleMenuHeading> ExtensionMenu()
@@ -318,8 +318,7 @@ public sealed partial class SearchViewModel
         var entries = new List<object>();
         var groups = view.Namespaces
             .Select(pair => (Namespace: pair.Key, Software: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values
-                .Where(field => field is { Values: not null, Field.Search: true }
-                    && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice)
+                .Where(field => field is { Values: not null, Field.Search: true } && ExtensionCondition.IsSearchable(field.Field.Type))
                 .OrderBy(field => field.Order)
                 .Select(field => (field.Field.Key, Label: field.Field.Label.Trim().Length > 0 ? field.Field.Label.Trim() : field.Field.Key))
                 .ToList()))
@@ -572,6 +571,17 @@ public sealed partial class SearchViewModel
         OpenOf = AvatarChipOpen,
     };
 
+    /// <summary>avatarList の節の札と候補に、対応アバターと同じ絵と群を付ける。</summary>
+    private ExtensionModule ExtensionModuleWithAvatars(ExtensionModule module)
+    {
+        module.Avatars.IconSelector = AvatarIconSelector;
+        module.Avatars.ChipIconSelector = AvatarChipIconSelector;
+        module.Avatars.HoverIconSelector = AvatarHoverIconSelector;
+        module.Avatars.InfoSelector = text => _avatarSuggestInfo.GetValueOrDefault(text);
+        module.Avatars.GroupHeadings = AvatarSuggestionText.Headings;
+        return module;
+    }
+
     private static Func<ItemRecord, SearchModuleContext, string, bool, bool> ListMatches(SearchModuleKind kind)
         => SearchModuleConditions.ListOf(kind)!.Matches;
 
@@ -626,6 +636,10 @@ public sealed partial class SearchViewModel
                 break;
             case DateModule date:
                 date.RefreshBounds();
+                break;
+            case ExtensionModule extension:
+                // avatarList の節の候補は対応アバターと同じ（ほかの節の候補は欄の宣言と値から部品が作る）
+                extension.Avatars.SetSuggestions(AvatarCandidates());
                 break;
             case RecentModule recent:
                 recent.SetRecords(_services.Recent.AllTimes(), _allItems, Clock());
@@ -1136,7 +1150,7 @@ public sealed partial class SearchViewModel
         SearchModuleKind.SavedSearch => new SavedSearchModule(() => _saved),
 
         // ほかのソフトの欄（docs/spec/local-api-extensions-search.md）。欄の姿は照らすたびに置き場の索引から読む
-        SearchModuleKind.Extension => new ExtensionModule(() => _services.Store.Extensions.SearchIndex.Current),
+        SearchModuleKind.Extension => ExtensionModuleWithAvatars(new ExtensionModule(() => _services.Store.Extensions.SearchIndex.Current)),
 
         SearchModuleKind.Profile => new ProfileModule(ProfileSide("変換元のアバターか共通素体"), ProfileSide("変換先のアバターか共通素体")),
 
