@@ -133,4 +133,16 @@ public class FreeDownloadVariationsTests : IDisposable
         Assert.Equal([null, 101L], local.LocalFiles.Select(file => file.VariationId));
         Assert.Single(local.Purchases);
     }
+
+    [Fact]
+    public async Task 人が外した物は_新しい版のファイルが足された取り直しでも付け直さない()
+    {
+        await SeedAsync([Variation(101, "Aちゃん用")], [File("a", 5001)]);
+        await RefetchAsync(Variation(101, "Aちゃん用", 0, 5001));
+        await _store.Items.ChangeLocalAsync(ItemId, local => local with { LocalFiles = [local.LocalFiles[0] with { VariationId = null }] }, [LocalField.LocalFiles]);
+
+        await RefetchAsync(Variation(101, "Aちゃん用", 0, 5001, 5003));
+
+        Assert.Null((await LocalAsync()).LocalFiles[0].VariationId);
+    }
 }
