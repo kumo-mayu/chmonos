@@ -65,7 +65,7 @@ internal static partial class ApiEndpoints
                     Include = include?.Split(','),
                 }, state.Clock()),
                 json.SearchPage))
-            .Answers<SearchPage>("商品の一覧（要約）。sort は wishCount:desc,name の形");
+            .Answers<SearchPage>("商品の一覧（要約）。sort は wishCount:desc,name の形。include=extensions でメモリにある外のソフトの情報の値（search の欄だけ）");
 
         // どの URL も、写しは1回だけ取り、答えができるまでそれを使う（点検30：途中で差し替わると、古い商品と新しい登録簿を組み合わせる）
         app.MapGet("/v1/items/{id}", (ApiState state, string id, string? include) =>
@@ -330,7 +330,7 @@ internal static partial class ApiEndpoints
         // 検索
         app.MapPost("/v1/search", async (ApiState state, HttpRequest request) =>
             ApiHost.Json(SearchEngine.Search(state.Snapshot, await ReadAsync(request, json.SearchRequest), state.Clock()), json.SearchPage))
-            .Takes<SearchRequest>().Answers<SearchPage>("式で検索（and・or・not・text・condition。条件 savedSearch に書く名前は GET /v1/saved-searches の一覧から引ける）");
+            .Takes<SearchRequest>().Answers<SearchPage>("式で検索（and・or・not・text・condition。条件 savedSearch に書く名前は GET /v1/saved-searches の一覧から引ける。include に extensions でメモリにある外のソフトの情報の値）");
 
         app.MapGet("/v1/search/conditions", () => ApiHost.Json(Catalogs.ConditionKinds(), json.IReadOnlyListConditionKindRef))
             .Answers<IReadOnlyList<ConditionKindRef>>("条件の種類・値の形・選択肢・切り替えの既定");

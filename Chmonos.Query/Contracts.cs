@@ -116,7 +116,15 @@ public sealed record ItemSummary(
     DateTimeOffset? PublishedAt,
     DateOnly? AcquiredAt,
     int WishCount,
-    long? Paid);
+    long? Paid)
+{
+    /// <summary>
+    /// 外のソフトの情報の値（名前空間 → 欄 → 値）。一覧・検索で <c>include=extensions</c> のときだけ。メモリに持つ欄（<c>search: true</c>）のうち
+    /// 読み終えた物だけで、形は1件の GET と同じ（local-api-extensions-search.md「メモリに持つ欄」）。全部の欄は1件の GET か batch で
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, IReadOnlyDictionary<string, System.Text.Json.JsonElement>>? Extensions { get; init; }
+}
 
 /// <summary>商品1件（詳細）。</summary>
 public sealed record ItemDetail

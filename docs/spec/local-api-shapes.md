@@ -72,7 +72,7 @@
   | `variationTargets` | `variationTargetSources`：バリエーションの向き先を、人が決めた行（`decided`。外した物 `rejectedAvatars`・`rejectedBases` つき）と検出した行（`detected`。設定に関わらず全部）に分けて保存のまま |
   | `contentUpdate` | `contentUpdate`：BOOTH で見つけた中身の更新の日時 `foundAt` と、その後に新しいファイルを取り込んだか `hasNewerFiles`。見つけていなければ `foundAt` が null（欄は返す。`meta` の `fetchedAt` と同じ形） |
   | `conversionTargets` | `conversionTargets`：変換扱いのつなぎ先の全部の行を保存の順で、状態（`confirmed`・`candidate`・`rejected`）つき。既定の `conversion.targets` は外した物を除く（`avatarLinks` と `compatibleAvatars` と同じ分け方） |
-  | `extensions` | `extensions`：外のソフトの情報の値（名前空間 → 欄 → 値。メモ欄と隠した欄は入れない。値が無ければ `{}`）。1件と batch だけ（[local-api-extensions-api.md](local-api-extensions-api.md)） |
+  | `extensions` | `extensions`：外のソフトの情報の値（名前空間 → 欄 → 値。メモ欄と隠した欄は入れない。値が無ければ `{}`）。1件と batch は全部の見える欄（[local-api-extensions-api.md](local-api-extensions-api.md)）。一覧（`GET /v1/items`）と検索（`POST /v1/search`）の要約も、受ける名前はこれだけで、メモリにある欄（`search: true`）の値だけ（[local-api-extensions-search.md](local-api-extensions-search.md)） |
 
   商品以外：改変（`/v1/modifications`・`/v1/items/{id}/modifications`）の `include=detached` で外した商品を `detached` 付きで返し、
   共通素体の `include=rejected` で人が「素体ではない」とした物を `isRejected` 付きで返す。アバターの「手で持っているにしたか」・バリエーションの BOOTH の中の状態・購入の「BOOTH にまだあるか」は返さない。

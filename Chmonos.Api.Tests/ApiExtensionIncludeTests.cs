@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Builder;
 namespace Chmonos.Api.Tests;
 
 /// <summary>
-/// 商品の答えの <c>include=extensions</c>（docs/spec/local-api-extensions-api.md）：1件と batch で頼んだ時だけ欄を出し、
+/// 商品の答えの <c>include=extensions</c>（docs/spec/local-api-extensions-api.md）：1件と batch で頼んだ時だけ欄を出し（一覧・検索は ApiExtensionListIncludeTests）、
 /// 宣言にある欄だけを入れる（メモ欄・宣言から外した欄・表から外した列は入れない）。商品・ソフトの名前・名前空間は作り物
 /// </summary>
 public sealed class ApiExtensionIncludeTests : IAsyncLifetime
@@ -151,35 +151,6 @@ public sealed class ApiExtensionIncludeTests : IAsyncLifetime
 
         var plain = (await SendAsync(HttpMethod.Post, "/v1/items/batch", $$"""{ "ids": ["{{WithValues}}"] }""")).GetProperty("items");
         Assert.False(Assert.Single(plain.EnumerateArray().ToList()).TryGetProperty("extensions", out _));
-    }
-
-    /// <summary>
-    /// 一覧・検索の答えはメモリにある欄だけを返す決まりで、その段はまだ作っていない。それまでは頼まれたら 400 で断る
-    /// （黙って読まずにいると、頼んだ側が「値が無い」と見分けられない。ユーザ判断 2026-11-28）。頼まなければ今までどおり返す
-    /// </summary>
-    [Fact]
-    public async Task 一覧と検索は_include_extensions_を頼まれたら断る()
-    {
-        foreach (var (method, path, body) in new (HttpMethod, string, string?)[]
-        {
-            (HttpMethod.Get, "/v1/items?include=extensions", null),
-            (HttpMethod.Post, "/v1/search", """{ "include": ["extensions"] }"""),
-        })
-        {
-            using var request = new HttpRequestMessage(method, path);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TokenA);
-            if (body is not null)
-            {
-                request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-            }
-
-            using var response = await _client.SendAsync(request);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-            Assert.Contains("unknownInclude", await response.Content.ReadAsStringAsync());
-        }
-
-        Assert.Equal(2, (await SendAsync(HttpMethod.Get, "/v1/items")).GetProperty("items").GetArrayLength());
-        Assert.Equal(2, (await SendAsync(HttpMethod.Post, "/v1/search", """{ "include": [] }""")).GetProperty("items").GetArrayLength());
     }
 
     [Fact]

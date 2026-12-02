@@ -35,7 +35,7 @@ public enum ItemIncludes
 
     /// <summary>
     /// 外のソフトの情報（拡張データ）の値。宣言にある欄だけで、メモ欄と隠した欄は入れない（local-api-extensions-api.md）。
-    /// 受けるのは1件と batch だけ（一覧・検索はメモリにある欄だけを返す決まりで、その段はまだ作っていない）
+    /// 1件と batch は置き場のファイルから全部の欄を読む。一覧・検索（<see cref="Includes.ParseSummary"/>）はメモリにある欄だけ（<see cref="ItemExtensionMemory"/>）
     /// </summary>
     Extensions = 256,
 }
@@ -58,6 +58,20 @@ public static class Includes
 
     public static ItemIncludes ParseItem(string? text)
         => Names(text, ItemNames.Keys).Aggregate(ItemIncludes.None, (all, name) => all | ItemNames[name]);
+
+    /// <summary>
+    /// 一覧・検索の要約に足せる物（<c>GET /v1/items?include=</c>・検索の体の <c>include</c>）。要約は1回で200件まで返すので、
+    /// ファイルを読む物（帳簿・中身の一覧など）は受けず、メモリから組める <c>extensions</c> だけ
+    /// </summary>
+    public static IReadOnlyDictionary<string, ItemIncludes> SummaryNames { get; } = new Dictionary<string, ItemIncludes>(StringComparer.Ordinal)
+    {
+        ["extensions"] = ItemIncludes.Extensions,
+    };
+
+    /// <summary>要約の <c>include</c>（名前の配列。空の名前は飛ばす）。知らない名前は 400 <c>unknownInclude</c>。</summary>
+    public static ItemIncludes ParseSummary(IReadOnlyList<string>? names)
+        => Names(names is null ? null : string.Join(',', names.Where(name => name is not null)), SummaryNames.Keys)
+            .Aggregate(ItemIncludes.None, (all, name) => all | SummaryNames[name]);
 
     /// <summary>商品以外の答えの <c>include</c>（改変の <c>detached</c>・共通素体の <c>rejected</c>）。名前が1つの物は、あるかだけを返す。</summary>
     public static bool ParseFlag(string? text, string name) => Names(text, [name]).Count > 0;

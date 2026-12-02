@@ -7,7 +7,8 @@
 > [実装] 2026-11-28：値をまとめて書く `POST …/{ns}/batch`（下の「まとめて書く」）。2026-12-01：その変化の知らせを付け先の種類ごとに1件にまとめた。
 > [実装] 2026-11-28：値を書いた商品の一覧 `GET …/{ns}/items`（下の「値を書いた商品の一覧」）。
 > [実装] 2026-11-28：商品はもう無いのに残った値を、持ち主が見つけて読み・消す道（下の「残った値」）。
-> まだ：一覧と検索の `include=extensions`・検索・画面・ショップの紐付けの画面（下の「付け先の変化」）。
+> [実装] 2026-12-03：一覧と検索の `include=extensions`（メモリにある欄だけ。[local-api-extensions-search.md](local-api-extensions-search.md)「メモリに持つ欄」）。
+> まだ：検索・画面・ショップの紐付けの画面（下の「付け先の変化」）。
 
 ## URL と答えの形 [決定]
 
@@ -23,9 +24,9 @@
 | `GET /v1/extensions/{ns}/items?cursor=` | そのソフトが値を書いた商品の一覧（ソフトが同期し直す時）。`include=orphaned` で残った値の ID も | どれも（`include=orphaned` は持ち主だけ） |
 
 - 付け先は Chmonos が知っている物だけ（商品・改変・ショップは今ある物、ファイルは記録したハッシュ）。知らない物は 404（どこにも付かない値を溜めない）。
-- 商品の答えに `?include=extensions`：`extensions: { "名前空間": { 欄: 値 } }`（メモ欄と隠した欄は入れない）。batch でも頼める。一覧・検索は検索の段で作るまで 400 `unknownInclude` で断る（ユーザ判断 2026-11-28）。
+- 商品の答えに `?include=extensions`：`extensions: { "名前空間": { 欄: 値 } }`（メモ欄と隠した欄は入れない）。batch でも頼める。一覧・検索はメモリにある欄だけ（下）。
   [実装] 1件と `items/batch`（2026-11-28。試験 ApiExtensionIncludeTests）：値は置き場のファイルから読み、宣言のある名前空間ごとに見える欄だけを入れる（持ち主のトークンでも隠した欄・表から外した列は入れない。持ち主が読む道は値の URL の `include=hidden`）。見える値の無い名前空間は省き、どこにも無ければ `{}`（ユーザ判断 2026-11-28「省く」）。読むのは許したソフトならどれも（値の GET と同じ）。1つの名前空間の値が読めなければ、その名前空間だけ飛ばす。宣言は1回の要求で1度だけ読む。値はファイルの今の物で、商品の写しとは時点がずれ得る。
-  一覧・検索はまだ受けない。`GET /v1/items?include=…` と検索の体の `include` は、名前を1つでも書けば 400 `unknownInclude` で断る（黙って読まずにいると「値が無い」と見分けられない。ユーザ判断 2026-11-28）。メモリに持つ欄（[local-api-extensions-search.md](local-api-extensions-search.md)）を作る段で一緒に作る。MCP の `get_item` は `extensions` を断る（ユーザ判断 2026-11-28。後回し。`avatarList` に隠したアバターの ID が入り得る）。
+  [実装] 一覧・検索（2026-12-03。試験 ApiExtensionListIncludeTests）：`GET /v1/items?include=extensions` と検索の体の `include: ["extensions"]` で、メモリにある欄の値だけを同じ形で返す（[local-api-extensions-search.md](local-api-extensions-search.md)「メモリに持つ欄」）。ほかの名前は 400 `unknownInclude`（11-28 までは名前を1つでも書けば断っていた）。MCP の検索は `include` を渡さない（下の `get_item` と同じ理由）。MCP の `get_item` は `extensions` を断る（ユーザ判断 2026-11-28。後回し。`avatarList` に隠したアバターの ID が入り得る）。
 - 検索の条件の種類 `extension`（`{ "kind": "extension", "namespace", "field", … }`。値の欄は今の条件と同じ名前で、欄の型で読み分ける：数は `min`・`max`、真偽は `choice`、選択肢は `values`・`match`、どの型も `matched`・`unspecified`）。形の表は [local-api-shapes.md](local-api-shapes.md) の extension の行。日付・文字・一覧の型はまだ当たらない（[local-api-extensions-search.md](local-api-extensions-search.md)）。[実装 2026-12-02]
 - 値の JSON：文字・URL は文字列、数、真偽、日付は `"YYYY-MM-DD"`、文字の一覧は配列、`avatarList` はアバターの ID（文字列）の配列（名前は付けず `/v1/avatars` で引く）、表は行の配列（1行は「列 → 値」）。
 - 書けたら 200 と今の値と `ETag`。`If-Match` を付ければ古い値への上書きを 412 で断る（省いても書ける。2つのソフトが同じ物を書かないので）。

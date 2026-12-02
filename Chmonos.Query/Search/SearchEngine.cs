@@ -38,8 +38,8 @@ public sealed class SearchRequest
     public int? Limit { get; init; }
 
     /// <summary>
-    /// 要約に足す物。今は使える名前が無く、送られたら断る。一覧・検索の <c>extensions</c> はメモリにある欄だけを返す決まりで、
-    /// 写しに値を載せる段（検索の条件と同じ段）で作る。それまで黙って読まずにいると、頼んだ側が「値が無い」と見分けられない（ユーザ判断 2026-11-28）
+    /// 要約に足す物（<see cref="Includes.SummaryNames"/>。今は <c>extensions</c> だけ）。<c>extensions</c> はメモリにある欄（<c>search: true</c>）の値だけで、
+    /// 全部の欄は1件の GET か batch で読む（local-api-extensions-search.md）。知らない名前は断る（綴りの間違いに気付けるように）
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Include { get; init; }
@@ -116,13 +116,12 @@ public static class SearchEngine
             throw QueryException.Invalid("invalidLimit", $"limit は 1〜{MaxLimit} です: {limit}");
         }
 
-        if (request.Include?.FirstOrDefault(name => !string.IsNullOrWhiteSpace(name)) is { } asked)
-        {
-            throw QueryException.Invalid("unknownInclude", $"一覧と検索の include に使える名前はまだありません: {asked.Trim()}（値は GET /v1/items/{{id}} か POST /v1/items/batch で頼む）");
-        }
-
+        var includes = Includes.ParseSummary(request.Include);
         var sort = SortOf(request.Sort);
-        var matched = Filter(snapshot, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, now, request.HasUnityPackage);
+
+        // 照らす時と答えの値を組む時で、拡張の欄の同じ姿を使う（途中で書かれても、当たった条件と返す値が食い違わない）
+        var context = snapshot.ConditionContext(now);
+        var matched = Filter(snapshot, context, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, request.HasUnityPackage);
         var ordered = matched
             .Select(item => (Item: item, Key: sort.Select(key => key.Value(item, snapshot)).ToArray()))
             .ToList();
@@ -143,7 +142,13 @@ public static class SearchEngine
         var next = start + page.Count < ordered.Count && page.Count > 0
             ? WriteCursor(page[^1].Key, page[^1].Item.Id, sort)
             : null;
-        return new SearchPage(page.Select(entry => ItemMapper.Summary(entry.Item, snapshot)).ToList(), ordered.Count, next);
+        var withExtensions = includes.HasFlag(ItemIncludes.Extensions);
+        return new SearchPage(
+            page.Select(entry => withExtensions
+                ? ItemMapper.Summary(entry.Item, snapshot) with { Extensions = ItemExtensionMemory.Read(context.Extensions, entry.Item.Id) }
+                : ItemMapper.Summary(entry.Item, snapshot)).ToList(),
+            ordered.Count,
+            next);
     }
 
     /// <summary>
@@ -284,8 +289,17 @@ public static class SearchEngine
         TextOptionsRequest? textOptions,
         DateTimeOffset now,
         bool? hasUnityPackage = null)
+        => Filter(snapshot, snapshot.ConditionContext(now), where, includeHidden, includeAdult, textOptions, hasUnityPackage);
+
+    private static IReadOnlyList<ItemRecord> Filter(
+        QuerySnapshot snapshot,
+        SearchModuleContext context,
+        SearchExpression? where,
+        bool includeHidden,
+        bool includeAdult,
+        TextOptionsRequest? textOptions,
+        bool? hasUnityPackage)
     {
-        var context = snapshot.ConditionContext(now);
         var options = OptionsOf(textOptions);
         var budget = new ExpressionBudget();
         var compiled = where is null ? new CompiledExpression.All() : Compile(where, snapshot, context, options, budget, 1);
