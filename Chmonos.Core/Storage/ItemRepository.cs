@@ -245,6 +245,7 @@ public sealed class ItemRepository
             // ExistsOnBooth は導ける値なので、どの経路から保存しても同じ式で入れ直す。
             // booth を入れ替えるときは、当然そちらの新しい一覧が正
             var variations = (booth ?? existing.Booth).Variations;
+            merged = Services.FreeDownloadVariations.Apply(existing.Booth, existing.Local, booth ?? existing.Booth, merged);
             merged = merged with { Purchases = Purchase.Reconcile(merged.Purchases, variations) };
 
             await WriteIfChangedAsync(
@@ -294,6 +295,7 @@ public sealed class ItemRepository
             }
 
             var merged = LocalFields.Merge(existing.Local, changed, owns);
+            merged = Services.FreeDownloadVariations.Apply(existing.Booth, existing.Local, existing.Booth, merged);
             merged = merged with { Purchases = Purchase.Reconcile(merged.Purchases, existing.Booth.Variations) };
             if (beforeWrite is not null && !await beforeWrite(existing.Local, merged))
             {
@@ -315,7 +317,8 @@ public sealed class ItemRepository
     ///
     /// 取り込みの②は①で取った <c>booth</c> に説明の節を足して書いていたので、
     /// ①と②の間に人が「商品情報を取り直す」を押すと、取り直した新しい <c>booth</c> が①の古い物に戻っていた。
-    /// <c>local</c> には触らない（購入記録の <c>ExistsOnBooth</c> だけは新しい種類の一覧で入れ直す）。
+    /// <c>local</c> には触らない（購入記録の <c>ExistsOnBooth</c> を新しい種類の一覧で入れ直すのと、無料のバリエーションのダウンロードの ID が
+    /// 入った・変わった時に手元のファイルへバリエーションを付ける <c>Services/FreeDownloadVariations</c> だけ）。
     ///
     /// <paramref name="change"/> が null を返したら何も書かない。
     /// </summary>
@@ -335,7 +338,9 @@ public sealed class ItemRepository
                 return false;
             }
 
-            var local = existing.Local with { Purchases = Purchase.Reconcile(existing.Local.Purchases, booth.Variations) };
+            // 無料のバリエーションのダウンロードの ID が入った・変わった時は、手元のファイルにバリエーションを付ける（Services/FreeDownloadVariations）
+            var local = Services.FreeDownloadVariations.Apply(existing.Booth, existing.Local, booth, existing.Local);
+            local = local with { Purchases = Purchase.Reconcile(local.Purchases, booth.Variations) };
             await WriteIfChangedAsync(existing, existing with { Booth = booth, Local = local }, cancellationToken);
         }
         finally
@@ -909,6 +914,7 @@ public sealed class ItemRepository
             }
 
             var merged = LocalFields.Merge(existing.Local, changed, owns);
+            merged = Services.FreeDownloadVariations.Apply(found?.Booth, found?.Local, existing.Booth, merged);
             merged = merged with { Purchases = Purchase.Reconcile(merged.Purchases, existing.Booth.Variations) };
             if (beforeWrite is not null && !await beforeWrite(existing.Local, merged))
             {

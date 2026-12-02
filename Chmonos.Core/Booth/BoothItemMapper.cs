@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BoothZipInspector;
 using Chmonos.Core.Models;
 
 namespace Chmonos.Core.Booth;
@@ -228,10 +229,42 @@ public static class BoothItemMapper
                 Price = ReadInt32(variation, "price"),
                 Status = ReadString(variation, "status"),
                 Type = ReadString(variation, "type"),
+                DownloadableIds = ReadDownloadableIds(variation),
             });
         }
 
         return variations;
+    }
+
+    /// <summary>
+    /// <c>downloadable</c> の <c>musics</c>・<c>no_musics</c> の行の <c>url</c> から、ダウンロードの ID を読む（2026-12-02 に実物1件で形を確かめた）。
+    /// 有料（<c>downloadable: null</c>）と、ID の読めない行は落とす。読める行が無ければ null（書かない）
+    /// </summary>
+    private static IReadOnlyList<long>? ReadDownloadableIds(JsonElement variation)
+    {
+        if (TryGet(variation, "downloadable") is not { ValueKind: JsonValueKind.Object } downloadable)
+        {
+            return null;
+        }
+
+        var ids = new List<long>();
+        foreach (var list in new[] { "no_musics", "musics" })
+        {
+            if (TryGet(downloadable, list) is not { ValueKind: JsonValueKind.Array } files)
+            {
+                continue;
+            }
+
+            foreach (var file in files.EnumerateArray())
+            {
+                if (BoothUrlExtractor.TryParseDownloadUrl(ReadString(file, "url")) is { } parsed && !ids.Contains(parsed.DownloadableId))
+                {
+                    ids.Add(parsed.DownloadableId);
+                }
+            }
+        }
+
+        return ids.Count > 0 ? ids : null;
     }
 
     private static JsonElement? TryGet(JsonElement element, string propertyName)

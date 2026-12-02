@@ -50,4 +50,12 @@ public sealed class BoothVariation
 
     /// <summary>digital / physical などの種別。</summary>
     public string? Type { get; init; }
+
+    /// <summary>
+    /// 無料で配っているファイルのダウンロードの ID（BOOTH の <c>downloadable</c> の <c>url</c> の <c>downloadables/{ID}</c>）。
+    /// 有料のバリエーションは BOOTH が出さないので空。手元のファイルのダウンロード元の記録と同じ値で、持っているバリエーションを決める
+    /// （<c>Services/FreeDownloadVariations</c>・docs/spec/conversion.md）。この欄を足す前に取った商品は null（空として読む。形式の版は上げない）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<long>? DownloadableIds { get; init; }
 }

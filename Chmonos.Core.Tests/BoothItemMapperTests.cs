@@ -179,4 +179,22 @@ public class BoothItemMapperTests
         Assert.Single(block.H2Sections);
         Assert.Equal("利用規約", block.H2Sections[0].Heading);
     }
+
+    /// <summary>
+    /// 無料のバリエーションの downloadable の url からダウンロードの ID を読む（2026-12-02 に実物1件で確かめた形。値は作り物）。
+    /// 有料（downloadable: null）は null、読めない url の行は落とす
+    /// </summary>
+    [Fact]
+    public void ReadsDownloadableIdsOfFreeVariations()
+    {
+        var json = RealisticJson.Replace(
+            """{ "id": 12826082, "name": null, "price": 2500, "status": "addable_to_cart", "type": "digital" }""",
+            """{ "id": 12826082, "name": "無料版", "price": 0, "status": "addable_to_cart", "type": "digital", "downloadable": { "musics": [ { "url": "https://booth.pm/downloadables/900003?variation_id=12826082" } ], "no_musics": [ { "file_name": "sample_free", "file_extension": ".zip", "file_size": "1 MB", "name": "sample_free.zip", "url": "https://booth.pm/downloadables/900001?variation_id=12826082" }, { "url": "https://example.com/other" }, { "url": "https://booth.pm/downloadables/900002" } ] } }""");
+        Assert.NotEqual(RealisticJson, json);
+
+        var block = BoothItemMapper.Map(json, FetchedAt);
+
+        Assert.Equal([900001L, 900002L, 900003L], block.Variations[0].DownloadableIds);
+        Assert.Null(block.Variations[1].DownloadableIds);
+    }
 }
