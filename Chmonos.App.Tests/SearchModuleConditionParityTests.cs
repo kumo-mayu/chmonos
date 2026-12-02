@@ -239,7 +239,7 @@ public class SearchModuleConditionParityTests
     public static TheoryData<SearchModuleKind> Kinds()
     {
         var data = new TheoryData<SearchModuleKind>();
-        foreach (var kind in Enum.GetValues<SearchModuleKind>())
+        foreach (var kind in Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has))
         {
             data.Add(kind);
         }
@@ -303,7 +303,7 @@ public class SearchModuleConditionParityTests
         search.QueryText = "衣装";
         await search.SaveCurrentSearchAsync("作り物の保存");
         search.QueryText = string.Empty;
-        foreach (var kind in Enum.GetValues<SearchModuleKind>())
+        foreach (var kind in Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has))
         {
             Assert.True(SearchModules.Add(search, kind).SupportsExclude == SearchModuleConditions.SupportsExclude(kind), kind.ToString());
             Assert.Equal(SearchModuleCatalog.Of(kind).OrSameKind, SearchModuleConditions.OrSameKind(kind));
@@ -314,7 +314,7 @@ public class SearchModuleConditionParityTests
     public Task 選ぶ条件の補助の切り替えの既定と名前は_画面とCoreで同じ() => TestApp.Run(async app =>
     {
         var search = (await app.StartAsync()).Search;
-        foreach (var kind in Enum.GetValues<SearchModuleKind>())
+        foreach (var kind in Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has))
         {
             if (SearchModuleConditions.ChoiceOf(kind) is not { } spec)
             {

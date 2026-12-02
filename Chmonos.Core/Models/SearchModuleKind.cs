@@ -61,4 +61,12 @@ public enum SearchModuleKind
     /// v1.2.0 は知らない種類を読み飛ばす（落ちない・書き戻しても文字のまま残る）ので、形式の版は上げない
     /// </summary>
     SavedSearch,
+
+    /// <summary>
+    /// ほかのソフトの情報の欄1つ（docs/spec/local-api-extensions-search.md「検索の条件」・2026-12-02）。欄は <see cref="SearchModuleState.Fields"/> の1つ目に <c>名前空間/欄</c>。
+    /// 欄の名前を新しい欄に置かないのは、v1.2.0 が知らない欄を書き戻す時に落とすため（今ある欄なら残る）。
+    /// v1.2.0 は知らない種類の状態を読み飛ばす（画面の状態・履歴は Enum.TryParse で外れる）ので、形式の版は上げない。
+    /// 画面の部品はまだ無い（画面は、この種類の状態を読み飛ばす）
+    /// </summary>
+    Extension,
 }

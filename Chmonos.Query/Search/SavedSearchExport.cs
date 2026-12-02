@@ -294,6 +294,27 @@ public static class SavedSearchExport
                     Unspecified = state.ShowUnspecified ? true : null,
                 }, null);
 
+            // 欄の型は状態に無い（宣言で決まる）ので、書いてある値をそのまま渡す。API も型で読み分けるので同じ答えになる
+            case SearchModuleKind.Extension:
+                if (ExtensionCondition.ParseReference(state.Fields.FirstOrDefault()) is not var (extensionNs, extensionKey))
+                {
+                    return (null, "unsupportedValue");
+                }
+
+                return (new ConditionRequest
+                {
+                    Kind = name,
+                    Namespace = extensionNs,
+                    Field = extensionKey,
+                    Min = state.MinEnabled ? ExtensionCondition.ParseDouble(state.Min) : null,
+                    Max = state.MaxEnabled ? ExtensionCondition.ParseDouble(state.Max) : null,
+                    Choice = state.Choice is ExtensionCondition.YesKey or ExtensionCondition.NoKey ? state.Choice : null,
+                    Values = state.Items.Count > 0 ? state.Items : null,
+                    Match = state.MatchAll ? "all" : null,
+                    Matched = state.ShowMatched || !state.ShowUnspecified ? null : false,
+                    Unspecified = state.ShowUnspecified ? true : null,
+                }, null);
+
             // 入れ子は名前のまま渡す（中身を開かない。同じ名前の条件 savedSearch で同じ答え）
             case SearchModuleKind.SavedSearch:
                 return (new ConditionRequest { Kind = name, Values = [state.Items[0].Trim()], UseText = state.IgnoreText ? false : null }, null);

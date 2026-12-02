@@ -145,7 +145,7 @@ public sealed partial class SearchViewModel
         var used = new Dictionary<SearchModuleKind, int>();
         foreach (var state in entry.Modules)
         {
-            if (!Enum.TryParse<SearchModuleKind>(state.Kind, out var kind))
+            if (!Enum.TryParse<SearchModuleKind>(state.Kind, out var kind) || !SearchModuleCatalog.Has(kind))
             {
                 continue;
             }

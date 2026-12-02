@@ -34,7 +34,7 @@ internal static partial class Scenes
     /// 一覧の型でも候補の出方が種類ごとに違う（ショップ・アバター・改変・パス）ので、全部を1枚ずつ撮る
     /// </summary>
     private static IEnumerable<Scene> CatalogModules =>
-        Enum.GetValues<SearchModuleKind>().SelectMany(kind => (NoSetState.Contains(kind) ? new[] { false } : [false, true]).Select(set => new Scene(
+        Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has).SelectMany(kind => (NoSetState.Contains(kind) ? new[] { false } : [false, true]).Select(set => new Scene(
             $"catalog-module-{Kebab(kind.ToString())}{(set ? "-set" : string.Empty)}",
             set
                 ? $"検索の条件「{kind}」：値を入れた姿（一覧は候補の先頭2つ・範囲は下と上・日付は始めと終わり・選ぶ物は2つ目）"

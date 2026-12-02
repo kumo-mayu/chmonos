@@ -103,7 +103,7 @@ public sealed partial class SearchViewModel
                 // 読めない種類（名前を変えた・無くした）は黙って飛ばす。v1.0.0 より前に変えた名前の読み替えは作らない（配った版の種類の名前は変えていない）。
                 // 1つまでの種類が2つ書かれていたら、2つ目は飛ばす（手で直した JSON。報告は要らない画面の状態）。
                 // 並びは保存した並びのまま（設定の「同じ種類のすぐ下」は、人が新しく足すときの決まり）
-                if (Enum.TryParse<SearchModuleKind>(state.Kind, out var kind)
+                if (Enum.TryParse<SearchModuleKind>(state.Kind, out var kind) && SearchModuleCatalog.Has(kind)
                     && (SearchModuleCatalog.Of(kind).AllowsMany || Modules.All(module => module.Kind != kind)))
                 {
                     AddModule(kind, state, apply: false, atEnd: true);
@@ -437,6 +437,7 @@ public sealed partial class SearchViewModel
         IncludeUnconfirmedConversion = _services.Settings.IncludeUnconfirmedConversion,
         // 変わっていなければ読み直さない（共有の写し）ので、条件を組むたびに読んでよい
         ConversionPairs = _services.Store.ConversionPairs.Load().Pairs,
+        Extensions = _services.Store.Extensions.SearchIndex.Current,
 
         // 条件「保存した検索」：一覧に読んだ並びと、今の検索と同じ文字の照らし方（検索用の文字列・記法の材料・組めている索引だけの別表記）
         SavedSearches = _saved,

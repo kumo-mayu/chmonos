@@ -1,0 +1,282 @@
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Text.Json;
+using Chmonos.Core.Models;
+
+namespace Chmonos.Core.Storage;
+
+/// <summary>
+/// 外のソフトの情報のうち、メモリに持つ物（docs/spec/local-api-extensions-search.md「メモリに持つ欄」）。
+/// 宣言で <c>search: true</c> を付けた欄は、商品に付けた値を型付きで持つ（検索の条件と件数に使う）。
+/// <c>editable</c> の欄は、値そのものは持たず「値がある商品」の集まりだけを持つ（条件「編集状況」の材料・spec「編集状況」）。
+/// 持つのは今の宣言の欄だけ（宣言から外して隠した欄・値ごと消している途中の欄は無い物と数える）。メモ欄と表は持たない。
+///
+/// 直すのは置き場（<see cref="ExtensionRepository"/>）の錠の中だけで、書いたファイルと同じ順に直る。
+/// 読む側（画面の数え直し・API）は錠を取らず、<see cref="Current"/> を1回取って使う：中は変えない作りなので、
+/// 数え直し1回の途中で値が半分だけ新しくなる事が無い。
+/// </summary>
+public sealed class ExtensionSearchIndex
+{
+    private readonly object _sync = new();
+
+    // 欄を入れ直すたびに増やす。読み込みの終わりに「始めた時と同じ欄か」を見る（付け外しを続けた時、古い読み込みで読み終えた事にしない）
+    private long _generation;
+
+    private volatile ExtensionSearchView _current = ExtensionSearchView.Empty;
+
+    /// <summary>今の中身（変えない作り）。</summary>
+    public ExtensionSearchView Current => _current;
+
+    /// <summary>読み込みを始めたか（始める前の書き込みは、読み込みが拾うので覚えない）。</summary>
+    internal bool Started { get; private set; }
+
+    /// <summary>欄を読み終えた（起動の読み込み・<c>search</c> を付けた時の読み込み）。受け手は数え直す。重い処理をしない</summary>
+    public event Action? Loaded;
+
+    /// <summary>メモリに持つ欄か。表は検索も人の入力も持たない（宣言で断っている）が、念のため外す。</summary>
+    public static bool Holds(ExtensionField field)
+        => field.Type != ExtensionFieldTypes.Table && (field.Search == true || field.Editable == true);
+
+    internal void MarkStarted()
+    {
+        lock (_sync)
+        {
+            Started = true;
+        }
+    }
+
+    /// <summary>
+    /// 宣言が変わった（錠の中で呼ぶ）。前と同じ欄（型・search・editable が同じ）は値を残し、新しく持つ欄は空で入れて返す
+    /// （呼び手が読み込む）。持たなくなった欄は捨てる。
+    /// </summary>
+    internal IReadOnlyList<(string Key, long Generation)> ApplySchema(string ns, ExtensionSchemaFile? schema)
+    {
+        lock (_sync)
+        {
+            if (!Started)
+            {
+                return [];
+            }
+
+            var view = _current;
+            var old = view.Namespaces.GetValueOrDefault(ns);
+            var deleting = (schema?.Deleting ?? []).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
+            var fields = ImmutableDictionary.CreateBuilder<string, ExtensionSearchField>(StringComparer.Ordinal);
+            var added = new List<(string, long)>();
+            foreach (var field in schema?.Fields ?? [])
+            {
+                if (!Holds(field) || deleting.Contains(field.Key))
+                {
+                    continue;
+                }
+
+                if (old is not null && old.TryGetValue(field.Key, out var existing)
+                    && existing.Field.Type == field.Type && existing.Field.Search == field.Search && existing.Field.Editable == field.Editable)
+                {
+                    // 表示名・選択肢・目盛りだけの変更は値の意味を変えない（spec「宣言を変えた時」）ので読み直さない
+                    fields[field.Key] = existing with { Field = field };
+                    continue;
+                }
+
+                var entry = ExtensionSearchField.Create(field, ++_generation);
+                fields[field.Key] = entry;
+                added.Add((field.Key, entry.Generation));
+            }
+
+            Publish(view, ns, fields.ToImmutable());
+            return added;
+        }
+    }
+
+    /// <summary>商品1つの値が変わった（錠の中で呼ぶ）。<paramref name="file"/> が null なら値が無い。</summary>
+    internal void ApplyValues(string ns, string itemId, ExtensionValueFile? file)
+    {
+        lock (_sync)
+        {
+            var view = _current;
+            if (view.Namespaces.GetValueOrDefault(ns) is not { Count: > 0 } fields)
+            {
+                return;
+            }
+
+            var updated = fields;
+            foreach (var (key, entry) in fields)
+            {
+                JsonElement? value = file is not null && file.Values.TryGetValue(key, out var raw) ? raw : null;
+                var next = entry.With(itemId, value);
+                if (!ReferenceEquals(next, entry))
+                {
+                    updated = updated.SetItem(key, next);
+                }
+            }
+
+            if (!ReferenceEquals(updated, fields))
+            {
+                Publish(view, ns, updated);
+            }
+        }
+    }
+
+    /// <summary>商品が無くなった（全部の名前空間から外す。錠の中で呼ぶ）。</summary>
+    internal void RemoveItem(string itemId)
+    {
+        foreach (var ns in _current.Namespaces.Keys)
+        {
+            ApplyValues(ns, itemId, null);
+        }
+    }
+
+    /// <summary>名前空間の値を全部消した（宣言は残る。錠の中で呼ぶ）。</summary>
+    internal void ClearValues(string ns)
+    {
+        lock (_sync)
+        {
+            var view = _current;
+            if (view.Namespaces.GetValueOrDefault(ns) is not { Count: > 0 } fields)
+            {
+                return;
+            }
+
+            Publish(view, ns, fields.ToImmutableDictionary(pair => pair.Key, pair => pair.Value.Cleared(), StringComparer.Ordinal));
+        }
+    }
+
+    /// <summary>読み込みを終えた欄に印を付ける。途中で入れ直された欄（世代が違う）は、その欄の読み込みが付ける。</summary>
+    internal void MarkLoaded(string ns, IReadOnlyList<(string Key, long Generation)> loaded)
+    {
+        lock (_sync)
+        {
+            var view = _current;
+            if (view.Namespaces.GetValueOrDefault(ns) is not { } fields)
+            {
+                return;
+            }
+
+            var updated = fields;
+            foreach (var (key, generation) in loaded)
+            {
+                if (fields.TryGetValue(key, out var entry) && entry.Generation == generation && !entry.IsLoaded)
+                {
+                    updated = updated.SetItem(key, entry with { IsLoaded = true });
+                }
+            }
+
+            Publish(view, ns, updated);
+        }
+
+        Loaded?.Invoke();
+    }
+
+    /// <summary>起動の読み込みで、宣言を全部入れ終えた（これより後に無い欄は「欄が無い」）。</summary>
+    internal void MarkSchemasRead()
+    {
+        lock (_sync)
+        {
+            _current = _current with { IsReady = true };
+        }
+
+        Loaded?.Invoke();
+    }
+
+    private void Publish(ExtensionSearchView view, string ns, ImmutableDictionary<string, ExtensionSearchField> fields)
+        => _current = view with
+        {
+            Namespaces = fields.Count == 0 ? view.Namespaces.Remove(ns) : view.Namespaces.SetItem(ns, fields),
+        };
+}
+
+/// <summary>
+/// メモリに持つ物の、ある時点の姿（変えない）。条件はこれを材料（<c>SearchModuleContext.Extensions</c>）から受けて照らす。
+/// </summary>
+public sealed record ExtensionSearchView
+{
+    /// <summary>まだ何も読んでいない姿（どの欄も読み終えていない）。</summary>
+    public static ExtensionSearchView Empty { get; } = new();
+
+    /// <summary>宣言を全部読み終えたか。前は、宣言に無い欄と、まだ読んでいない欄の区別が付かない。</summary>
+    public bool IsReady { get; init; }
+
+    /// <summary>名前空間 → 欄の名前 → 持つ物。</summary>
+    public ImmutableDictionary<string, ImmutableDictionary<string, ExtensionSearchField>> Namespaces { get; init; }
+        = ImmutableDictionary.Create<string, ImmutableDictionary<string, ExtensionSearchField>>(StringComparer.Ordinal);
+
+    /// <summary>欄（メモリに持たない欄・無い欄は null）。</summary>
+    public ExtensionSearchField? Field(string ns, string key)
+        => Namespaces.TryGetValue(ns, out var fields) && fields.TryGetValue(key, out var field) ? field : null;
+}
+
+/// <summary>
+/// メモリに持つ欄1つ。<see cref="Values"/> は <c>search</c> の欄だけ（商品 ID → 型付きの値：数は double・真偽は bool・日付は DateOnly・
+/// 文字と URL と選択肢は string・文字の一覧と avatarList は string の配列）。<see cref="Filled"/> は <c>editable</c> の欄だけ。
+/// </summary>
+/// <param name="IsLoaded">値を読み終えたか。読み終えるまでは、どの商品の値も分からない（無いとは言えない）。</param>
+public sealed record ExtensionSearchField(
+    ExtensionField Field,
+    long Generation,
+    bool IsLoaded,
+    ImmutableDictionary<string, object>? Values,
+    ImmutableHashSet<string>? Filled)
+{
+    internal static ExtensionSearchField Create(ExtensionField field, long generation) => new(
+        field,
+        generation,
+        false,
+        field.Search == true ? ImmutableDictionary.Create<string, object>(StringComparer.Ordinal) : null,
+        field.Editable == true ? ImmutableHashSet.Create<string>(StringComparer.Ordinal) : null);
+
+    /// <summary>その商品の値（無い・持たない欄は false）。</summary>
+    public bool TryGetValue(string itemId, out object value)
+    {
+        if (Values is not null && Values.TryGetValue(itemId, out var found))
+        {
+            value = found;
+            return true;
+        }
+
+        value = null!;
+        return false;
+    }
+
+    /// <summary>
+    /// 人が入れたか（<c>editable</c> の欄だけ）。未入力は「値が無い・空の一覧」で、真偽の「いいえ」と数の 0 は入力済み（spec「編集状況」）。
+    /// </summary>
+    public bool IsFilled(string itemId) => Filled?.Contains(itemId) == true;
+
+    internal ExtensionSearchField With(string itemId, JsonElement? raw)
+    {
+        var typed = raw is { } element ? Typed(Field.Type, element) : null;
+        var values = Values is null ? null : typed is null ? Values.Remove(itemId) : Values.SetItem(itemId, typed);
+        var filled = Filled is null ? null : IsInput(raw) ? Filled.Add(itemId) : Filled.Remove(itemId);
+        return ReferenceEquals(values, Values) && ReferenceEquals(filled, Filled) ? this : this with { Values = values, Filled = filled };
+    }
+
+    internal ExtensionSearchField Cleared() => this with { Values = Values?.Clear(), Filled = Filled?.Clear() };
+
+    private static bool IsInput(JsonElement? raw)
+        => raw is { } element
+            && element.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
+            && !(element.ValueKind == JsonValueKind.Array && element.GetArrayLength() == 0);
+
+    /// <summary>型どおりの値（書く口で確かめているが、手で直したファイルの合わない値は無い物と数える）。</summary>
+    internal static object? Typed(string type, JsonElement value) => type switch
+    {
+        ExtensionFieldTypes.Number => value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && double.IsFinite(number) ? number : null,
+        ExtensionFieldTypes.Bool => value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => null,
+        },
+        ExtensionFieldTypes.Date => value.ValueKind == JsonValueKind.String
+            && DateOnly.TryParseExact(value.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                ? date
+                : null,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url or ExtensionFieldTypes.Choice
+            => value.ValueKind == JsonValueKind.String ? value.GetString() : null,
+        ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList
+            => value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(one => one.ValueKind == JsonValueKind.String)
+                ? value.EnumerateArray().Select(one => one.GetString()!).ToArray()
+                : null,
+        _ => null,
+    };
+}

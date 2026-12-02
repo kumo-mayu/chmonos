@@ -226,6 +226,9 @@ public partial class App : Application
         // 書きかけの片付けは、窓を出してから裏で（保存先の全体を再帰でたどるので、窓が出るまでの待ちに乗せない）
         _services.SweepStaleTemporaryFilesLater();
 
+        // 拡張の検索の欄も、窓を出してから裏で読む（ソフトの値を全部読むので、起動の待ちに乗せない）
+        _services.Store.Extensions.StartSearchIndexLoad();
+
         // 見つからなくなった日時の見回りも、窓を出してから裏で（全件を読み、記録の場所を全部見るので。ユーザ判断 2026-10-05）
         main.StartMissingMarksSweep();
 
@@ -296,6 +299,7 @@ public partial class App : Application
         _compactor.NoteAfter(TimeSpan.FromSeconds(20));
 
         services.SweepStaleTemporaryFilesLater();
+        services.Store.Extensions.StartSearchIndexLoad();
         services.Startup.Start();
         services.Startup.StartMissingMarksSweep();
         services.ResumeRegistrationsAsync().Forget();

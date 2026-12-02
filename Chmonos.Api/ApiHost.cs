@@ -114,7 +114,8 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
         }
 
         _snapshot = sharedStore is null
-            ? await QuerySnapshot.LoadAsync(new DataStore(Paths), cancellationToken)
+            // 書き込み（Store）と同じ置き場を写しにも使う：拡張の検索の欄は置き場が書き込みに合わせて持つので、別の置き場では書いた値が検索に出ない
+            ? await QuerySnapshot.LoadAsync(Store, cancellationToken)
             : await QuerySnapshot.LoadAsync(sharedStore, cancellationToken, sharesItemCache: true);
         LoadedAt = Clock();
 

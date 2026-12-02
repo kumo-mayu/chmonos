@@ -297,5 +297,17 @@
     "options": null,
     "allowsAll": false,
     "fields": null
+  },
+  {
+    "kind": "extension",
+    "shape": "extension",
+    "choices": [
+      "yes",
+      "no",
+      "both"
+    ],
+    "options": null,
+    "allowsAll": true,
+    "fields": null
   }
 ]

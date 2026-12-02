@@ -18,6 +18,14 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Kind { get; init; }
 
+    /// <summary>拡張：ソフトの名前空間。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Namespace { get; init; }
+
+    /// <summary>拡張：欄の名前。値は欄の型で読み分ける（数は min・max、真偽は choice、選択肢は values と match）。</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Field { get; init; }
+
     /// <summary>積む値（カテゴリ・BOOTHタグ・ショップの鍵・フォルダ・Unity プロジェクト）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Values { get; init; }
@@ -96,11 +104,11 @@ public sealed class ConditionRequest
 
     /// <summary>範囲の下限（含む）。送らなければ制限しない。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public long? Min { get; init; }
+    public double? Min { get; init; }
 
     /// <summary>範囲の上限（含む）。送らなければ制限しない。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public long? Max { get; init; }
+    public double? Max { get; init; }
 
     /// <summary>価格の元：<c>paid</c>（払った額・既定）か <c>booth</c>（BOOTH の価格）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -207,6 +215,7 @@ public static class ConditionKinds
         ("notOnBooth", SearchModuleKind.NotOnBooth),
         ("updateNotice", SearchModuleKind.Updated),
         ("savedSearch", SearchModuleKind.SavedSearch),
+        ("extension", SearchModuleKind.Extension),
     ];
 
     public static SearchModuleKind? Of(string? name)
@@ -298,6 +307,12 @@ public static class ConditionKinds
                 };
 
             case SearchModuleKind.WishList or SearchModuleKind.Price:
+                // 数は拡張の欄の小数のために double で受けるが、スキ数・価格は整数だけ（小数を黙って切り捨てない）
+                if ((request.Min is { } low && low != Math.Floor(low)) || (request.Max is { } high && high != Math.Floor(high)))
+                {
+                    throw QueryException.Invalid("invalidCondition", $"{request.Kind} の min・max は整数です。");
+                }
+
                 var source = request.Source ?? SearchModuleConditions.PaidSource;
                 if (kind == SearchModuleKind.Price && source is not (SearchModuleConditions.PaidSource or SearchModuleConditions.BoothSource))
                 {
@@ -419,6 +434,41 @@ public static class ConditionKinds
                     Max = request.ToDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                     ShowMatched = showRecorded,
                     ShowUnspecified = showRecordless,
+                };
+
+            // 欄やソフトが無い・まだ作っていない型の欄は、当たらない条件として受ける（宣言は写しの外で変わるので、ここでは断らない。spec「付け先の変化・守り・ほかの口」）
+            case SearchModuleKind.Extension:
+                var extensionNs = ExtensionNamespace.Normalize(request.Namespace)
+                    ?? throw QueryException.Invalid("invalidCondition", $"extension の namespace の形が合いません: {request.Namespace}");
+                if (string.IsNullOrWhiteSpace(request.Field))
+                {
+                    throw QueryException.Invalid("invalidCondition", "extension は field に欄の名前を書きます。");
+                }
+
+                var showValued = request.Matched ?? true;
+                var showValueless = request.Unspecified ?? false;
+                if (!showValued && !showValueless)
+                {
+                    throw QueryException.Invalid("invalidCondition", "extension の matched と unspecified を両方 false にはできません。");
+                }
+
+                if (request.Choice is { } flagKey && flagKey is not (ExtensionCondition.YesKey or ExtensionCondition.NoKey or SearchModuleConditions.BothKey))
+                {
+                    throw QueryException.Invalid("invalidChoice", $"extension の choice は yes・no・both です: {flagKey}");
+                }
+
+                return state with
+                {
+                    Fields = [ExtensionCondition.Reference(extensionNs, request.Field.Trim())],
+                    Min = request.Min is { } extensionMin ? ExtensionCondition.FormatDouble(extensionMin) : null,
+                    Max = request.Max is { } extensionMax ? ExtensionCondition.FormatDouble(extensionMax) : null,
+                    MinEnabled = request.Min is not null,
+                    MaxEnabled = request.Max is not null,
+                    Choice = request.Choice,
+                    Items = request.Values ?? [],
+                    MatchAll = matchAll,
+                    ShowMatched = showValued,
+                    ShowUnspecified = showValueless,
                 };
 
             // 名前が無い・保存した検索に無い・輪のときも、画面と同じく何にも当たらない条件として受ける（名前の間違いは0件で分かる）

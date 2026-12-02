@@ -11,7 +11,7 @@ namespace Chmonos.Core.Storage;
 /// **錠は置き場全体で1本。**値の確かめは今の宣言に当てるので、宣言の置き換えと値の書き込みが重なると、
 /// 外した直後の欄へ値を書けたり、型を変えた欄に古い型の値が残ったりする。書き込みは小さなファイル1つで数 ms なので、1本で待たせても困らない
 /// </summary>
-public sealed class ExtensionRepository(AppPaths paths)
+public sealed partial class ExtensionRepository(AppPaths paths)
 {
     public const string SchemaFileName = "schema.json";
 
@@ -92,6 +92,7 @@ public sealed class ExtensionRepository(AppPaths paths)
 
             Directory.CreateDirectory(NamespaceDir(ns));
             await JsonStore.WriteAsync(SchemaPath(ns), updated, cancellationToken);
+            IndexSchema(ns, updated);
             return updated;
         }
         finally
@@ -184,6 +185,7 @@ public sealed class ExtensionRepository(AppPaths paths)
                 await JsonStore.WriteAsync(path, updated, cancellationToken);
             }
 
+            IndexValues(ns, target, updated);
             written = updated;
         }
         finally
@@ -243,7 +245,15 @@ public sealed class ExtensionRepository(AppPaths paths)
         try
         {
             var files = Namespaces().SelectMany(ns => new[] { ValuePath(ns, target), MemoPath(ns, target) }).Where(File.Exists).ToList();
-            await DeleteFilesAsync(files, cancellationToken);
+            try
+            {
+                await DeleteFilesAsync(files, cancellationToken);
+            }
+            finally
+            {
+                // 途中で止まっても、消せた分と残った分のとおりに持つ（残った値はファイルを読み直して入れる）
+                IndexReread(target);
+            }
         }
         finally
         {
@@ -353,6 +363,10 @@ public sealed class ExtensionRepository(AppPaths paths)
             {
                 await DropDeletingAsync(ns, to, cancellationToken);
             }
+
+            // メモリに持つ値も、移した後のファイルのとおりに（元は消え、先は移した値か先に残した値）
+            IndexReread(from);
+            IndexReread(to);
         }
         finally
         {
@@ -526,6 +540,7 @@ public sealed class ExtensionRepository(AppPaths paths)
         {
             changed = [.. ValueTargets(ns)];
             await DeleteFilesAsync([.. ValueFiles(ns).Select(entry => entry.File)], cancellationToken);
+            SearchIndex.ClearValues(ns);
         }
         finally
         {

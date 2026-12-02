@@ -123,6 +123,7 @@
 | modification | modification | `modifications`（`avatar`・`modifications`・`match`）・`match` |
 | editStatus | editStatus | `choice`（`unedited`・`edited`・`both`）・`fields`・`match` |
 | updateNotice | updateNotice | `choice`（`updated`・`other`・`both`）・`fields`（種類）・`match` |
+| extension | （画面の部品はまだ） | `namespace`・`field`。値は欄の型で読み分ける：数は `min`・`max`（小数可）、真偽は `choice`（`yes`・`no`・`both`）、選択肢は `values`・`match`。`matched`（既定 true）・`unspecified`（既定 false。両方 false は断る）。欄やソフトが無い・読み終えていない・まだ作っていない型の欄は当たらない（`not` でも。[local-api-extensions-search.md](local-api-extensions-search.md)）。`min`・`max` は小数も受けるので、スキ数・価格の小数は 400 |
 | recent | recent | `recent`（`used`・`viewed`・`added`）・`fromDays`・`toDays`・`matched`（既定 true・記録のある商品）・`unspecified`（既定 false・記録の無い商品。画面の「表示するもの」。両方 false は断る） |
 | savedSearch | savedSearch | `values`（保存した検索の名前を1つ。名前の一覧は `GET /v1/saved-searches`）・`useText`（既定 true・元の検索文字列も照らす）。今の中身で当て、表示順・表示の形は使わない。別表記は広げない。名前が無い・輪のときは何にも当たらない（`not` では全部が通る。2026-11-27） |
 

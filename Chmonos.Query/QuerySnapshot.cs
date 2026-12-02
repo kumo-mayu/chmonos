@@ -123,6 +123,9 @@ public sealed class QuerySnapshot
         IncludeUnconfirmedConversion = Settings.IncludeUnconfirmedConversion,
         ConversionPairs = ConversionPairs,
 
+        // 拡張の条件：問い合わせ1回の中は同じ姿で照らす（置き場が持つ物の、その時の姿）
+        Extensions = _store.Extensions.SearchIndex.Current,
+
         // 条件「保存した検索」：文字は写しの検索用の文字列で照らす（SearchGate の中で照らす）。別表記は広げない（API は辞書の索引を持たない）
         SavedSearches = SavedSearches,
         Haystack = HaystackOf,
@@ -216,6 +219,20 @@ public sealed class QuerySnapshot
         DataStore store, QuerySnapshot? previous, StoreChangeSet changes, CancellationToken cancellationToken, bool sharesItemCache)
     {
         bool Need(StorePart part) => previous is null || changes.Overflowed || changes.Parts.Contains(part);
+
+        // 拡張の検索の欄は、置き場が書き込みに合わせて直す（写しを作り直さない）。アプリと同じプロセスなら裏で読み（起動を止めない）、
+        // アプリと別に動く時（試験・CLI）は読み終えるのを待つ（止める画面が無く、読み終える前の答えは拡張の条件が当たらない）
+        if (previous is null)
+        {
+            if (sharesItemCache)
+            {
+                store.Extensions.StartSearchIndexLoad();
+            }
+            else
+            {
+                await store.Extensions.LoadSearchIndexAsync(cancellationToken);
+            }
+        }
 
         var (slots, failed, touched) = Need(StorePart.Items)
             ? await Task.Run(() => ScanItems(store, sharesItemCache, previous?._slots, cancellationToken), cancellationToken)

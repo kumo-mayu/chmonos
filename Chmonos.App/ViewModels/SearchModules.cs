@@ -240,6 +240,9 @@ public static class SearchModuleCatalog
     ];
 
     public static SearchModuleInfo Of(SearchModuleKind kind) => All.First(entry => entry.Kind == kind);
+
+    /// <summary>画面に部品のある種類か（拡張の条件はまだ部品が無い。API で保存した検索を読んでも落ちないよう、無い種類は読み飛ばす）。</summary>
+    public static bool Has(SearchModuleKind kind) => All.Any(entry => entry.Kind == kind);
 }
 
 

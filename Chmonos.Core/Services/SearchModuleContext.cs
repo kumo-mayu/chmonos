@@ -195,6 +195,12 @@ public sealed class SearchModuleContext
     /// <summary>人が足した変換の組（<c>conversion-pairs.json</c>）。変換経由の計算に、プロファイルのつなぎ先と合わせて使う。</summary>
     public IReadOnlyList<ConversionPair> ConversionPairs { get; init; } = [];
 
+    /// <summary>
+    /// ほかのソフトの情報のうちメモリに持つ物（<see cref="Storage.ExtensionRepository.SearchIndex"/> のその時の姿）。
+    /// 既定は何も読んでいない姿で、拡張の条件はどの商品にも当たらない
+    /// </summary>
+    public Storage.ExtensionSearchView Extensions { get; init; } = Storage.ExtensionSearchView.Empty;
+
     // ---- 条件「保存した検索」（2026-11-27） ----
 
     /// <summary>保存した検索の並び（<c>saved-searches.json</c>）。条件「保存した検索」が名前で引く。</summary>

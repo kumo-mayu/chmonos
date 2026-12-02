@@ -518,4 +518,80 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Empty(Ids(first, Condition(new() { Kind = "savedSearch", Values = ["夏の衣装"] })));
         Assert.Equal(StorePart.SavedSearches, StoreChanges.Classify(new AppPaths(_root), new AppPaths(_root).SavedSearchesFile)?.Part);
     }
+
+    /// <summary>作り物のソフトの宣言（数・真偽・選択肢は search）と値を置く。</summary>
+    private static async Task SeedExtensionsAsync(DataStore store)
+    {
+        ExtensionField[] fields =
+        [
+            new() { Key = "poly", Label = "ポリゴン数", Type = ExtensionFieldTypes.Number, Search = true },
+            new() { Key = "fits", Label = "合う", Type = ExtensionFieldTypes.Bool, Search = true },
+            new() { Key = "grade", Label = "等級", Type = ExtensionFieldTypes.Choice, Search = true, Options = [new() { Value = "a", Label = "A" }, new() { Value = "b", Label = "B" }] },
+        ];
+        await store.Extensions.ChangeSchemaAsync("outfit-checker", _ => new ExtensionSchemaFile { Label = "作り物", Software = "作り物の道具", Fields = fields });
+        await PutExtensionAsync(store, "9700001", """{ "poly": 1500.5, "fits": true, "grade": "a" }""");
+        await PutExtensionAsync(store, "9700002", """{ "poly": 70000, "fits": false, "grade": "b" }""");
+    }
+
+    private static Task PutExtensionAsync(DataStore store, string itemId, string json)
+    {
+        var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+        return store.Extensions.ChangeValuesAsync("outfit-checker", ExtensionTarget.Item(itemId)!, (_, _) => new ExtensionValueFile { Values = new(values, StringComparer.Ordinal) });
+    }
+
+    [Fact]
+    public async Task 拡張の条件は_欄の型で値を読み分け_書いた値は写しを作り直さずに出る()
+    {
+        DataStore? seeded = null;
+        var snapshot = await SnapshotAsync(async store =>
+        {
+            seeded = store;
+            await SeedExtensionsAsync(store);
+        });
+        ConditionRequest Extension(string field, double? max = null, string? choice = null, IReadOnlyList<string>? values = null, bool? matched = null, bool? unspecified = null)
+            => new() { Kind = "extension", Namespace = "Outfit-Checker", Field = field, Max = max, Choice = choice, Values = values, Matched = matched, Unspecified = unspecified };
+
+        Assert.Equal(["9700001"], Ids(snapshot, Condition(Extension("poly", max: 1500.5))));
+        Assert.Equal(["9700002"], Ids(snapshot, Condition(Extension("fits", choice: "no"))));
+        Assert.Equal(["9700001", "9700002"], Ids(snapshot, Condition(Extension("grade", values: ["a", "b"]))));
+        Assert.Equal(["9700003", "9700004", "9700005"], Ids(snapshot, Condition(Extension("poly", matched: false, unspecified: true))));
+
+        // not は値のある商品だけを返す（値の無い商品は範囲の外とは言えない）
+        Assert.Equal(["9700002"], Ids(snapshot, new SearchExpression { Not = Condition(Extension("poly", max: 2000)) }));
+
+        // 欄やソフトが無い条件は当たらない（断らない）。not でも当たらない
+        Assert.Empty(Ids(snapshot, Condition(Extension("missing", unspecified: true))));
+        Assert.Empty(Ids(snapshot, new SearchExpression { Not = Condition(new() { Kind = "extension", Namespace = "other-tool", Field = "poly" }) }));
+
+        // 写しを作った後に書いた値も、次の問い合わせから出る（置き場が書き込みに合わせて持つ）
+        await PutExtensionAsync(seeded!, "9700003", """{ "poly": 10 }""");
+        Assert.Equal(["9700001", "9700003"], Ids(snapshot, Condition(Extension("poly", max: 1500.5))));
+
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Extension("poly", matched: false)))).Code);
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(new() { Kind = "extension", Namespace = "a b", Field = "poly" }))).Code);
+        Assert.Equal("invalidChoice", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(Extension("fits", choice: "maybe")))).Code);
+
+        // 数を double で受けても、価格は整数だけ（小数を黙って切り捨てない）
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(new() { Kind = "price", Min = 0.5 }))).Code);
+        Assert.Contains(Catalogs.ConditionKinds(), kind => kind.Kind == "extension" && kind.Shape == "extension");
+    }
+
+    [Fact]
+    public void 保存した検索の拡張の条件は_APIの形に書き出せ_同じ状態に戻る()
+    {
+        var state = new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.Extension),
+            Fields = [ExtensionCondition.Reference("outfit-checker", "poly")],
+            Min = "0.5",
+            MaxEnabled = false,
+            ShowUnspecified = true,
+        };
+        var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [state] }, SearchModuleContext.Unused);
+
+        Assert.Empty(unconverted);
+        var request = query.Where!.Condition ?? query.Where.And!.Single().Condition!;
+        Assert.Equal(("extension", "outfit-checker", "poly", 0.5, (double?)null, true), (request.Kind, request.Namespace, request.Field, request.Min, request.Max, request.Unspecified));
+        Assert.Equal(state.Fingerprint, (ConditionKinds.ToState(request) with { Max = null }).Fingerprint);
+    }
 }
