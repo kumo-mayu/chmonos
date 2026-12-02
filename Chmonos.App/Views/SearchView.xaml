@@ -993,14 +993,15 @@
                                                            Style="{StaticResource Caption}" />
                                             </StackPanel>
                                             <!--
-                                                外れ値を無視（宣言の ignoreOutliers の欄だけ。境と言い方は価格と同じ）。外すのは目盛の幅と帯だけで、
-                                                絞り込みは上限の字で決まる（API・保存した検索と同じ判定に保つ）。宣言に max がある欄は端が決まっているので押せなくする
+                                                外れ値を無視（宣言の ignoreOutliers の欄だけ。境と言い方は価格と同じ）。目盛の幅と帯に加え、外れ値の商品を結果からも外す
+                                                （スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断 2026-12-02）。商品の値は1つなので、価格と違い商品ごと外れる。
+                                                宣言に max がある欄は端が決まっているので押せなくする
                                             -->
                                             <CheckBox IsChecked="{Binding IgnoreOutliers, Mode=TwoWay}" Margin="24,6,0,0"
                                                       IsEnabled="{Binding OutliersApply}"
                                                       AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.IgnoreOutliers'}"
                                                       AutomationProperties.Name="外れ値を無視"
-                                                      ToolTip="極端に大きい数を、目盛から外します。絞り込みは上限で決まります。"
+                                                      ToolTip="極端に大きい数の商品を、目盛と絞り込みから外します。"
                                                       Visibility="{Binding SupportsOutliers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                 <TextBlock Text="{Binding OutlierLabel}" FontSize="12" TextWrapping="Wrap" />
                                             </CheckBox>

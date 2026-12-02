@@ -697,6 +697,78 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal(("extension", "outfit-checker", "poly", 0.5, (double?)null, true), (request.Kind, request.Namespace, request.Field, request.Min, request.Max, request.Unspecified));
         Assert.Equal(state.Fingerprint, (ConditionKinds.ToState(request) with { Max = null }).Fingerprint);
     }
+
+    /// <summary>
+    /// 数の欄の「外れ値を無視」（ユーザ判断 2026-12-02）：宣言に ignoreOutliers がある欄では、外れ値の商品を結果から外す（価格と同じく既定で外し、
+    /// 上限を書いても外し、除く時も出さない）。宣言に無い欄・max を宣言した欄では切り替えを読まない。件数の where も同じ判定で絞る
+    /// </summary>
+    [Fact]
+    public async Task 拡張の数の欄は_外れ値を無視すると外れ値の商品を結果から外す()
+    {
+        var store = new DataStore(new AppPaths(_root));
+
+        // 10〜200 の20件と、桁違いの 100000 が1件（95%の位置は 200、その5倍の 1000 以上が外れ値）。値の無い商品が1件
+        var values = Enumerable.Range(1, 20).Select(index => index * 10.0).Append(100000).ToList();
+        for (var index = 0; index <= values.Count; index++)
+        {
+            await store.Items.SaveAsync(Item($"96{index:00000}", $"作り物の小物{index}"));
+        }
+
+        ExtensionField Weight(string key) => new() { Key = key, Label = "重さ", Type = ExtensionFieldTypes.Number, Search = true, IgnoreOutliers = true };
+        await store.Extensions.ChangeSchemaAsync("weigher", _ => new ExtensionSchemaFile
+        {
+            Label = "作り物の計り",
+            Software = "作り物のソフト",
+            Fields = [Weight("weight"), Weight("plain") with { IgnoreOutliers = null }, Weight("capped") with { Max = 500 }],
+        });
+        for (var index = 0; index < values.Count; index++)
+        {
+            var number = values[index].ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            var json = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>($$"""{ "weight": {{number}}, "plain": {{number}}, "capped": {{number}} }""")!;
+            await store.Extensions.ChangeValuesAsync("weigher", ExtensionTarget.Item($"96{index:00000}")!, (_, _) => new ExtensionValueFile { Values = new(json, StringComparer.Ordinal) });
+        }
+
+        var snapshot = await QuerySnapshot.LoadAsync(store);
+        ConditionRequest Weighing(string field, double? min = null, double? max = null, bool? ignore = null, bool? unspecified = null)
+            => new() { Kind = "extension", Namespace = "weigher", Field = field, Min = min, Max = max, IgnoreOutliers = ignore, Unspecified = unspecified };
+        const string outlier = "9600020";
+        const string valueless = "9600021";
+
+        // 既定（省く）で外す。切ると出る。上限を外れ値より上に書いても外す
+        Assert.Equal(11, Ids(snapshot, Condition(Weighing("weight", min: 100))).Length);
+        Assert.DoesNotContain(outlier, Ids(snapshot, Condition(Weighing("weight", min: 100))));
+        Assert.Contains(outlier, Ids(snapshot, Condition(Weighing("weight", min: 100, ignore: false))));
+        Assert.Equal(12, Ids(snapshot, Condition(Weighing("weight", min: 100, ignore: false))).Length);
+        Assert.Equal(20, Ids(snapshot, Condition(Weighing("weight", max: 200000))).Length);
+
+        // 「記録の無い商品」を足しても外れ値の商品は戻らない。除く時も出さない（価格で外れ値だけの商品と同じ）
+        Assert.Equal([.. Enumerable.Range(10, 11).Select(index => $"96{index - 1:00000}"), valueless], Ids(snapshot, Condition(Weighing("weight", min: 100, unspecified: true))));
+        Assert.Equal(9, Ids(snapshot, new SearchExpression { Not = Condition(Weighing("weight", min: 100)) }).Length);
+        Assert.Contains(outlier, Ids(snapshot, new SearchExpression { Not = Condition(Weighing("weight", max: 50, ignore: false)) }));
+        Assert.DoesNotContain(outlier, Ids(snapshot, new SearchExpression { Not = Condition(Weighing("weight", max: 50)) }));
+
+        // 宣言に ignoreOutliers が無い欄・max を宣言した欄は、切り替えを読まない
+        Assert.Equal(12, Ids(snapshot, Condition(Weighing("plain", min: 100))).Length);
+        Assert.Equal(12, Ids(snapshot, Condition(Weighing("capped", min: 100))).Length);
+
+        // 件数の where も同じ判定（記録のある商品の数も外れ値を除く）
+        var facets = SearchEngine.Facets(snapshot, new FacetsRequest { Where = Condition(Weighing("weight", min: 100)), Fields = ["extension:weigher/weight"] }, Now);
+        Assert.Equal(11, facets.Total);
+        Assert.Equal(new AvatarGroupCounts(11, 0), facets.ExtensionGroups!["extension:weigher/weight"]);
+
+        // 書き出しは既定（外す）を省き、切った時だけ false を書く。戻すと同じ指紋（画面の既定も入）
+        foreach (var ignore in new[] { true, false })
+        {
+            var state = ConditionKinds.ToState(Weighing("weight", min: 100, ignore: ignore ? null : false));
+            Assert.Equal(ignore, state.IgnoreOutliers);
+            var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [state] }, SearchModuleContext.Unused);
+            Assert.Empty(unconverted);
+            var request = query.Where!.Condition ?? query.Where.And!.Single().Condition!;
+            Assert.Equal(ignore ? null : false, request.IgnoreOutliers);
+            Assert.Equal(state.Fingerprint, ConditionKinds.ToState(request).Fingerprint);
+        }
+    }
+
     /// <summary>同じ欄の範囲を2つ置いた保存した検索は、OR のまとまりに書き出す（別の欄・別の種類とは AND）</summary>
     [Fact]
     public void 保存した検索の同じ欄の範囲2つは_ORに書き出す()

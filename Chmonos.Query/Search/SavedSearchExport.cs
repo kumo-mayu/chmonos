@@ -331,6 +331,9 @@ public static class SavedSearchExport
                     Match = state.MatchAll ? "all" : null,
                     Matched = state.ShowMatched || !state.ShowUnspecified ? null : false,
                     Unspecified = state.ShowUnspecified ? true : null,
+
+                    // 既定（外す）は書かない：宣言は写しの外で決まるので、数でない欄の条件にも毎回 true が並ぶのを避ける（読み戻せば既定の true）
+                    IgnoreOutliers = state.IgnoreOutliers ? null : false,
                 }, null);
 
             // 値の空の行（指定なし）は書かない（API は指定なしの行を書かない形。状態に戻すと同じ指紋になる）

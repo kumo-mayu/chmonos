@@ -302,8 +302,8 @@ public sealed class ExtensionModule : SearchModule
     public bool OutliersApply => SupportsOutliers && _field?.Field.Max is null;
 
     /// <summary>
-    /// 桁違いに大きい値を、目盛りの幅と分布の帯から外すか（価格と同じ境：95%の位置の5倍以上）。
-    /// **絞り込みは変えない**：照らすのは欄の下限・上限の字だけで（API・保存した検索と同じ判定）、上限を動かせば外れ値も外れる
+    /// 桁違いに大きい値を、目盛りの幅・分布の帯と、絞り込みの結果から外すか（価格と同じ境：95%の位置の5倍以上。
+    /// スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断 2026-12-02）。照らすのは Core の <see cref="ExtensionCondition"/>（API・保存した検索と同じ判定）
     /// </summary>
     public bool IgnoreOutliers
     {
@@ -321,6 +321,10 @@ public sealed class ExtensionModule : SearchModule
             {
                 OnPropertyChanged(name);
             }
+
+            // 外れ値の商品が結果に出入りするので、判定を作り直して絞り直す
+            Unprepare();
+            NotifyChanged();
         }
     }
 
@@ -826,7 +830,8 @@ public sealed class ExtensionModule : SearchModule
             // 宣言は min が負の log を断るが、min を書かずに負の値を書いたソフトもあり得る。対数に配れないので直線に戻す
             _logScale = declared?.Scale == ScaleLog && numbers.All(value => value >= 0);
             _integral = numbers.All(value => value == Math.Floor(value));
-            _outlierFence = OutliersApply ? Outliers.UpperFence(numbers) : null;
+            // 境は Core の判定と同じ関数で求める（ラベルの「Ng以上」と、結果から外す境をずらさない）
+            _outlierFence = OutliersApply && _field is { } held ? ExtensionCondition.OutlierFenceOf(held) : null;
             var kept = _ignoreOutliers && _outlierFence is { } cut ? numbers.Where(value => value < cut).ToList() : numbers;
 
             var low = declared?.Min ?? (_logScale ? 0 : kept.Count > 0 ? kept.Min() : 0);

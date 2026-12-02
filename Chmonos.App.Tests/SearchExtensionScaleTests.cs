@@ -83,7 +83,7 @@ public class SearchExtensionScaleTests
     });
 
     [Fact]
-    public Task 畳みと外れ値は価格と同じ配り方で_外れ値は目盛と帯だけから外し_絞り込みは変えない() => TestApp.Run(async app =>
+    public Task 畳みと外れ値は価格と同じ配り方で_外れ値の商品は目盛と帯と結果から外す() => TestApp.Run(async app =>
     {
         var field = new ExtensionField
         {
@@ -100,7 +100,8 @@ public class SearchExtensionScaleTests
         Assert.Equal("外れ値（1000g以上）を無視", module.OutlierLabel);
         Assert.Equal("200", module.MaximumLabel);
         Assert.Contains("左の1目盛が 0〜50g、その先は対数です。", module.MinHint);
-        Assert.Equal("21 件", search.ResultSummary);
+        // 足した時は「記録のある商品」だけを出す条件として効くので、外れ値の商品はもう外れている（スライダに出ない商品を結果にも出さない）
+        Assert.Equal("20 件", search.ResultSummary);
 
         // 左の1目盛（10%）が 0〜50 の直線、その先が 50〜200 の対数。値が全部整数の欄なので、つまみの数も整数
         module.LowPosition = 10;
@@ -110,13 +111,29 @@ public class SearchExtensionScaleTests
         module.MinText = "100";
         Assert.Equal(10 + (Math.Log(2) / Math.Log(4) * 90), module.LowPosition, 6);
 
-        // 外れ値を戻すと右端が 100000 まで伸びる。照らすのは下限・上限の字だけなので、件数は変わらない
-        module.MinText = null;
-        await UiThread.Until(() => search.ResultSummary == "21 件", "下限を消す");
+        // 下限 100 で 100〜200 の11件。上限は空でも、外れ値の 100000 は結果からも外す（ユーザ判断 2026-12-02）
+        await UiThread.Until(() => search.ResultSummary == "11 件", "下限で絞ると外れ値の商品が外れる");
+
+        // API で作った同じ意味の条件（ignoreOutliers は既定の true）と同じ指紋。件数は API の試験（SearchEngineTests）と同じ 11件・12件
+        var api = new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "weight", Min = 100 };
+        Assert.Equal(Chmonos.Query.Search.ConditionKinds.ToState(api).Fingerprint, module.Save().Fingerprint);
+
+        // 外れ値を戻すと右端が 100000 まで伸び、外れ値の商品も結果に出る
         module.IgnoreOutliers = false;
         Assert.Equal("100000", module.MaximumLabel);
-        await app.SettleAsync();
-        Assert.Equal("21 件", search.ResultSummary);
+        await UiThread.Until(() => search.ResultSummary == "12 件", "チェックを外すと外れ値の商品が出る");
+        Assert.Equal(Chmonos.Query.Search.ConditionKinds.ToState(new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "weight", Min = 100, IgnoreOutliers = false }).Fingerprint, module.Save().Fingerprint);
+
+        // 上限を外れ値より上に書いても、チェックを入れていれば外す（価格と同じ）
+        module.MaxText = "200000";
+        module.IgnoreOutliers = true;
+        await UiThread.Until(() => search.ResultSummary == "11 件", "上限を書いても外れ値は外す");
+        module.MaxText = null;
+        module.IgnoreOutliers = false;
+
+        // チェックを外したまま下限を消せば、記録のある21件が全部出る
+        module.MinText = null;
+        await UiThread.Until(() => search.ResultSummary == "21 件", "下限を消す");
 
         // 保存の形に残り、クリアで既定（入）に戻る
         Assert.False(module.Save().IgnoreOutliers);

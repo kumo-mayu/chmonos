@@ -7,7 +7,7 @@ namespace Chmonos.Core.Services;
 /// <summary>
 /// ほかのソフトの情報の欄1つで絞る条件（docs/spec/local-api-extensions-search.md「検索の条件」）。照らすのは商品に付けた値だけで、
 /// メモリに持つ欄（宣言で <c>search: true</c>）の値を材料（<see cref="SearchModuleContext.Extensions"/>）から引く。
-/// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす）・日付は始まり・終わり・真偽は三項・
+/// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす。宣言が許せば「外れ値を無視」で外れ値の商品を外す）・日付は始まり・終わり・真偽は三項・
 /// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」。表はまだ作っていない（その型の欄では当たらない）。group にまとめた欄は <see cref="ExtensionGroupCondition"/> でも絞れる（この条件も欄1つでそのまま使える）。
 ///
 /// どの型にも「記録のある商品」（<paramref name="showMatched"/>）・「記録の無い商品」（<paramref name="showUnspecified"/>）を持つ
@@ -27,6 +27,10 @@ namespace Chmonos.Core.Services;
 /// <param name="boolKey">真偽で選んだ物（<see cref="YesKey"/>・<see cref="NoKey"/>・<see cref="SearchModuleConditions.BothKey"/>）。</param>
 /// <param name="choices">選択肢・文字の一覧・avatarList で積んだ値（avatarList は対応アバターと同じ鍵）。文字・URL は1つ目が「含む」の字。</param>
 /// <param name="matchAll">積んだ値を全部満たすか（選択肢は1つの商品の値が1つなので、2つ以上を AND にすると当たらない）。</param>
+/// <param name="ignoreOutliers">
+/// 数の欄の「外れ値を無視」（状態の <see cref="SearchModuleState.IgnoreOutliers"/>）。宣言が外れ値を許す欄（<see cref="OutlierFenceOf"/>）でだけ効き、
+/// 外れ値の商品は当たらず、除く時も出さない（価格の条件と同じ。ユーザ判断 2026-12-02）。
+/// </param>
 public sealed class ExtensionCondition(
     string ns,
     string key,
@@ -38,7 +42,8 @@ public sealed class ExtensionCondition(
     IReadOnlyList<string> choices,
     bool matchAll,
     bool showMatched,
-    bool showUnspecified) : ItemCondition
+    bool showUnspecified,
+    bool ignoreOutliers = false) : ItemCondition
 {
     /// <summary>真偽の「はい」（状態の <see cref="SearchModuleState.Choice"/>）。欄は <see cref="SearchModuleState.Fields"/> の1つ目に <c>名前空間/欄</c> で書く。</summary>
     public const string YesKey = "yes";
@@ -49,6 +54,7 @@ public sealed class ExtensionCondition(
     private DateOnly? _since;
     private DateOnly? _till;
     private string _needle = string.Empty;
+    private double? _fence;
 
     // avatarList の積んだ値ごとの、当たるアバターの ID の集まり（共通素体は仲間を広げておく。照らす度に引かない）
     private IReadOnlyList<IReadOnlySet<string>> _avatarTargets = [];
@@ -89,8 +95,19 @@ public sealed class ExtensionCondition(
             state.Items,
             state.MatchAll,
             state.ShowMatched || !showUnspecified,
-            showUnspecified);
+            showUnspecified,
+            state.IgnoreOutliers);
     }
+
+    /// <summary>
+    /// 数の欄の外れ値の境（この値以上が外れ値）。宣言に <c>ignoreOutliers: true</c> があり、<c>max</c> が無い数の欄だけ（max があれば右端はそれで決まり、
+    /// 画面のチェックも押せない）。境は欄の記録のある値の全部から決める（絞る前。画面のスライダの「外れ値（Ng以上）」と同じ物を照らす）。
+    /// 値が無い・基準が0以下なら null（外れ値なし。価格と同じ <see cref="Outliers.UpperFence(IEnumerable{double})"/>）
+    /// </summary>
+    public static double? OutlierFenceOf(ExtensionSearchField field)
+        => field.Field.Type == ExtensionFieldTypes.Number && field.Field.IgnoreOutliers == true && field.Field.Max is null && field.Values is { } values
+            ? Outliers.UpperFence(values.Values.OfType<double>())
+            : null;
 
     /// <summary>状態に書く数（小数も、言語の設定によらず同じ字にする）。</summary>
     public static string FormatDouble(double value) => value.ToString("R", CultureInfo.InvariantCulture);
@@ -124,6 +141,7 @@ public sealed class ExtensionCondition(
     {
         var field = context.Extensions.Field(Namespace, Key);
         _field = field is { IsLoaded: true, Values: not null } && IsSearchable(field.Field.Type) ? field : null;
+        _fence = ignoreOutliers && _field is { } held ? OutlierFenceOf(held) : null;
         switch (_field?.Field.Type)
         {
             case ExtensionFieldTypes.Date:
@@ -177,15 +195,16 @@ public sealed class ExtensionCondition(
 
     /// <summary>
     /// 除く時は、値のある商品のうち、除かない時に当たらない物だけ（範囲・日付の決まり：値の分からない商品は「範囲の外」とは言えない。ユーザ判断 2026-10-01）。
-    /// 値の無い商品は除く時も出さない。照らせない欄はどれも出さない
+    /// 値の無い商品は除く時も出さない。照らせない欄はどれも出さない。
+    /// 無視している外れ値の商品も除く時に出さない（価格で、外れ値だけの商品が「数の分からない商品」として除く側にも出ないのと同じ）
     /// </summary>
     public override bool MatchesExcluded(ItemRecord item, SearchModuleContext context)
-        => _field is { } field && field.TryGetValue(item.Id, out _) && !Matches(item, context);
+        => _field is { } field && field.TryGetValue(item.Id, out var value) && !IsOutlier(value) && !Matches(item, context);
 
-    /// <summary>値が値の条件に当たるか（「記録のある商品」の件数を数える時にも使う）。<see cref="Prepare"/> の後に呼ぶ。</summary>
+    /// <summary>値が値の条件に当たるか（「記録のある商品」の件数を数える時にも使う）。無視している外れ値は当たらない。<see cref="Prepare"/> の後に呼ぶ。</summary>
     public bool ValueMatches(string type, object value) => type switch
     {
-        ExtensionFieldTypes.Number => value is double number && (min is null || number >= min) && (max is null || number <= max),
+        ExtensionFieldTypes.Number => value is double number && !IsOutlier(number) && (min is null || number >= min) && (max is null || number <= max),
         ExtensionFieldTypes.Date => value is DateOnly date && (_since is null || date >= _since) && (_till is null || date <= _till),
         ExtensionFieldTypes.Bool => value is bool flag && boolKey switch
         {
@@ -207,6 +226,12 @@ public sealed class ExtensionCondition(
             && (_needle.Length == 0 || SearchQuery.Normalize(text).Contains(_needle, StringComparison.Ordinal)),
         _ => false,
     };
+
+    /// <summary>
+    /// 無視している外れ値か。上限を書いていても外す（価格と同じ：上限を境より上に置いても、外れ値は照らす数に入らない）。
+    /// 条件が何も絞らない時（<see cref="IsActive"/> が false。価格で境を効かせていない時と同じ）は照らされないので、外れ値も出る
+    /// </summary>
+    private bool IsOutlier(object value) => _fence is { } fence && value is double number && number >= fence;
 
     private bool FiltersValue => _field?.Field.Type switch
     {

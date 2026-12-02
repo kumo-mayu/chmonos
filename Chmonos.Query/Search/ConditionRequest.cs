@@ -130,7 +130,7 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IncludeUnknown { get; init; }
 
-    /// <summary>BOOTH の価格：桁違いに高い価格（外れ値）を照らす数から外す（既定 true）。</summary>
+    /// <summary>BOOTH の価格・ほかのソフトの数の欄（宣言に ignoreOutliers がある欄）：桁違いに大きい数（外れ値）を照らす数から外す（既定 true。拡張の欄は外れ値の商品が当たらない）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? IgnoreOutliers { get; init; }
 
@@ -488,6 +488,9 @@ public static class ConditionKinds
                     MatchAll = matchAll,
                     ShowMatched = showValued,
                     ShowUnspecified = showValueless,
+
+                    // 既定は価格と同じく外す（画面の既定も入なので、同じ意味の条件が同じ指紋になる）。宣言に ignoreOutliers の無い欄では読まない
+                    IgnoreOutliers = request.IgnoreOutliers ?? true,
                 };
 
             // group や欄が無い時も、extension と同じく断らずに受ける（無くなった行は絞らず、group ごと無ければ当たらない。spec「欄をまとめる（group）」）。
