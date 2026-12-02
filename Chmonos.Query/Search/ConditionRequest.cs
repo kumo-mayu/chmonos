@@ -22,7 +22,7 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Namespace { get; init; }
 
-    /// <summary>拡張：欄の名前。値は欄の型で読み分ける（数は min・max、真偽は choice、選択肢は values と match）。</summary>
+    /// <summary>拡張：欄の名前。値は欄の型で読み分ける（数は min・max、日付は from・to、真偽は choice、選択肢と文字の一覧は values と match、avatarList は avatars・bases と match、文字・URL は values の1つ目に「含む」の字）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Field { get; init; }
 
@@ -457,15 +457,25 @@ public static class ConditionKinds
                     throw QueryException.Invalid("invalidChoice", $"extension の choice は yes・no・both です: {flagKey}");
                 }
 
+                // 数の境と日付の境は状態の同じ欄（Min・Max）に入るので、両方は受けない（どちらで読むかは宣言の型で決まり、片方が黙って消える）
+                if ((request.Min is not null || request.Max is not null) && (request.From is not null || request.To is not null))
+                {
+                    throw QueryException.Invalid("invalidCondition", "extension の min・max と from・to は一緒に書けません。");
+                }
+
+                var extensionLow = request.Min is { } extensionMin ? ExtensionCondition.FormatDouble(extensionMin) : request.From?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                var extensionHigh = request.Max is { } extensionMax ? ExtensionCondition.FormatDouble(extensionMax) : request.To?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
                 return state with
                 {
                     Fields = [ExtensionCondition.Reference(extensionNs, request.Field.Trim())],
-                    Min = request.Min is { } extensionMin ? ExtensionCondition.FormatDouble(extensionMin) : null,
-                    Max = request.Max is { } extensionMax ? ExtensionCondition.FormatDouble(extensionMax) : null,
-                    MinEnabled = request.Min is not null,
-                    MaxEnabled = request.Max is not null,
+                    Min = extensionLow,
+                    Max = extensionHigh,
+                    MinEnabled = extensionLow is not null,
+                    MaxEnabled = extensionHigh is not null,
                     Choice = request.Choice,
-                    Items = request.Values ?? [],
+
+                    // avatarList のアバター・共通素体は、対応アバターと同じ鍵で積む（画面の候補と同じ形。書き出しも同じ鍵から avatars・bases に戻す）
+                    Items = [.. request.Values ?? [], .. (request.Avatars ?? []).Select(id => SearchModuleConditions.AvatarKey + id), .. (request.Bases ?? []).Select(name => SearchModuleConditions.BaseKey + name)],
                     MatchAll = matchAll,
                     ShowMatched = showValued,
                     ShowUnspecified = showValueless,

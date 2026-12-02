@@ -295,22 +295,39 @@ public static class SavedSearchExport
                     Unspecified = state.ShowUnspecified ? true : null,
                 }, null);
 
-            // 欄の型は状態に無い（宣言で決まる）ので、書いてある値をそのまま渡す。API も型で読み分けるので同じ答えになる
+            // 欄の型は状態に無い（宣言で決まる）ので、書いてある値をそのまま渡す。API も型で読み分けるので同じ答えになる。
+            // 境は数で読めれば min・max、読めなければ日付として from・to（年の無い日付は今日で読む）。
+            // 積んだ値が全部アバター・共通素体の鍵なら avatars・bases に分ける（状態に戻すと同じ鍵になる。指紋は並びを見ない）
             case SearchModuleKind.Extension:
                 if (ExtensionCondition.ParseReference(state.Fields.FirstOrDefault()) is not var (extensionNs, extensionKey))
                 {
                     return (null, "unsupportedValue");
                 }
 
+                var numberLow = state.MinEnabled ? ExtensionCondition.ParseDouble(state.Min) : null;
+                var numberHigh = state.MaxEnabled ? ExtensionCondition.ParseDouble(state.Max) : null;
+                var extensionToday = DateOnly.FromDateTime(DateTime.Today);
+                // 片方でも数で読めない字なら、両方を日付で読む（「2026」だけの年は数でも読めるので、片方ずつ決めると境が1つ落ちる）
+                var asDates = (state.MinEnabled && !string.IsNullOrWhiteSpace(state.Min) && numberLow is null)
+                    || (state.MaxEnabled && !string.IsNullOrWhiteSpace(state.Max) && numberHigh is null);
+                var dateLow = asDates && state.MinEnabled ? DateText.Parse(state.Min, isEnd: false, extensionToday) : null;
+                var dateHigh = asDates && state.MaxEnabled ? DateText.Parse(state.Max, isEnd: true, extensionToday) : null;
+                IReadOnlyList<string>? extensionAvatars = null;
+                IReadOnlyList<string>? extensionBases = null;
+                var avatarKeys = state.Items.Count > 0 && SplitTargets(state.Items, string.Empty, out extensionAvatars, out extensionBases);
                 return (new ConditionRequest
                 {
                     Kind = name,
                     Namespace = extensionNs,
                     Field = extensionKey,
-                    Min = state.MinEnabled ? ExtensionCondition.ParseDouble(state.Min) : null,
-                    Max = state.MaxEnabled ? ExtensionCondition.ParseDouble(state.Max) : null,
+                    Min = asDates ? null : numberLow,
+                    Max = asDates ? null : numberHigh,
+                    From = dateLow,
+                    To = dateHigh,
                     Choice = state.Choice is ExtensionCondition.YesKey or ExtensionCondition.NoKey ? state.Choice : null,
-                    Values = state.Items.Count > 0 ? state.Items : null,
+                    Values = state.Items.Count > 0 && !avatarKeys ? state.Items : null,
+                    Avatars = avatarKeys ? extensionAvatars : null,
+                    Bases = avatarKeys ? extensionBases : null,
                     Match = state.MatchAll ? "all" : null,
                     Matched = state.ShowMatched || !state.ShowUnspecified ? null : false,
                     Unspecified = state.ShowUnspecified ? true : null,

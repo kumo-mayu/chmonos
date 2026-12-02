@@ -169,10 +169,10 @@ public sealed class ExtensionSearchTests : IDisposable
 
     private static readonly ItemRecord[] Items = [Item("9600001"), Item("9600002"), Item("9600003")];
 
-    private string[] Hits(SearchModuleState state, bool exclude = false, ExtensionSearchView? view = null)
+    private string[] Hits(SearchModuleState state, bool exclude = false, ExtensionSearchView? view = null, AvatarRegistry? avatars = null)
     {
         var context = new SearchModuleContext(
-            () => AvatarCompatibilityIndex.Build(new AvatarRegistry()), ModificationUsage.Empty, RecentTimes.Empty, null, DateTimeOffset.Now)
+            () => AvatarCompatibilityIndex.Build(avatars ?? new AvatarRegistry()), ModificationUsage.Empty, RecentTimes.Empty, null, DateTimeOffset.Now)
         {
             Items = Items,
             Extensions = view ?? Repo.SearchIndex.Current,
@@ -306,5 +306,110 @@ public sealed class ExtensionSearchTests : IDisposable
 
         await DeclareAsync(Fields());
         Assert.True(await written.Task.WaitAsync(TimeSpan.FromSeconds(20)));
+    }
+
+    /// <summary>日付・文字の一覧・avatarList・文字・URL の欄を作り物の3件に書いて、起動の読み込みをする。</summary>
+    private async Task SeedOtherTypesAsync()
+    {
+        await DeclareAsync(
+            Field("tested", ExtensionFieldTypes.Date),
+            Field("words", ExtensionFieldTypes.TextList),
+            Field("fitted", ExtensionFieldTypes.AvatarList),
+            Field("memo", ExtensionFieldTypes.Text),
+            Field("page", ExtensionFieldTypes.Url));
+        await PutAsync("9600001", new { tested = "2026-03-10", words = new[] { "x", "y" }, fitted = new[] { "9700001" }, memo = "ＡＢＣの試し", page = "https://example.com/One" });
+        await PutAsync("9600002", new { tested = "2026-05-01", words = new[] { "y" }, fitted = new[] { "9700003" }, memo = "別の字", page = "https://example.org/two" });
+        await PutAsync("9600003", new { });
+        _store = new DataStore(new AppPaths(_root));
+        await Repo.LoadSearchIndexAsync();
+    }
+
+    [Fact]
+    public async Task 日付は始まりと終わりで照らし_除く時は値のある商品だけ()
+    {
+        await SeedOtherTypesAsync();
+
+        Assert.Equal(["9600001"], Hits(State("tested") with { Min = "2026-03-01", Max = "2026/3/31" }));
+        Assert.Equal(["9600002"], Hits(State("tested") with { Min = "2026年4月1日", MaxEnabled = false }));
+        Assert.Equal(["9600001", "9600002"], Hits(State("tested") with { MinEnabled = false, MaxEnabled = false }));
+
+        // 読めない字は制限しない（公開日の条件の空欄と同じ）
+        Assert.Equal(["9600001", "9600002"], Hits(State("tested") with { Min = "あいう", MaxEnabled = false }));
+        Assert.Equal(["9600002"], Hits(State("tested") with { Max = "2026-03-31", MinEnabled = false }, exclude: true));
+        Assert.Equal(["9600001", "9600003"], Hits(State("tested") with { Max = "2026-03-31", MinEnabled = false, ShowUnspecified = true }));
+    }
+
+    [Fact]
+    public async Task 日付の範囲どうしは同じ欄だけ和集合の鍵を持つ_読み込み前も同じ()
+    {
+        await SeedOtherTypesAsync();
+        var context = new SearchModuleContext(
+            () => AvatarCompatibilityIndex.Build(new AvatarRegistry()), ModificationUsage.Empty, RecentTimes.Empty, null, DateTimeOffset.Now)
+        {
+            Items = Items,
+            Extensions = Repo.SearchIndex.Current,
+        };
+        var date = SearchModuleConditions.Build(State("tested") with { Min = "2026-03-01", MaxEnabled = false }, context)!;
+        var words = SearchModuleConditions.Build(State("words") with { Items = ["x"] }, context)!;
+        Assert.Equal($"Extension:{ExtensionCondition.Reference(Ns, "tested")}", SearchModuleConditions.OrGroupKey(SearchModuleKind.Extension, date));
+        Assert.Null(SearchModuleConditions.OrGroupKey(SearchModuleKind.Extension, words));
+
+        // 読み込み前（材料に欄が無い）も、境の字を持つので同じ鍵（数で読めない日付の字でも）
+        var unloaded = SearchModuleConditions.Build(State("tested") with { Min = "2026-03-01", MaxEnabled = false }, SearchModuleContext.Unused)!;
+        Assert.Equal($"Extension:{ExtensionCondition.Reference(Ns, "tested")}", SearchModuleConditions.OrGroupKey(SearchModuleKind.Extension, unloaded));
+    }
+
+    [Fact]
+    public async Task 文字の一覧は字のままORとAND()
+    {
+        await SeedOtherTypesAsync();
+
+        Assert.Equal(["9600001", "9600002"], Hits(State("words") with { Items = ["y"] }));
+        Assert.Equal(["9600001"], Hits(State("words") with { Items = ["x", "y"], MatchAll = true }));
+        Assert.Equal(["9600001", "9600002"], Hits(State("words") with { Items = ["x", "y"] }));
+        Assert.Empty(Hits(State("words") with { Items = ["X"] }));
+        Assert.Equal(["9600002"], Hits(State("words") with { Items = ["x"] }, exclude: true));
+    }
+
+    [Fact]
+    public async Task avatarListはアバターのIDと_共通素体の仲間で当たる()
+    {
+        await SeedOtherTypesAsync();
+        var avatars = new AvatarRegistry
+        {
+            Entries =
+            [
+                new() { ItemId = "9700001", BoothName = "作り物のアバター1", BaseName = "作り物の素体" },
+                new() { ItemId = "9700002", BoothName = "作り物のアバター2", BaseName = "作り物の素体" },
+                new() { ItemId = "9700003", BoothName = "作り物のアバター3" },
+            ],
+        };
+
+        Assert.Equal(["9600001"], Hits(State("fitted") with { Items = [SearchModuleConditions.AvatarKey + "9700001"] }, avatars: avatars));
+
+        // 同じ素体の仲間どうしへは広げない（対応アバターの条件で、アバターの札が仲間の対応に当たらないのと同じ）
+        Assert.Empty(Hits(State("fitted") with { Items = [SearchModuleConditions.AvatarKey + "9700002"] }, avatars: avatars));
+
+        // 共通素体の札は、仲間のどれかが一覧にあれば当たる
+        Assert.Equal(["9600001"], Hits(State("fitted") with { Items = [SearchModuleConditions.BaseKey + "作り物の素体"] }, avatars: avatars));
+        Assert.Equal(["9600001", "9600002"], Hits(State("fitted") with { Items = [SearchModuleConditions.BaseKey + "作り物の素体", SearchModuleConditions.AvatarKey + "9700003"] }, avatars: avatars));
+        Assert.Empty(Hits(State("fitted") with { Items = [SearchModuleConditions.BaseKey + "作り物の素体", SearchModuleConditions.AvatarKey + "9700003"], MatchAll = true }, avatars: avatars));
+
+        // 頭の無い値（API の values）は ID と読む
+        Assert.Equal(["9600002"], Hits(State("fitted") with { Items = ["9700003"] }, avatars: avatars));
+    }
+
+    [Fact]
+    public async Task 文字とURLは含むで_全角半角と大文字小文字を畳む()
+    {
+        await SeedOtherTypesAsync();
+
+        Assert.Equal(["9600001"], Hits(State("memo") with { Items = ["abc"] }));
+        Assert.Equal(["9600001"], Hits(State("page") with { Items = ["ＯＮＥ"] }));
+        Assert.Equal(["9600001", "9600002"], Hits(State("page") with { Items = ["example"] }));
+
+        // 空の字は値で絞らない（記録のある商品だけ）
+        Assert.Equal(["9600001", "9600002"], Hits(State("memo") with { Items = ["  "] }));
+        Assert.Equal(["9600002"], Hits(State("memo") with { Items = ["abc"] }, exclude: true));
     }
 }

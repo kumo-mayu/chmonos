@@ -527,10 +527,13 @@ public sealed class SearchEngineTests : IDisposable
             new() { Key = "poly", Label = "ポリゴン数", Type = ExtensionFieldTypes.Number, Search = true },
             new() { Key = "fits", Label = "合う", Type = ExtensionFieldTypes.Bool, Search = true },
             new() { Key = "grade", Label = "等級", Type = ExtensionFieldTypes.Choice, Search = true, Options = [new() { Value = "a", Label = "A" }, new() { Value = "b", Label = "B" }] },
+            new() { Key = "words", Label = "語", Type = ExtensionFieldTypes.TextList, Search = true },
+            new() { Key = "fitted", Label = "試着", Type = ExtensionFieldTypes.AvatarList, Search = true },
+            new() { Key = "tested", Label = "試した日", Type = ExtensionFieldTypes.Date, Search = true },
         ];
         await store.Extensions.ChangeSchemaAsync("outfit-checker", _ => new ExtensionSchemaFile { Label = "作り物", Software = "作り物の道具", Fields = fields });
-        await PutExtensionAsync(store, "9700001", """{ "poly": 1500.5, "fits": true, "grade": "a" }""");
-        await PutExtensionAsync(store, "9700002", """{ "poly": 70000, "fits": false, "grade": "b" }""");
+        await PutExtensionAsync(store, "9700001", """{ "poly": 1500.5, "fits": true, "grade": "a", "words": ["x", "y"], "fitted": ["9800001"], "tested": "2026-03-10" }""");
+        await PutExtensionAsync(store, "9700002", """{ "poly": 70000, "fits": false, "grade": "b", "words": ["y"] }""");
     }
 
     private static Task PutExtensionAsync(DataStore store, string itemId, string json)
@@ -596,6 +599,14 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal(new AvatarGroupCounts(2, all.Total - 2), all.ExtensionGroups![fields[2]]);
         Assert.Null(all.AvatarGroups);
 
+        // 文字の一覧と avatarList は値ごと（avatarList は ID のまま）、日付は記録のある／無いだけ
+        string[] lists = ["extension:outfit-checker/words", "extension:outfit-checker/fitted", "extension:outfit-checker/tested"];
+        var listed = SearchEngine.Facets(snapshot, new FacetsRequest { Fields = lists }, Now);
+        Assert.Equal([("y", 2), ("x", 1)], listed.Fields[lists[0]].Select(value => (value.Value, value.Count)));
+        Assert.Equal([("9800001", (string?)null, 1)], listed.Fields[lists[1]].Select(value => (value.Value, value.Name, value.Count)));
+        Assert.Empty(listed.Fields[lists[2]]);
+        Assert.Equal(new AvatarGroupCounts(1, listed.Total - 1), listed.ExtensionGroups![lists[2]]);
+
         // where に拡張の条件を書くと、その中で数える
         var narrowed = SearchEngine.Facets(snapshot, new FacetsRequest
         {
@@ -654,5 +665,40 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal(2, and.Count);
         Assert.Equal([0d, 50000d], and[0].Or!.Select(leaf => leaf.Condition!.Min!.Value));
         Assert.Equal("size", and[1].Condition!.Field);
+    }
+
+    /// <summary>日付・avatarList・文字の「含む」も、書き出して読み直すと同じ状態（指紋）に戻る。型は状態に無いので、字の形で読み分ける</summary>
+    [Fact]
+    public void 保存した検索の日付_アバター_含むの条件も_APIの形から同じ状態に戻る()
+    {
+        SearchModuleState Of(string key) => new() { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("outfit-checker", key)] };
+        var date = Of("tested") with { Min = "2026-03-01", Max = "2026-03-31" };
+        var avatars = Of("fitted") with { Items = [SearchModuleConditions.BaseKey + "作り物の素体", SearchModuleConditions.AvatarKey + "9700001"], MatchAll = true, MinEnabled = false, MaxEnabled = false };
+        var text = Of("memo") with { Items = ["試し"], MinEnabled = false, MaxEnabled = false };
+
+        foreach (var state in new[] { date, avatars, text })
+        {
+            var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [state] }, SearchModuleContext.Unused);
+            Assert.Empty(unconverted);
+            var request = query.Where!.Condition!;
+            Assert.Equal(state.Fingerprint, ConditionKinds.ToState(request).Fingerprint);
+        }
+
+        var dateRequest = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [date] }, SearchModuleContext.Unused).Query.Where!.Condition!;
+        Assert.Equal((new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 31), (double?)null), (dateRequest.From, dateRequest.To, dateRequest.Min));
+        var avatarRequest = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [avatars] }, SearchModuleContext.Unused).Query.Where!.Condition!;
+        Assert.Equal(["9700001"], avatarRequest.Avatars!);
+        Assert.Equal(["作り物の素体"], avatarRequest.Bases!);
+        Assert.Null(avatarRequest.Values);
+    }
+
+    [Fact]
+    public void 拡張の条件で数の境と日付の境を一緒に書くと断る()
+    {
+        var error = Assert.Throws<QueryException>(() => ConditionKinds.ToState(new ConditionRequest
+        {
+            Kind = "extension", Namespace = "outfit-checker", Field = "tested", Min = 1, From = new DateOnly(2026, 1, 1),
+        }));
+        Assert.Equal("invalidCondition", error.Code);
     }
 }

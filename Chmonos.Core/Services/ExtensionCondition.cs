@@ -7,8 +7,8 @@ namespace Chmonos.Core.Services;
 /// <summary>
 /// ほかのソフトの情報の欄1つで絞る条件（docs/spec/local-api-extensions-search.md「検索の条件」）。照らすのは商品に付けた値だけで、
 /// メモリに持つ欄（宣言で <c>search: true</c>）の値を材料（<see cref="SearchModuleContext.Extensions"/>）から引く。
-/// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす）・真偽は三項・選択肢は候補から積む（AND／OR）。
-/// 日付・文字・一覧・avatarList・group はまだ作っていない（その型の欄では当たらない）。
+/// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす）・日付は始まり・終わり・真偽は三項・
+/// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」。表と group はまだ作っていない（その型の欄では当たらない）。
 ///
 /// どの型にも「記録のある商品」（<paramref name="showMatched"/>）・「記録の無い商品」（<paramref name="showUnspecified"/>）を持つ
 /// （条件「最近」・対応アバターと同じ形。両方外した形は作らない）。値の無い商品は値の条件と照らさず、出すかどうかだけ。
@@ -16,17 +16,24 @@ namespace Chmonos.Core.Services;
 /// **当たらない時**：欄やソフトが無い（宣言から外した・消した）・欄を読み終えていない（起動の裏の読み込みの途中・<c>search</c> を付けた直後）・
 /// まだ作っていない型。この時は除く時も当たらない（「記録の無い商品」も、無いとは言えないので出さない）。
 /// 画面の Unity プロジェクトの中身の条件が、調べ終えるまで「入っていない」と見るのと同じく、分かるまで当てない。
+///
+/// 状態は型を持たない（宣言で決まる）ので、同じ欄を型ごとに読み分ける：<see cref="SearchModuleState.Min"/>・<see cref="SearchModuleState.Max"/> は
+/// 数か日付の字、<see cref="SearchModuleState.Items"/> は積んだ値か、文字・URL の「含む」の字（1つ目）
 /// </summary>
 /// <param name="min">数の下限（null は制限しない）。</param>
 /// <param name="max">数の上限（null は制限しない）。</param>
+/// <param name="minText">効かせた下限の字（日付は照らす時に読む。年の無い日付は今日で決まるため）。効かせていない・空は null。</param>
+/// <param name="maxText">効かせた上限の字。</param>
 /// <param name="boolKey">真偽で選んだ物（<see cref="YesKey"/>・<see cref="NoKey"/>・<see cref="SearchModuleConditions.BothKey"/>）。</param>
-/// <param name="choices">選択肢で積んだ値。</param>
-/// <param name="matchAll">積んだ値を全部満たすか（1つの商品の値は1つなので、2つ以上を AND にすると当たらない）。</param>
+/// <param name="choices">選択肢・文字の一覧・avatarList で積んだ値（avatarList は対応アバターと同じ鍵）。文字・URL は1つ目が「含む」の字。</param>
+/// <param name="matchAll">積んだ値を全部満たすか（選択肢は1つの商品の値が1つなので、2つ以上を AND にすると当たらない）。</param>
 public sealed class ExtensionCondition(
     string ns,
     string key,
     double? min,
     double? max,
+    string? minText,
+    string? maxText,
     string boolKey,
     IReadOnlyList<string> choices,
     bool matchAll,
@@ -39,10 +46,23 @@ public sealed class ExtensionCondition(
     public const string NoKey = "no";
 
     private ExtensionSearchField? _field;
+    private DateOnly? _since;
+    private DateOnly? _till;
+    private string _needle = string.Empty;
+
+    // avatarList の積んだ値ごとの、当たるアバターの ID の集まり（共通素体は仲間を広げておく。照らす度に引かない）
+    private IReadOnlyList<IReadOnlySet<string>> _avatarTargets = [];
 
     public string Namespace { get; } = ns;
 
     public string Key { get; } = key;
+
+    /// <summary>
+    /// 検索の条件に使える型か（画面のメニュー・部品と、Core の照らし方で同じ物を見る）。
+    /// 表は「どれかの行が合う」の形が決まっていないので外す（spec の表）
+    /// </summary>
+    public static bool IsSearchable(string? type) => type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice
+        or ExtensionFieldTypes.Date or ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList or ExtensionFieldTypes.Text or ExtensionFieldTypes.Url;
 
     /// <summary>状態の <see cref="SearchModuleState.Fields"/> に書く形（<c>名前空間/欄</c>。名前空間に <c>/</c> は入らない）。</summary>
     public static string Reference(string ns, string key) => $"{ns}/{key}";
@@ -63,6 +83,8 @@ public sealed class ExtensionCondition(
             key,
             state.MinEnabled ? ParseDouble(state.Min) : null,
             state.MaxEnabled ? ParseDouble(state.Max) : null,
+            state.MinEnabled && !string.IsNullOrWhiteSpace(state.Min) ? state.Min : null,
+            state.MaxEnabled && !string.IsNullOrWhiteSpace(state.Max) ? state.Max : null,
             state.Choice is YesKey or NoKey ? state.Choice : SearchModuleConditions.BothKey,
             state.Items,
             state.MatchAll,
@@ -80,24 +102,57 @@ public sealed class ExtensionCondition(
     public static double? ParseDouble(string? text)
         => double.TryParse(SearchModuleConditions.Fold(text), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
 
-    /// <summary>材料の中の欄を引く。照らせない時（上の「当たらない時」）は null にする。</summary>
+    /// <summary>
+    /// 文字の一覧の値が積んだ値と同じか。外のソフトが書いた値なので、選択肢と同じく字のまま比べる
+    /// （画面の候補・件数・API の facets も同じ比べ方にして、件数と結果を食い違わせない）
+    /// </summary>
+    public static bool SameText(string value, string chosen) => string.Equals(value, chosen, StringComparison.Ordinal);
+
+    /// <summary>
+    /// avatarList の積んだ値1つで当たるアバターの ID（対応アバターの条件と同じ鍵）。アバターの札はその ID、
+    /// 共通素体の札は仲間のアバター全部（対応アバターの条件で、素体の札が仲間に対応する商品へ広がるのと同じ）。頭の無い値は ID と読む（API の values）
+    /// </summary>
+    public static IReadOnlySet<string> AvatarTargets(string chosen, AvatarCompatibilityIndex compatibility)
+        => chosen.StartsWith(SearchModuleConditions.AvatarKey, StringComparison.Ordinal)
+            ? new HashSet<string>(StringComparer.Ordinal) { chosen[SearchModuleConditions.AvatarKey.Length..] }
+            : chosen.StartsWith(SearchModuleConditions.BaseKey, StringComparison.Ordinal)
+                ? compatibility.MembersOf(chosen[SearchModuleConditions.BaseKey.Length..]).ToHashSet(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal) { chosen };
+
+    /// <summary>材料の中の欄を引く。照らせない時（上の「当たらない時」）は null にする。日付の境・含む字・アバターの仲間はここで1回だけ読む</summary>
     public override void Prepare(SearchModuleContext context)
     {
         var field = context.Extensions.Field(Namespace, Key);
-        _field = field is { IsLoaded: true, Values: not null }
-            && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice
-                ? field
-                : null;
+        _field = field is { IsLoaded: true, Values: not null } && IsSearchable(field.Field.Type) ? field : null;
+        switch (_field?.Field.Type)
+        {
+            case ExtensionFieldTypes.Date:
+                // 読めない字は制限しない（公開日の条件で、読めない境が手元の端を指して何も外さないのと同じ結果）
+                var today = DateOnly.FromDateTime(context.Now.LocalDateTime);
+                _since = minText is null ? null : DateText.Parse(minText, isEnd: false, today);
+                _till = maxText is null ? null : DateText.Parse(maxText, isEnd: true, today);
+                break;
+            case ExtensionFieldTypes.Text or ExtensionFieldTypes.Url:
+                // 検索欄の文字と同じ畳み方（全角半角・大文字小文字を気にせず打てる）
+                _needle = SearchQuery.Normalize(choices.FirstOrDefault()?.Trim());
+                break;
+            case ExtensionFieldTypes.AvatarList:
+                _avatarTargets = choices.Select(chosen => AvatarTargets(chosen, context.Compatibility)).ToList();
+                break;
+        }
     }
 
     /// <summary>照らせない欄か（画面が「この条件の欄はありません」などを出す時に使う）。<see cref="Prepare"/> の後に読む。</summary>
     public bool IsUnavailable => _field is null;
 
     /// <summary>
-    /// 数の欄（範囲）か。同じ欄の範囲どうしは和集合でつなぐ（<see cref="SearchModuleConditions.OrGroupKey"/>）。<see cref="Prepare"/> の後に読む。
-    /// 欄を照らせない時（読み込みの途中・API の書き出しで材料が無い）は、下限か上限を持つかで見る（読み終える前と後で書き出す式が変わらないように）
+    /// 範囲の欄（数・日付）か。同じ欄の範囲どうしは和集合でつなぐ（<see cref="SearchModuleConditions.OrGroupKey"/>。公開日・価格と同じ）。<see cref="Prepare"/> の後に読む。
+    /// 欄を照らせない時（読み込みの途中・API の書き出しで材料が無い）は、境の字を持つかで見る（読み終える前と後で書き出す式が変わらないように。
+    /// 数で読めるかで見ると、日付の字の条件が読み込みの前だけ AND になる）
     /// </summary>
-    public bool IsRange => _field is { } prepared ? prepared.Field.Type == ExtensionFieldTypes.Number : min is not null || max is not null;
+    public bool IsRange => _field is { } prepared
+        ? prepared.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Date
+        : minText is not null || maxText is not null;
 
     /// <summary>
     /// 両方を出し、値でも絞らない時だけ、何も絞らない（条件「最近」と同じ）。「記録のある商品」だけの時は、値で絞らなくても記録の無い商品が外れる。
@@ -127,10 +182,11 @@ public sealed class ExtensionCondition(
     public override bool MatchesExcluded(ItemRecord item, SearchModuleContext context)
         => _field is { } field && field.TryGetValue(item.Id, out _) && !Matches(item, context);
 
-    /// <summary>値が値の条件に当たるか（「記録のある商品」の件数を数える時にも使う）。</summary>
+    /// <summary>値が値の条件に当たるか（「記録のある商品」の件数を数える時にも使う）。<see cref="Prepare"/> の後に呼ぶ。</summary>
     public bool ValueMatches(string type, object value) => type switch
     {
         ExtensionFieldTypes.Number => value is double number && (min is null || number >= min) && (max is null || number <= max),
+        ExtensionFieldTypes.Date => value is DateOnly date && (_since is null || date >= _since) && (_till is null || date <= _till),
         ExtensionFieldTypes.Bool => value is bool flag && boolKey switch
         {
             YesKey => flag,
@@ -139,14 +195,26 @@ public sealed class ExtensionCondition(
         },
         ExtensionFieldTypes.Choice => value is string chosen
             && (choices.Count == 0 || (matchAll ? choices.All(choice => choice == chosen) : choices.Contains(chosen))),
+        ExtensionFieldTypes.TextList => value is string[] texts
+            && (choices.Count == 0 || (matchAll
+                ? choices.All(choice => texts.Any(text => SameText(text, choice)))
+                : choices.Any(choice => texts.Any(text => SameText(text, choice))))),
+        ExtensionFieldTypes.AvatarList => value is string[] avatars
+            && (_avatarTargets.Count == 0 || (matchAll
+                ? _avatarTargets.All(targets => avatars.Any(targets.Contains))
+                : _avatarTargets.Any(targets => avatars.Any(targets.Contains)))),
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => value is string text
+            && (_needle.Length == 0 || SearchQuery.Normalize(text).Contains(_needle, StringComparison.Ordinal)),
         _ => false,
     };
 
     private bool FiltersValue => _field?.Field.Type switch
     {
         ExtensionFieldTypes.Number => min is not null || max is not null,
+        ExtensionFieldTypes.Date => _since is not null || _till is not null,
         ExtensionFieldTypes.Bool => boolKey != SearchModuleConditions.BothKey,
-        ExtensionFieldTypes.Choice => choices.Count > 0,
+        ExtensionFieldTypes.Choice or ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList => choices.Count > 0,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => _needle.Length > 0,
         _ => false,
     };
 }

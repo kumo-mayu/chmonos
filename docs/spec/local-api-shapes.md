@@ -123,7 +123,7 @@
 | modification | modification | `modifications`（`avatar`・`modifications`・`match`）・`match` |
 | editStatus | editStatus | `choice`（`unedited`・`edited`・`both`）・`fields`・`match` |
 | updateNotice | updateNotice | `choice`（`updated`・`other`・`both`）・`fields`（種類）・`match` |
-| extension | extension | `namespace`・`field`。値は欄の型で読み分ける：数は `min`・`max`（小数可）、真偽は `choice`（`yes`・`no`・`both`）、選択肢は `values`・`match`。`matched`（既定 true）・`unspecified`（既定 false。両方 false は断る）。欄やソフトが無い・読み終えていない・まだ作っていない型の欄は当たらない（`not` でも。[local-api-extensions-search.md](local-api-extensions-search.md)）。`min`・`max` は小数も受けるので、スキ数・価格の小数は 400 |
+| extension | extension | `namespace`・`field`。値は欄の型で読み分ける：数は `min`・`max`（小数可）、日付は `from`・`to`（`min`・`max` と一緒には書けない）、真偽は `choice`（`yes`・`no`・`both`）、選択肢と文字の一覧は `values`・`match`、`avatarList` は `avatars`（アバターの ID）・`bases`（共通素体の名前）・`match`、文字・URL は `values` の1つ目に「含む」の字（全角半角・大文字小文字を畳む）。`matched`（既定 true）・`unspecified`（既定 false。両方 false は断る）。欄やソフトが無い・読み終えていない・まだ作っていない型の欄は当たらない（`not` でも。[local-api-extensions-search.md](local-api-extensions-search.md)）。`min`・`max` は小数も受けるので、スキ数・価格の小数は 400 |
 | recent | recent | `recent`（`used`・`viewed`・`added`）・`fromDays`・`toDays`・`matched`（既定 true・記録のある商品）・`unspecified`（既定 false・記録の無い商品。画面の「表示するもの」。両方 false は断る） |
 | savedSearch | savedSearch | `values`（保存した検索の名前を1つ。名前の一覧は `GET /v1/saved-searches`）・`useText`（既定 true・元の検索文字列も照らす）。今の中身で当て、表示順・表示の形は使わない。別表記は広げない。名前が無い・輪のときは何にも当たらない（`not` では全部が通る。2026-11-27） |
 
@@ -136,7 +136,7 @@
 
 - 数えるのは `where` の結果の中。画面は「自分の条件は自分を除いて数える」が、式は木なので「自分」を決められない。数えたい欄の条件を外した式を送ってもらう。
 - `avatar` は画面の検索と同じ数え方の対応アバターごと。`avatarGroups` は対応アバターの「対応している」「対応の指定が無い」の数。`userTag` は `大分類` と `大分類/小分類`。`attribute` は評価した商品の数。
-- ほかのソフトの情報は `extension:<名前空間>/<欄>`（`search` を付けた欄。`fields` を省いた時は数えない）。選択肢は値ごと（`name` は表示名）、真偽は `yes`・`no` ごと、数ほかは値ごとに数えない（`[]`）。どの型も `extensionGroups: { "extension:…": { "matched": 値のある数, "unspecified": 値の無い数 } }`（頼まなければ `null`）。宣言に無い欄・`search` の無い欄は 400 `unknownFacet`、読み終えていない欄は 0 件。
+- ほかのソフトの情報は `extension:<名前空間>/<欄>`（`search` を付けた欄。`fields` を省いた時は数えない）。選択肢は値ごと（`name` は表示名）、真偽は `yes`・`no` ごと、文字の一覧は値ごと、`avatarList` はアバターの ID ごと（`name` は付けない）、数・日付・文字・URL は値ごとに数えない（`[]`）。どの型も `extensionGroups: { "extension:…": { "matched": 値のある数, "unspecified": 値の無い数 } }`（頼まなければ `null`）。宣言に無い欄・`search` の無い欄は 400 `unknownFacet`、読み終えていない欄は 0 件。
 
 ## SSE（`GET /v1/events`）の出来事
 

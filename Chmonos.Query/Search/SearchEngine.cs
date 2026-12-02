@@ -235,8 +235,9 @@ public static class SearchEngine
     private sealed record ExtensionFacet(ExtensionSearchField? Field)
     {
         /// <summary>
-        /// 値ごとの数：選択肢は値（名前は宣言の表示名）、真偽は条件の choice と同じ <c>yes</c>・<c>no</c>。
-        /// 数・日付・文字ほかは値ごとに数えない（数の範囲の件数を返す口は facets にまだ無い。記録のある／無いの数だけ）
+        /// 値ごとの数：選択肢は値（名前は宣言の表示名）、真偽は条件の choice と同じ <c>yes</c>・<c>no</c>、文字の一覧は値（字のまま比べる。条件と同じ）、
+        /// avatarList はアバターの ID（名前は付けない。値の JSON と同じく <c>/v1/avatars</c> で引く）。
+        /// 数・日付・文字・URL は値ごとに数えない（範囲の件数を返す口は facets にまだ無く、文字は値がばらばら。記録のある／無いの数だけ）
         /// </summary>
         public IReadOnlyList<FacetValue> Values(IReadOnlyList<ItemRecord> items)
         {
@@ -254,6 +255,9 @@ public static class SearchEngine
                 ExtensionFieldTypes.Bool => Count(
                     items,
                     item => field.TryGetValue(item.Id, out var value) && value is bool flag ? [flag ? ExtensionCondition.YesKey : ExtensionCondition.NoKey] : []),
+                ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList => Count(
+                    items,
+                    item => field.TryGetValue(item.Id, out var value) && value is string[] list ? list : []),
                 _ => [],
             };
         }
