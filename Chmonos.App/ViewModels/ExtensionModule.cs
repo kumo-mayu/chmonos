@@ -309,7 +309,8 @@ public sealed class ExtensionModule : SearchModule
             ? view.IsReady ? ExtensionFieldStatus.Missing : view.HasFailed ? ExtensionFieldStatus.Failed : ExtensionFieldStatus.Loading
             : !searchable ? ExtensionFieldStatus.Missing
             : field.IsLoaded ? ExtensionFieldStatus.Ready
-            : view.HasFailed ? ExtensionFieldStatus.Failed
+            // 名前空間1つだけの失敗（field.IsFailed）は、起動の読み込み全体が終わっても読み終えないので、同じ文を出す
+            : view.HasFailed || field.IsFailed ? ExtensionFieldStatus.Failed
             : ExtensionFieldStatus.Loading;
         _field = searchable ? field : null;
         _bounds = null;

@@ -266,6 +266,25 @@ public class SearchExtensionModuleTests
     });
 
     [Fact]
+    public Task 名前空間1つの値の読み込みがIOで失敗すると_起動の読み込みは終わり_その欄は読み込めませんでしたと出す() => TestApp.Run(async app =>
+    {
+        await SeedAsync(app);
+        var search = (await app.StartAsync()).Search;
+        var failing = Open(search, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference(Ns, "polygons")] });
+
+        // IO の失敗は名前空間ごとの握り（FillAsync の catch）で止まり、起動の読み込み全体は成功で終わる（HasFailed は付かない）。
+        // 前は欄に失敗の印が付かず、知らせも流れないので「読み込んでいます」のまま残った
+        app.AllowLoggedFailures = true;
+        var repo = app.Services.Store.Extensions;
+        repo.AfterSearchIndexRead = _ => throw new System.IO.IOException("試験で落とす");
+        await repo.LoadSearchIndexAsync();
+        Assert.False(repo.SearchIndex.Current.HasFailed);
+        Assert.True(repo.SearchIndex.Current.Field(Ns, "polygons")!.IsFailed);
+        await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読めなかった欄は失敗と出す");
+        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
+    });
+
+    [Fact]
     public Task 欄が無い条件は_保存した時の名前を本体に出し_保存し直しても名前を残す() => UiThread.Run(() =>
     {
         var module = new ExtensionModule(() => ExtensionSearchView.Empty with { IsReady = true });

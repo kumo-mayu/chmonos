@@ -116,8 +116,20 @@ public sealed partial class ExtensionRepository
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
-            // 読めない名前空間で、ほかのソフトの欄の読み込みまで止めない（この欄は読み終えないままで、条件は当たらない）
+            // 読めない名前空間で、ほかのソフトの欄の読み込みまで止めない（この欄は読み終えないままで、条件は当たらない）。
+            // 印を付けて知らせないと、画面はこの欄を「読み込んでいます」と言い続ける
             Diagnostics.AppLog.Error($"ソフトの情報を検索用に読む（{ns}）", exception);
+            await _gate.WaitAsync();
+            try
+            {
+                SearchIndex.MarkFieldsFailed(ns, fields);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            SearchIndex.RaiseLoaded();
         }
     }
 

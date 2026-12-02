@@ -181,6 +181,33 @@ public sealed class ExtensionSearchIndex
         }
     }
 
+    /// <summary>
+    /// 名前空間の値の読み込みが途中で失敗した欄に印を付ける（錠の中で呼ぶ）。起動の読み込み全体は続くので <see cref="ExtensionSearchView.HasFailed"/> は付かず、
+    /// 印が無いと、その欄の条件は「読み込み中」のままになる。途中で入れ直された欄（世代が違う）は、その欄の読み込みに任せる
+    /// </summary>
+    internal void MarkFieldsFailed(string ns, IReadOnlyList<(string Key, long Generation)> failed)
+    {
+        lock (_sync)
+        {
+            var view = _current;
+            if (view.Namespaces.GetValueOrDefault(ns) is not { } fields)
+            {
+                return;
+            }
+
+            var updated = fields;
+            foreach (var (key, generation) in failed)
+            {
+                if (fields.TryGetValue(key, out var entry) && entry.Generation == generation && !entry.IsLoaded)
+                {
+                    updated = updated.SetItem(key, entry with { IsFailed = true });
+                }
+            }
+
+            Publish(view, ns, updated);
+        }
+    }
+
     /// <summary>欄の姿が変わった事を知らせる（置き場の錠の外で呼ぶ）。</summary>
     internal void RaiseLoaded() => Loaded?.Invoke();
 
@@ -255,6 +282,12 @@ public sealed record ExtensionSearchField(
 {
     /// <summary>宣言の中の順（1から）。画面のメニューを宣言の順に並べる（ソフトが並べた順が、そのソフトの画面の順と同じになる）。</summary>
     public int Order { get; init; }
+
+    /// <summary>
+    /// 値の読み込みが途中で失敗し、読み終えないままの欄か（起動し直すか、<c>search</c> を付け直すまで読まない）。
+    /// 起動の読み込み全体の失敗（<see cref="ExtensionSearchView.HasFailed"/>）と違い、名前空間1つの失敗だけを表す
+    /// </summary>
+    public bool IsFailed { get; init; }
 
     internal static ExtensionSearchField Create(ExtensionField field, long generation) => new(
         field,
