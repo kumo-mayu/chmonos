@@ -64,4 +64,57 @@ public class EditFileLinkTests
         Assert.Same(body, edit.PurchasedVariationRows.Single(row => row.Name == "本体"));
         Assert.Equal("body_extra.zip", Assert.Single(body.LinkedFiles).Name);
     });
+
+    /// <summary>
+    /// 無料のバリエーションのダウンロード元から自動で付けた物（Core の FreeDownloadVariations。2026-12-02）は、
+    /// 編集画面で別の欄を直して保存しても外れない。編集画面は購入の記録のあるバリエーションにだけファイルを付けたままにするので、
+    /// 付ける時に0円の購入の行も足している。足さなければここで外れる
+    /// </summary>
+    [Fact]
+    public Task 無料のダウンロード元から付けた物は_編集画面で別の欄を保存しても外れない() => TestApp.Run(async app =>
+    {
+        var item = Make.Item("1000001", "作り物の無料素材");
+        await app.AddItemAsync(item with
+        {
+            Booth = item.Booth! with
+            {
+                Variations =
+                [
+                    new BoothVariation { Id = 101, Name = "Aちゃん用", Price = 0 },
+                    new BoothVariation { Id = 102, Name = "Bちゃん用", Price = 0 },
+                ],
+            },
+            Local = item.Local with
+            {
+                LocalFiles = [Make.File("D:/files/free_a.zip") with { DownloadSource = new DownloadSource { DownloadableId = 5001 } }],
+            },
+        });
+
+        // ふつうの取り直しで、無料のバリエーションのダウンロードの ID が入る
+        await app.Store.Items.ChangeBoothAsync("1000001", booth => booth with
+        {
+            Variations =
+            [
+                new BoothVariation { Id = 101, Name = "Aちゃん用", Price = 0, DownloadableIds = [5001] },
+                new BoothVariation { Id = 102, Name = "Bちゃん用", Price = 0, DownloadableIds = [5002] },
+            ],
+        });
+        Assert.Equal(101, Assert.Single((await app.Store.Items.LoadAsync("1000001"))!.Local.LocalFiles).VariationId);
+
+        await app.ChangeSettingsAsync(settings => settings with { ReturnToSearchWhenEditDone = false });
+        var main = await app.StartAsync();
+        main.ShowEditCommand.Execute(null);
+        await app.SettleAsync();
+        var edit = Assert.IsType<EditViewModel>(main.CurrentViewModel);
+        Assert.Equal("free_a.zip", Assert.Single(edit.PurchasedVariationRows.Single(row => row.Name == "Aちゃん用").LinkedFiles).Name);
+
+        edit.Memo = "作り物のメモ";
+        edit.SaveAndNextCommand.Execute(null);
+        await app.SettleAsync();
+
+        var stored = (await app.Store.Items.LoadAsync("1000001"))!.Local;
+        Assert.Equal("作り物のメモ", stored.Memo);
+        Assert.Equal(101, Assert.Single(stored.LocalFiles).VariationId);
+        Assert.Equal(101, Assert.Single(stored.Purchases).VariationId);
+    });
 }
