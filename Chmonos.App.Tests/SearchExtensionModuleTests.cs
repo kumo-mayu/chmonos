@@ -115,6 +115,12 @@ public class SearchExtensionModuleTests
         Assert.Equal("作り物の道具の「ポリゴン数」", module.Description);
         Assert.Equal("3 件", search.ResultSummary);
 
+        // 分布の帯：記録のある3件（1000・2500.5・9000）を端（1000〜9000）から端まで直線で配る
+        Assert.Equal(40, module.Histogram.Count);
+        Assert.Equal(3, module.Histogram.Count(bar => bar.Height > 0));
+        Assert.True(module.Histogram[0].Height > 0);
+        Assert.True(module.Histogram[^1].Height > 0);
+
         module.MinText = "2000";
         module.MaxText = "5000";
         await UiThread.Until(() => search.ResultSummary == "1 件", "範囲で絞る");

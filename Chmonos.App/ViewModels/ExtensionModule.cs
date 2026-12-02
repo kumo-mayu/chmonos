@@ -39,6 +39,9 @@ public sealed class ExtensionModule : SearchModule
     /// <summary>スライダの目盛りの数（範囲と同じ 0〜100）。</summary>
     private const double SliderSpan = 100;
 
+    /// <summary>分布の帯の棒の数（範囲の帯と同じ。目盛の10刻みと噛み合う）。</summary>
+    private const int HistogramBuckets = 40;
+
     private readonly Func<ExtensionSearchView> _view;
     private string _reference = string.Empty;
     private string? _minText;
@@ -60,6 +63,7 @@ public sealed class ExtensionModule : SearchModule
     private string? _lastLabel;
     private string? _lastDescription;
     private (double Low, double High)? _bounds;
+    private IReadOnlyList<HistogramBar>? _histogram;
     private RelayCommand? _clearMin;
     private RelayCommand? _clearMax;
 
@@ -238,6 +242,14 @@ public sealed class ExtensionModule : SearchModule
         set => MaxText = Format(ValueAt(value));
     }
 
+    /// <summary>
+    /// 分布の帯（範囲の条件の帯と同じ描き方）。記録のある商品がどこに集まっているかが見えると、範囲を決められる。
+    /// つまみと同じ直線の配り方で数えるので、帯の位置とつまみの位置が合う。端の外の値（宣言の min・max の外）は数えない
+    /// </summary>
+    public IReadOnlyList<HistogramBar> Histogram => _histogram ??= BuildHistogram();
+
+    public bool HasHistogram => Histogram.Count > 0;
+
     // ---- 真偽の節 ----
 
     public IReadOnlyList<ChoiceOption> BoolOptions { get; }
@@ -301,6 +313,7 @@ public sealed class ExtensionModule : SearchModule
             : ExtensionFieldStatus.Loading;
         _field = searchable ? field : null;
         _bounds = null;
+        _histogram = null;
         if (_field is not null)
         {
             _lastLabel = _softwareLabel is null ? null : Label;
@@ -322,7 +335,7 @@ public sealed class ExtensionModule : SearchModule
         {
             nameof(Status), nameof(ProblemText), nameof(HasProblem), nameof(IsNumber), nameof(IsBool), nameof(IsChoice),
             nameof(ShowsRecordToggles), nameof(Label), nameof(Description), nameof(HasDescription), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
-            nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition),
+            nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition), nameof(Histogram), nameof(HasHistogram),
             nameof(IsActive), nameof(SummaryText), nameof(CollapsedSummary),
         })
         {
@@ -523,6 +536,23 @@ public sealed class ExtensionModule : SearchModule
             _bounds = (low, Math.Max(low, high));
             return _bounds.Value;
         }
+    }
+
+    private IReadOnlyList<HistogramBar> BuildHistogram()
+    {
+        if (!IsNumber || _field?.Values is not { } values)
+        {
+            return [];
+        }
+
+        var (low, high) = Bounds;
+        var counts = new int[HistogramBuckets];
+        foreach (var value in values.Values.OfType<double>().Where(value => value >= low && value <= high))
+        {
+            counts[Math.Clamp((int)(PositionOf(value) / SliderSpan * HistogramBuckets), 0, HistogramBuckets - 1)]++;
+        }
+
+        return RangeModule.Bars(counts);
     }
 
     private double PositionOf(double value)
