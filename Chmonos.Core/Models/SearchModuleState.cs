@@ -149,7 +149,8 @@ public sealed record SearchModuleState
             var text = new StringBuilder();
             text.Append(Kind).Append(Separator);
             text.Append(Enabled ? '1' : '0').Append(MatchAll ? '1' : '0').Append(Flag ? '1' : '0');
-            text.Append(MinEnabled ? '1' : '0').Append(MaxEnabled ? '1' : '0');
+            var (min, minEnabled, max, maxEnabled) = FingerprintBounds;
+            text.Append(minEnabled ? '1' : '0').Append(maxEnabled ? '1' : '0');
             text.Append(ShowMatched ? '1' : '0').Append(ShowUnspecified ? '1' : '0');
             text.Append(IgnoreOutliers ? '1' : '0').Append(IncludeFavorites ? '1' : '0');
 
@@ -164,7 +165,7 @@ public sealed record SearchModuleState
             // 除くかどうかで結果が逆になるので、指紋に入れる（同じ値の「含む」と「除く」を履歴の1件にまとめない）
             text.Append(Exclude ? '1' : '0').Append(Separator);
             text.Append(string.Join((char)0x1E, Items.OrderBy(item => item, StringComparer.Ordinal))).Append(Separator);
-            text.Append(FingerprintChoice).Append(Separator).Append(Min).Append(Separator).Append(Max).Append(Separator);
+            text.Append(FingerprintChoice).Append(Separator).Append(min).Append(Separator).Append(max).Append(Separator);
             text.Append(string.Join(
                 (char)0x1E,
                 Ranges.OrderBy(range => range.Name, StringComparer.Ordinal).Select(range => $"{range.Name}:{range.Min}-{range.Max}")));
@@ -200,4 +201,25 @@ public sealed record SearchModuleState
     /// </summary>
     private string? FingerprintChoice
         => Kind == nameof(SearchModuleKind.Extension) && Choice is not ("yes" or "no") ? "both" : Choice;
+
+    /// <summary>
+    /// 指紋に入れる境。条件「ほかのソフトの情報」は、字の無い側や切った側を制限しないと読む（<c>ExtensionCondition.From</c>）が、
+    /// 画面の部品は字の無い側も Enabled を true で書き、API の道（<c>ConditionRequest</c>）は境を書いた側だけ true で書く。
+    /// そのままだと、画面で足した条件と API で作った同じ条件の指紋が違い、履歴に同じ条件が2件並ぶ。効いている境（Enabled で字のある側）だけを入れる。
+    /// ほかの種類は、空の境が手元の端を指すなど字の無い時も意味があり、前に書いた指紋も変えないよう、そのまま入れる
+    /// </summary>
+    private (string? Min, bool MinEnabled, string? Max, bool MaxEnabled) FingerprintBounds
+    {
+        get
+        {
+            if (Kind != nameof(SearchModuleKind.Extension))
+            {
+                return (Min, MinEnabled, Max, MaxEnabled);
+            }
+
+            var low = MinEnabled && !string.IsNullOrWhiteSpace(Min);
+            var high = MaxEnabled && !string.IsNullOrWhiteSpace(Max);
+            return (low ? Min : null, low, high ? Max : null, high);
+        }
+    }
 }

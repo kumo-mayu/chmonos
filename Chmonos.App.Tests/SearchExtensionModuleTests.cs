@@ -508,6 +508,11 @@ public class SearchExtensionModuleTests
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "polygons", Min = 1500.5, Unspecified = true },
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "ok" },
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "size", Values = ["s"] },
+
+            // 日付・文字・文字の一覧の節も、開いただけでは境や積んだ値を変えない
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "made", From = new DateOnly(2026, 2, 1) },
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "memo", Values = ["Sample"] },
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "tags", Values = ["夏", "冬"], Match = "all" },
         })
         {
             var written = Chmonos.Query.Search.ConditionKinds.ToState(request);
@@ -524,6 +529,44 @@ public class SearchExtensionModuleTests
         var yes = Chmonos.Query.Search.ConditionKinds.ToState(new() { Kind = "extension", Namespace = Ns, Field = "ok", Choice = ExtensionCondition.YesKey });
         Assert.NotEqual(yes.Fingerprint, (yes with { Choice = null }).Fingerprint);
         Assert.Equal(yes.Fingerprint, Open(search, yes).Save().Fingerprint);
+    });
+
+    [Fact]
+    public Task 画面で足した条件と_APIの道で作った同じ意味の条件は_指紋が同じ() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        // 画面は値の無い側の境も Enabled を true で書き、API の道は境を書いた側だけ true で書く。どちらも効くのは字のある側だけなので同じ条件
+        var number = Add(search, "作り物の道具：ポリゴン数");
+        number.MinText = "2000";
+        var flag = Add(search, "作り物の道具：試着できた");
+        var date = Add(search, "作り物の道具：作った日");
+        date.Dates.SinceText = "2026-02-01";
+        var memo = Add(search, "作り物の道具：メモ");
+        memo.ContainsText = "Sample";
+        var tags = Add(search, "作り物の道具：札");
+        tags.TextValues.Add("夏");
+        await app.SettleAsync();
+
+        var pairs = new (ExtensionModule Module, Chmonos.Query.Search.ConditionRequest Request)[]
+        {
+            (number, new() { Kind = "extension", Namespace = Ns, Field = "polygons", Min = 2000 }),
+            (flag, new() { Kind = "extension", Namespace = Ns, Field = "ok" }),
+            (date, new() { Kind = "extension", Namespace = Ns, Field = "made", From = new DateOnly(2026, 2, 1) }),
+            (memo, new() { Kind = "extension", Namespace = Ns, Field = "memo", Values = ["Sample"] }),
+            (tags, new() { Kind = "extension", Namespace = Ns, Field = "tags", Values = ["夏"] }),
+        };
+        var saved = pairs.Select(pair => (Screen: pair.Module.Save(), Api: Chmonos.Query.Search.ConditionKinds.ToState(pair.Request))).ToList();
+        foreach (var (screen, api) in saved)
+        {
+            Assert.True(screen.MinEnabled && screen.MaxEnabled);
+            Assert.Equal(api.Fingerprint, screen.Fingerprint);
+        }
+
+        // 効いている境は区別したまま（字のある側を切ると別の条件）
+        var bounded = Chmonos.Query.Search.ConditionKinds.ToState(new() { Kind = "extension", Namespace = Ns, Field = "polygons", Min = 2000 });
+        Assert.NotEqual(bounded.Fingerprint, (bounded with { MinEnabled = false }).Fingerprint);
+        Assert.NotEqual(bounded.Fingerprint, (bounded with { Min = "3000" }).Fingerprint);
     });
 
     [Fact]
