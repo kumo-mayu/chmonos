@@ -1,5 +1,6 @@
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 
 namespace Chmonos.App.ViewModels;
 
@@ -11,6 +12,10 @@ namespace Chmonos.App.ViewModels;
 /// 既定は「ユーザータグのどれかが未入力」＝前の「未編集」と同じ意味（札・ナビの「未編集」もユーザータグが0件のまま）。
 /// 取り込みの③（対応アバターの検出）を待っている商品は「未入力のみ」から外す（カードに「取り込み中」と出る商品で、編集画面の順番にも出ない・D22）。
 /// 三項なので「除く」は持たない（「入力済みのみ」が反対を選ぶ）。
+///
+/// ほかのソフトの人が直せる欄（<c>editable</c>）も項目に並べる（docs/spec/local-api-extensions-search.md「条件「編集状況」に、人が直せる欄を足す」）。
+/// **ほかのソフトの欄の正本は読んだままの名前**（<see cref="_extensions"/>）：宣言から消えた・読み込み中の欄も書き戻し、項目は薄く「この欄はありません」と出す
+/// （項目から書くと、読み込み前の保存し直しで条件から欄が消える。group の部品と同じ考え）。
 /// </summary>
 public sealed class UneditedModule : SearchModule
 {
@@ -19,9 +24,15 @@ public sealed class UneditedModule : SearchModule
     private const string NeutralKey = EditStatusCondition.NeutralKey;
 
     private readonly Func<ItemRecord, bool> _isAwaiting;
+    private readonly Func<ExtensionSearchView> _view;
+    private readonly IReadOnlyList<EditFieldToggle> _builtIns;
     private ChoiceOption _selected;
     private bool _matchAll;
     private List<EditField> _fields = [.. EditFieldsMissing.Default];
+
+    // ほかのソフトの欄の項目（ext:名前空間/欄）。入れた順
+    private List<string> _extensions = [];
+    private IReadOnlyList<EditFieldToggle> _toggles = [];
 
     /// <summary>番号が替わったら、項目のトグルの ID も振り直す。</summary>
     protected override void OnOrdinalChanged()
@@ -33,10 +44,12 @@ public sealed class UneditedModule : SearchModule
     }
 
     /// <param name="isAwaiting">取り込みの③を待っているか。</param>
-    public UneditedModule(Func<ItemRecord, bool> isAwaiting)
+    /// <param name="view">ほかのソフトの情報のうちメモリに持つ物（項目に並べる editable の欄）。省くと組み込みの項目だけ。</param>
+    public UneditedModule(Func<ItemRecord, bool> isAwaiting, Func<ExtensionSearchView>? view = null)
         : base(SearchModuleKind.Unedited)
     {
         _isAwaiting = isAwaiting;
+        _view = view ?? (() => ExtensionSearchView.Empty);
         Options =
         [
             new ChoiceOption(MissingKey, "未入力のみ"),
@@ -44,8 +57,51 @@ public sealed class UneditedModule : SearchModule
             new ChoiceOption(NeutralKey, "両方"),
         ];
         _selected = Options[0];
-        Fields = EditFieldsMissing.All.Select(field => new EditFieldToggle(this, field)).ToList();
+        _builtIns = EditFieldsMissing.All.Select(field => new EditFieldToggle(this, field)).ToList();
+        RefreshSource();
     }
+
+    /// <summary>
+    /// 項目を並べ直す（作った時・ほかのソフトの宣言や読み込みが変わった時）。組み込みの項目の後ろに、editable の欄をソフトの名前の順・宣言の順で並べ、
+    /// 入れているのに並ばない欄（宣言から消えた・読み込み中）を最後に足す。ソフトが入れる欄（editable の無い欄）は人の入れ忘れではないので並べない
+    /// </summary>
+    public void RefreshSource()
+    {
+        var view = _view();
+        var shown = new List<EditFieldToggle>(_builtIns);
+        var listed = new HashSet<string>(StringComparer.Ordinal);
+        var software = view.Namespaces
+            .Select(pair => (Namespace: pair.Key, Label: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values))
+            .OrderBy(entry => entry.Label, StringComparer.CurrentCulture);
+        foreach (var (ns, label, fields) in software)
+        {
+            foreach (var field in fields.Where(field => field.Filled is not null).OrderBy(field => field.Order))
+            {
+                var name = EditFieldsMissing.ExtensionKeyOf(ns, field.Field.Key);
+                listed.Add(name);
+                shown.Add(new EditFieldToggle(this, name, $"{label}：{FieldLabel(field.Field)}", isMissing: false));
+            }
+        }
+
+        // 宣言を読み終える前（起動の裏の読み込み）は、無い欄と読んでいない欄の区別が付かないので「ありません」と言わない
+        var known = view.IsReady || view.HasFailed;
+        foreach (var name in _extensions.Where(name => !listed.Contains(name)))
+        {
+            var reference = EditFieldsMissing.ParseExtensionKey(name);
+            var label = reference is { } parsed ? $"{view.Labels.GetValueOrDefault(parsed.Namespace) ?? parsed.Namespace}：{parsed.Key}" : name;
+            shown.Add(new EditFieldToggle(this, name, label, isMissing: known));
+        }
+
+        _toggles = shown;
+        OnPropertyChanged(nameof(Fields));
+        OnPropertyChanged(nameof(CollapsedSummary));
+        Unprepare();
+    }
+
+    /// <summary>ほかのソフトの欄の項目を入れているか（宣言が変わった時に絞り直すかを決める）。</summary>
+    public bool UsesExtensions => _extensions.Count > 0;
+
+    private static string FieldLabel(ExtensionField field) => field.Label.Trim().Length > 0 ? field.Label.Trim() : field.Key;
 
     public IReadOnlyList<ChoiceOption> Options { get; }
 
@@ -76,11 +132,17 @@ public sealed class UneditedModule : SearchModule
     /// </summary>
     public bool CanEditFields => _selected.Key != NeutralKey;
 
-    /// <summary>見る項目のトグル（画面の並び）。</summary>
-    public IReadOnlyList<EditFieldToggle> Fields { get; }
+    /// <summary>見る項目のトグル（画面の並び。ほかのソフトの欄は <see cref="RefreshSource"/> で並べ直す）。</summary>
+    public IReadOnlyList<EditFieldToggle> Fields => _toggles;
 
-    /// <summary>入れている項目（画面の並び）。</summary>
+    /// <summary>入れている組み込みの項目（画面の並び）。</summary>
     public IReadOnlyList<EditField> SelectedFields => _fields;
+
+    /// <summary>入れているほかのソフトの欄（<c>ext:名前空間/欄</c>・入れた順）。</summary>
+    public IReadOnlyList<string> SelectedExtensions => _extensions;
+
+    // 入れている項目の数（宣言から消えた欄も数える：書き戻す正本の数で、最後の1つを外させない）
+    private int SelectedCount => _fields.Count + _extensions.Count;
 
     /// <summary>
     /// 「すべて」で結ぶか。既定はどれか（片付けの一覧として、まだ埋めていない所がある商品を出す・D20）。
@@ -129,7 +191,7 @@ public sealed class UneditedModule : SearchModule
     /// 2つ以上入れているときだけ押せる（1つなら結果が変わらない）。1つの間も隠さずに薄くする（ユーザ判断 2026-10-06：出たり消えたりすると下の欄が縦に揺れる）。
     /// 「両方」の間も出したまま押せなくする（<see cref="CanEditFields"/>）。
     /// </summary>
-    public bool CanChooseMatchMode => _fields.Count > 1;
+    public bool CanChooseMatchMode => SelectedCount > 1;
 
     /// <summary>つなぎ方だけを薄くするか。「両方」で外の欄ごと薄いときは重ねて薄くしない。</summary>
     public bool MatchModeDimmed => CanEditFields && !CanChooseMatchMode;
@@ -146,14 +208,14 @@ public sealed class UneditedModule : SearchModule
     protected override bool HasCondition => _selected.Key != NeutralKey;
 
     protected override ItemCondition BuildCondition()
-        => new EditStatusCondition(_selected.Key, _fields.ToList(), _matchAll, (item, _) => _isAwaiting(item));
+        => new EditStatusCondition(_selected.Key, _fields.ToList(), _matchAll, (item, _) => _isAwaiting(item), _extensions.ToList());
 
     protected override string SummaryBody
     {
         get
         {
-            var names = string.Join("・", _fields.Select(EditFieldToggle.LabelOf));
-            var many = _fields.Count > 1;
+            var names = string.Join("・", _toggles.Where(toggle => toggle.IsOn).Select(toggle => toggle.Label));
+            var many = SelectedCount > 1;
             return _selected.Key switch
             {
                 MissingKey when !many => $"{names}が未入力",
@@ -170,7 +232,7 @@ public sealed class UneditedModule : SearchModule
     {
         _selected = Options.First(option => option.Key == NeutralKey);
         _matchAll = false;
-        SetFields(EditFieldsMissing.Default);
+        SetFields(EditFieldsMissing.Default, []);
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(MatchAll));
         OnPropertyChanged(nameof(MatchAllLabel));
@@ -210,18 +272,30 @@ public sealed class UneditedModule : SearchModule
 
         foreach (var toggle in Fields)
         {
-            toggle.Count = items.Count(item => !_isAwaiting(item) && EditFieldsMissing.IsMissing(item, toggle.Field));
+            if (toggle.Field is { } field)
+            {
+                toggle.Count = items.Count(item => !_isAwaiting(item) && EditFieldsMissing.IsMissing(item, field));
+                continue;
+            }
+
+            // ほかのソフトの欄は、読み終えるまで数を出さない（数えると全部が未入力に見える）。無くなった欄も数えない
+            var reference = EditFieldsMissing.ParseExtensionKey(toggle.ExtensionKey);
+            var held = reference is { } parsed ? context.Extensions.Field(parsed.Namespace, parsed.Key) : null;
+            toggle.Count = held is { IsLoaded: true, Filled: not null } && !toggle.IsMissing
+                ? items.Count(item => !_isAwaiting(item) && !held.IsFilled(item.Id))
+                : -1;
         }
     }
 
     protected override SearchModuleState Write(SearchModuleState state)
-        => state with { Choice = _selected.Key, Fields = _fields.Select(EditFieldsMissing.KeyOf).ToList(), MatchAll = _matchAll };
+        => state with { Choice = _selected.Key, Fields = [.. _fields.Select(EditFieldsMissing.KeyOf), .. _extensions], MatchAll = _matchAll };
 
     protected override void Read(SearchModuleState state)
     {
         _selected = Options.FirstOrDefault(option => option.Key == state.Choice) ?? Options[0];
         _matchAll = state.MatchAll;
-        SetFields(EditFieldsMissing.Parse(state.Fields));
+        var (fields, extensions) = EditFieldsMissing.ParseAll(state.Fields);
+        SetFields(fields, extensions);
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(MatchAll));
         OnPropertyChanged(nameof(MatchAllLabel));
@@ -234,23 +308,44 @@ public sealed class UneditedModule : SearchModule
     /// 項目のトグルを入れ・切る。**最後の1つは外させない**（全部切ると何も選ばない条件になる。対応アバターの2つのチェックと同じ・D21）。
     /// 外せなかった印は、画面に戻すために通知だけ出す。
     /// </summary>
-    internal void Toggle(EditField field, bool on)
+    internal void Toggle(EditFieldToggle toggle, bool on)
     {
         // 「両方」の間は押せない（CanEditFields）。画面は押せなくしているので、ここへ来るのは読み上げ・自動操作から
-        if (on == _fields.Contains(field) || (!on && _fields.Count == 1) || !CanEditFields)
+        if (on == IsSelected(toggle) || (!on && SelectedCount == 1) || !CanEditFields)
         {
-            Fields.First(toggle => toggle.Field == field).RaiseIsOn();
+            toggle.RaiseIsOn();
             return;
         }
 
-        SetFields(on ? [.. _fields, field] : _fields.Where(entry => entry != field).ToList());
+        if (toggle.Field is { } field)
+        {
+            SetFields(on ? [.. _fields, field] : _fields.Where(entry => entry != field).ToList(), _extensions);
+        }
+        else
+        {
+            var name = toggle.ExtensionKey!;
+            SetFields(_fields, on ? [.. _extensions, name] : _extensions.Where(entry => entry != name).ToList());
+        }
+
         NotifyChanged();
     }
 
-    private void SetFields(IEnumerable<EditField> fields)
+    internal bool IsSelected(EditFieldToggle toggle)
+        => toggle.Field is { } field ? _fields.Contains(field) : _extensions.Contains(toggle.ExtensionKey!, StringComparer.Ordinal);
+
+    private void SetFields(IEnumerable<EditField> fields, IEnumerable<string> extensions)
     {
         var wanted = fields.ToHashSet();
         _fields = EditFieldsMissing.All.Where(wanted.Contains).ToList();
+        var before = _extensions;
+        _extensions = extensions.Distinct(StringComparer.Ordinal).ToList();
+
+        // 並ばない欄（宣言から消えた・読み込み中）の項目が増減したら並べ直す。外した無い欄は、並べ直すまで外した印のまま残る
+        if (_extensions.Except(before, StringComparer.Ordinal).Any(name => _toggles.All(toggle => toggle.ExtensionKey != name)))
+        {
+            RefreshSource();
+        }
+
         foreach (var toggle in Fields)
         {
             toggle.RaiseIsOn();
@@ -263,7 +358,10 @@ public sealed class UneditedModule : SearchModule
     }
 }
 
-/// <summary>編集状況の条件の、項目1つのトグル。件数は他の条件のもとでその項目が未入力の商品の数。</summary>
+/// <summary>
+/// 編集状況の条件の、項目1つのトグル。件数は他の条件のもとでその項目が未入力の商品の数。
+/// 組み込みの項目（<see cref="Field"/>）か、ほかのソフトの人が直せる欄（<see cref="ExtensionKey"/>）のどちらか
+/// </summary>
 public sealed class EditFieldToggle : ViewModelBase
 {
     private readonly UneditedModule _owner;
@@ -273,11 +371,31 @@ public sealed class EditFieldToggle : ViewModelBase
     {
         _owner = owner;
         Field = field;
+        Label = LabelOf(field);
     }
 
-    public EditField Field { get; }
+    /// <param name="extensionKey"><c>ext:名前空間/欄</c>。</param>
+    /// <param name="label">「ソフトの名前：欄の名前」（メニューの欄と同じ形）。</param>
+    /// <param name="isMissing">宣言から消えた・editable でなくなった欄（数えず、薄くして「この欄はありません」と出す）。</param>
+    public EditFieldToggle(UneditedModule owner, string extensionKey, string label, bool isMissing)
+    {
+        _owner = owner;
+        ExtensionKey = extensionKey;
+        Label = label;
+        IsMissing = isMissing;
+    }
 
-    public string Label => LabelOf(Field);
+    /// <summary>組み込みの項目（ほかのソフトの欄は null）。</summary>
+    public EditField? Field { get; }
+
+    /// <summary>ほかのソフトの欄（<c>ext:名前空間/欄</c>。組み込みの項目は null）。</summary>
+    public string? ExtensionKey { get; }
+
+    public bool IsMissing { get; }
+
+    public string MissingText => "この欄はありません";
+
+    public string Label { get; }
 
     /// <summary>編集画面の欄の名前に揃える。</summary>
     public static string LabelOf(EditField field) => field switch
@@ -297,8 +415,8 @@ public sealed class EditFieldToggle : ViewModelBase
 
     public bool IsOn
     {
-        get => _owner.SelectedFields.Contains(Field);
-        set => _owner.Toggle(Field, value);
+        get => _owner.IsSelected(this);
+        set => _owner.Toggle(this, value);
     }
 
     public int Count
@@ -316,7 +434,7 @@ public sealed class EditFieldToggle : ViewModelBase
     public string Display => _count < 0 ? Label : $"{Label}（{_count}）";
 
     /// <summary>UI Automation の ID。編集状況は複数置けるので、条件の番号を入れる（2つ目から `Unedited-2`。メモ83）。</summary>
-    public string AutomationId => $"SearchModule.{_owner.IdKey}.Field.{Field}";
+    public string AutomationId => Field is { } builtIn ? $"SearchModule.{_owner.IdKey}.Field.{builtIn}" : $"SearchModule.{_owner.IdKey}.Field.{ExtensionKey}";
 
     internal void RaiseIsOn() => OnPropertyChanged(nameof(IsOn));
 

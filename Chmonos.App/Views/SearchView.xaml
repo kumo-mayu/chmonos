@@ -1129,11 +1129,29 @@
                                         <TextBlock Text="見る項目" Style="{StaticResource Caption}" Margin="0,8,0,3" />
                                         <controls:ContentItemsControl ItemsSource="{Binding Fields}" Focusable="False">
                                             <ItemsControl.ItemTemplate>
+                                                <!--
+                                                    ほかのソフトの欄が宣言から消えた項目は、名前を薄くして「この欄はありません」を添える（数えない。外せる）。
+                                                    薄さは「両方」の間と同じ 0.45。長いソフト名・欄名は折り返す
+                                                -->
                                                 <DataTemplate DataType="{x:Type vm:EditFieldToggle}">
                                                     <CheckBox IsChecked="{Binding IsOn, Mode=TwoWay}" Margin="0,0,0,3"
                                                               AutomationProperties.AutomationId="{Binding AutomationId}"
                                                               AutomationProperties.Name="{Binding Label}">
-                                                        <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource Text}" />
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Display}" FontSize="12" Foreground="{DynamicResource Text}" TextWrapping="Wrap">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                                                <Setter Property="Opacity" Value="0.45" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                            <TextBlock Text="{Binding MissingText}" FontSize="12" Foreground="{DynamicResource Warn}" TextWrapping="Wrap"
+                                                                       Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                        </StackPanel>
                                                     </CheckBox>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>

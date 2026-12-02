@@ -86,6 +86,23 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-edit-status-extension", "編集状況：見る項目に人が直せる欄（よく合う）を入れ、宣言から消えた欄（薄く「この欄はありません」）も残した所", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            search.ApplySaved(new SearchHistoryEntry
+            {
+                Modules =
+                [
+                    new SearchModuleState
+                    {
+                        Kind = nameof(SearchModuleKind.Unedited), Choice = "unedited",
+                        Fields = ["userTags", $"ext:{ExtensionNs}/goodFit", $"ext:{ExtensionNs}/gone"],
+                    },
+                ],
+            });
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
     ];
 
     /// <summary>作り物の8件のうち偶数番に値を書き、数・真偽・選択肢・日付・文字の一覧・avatarList・文字の欄を宣言して読み込む。</summary>
@@ -124,6 +141,9 @@ internal static partial class Scenes
                     Key = "weight", Label = "重さ", Type = ExtensionFieldTypes.Number, Search = true, Unit = "g",
                     Scale = "log", FoldBelow = 50, IgnoreOutliers = true,
                 },
+
+                // 人が直せる欄（search なし）。条件「編集状況」の項目にだけ並ぶ
+                new() { Key = "goodFit", Label = "よく合う", Type = ExtensionFieldTypes.Bool, Editable = true },
             ],
         });
         var items = search.CreateModuleContext().Items;
@@ -142,6 +162,7 @@ internal static partial class Scenes
                 weight = 30 + (index * 40),
                 stream = index < 4 ? "ok" : "ng",
                 commercial = index % 4 == 0,
+                goodFit = index % 4 == 0,
             })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync(ExtensionNs, ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });

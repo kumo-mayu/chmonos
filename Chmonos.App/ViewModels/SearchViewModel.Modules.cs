@@ -438,6 +438,13 @@ public sealed partial class SearchViewModel
             used |= module.IsEnabled;
         }
 
+        // 編集状況の項目に並ぶ editable の欄も、宣言と読み込みで変わる。欄を入れていなくても、新しく並んだ項目の数を出すために数え直す
+        foreach (var module in Modules.OfType<UneditedModule>())
+        {
+            module.RefreshSource();
+            used |= module.IsEnabled;
+        }
+
         if (used)
         {
             ApplyFilters();
@@ -1211,7 +1218,7 @@ public sealed partial class SearchViewModel
 
         // 編集状況（前の「未編集」・ユーザ判断 2026-10-01）。既定はユーザータグが0件（前の決め Q6 と同じ）。
         // 取り込みの③がまだの商品は「未入力のみ」に数えない（編集画面に出てこないため・U8・U10）
-        SearchModuleKind.Unedited => new UneditedModule(item => _main?.IsAwaitingDetection(item.Id) == true),
+        SearchModuleKind.Unedited => new UneditedModule(item => _main?.IsAwaitingDetection(item.Id) == true, () => _services.Store.Extensions.SearchIndex.Current),
 
         // アバター → 改変の2段（ユーザ判断 2026-10-06。ユーザータグと同じ形）
         SearchModuleKind.Modification => new ModificationModule(AvatarIconOf, ModificationIconOf, AvatarHoverIconOf, ModificationHoverIconOf,
