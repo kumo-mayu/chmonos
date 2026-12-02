@@ -19,10 +19,14 @@ public sealed partial class ExtensionRepository
     /// <summary>起動の読み込みを始め、読み終えるのを待つ（アプリと別に動く API・試験。待っても誰も止めない所だけ）。</summary>
     public Task LoadSearchIndexAsync(CancellationToken cancellationToken = default)
     {
+        // 覚えるのは取り消しの無い読み込みそのもの（最初の呼び手が待つのをやめても、読み込みは続け、後の呼び手は待てる）
+        Task load;
         lock (SearchIndex)
         {
-            return _searchIndexLoad ??= Task.Run(LoadAllAsync, CancellationToken.None).WaitAsync(cancellationToken);
+            load = _searchIndexLoad ??= Task.Run(LoadAllAsync, CancellationToken.None);
         }
+
+        return load.WaitAsync(cancellationToken);
     }
 
     private async Task LoadAllAsync()
