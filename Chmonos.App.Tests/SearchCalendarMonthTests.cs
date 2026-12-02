@@ -41,9 +41,13 @@ public class SearchCalendarMonthTests
     {
         var calendar = new Calendar { DisplayDate = new DateTime(2023, 1, 1) };
 
+        // 呼ぶ前と後の今日の、どちらかの月なら良い。後で1回だけ読むと、月末の0時をまたいだ時に落ちる（試験の点検 2026-11-28 の低）
+        var before = DateTime.Today;
         CalendarMonth.ShowSelectedMonth(calendar);
+        var after = DateTime.Today;
 
-        Assert.Equal((DateTime.Today.Year, DateTime.Today.Month), (calendar.DisplayDate.Year, calendar.DisplayDate.Month));
+        var shown = (calendar.DisplayDate.Year, calendar.DisplayDate.Month);
+        Assert.Contains(shown, new[] { (before.Year, before.Month), (after.Year, after.Month) });
     });
 
     /// <summary>画面の元の文（XAML）を読む（試験では View を作れない。<c>DeleteIsRedTests</c> と同じ）。</summary>
