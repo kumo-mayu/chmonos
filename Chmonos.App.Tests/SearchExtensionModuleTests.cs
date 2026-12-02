@@ -112,6 +112,7 @@ public class SearchExtensionModuleTests
 
         Assert.True(module.IsNumber);
         Assert.Equal("作り物の道具：ポリゴン数", module.Label);
+        Assert.Equal("作り物の道具の「ポリゴン数」", module.Description);
         Assert.Equal("3 件", search.ResultSummary);
 
         module.MinText = "2000";

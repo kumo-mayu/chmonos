@@ -120,6 +120,16 @@ public sealed class ExtensionModule : SearchModule
         ? $"{software}：{FieldLabel(known.Field)}"
         : base.Label;
 
+    /// <summary>
+    /// 本体の1行目（保存した検索の部品の <c>Description</c> と同じ形）。見出しは「ソフトの名前：欄の名前」で、狭い幅ではソフトの名前の後ろで切れて欄の名前が読めない。
+    /// 見出しはメニューと同じ字のままにし、ここで折り返して全部を読ませる
+    /// </summary>
+    public string Description => _field is { } known
+        ? _softwareLabel is { } software ? $"{software}の「{FieldLabel(known.Field)}」" : $"「{FieldLabel(known.Field)}」"
+        : string.Empty;
+
+    public bool HasDescription => Description.Length > 0;
+
     public override string Hint => _field?.Field.Type switch
     {
         ExtensionFieldTypes.Number => "ほかのソフトが記録した数で絞ります。",
@@ -280,7 +290,7 @@ public sealed class ExtensionModule : SearchModule
         foreach (var name in new[]
         {
             nameof(Status), nameof(ProblemText), nameof(HasProblem), nameof(IsNumber), nameof(IsBool), nameof(IsChoice),
-            nameof(ShowsRecordToggles), nameof(Label), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
+            nameof(ShowsRecordToggles), nameof(Label), nameof(Description), nameof(HasDescription), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
             nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition),
             nameof(IsActive), nameof(SummaryText), nameof(CollapsedSummary),
         })
