@@ -29,7 +29,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-problem", "ほかのソフトの情報：欄が無くなった条件（「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
+        new("search-extension-problem", "ほかのソフトの情報：欄が無くなった条件（保存した時の名前と「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var number = AddExtension(search, "作り物の試着ツール：ポリゴン数");
@@ -39,7 +39,7 @@ internal static partial class Scenes
                 Modules =
                 [
                     number.Save(),
-                    new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [$"{ExtensionNs}/gone"] },
+                    new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [$"{ExtensionNs}/gone"], Summary = "作り物の試着ツール：テクスチャの枚数：3〜8" },
                 ],
             });
             await context.SettleAsync();

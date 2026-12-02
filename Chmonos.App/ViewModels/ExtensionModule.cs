@@ -54,6 +54,11 @@ public sealed class ExtensionModule : SearchModule
     private ExtensionSearchField? _field;
     private ExtensionFieldStatus _status = ExtensionFieldStatus.Loading;
     private string? _softwareLabel;
+
+    // 欄が分からない間に出す名前の元。開いた状態の要約（保存した時の1行）と、この部品で最後に分かった名前
+    private string? _savedSummary;
+    private string? _lastLabel;
+    private string? _lastDescription;
     private (double Low, double High)? _bounds;
     private RelayCommand? _clearMin;
     private RelayCommand? _clearMax;
@@ -126,7 +131,28 @@ public sealed class ExtensionModule : SearchModule
     /// </summary>
     public string Description => _field is { } known
         ? _softwareLabel is { } software ? $"{software}の「{FieldLabel(known.Field)}」" : $"「{FieldLabel(known.Field)}」"
-        : string.Empty;
+        : _lastDescription ?? SavedName ?? _reference;
+
+    /// <summary>
+    /// 欄が分からない間（読み込み中・失敗・欄が無い）に、どの欄の条件だったかを言う1行。保存した時の要約は「ソフト：欄：中身」で、
+    /// 区切りも名前の中も「：」なので欄の名前だけは切り出せない。頭の「除く：」だけ外して1行ごと出す。欄の分からないまま保存した要約（頭が条件の種類の名前）は使わない
+    /// </summary>
+    private string? SavedName
+    {
+        get
+        {
+            var text = _savedSummary?.Trim();
+            if (text is { Length: > 0 } && text.StartsWith("除く：", StringComparison.Ordinal))
+            {
+                text = text["除く：".Length..].Trim();
+            }
+
+            return string.IsNullOrEmpty(text) || text.StartsWith(base.Label, StringComparison.Ordinal) ? null : text;
+        }
+    }
+
+    /// <summary>欄が分からなくなった後も、要約の頭はこの部品で最後に分かった名前にする（保存し直しで名前を落とさない）。</summary>
+    protected override string SummaryHead => _field is null && _lastLabel is { } last ? last : Label;
 
     public bool HasDescription => Description.Length > 0;
 
@@ -275,6 +301,11 @@ public sealed class ExtensionModule : SearchModule
             : ExtensionFieldStatus.Loading;
         _field = searchable ? field : null;
         _bounds = null;
+        if (_field is not null)
+        {
+            _lastLabel = _softwareLabel is null ? null : Label;
+            _lastDescription = Description;
+        }
 
         _loading = true;
         try
@@ -397,12 +428,20 @@ public sealed class ExtensionModule : SearchModule
             MatchAll = Choices.MatchAll,
             ShowMatched = _showMatched,
             ShowUnspecified = _showUnspecified,
+
+            // 欄が分からない間は、開いた時の要約をそのまま書き戻す（欄の名前を知らないまま要約を作ると、保存し直しで名前が消える）
+            Summary = _field is null && _lastLabel is null && SavedName is not null ? _savedSummary : state.Summary,
         };
 
     /// <summary>全部を入れ直す（履歴は同じ種類の n 番目へ当てるので、別の欄の状態が載ることがある）。</summary>
     protected override void Read(SearchModuleState state)
     {
         _reference = state.Fields.FirstOrDefault()?.Trim() ?? string.Empty;
+
+        // 履歴は同じ種類の n 番目へ当てるので、前の欄の名前を残さない
+        _savedSummary = state.Summary;
+        _lastLabel = null;
+        _lastDescription = null;
         _minText = state.Min;
         _maxText = state.Max;
         _minEnabled = state.MinEnabled;

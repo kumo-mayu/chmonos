@@ -220,6 +220,9 @@ public class SearchExtensionModuleTests
 
         Assert.Equal("この条件の欄はありません", module.ProblemText);
         Assert.Equal(SearchModuleCatalog.OtherSoftware, module.Label);
+
+        // 保存した時の名前が無ければ、欄の鍵を出す
+        Assert.Equal("gone/polygons", module.Description);
         Assert.True(module.IsActive);
         Assert.Equal("0 件", search.ResultSummary);
     });
@@ -254,6 +257,39 @@ public class SearchExtensionModuleTests
         search.ApplySaved(new SearchHistoryEntry { Modules = [new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] }] });
         var gone = search.Modules.OfType<ExtensionModule>().Single();
         Assert.Equal(ExtensionFieldStatus.Missing, gone.Status);
+    });
+
+    [Fact]
+    public Task 欄が無い条件は_保存した時の名前を本体に出し_保存し直しても名前を残す() => UiThread.Run(() =>
+    {
+        var module = new ExtensionModule(() => ExtensionSearchView.Empty with { IsReady = true });
+        module.Load(new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.Extension),
+            Fields = ["gone/polygons"],
+            Exclude = true,
+            Summary = "除く：作り物の道具：ポリゴン数 2000枚以上",
+        });
+
+        Assert.Equal(ExtensionFieldStatus.Missing, module.Status);
+        Assert.Equal("作り物の道具：ポリゴン数 2000枚以上", module.Description);
+        Assert.Equal("除く：作り物の道具：ポリゴン数 2000枚以上", module.Save().Summary);
+    });
+
+    [Fact]
+    public Task 使っている間に欄が無くなっても_最後に分かった名前を出す() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        module.MinText = "2000";
+        await app.Services.Store.Extensions.ChangeSchemaAsync(Ns, schema => schema! with
+        {
+            Fields = [.. schema!.Fields.Where(field => field.Key != "polygons")],
+        });
+        await UiThread.Until(() => module.Status == ExtensionFieldStatus.Missing, "欄が無くなる");
+
+        Assert.Equal("作り物の道具の「ポリゴン数」", module.Description);
+        Assert.StartsWith("作り物の道具：ポリゴン数", module.Save().Summary);
     });
 
     [Fact]
