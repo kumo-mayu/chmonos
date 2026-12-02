@@ -80,6 +80,7 @@ internal static partial class Scenes
         .. Empties,
         .. Parts,
         .. CatalogScenes,
+        .. SearchExtensionScenes,
         .. ShowcaseScenes,
         .. FilePoolScenes,
         .. TourScenes,

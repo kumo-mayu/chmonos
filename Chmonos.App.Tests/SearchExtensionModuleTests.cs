@@ -1,0 +1,256 @@
+using System.Collections.Immutable;
+using System.Text.Json;
+using Chmonos.App.Tests.Support;
+using Chmonos.App.ViewModels;
+using Chmonos.Core.Models;
+using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
+
+namespace Chmonos.App.Tests;
+
+/// <summary>
+/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）：メニューの並び・欄の型ごとの絞り込み・
+/// 照らせない時の文・読み終えた時の数え直し・保存と読み戻し
+/// </summary>
+public class SearchExtensionModuleTests
+{
+    private const string Ns = "fitting";
+
+    private static readonly ExtensionField[] Fields =
+    [
+        new() { Key = "polygons", Label = "ポリゴン数", Type = ExtensionFieldTypes.Number, Search = true, Unit = "枚" },
+        new() { Key = "ok", Label = "試着できた", Type = ExtensionFieldTypes.Bool, Search = true },
+        new()
+        {
+            Key = "size", Label = "大きさ", Type = ExtensionFieldTypes.Choice, Search = true,
+            Options = [new() { Value = "s", Label = "小" }, new() { Value = "l", Label = "大" }],
+        },
+
+        // メニューに出さない欄：検索に使えない型・search を付けていない欄（editable だけでもメモリには持つ）
+        new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
+        new() { Key = "count", Label = "回数", Type = ExtensionFieldTypes.Number, Editable = true },
+    ];
+
+    /// <summary>作り物の8件のうち 1〜3 に値を書く（4 以降は記録の無い商品）。</summary>
+    private static async Task SeedAsync(TestApp app)
+    {
+        for (var index = 1; index <= 5; index++)
+        {
+            await app.AddItemAsync(Make.Item($"300000{index}", $"作り物の衣装{index}"));
+        }
+
+        var repo = app.Services.Store.Extensions;
+        await repo.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile { Label = "作り物の道具", Software = "作り物のソフト", Fields = Fields });
+        await WriteAsync(repo, "3000001", """{"polygons": 1000, "ok": true, "size": "s"}""");
+        await WriteAsync(repo, "3000002", """{"polygons": 2500.5, "ok": false, "size": "l"}""");
+        await WriteAsync(repo, "3000003", """{"polygons": 9000, "ok": true, "size": "l"}""");
+    }
+
+    private static Task WriteAsync(ExtensionRepository repo, string itemId, string json)
+    {
+        var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
+        return repo.ChangeValuesAsync(Ns, ExtensionTarget.Item(itemId)!, (_, _) => new ExtensionValueFile { Values = values });
+    }
+
+    private static async Task<SearchViewModel> StartLoadedAsync(TestApp app)
+    {
+        await SeedAsync(app);
+        var search = (await app.StartAsync()).Search;
+        await app.Services.Store.Extensions.LoadSearchIndexAsync();
+        await UiThread.Until(() => ExtensionEntries(search).Count > 0, "ほかのソフトの欄がメニューに並ぶ");
+        return search;
+    }
+
+    private static List<SearchModuleMenuEntry> ExtensionEntries(SearchViewModel search)
+        => search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
+            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().ToList();
+
+    /// <summary>状態を検索の履歴と同じ道で開く（保存した検索を開くのと同じ入口）。</summary>
+    private static ExtensionModule Open(SearchViewModel search, SearchModuleState state)
+    {
+        search.ApplySaved(new SearchHistoryEntry { Modules = [state] });
+        return search.Modules.OfType<ExtensionModule>().Single();
+    }
+
+    private static ExtensionModule Add(SearchViewModel search, string label)
+    {
+        var before = search.Modules.ToList();
+        ExtensionEntries(search).Single(entry => entry.Label == label).AddCommand.Execute(null);
+        return (ExtensionModule)search.Modules.Except(before).Single();
+    }
+
+    [Fact]
+    public Task メニューに_検索に使える欄だけが_ソフトの名前と欄の名前で並ぶ() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        Assert.Equal(
+            new[] { "作り物の道具：ポリゴン数", "作り物の道具：試着できた", "作り物の道具：大きさ" }.Order(StringComparer.CurrentCulture),
+            ExtensionEntries(search).Select(entry => entry.Label));
+
+        // 見出しは保存した検索の前（種類の見出しの後）
+        var titles = search.ModuleMenu.Select(heading => heading.Title).ToList();
+        Assert.Equal(titles.IndexOf(SearchModuleCatalog.SavedSearch) - 1, titles.IndexOf(SearchModuleCatalog.OtherSoftware));
+    });
+
+    [Fact]
+    public Task 使える欄が無ければ_見出しごと出さない() => TestApp.Run(async app =>
+    {
+        var search = (await app.StartAsync()).Search;
+        await app.Services.Store.Extensions.LoadSearchIndexAsync();
+        await app.SettleAsync();
+
+        Assert.DoesNotContain(search.ModuleMenu, heading => heading.Title == SearchModuleCatalog.OtherSoftware);
+    });
+
+    [Fact]
+    public Task 数の欄は_足しただけで記録のある商品に絞り_範囲と記録の無い商品を切り替えられる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        await app.SettleAsync();
+
+        Assert.True(module.IsNumber);
+        Assert.Equal("作り物の道具：ポリゴン数", module.Label);
+        Assert.Equal("3 件", search.ResultSummary);
+
+        module.MinText = "2000";
+        module.MaxText = "5000";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "範囲で絞る");
+        Assert.Equal("作り物の道具：ポリゴン数：2000〜5000枚", module.SummaryText);
+        Assert.Equal("記録のある商品（1）", module.RecordedLabel);
+        Assert.Equal("記録の無い商品（2）", module.UnrecordedLabel);
+
+        module.ShowUnspecified = true;
+        await UiThread.Until(() => search.ResultSummary == "3 件", "記録の無い商品も出す");
+
+        // 最後の1つは外せない
+        module.ShowMatched = false;
+        module.ShowUnspecified = false;
+        Assert.True(module.ShowUnspecified);
+        Assert.Equal("作り物の道具：ポリゴン数：記録の無い商品だけ", module.SummaryText);
+    });
+
+    [Fact]
+    public Task 真偽と選択肢の欄は_選んだ値で絞る() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var flag = Add(search, "作り物の道具：試着できた");
+        Assert.True(flag.IsBool);
+        flag.SelectedBool = flag.BoolOptions.Single(option => option.Key == ExtensionCondition.YesKey);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "はいで絞る");
+
+        var size = Add(search, "作り物の道具：大きさ");
+        Assert.True(size.IsChoice);
+        size.Choices.Add("大");
+        await UiThread.Until(() => search.ResultSummary == "1 件", "大で絞る");
+        Assert.Equal("作り物の道具：大きさ：大", size.SummaryText);
+    });
+
+    [Fact]
+    public Task 同じ欄の範囲を2つ置くと_どちらかに当たる商品を出す() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var low = Add(search, "作り物の道具：ポリゴン数");
+        low.MaxText = "1500";
+        var high = Add(search, "作り物の道具：ポリゴン数");
+        high.MinText = "5000";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "和集合で2件");
+    });
+
+    [Fact]
+    public Task 足した後に読み終えると_文が消えて数え直す() => TestApp.Run(async app =>
+    {
+        await SeedAsync(app);
+        var search = (await app.StartAsync()).Search;
+        var module = Open(search, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference(Ns, "polygons")] });
+        await app.SettleAsync();
+
+        // 読み込む前は、欄が無いとは言えないので「読み込んでいます」。どれにも当たらない
+        Assert.Equal(ExtensionFieldStatus.Loading, module.Status);
+        Assert.Equal("ほかのソフトの情報を読み込んでいます", module.ProblemText);
+        Assert.Equal("0 件", search.ResultSummary);
+
+        await app.Services.Store.Extensions.LoadSearchIndexAsync();
+        await UiThread.Until(() => search.ResultSummary == "3 件", "読み終えて数え直す");
+        Assert.False(module.HasProblem);
+        Assert.Equal("作り物の道具：ポリゴン数", module.Label);
+    });
+
+    [Fact]
+    public Task 欄が無い条件は_この条件の欄はありませんと出して当たらない() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Open(search, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] });
+        await app.SettleAsync();
+
+        Assert.Equal("この条件の欄はありません", module.ProblemText);
+        Assert.Equal(SearchModuleCatalog.OtherSoftware, module.Label);
+        Assert.True(module.IsActive);
+        Assert.Equal("0 件", search.ResultSummary);
+    });
+
+    [Fact]
+    public Task 読み込みが失敗した時は_欄が無い時と別の文を出す() => UiThread.Run(() =>
+    {
+        var module = new ExtensionModule(() => ExtensionSearchView.Empty with { HasFailed = true });
+        module.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = ["fitting/polygons"] });
+
+        Assert.Equal(ExtensionFieldStatus.Failed, module.Status);
+        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを起動し直すと読み込みます", module.ProblemText);
+        Assert.False(module.ShowsRecordToggles);
+    });
+
+    [Fact]
+    public Task APIで保存した拡張の条件は_欄が分からなくても保存し直しで変わらない() => UiThread.Run(() =>
+    {
+        // API の写し（ConditionRequest）が書く形：欄・小数の範囲・真偽・選択肢・AND・記録の無い商品。型の分からない間も全部を持ち直す
+        var written = new SearchModuleState
+        {
+            Kind = nameof(SearchModuleKind.Extension),
+            Fields = ["fitting/size"],
+            Min = "1.5",
+            Max = "2.25",
+            MinEnabled = true,
+            MaxEnabled = false,
+            Choice = ExtensionCondition.NoKey,
+            Items = ["s", "l"],
+            MatchAll = true,
+            ShowMatched = false,
+            ShowUnspecified = true,
+            Exclude = true,
+        };
+        var module = new ExtensionModule(() => ExtensionSearchView.Empty with { IsReady = true });
+        module.Load(written);
+        var saved = module.Save();
+
+        Assert.Equal(ExtensionFieldStatus.Missing, module.Status);
+        Assert.Equal(written.Fields, saved.Fields);
+        Assert.Equal((written.Min, written.Max, written.MinEnabled, written.MaxEnabled), (saved.Min, saved.Max, saved.MinEnabled, saved.MaxEnabled));
+        Assert.Equal((written.Choice, written.MatchAll, written.ShowMatched, written.ShowUnspecified, written.Exclude),
+            (saved.Choice, saved.MatchAll, saved.ShowMatched, saved.ShowUnspecified, saved.Exclude));
+        Assert.Equal(written.Items, saved.Items);
+
+        // 読み戻した条件は Core の条件と同じ物を作る（保存した検索・API の結果と食い違わない）
+        Assert.Equal(written.Fingerprint, saved.Fingerprint);
+    });
+
+    [Fact]
+    public Task 保存した検索に入れて読み戻すと_同じ欄と値の条件になる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        module.MinText = "2000";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "下限で絞る");
+        await search.SaveCurrentSearchAsync("作り物の保存");
+
+        search.ClearFiltersCommand.Execute(null);
+        await app.SettleAsync();
+        search.ApplySaved(app.Services.Store.SavedSearches.Load().Entries.Single(entry => entry.Name == "作り物の保存"));
+        await UiThread.Until(() => search.ResultSummary == "2 件", "保存した検索を開く");
+
+        var restored = search.Modules.OfType<ExtensionModule>().Single();
+        Assert.Equal(ExtensionCondition.Reference(Ns, "polygons"), restored.Reference);
+        Assert.Equal("2000", restored.MinText);
+    });
+}

@@ -2,6 +2,7 @@ using Chmonos.App.Tests.Support;
 using Chmonos.App.ViewModels;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 
 namespace Chmonos.App.Tests;
 
@@ -236,6 +237,52 @@ public class SearchModuleConditionParityTests
         }
     }
 
+    /// <summary>
+    /// 条件「ほかのソフトの情報」はメニューに欄が並んで初めて足せるので、数・真偽・選択肢の欄を1つずつ宣言し、半分の商品に値を書いて読み込む
+    /// </summary>
+    private static async Task DeclareExtensionAsync(TestApp app, SearchViewModel search, IReadOnlyList<ItemRecord> items)
+    {
+        var repo = app.Services.Store.Extensions;
+        await repo.ChangeSchemaAsync("fitting", _ => new ExtensionSchemaFile
+        {
+            Label = "作り物の道具",
+            Fields =
+            [
+                new() { Key = "n", Label = "数", Type = ExtensionFieldTypes.Number, Search = true },
+                new() { Key = "b", Label = "真偽", Type = ExtensionFieldTypes.Bool, Search = true },
+                new() { Key = "c", Label = "選択肢", Type = ExtensionFieldTypes.Choice, Search = true, Options = [new() { Value = "x", Label = "エックス" }, new() { Value = "y", Label = "ワイ" }] },
+            ],
+        });
+        for (var index = 0; index < items.Count; index += 2)
+        {
+            var values = System.Text.Json.JsonSerializer.SerializeToElement(new { n = index * 10.5, b = index % 4 == 0, c = index % 4 == 0 ? "x" : "y" })
+                .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
+            await repo.ChangeValuesAsync("fitting", ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });
+        }
+
+        await repo.LoadSearchIndexAsync();
+        await UiThread.Until(() => search.ModuleMenu.Any(heading => heading.Title == SearchModuleCatalog.OtherSoftware), "ほかのソフトの欄がメニューに並ぶ");
+    }
+
+    /// <summary>拡張の条件の値（欄ごとに型の違う値と、記録のある／無い・除く）。</summary>
+    private static IEnumerable<SearchModuleState> ExtensionStates()
+    {
+        foreach (var exclude in new[] { false, true })
+        {
+            yield return Extension("fitting/n", exclude) with { Min = "10", Max = "50.5" };
+            yield return Extension("fitting/n", exclude) with { Min = "20", MaxEnabled = false, ShowUnspecified = true };
+            yield return Extension("fitting/n", exclude) with { ShowMatched = false, ShowUnspecified = true };
+            yield return Extension("fitting/b", exclude) with { Choice = "yes" };
+            yield return Extension("fitting/b", exclude) with { Choice = "both", ShowUnspecified = true };
+            yield return Extension("fitting/c", exclude) with { Items = ["y"] };
+            yield return Extension("fitting/c", exclude) with { Items = ["x", "y"], MatchAll = true };
+            yield return Extension("fitting/gone", exclude);
+        }
+    }
+
+    private static SearchModuleState Extension(string reference, bool exclude)
+        => new() { Kind = nameof(SearchModuleKind.Extension), Fields = [reference], Exclude = exclude };
+
     public static TheoryData<SearchModuleKind> Kinds()
     {
         var data = new TheoryData<SearchModuleKind>();
@@ -266,10 +313,15 @@ public class SearchModuleConditionParityTests
             search.QueryText = string.Empty;
         }
 
+        if (kind == SearchModuleKind.Extension)
+        {
+            await DeclareExtensionAsync(app, search, items);
+        }
+
         var module = SearchModules.Add(search, kind);
         var context = search.CreateModuleContext();
 
-        var states = States(kind).ToList();
+        var states = kind == SearchModuleKind.Extension ? ExtensionStates().ToList() : States(kind).ToList();
         foreach (var state in states.Count == 0 ? [module.Save()] : states)
         {
             module.Load(state);
@@ -303,6 +355,7 @@ public class SearchModuleConditionParityTests
         search.QueryText = "衣装";
         await search.SaveCurrentSearchAsync("作り物の保存");
         search.QueryText = string.Empty;
+        await DeclareExtensionAsync(app, search, []);
         foreach (var kind in Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has))
         {
             Assert.True(SearchModules.Add(search, kind).SupportsExclude == SearchModuleConditions.SupportsExclude(kind), kind.ToString());

@@ -100,6 +100,8 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     /// <summary>「取り込み中に n 件増えました」の1行を出すために見る。</summary>
     public MainViewModel? Main => _main;
 
+    private readonly System.Windows.Threading.Dispatcher _dispatcher;
+
     public SearchViewModel(AppServiceContainer services, ThumbnailLoader thumbnails)
     {
         _services = services;
@@ -113,6 +115,8 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
             }
         };
         global::Chmonos.App.Services.CardMetrics.Changed += RelayoutForCardSize;
+        _dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+        _services.Store.Extensions.SearchIndex.Loaded += OnExtensionsLoaded;
         ClearFiltersCommand = new RelayCommand(() => ClearFiltersKeepingHistoryAsync().Forget());
         SelectAllCommand = new RelayCommand(SelectAllShown);
         ClearSelectionCommand = new RelayCommand(ClearSelection);

@@ -139,6 +139,9 @@ public static class SearchModuleCatalog
     /// <summary>保存した検索を条件にする見出し（2026-11-27）。中身は保存した検索の名前で、保存した検索が変わるたびに作り直す</summary>
     public const string SavedSearch = "保存した検索";
 
+    /// <summary>ほかのソフトの欄（宣言で search を付けた欄）を条件にする見出し（docs/spec/local-api-extensions-search.md「検索の条件」）。中身は欄の読み込み・宣言の変更のたびに作り直す</summary>
+    public const string OtherSoftware = "ほかのソフトの情報";
+
     /// <summary>
     /// 保存された並びが無いときに出しておく条件（ユーザ指示 2026-09-29。前は 所持・ユーザータグ・対応アバター＝2026-09-16 Q9）。
     /// どれも足しただけでは絞らない形（カテゴリは空・お気に入りは「両方」）なので、最初に全件が見える。
@@ -185,6 +188,10 @@ public static class SearchModuleCatalog
         new(SearchModuleKind.Updated, "更新通知あり", "未読の更新の通知がある商品を、変わった内容の種類で絞ります。"),
         // メニューには種類ではなく保存した検索の名前が並ぶ（見出し「保存した検索」）。ここの説明は欄の名前と読み上げに使う
         new(SearchModuleKind.SavedSearch, "保存した検索", "保存した検索に当てはまる商品で絞ります。", AllowsMany: true),
+
+        // メニューには種類ではなく欄が「ソフトの名前：欄の名前」で並ぶ（見出し「ほかのソフトの情報」）。ここの名前は欄が無い時の見出しに使う。
+        // 同じ欄の数の範囲どうしは和集合だが、鍵が種類と欄なので OrSameKind（種類だけで束ねる）は立てない（SearchModuleConditions.OrGroupKey）
+        new(SearchModuleKind.Extension, OtherSoftware, "ほかのソフトが記録した値で絞ります。", AllowsMany: true),
     ];
 
     /// <summary>
@@ -241,7 +248,7 @@ public static class SearchModuleCatalog
 
     public static SearchModuleInfo Of(SearchModuleKind kind) => All.First(entry => entry.Kind == kind);
 
-    /// <summary>画面に部品のある種類か（拡張の条件はまだ部品が無い。API で保存した検索を読んでも落ちないよう、無い種類は読み飛ばす）。</summary>
+    /// <summary>画面に部品のある種類か。今はどの種類にも部品がある（部品の無い種類を足した時に、API で保存した検索を読んでも落ちないよう、入口はこれを見る）。</summary>
     public static bool Has(SearchModuleKind kind) => All.Any(entry => entry.Kind == kind);
 }
 
@@ -286,9 +293,10 @@ public abstract class SearchModule : ReorderableRow
 
     public SearchModuleInfo Info => SearchModuleCatalog.Of(Kind);
 
-    public string Label => Info.Label;
+    /// <summary>見出し。ほかのソフトの情報の条件は欄ごとに名前が違うので、部品が替える（<see cref="ExtensionModule"/>）。</summary>
+    public virtual string Label => Info.Label;
 
-    public string Hint => Info.Hint;
+    public virtual string Hint => Info.Hint;
 
     private int _ordinal = 1;
 
@@ -658,9 +666,10 @@ public sealed class SearchModuleMenuEntry : ViewModelBase
     }
 
     /// <summary>保存した検索1つ（見出し「保存した検索」の中）。種類は同じで、押すとその名前で条件を足す</summary>
-    public SearchModuleMenuEntry(string label, string hint, Action? add)
+    /// <param name="kind">足す条件の種類（名前ごとに並ぶ項目：保存した検索・ほかのソフトの欄）。</param>
+    public SearchModuleMenuEntry(string label, string hint, Action? add, SearchModuleKind kind = SearchModuleKind.SavedSearch)
     {
-        Kind = SearchModuleKind.SavedSearch;
+        Kind = kind;
         Label = label;
         Hint = hint;
         _isAvailable = add is not null;

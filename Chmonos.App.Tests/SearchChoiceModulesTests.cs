@@ -23,8 +23,8 @@ public class SearchChoiceModulesTests
     {
         var search = (await app.StartAsync()).Search;
 
-        // 保存した検索は選ぶ形ではなく、メニューに名前が無いと足せない
-        foreach (var kind in SearchModuleCatalog.All.Select(info => info.Kind).Where(kind => kind != SearchModuleKind.SavedSearch))
+        // 保存した検索・ほかのソフトの情報は選ぶ形ではなく、メニューに名前（保存した検索・欄）が無いと足せない
+        foreach (var kind in SearchModuleCatalog.All.Select(info => info.Kind).Where(kind => kind is not (SearchModuleKind.SavedSearch or SearchModuleKind.Extension)))
         {
             if (SearchModules.Add(search, kind) is not ChoiceModule choice)
             {

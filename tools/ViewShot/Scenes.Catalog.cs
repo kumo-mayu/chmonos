@@ -34,7 +34,7 @@ internal static partial class Scenes
     /// 一覧の型でも候補の出方が種類ごとに違う（ショップ・アバター・改変・パス）ので、全部を1枚ずつ撮る
     /// </summary>
     private static IEnumerable<Scene> CatalogModules =>
-        Enum.GetValues<SearchModuleKind>().Where(SearchModuleCatalog.Has).SelectMany(kind => (NoSetState.Contains(kind) ? new[] { false } : [false, true]).Select(set => new Scene(
+        Enum.GetValues<SearchModuleKind>().Where(kind => SearchModuleCatalog.Has(kind) && !OwnScenes.Contains(kind)).SelectMany(kind => (NoSetState.Contains(kind) ? new[] { false } : [false, true]).Select(set => new Scene(
             $"catalog-module-{Kebab(kind.ToString())}{(set ? "-set" : string.Empty)}",
             set
                 ? $"検索の条件「{kind}」：値を入れた姿（一覧は候補の先頭2つ・範囲は下と上・日付は始めと終わり・選ぶ物は2つ目）"
@@ -67,6 +67,9 @@ internal static partial class Scenes
     /// （値を入れた姿は改変の画面の場面で見る）。編集状況は値を入れた姿の場面が別にある（search-edit-status）。
     /// 保存した検索は足す時に名前を選ぶので、足した直後が値を入れた姿になる
     /// </summary>
+    /// <summary>足すのに下ごしらえの要る種類（ほかのソフトの情報は欄の宣言と読み込みが要る）。自分の場面で撮る（search-extension-*）</summary>
+    private static readonly HashSet<SearchModuleKind> OwnScenes = [SearchModuleKind.Extension];
+
     private static readonly HashSet<SearchModuleKind> NoSetState =
         [SearchModuleKind.Modification, SearchModuleKind.UnityProject, SearchModuleKind.UnityProjectContents, SearchModuleKind.Unedited, SearchModuleKind.SavedSearch];
 

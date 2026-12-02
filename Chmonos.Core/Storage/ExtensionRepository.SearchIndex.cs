@@ -40,6 +40,7 @@ public sealed partial class ExtensionRepository
             // 起動の読み込みは誰も待たない（StartSearchIndexLoad が捨てる）ので、ここで残さないと、拡張の条件が黙って当たらないままになる。
             // 待つ呼び手（API・試験）には今までどおり投げる
             Diagnostics.AppLog.Error("ソフトの情報を検索用に読む", exception);
+            SearchIndex.MarkFailed();
             throw;
         }
     }

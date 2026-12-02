@@ -84,6 +84,13 @@ public sealed class ExtensionSearchIndex
             }
 
             Publish(view, ns, fields.ToImmutable());
+
+            // 画面の「条件を追加」に「ソフトの名前：欄の名前」と出す。宣言の表示名（商品ページの節の見出しと同じ）、無ければソフトの名前
+            var label = schema is null ? null : schema.Label.Trim().Length > 0 ? schema.Label.Trim() : schema.Software.Trim();
+            _current = _current with
+            {
+                Labels = string.IsNullOrEmpty(label) || !_current.Namespaces.ContainsKey(ns) ? _current.Labels.Remove(ns) : _current.Labels.SetItem(ns, label),
+            };
             return added;
         }
     }
@@ -182,6 +189,19 @@ public sealed class ExtensionSearchIndex
         Loaded?.Invoke();
     }
 
+    /// <summary>
+    /// 起動の読み込みが途中で失敗した。読み終えていない欄は読み直さない（起動し直せば読む）ので、画面が「読み込み中」と言い続けないよう印を付けて知らせる
+    /// </summary>
+    internal void MarkFailed()
+    {
+        lock (_sync)
+        {
+            _current = _current with { HasFailed = true };
+        }
+
+        Loaded?.Invoke();
+    }
+
     private void Publish(ExtensionSearchView view, string ns, ImmutableDictionary<string, ExtensionSearchField> fields)
         => _current = view with
         {
@@ -199,6 +219,12 @@ public sealed record ExtensionSearchView
 
     /// <summary>宣言を全部読み終えたか。前は、宣言に無い欄と、まだ読んでいない欄の区別が付かない。</summary>
     public bool IsReady { get; init; }
+
+    /// <summary>起動の読み込みが失敗したか（読み終えていない欄は、起動し直すまで読み終えない）。</summary>
+    public bool HasFailed { get; init; }
+
+    /// <summary>名前空間 → 画面に出すソフトの名前（宣言の表示名、無ければソフトの名前）。持つ欄の無い名前空間は持たない。</summary>
+    public ImmutableDictionary<string, string> Labels { get; init; } = ImmutableDictionary.Create<string, string>(StringComparer.Ordinal);
 
     /// <summary>名前空間 → 欄の名前 → 持つ物。</summary>
     public ImmutableDictionary<string, ImmutableDictionary<string, ExtensionSearchField>> Namespaces { get; init; }

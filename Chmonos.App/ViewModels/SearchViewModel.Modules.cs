@@ -303,8 +303,88 @@ public sealed partial class SearchViewModel
             entries.Add(new SearchModuleMenuEntry("保存した検索はありません", "検索を保存すると、ここから条件に使えます。", null));
         }
 
-        ModuleMenu = [.. _baseModuleMenu, new SearchModuleMenuHeading(SearchModuleCatalog.SavedSearch, entries)];
+        ModuleMenu = [.. _baseModuleMenu, .. ExtensionMenu(), new SearchModuleMenuHeading(SearchModuleCatalog.SavedSearch, entries)];
         OnPropertyChanged(nameof(ModuleMenu));
+    }
+
+    /// <summary>
+    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまりに、検索に使える欄（search を付けた数・真偽・選択肢）を「ソフトの名前：欄の名前」で並べる。
+    /// まとまりの間に区切り線を引く。使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
+    /// </summary>
+    private IEnumerable<SearchModuleMenuHeading> ExtensionMenu()
+    {
+        var view = _services.Store.Extensions.SearchIndex.Current;
+        var entries = new List<object>();
+        var groups = view.Namespaces
+            .Select(pair => (Namespace: pair.Key, Software: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values
+                .Where(field => field is { Values: not null, Field.Search: true }
+                    && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice)
+                .Select(field => (field.Field.Key, Label: field.Field.Label.Trim().Length > 0 ? field.Field.Label.Trim() : field.Field.Key))
+                .OrderBy(field => field.Label, StringComparer.CurrentCulture)
+                .ToList()))
+            .Where(group => group.Fields.Count > 0)
+            .OrderBy(group => group.Software, StringComparer.CurrentCulture);
+        foreach (var group in groups)
+        {
+            if (entries.Count > 0)
+            {
+                entries.Add(new SearchModuleMenuSeparator());
+            }
+
+            foreach (var field in group.Fields)
+            {
+                var reference = ExtensionCondition.Reference(group.Namespace, field.Key);
+                entries.Add(new SearchModuleMenuEntry(
+                    $"{group.Software}：{field.Label}",
+                    "このソフトが記録した値で絞ります。",
+                    () => AddExtensionModule(reference),
+                    SearchModuleKind.Extension));
+            }
+        }
+
+        return entries.Count == 0 ? [] : [new SearchModuleMenuHeading(SearchModuleCatalog.OtherSoftware, entries)];
+    }
+
+    private void AddExtensionModule(string reference)
+    {
+        var added = AddModule(SearchModuleKind.Extension, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [reference] });
+        ModuleAdded?.Invoke(added);
+    }
+
+    private int _extensionRefreshQueued;
+
+    /// <summary>
+    /// ほかのソフトの欄を読み終えた（裏のスレッドで来る。宣言の後と名前空間ごとに何度も来る）。画面のスレッドへ1回にまとめて回し、
+    /// メニューを作り直し、条件の欄の出し分けを知らせ直し、使っていれば絞り直す（読み込み中は当たらなかったので、結果が変わる）
+    /// </summary>
+    private void OnExtensionsLoaded()
+    {
+        if (Interlocked.Exchange(ref _extensionRefreshQueued, 1) == 1)
+        {
+            return;
+        }
+
+        _dispatcher.InvokeAsync(() =>
+        {
+            Interlocked.Exchange(ref _extensionRefreshQueued, 0);
+            RefreshExtensionModules();
+        });
+    }
+
+    internal void RefreshExtensionModules()
+    {
+        RebuildModuleMenu();
+        var used = false;
+        foreach (var module in Modules.OfType<ExtensionModule>())
+        {
+            module.RefreshSource();
+            used |= module.IsEnabled;
+        }
+
+        if (used)
+        {
+            ApplyFilters();
+        }
     }
 
     private void AddSavedSearchModule(string name)
@@ -1032,6 +1112,9 @@ public sealed partial class SearchViewModel
         // 変換ツールのプロファイル（ユーザ判断 2026-11-09・案B）。「変換元」（逆方向）と「変換先」（順方向）の2つの欄。
         // 欄の候補は対応アバターと同じ（アバターと共通素体）。何も選ばないときはプロファイルの商品すべて
         SearchModuleKind.SavedSearch => new SavedSearchModule(() => _saved),
+
+        // ほかのソフトの欄（docs/spec/local-api-extensions-search.md）。欄の姿は照らすたびに置き場の索引から読む
+        SearchModuleKind.Extension => new ExtensionModule(() => _services.Store.Extensions.SearchIndex.Current),
 
         SearchModuleKind.Profile => new ProfileModule(ProfileSide("変換元のアバターか共通素体"), ProfileSide("変換先のアバターか共通素体")),
 
