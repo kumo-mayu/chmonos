@@ -26,8 +26,10 @@ internal static partial class Scenes
             search.SortField = search.SortFields.First(sortField => sortField.AttributeName == "作り物の属性03");
             await context.SettleAsync();
 
-            var attributes = search.SortMenu.Single(entry => entry.IsParent);
-            if (menu.ItemContainerGenerator.ContainerFromIndex(search.SortMenu.Count - 1) is not MenuItem parent)
+            var entries = search.SortMenu.ToList();
+            var attributes = entries.Single(entry => entry.IsParent);
+            // 属性 ▸ は最後ではない（下に「まとまりごとに区切りを表示」がある。6a8096b3）ので、位置で探す
+            if (menu.ItemContainerGenerator.ContainerFromIndex(entries.IndexOf(attributes)) is not MenuItem parent)
             {
                 throw new InvalidOperationException($"「{attributes.Label}」の項目が作られていません。");
             }

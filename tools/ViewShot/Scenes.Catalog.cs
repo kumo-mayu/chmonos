@@ -41,6 +41,15 @@ internal static partial class Scenes
                 : $"検索の条件「{kind}」：足した直後の姿（作り物の8件。タグ・ユーザータグ・属性・対応アバター・お気に入り・贈り物・無料を散らす）",
             async context =>
             {
+                if (kind == SearchModuleKind.SavedSearch)
+                {
+                    // 保存した検索の条件は、保存した検索の名前ごとの項目から足す（種類の項目は無い）。無いと足せないので2つ作る
+                    await context.Seed.SavedSearches.SaveAsync(new SavedSearchList
+                    {
+                        Entries = [new SearchHistoryEntry { Name = "作り物の保存した検索A", Text = "作り物" }, new SearchHistoryEntry { Name = "作り物の保存した検索B", Text = "語" }],
+                    });
+                }
+
                 var (search, root) = await StartCatalogFiltersAsync(context);
                 var module = AddModule(search, kind);
                 if (set)
@@ -55,10 +64,11 @@ internal static partial class Scenes
 
     /// <summary>
     /// 値を入れた姿を撮らない種類。改変・Unityプロジェクトは作り物の保存先に選べる物が無く、足した直後と同じ絵になる
-    /// （値を入れた姿は改変の画面の場面で見る）。編集状況は値を入れた姿の場面が別にある（search-edit-status）
+    /// （値を入れた姿は改変の画面の場面で見る）。編集状況は値を入れた姿の場面が別にある（search-edit-status）。
+    /// 保存した検索は足す時に名前を選ぶので、足した直後が値を入れた姿になる
     /// </summary>
     private static readonly HashSet<SearchModuleKind> NoSetState =
-        [SearchModuleKind.Modification, SearchModuleKind.UnityProject, SearchModuleKind.UnityProjectContents, SearchModuleKind.Unedited];
+        [SearchModuleKind.Modification, SearchModuleKind.UnityProject, SearchModuleKind.UnityProjectContents, SearchModuleKind.Unedited, SearchModuleKind.SavedSearch];
 
     /// <summary>
     /// 部品の型ごとに、見た目が変わる値を1つ入れる（札が積まれる・範囲が埋まる・件数が変わる）。

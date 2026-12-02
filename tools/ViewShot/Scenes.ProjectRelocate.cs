@@ -250,10 +250,16 @@ internal static partial class Scenes
             var project = headers.FirstOrDefault(entry => ((HubProjectGroup)entry.DataContext).IsProject)
                 ?? throw new InvalidOperationException("プロジェクトの見出しに右クリックのメニューがありません。");
             project.ContextMenu!.PlacementTarget = project;
+            // 「Unityを開く」「エクスプローラで開く」の後に区切りを置いて「場所を付け替える…」（2f9fc4f2 で前の2つを足した）。
+            // 前の2つが見つからないプロジェクトで押せない事は、ここでは見られない（メニューは開くまで行のデータを受け取らないので、
+            // 押せるかの結び付きが決まらない）。アプリのメニューを開いて見る
             var items = project.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
-            if (items.Count != 1 || (string)items[0].Header != "場所を付け替える…" || !ReferenceEquals(items[0].Command, hub.RelocateProjectCommand))
+            var headersText = string.Join("／", items.Select(item => (string)item.Header));
+            var relocate = items.LastOrDefault();
+            if (headersText != "Unityを開く／エクスプローラで開く／場所を付け替える…"
+                || !ReferenceEquals(relocate!.Command, hub.RelocateProjectCommand))
             {
-                throw new InvalidOperationException("プロジェクトの見出しの右クリックの項目が違います。");
+                throw new InvalidOperationException($"プロジェクトの見出しの右クリックの項目が違います（{headersText}）。");
             }
 
             if (headers.Any(entry => !((HubProjectGroup)entry.DataContext).IsProject && System.Windows.Controls.ContextMenuService.GetIsEnabled(entry)))
@@ -261,7 +267,7 @@ internal static partial class Scenes
                 throw new InvalidOperationException("紐付けていない改変の見出しで右クリックのメニューが開きます。");
             }
 
-            Console.WriteLine("  見出しの右クリック：場所を付け替える…（紐付けていない見出しでは開かない）");
+            Console.WriteLine("  見出しの右クリック：Unityを開く・エクスプローラで開く・場所を付け替える…（紐付けていない見出しでは開かない）");
             return new Shot(root) { Focus = () => Look.View<ModificationHubView>(root), FocusMargin = 0 };
         })
         {
