@@ -15,7 +15,9 @@
 //       on＝それに QuerySnapshot.LoadAsync（sharesItemCache。ApiHost と同じ）を足す。
 //       none/search/all は拡張データの持ち方の模型（まだ作っていないので模型）：none＝読まない、search＝search の欄の値だけを型付きで持つ、
 //       all＝読んだ値を丸ごと持つ。検索の回数 > 0 なら、3つの名前空間の search の欄で絞る1回を測る
-//   bench table <保存先>      表の欄の行の数ごとの、1件の大きさと確かめ（Apply）の時間
+//   bench index <保存先> <札>
+//       本物の読み込み（LoadSearchIndexAsync）の時間と、増えた管理ヒープ。冷えた読みを測るなら、OS の控えを空けた直後（再起動の直後）に1回目を回す
+//   bench table <保存先>     表の欄の行の数ごとの、1件の大きさと確かめ（Apply）の時間
 //   bench memo  <保存先>      メモ欄 64KB を書く・読む時間
 //   bench batch <保存先> <名前空間> <1件のバイト数> <回数>
 //       batch 200件を1回書く：確かめ（API の CheckEntry と同じく LoadValues＋Apply）と、書き込み（ChangeValuesAsync の中で Apply）を回数分
@@ -45,6 +47,7 @@ switch (args[0])
     case "table": Table(); break;
     case "memo": await Memo(); break;
     case "batch": await Batch(); break;
+    case "index": await Index(); break;
     default: Console.Error.WriteLine("知らない場面: " + args[0]); return 2;
 }
 
@@ -279,6 +282,29 @@ async Task Load()
     GC.KeepAlive(numbers);
     GC.KeepAlive(choices);
     GC.KeepAlive(bools);
+    Emit(rec);
+}
+
+// 本物の読み込み（ExtensionRepository.LoadSearchIndexAsync。アプリの起動が裏で走らせる物）を測る。
+// 模型（load の search）と違い、宣言の全部の名前空間の search の欄を、付け先ごとに錠を取って読む
+async Task Index()
+{
+    var label = args[2];
+    var rec = new Dictionary<string, object> { ["mode"] = "index", ["label"] = label };
+    var sw = Stopwatch.StartNew();
+    var items = (await store.Items.LoadAllAsync()).Items;
+    rec["itemsMs"] = sw.ElapsedMilliseconds;
+    rec["items"] = items.Count;
+    Settle(rec, "base");
+
+    var alloc = GC.GetTotalAllocatedBytes(true);
+    sw.Restart();
+    await store.Extensions.LoadSearchIndexAsync();
+    rec["indexMs"] = sw.ElapsedMilliseconds;
+    rec["indexAllocMB"] = Mb(GC.GetTotalAllocatedBytes(true) - alloc);
+    rec["namespaces"] = store.Extensions.SearchIndex.Current.Namespaces.Count;
+    Settle(rec, "");
+    GC.KeepAlive(items);
     Emit(rec);
 }
 
