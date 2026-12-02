@@ -141,7 +141,10 @@ public sealed class ExtensionSearchIndex
         }
     }
 
-    /// <summary>読み込みを終えた欄に印を付ける。途中で入れ直された欄（世代が違う）は、その欄の読み込みが付ける。</summary>
+    /// <summary>
+    /// 読み込みを終えた欄に印を付ける（錠の中で呼ぶ）。途中で入れ直された欄（世代が違う）は、その欄の読み込みが付ける。
+    /// 知らせ（<see cref="Loaded"/>）は流さない：呼び手が置き場の錠を放してから <see cref="RaiseLoaded"/> で流す（受け手が置き場を読んでも待ち合わない。ValuesChanged と同じ）
+    /// </summary>
     internal void MarkLoaded(string ns, IReadOnlyList<(string Key, long Generation)> loaded)
     {
         lock (_sync)
@@ -163,9 +166,10 @@ public sealed class ExtensionSearchIndex
 
             Publish(view, ns, updated);
         }
-
-        Loaded?.Invoke();
     }
+
+    /// <summary>欄を読み終えた事を知らせる（置き場の錠の外で呼ぶ）。</summary>
+    internal void RaiseLoaded() => Loaded?.Invoke();
 
     /// <summary>起動の読み込みで、宣言を全部入れ終えた（これより後に無い欄は「欄が無い」）。</summary>
     internal void MarkSchemasRead()

@@ -288,4 +288,23 @@ public sealed class ExtensionSearchTests : IDisposable
         Assert.Equal(["9600001", "9600002"], Use("少ないか多い"));
         Assert.Equal(["9600001"], Use("少ないか多いのA"));
     }
+    /// <summary>読み終えた知らせは置き場の錠を放してから流す（受け手が数え直しで置き場に書いても待ち合わない）</summary>
+    [Fact]
+    public async Task 読み終えた知らせの中で置き場に書いても_待ち合わない()
+    {
+        await DeclareAsync(Fields(polySearch: false));
+        await Repo.LoadSearchIndexAsync();
+        var written = new TaskCompletionSource<bool>();
+        Repo.SearchIndex.Loaded += () =>
+        {
+            if (Indexed("poly") is { IsLoaded: true } && !written.Task.IsCompleted)
+            {
+                // 錠の中で流すと、この書き込みは知らせが返るまで錠を取れない（5秒は待ち合いを見分けるだけの長さ）
+                written.TrySetResult(PutAsync("9600001", new { poly = 1 }).Wait(TimeSpan.FromSeconds(5)));
+            }
+        };
+
+        await DeclareAsync(Fields());
+        Assert.True(await written.Task.WaitAsync(TimeSpan.FromSeconds(20)));
+    }
 }

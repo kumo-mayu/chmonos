@@ -109,6 +109,9 @@ public sealed partial class ExtensionRepository
             {
                 _gate.Release();
             }
+
+            // 錠を放してから知らせる（受け手が数え直しで置き場を読んでも待ち合わない）
+            SearchIndex.RaiseLoaded();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
         {
