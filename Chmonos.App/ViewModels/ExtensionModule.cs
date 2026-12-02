@@ -106,7 +106,7 @@ public sealed class ExtensionModule : SearchModule
     public string? ProblemText => _status switch
     {
         ExtensionFieldStatus.Loading => "ほかのソフトの情報を読み込んでいます",
-        ExtensionFieldStatus.Failed => "ほかのソフトの情報を読み込めませんでした。アプリを起動し直すと読み込みます",
+        ExtensionFieldStatus.Failed => "ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます",
         ExtensionFieldStatus.Missing => "この条件の欄はありません",
         _ => null,
     };

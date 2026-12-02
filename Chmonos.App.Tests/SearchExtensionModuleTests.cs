@@ -257,7 +257,7 @@ public class SearchExtensionModuleTests
         repo.AfterSearchIndexRead = _ => throw new InvalidOperationException("試験で落とす");
         await Assert.ThrowsAsync<InvalidOperationException>(() => repo.LoadSearchIndexAsync());
         await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読み終えていない欄は失敗と出す");
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを起動し直すと読み込みます", failing.ProblemText);
+        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
 
         // 宣言に無い欄は、宣言を読めているので「欄はありません」
         search.ApplySaved(new SearchHistoryEntry { Modules = [new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] }] });
@@ -305,7 +305,7 @@ public class SearchExtensionModuleTests
         module.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = ["fitting/polygons"] });
 
         Assert.Equal(ExtensionFieldStatus.Failed, module.Status);
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを起動し直すと読み込みます", module.ProblemText);
+        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
         Assert.False(module.ShowsRecordToggles);
     });
 
