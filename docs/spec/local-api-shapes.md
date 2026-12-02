@@ -121,7 +121,7 @@
 | attribute | attribute | `ranges`（`name`・`min`・`max`。省いた側は端まで＝0・100）・`match` |
 | userTag | userTag | `tags`（`top`・`subs`・`match`・`noSub`）・`match` |
 | modification | modification | `modifications`（`avatar`・`modifications`・`match`）・`match` |
-| editStatus | editStatus | `choice`（`unedited`・`edited`・`both`）・`fields`・`match` |
+| editStatus | editStatus | `choice`（`unedited`・`edited`・`both`）・`fields`・`match`。`fields` にはほかのソフトの人が直せる欄を `ext:<名前空間>/<欄>` で書ける（2026-12-03。宣言に無い欄は断らず数えない・全部の項目が無い時と読み終える前は `not` でも当たらない。[local-api-extensions-search.md](local-api-extensions-search.md)） |
 | updateNotice | updateNotice | `choice`（`updated`・`other`・`both`）・`fields`（種類）・`match` |
 | extension | extension | `namespace`・`field`。値は欄の型で読み分ける：数は `min`・`max`（小数可）・`ignoreOutliers`（既定 true。宣言に `ignoreOutliers` がある欄で外れ値の商品を当てない。2026-12-02）、日付は `from`・`to`（`min`・`max` と一緒には書けない）、真偽は `choice`（`yes`・`no`・`both`）、選択肢と文字の一覧は `values`・`match`、`avatarList` は `avatars`（アバターの ID）・`bases`（共通素体の名前）・`match`、文字・URL は `values` の1つ目に「含む」の字（全角半角・大文字小文字を畳む）。`matched`（既定 true）・`unspecified`（既定 false。両方 false は断る）。欄やソフトが無い・読み終えていない・まだ作っていない型の欄は当たらない（`not` でも。[local-api-extensions-search.md](local-api-extensions-search.md)）。`min`・`max` は小数も受けるので、スキ数・価格の小数は 400 |
 | extensionGroup | extensionGroup | `namespace`・`group`（宣言の group の名前）・`rows`（`[{ "field": 欄, "value": 選択肢の値か yes・no }]`。行どうしは AND、書かない欄は指定なし。同じ欄の2行は 400）。`matched`・`unspecified` は部品に1つで、記録の無い商品は group のどの欄にも値が無い商品。無くなった行は絞らず、group ごと無い・読み終えていない時は当たらない（`not` でも）。行ごとの件数は facets の `extension:<名前空間>/<欄>` に、ほかの行を `where` に書いて数える（[local-api-extensions-search.md](local-api-extensions-search.md)「欄をまとめる（group）」） |
