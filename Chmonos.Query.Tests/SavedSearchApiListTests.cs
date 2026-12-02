@@ -211,10 +211,19 @@ public sealed class SavedSearchApiListTests : IDisposable
         var item = SavedSearchApiList.Page(snapshot, null, null, Now).Items.Single(entry => entry.Name == "書けない物");
 
         Assert.Equal(
-            [("searchAlternates", "searchAlternates"), ("UnityProjectContents", "unsupportedKind"), ("recent", "recordlessRecent"), ("FutureKind", "unsupportedKind")],
+            [("searchAlternates", "searchAlternates"), ("UnityProjectContents", "unsupportedKind"), ("FutureKind", "unsupportedKind")],
             item.Unconverted.Select(part => (part.Kind, part.Reason)).ToArray());
-        Assert.Equal("夏", item.Search.Where!.Text);
+        // 最近が式に入るようになったので、文字は And の中にある
+        Assert.Equal("夏", Assert.Single(Expressions(item.Search.Where!), expression => expression.Text is not null).Text);
+
+        // 「記録の無い商品も表示」の最近は、2026-12-02 から recent の unspecified で書ける
+        var recent = Assert.Single(Expressions(item.Search.Where!).Select(expression => expression.Condition).OfType<ConditionRequest>(), condition => condition.Kind == "recent");
+        Assert.True(recent.Unspecified);
+        Assert.Null(recent.Matched);
     }
+
+    private static IEnumerable<SearchExpression> Expressions(SearchExpression expression)
+        => new[] { expression }.Concat((expression.And ?? []).Concat(expression.Or ?? []).Concat(expression.Not is { } not ? [not] : []).SelectMany(Expressions));
 
     [Fact]
     public async Task 続きの印で分けて返し_別の一覧の印は断る()

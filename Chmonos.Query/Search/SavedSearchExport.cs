@@ -14,7 +14,7 @@ public sealed record SavedSearchQuery([property: JsonIgnore(Condition = JsonIgno
 /// <param name="Kind">保存の形の種類の名前（API に無い種類はそのまま。別表記は <c>searchAlternates</c>）。</param>
 /// <param name="Reason">
 /// <c>unsupportedKind</c>（API の条件に無い種類）・<c>unsupportedValue</c>（API の形で書けない値）・
-/// <c>recordlessRecent</c>（条件「最近」の「記録の無い商品も表示」）・<c>searchAlternates</c>（別表記。API は広げない）。
+/// <c>searchAlternates</c>（別表記。API は広げない）。
 /// </param>
 public sealed record UnconvertedPart(string Kind, string Reason);
 
@@ -281,12 +281,6 @@ public static class SavedSearchExport
                 }, null);
 
             case SearchModuleKind.Recent:
-                // 「記録の無い商品も表示」は API の recent に無い（記録のある商品だけを日数で絞る）
-                if (state.ShowUnspecified)
-                {
-                    return (null, "recordlessRecent");
-                }
-
                 var low = SearchModuleConditions.ParseNumber(state.Min) is >= 0 and var fromDays ? fromDays : 0;
                 int? high = SearchModuleConditions.ParseNumber(state.Max) is >= 0 and var toDays ? Math.Max(toDays, low) : null;
                 return (new ConditionRequest
@@ -295,6 +289,9 @@ public static class SavedSearchExport
                     Recent = state.Choice is "viewed" or "added" ? state.Choice : "used",
                     FromDays = low,
                     ToDays = high,
+                    // 両方外した形は画面では作れないが、もし来たら既定に戻す（API は両方 false を断る）
+                    Matched = state.ShowMatched || !state.ShowUnspecified ? null : false,
+                    Unspecified = state.ShowUnspecified ? true : null,
                 }, null);
 
             // 入れ子は名前のまま渡す（中身を開かない。同じ名前の条件 savedSearch で同じ答え）

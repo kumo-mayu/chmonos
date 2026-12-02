@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Chmonos.Core.Models;
+using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 using Chmonos.Query.Search;
 
@@ -35,7 +36,7 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     /// <summary>作り物の5件（名前・ID は作り物）。</summary>
-    private async Task<QuerySnapshot> SnapshotAsync()
+    private async Task<QuerySnapshot> SnapshotAsync(Func<DataStore, Task>? seed = null)
     {
         var store = new DataStore(new AppPaths(_root));
         ItemRecord[] items =
@@ -58,6 +59,11 @@ public sealed class SearchEngineTests : IDisposable
         foreach (var item in items)
         {
             await store.Items.SaveAsync(item);
+        }
+
+        if (seed is not null)
+        {
+            await seed(store);
         }
 
         return await QuerySnapshot.LoadAsync(store);
@@ -203,6 +209,24 @@ public sealed class SearchEngineTests : IDisposable
 
         // 対応の指定が無い商品だけ
         Assert.Equal(["9700001", "9700002", "9700003", "9700004"], Ids(snapshot, Condition(new() { Kind = "avatar", Matched = false, Unspecified = true })));
+    }
+
+    /// <summary>
+    /// 条件「最近」も画面の「表示するもの」と同じ2つを持つ（2026-12-02。前は API で記録の無い商品を探せなかった）。
+    /// 省けば今までどおり記録のある商品だけ
+    /// </summary>
+    [Fact]
+    public async Task 最近は記録の無い商品だけ_両方も選べ_両方外すと断る()
+    {
+        var snapshot = await SnapshotAsync(store => store.Recent.SaveAsync(new RecentLog
+        {
+            Entries = [new RecentEntry { ItemId = "9700001", UsedAt = Now.AddDays(-1) }, new RecentEntry { ItemId = "9700002", UsedAt = Now.AddDays(-30) }],
+        }));
+
+        Assert.Equal(["9700001"], Ids(snapshot, Condition(new() { Kind = "recent", Recent = "used", FromDays = 0, ToDays = 7 })));
+        Assert.Equal(["9700003", "9700004", "9700005"], Ids(snapshot, Condition(new() { Kind = "recent", Recent = "used", Matched = false, Unspecified = true })));
+        Assert.Equal(["9700001", "9700002", "9700003", "9700004", "9700005"], Ids(snapshot, Condition(new() { Kind = "recent", Recent = "used", Unspecified = true })));
+        Assert.Equal("invalidCondition", Assert.Throws<QueryException>(() => Ids(snapshot, Condition(new() { Kind = "recent", Matched = false }))).Code);
     }
 
     [Fact]

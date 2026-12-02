@@ -82,11 +82,11 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? RequireBoth { get; init; }
 
-    /// <summary>対応アバター：対応している商品を出すか（既定 true）。</summary>
+    /// <summary>対応アバター：対応している商品を出すか（既定 true）。最近：記録のある商品を出すか（既定 true）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Matched { get; init; }
 
-    /// <summary>対応アバター：対応の指定が無い商品を出すか（既定 false）。</summary>
+    /// <summary>対応アバター：対応の指定が無い商品を出すか（既定 false）。最近：記録の無い商品を出すか（既定 false）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? Unspecified { get; init; }
 
@@ -404,11 +404,21 @@ public static class ConditionKinds
                     throw QueryException.Invalid("invalidCondition", "recent の日数は 0 以上です。");
                 }
 
+                // 画面の「表示するもの」と同じ2つ（対応アバターの欄を借りる。docs/spec/search-recent.md）。記録の無い商品だけを探す道に要る
+                var showRecorded = request.Matched ?? true;
+                var showRecordless = request.Unspecified ?? false;
+                if (!showRecorded && !showRecordless)
+                {
+                    throw QueryException.Invalid("invalidCondition", "recent の matched と unspecified を両方 false にはできません。");
+                }
+
                 return state with
                 {
                     Choice = Pick(request.Recent ?? "used", ["used", "viewed", "added"]),
                     Min = (request.FromDays ?? 0).ToString(CultureInfo.InvariantCulture),
                     Max = request.ToDays?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                    ShowMatched = showRecorded,
+                    ShowUnspecified = showRecordless,
                 };
 
             // 名前が無い・保存した検索に無い・輪のときも、画面と同じく何にも当たらない条件として受ける（名前の間違いは0件で分かる）
