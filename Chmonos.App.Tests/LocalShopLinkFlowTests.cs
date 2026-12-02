@@ -1,6 +1,7 @@
 using Chmonos.App.Tests.Support;
 using Chmonos.App.ViewModels;
 using Chmonos.Core.Models;
+using Chmonos.Core.Booth;
 
 namespace Chmonos.App.Tests;
 
@@ -78,7 +79,10 @@ public class LocalShopLinkFlowTests
         Assert.Equal(To, opened.Shop.Subdomain);
         Assert.False(opened.IsLocalShop);
         Assert.Empty(app.Notices);
-        Assert.Empty(app.Booth.Requests);
+        // 紐付けそのものは BOOTH へ問い合わせない。来てよいのは、開いた移す先のショップがバナーを取りに行く1本だけ
+        // （ShopViewModel.EnsureBannerAsync。裏で走るので、この確かめより先に終わるかは CPU の混み方で変わる。
+        // 前は「0件」と確かめていて、混んでいない時だけ落ちた）
+        Assert.All(app.Booth.Requests, url => Assert.Equal(BoothClient.ShopItemsUrl(To), url));
     });
 
     [Fact]
