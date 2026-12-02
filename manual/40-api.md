@@ -280,8 +280,9 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 （v1.2.0 から）`POST /v1/items/batch` の `include` は `["avatarLinks", "images"]` のような配列でも送れます。
 
 （次のバージョンから）商品の一覧（`GET /v1/items?include=extensions`）と検索（`POST /v1/search` の本文に `"include": ["extensions"]`）でも、商品ごとに `extensions` を受け取れます。入るのは、宣言で `"search": true` を付けた欄の値だけです。ほかの欄も読みたいときは、商品1件か `POST /v1/items/batch` で読んでください。一覧と検索で使える名前は `extensions` だけです。
+
 - 値の形は商品1件と同じです。ただし数は書いた形のままとは限りません（`1500.0` は `1500` で返ります）。
-- Chmonos を起動した直後など、ソフトの情報を読み込んでいる間は、その欄の値がまだ入りません。
+- 読み込みが終わっていない欄は入りません。Chmonos を起動した直後は、少し待ってから読み直してください。
 
 ## 画像の形式と大きさ
 
