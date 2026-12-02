@@ -224,6 +224,38 @@ public class SearchExtensionModuleTests
     });
 
     [Fact]
+    public Task 全角やカンマ入りの数も_畳んで範囲に読む() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        module.MinText = "２，０００";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "畳んだ下限で絞る");
+        Assert.Equal("作り物の道具：ポリゴン数：2000枚以上", module.SummaryText);
+    });
+
+    [Fact]
+    public Task 宣言を読んだ後に値の読み込みが失敗すると_読めなかった欄だけ読み込めませんでしたと出す() => TestApp.Run(async app =>
+    {
+        await SeedAsync(app);
+        var search = (await app.StartAsync()).Search;
+        var failing = Open(search, new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference(Ns, "polygons")] });
+
+        // 宣言を読み終えた後（IsReady）、値を読む途中で落とす（IO 以外の例外は名前空間ごとの握りを抜け、起動の読み込みごと失敗する）
+        // 落とした事はログに残る（残すのが正しい）ので、ログの失敗は見ない
+        app.AllowLoggedFailures = true;
+        var repo = app.Services.Store.Extensions;
+        repo.AfterSearchIndexRead = _ => throw new InvalidOperationException("試験で落とす");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.LoadSearchIndexAsync());
+        await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読み終えていない欄は失敗と出す");
+        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを起動し直すと読み込みます", failing.ProblemText);
+
+        // 宣言に無い欄は、宣言を読めているので「欄はありません」
+        search.ApplySaved(new SearchHistoryEntry { Modules = [new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] }] });
+        var gone = search.Modules.OfType<ExtensionModule>().Single();
+        Assert.Equal(ExtensionFieldStatus.Missing, gone.Status);
+    });
+
+    [Fact]
     public Task 読み込みが失敗した時は_欄が無い時と別の文を出す() => UiThread.Run(() =>
     {
         var module = new ExtensionModule(() => ExtensionSearchView.Empty with { HasFailed = true });

@@ -443,7 +443,8 @@ public static class SearchModuleConditions
     public static long? ParseAmount(string? text)
         => Fold(text) is { } folded && long.TryParse(folded, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
 
-    private static string? Fold(string? text)
+    /// <summary>数の欄に打った字を畳む（全角・カンマ・円記号）。拡張の数の範囲（<see cref="ExtensionCondition.ParseDouble"/>）も同じ畳み方で読む。</summary>
+    internal static string? Fold(string? text)
         => string.IsNullOrWhiteSpace(text)
             ? null
             : Nfkc.Fold(text).Replace(",", string.Empty).Replace("¥", string.Empty).Trim();

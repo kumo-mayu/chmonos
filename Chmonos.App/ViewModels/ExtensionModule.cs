@@ -257,7 +257,8 @@ public sealed class ExtensionModule : SearchModule
         var searchable = field is { Values: not null, Field.Search: true }
             && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice;
         _status = field is null
-            ? view.HasFailed ? ExtensionFieldStatus.Failed : view.IsReady ? ExtensionFieldStatus.Missing : ExtensionFieldStatus.Loading
+            // 宣言を全部読めていれば、無い欄は無い（宣言の後に値の読み込みが失敗しても、宣言に無い欄まで「読み込めませんでした」と言わない）
+            ? view.IsReady ? ExtensionFieldStatus.Missing : view.HasFailed ? ExtensionFieldStatus.Failed : ExtensionFieldStatus.Loading
             : !searchable ? ExtensionFieldStatus.Missing
             : field.IsLoaded ? ExtensionFieldStatus.Ready
             : view.HasFailed ? ExtensionFieldStatus.Failed
@@ -492,7 +493,8 @@ public sealed class ExtensionModule : SearchModule
             : value == 0 ? 0 : Math.Round(value, Math.Max(0, 2 - (int)Math.Floor(Math.Log10(Math.Abs(value)))));
     }
 
-    private static string Format(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+    // スライダから欄へ入れた字はそのまま状態に入る。カンマを畳んで読むので、小数点がカンマの言語の字（12,5）にしない
+    private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
     private static string FieldLabel(ExtensionField field) => field.Label.Trim().Length > 0 ? field.Label.Trim() : field.Key;
 

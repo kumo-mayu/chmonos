@@ -73,8 +73,12 @@ public sealed class ExtensionCondition(
     /// <summary>状態に書く数（小数も、言語の設定によらず同じ字にする）。</summary>
     public static string FormatDouble(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// 状態の数を読む。画面の欄に打った字（全角・「1,000」）も、ほかの範囲の条件と同じく畳んでから読む。
+    /// 畳むのは部品ではなくここ：状態には打った字のまま入り、保存した検索・API も同じ関数で読むので、部品だけで畳むと結果が食い違う
+    /// </summary>
     public static double? ParseDouble(string? text)
-        => double.TryParse(text?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
+        => double.TryParse(SearchModuleConditions.Fold(text), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && double.IsFinite(value) ? value : null;
 
     /// <summary>材料の中の欄を引く。照らせない時（上の「当たらない時」）は null にする。</summary>
     public override void Prepare(SearchModuleContext context)
