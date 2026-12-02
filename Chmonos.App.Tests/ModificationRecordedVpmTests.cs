@@ -53,6 +53,29 @@ public sealed class ModificationRecordedVpmTests
             view.Rows.Select(row => $"{row.Text}|{row.NowText}"));
     }
 
+    /// <summary>前の写しは「前の記録」に新しい順で、この中身だった間と行だけを並べる（今とは比べない。ユーザ判断 2026-12-02）。</summary>
+    [Fact]
+    public void 前の写しは新しい順に期間と行だけを並べる()
+    {
+        var record = Record(@"D:\Unity\Minato",
+        [
+            Snapshot(Recorded.AddDays(-10), new ModificationVpmPackage("com.example.shader", "作り物トゥーン", "2.3.1")),
+            Snapshot(Recorded.AddDays(-5)),
+            Snapshot(Recorded, new ModificationVpmPackage("com.example.shader", "作り物トゥーン", "2.3.2")),
+        ]);
+
+        var view = RecordedVpmView.Build(record, now: [Now("com.example.shader", "作り物トゥーン", "2.3.3")], history: null);
+
+        Assert.True(view.HasEarlier);
+        Assert.Equal("前の記録（2）", view.EarlierHeader);
+        Assert.Equal(
+            ["2026-09-20〜2026-09-25|VPMが入っていませんでした。|", "2026-09-15〜2026-09-20||作り物トゥーン 2.3.1"],
+            view.EarlierSnapshots.Select(earlier => $"{earlier.PeriodText}|{earlier.EmptyText}|{string.Join("／", earlier.Lines)}"));
+
+        // 写しが1つなら出さない
+        Assert.False(RecordedVpmView.Build(Record(@"D:\Unity\Minato", [Snapshot(Recorded)]), now: [], history: null).HasEarlier);
+    }
+
     [Fact]
     public void 今が分からなければ比べない_版の読めない物は違うと言わない()
     {

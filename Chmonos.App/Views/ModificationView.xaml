@@ -14,6 +14,8 @@
             <!-- 使ったものは検索と同じカード・リストで出す（Views/ItemCardResources.xaml・ユーザ指示 2026-09-14） -->
             <ResourceDictionary.MergedDictionaries>
                 <views:ItemCardResources />
+                <!-- 「前の記録」の三角（TriangleExpander）。ほかの画面の畳む欄と同じ見た目にする -->
+                <ResourceDictionary Source="ManageResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- 使ったもののリストの名前。押すと商品ページ（「開く」ボタンの代わり・ユーザ指示 2026-09-14）。乗せると青い下線 -->
@@ -1034,6 +1036,32 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+                            <!-- 前の写し（ユーザ判断 2026-12-02「畳んで出す」）。版を入れ替えながら作った改変で、どの間にどの版だったかを見る。既定は畳む -->
+                            <Expander Style="{StaticResource TriangleExpander}" Margin="0,10,0,0"
+                                      AutomationProperties.Name="前の記録" AutomationProperties.AutomationId="ModificationEarlierVpm"
+                                      Visibility="{Binding HasEarlier, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <Expander.Header>
+                                    <TextBlock Text="{Binding EarlierHeader}" Style="{StaticResource Caption}" />
+                                </Expander.Header>
+                                <ItemsControl ItemsSource="{Binding EarlierSnapshots}" Focusable="False" Margin="0,4,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:RecordedVpmEarlier}">
+                                            <StackPanel Margin="0,4,0,4">
+                                                <TextBlock Text="{Binding PeriodText}" Style="{StaticResource Caption}" Margin="0,0,0,2" />
+                                                <TextBlock Text="{Binding EmptyText}" FontSize="12" TextWrapping="Wrap"
+                                                           Visibility="{Binding HasEmptyText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding}" FontSize="12" Margin="0,1" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Expander>
                         </StackPanel>
                     </Border>
 

@@ -11,6 +11,14 @@ public sealed record RecordedVpmRow(string Text, string? NowText)
     public bool Differs => NowText is not null;
 }
 
+/// <summary>改変の詳細の「前の記録」の写し1つ（ユーザ判断 2026-12-02「畳んで出す」）。</summary>
+/// <param name="PeriodText">この中身だった間（「2026-11-10〜2026-11-12」）。</param>
+/// <param name="Lines">「表示名 版」の行。空なら <paramref name="EmptyText"/>。</param>
+public sealed record RecordedVpmEarlier(string PeriodText, IReadOnlyList<string> Lines, string? EmptyText)
+{
+    public bool HasEmptyText => EmptyText is not null;
+}
+
 /// <summary>
 /// 改変の詳細の「記録した時のVPM」の欄（ユーザ判断 2026-11-12）。出し分けを試験が直に見るため、ディスクを見ずに組む。
 /// </summary>
@@ -18,7 +26,8 @@ public sealed record RecordedVpmRow(string Text, string? NowText)
 /// <param name="SinceText">控えた写しの日（「2026-11-12から」）。見つけた記録から補ったとき・何も無いときは null。</param>
 /// <param name="Caption">見つけた記録から補ったときの断り。控えた写しを出すときは null。</param>
 /// <param name="EmptyText">出す行が無いときの文。</param>
-public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? Caption, IReadOnlyList<RecordedVpmRow> Rows, string? EmptyText)
+/// <param name="Earlier">最後より前の写し（新しい順）。無ければ空。</param>
+public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? Caption, IReadOnlyList<RecordedVpmRow> Rows, string? EmptyText, IReadOnlyList<RecordedVpmEarlier>? Earlier = null)
 {
     public static RecordedVpmView Hidden { get; } = new(false, null, null, [], null);
 
@@ -30,9 +39,16 @@ public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? 
 
     public bool HasEmptyText => EmptyText is not null;
 
+    public IReadOnlyList<RecordedVpmEarlier> EarlierSnapshots => Earlier ?? [];
+
+    public bool HasEarlier => EarlierSnapshots.Count > 0;
+
+    public string EarlierHeader => $"前の記録（{EarlierSnapshots.Count}）";
+
     /// <summary>
-    /// 控えた写し（<see cref="ModificationRecord.RecordedVpm"/>）があれば最後の写しを出す。前の写しは画面に出さない（API で読める）：
-    /// 壊れた原因を探すのに要るのは、最後に記録した時と今の違いだから。
+    /// 控えた写し（<see cref="ModificationRecord.RecordedVpm"/>）があれば最後の写しを出し、今と比べる：
+    /// 壊れた原因を探すのにまず要るのは、最後に記録した時と今の違いだから。
+    /// 前の写しは「前の記録」に畳んで、新しい順に並べるだけにする（今とは比べない。ユーザ判断 2026-12-02。前は API でしか読めなかった）。
     ///
     /// 写しが無い改変（この欄を足す前に記録した物）は、プロジェクトの VPM の履歴から、最後に使ったものを足した時の姿を引いて、
     /// **控えには書かず**「見つけた記録から」と断って見せる（推定した値を控えに入れない決まり）。
@@ -48,7 +64,10 @@ public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? 
         {
             var last = snapshots[^1];
             var rows = BuildRows(last.Items.Select(package => (package.Name, package.Shown, package.Version)), now);
-            return new RecordedVpmView(true, $"{Day(last.At)}から", null, rows, rows.Count == 0 ? "記録した時は、VPMが入っていませんでした。" : null);
+            var earlier = Enumerable.Range(0, snapshots.Count - 1).Reverse()
+                .Select(index => EarlierOf(snapshots[index], snapshots[index + 1].At))
+                .ToList();
+            return new RecordedVpmView(true, $"{Day(last.At)}から", null, rows, rows.Count == 0 ? "記録した時は、VPMが入っていませんでした。" : null, earlier);
         }
 
         if (!record.HasUnityProject)
@@ -109,6 +128,16 @@ public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? 
             { Version: { } version } when recorded is not null && !string.Equals(version, recorded, StringComparison.Ordinal) => $"今は {version}",
             _ => null,
         };
+
+    /// <summary>前の写し1つ。期間の終わりは次の写しを控えた日（その日まではこの中身だった）。</summary>
+    private static RecordedVpmEarlier EarlierOf(ModificationVpmSnapshot snapshot, DateTimeOffset until)
+    {
+        var lines = snapshot.Items
+            .OrderBy(package => package.Shown, StringComparer.OrdinalIgnoreCase)
+            .Select(package => Line(package.Shown, package.Version))
+            .ToList();
+        return new RecordedVpmEarlier($"{Day(snapshot.At)}〜{Day(until)}", lines, lines.Count == 0 ? "VPMが入っていませんでした。" : null);
+    }
 
     private static string Line(string shown, string? version) => version is null ? shown : $"{shown} {version}";
 

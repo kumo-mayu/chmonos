@@ -21,6 +21,7 @@ internal static partial class Scenes
         ProjectVpmScene(),
         RecordedVpmScene("modification-recorded-vpm", "改変の詳細：記録した時のVPM（今と違う版・外した物・記録の後に入った物を目立たせる）", snapshot: true),
         RecordedVpmScene("modification-recorded-vpm-history", "改変の詳細：記録した時のVPM（控えの無い改変を、見つけたVPMの記録から補って出す）", snapshot: false),
+        RecordedVpmScene("modification-recorded-vpm-earlier", "改変の詳細：記録した時のVPM（前の記録を開いて、前の写しを新しい順に並べる）", snapshot: true, openEarlier: true),
     ];
 
     /// <summary>
@@ -28,7 +29,8 @@ internal static partial class Scenes
     /// 控えた写しは、シェーダーが 2.3.2・外した道具が入っていた・フレームワークがまだ無かった頃の姿にして、今との違いを3通り出す。
     /// 写しの無い方は、履歴（<see cref="SeedVpmHistory"/>）から最後に使ったものを足した日の姿を引く
     /// </summary>
-    private static Scene RecordedVpmScene(string name, string title, bool snapshot)
+    /// 控えた写しの方は前の写しも2つ置く（「前の記録」は既定で畳む。<paramref name="openEarlier"/> で開いて撮る）
+    private static Scene RecordedVpmScene(string name, string title, bool snapshot, bool openEarlier = false)
         => new(name, title, async context =>
         {
             var project = Fake.Folder(@"ユニティ\MinatoSummer");
@@ -78,6 +80,25 @@ internal static partial class Scenes
                     [
                         new ModificationVpmSnapshot
                         {
+                            At = created.AddDays(-20),
+                            Packages =
+                            [
+                                new ModificationVpmPackage("com.example.avatars", "作り物 SDK - Avatars", "3.9.0"),
+                                new ModificationVpmPackage("com.example.shader", "作り物トゥーン", "2.2.0"),
+                            ],
+                        },
+                        new ModificationVpmSnapshot
+                        {
+                            At = created.AddDays(-8),
+                            Packages =
+                            [
+                                new ModificationVpmPackage("com.example.avatars", "作り物 SDK - Avatars", "3.10.4"),
+                                new ModificationVpmPackage("com.example.oldtool", "外した作り物の道具", "1.4.0"),
+                                new ModificationVpmPackage("com.example.shader", "作り物トゥーン", "2.2.0"),
+                            ],
+                        },
+                        new ModificationVpmSnapshot
+                        {
                             At = created,
                             Packages =
                             [
@@ -103,6 +124,12 @@ internal static partial class Scenes
             await UntilModificationShownAsync(context, root);
             var detail = (ModificationViewModel)Look.View<ModificationView>(root)!.DataContext;
             await SceneContext.UntilAsync(() => detail.RecordedVpm.HasRows, "記録した時のVPMが出る");
+
+            if (openEarlier)
+            {
+                Look.All<Expander>(Look.View<ModificationView>(root)!).Single(expander => System.Windows.Automation.AutomationProperties.GetAutomationId(expander) == "ModificationEarlierVpm").IsExpanded = true;
+                await context.SettleAsync();
+            }
 
             // 右の列の下の方にあるので、欄が見える所まで送る
             Look.Named<ScrollViewer>(Look.View<ModificationView>(root)!, "Body")!.ScrollToEnd();
