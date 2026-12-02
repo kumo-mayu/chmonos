@@ -106,4 +106,65 @@ public class PathEllipsisTests
         Assert.Equal(line.FontFamily, tip.FontFamily);
         Assert.Equal(System.Windows.BaseValueSource.Local, System.Windows.DependencyPropertyHelper.GetValueSource(tip, System.Windows.Controls.TextBlock.FontFamilyProperty).BaseValueSource);
     });
+
+    /// <summary>
+    /// 全文が枠より長い時、1回で枠に合わせて省く（U5 の計測 2026-12-02：文の幅で置かれた自分の幅で省いていたので、
+    /// 1字ずつ縮んで配置し直しを繰り返し、リストの1行で39回測り直していた）
+    /// </summary>
+    [Fact]
+    public Task 枠より長いパスは_1回で枠に合わせて省き_配置し直しを繰り返さない() => Support.UiThread.Run(() =>
+    {
+        const string full = @"D:\U5計測\ダウンロードしたアセットの置き場\VRChat用のショップごとに分けたフォルダ\ショップ001 の配布物（最新版と旧版）";
+        var line = new PathLine { FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 11, Path = full };
+        var host = new System.Windows.Controls.Grid { Width = 240, Children = { line } };
+        var resized = 0;
+        line.SizeChanged += (_, _) => resized++;
+
+        host.Measure(new System.Windows.Size(240, 30));
+        host.Arrange(new System.Windows.Rect(0, 0, 240, 30));
+        host.UpdateLayout();
+
+        Assert.Contains(PathEllipsis.Mark, line.Text);
+        Assert.True(line.ActualWidth <= 240, $"幅 {line.ActualWidth}");
+        Assert.True(resized <= 2, $"大きさが {resized} 回変わった");
+    });
+
+    /// <summary>
+    /// 画面では、候補の幅を字ごとの幅の足し算で見積もって選ぶ（U5 の計測 2026-12-02：候補ごとに文を組んで測ると、
+    /// リストを流す間の固まりが倍近くに増えた）。見積もりで選んでも、1つずつ本当の幅で測って選んだ文と同じになる
+    /// </summary>
+    [Theory]
+    [InlineData("Consolas", false)]
+    [InlineData("Consolas", true)]
+    [InlineData("Yu Gothic UI", false)]
+    [InlineData("Yu Gothic UI", true)]
+    public Task 字の幅の見積もりで選んでも_本当の幅で選んだ文と同じ(string font, bool trimHead) => Support.UiThread.Run(() =>
+    {
+        string[] paths =
+        [
+            @"D:\U5計測\ダウンロードしたアセットの置き場\VRChat用のショップごとに分けたフォルダ\ショップ001 の配布物（最新版と旧版）",
+            @"C:\Users\kumo\AppData\Local\Chmonos\Very Long Folder Name With Spaces\item_v1.2.3 (fixed).zip",
+            @"E:\素材\衣装\とても長い名前の衣装の配布物フォルダ\unitypackage",
+        ];
+        var family = new System.Windows.Media.FontFamily(font);
+
+        foreach (var path in paths)
+        {
+            for (var width = 60; width <= 520; width += 23)
+            {
+                var line = new PathLine { FontFamily = family, FontSize = 11, TrimHead = trimHead, Path = path };
+                line.Measure(new System.Windows.Size(width, 30));
+                line.Arrange(new System.Windows.Rect(0, 0, width, 30));
+                line.UpdateLayout();
+
+                double room = width;
+                bool Fits(string text) => new System.Windows.Media.FormattedText(text, System.Globalization.CultureInfo.CurrentUICulture,
+                    line.FlowDirection, new System.Windows.Media.Typeface(family, line.FontStyle, line.FontWeight, line.FontStretch), line.FontSize,
+                    System.Windows.Media.Brushes.Black, System.Windows.Media.VisualTreeHelper.GetDpi(line).PixelsPerDip).WidthIncludingTrailingWhitespace + 1 <= room;
+                var expected = trimHead ? PathEllipsis.FitHead(path, Fits) : PathEllipsis.Fit(path, Fits);
+
+                Assert.True(expected == line.Text, $"{font} 幅 {width}: 期待「{expected}」 実際「{line.Text}」");
+            }
+        }
+    });
 }

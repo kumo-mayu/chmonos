@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 
 namespace Chmonos.App.Controls;
@@ -65,11 +66,31 @@ public sealed class PathLine : TextBlock
     {
         var full = Path ?? string.Empty;
 
-        // 並べる前（幅がまだ無い）は全文を置き、並べた後の幅で省き直す
-        var room = ActualWidth - Padding.Left - Padding.Right;
-        var shown = room <= 0 ? full : TrimHead
-            ? PathEllipsis.FitHead(full, candidate => Measure(candidate) <= room)
-            : PathEllipsis.Fit(full, candidate => Measure(candidate) <= room);
+        // 並べる前（幅がまだ無い）は全文を置き、並べた後の幅で省き直す。
+        // 幅は親がくれた枠で決める。文が枠より長いと、WPF は文の長さで置いてはみ出た分を隠すので、自分の幅は文の幅になる。
+        // それを使うと1回に1字ずつしか縮まず、縮むたびに配置し直して、リストの1行で39回繰り返していた
+        // （U5 の計測 2026-12-02：子フォルダ 500 個のフォルダを開くのに 0.28 秒余計にかかった）
+        var slot = LayoutInformation.GetLayoutSlot(this).Width - Margin.Left - Margin.Right;
+        var room = (slot > 0 ? Math.Min(ActualWidth, slot) : ActualWidth) - Padding.Left - Padding.Right;
+        var shown = full;
+        if (room > 0)
+        {
+            var fullWidth = Measure(full);
+            if (fullWidth > room)
+            {
+                // 収まる長さを探す間は候補ごとに幅が要る。候補ごとに文を組んで測ると1行で十数回になり、リストを流すと
+                // 新しく出る行ごとに約1.5ミリ秒かかって、流す間の固まりが倍近くに増えた（U5 の計測 2026-12-02）。
+                // 字ごとの幅の足し算で見積もり、全文の本当の幅との比で補正する（字の組で詰める字体では足し算の方が大きく出る）。
+                // 見積もりが残りの幅に近い候補だけ本当の幅で測る（見積もりだけで決めると、1つ上のフォルダが入るのに落とした。試験で見つけた）
+                var scale = fullWidth / Estimate(full);
+                var margin = 2 + room * 0.03;
+                shown = Choose(full, candidate =>
+                {
+                    var estimate = Estimate(candidate) * scale;
+                    return estimate < room - margin || (estimate <= room + margin && Measure(candidate) <= room);
+                });
+            }
+        }
 
         Text = shown;
         ToolTip = shown == full ? null : FullPathTip(full);
@@ -97,18 +118,46 @@ public sealed class PathLine : TextBlock
     /// <summary>
     /// 文の幅（DIP）。字の並べ方の端数で、測った幅ちょうどだと最後の字が欠けることがあるので、1 DIP 分を余らせる
     /// </summary>
-    private double Measure(string text)
+    private double Measure(string text) => Format(text).WidthIncludingTrailingWhitespace + 1;
+
+    private FormattedText Format(string text) => new(
+        text,
+        CultureInfo.CurrentUICulture,
+        FlowDirection,
+        new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
+        FontSize,
+        Brushes.Black,
+        VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+    private string Choose(string full, Func<string, bool> fits)
+        => TrimHead ? PathEllipsis.FitHead(full, fits) : PathEllipsis.Fit(full, fits);
+
+    /// <summary>
+    /// 文の幅の見積もり（DIP。補正の前）。字ごとの幅を1度だけ測って控え、足す。控えは字体・大きさ・倍率ごとで、どの行でも使い回す
+    /// （パスに出る字の種類は限られる）。サロゲートの組（絵文字など）は1字ずつ測れないので、文ごと測る
+    /// </summary>
+    private double Estimate(string text)
     {
-        var formatted = new FormattedText(
-            text,
-            CultureInfo.CurrentUICulture,
-            FlowDirection,
-            new Typeface(FontFamily, FontStyle, FontWeight, FontStretch),
-            FontSize,
-            Brushes.Black,
-            VisualTreeHelper.GetDpi(this).PixelsPerDip);
-        return formatted.WidthIncludingTrailingWhitespace + 1;
+        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
+        var dip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var width = 1.0;
+        foreach (var c in text)
+        {
+            if (char.IsSurrogate(c))
+            {
+                return Measure(text);
+            }
+
+            width += s_charWidths.GetOrAdd(new CharKey(typeface, FontSize, dip, FlowDirection, c),
+                key => Format(key.Char.ToString()).WidthIncludingTrailingWhitespace);
+        }
+
+        return width;
     }
+
+    private readonly record struct CharKey(Typeface Typeface, double Size, double PixelsPerDip, FlowDirection Direction, char Char);
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<CharKey, double> s_charWidths = new();
 }
 
 /// <summary>パスの間を省く決まり（幅の測り方は渡す。試験は字の数で測る）。</summary>
