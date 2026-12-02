@@ -47,6 +47,25 @@ public static class Outliers
         return fence >= long.MaxValue ? null : (long)Math.Ceiling(fence);
     }
 
+    /// <summary>
+    /// 小数も持つ数の外れ値の境（ほかのソフトの数の欄の「外れ値を無視」。決め方は価格と同じ）。
+    /// 数が無い・基準が0以下なら null（外れ値なし）
+    /// </summary>
+    public static double? UpperFence(IEnumerable<double> values)
+    {
+        var sorted = values.Where(double.IsFinite).Order().ToList();
+        if (sorted.Count == 0)
+        {
+            return null;
+        }
+
+        var at = (sorted.Count - 1) * Percentile;
+        var low = (int)Math.Floor(at);
+        var high = (int)Math.Ceiling(at);
+        var reference = sorted[low] + ((sorted[high] - sorted[low]) * (at - low));
+        return reference <= 0 ? null : reference * Factor;
+    }
+
     /// <summary>並べた数の、その位置の値（隣り合う2つの間は直線で埋める）。</summary>
     private static double PercentileOf(IReadOnlyList<long> sorted, double percentile)
     {

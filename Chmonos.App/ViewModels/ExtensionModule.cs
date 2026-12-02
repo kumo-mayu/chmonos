@@ -30,7 +30,7 @@ public enum ExtensionFieldStatus
 /// **値の正本はこの部品が持つ**（下限・上限とその Enabled・積んだ値・AND）。中の部品（日付・候補から積む部品）は見せるためだけに置き、
 /// 中へ入れるのは読んだ時・クリアした時・欄の姿が変わった時だけ、こちらへ写すのは人が触った時だけにする（型の分からない間に中の部品の既定で値が変わらない）。
 ///
-/// 数の節は double（小数も持つ）で、見た目は範囲（<see cref="RangeModule"/>）と同じ形。目盛りは直線だけ（対数などは次の段）。
+/// 数の節は double（小数も持つ）で、見た目は範囲（<see cref="RangeModule"/>）と同じ形。目盛りは宣言の scale・foldBelow・ignoreOutliers で、今の検索のスライダの配り方（属性の直線・スキ数の対数・価格の畳みと外れ値）を使う。
 /// 日付の節は日付の部品（<see cref="DateModule"/>。端の既定は入れない）を中に持ち、その見た目を使う。
 /// 選択肢・文字の一覧・avatarList の節は候補から積む部品（<see cref="ListModule"/>）を型ごとに中に持つ（avatarList の札だけ絵を出すので分ける）。
 /// 文字と URL は「含む」の欄1つ（状態の Items の1つ目）。
@@ -46,6 +46,12 @@ public sealed class ExtensionModule : SearchModule
 
     /// <summary>分布の帯の棒の数（範囲の帯と同じ。目盛の10刻みと噛み合う）。</summary>
     private const int HistogramBuckets = 40;
+
+    /// <summary>宣言の対数の目盛り（<see cref="ExtensionField.Scale"/>）。</summary>
+    private const string ScaleLog = "log";
+
+    /// <summary>foldBelow までを畳む左端の幅（%）。価格と同じく目盛の1刻み（10%）に合わせ、切れ目を目盛の上に置く。</summary>
+    private const double FoldBand = 10;
 
     private readonly Func<ExtensionSearchView> _view;
     private string _reference = string.Empty;
@@ -69,6 +75,12 @@ public sealed class ExtensionModule : SearchModule
     private string? _lastDescription;
     private (double Low, double High)? _bounds;
     private IReadOnlyList<HistogramBar>? _histogram;
+
+    // 目盛りの配り方と外れ値（端と一緒に Bounds で決める）。「外れ値を無視」は価格と同じく既定で入
+    private bool _logScale;
+    private bool _integral;
+    private double? _outlierFence;
+    private bool _ignoreOutliers = true;
     private RelayCommand? _clearMin;
     private RelayCommand? _clearMax;
     private RelayCommand? _clearContains;
@@ -274,11 +286,53 @@ public sealed class ExtensionModule : SearchModule
 
     public string Unit => _field?.Field.Unit ?? string.Empty;
 
-    public string MinHint => "この数以上の商品を表示します。";
+    public string MinHint => "この数以上の商品を表示します。" + ScaleHint;
 
-    public string MaxHint => "この数以下の商品を表示します。";
+    public string MaxHint => "この数以下の商品を表示します。" + ScaleHint;
 
-    /// <summary>下のスライダの位置（0〜100。端から端を直線で配る）。空の下限は左端。</summary>
+    /// <summary>目盛りの配り方の説明（畳んでいる事・対数である事を、触る前に分かるように。価格・スキ数と同じ言い方）。直線なら何も足さない。</summary>
+    private string ScaleHint => !IsNumber || !LogScale ? string.Empty
+        : Fold is { } fold ? $" 左の1目盛が {Format(Bounds.Low)}〜{Format(fold)}{Unit}、その先は対数です。"
+        : " 目盛は対数です。";
+
+    /// <summary>「外れ値を無視」を出すか（宣言の ignoreOutliers）。</summary>
+    public bool SupportsOutliers => IsNumber && _field?.Field.IgnoreOutliers == true;
+
+    /// <summary>外れ値が端を動かすか。宣言に max があれば右端はそれで決まるので、押せなくする（値は残す）。</summary>
+    public bool OutliersApply => SupportsOutliers && _field?.Field.Max is null;
+
+    /// <summary>
+    /// 桁違いに大きい値を、目盛りの幅と分布の帯から外すか（価格と同じ境：95%の位置の5倍以上）。
+    /// **絞り込みは変えない**：照らすのは欄の下限・上限の字だけで（API・保存した検索と同じ判定）、上限を動かせば外れ値も外れる
+    /// </summary>
+    public bool IgnoreOutliers
+    {
+        get => _ignoreOutliers;
+        set
+        {
+            if (!SetField(ref _ignoreOutliers, value))
+            {
+                return;
+            }
+
+            _bounds = null;
+            _histogram = null;
+            foreach (var name in new[] { nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition), nameof(Histogram), nameof(HasHistogram), nameof(MinHint), nameof(MaxHint) })
+            {
+                OnPropertyChanged(name);
+            }
+        }
+    }
+
+    /// <summary>外れ値の説明（価格と同じ形。境が出せない時は括弧を付けない）。</summary>
+    public string OutlierLabel => OutlierFence is { } fence ? $"外れ値（{Format(fence)}{Unit}以上）を無視" : "外れ値を無視";
+
+    // 配り方と外れ値の境は端と一緒に決まるので、読む前に端を決めておく
+    private bool LogScale => Bounds.Low <= Bounds.High && _logScale;
+
+    private double? OutlierFence => Bounds.Low <= Bounds.High ? _outlierFence : null;
+
+    /// <summary>下のスライダの位置（0〜100。宣言の目盛りで配る：<see cref="PositionOf"/>）。空の下限は左端。</summary>
     public double LowPosition
     {
         get => ExtensionCondition.ParseDouble(_minText) is { } min ? PositionOf(min) : 0;
@@ -293,7 +347,7 @@ public sealed class ExtensionModule : SearchModule
 
     /// <summary>
     /// 分布の帯（範囲の条件の帯と同じ描き方）。記録のある商品がどこに集まっているかが見えると、範囲を決められる。
-    /// つまみと同じ直線の配り方で数えるので、帯の位置とつまみの位置が合う。端の外の値（宣言の min・max の外）は数えない
+    /// つまみと同じ配り方（直線・対数・畳み）で数えるので、帯の位置とつまみの位置が合う。端の外の値（宣言の min・max の外・無視している外れ値）は数えない
     /// </summary>
     public IReadOnlyList<HistogramBar> Histogram => _histogram ??= BuildHistogram();
 
@@ -450,6 +504,7 @@ public sealed class ExtensionModule : SearchModule
             nameof(IsDate), nameof(IsTextList), nameof(IsAvatarList), nameof(IsText),
             nameof(ShowsRecordToggles), nameof(Label), nameof(Description), nameof(HasDescription), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
             nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition), nameof(Histogram), nameof(HasHistogram),
+            nameof(SupportsOutliers), nameof(OutliersApply), nameof(OutlierLabel), nameof(MinHint), nameof(MaxHint),
             nameof(IsActive), nameof(SummaryText), nameof(CollapsedSummary),
         })
         {
@@ -488,13 +543,17 @@ public sealed class ExtensionModule : SearchModule
         _showUnspecified = true;
         _items = [];
         _matchAll = false;
+        _ignoreOutliers = true;
+        _bounds = null;
+        _histogram = null;
         LoadParts();
 
         foreach (var name in new[]
         {
             nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
             nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified),
-            nameof(ContainsText), nameof(HasContains), nameof(SummaryText),
+            nameof(ContainsText), nameof(HasContains), nameof(SummaryText), nameof(IgnoreOutliers), nameof(MinimumLabel), nameof(MaximumLabel),
+            nameof(Histogram), nameof(HasHistogram), nameof(OutlierLabel),
         })
         {
             OnPropertyChanged(name);
@@ -553,6 +612,7 @@ public sealed class ExtensionModule : SearchModule
             Choice = _selected.Key,
             Items = _items.ToList(),
             MatchAll = _matchAll,
+            IgnoreOutliers = _ignoreOutliers,
             ShowMatched = _showMatched,
             ShowUnspecified = _showUnspecified,
 
@@ -580,12 +640,14 @@ public sealed class ExtensionModule : SearchModule
         _showMatched = state.ShowMatched || !_showUnspecified;
         _items = state.Items.ToList();
         _matchAll = state.MatchAll;
+        _ignoreOutliers = state.IgnoreOutliers;
         LoadParts();
 
         foreach (var name in new[]
         {
             nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
             nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(ContainsText), nameof(HasContains),
+            nameof(IgnoreOutliers),
         })
         {
             OnPropertyChanged(name);
@@ -745,6 +807,10 @@ public sealed class ExtensionModule : SearchModule
         }
     }
 
+    /// <summary>
+    /// スライダの端（左・右）。宣言の min・max が先で、無ければ記録のある値の最小・最大（対数の目盛りの左は 0。スキ数と同じ）。
+    /// 「外れ値を無視」が効いている時は、右端を外れ値の手前の一番大きい値にする（価格と同じ）。端と一緒に、目盛りの配り方と外れ値の境も決める
+    /// </summary>
     private (double Low, double High) Bounds
     {
         get
@@ -754,11 +820,29 @@ public sealed class ExtensionModule : SearchModule
                 return known;
             }
 
-            var numbers = _field?.Values?.Values.OfType<double>().ToList() ?? [];
-            var low = _field?.Field.Min ?? (numbers.Count > 0 ? numbers.Min() : 0);
-            var high = _field?.Field.Max ?? (numbers.Count > 0 ? numbers.Max() : 0);
+            var numbers = _field?.Values?.Values.OfType<double>().Where(double.IsFinite).ToList() ?? [];
+            var declared = _field?.Field;
+
+            // 宣言は min が負の log を断るが、min を書かずに負の値を書いたソフトもあり得る。対数に配れないので直線に戻す
+            _logScale = declared?.Scale == ScaleLog && numbers.All(value => value >= 0);
+            _integral = numbers.All(value => value == Math.Floor(value));
+            _outlierFence = OutliersApply ? Outliers.UpperFence(numbers) : null;
+            var kept = _ignoreOutliers && _outlierFence is { } cut ? numbers.Where(value => value < cut).ToList() : numbers;
+
+            var low = declared?.Min ?? (_logScale ? 0 : kept.Count > 0 ? kept.Min() : 0);
+            var high = declared?.Max ?? (kept.Count > 0 ? kept.Max() : 0);
             _bounds = (low, Math.Max(low, high));
             return _bounds.Value;
+        }
+    }
+
+    /// <summary>log＋foldBelow で、左端の1目盛に畳む上の値（右端がそれより上の時だけ。価格の <c>RangeModule.Floor</c> と同じ）。</summary>
+    private double? Fold
+    {
+        get
+        {
+            var (low, high) = Bounds;
+            return _logScale && _field?.Field.FoldBelow is { } fold && fold > low && high > fold ? fold : null;
         }
     }
 
@@ -769,6 +853,7 @@ public sealed class ExtensionModule : SearchModule
             return [];
         }
 
+        // つまみと同じ配り方（直線・対数・畳み）で数える。端の外の値（宣言の min・max の外・無視している外れ値）は数えない
         var (low, high) = Bounds;
         var counts = new int[HistogramBuckets];
         foreach (var value in values.Values.OfType<double>().Where(value => value >= low && value <= high))
@@ -779,21 +864,60 @@ public sealed class ExtensionModule : SearchModule
         return RangeModule.Bars(counts);
     }
 
+    /// <summary>
+    /// 数をつまみの位置（0〜100）にする。配り方は今の検索のスライダと同じで、新しい物は作らない（local-api-extensions-search.md「検索の条件」）：
+    /// 直線は属性、対数は「端からの差に 1 を足した対数」（スキ数。0 も置ける）、畳みは左の1目盛に直線で畳んで上を対数（価格）
+    /// </summary>
     private double PositionOf(double value)
     {
         var (low, high) = Bounds;
-        return high <= low ? 0 : Math.Clamp((value - low) / (high - low) * SliderSpan, 0, SliderSpan);
+        if (high <= low)
+        {
+            return 0;
+        }
+
+        if (!_logScale)
+        {
+            return Math.Clamp((value - low) / (high - low) * SliderSpan, 0, SliderSpan);
+        }
+
+        if (Fold is { } fold)
+        {
+            if (value <= fold)
+            {
+                return Math.Clamp((value - low) / (fold - low) * FoldBand, 0, FoldBand);
+            }
+
+            var ratio = Math.Log(value / fold) / Math.Log(high / fold);
+            return Math.Clamp(FoldBand + (ratio * (SliderSpan - FoldBand)), FoldBand, SliderSpan);
+        }
+
+        var offset = Math.Clamp(value - low, 0, high - low);
+        return Math.Clamp(SliderSpan * Math.Log(1 + offset) / Math.Log(1 + (high - low)), 0, SliderSpan);
     }
 
+    /// <summary>つまみの位置を数にする（<see cref="PositionOf"/> の逆）。</summary>
     private double ValueAt(double position)
     {
         var (low, high) = Bounds;
-        var value = low + ((high - low) * Math.Clamp(position, 0, SliderSpan) / SliderSpan);
+        var at = Math.Clamp(position, 0, SliderSpan);
+        var value = !_logScale ? low + ((high - low) * at / SliderSpan)
+            : Fold is { } fold
+                ? at <= FoldBand
+                    ? low + ((fold - low) * at / FoldBand)
+                    : Math.Exp(Math.Log(fold) + ((at - FoldBand) / (SliderSpan - FoldBand) * (Math.Log(high) - Math.Log(fold))))
+                : low + Math.Exp(at / SliderSpan * Math.Log(1 + (high - low))) - 1;
+        value = Math.Clamp(value, low, high);
 
-        // 宣言に刻み（step）があれば合わせる。無ければ有効数字3桁に丸める（スライダの位置から出た 12.3456… をそのまま欄に出さない）
-        return _field?.Field.Step is > 0 and var step
-            ? Math.Round(value / step) * step
-            : value == 0 ? 0 : Math.Round(value, Math.Max(0, 2 - (int)Math.Floor(Math.Log10(Math.Abs(value)))));
+        // 宣言に刻み（step）があれば合わせる。無ければ有効数字3桁に丸め（スライダの位置から出た 12.3456… をそのまま欄に出さない）、
+        // 記録のある値が全部整数の欄は整数にする（spec の「既定は整数なら1」）
+        if (_field?.Field.Step is > 0 and var step)
+        {
+            return Math.Round(value / step) * step;
+        }
+
+        var rounded = value == 0 ? 0 : Math.Round(value, Math.Clamp(2 - (int)Math.Floor(Math.Log10(Math.Abs(value))), 0, 15));
+        return _integral ? Math.Round(rounded) : rounded;
     }
 
     // スライダから欄へ入れた字はそのまま状態に入る。カンマを畳んで読むので、小数点がカンマの言語の字（12,5）にしない

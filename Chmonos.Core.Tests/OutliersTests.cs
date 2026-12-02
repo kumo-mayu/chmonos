@@ -58,4 +58,14 @@ public class OutliersTests
     [InlineData(new[] { 0, 0, 0, 0 })]
     public void 数が無いか基準が0なら外れ値は無い(int[] values)
         => Assert.Null(Outliers.UpperFence(values.Select(value => (long)value)));
+
+    [Fact]
+    public void 小数の数も同じ決め方で_95パーセントの位置の5倍が境になる()
+    {
+        // 0.5〜10 の20個と桁違いの 500。95%の位置（20個目）は 10 なので、境は 50
+        var values = Enumerable.Range(1, 20).Select(index => index * 0.5).Append(500.0).ToList();
+
+        Assert.Equal(50, Outliers.UpperFence(values));
+        Assert.Null(Outliers.UpperFence(new[] { 0.0, double.NaN }));
+    }
 }

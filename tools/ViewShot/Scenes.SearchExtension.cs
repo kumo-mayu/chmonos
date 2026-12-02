@@ -45,6 +45,14 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-extension-scale", "ほかのソフトの情報：対数の目盛り（左の1目盛に 0〜50g を畳む）と「外れ値を無視」の数の条件（下限を入れた）", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            var weight = AddExtension(search, "作り物の試着ツール：重さ");
+            weight.MinText = "100";
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
         new("search-extension-problem", "ほかのソフトの情報：欄が無くなった条件（保存した時の名前と「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
@@ -84,6 +92,13 @@ internal static partial class Scenes
                 new() { Key = "notes", Label = "気になった所", Type = ExtensionFieldTypes.TextList, Search = true },
                 new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
                 new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
+
+                // 目盛りの宣言（価格と同じ畳み＋対数と「外れ値を無視」）を撮る欄
+                new()
+                {
+                    Key = "weight", Label = "重さ", Type = ExtensionFieldTypes.Number, Search = true, Unit = "g",
+                    Scale = "log", FoldBelow = 50, IgnoreOutliers = true,
+                },
             ],
         });
         var items = search.CreateModuleContext().Items;
@@ -99,6 +114,7 @@ internal static partial class Scenes
                 notes = index < 4 ? new[] { "袖", "丈" } : ["襟"],
                 fits = new[] { index < 4 ? "9900901" : "9900902" },
                 memo = index % 4 == 0 ? "丈が短め" : "ちょうど良い",
+                weight = 30 + (index * 40),
             })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync(ExtensionNs, ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });
