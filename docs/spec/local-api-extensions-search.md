@@ -54,6 +54,7 @@
   | 表 | 後回し（「どれかの行が合う」の形を使い道が出たら決める） | — |
 
 - 複数置く・除く・件数・保存した検索・履歴は、今の決まりにそのまま乗る。同じ名前空間・同じ欄の数（範囲）どうしは和集合、真偽・選択肢・別の欄との間は AND（スキ数・価格と同じ。鍵は `SearchModuleConditions.OrGroupKey`）［実装 2026-12-02：保存した検索の判定・API の書き出し・画面の絞り込み（`SearchFilterPass.Units` も同じ鍵で束ねる）］。API の条件の種類 `extension` も同じ判定（Core の `SearchModuleConditions`）を使う。
+- API の件数（`POST /v1/search/facets`）：欄の名前 `extension:<名前空間>/<欄>`。選択肢は値ごと（名前は宣言の表示名）、真偽は `yes`・`no` ごと、どの型も `extensionGroups` に記録のある／無いの数。数は範囲の件数を返す口が facets に無いので、記録のある／無いだけ（日付ほかの型も同じ）。宣言に無い欄・`search` の無い欄は 400 `unknownFacet`、読み終えていない欄は 0 件［実装 2026-12-02］（形は [local-api-shapes.md](local-api-shapes.md)）。
 - 宣言に足す物：
   - **選択肢の型**：値と表示名の並びを宣言する（決まっていれば件数を数えて候補から積める）
   - 数の型に `unit`・`min`・`max`（単位と範囲の目安。スライダの端と表示に使う）

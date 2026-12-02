@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 
 namespace Chmonos.Query.Search;
 
@@ -66,19 +67,25 @@ public sealed class FacetsRequest
 
     public TextOptionsRequest? TextOptions { get; init; }
 
-    /// <summary>数える欄（<c>category</c>・<c>boothTag</c>・<c>shop</c>・<c>avatar</c>・<c>userTag</c>・<c>attribute</c>）。</summary>
+    /// <summary>数える欄（<c>category</c>・<c>boothTag</c>・<c>shop</c>・<c>avatar</c>・<c>userTag</c>・<c>attribute</c>・<c>extension:名前空間/欄</c>。省くと拡張の欄を除く6つ）。</summary>
     public IReadOnlyList<string>? Fields { get; init; }
 }
 
 public sealed record FacetValue(string Value, string? Name, int Count);
 
-/// <param name="Matched">対応が書いてある商品の数（対応アバターの「対応している」）。</param>
-/// <param name="Unspecified">対応の指定が無い商品の数。</param>
+/// <summary>記録のある／無いの数。対応アバターと、拡張の欄（<see cref="FacetsAnswer.ExtensionGroups"/>）で同じ形を使う。</summary>
+/// <param name="Matched">対応が書いてある商品の数（対応アバターの「対応している」。拡張の欄は値のある商品）。</param>
+/// <param name="Unspecified">対応の指定が無い商品の数（拡張の欄は値の無い商品）。</param>
 public sealed record AvatarGroupCounts(int Matched, int Unspecified);
 
 /// <param name="Total">式に当たった数（件数を数えた相手の数）。</param>
 /// <param name="AvatarGroups">欄に <c>avatar</c> を入れたときだけ。</param>
-public sealed record FacetsAnswer(int Total, IReadOnlyDictionary<string, IReadOnlyList<FacetValue>> Fields, AvatarGroupCounts? AvatarGroups);
+/// <param name="ExtensionGroups">欄に <c>extension:名前空間/欄</c> を入れたときだけ。欄の名前（書いたまま）→ 記録のある／無いの数。</param>
+public sealed record FacetsAnswer(
+    int Total,
+    IReadOnlyDictionary<string, IReadOnlyList<FacetValue>> Fields,
+    AvatarGroupCounts? AvatarGroups,
+    IReadOnlyDictionary<string, AvatarGroupCounts>? ExtensionGroups = null);
 
 /// <summary>
 /// 検索の本体。式を組み（葉の判定は画面と同じ Core の物）、商品を絞り、並べ、続きの印で分けて返す。
@@ -146,19 +153,30 @@ public static class SearchEngine
     public static FacetsAnswer Facets(QuerySnapshot snapshot, FacetsRequest request, DateTimeOffset now)
     {
         var fields = request.Fields ?? FacetFields;
+        var context = snapshot.ConditionContext(now);
+        var extensions = new Dictionary<string, ExtensionFacet>(StringComparer.Ordinal);
         foreach (var field in fields)
         {
-            if (!FacetFields.Contains(field))
+            if (field is null || (!FacetFields.Contains(field) && !TryAddExtensionFacet(field, context.Extensions, extensions)))
             {
-                throw QueryException.Invalid("unknownFacet", $"数えられない欄です: {field}（{string.Join("・", FacetFields)}）");
+                throw QueryException.Invalid(
+                    "unknownFacet",
+                    $"数えられない欄です: {field}（{string.Join("・", FacetFields)}・{ExtensionFacetPrefix}<名前空間>/<欄>（search を付けた欄））");
             }
         }
 
         var items = Filter(snapshot, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, now, request.HasUnityPackage);
-        var context = snapshot.ConditionContext(now);
         var answer = new Dictionary<string, IReadOnlyList<FacetValue>>(StringComparer.Ordinal);
+        Dictionary<string, AvatarGroupCounts>? extensionGroups = null;
         foreach (var field in fields)
         {
+            if (extensions.TryGetValue(field, out var extension))
+            {
+                answer[field] = extension.Values(items);
+                (extensionGroups ??= new(StringComparer.Ordinal))[field] = extension.Groups(items);
+                continue;
+            }
+
             answer[field] = field switch
             {
                 "category" => Count(items, item => item.CategoryName is { } name ? [name] : []),
@@ -177,7 +195,80 @@ public static class SearchEngine
             groups = new AvatarGroupCounts(items.Count - unspecified, unspecified);
         }
 
-        return new FacetsAnswer(items.Count, answer, groups);
+        return new FacetsAnswer(items.Count, answer, groups, extensionGroups);
+    }
+
+    /// <summary>拡張の欄の名前の頭（<c>extension:名前空間/欄</c>。画面の状態の <c>名前空間/欄</c> に頭を付けて、決まった欄の名前と混ざらないようにする）。</summary>
+    public const string ExtensionFacetPrefix = "extension:";
+
+    /// <summary>
+    /// 拡張の欄の名前を読み、数え方を足す。数えられない名前（形が違う・宣言に無い・<c>search</c> の無い欄・メモリに持たない型）は false
+    /// （決まった欄の名前の打ち間違いと同じく <c>unknownFacet</c> で断る）。
+    /// 宣言をまだ全部読んでいない時と、欄の値を読み終えていない時は断らず、条件と同じく当たらない物として 0 件で返す（無いとは言えない）
+    /// </summary>
+    private static bool TryAddExtensionFacet(string field, ExtensionSearchView view, Dictionary<string, ExtensionFacet> extensions)
+    {
+        if (!field.StartsWith(ExtensionFacetPrefix, StringComparison.Ordinal)
+            || ExtensionCondition.ParseReference(field[ExtensionFacetPrefix.Length..]) is not var (rawNs, key)
+            || ExtensionNamespace.Normalize(rawNs) is not { } ns)
+        {
+            return false;
+        }
+
+        var held = view.Field(ns, key);
+        if (held is null && view.IsReady)
+        {
+            return false;
+        }
+
+        if (held is not null && held.Values is null)
+        {
+            // editable だけの欄（値を持たない）は検索に使えない
+            return false;
+        }
+
+        extensions[field] = new ExtensionFacet(held is { IsLoaded: true } ? held : null);
+        return true;
+    }
+
+    /// <summary>拡張の欄1つの数え方。<paramref name="Field"/> が null なら読み終えていない（どれも 0 件）。</summary>
+    private sealed record ExtensionFacet(ExtensionSearchField? Field)
+    {
+        /// <summary>
+        /// 値ごとの数：選択肢は値（名前は宣言の表示名）、真偽は条件の choice と同じ <c>yes</c>・<c>no</c>。
+        /// 数・日付・文字ほかは値ごとに数えない（数の範囲の件数を返す口は facets にまだ無い。記録のある／無いの数だけ）
+        /// </summary>
+        public IReadOnlyList<FacetValue> Values(IReadOnlyList<ItemRecord> items)
+        {
+            if (Field is not { } field)
+            {
+                return [];
+            }
+
+            return field.Field.Type switch
+            {
+                ExtensionFieldTypes.Choice => Count(
+                    items,
+                    item => field.TryGetValue(item.Id, out var value) && value is string chosen ? [chosen] : [],
+                    value => field.Field.Options?.FirstOrDefault(option => option.Value == value)?.Label),
+                ExtensionFieldTypes.Bool => Count(
+                    items,
+                    item => field.TryGetValue(item.Id, out var value) && value is bool flag ? [flag ? ExtensionCondition.YesKey : ExtensionCondition.NoKey] : []),
+                _ => [],
+            };
+        }
+
+        /// <summary>記録のある／無い商品の数（条件の「記録のある商品」「記録の無い商品」と同じ分け方）。</summary>
+        public AvatarGroupCounts Groups(IReadOnlyList<ItemRecord> items)
+        {
+            if (Field is not { } field)
+            {
+                return new AvatarGroupCounts(0, 0);
+            }
+
+            var matched = items.Count(item => field.TryGetValue(item.Id, out _));
+            return new AvatarGroupCounts(matched, items.Count - matched);
+        }
     }
 
     /// <summary>式に当たる商品（並びは ID の順）。非表示・R-18 は式より先に外す（画面と同じ順）。</summary>

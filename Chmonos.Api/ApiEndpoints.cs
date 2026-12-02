@@ -337,7 +337,7 @@ internal static partial class ApiEndpoints
 
         app.MapPost("/v1/search/facets", async (ApiState state, HttpRequest request) =>
             ApiHost.Json(SearchEngine.Facets(state.Snapshot, await ReadAsync(request, json.FacetsRequest), state.Clock()), json.FacetsAnswer))
-            .Takes<FacetsRequest>().Answers<FacetsAnswer>("選択肢の件数（式に当たった商品の中で）");
+            .Takes<FacetsRequest>().Answers<FacetsAnswer>("選択肢の件数（式に当たった商品の中で。拡張の欄は extension:名前空間/欄）");
 
         // アバター・分類・ショップ
         app.MapGet("/v1/avatars", (ApiState state) => ApiHost.Json(Catalogs.Avatars(state.Snapshot), json.IReadOnlyListAvatarEntryRef))

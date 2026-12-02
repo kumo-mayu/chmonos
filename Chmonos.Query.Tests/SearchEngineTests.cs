@@ -577,6 +577,47 @@ public sealed class SearchEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task 拡張の欄の件数は_選択肢と真偽を値ごとに_数は記録のある無いだけを数え_whereの拡張の条件で絞る()
+    {
+        var snapshot = await SnapshotAsync(async store =>
+        {
+            await SeedExtensionsAsync(store);
+            await store.Extensions.ChangeSchemaAsync("outfit-checker", schema => schema! with
+            {
+                Fields = [.. schema!.Fields, new() { Key = "count", Label = "回数", Type = ExtensionFieldTypes.Number, Editable = true }],
+            });
+        });
+        string[] fields = ["extension:outfit-checker/grade", "extension:Outfit-Checker/fits", "extension:outfit-checker/poly"];
+
+        var all = SearchEngine.Facets(snapshot, new FacetsRequest { Fields = fields }, Now);
+        Assert.Equal([("a", "A", 1), ("b", "B", 1)], all.Fields[fields[0]].Select(value => (value.Value, value.Name, value.Count)));
+        Assert.Equal([("no", 1), ("yes", 1)], all.Fields[fields[1]].Select(value => (value.Value, value.Count)));
+        Assert.Empty(all.Fields[fields[2]]);
+        Assert.Equal(new AvatarGroupCounts(2, all.Total - 2), all.ExtensionGroups![fields[2]]);
+        Assert.Null(all.AvatarGroups);
+
+        // where に拡張の条件を書くと、その中で数える
+        var narrowed = SearchEngine.Facets(snapshot, new FacetsRequest
+        {
+            Where = Condition(new() { Kind = "extension", Namespace = "outfit-checker", Field = "poly", Max = 2000 }),
+            Fields = fields,
+        }, Now);
+        Assert.Equal(1, narrowed.Total);
+        Assert.Equal([("a", 1)], narrowed.Fields[fields[0]].Select(value => (value.Value, value.Count)));
+        Assert.Equal(new AvatarGroupCounts(1, 0), narrowed.ExtensionGroups![fields[2]]);
+
+        // 宣言に無い欄・ソフト・search の無い欄・形の違う名前は、決まった欄の打ち間違いと同じく断る
+        foreach (var unknown in new[] { "extension:outfit-checker/missing", "extension:other-tool/poly", "extension:outfit-checker/count", "extension:outfit-checker", "extension:a b/poly", "outfit-checker/poly" })
+        {
+            Assert.Equal("unknownFacet", Assert.Throws<QueryException>(() =>
+                SearchEngine.Facets(snapshot, new FacetsRequest { Fields = [unknown] }, Now)).Code);
+        }
+
+        // 省いた時は今までの6つだけ（拡張の欄は頼んだ時だけ）
+        Assert.Null(SearchEngine.Facets(snapshot, new FacetsRequest(), Now).ExtensionGroups);
+    }
+
+    [Fact]
     public void 保存した検索の拡張の条件は_APIの形に書き出せ_同じ状態に戻る()
     {
         var state = new SearchModuleState
