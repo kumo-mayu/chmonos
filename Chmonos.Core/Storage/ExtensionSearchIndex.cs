@@ -63,8 +63,11 @@ public sealed class ExtensionSearchIndex
             var deleting = (schema?.Deleting ?? []).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
             var fields = ImmutableDictionary.CreateBuilder<string, ExtensionSearchField>(StringComparer.Ordinal);
             var added = new List<(string, long)>();
+            var order = 0;
             foreach (var field in schema?.Fields ?? [])
             {
+                // 宣言の順（画面のメニューの並び）。前と同じ欄も毎回入れ直す（並べ替え・途中への追加で崩れないように。世代は順番に使えない）
+                order++;
                 if (!Holds(field) || deleting.Contains(field.Key))
                 {
                     continue;
@@ -74,11 +77,11 @@ public sealed class ExtensionSearchIndex
                     && existing.Field.Type == field.Type && existing.Field.Search == field.Search && existing.Field.Editable == field.Editable)
                 {
                     // 表示名・選択肢・目盛りだけの変更は値の意味を変えない（spec「宣言を変えた時」）ので読み直さない
-                    fields[field.Key] = existing with { Field = field };
+                    fields[field.Key] = existing with { Field = field, Order = order };
                     continue;
                 }
 
-                var entry = ExtensionSearchField.Create(field, ++_generation);
+                var entry = ExtensionSearchField.Create(field, ++_generation) with { Order = order };
                 fields[field.Key] = entry;
                 added.Add((field.Key, entry.Generation));
             }
@@ -247,6 +250,9 @@ public sealed record ExtensionSearchField(
     ImmutableDictionary<string, object>? Values,
     ImmutableHashSet<string>? Filled)
 {
+    /// <summary>宣言の中の順（1から）。画面のメニューを宣言の順に並べる（ソフトが並べた順が、そのソフトの画面の順と同じになる）。</summary>
+    public int Order { get; init; }
+
     internal static ExtensionSearchField Create(ExtensionField field, long generation) => new(
         field,
         generation,

@@ -80,12 +80,12 @@ public class SearchExtensionModuleTests
     }
 
     [Fact]
-    public Task メニューに_検索に使える欄だけが_ソフトの名前と欄の名前で並ぶ() => TestApp.Run(async app =>
+    public Task メニューに_検索に使える欄だけが_ソフトの名前と欄の名前で宣言の順に並ぶ() => TestApp.Run(async app =>
     {
         var search = await StartLoadedAsync(app);
 
         Assert.Equal(
-            new[] { "作り物の道具：ポリゴン数", "作り物の道具：試着できた", "作り物の道具：大きさ" }.Order(StringComparer.CurrentCulture),
+            new[] { "作り物の道具：ポリゴン数", "作り物の道具：試着できた", "作り物の道具：大きさ" },
             ExtensionEntries(search).Select(entry => entry.Label));
 
         // 見出しは保存した検索の前（種類の見出しの後）

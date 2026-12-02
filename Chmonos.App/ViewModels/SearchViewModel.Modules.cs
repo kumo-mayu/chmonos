@@ -308,7 +308,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまりに、検索に使える欄（search を付けた数・真偽・選択肢）を「ソフトの名前：欄の名前」で並べる。
+    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた数・真偽・選択肢）を「ソフトの名前：欄の名前」で宣言の順に並べる。
     /// まとまりの間に区切り線を引く。使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
     /// </summary>
     private IEnumerable<SearchModuleMenuHeading> ExtensionMenu()
@@ -319,8 +319,8 @@ public sealed partial class SearchViewModel
             .Select(pair => (Namespace: pair.Key, Software: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values
                 .Where(field => field is { Values: not null, Field.Search: true }
                     && field.Field.Type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Choice)
+                .OrderBy(field => field.Order)
                 .Select(field => (field.Field.Key, Label: field.Field.Label.Trim().Length > 0 ? field.Field.Label.Trim() : field.Field.Key))
-                .OrderBy(field => field.Label, StringComparer.CurrentCulture)
                 .ToList()))
             .Where(group => group.Fields.Count > 0)
             .OrderBy(group => group.Software, StringComparer.CurrentCulture);
