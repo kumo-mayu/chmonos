@@ -193,4 +193,12 @@ public sealed class ApiExtensionListIncludeTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, status);
         Assert.Equal("unknownInclude", answer.GetProperty("code").GetString());
     }
+
+    /// <summary>検索の体の include は配列だけ（batch と違い、カンマ区切りの文字列は読まない）。形の誤りは 400 で返し、内部の誤り（500）にしない</summary>
+    [Fact]
+    public async Task 検索の体のincludeを文字列で送ると400()
+    {
+        var (status, answer) = await SendAsync(HttpMethod.Post, "/v1/search", """{ "include": "extensions" }""");
+        Assert.True(status == HttpStatusCode.BadRequest, $"{(int)status} {answer}");
+    }
 }

@@ -199,6 +199,11 @@ public sealed class ApiHostTests : IAsyncLifetime
 
         Assert.Contains("conversion", detail);
 
+        // 一覧・検索の要約の extensions も頼んだときだけ（2026-12-03）
+        var summary = Required(schemas.GetProperty("ItemSummary"));
+        Assert.DoesNotContain("extensions", summary);
+        Assert.Contains("id", summary);
+
         var file = Required(schemas.GetProperty("FileRef"));
         Assert.DoesNotContain("contents", file);
         Assert.Contains("hash", file);
