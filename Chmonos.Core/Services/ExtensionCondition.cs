@@ -90,6 +90,12 @@ public sealed class ExtensionCondition(
     public bool IsUnavailable => _field is null;
 
     /// <summary>
+    /// 数の欄（範囲）か。同じ欄の範囲どうしは和集合でつなぐ（<see cref="SearchModuleConditions.OrGroupKey"/>）。<see cref="Prepare"/> の後に読む。
+    /// 欄を照らせない時（読み込みの途中・API の書き出しで材料が無い）は、下限か上限を持つかで見る（読み終える前と後で書き出す式が変わらないように）
+    /// </summary>
+    public bool IsRange => _field is { } prepared ? prepared.Field.Type == ExtensionFieldTypes.Number : min is not null || max is not null;
+
+    /// <summary>
     /// 両方を出し、値でも絞らない時だけ、何も絞らない（条件「最近」と同じ）。「記録のある商品」だけの時は、値で絞らなくても記録の無い商品が外れる。
     /// 照らせない欄は、何も当たらない条件として効かせる（黙って全部を通すと、欄が無くなった事に気付けない）
     /// </summary>

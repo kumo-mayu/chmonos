@@ -245,4 +245,47 @@ public sealed class ExtensionSearchTests : IDisposable
         Assert.Empty(Hits(unspecified(State("poly")), view: ExtensionSearchView.Empty));
         Assert.Empty(Hits(State("poly") with { Max = "10" }, exclude: true, view: ExtensionSearchView.Empty));
     }
+    /// <summary>同じ欄の範囲どうしは和集合（spec search-filters.md「同じ種類どうしは和集合」に乗る）。別の種類・別の型との間は AND のまま</summary>
+    [Fact]
+    public async Task 同じ欄の範囲を2つ置くと_どちらかに当たる商品()
+    {
+        await SeedAndLoadAsync();
+        var context = new SearchModuleContext(
+            () => AvatarCompatibilityIndex.Build(new AvatarRegistry()), ModificationUsage.Empty, RecentTimes.Empty, null, DateTimeOffset.Now)
+        {
+            Items = Items,
+            Extensions = Repo.SearchIndex.Current,
+            SavedSearches =
+            [
+                new SearchHistoryEntry
+                {
+                    Name = "少ないか多い",
+                    Modules =
+                    [
+                        State("poly") with { Min = "0", Max = "2000" },
+                        State("poly") with { Min = "50000", Max = "100000" },
+                    ],
+                },
+                new SearchHistoryEntry
+                {
+                    Name = "少ないか多いのA",
+                    Modules =
+                    [
+                        State("poly") with { Min = "0", Max = "2000" },
+                        State("grade") with { Items = ["a"] },
+                        State("poly") with { Min = "50000", Max = "100000" },
+                    ],
+                },
+            ],
+        };
+
+        string[] Use(string name)
+        {
+            var condition = SearchModuleConditions.Build(new SearchModuleState { Kind = nameof(SearchModuleKind.SavedSearch), Items = [name] }, context)!;
+            return Items.Where(item => condition.Matches(item, context)).Select(item => item.Id).ToArray();
+        }
+
+        Assert.Equal(["9600001", "9600002"], Use("少ないか多い"));
+        Assert.Equal(["9600001"], Use("少ないか多いのA"));
+    }
 }

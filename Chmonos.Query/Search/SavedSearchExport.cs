@@ -49,7 +49,7 @@ public static class SavedSearchExport
 
         // 画面の絞り込みの1回と同じ単位（SavedSearchMatcher と同じ並べ方）
         var units = new List<List<(SearchExpression Leaf, bool Excluded)>>();
-        var byKind = new Dictionary<SearchModuleKind, List<(SearchExpression, bool)>>();
+        var byKind = new Dictionary<string, List<(SearchExpression, bool)>>(StringComparer.Ordinal);
         foreach (var state in entry.Modules)
         {
             if (state is null || !state.Enabled || !Enum.TryParse<SearchModuleKind>(state.Kind, out var kind) || !Enum.IsDefined(kind))
@@ -82,16 +82,17 @@ public static class SavedSearchExport
             }
 
             var member = (new SearchExpression { Condition = request }, SearchModuleConditions.SupportsExclude(kind) && state.Exclude);
-            if (SearchModuleConditions.OrSameKind(kind) && byKind.TryGetValue(kind, out var unit))
+            var groupKey = SearchModuleConditions.OrGroupKey(kind, condition);
+            if (groupKey is not null && byKind.TryGetValue(groupKey, out var unit))
             {
                 unit.Add(member);
                 continue;
             }
 
             unit = [member];
-            if (SearchModuleConditions.OrSameKind(kind))
+            if (groupKey is not null)
             {
-                byKind[kind] = unit;
+                byKind[groupKey] = unit;
             }
 
             units.Add(unit);

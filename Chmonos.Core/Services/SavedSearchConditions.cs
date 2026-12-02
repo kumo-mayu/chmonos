@@ -71,8 +71,8 @@ public sealed class SavedSearchMatcher
             };
         }
 
-        // 画面の絞り込みの1回（App の SearchFilterPass）と同じ単位：範囲・日付の同じ種類は1つのまとまりにし、除かない物のどれかに当たり、除く物を全部通る物
-        var byKind = new Dictionary<SearchModuleKind, List<(ItemCondition, bool)>>();
+        // 画面の絞り込みの1回（App の SearchFilterPass）と同じ単位：範囲・日付の同じ種類（ほかのソフトの情報は同じ欄の範囲。OrGroupKey）は1つのまとまりにし、除かない物のどれかに当たり、除く物を全部通る物
+        var byKind = new Dictionary<string, List<(ItemCondition, bool)>>(StringComparer.Ordinal);
         foreach (var state in entry.Modules)
         {
             if (state is null || !state.Enabled || !Enum.TryParse<SearchModuleKind>(state.Kind, out var kind) || !Enum.IsDefined(kind))
@@ -93,16 +93,17 @@ public sealed class SavedSearchMatcher
             }
 
             var member = (condition, SearchModuleConditions.SupportsExclude(kind) && state.Exclude);
-            if (SearchModuleConditions.OrSameKind(kind) && byKind.TryGetValue(kind, out var unit))
+            var groupKey = SearchModuleConditions.OrGroupKey(kind, condition);
+            if (groupKey is not null && byKind.TryGetValue(groupKey, out var unit))
             {
                 unit.Add(member);
                 continue;
             }
 
             unit = [member];
-            if (SearchModuleConditions.OrSameKind(kind))
+            if (groupKey is not null)
             {
-                byKind[kind] = unit;
+                byKind[groupKey] = unit;
             }
 
             _units.Add(unit);

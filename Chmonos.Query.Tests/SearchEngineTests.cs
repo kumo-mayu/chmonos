@@ -594,4 +594,24 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal(("extension", "outfit-checker", "poly", 0.5, (double?)null, true), (request.Kind, request.Namespace, request.Field, request.Min, request.Max, request.Unspecified));
         Assert.Equal(state.Fingerprint, (ConditionKinds.ToState(request) with { Max = null }).Fingerprint);
     }
+    /// <summary>同じ欄の範囲を2つ置いた保存した検索は、OR のまとまりに書き出す（別の欄・別の種類とは AND）</summary>
+    [Fact]
+    public void 保存した検索の同じ欄の範囲2つは_ORに書き出す()
+    {
+        SearchModuleState Poly(string min, string max) => new()
+        {
+            Kind = nameof(SearchModuleKind.Extension),
+            Fields = [ExtensionCondition.Reference("outfit-checker", "poly")],
+            Min = min,
+            Max = max,
+        };
+        var other = new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("outfit-checker", "size")], Min = "1", Max = "2" };
+        var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [Poly("0", "2000"), other, Poly("50000", "100000")] }, SearchModuleContext.Unused);
+
+        Assert.Empty(unconverted);
+        var and = query.Where!.And!;
+        Assert.Equal(2, and.Count);
+        Assert.Equal([0d, 50000d], and[0].Or!.Select(leaf => leaf.Condition!.Min!.Value));
+        Assert.Equal("size", and[1].Condition!.Field);
+    }
 }
