@@ -30,7 +30,10 @@ public sealed class ExtensionSearchIndex
     /// <summary>読み込みを始めたか（始める前の書き込みは、読み込みが拾うので覚えない）。</summary>
     internal bool Started { get; private set; }
 
-    /// <summary>欄を読み終えた（起動の読み込み・<c>search</c> を付けた時の読み込み）。受け手は数え直す。重い処理をしない</summary>
+    /// <summary>
+    /// 欄の姿が変わった（起動の読み込み・<c>search</c> を付けた時の読み込みを読み終えた・宣言を書き換えた）。受け手は数え直す。重い処理をしない。
+    /// 値1つの書き込みでは流さない（<see cref="ExtensionRepository.ValuesChanged"/> が知らせる）
+    /// </summary>
     public event Action? Loaded;
 
     /// <summary>メモリに持つ欄か。表は検索も人の入力も持たない（宣言で断っている）が、念のため外す。</summary>
@@ -178,7 +181,7 @@ public sealed class ExtensionSearchIndex
         }
     }
 
-    /// <summary>欄を読み終えた事を知らせる（置き場の錠の外で呼ぶ）。</summary>
+    /// <summary>欄の姿が変わった事を知らせる（置き場の錠の外で呼ぶ）。</summary>
     internal void RaiseLoaded() => Loaded?.Invoke();
 
     /// <summary>起動の読み込みで、宣言を全部入れ終えた（これより後に無い欄は「欄が無い」）。</summary>

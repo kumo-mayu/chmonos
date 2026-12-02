@@ -82,6 +82,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     /// </summary>
     public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(string ns, Func<ExtensionSchemaFile?, ExtensionSchemaFile?> change, CancellationToken cancellationToken = default)
     {
+        ExtensionSchemaFile? written = null;
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -93,11 +94,19 @@ public sealed partial class ExtensionRepository(AppPaths paths)
             Directory.CreateDirectory(NamespaceDir(ns));
             await JsonStore.WriteAsync(SchemaPath(ns), updated, cancellationToken);
             IndexSchema(ns, updated);
+            written = updated;
             return updated;
         }
         finally
         {
             _gate.Release();
+
+            // search を外した欄・表示名を変えた欄は読み込みが走らず、読み終えた知らせも来ない。画面が古い欄を出し続けないよう、
+            // 錠を放してから知らせる（付けた欄は「読み込んでいます」に変わり、読み終えた時にもう1度来る）
+            if (written is not null && SearchIndex.Started)
+            {
+                SearchIndex.RaiseLoaded();
+            }
         }
     }
 

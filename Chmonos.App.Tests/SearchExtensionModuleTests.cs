@@ -178,6 +178,39 @@ public class SearchExtensionModuleTests
     });
 
     [Fact]
+    public Task 値を書くと_件数と結果を数え直す() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        module.MinText = "2000";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "下限で絞る");
+
+        // 人が商品の画面で書いた時と同じ口（知らせを流す）。記録の無かった商品が当たるようになる
+        var values = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>("""{"polygons": 3000}""")!;
+        await app.Services.Store.Extensions.ChangeValuesAsync(
+            Ns, ExtensionTarget.Item("3000004")!, (_, _) => new ExtensionValueFile { Values = values }, changedBy: ExtensionWriters.User);
+        await UiThread.Until(() => search.ResultSummary == "3 件", "書いた値で数え直す");
+        Assert.Equal("記録の無い商品（1）", module.UnrecordedLabel);
+    });
+
+    [Fact]
+    public Task 宣言でsearchを外すと_メニューから消え_条件は欄が無いと出す() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        await UiThread.Until(() => search.ResultSummary == "3 件", "足して絞る");
+
+        // 外した欄は読み込みが走らないので、宣言を書いた知らせで数え直す
+        await app.Services.Store.Extensions.ChangeSchemaAsync(Ns, schema => schema! with
+        {
+            Fields = [.. schema!.Fields.Select(field => field.Key == "polygons" ? field with { Search = false } : field)],
+        });
+        await UiThread.Until(() => module.Status == ExtensionFieldStatus.Missing, "欄が無くなる");
+        Assert.DoesNotContain(ExtensionEntries(search), entry => entry.Label == "作り物の道具：ポリゴン数");
+        await UiThread.Until(() => search.ResultSummary == "0 件", "当たらない条件として絞り直す");
+    });
+
+    [Fact]
     public Task 欄が無い条件は_この条件の欄はありませんと出して当たらない() => TestApp.Run(async app =>
     {
         var search = await StartLoadedAsync(app);

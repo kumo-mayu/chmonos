@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
+using Chmonos.Core.Storage;
 
 namespace Chmonos.App.ViewModels;
 
@@ -351,29 +352,50 @@ public sealed partial class SearchViewModel
         ModuleAdded?.Invoke(added);
     }
 
+    // 画面のスレッドへ回した数え直しの印（1：部品と結果・2：メニューも）。何度来ても1回にまとめる
     private int _extensionRefreshQueued;
 
     /// <summary>
-    /// ほかのソフトの欄を読み終えた（裏のスレッドで来る。宣言の後と名前空間ごとに何度も来る）。画面のスレッドへ1回にまとめて回し、
-    /// メニューを作り直し、条件の欄の出し分けを知らせ直し、使っていれば絞り直す（読み込み中は当たらなかったので、結果が変わる）
+    /// ほかのソフトの欄の姿が変わった（読み終えた・宣言を書き換えた。裏のスレッドで来る。宣言の後と名前空間ごとに何度も来る）。
+    /// メニューは宣言だけで決まるので、ここでだけ作り直す
     /// </summary>
-    private void OnExtensionsLoaded()
+    private void OnExtensionsLoaded() => QueueExtensionRefresh(2);
+
+    /// <summary>
+    /// 値が書かれた（裏のスレッドや商品の錠の中からも来る。置き場は読まずに回すだけ）。範囲の端・件数・結果が変わり得るので、部品と結果を数え直す
+    /// </summary>
+    private void OnExtensionValuesChanged(ExtensionValueChange change) => QueueExtensionRefresh(1);
+
+    /// <summary>画面のスレッドへ1回にまとめて回す（読み込み中は当たらなかった・値が変わったので、使っていれば結果が変わる）。</summary>
+    private void QueueExtensionRefresh(int level)
     {
-        if (Interlocked.Exchange(ref _extensionRefreshQueued, 1) == 1)
+        int queued;
+        do
         {
+            queued = Volatile.Read(ref _extensionRefreshQueued);
+            if (queued >= level)
+            {
+                return;
+            }
+        }
+        while (Interlocked.CompareExchange(ref _extensionRefreshQueued, level, queued) != queued);
+
+        if (queued != 0)
+        {
+            // 既に回してある（印を上げたので、回した先がメニューも作り直す）
             return;
         }
 
-        _dispatcher.InvokeAsync(() =>
-        {
-            Interlocked.Exchange(ref _extensionRefreshQueued, 0);
-            RefreshExtensionModules();
-        });
+        _dispatcher.InvokeAsync(() => RefreshExtensionModules(Interlocked.Exchange(ref _extensionRefreshQueued, 0) >= 2));
     }
 
-    internal void RefreshExtensionModules()
+    internal void RefreshExtensionModules(bool menu = true)
     {
-        RebuildModuleMenu();
+        if (menu)
+        {
+            RebuildModuleMenu();
+        }
+
         var used = false;
         foreach (var module in Modules.OfType<ExtensionModule>())
         {

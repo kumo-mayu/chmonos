@@ -117,6 +117,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
         global::Chmonos.App.Services.CardMetrics.Changed += RelayoutForCardSize;
         _dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
         _services.Store.Extensions.SearchIndex.Loaded += OnExtensionsLoaded;
+        _services.Store.Extensions.ValuesChanged += OnExtensionValuesChanged;
         ClearFiltersCommand = new RelayCommand(() => ClearFiltersKeepingHistoryAsync().Forget());
         SelectAllCommand = new RelayCommand(SelectAllShown);
         ClearSelectionCommand = new RelayCommand(ClearSelection);
