@@ -133,4 +133,5 @@ WPF の既定（Aero2）は色を型の中に直に持つので、色の表の�
 - **リストの行の見た目**：`ListRowBase`（`Views/ItemCardResources.xaml`）。余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰だけを持つ。
   検索・ショップ・フォルダの行（`ItemListRowStyle`）と改変の使ったものの行（`MemberListRowStyle`）が `BasedOn` で継ぎ、押したときの動き（`EventSetter`）と選んだ行の薄い青は継ぐ側に置く
   （改変の行は名前と右端のボタンだけが押せる）。乗せたときの色を型の Trigger に置かない（型の Trigger は Style の Trigger に勝ち、継ぐ側の「選んだ」が負ける）
+- **改変の画面の左の一覧**（ListView ではなく平らな行）は、右に出している行（プロジェクト・アバター・改変・使ったもの）の地を、リストの選んだ行と同じ `AccentSoft` にする（2026-12-03。乗せたときの灰しか無く、どの行を右に出しているか分からなかった）
 - **カードの行の一覧**：`CardRowsListBoxStyle`（`Themes/Controls.xaml`。`CardRowsListBox` が自分で当てる。余白・縦の流し方・仮想化の有無だけ画面が上書きする）

@@ -91,10 +91,14 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
                 </Trigger>
+                <!-- 右に出している行は薄い青（検索のリストの選んだ行と同じ色。乗せたときより後ろに置いて勝たせる。ModificationHubViewModel.ApplyShown） -->
+                <DataTrigger Binding="{Binding IsShown}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
-        <!-- 見出しの行。地の色を持っているので、乗せたときだけ少し濃くする -->
+        <!-- 見出しの行。地の色を持っているので、乗せたときだけ少し濃くする。右に出している見出しは薄い青（上の行と同じ） -->
         <Style x:Key="HubPressableHeader" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Bg}" />
             <Setter Property="CornerRadius" Value="6" />
@@ -104,6 +108,9 @@
                 <Trigger Property="IsMouseOver" Value="True">
                     <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
                 </Trigger>
+                <DataTrigger Binding="{Binding IsShown}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
 
@@ -338,11 +345,24 @@
                                   Command="{Binding DataContext.ShowProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                   CommandParameter="{Binding Path}" />
                 </Border.InputBindings>
-                <DockPanel>
-                    <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsProjectToggle" Subject="{Binding Title, StringFormat={}{0}の改変}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" Margin="0,-7"
+                <!--
+                    三角・名前と版・「Unityを開く」は上の段、「場所を付け替える…」と結果の知らせは下の段（2026-12-03 の画面の確かめ③）。
+                    1段の DockPanel だった頃は、見つからない行で三角と「Unityを開く」が4段の真ん中に来て、見つかる行（2段の真ん中）と位置がずれた
+                -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsProjectToggle" Subject="{Binding Title, StringFormat={}{0}の改変}" Style="{StaticResource HubToggle}" Margin="0,-7"
                                   IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
                     <!-- 文言はユーザ指摘（2026-09-13「「Unityで開く」は「Unityを開く」ですね」） -->
-                    <Button AutomationProperties.AutomationId="ModificationsProjectOpenUnity" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のUnityを開く}" DockPanel.Dock="Right" Content="Unityを開く" Style="{StaticResource SmallButton}"
+                    <Button AutomationProperties.AutomationId="ModificationsProjectOpenUnity" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のUnityを開く}" Grid.Column="2" Content="Unityを開く" Style="{StaticResource SmallButton}"
                             VerticalAlignment="Center" Margin="6,0,0,0"
                             IsEnabled="{Binding CanOpen}"
                             Visibility="{Binding IsProject, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -350,7 +370,7 @@
                             CommandParameter="{Binding Path}"
                             ToolTipService.ShowOnDisabled="True"
                             ToolTip="{Binding OpenHint}" />
-                    <StackPanel VerticalAlignment="Center">
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <Button AutomationProperties.AutomationId="ModificationsProjectLink" AutomationProperties.Name="{Binding Title}" Style="{StaticResource HubLink}"
                                 Command="{Binding DataContext.ShowProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}">
@@ -377,6 +397,9 @@
                                 <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                             </Border>
                         </WrapPanel>
+                    </StackPanel>
+                    <!-- 下の段は右端（「Unityを開く」の下）まで使う。知らせの文を少しでも長く1行に収める -->
+                    <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
                         <!--
                             フォルダが見つからない行だけに出す（ユーザ判断 2026-11-10）。見つかる行は右クリックから。
                             「Unityを開く」の横に並べると、幅900で左の欄（約300）に収まらず、プロジェクトの名前が数文字で切れた。見出しの下の段に置く
@@ -387,11 +410,15 @@
                                 Command="{Binding DataContext.RelocateProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}"
                                 ToolTip="移した先のフォルダを選び、改変と検索の条件を付け替えます。" />
-                        <!-- 「Unityを開く」「場所を付け替える…」の結果。出ていない間は場所を取らない（行の下が1度だけ下がる） -->
+                        <!--
+                            「Unityを開く」「場所を付け替える…」の結果。出ていない間は場所を取らない（行の下が1度だけ下がる）。
+                            折り返して全部出す（2026-12-03 の画面の確かめ②：左の欄の幅では「…Asset...」で切れ、どのフォルダを選べば良いかが読めなかった）
+                        -->
                         <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
+                                   Height="Auto" TextWrapping="Wrap" TextTrimming="None"
                                    Visibility="{Binding HasText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     </StackPanel>
-                </DockPanel>
+                </Grid>
             </Border>
         </DataTemplate>
 

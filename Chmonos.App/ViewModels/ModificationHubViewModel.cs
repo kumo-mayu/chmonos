@@ -330,6 +330,51 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
                 OnPropertyChanged(nameof(DetailWidthWanted));
                 RelayCommand.RaiseCanExecuteChanged();
                 ApplyNotice();
+                ApplyShown();
+            }
+        }
+    }
+
+    /// <summary>
+    /// 右に出している行に薄い青を付ける（2026-12-03 の画面の確かめ④：乗せたときの灰しか無く、どの行を右に出しているか分からなかった。
+    /// 検索のリストの選んだ行（ListRowBase を継ぐ行の AccentSoft）と同じ色）。畳んだ中の行にも付けておき、開いたときに付いているようにする
+    /// </summary>
+    private void ApplyShown()
+    {
+        var selection = Selection;
+        bool Shown(ModificationHubSelectionKind kind, string? key)
+            => selection is { } s && s.Kind == kind && key is not null && (kind == ModificationHubSelectionKind.Project
+                ? ModificationService.SamePath(s.Key, key)
+                : string.Equals(s.Key, key, StringComparison.Ordinal));
+
+        void Rows(IEnumerable<HubModificationRow> rows)
+        {
+            foreach (var row in rows)
+            {
+                row.IsShown = Shown(ModificationHubSelectionKind.Modification, row.Record.Id);
+                foreach (var member in row.Members)
+                {
+                    member.IsShown = selection is { Kind: ModificationHubSelectionKind.Member } s
+                        && s.Key == member.Record.Id && s.Index == member.Index;
+                }
+            }
+        }
+
+        foreach (var group in Groups)
+        {
+            switch (group)
+            {
+                case HubProjectGroup project:
+                    project.IsShown = Shown(ModificationHubSelectionKind.Project, project.Path);
+                    Rows(project.Modifications);
+                    break;
+                case HubAvatarGroup avatar:
+                    avatar.IsShown = Shown(ModificationHubSelectionKind.Avatar, avatar.AvatarItemId);
+                    Rows(avatar.Modifications);
+                    break;
+                case HubModificationRow row:
+                    Rows([row]);
+                    break;
             }
         }
     }
