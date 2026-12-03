@@ -294,18 +294,29 @@ public sealed class ExtensionSearchTests : IDisposable
     {
         await DeclareAsync(Fields(polySearch: false));
         await Repo.LoadSearchIndexAsync();
-        var written = new TaskCompletionSource<bool>();
+        var written = new TaskCompletionSource<(bool Done, long Ms)>();
+        var entered = 0;
         Repo.SearchIndex.Loaded += () =>
         {
-            if (Indexed("poly") is { IsLoaded: true } && !written.Task.IsCompleted)
+            // 知らせは宣言を書いた所と FillAsync の2か所から同時に来得る。書くのは1回だけにする
+            // （IsCompleted を見てから書くと、2つが同時に入って2回書く）
+            if (Indexed("poly") is { IsLoaded: true } && Interlocked.Exchange(ref entered, 1) == 0)
             {
                 // 錠の中で流すと、この書き込みは知らせが返るまで錠を取れない（5秒は待ち合いを見分けるだけの長さ）
-                written.TrySetResult(PutAsync("9600001", new { poly = 1 }).Wait(TimeSpan.FromSeconds(5)));
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var done = PutAsync("9600001", new { poly = 1 }).Wait(TimeSpan.FromSeconds(5));
+                written.TrySetResult((done, clock.ElapsedMilliseconds));
             }
         };
 
         await DeclareAsync(Fields());
-        Assert.True(await written.Task.WaitAsync(TimeSpan.FromSeconds(20)));
+
+        // 時々落ちた（2026-12-02。どの確かめで落ちたか分からず、再現もしなかった）。次に落ちた時に
+        // 「知らせが来なかった」か「書き込みが5秒で終わらなかった」かを分けて残す（ユーザ判断 2026-12-03「A」）
+        var finished = await Task.WhenAny(written.Task, Task.Delay(TimeSpan.FromSeconds(20)));
+        Assert.True(finished == written.Task, $"20秒待っても、poly を読み終えた知らせの中で書く所まで来なかった（受け手に入った={entered}）");
+        var (done, ms) = await written.Task;
+        Assert.True(done, $"知らせの中の書き込みが5秒で終わらなかった（{ms}ms。錠の中で知らせているか、ひどく混んでいる）");
     }
 
     /// <summary>日付・文字の一覧・avatarList・文字・URL の欄を作り物の3件に書いて、起動の読み込みをする。</summary>
