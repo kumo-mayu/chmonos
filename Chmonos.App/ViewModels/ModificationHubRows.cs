@@ -87,6 +87,15 @@ public abstract class HubExpandable : ViewModelBase
         }
     }
 
+    /// <summary>右に出している行か（薄い青。<see cref="ModificationHubViewModel"/> の ApplyShown が付け外す）。</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        set => SetField(ref _isShown, value);
+    }
+
+    private bool _isShown;
+
     /// <summary>畳む印。中身が無い行は出さない（押しても何も起きない印は嘘になる）。</summary>
     public string ExpandGlyph => !CanExpand ? string.Empty : IsExpanded ? "▾" : "▸";
 
@@ -110,6 +119,15 @@ public sealed class HubMemberRow : ViewModelBase, IHubNoticeTarget
 
     /// <summary>改変の中の位置。同じ商品を別の版で2回足せるので、位置で指す。</summary>
     public required int Index { get; init; }
+
+    /// <summary>右に出している行か（薄い青。見出しの <see cref="HubExpandable.IsShown"/> と同じ）。</summary>
+    public bool IsShown
+    {
+        get => _isShown;
+        set => SetField(ref _isShown, value);
+    }
+
+    private bool _isShown;
 
     public required ModificationMember Member { get; init; }
 

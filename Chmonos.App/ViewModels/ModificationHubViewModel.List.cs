@@ -45,6 +45,7 @@ public sealed partial class ModificationHubViewModel
         Lines.ReplaceAll(_lineBuilder.Build(Groups));
         RelayCommand.RaiseCanExecuteChanged();
         ApplyNotice();
+        ApplyShown();
 
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));

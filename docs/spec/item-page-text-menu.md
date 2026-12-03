@@ -14,6 +14,7 @@
   組み込んだ商品ページ（フォルダビュー・改変の画面）も同じ部品なので出る。
 - 編集画面の「商品説明」にも付ける。相手は編集画面の中の商品ページ（`SelectableText.MenuHost`）。左クリックの行き先（`Navigator`）は結ばず、今までどおりすべてブラウザで開く。
 - 名前・パスなど `PlainText` の短い字は、RichTextBox の既定のメニュー（コピー）のまま。
+- メニューが開いている間も、選んだ範囲の色を残す（2026-12-03。メニューへフォーカスが移ると色が消え、どの範囲に効くメニューか分からなかった。開いている間だけ `IsInactiveSelectionHighlightEnabled` を立てる。`TextMenu.KeepSelectionWhileOpen`）。
 
 ## 並び
 

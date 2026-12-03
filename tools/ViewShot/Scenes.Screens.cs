@@ -1036,6 +1036,41 @@ internal static partial class Scenes
         return new Shot(root) { Focus = () => Look.View<ModificationHubView>(root), FocusMargin = 0 };
     }
 
+    /// <summary>
+    /// 右クリックのメニューが開いている間の行・カードの印（2026-12-03 の画面の確かめ⑥）。台ではメニューを開けないので、
+    /// 開いた時に立つ印（MenuOpenMark.IsOpen）を直に立てて描く。リストは隣の行を選んで、選んだ行の青と見分けられるかも見る
+    /// </summary>
+    private static Scene SearchMenuOpenScene(string name, string title, bool list)
+        => new(name, title, async context =>
+        {
+            await SeedLibraryAsync(context, count: 8);
+            var main = await context.StartAsync();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => main.Search.TotalCount == 8, "商品を読み終える");
+            main.Search.ShowRecentlyAddedFirst();
+            main.Search.IsListMode = list;
+            await SceneContext.UntilAsync(() => main.Search.Rows.Sum(row => row.Cards.OfType<ItemCardViewModel>().Count()) == 8, "カードが並ぶ");
+            await context.SettleAsync();
+
+            System.Windows.FrameworkElement[] owners = list
+                ? Look.All<System.Windows.Controls.ListViewItem>(root).Cast<System.Windows.FrameworkElement>().ToArray()
+                : Look.All<Chmonos.App.Controls.ItemCardBorder>(root).Cast<System.Windows.FrameworkElement>().ToArray();
+            if (owners.Length < 3)
+            {
+                throw new InvalidOperationException($"行・カードが3つ並んでいません（{owners.Length}）。");
+            }
+
+            Chmonos.App.Controls.MenuOpenMark.SetIsOpen(owners[1], true);
+            if (list && owners[2].DataContext is ItemCardViewModel selected)
+            {
+                selected.IsSelected = true;
+            }
+
+            await context.SettleAsync();
+            return new Shot(root);
+        });
+
     private static IEnumerable<Scene> Search =>
     [
         new Scene("search-cards", "検索：カードの一覧（作り物の絵・長い名前・絵の無い商品）", async context =>
@@ -1053,6 +1088,9 @@ internal static partial class Scenes
             await context.SettleAsync();
             return new Shot(root);
         }),
+
+        SearchMenuOpenScene("search-cards-menu-open", "検索：2枚目のカードで右クリックのメニューが開いている間の印（地が乗せたときの灰）", list: false),
+        SearchMenuOpenScene("search-list-menu-open", "検索（リスト）：2行目で右クリックのメニューが開いている間の印（乗せたときの灰）と、選んだ行（3行目・薄い青）", list: true),
 
         new Scene("search-first-open", "検索：保存された条件が無い保存先で、最初に開いたとき（条件は既定の3つ）", async context =>
         {

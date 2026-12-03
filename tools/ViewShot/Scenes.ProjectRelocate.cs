@@ -18,6 +18,7 @@ internal static partial class Scenes
     [
         ProjectRelocateScene("hub-project-missing", "改変の画面（プロジェクトの見方）：フォルダが見つからないプロジェクトの行と、それを選んだ右の欄", 1280),
         ProjectRelocateScene("hub-project-missing-narrow", "改変の画面（プロジェクトの見方）：フォルダが見つからないプロジェクトの行・窓の最小の幅", 900),
+        ProjectRelocateScene("hub-project-missing-refused", "改変の画面（プロジェクトの見方）：プロジェクトでないフォルダを選んだ断りを行の下に折り返して出す・窓の最小の幅", 900, refused: true),
         ProjectVpmScene(),
         RecordedVpmScene("modification-recorded-vpm", "改変の詳細：記録した時のVPM（今と違う版・外した物・記録の後に入った物を目立たせる）", snapshot: true),
         RecordedVpmScene("modification-recorded-vpm-history", "改変の詳細：記録した時のVPM（控えの無い改変を、見つけたVPMの記録から補って出す）", snapshot: false),
@@ -241,7 +242,11 @@ internal static partial class Scenes
         });
     }
 
-    private static Scene ProjectRelocateScene(string name, string title, int width)
+    /// <param name="refused">
+    /// 付け替えで選んだフォルダがプロジェクトでなかった後の姿。台ではフォルダを選ぶ窓を開けないので、見つからない行の知らせに断りを直に入れる
+    /// （2026-12-03 の画面の確かめ②：左の欄の幅で「…Asset...」と切れていた）
+    /// </param>
+    private static Scene ProjectRelocateScene(string name, string title, int width, bool refused = false)
         => new(name, title, async context =>
         {
             await SeedModificationsAsync(context);
@@ -270,6 +275,11 @@ internal static partial class Scenes
 
             var hub = context.Screen<ModificationHubViewModel>();
             await SceneContext.UntilAsync(() => hub.Detail is HubProjectDetail, "右に見つからないプロジェクトが出る");
+            if (refused)
+            {
+                hub.Groups.OfType<HubProjectGroup>().First(group => group.IsMissing).Notice.Set(ModificationHubViewModel.NotProjectText, true);
+            }
+
             await context.SettleAsync();
 
             // 台ではメニューを開けないので、見出しの右クリックの項目・命令と、紐付けていない見出しでは開かないことを調べる
