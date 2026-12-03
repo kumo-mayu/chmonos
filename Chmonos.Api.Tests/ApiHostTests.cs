@@ -204,6 +204,14 @@ public sealed class ApiHostTests : IAsyncLifetime
         Assert.DoesNotContain("extensions", summary);
         Assert.Contains("id", summary);
 
+        // 読めていない拡張の欄の一覧は、ある時だけ書く（2026-12-03）。理由は列挙する
+        Assert.DoesNotContain("extensionsUnavailable", Required(schemas.GetProperty("SearchPage")));
+        Assert.Contains("items", Required(schemas.GetProperty("SearchPage")));
+        Assert.DoesNotContain("extensionsUnavailable", Required(schemas.GetProperty("FacetsAnswer")));
+        var reasons = schemas.GetProperty("ExtensionUnavailable").GetProperty("properties").GetProperty("reason").GetProperty("enum")
+            .EnumerateArray().Select(value => value.GetString()).ToList();
+        Assert.Equal(["loading", "failed"], reasons);
+
         var file = Required(schemas.GetProperty("FileRef"));
         Assert.DoesNotContain("contents", file);
         Assert.Contains("hash", file);
