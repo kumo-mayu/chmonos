@@ -236,6 +236,30 @@ internal static class TextMenu
             : LinkFrom(e.OriginalSource as DependencyObject) ?? TextMenuPlan.LinkAt(box.GetPositionFromPoint(Mouse.GetPosition(box), snapToText: false));
         var (plan, host) = Compose(box, link);
         Fill(menu, plan, host);
+        KeepSelectionWhileOpen(box, menu);
+    }
+
+    /// <summary>
+    /// メニューが開いている間も、選んだ範囲の色を残す（2026-12-03 の画面の確かめ①）。
+    /// メニューへフォーカスが移ると、本文は「フォーカスの無い箱の選択は描かない」既定で選択の色を消し、どの範囲に効くメニューか分からなかった
+    /// （選択は残っていて「コピー」は押せる。Esc で閉じると色が戻る）。開いている間だけ付け、閉じたら外す
+    /// （常に付けると、ほかの所を押した後も本文に色が残る）
+    /// </summary>
+    internal static void KeepSelectionWhileOpen(RichTextBox box, ContextMenu menu)
+    {
+        if (box.IsInactiveSelectionHighlightEnabled)
+        {
+            return;
+        }
+
+        box.IsInactiveSelectionHighlightEnabled = true;
+        void Restore(object sender, RoutedEventArgs e)
+        {
+            menu.Closed -= Restore;
+            box.ClearValue(System.Windows.Controls.Primitives.TextBoxBase.IsInactiveSelectionHighlightEnabledProperty);
+        }
+
+        menu.Closed += Restore;
     }
 
     /// <summary>

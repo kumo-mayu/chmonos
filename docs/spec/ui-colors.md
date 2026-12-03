@@ -131,6 +131,7 @@ WPF の既定（Aero2）は色を型の中に直に持つので、色の表の�
 - **確認待ちの印**：`UnconfirmedDot`・`ConfirmMarkButton`・`RejectMarkButton`（対応アバターの札と変換のつなぎ先の札）
 - **文字だけのボタンと畳む三角**：`HubLink`・`HubToggle`（`ManageResources.xaml`）。並べ替えの行の型は `ReorderRowTemplate`
 - **リストの行の見た目**：`ListRowBase`（`Views/ItemCardResources.xaml`）。余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰だけを持つ。
+  右クリックのメニューが開いている間も乗せたときの灰を残す（2026-12-03。エクスプローラと同じ。選択は変えない。`Controls/MenuOpenMark`）。商品のカード（`ItemCardFrame`）は地を同じ灰にし、枠を `BorderStrong` にする（地の大半が絵で、灰だけでは見分けにくい）。
   検索・ショップ・フォルダの行（`ItemListRowStyle`）と改変の使ったものの行（`MemberListRowStyle`）が `BasedOn` で継ぎ、押したときの動き（`EventSetter`）と選んだ行の薄い青は継ぐ側に置く
   （改変の行は名前と右端のボタンだけが押せる）。乗せたときの色を型の Trigger に置かない（型の Trigger は Style の Trigger に勝ち、継ぐ側の「選んだ」が負ける）
 - **改変の画面の左の一覧**（ListView ではなく平らな行）は、右に出している行（プロジェクト・アバター・改変・使ったもの）の地を、リストの選んだ行と同じ `AccentSoft` にする（2026-12-03。乗せたときの灰しか無く、どの行を右に出しているか分からなかった）

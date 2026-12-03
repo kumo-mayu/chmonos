@@ -257,6 +257,21 @@
     </DataTemplate>
 
     <!--
+        カードの枠。右クリックのメニューが開いている間は地を乗せたときの灰（SurfaceAlt）にし、どのカードのメニューか分かるようにする
+        （2026-12-03 の画面の確かめ⑥。メニューへマウスが移ると、どのカードにも印が無かった。リストの行と同じ MenuOpenMark）
+    -->
+    <Style x:Key="ItemCardFrame" TargetType="controls:ItemCardBorder" BasedOn="{StaticResource Card}">
+        <Setter Property="controls:MenuOpenMark.Track" Value="True" />
+        <Style.Triggers>
+            <!-- カードは地の大半が絵で、灰だけでは隣と見分けにくかった（台で撮って見た）。枠も一段濃くする -->
+            <Trigger Property="controls:MenuOpenMark.IsOpen" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--
         乗せた部品の入れ物。ふだんは畳んでおき、乗せたときか選択中にだけ出す。
         畳んだ入れ物は測られないので、中の部品（区切り・枚数・チェック・中を見る）は出すまで作られない
     -->
@@ -381,7 +396,7 @@
                                     Tab で止まり、Enter・Space で押したのと同じことをする（点検 2026-09-23：キーボードだけでは
                                     検索→商品ページ→戻るが進められなかった）。右クリックのメニューは Shift+F10・アプリケーションキーで出る
                                 -->
-                                <controls:ItemCardBorder Style="{StaticResource Card}" Width="{DynamicResource CardWidth}" Height="{DynamicResource CardHeight}"
+                                <controls:ItemCardBorder Style="{StaticResource ItemCardFrame}" Width="{DynamicResource CardWidth}" Height="{DynamicResource CardHeight}"
                                         Cursor="Hand" MouseLeftButtonUp="OnCardClick" MouseDown="OnCardMouseDown"
                                         Focusable="True" KeyDown="OnCardKeyDown" Invoked="OnCardInvoked" Loaded="OnCardLoaded" FocusVisualStyle="{StaticResource CardFocusVisual}"
                                         GotKeyboardFocus="OnCardFocusChanged" LostKeyboardFocus="OnCardFocusChanged"
@@ -908,7 +923,7 @@
 
     <!--
         リストの行の見た目の土台（検索・ショップ・フォルダのリストと、改変の「使ったもの」のリストが BasedOn で継ぐ）。
-        余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰だけを持ち、押したときの動き（EventSetter）と選んだ行の色は持たない。
+        余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰（右クリックのメニューが開いている間も）だけを持ち、押したときの動き（EventSetter）と選んだ行の色は持たない。
         改変の行は「名前と右端のボタンだけ押せる」ので、押す動きまで共有すると行のどこを押しても開いてしまう。
         背景は Row が TemplateBinding で受け、乗せたときと選んだときは Style の Trigger で替える
         （テンプレートの Trigger は Style の Trigger に勝つので、テンプレートに乗せたときを置くと、継ぐ側の「選んだ」が負ける）。
@@ -922,6 +937,7 @@
         <Setter Property="MinHeight" Value="{Binding ListRowHeight, Source={x:Static vm:ItemViewSize.Current}}" />
         <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}" />
         <Setter Property="ContextMenu" Value="{StaticResource CardMenu}" />
+        <Setter Property="controls:MenuOpenMark.Track" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
@@ -935,6 +951,10 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
+            </Trigger>
+            <!-- 右クリックのメニューが開いている間も乗せたときの色を残し、どの行のメニューか分かるようにする（エクスプローラと同じ。MenuOpenMark） -->
+            <Trigger Property="controls:MenuOpenMark.IsOpen" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
             </Trigger>
         </Style.Triggers>
