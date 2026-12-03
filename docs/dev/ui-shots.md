@@ -66,6 +66,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 27種の足した直後 | `catalog-module-category` … `catalog-module-updated`（27場面） |
 | 24種の値を入れた姿 | `catalog-module-*-set`（改変・Unityプロジェクトは作り物に選べる物が無いので無し。編集状況は下の2つ） |
 | 編集状況（未入力のみ・両方） | `search-edit-status`・`search-edit-status-both` |
+| 編集状況にほかのソフトの欄（未入力のみ・両方。宣言から消えた欄の行） | `search-edit-status-extension`・`search-edit-status-extension-both` |
 | 除く・畳んだ姿・AND の要約 | `search-exclude` |
 | 同じ種類を2つ・隣に並べた後 | `search-many`・`search-many-grouped` |
 | 価格の外れ値（払った額・BOOTHの価格） | `search-price-outliers-paid`・`search-price-outliers-booth` |

@@ -1131,7 +1131,8 @@
                                             <ItemsControl.ItemTemplate>
                                                 <!--
                                                     ほかのソフトの欄が宣言から消えた項目は、名前を薄くして「この欄はありません」を添える（数えない。外せる）。
-                                                    薄さは「両方」の間と同じ 0.45。長いソフト名・欄名は折り返す
+                                                    薄さは「両方」の間と同じ 0.45。「両方」の間は外の欄ごと薄いので重ねない（重ねると約0.2で読めない。
+                                                    条件のつなぎ方の MatchModeDimmed と同じ決まり）。長いソフト名・欄名は折り返す
                                                 -->
                                                 <DataTemplate DataType="{x:Type vm:EditFieldToggle}">
                                                     <CheckBox IsChecked="{Binding IsOn, Mode=TwoWay}" Margin="0,0,0,3"
@@ -1142,9 +1143,13 @@
                                                                 <TextBlock.Style>
                                                                     <Style TargetType="TextBlock">
                                                                         <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsMissing}" Value="True">
+                                                                            <MultiDataTrigger>
+                                                                                <MultiDataTrigger.Conditions>
+                                                                                    <Condition Binding="{Binding IsMissing}" Value="True" />
+                                                                                    <Condition Binding="{Binding DataContext.CanEditFields, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True" />
+                                                                                </MultiDataTrigger.Conditions>
                                                                                 <Setter Property="Opacity" Value="0.45" />
-                                                                            </DataTrigger>
+                                                                            </MultiDataTrigger>
                                                                         </Style.Triggers>
                                                                     </Style>
                                                                 </TextBlock.Style>

@@ -103,6 +103,23 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-edit-status-extension-both", "編集状況：「両方」の間。外の欄ごと薄く、宣言から消えた欄の行は重ねて薄くしない", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            search.ApplySaved(new SearchHistoryEntry
+            {
+                Modules =
+                [
+                    new SearchModuleState
+                    {
+                        Kind = nameof(SearchModuleKind.Unedited), Choice = EditStatusCondition.NeutralKey,
+                        Fields = ["userTags", $"ext:{ExtensionNs}/goodFit", $"ext:{ExtensionNs}/gone"],
+                    },
+                ],
+            });
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
     ];
 
     /// <summary>作り物の8件のうち偶数番に値を書き、数・真偽・選択肢・日付・文字の一覧・avatarList・文字の欄を宣言して読み込む。</summary>
