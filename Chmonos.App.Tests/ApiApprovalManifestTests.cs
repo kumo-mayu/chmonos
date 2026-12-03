@@ -46,6 +46,9 @@ public sealed class ApiApprovalManifestTests
         Assert.Equal(
             [new ApiClientLaunchLine(Exe, false), new ApiClientLaunchLine("-File", true), new ApiClientLaunchLine("\"C:/作り物/台本 置き場/run.ps1\"", true)],
             model.LaunchCommandLines);
+
+        // 読み上げの名前（項目の ToString）は行の字そのもの（前は record の既定の形が読まれた）
+        Assert.Equal(["-File", "\"C:/作り物/台本 置き場/run.ps1\""], model.LaunchCommandLines.Skip(1).Select(line => line.ToString()));
     }
 
     [Theory]

@@ -4,7 +4,14 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>起動のコマンドラインの1行（引数なら字下げして出す）。</summary>
-public sealed record ApiClientLaunchLine(string Text, bool IsArgument);
+public sealed record ApiClientLaunchLine(string Text, bool IsArgument)
+{
+    /// <summary>
+    /// 一覧の項目の読み上げの名前は項目の ToString から作られる。record の既定の形（「ApiClientLaunchLine { Text = … }」）が
+    /// 読まれていたので、行の字そのものにする（2026-12-03 に UI Automation で見た）
+    /// </summary>
+    public override string ToString() => Text;
+}
 
 /// <summary>書き込みか見張りの種類1つのチェック（許しの窓と、設定の「つないでいるソフト」の行）。</summary>
 public sealed class ApiScopeChoice : ViewModelBase

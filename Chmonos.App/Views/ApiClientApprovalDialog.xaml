@@ -198,7 +198,8 @@
         -->
         <StackPanel Visibility="{Binding HasLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="押した時の起動" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding LaunchText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+            <!-- ほかの節の説明（「データの読み取りは…」）と同じ字の大きさ。型を付けないと見出しのように大きく太く出た（2026-12-03 に画面で見た） -->
+            <TextBlock Text="{Binding LaunchText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="ApiApproval.LaunchText" />
             <!-- 1行目は実行ファイル、2行目からは引数を1つずつ字下げして並べる（引数の途中で折り返さず、切れ目を読み違えない） -->
             <ItemsControl ItemsSource="{Binding LaunchCommandLines}" Margin="0,6,0,0"
@@ -206,7 +207,9 @@
                           Visibility="{Binding CanLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <TextBlock x:Name="Line" Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap" />
+                        <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた。2026-12-03） -->
+                        <TextBlock x:Name="Line" Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                                   AutomationProperties.Name="{Binding Text}" />
                         <DataTemplate.Triggers>
                             <DataTrigger Binding="{Binding IsArgument}" Value="True">
                                 <Setter TargetName="Line" Property="Margin" Value="16,0,0,0" />
