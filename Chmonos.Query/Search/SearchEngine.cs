@@ -51,7 +51,15 @@ public sealed record SortRequest(string Field, string? Order = null);
 
 /// <param name="Total">式に当たった数の全部（この答えに入れた数ではない）。</param>
 /// <param name="NextCursor">続きがあれば、次に送る印。無ければ null。</param>
-public sealed record SearchPage(IReadOnlyList<ItemSummary> Items, int Total, string? NextCursor);
+public sealed record SearchPage(IReadOnlyList<ItemSummary> Items, int Total, string? NextCursor)
+{
+    /// <summary>
+    /// まだ読めていない拡張の欄（<c>include=extensions</c> で入れる欄と、式の条件に使った欄のうち）。ある時だけ書く。
+    /// その欄は値を省き、条件に当てていないので、「値が無い」と見分けるために付ける（local-api-extensions-search.md「メモリに持つ欄」）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ExtensionUnavailable>? ExtensionsUnavailable { get; init; }
+}
 
 /// <summary>選択肢の件数（<c>POST /v1/search/facets</c>）。</summary>
 public sealed class FacetsRequest
@@ -85,7 +93,12 @@ public sealed record FacetsAnswer(
     int Total,
     IReadOnlyDictionary<string, IReadOnlyList<FacetValue>> Fields,
     AvatarGroupCounts? AvatarGroups,
-    IReadOnlyDictionary<string, AvatarGroupCounts>? ExtensionGroups = null);
+    IReadOnlyDictionary<string, AvatarGroupCounts>? ExtensionGroups = null)
+{
+    /// <summary>まだ読めていない拡張の欄（頼まれた <c>extension:</c> の欄と、式の条件に使った欄のうち。0件で数えている）。ある時だけ書く。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ExtensionUnavailable>? ExtensionsUnavailable { get; init; }
+}
 
 /// <summary>
 /// 検索の本体。式を組み（葉の判定は画面と同じ Core の物）、商品を絞り、並べ、続きの印で分けて返す。
@@ -121,7 +134,14 @@ public static class SearchEngine
 
         // 照らす時と答えの値を組む時で、拡張の欄の同じ姿を使う（途中で書かれても、当たった条件と返す値が食い違わない）
         var context = snapshot.ConditionContext(now);
-        var matched = Filter(snapshot, context, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, request.HasUnityPackage);
+        var withExtensions = includes.HasFlag(ItemIncludes.Extensions);
+        var availability = new ExtensionAvailability(context);
+        if (withExtensions)
+        {
+            availability.AddHeld();
+        }
+
+        var matched = Filter(snapshot, context, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, request.HasUnityPackage, availability);
         var ordered = matched
             .Select(item => (Item: item, Key: sort.Select(key => key.Value(item, snapshot)).ToArray()))
             .ToList();
@@ -142,13 +162,12 @@ public static class SearchEngine
         var next = start + page.Count < ordered.Count && page.Count > 0
             ? WriteCursor(page[^1].Key, page[^1].Item.Id, sort)
             : null;
-        var withExtensions = includes.HasFlag(ItemIncludes.Extensions);
         return new SearchPage(
             page.Select(entry => withExtensions
                 ? ItemMapper.Summary(entry.Item, snapshot) with { Extensions = ItemExtensionMemory.Read(context.Extensions, entry.Item.Id) }
                 : ItemMapper.Summary(entry.Item, snapshot)).ToList(),
             ordered.Count,
-            next);
+            next) { ExtensionsUnavailable = availability.Result };
     }
 
     /// <summary>
@@ -160,9 +179,10 @@ public static class SearchEngine
         var fields = request.Fields ?? FacetFields;
         var context = snapshot.ConditionContext(now);
         var extensions = new Dictionary<string, ExtensionFacet>(StringComparer.Ordinal);
+        var availability = new ExtensionAvailability(context);
         foreach (var field in fields)
         {
-            if (field is null || (!FacetFields.Contains(field) && !TryAddExtensionFacet(field, context.Extensions, extensions)))
+            if (field is null || (!FacetFields.Contains(field) && !TryAddExtensionFacet(field, context.Extensions, extensions, availability)))
             {
                 throw QueryException.Invalid(
                     "unknownFacet",
@@ -170,7 +190,8 @@ public static class SearchEngine
             }
         }
 
-        var items = Filter(snapshot, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, now, request.HasUnityPackage);
+        // 数える欄と同じ姿で絞る（別に取ると、間に読み終えた欄で、絞った姿と数えた姿が食い違う）
+        var items = Filter(snapshot, context, request.Where, request.IncludeHidden, request.IncludeAdult, request.TextOptions, request.HasUnityPackage, availability);
         var answer = new Dictionary<string, IReadOnlyList<FacetValue>>(StringComparer.Ordinal);
         Dictionary<string, AvatarGroupCounts>? extensionGroups = null;
         foreach (var field in fields)
@@ -200,7 +221,7 @@ public static class SearchEngine
             groups = new AvatarGroupCounts(items.Count - unspecified, unspecified);
         }
 
-        return new FacetsAnswer(items.Count, answer, groups, extensionGroups);
+        return new FacetsAnswer(items.Count, answer, groups, extensionGroups) { ExtensionsUnavailable = availability.Result };
     }
 
     /// <summary>拡張の欄の名前の頭（<c>extension:名前空間/欄</c>。画面の状態の <c>名前空間/欄</c> に頭を付けて、決まった欄の名前と混ざらないようにする）。</summary>
@@ -209,9 +230,10 @@ public static class SearchEngine
     /// <summary>
     /// 拡張の欄の名前を読み、数え方を足す。数えられない名前（形が違う・宣言に無い・<c>search</c> の無い欄・メモリに持たない型）は false
     /// （決まった欄の名前の打ち間違いと同じく <c>unknownFacet</c> で断る）。
-    /// 宣言をまだ全部読んでいない時と、欄の値を読み終えていない時は断らず、条件と同じく当たらない物として 0 件で返す（無いとは言えない）
+    /// 宣言をまだ全部読んでいない時と、欄の値を読み終えていない時は断らず、条件と同じく当たらない物として 0 件で返し、
+    /// 答えの <c>extensionsUnavailable</c> に名前を書く（0件と「値が無い」を見分けられるように）
     /// </summary>
-    private static bool TryAddExtensionFacet(string field, ExtensionSearchView view, Dictionary<string, ExtensionFacet> extensions)
+    private static bool TryAddExtensionFacet(string field, ExtensionSearchView view, Dictionary<string, ExtensionFacet> extensions, ExtensionAvailability availability)
     {
         if (!field.StartsWith(ExtensionFacetPrefix, StringComparison.Ordinal)
             || ExtensionCondition.ParseReference(field[ExtensionFacetPrefix.Length..]) is not var (rawNs, key)
@@ -232,6 +254,7 @@ public static class SearchEngine
             return false;
         }
 
+        availability.AddValueField(ns, key);
         extensions[field] = new ExtensionFacet(held is { IsLoaded: true } ? held : null);
         return true;
     }
@@ -298,11 +321,12 @@ public static class SearchEngine
         bool includeHidden,
         bool includeAdult,
         TextOptionsRequest? textOptions,
-        bool? hasUnityPackage)
+        bool? hasUnityPackage,
+        ExtensionAvailability? availability = null)
     {
         var options = OptionsOf(textOptions);
         var budget = new ExpressionBudget();
-        var compiled = where is null ? new CompiledExpression.All() : Compile(where, snapshot, context, options, budget, 1);
+        var compiled = where is null ? new CompiledExpression.All() : Compile(where, snapshot, context, options, budget, 1, availability);
 
         // 検索用の文字列は、その対象を初めて探すときに畳んで覚える（SearchHaystack）。同時に来た問い合わせが同じ物を畳み合わないよう、1本ずつ照らす
         lock (snapshot.SearchGate)
@@ -321,7 +345,8 @@ public static class SearchEngine
         SearchModuleContext context,
         SearchOptions options,
         ExpressionBudget budget,
-        int depth)
+        int depth,
+        ExtensionAvailability? availability)
     {
         // and・or の中の null は入力の誤り（点検32：読む所で落ち、内部の誤りとして 500 を返していた）
         if (expression is null)
@@ -351,7 +376,7 @@ public static class SearchEngine
             var children = new List<CompiledExpression>(and.Count);
             foreach (var child in and)
             {
-                children.Add(Compile(child, snapshot, context, options, budget, depth + 1));
+                children.Add(Compile(child, snapshot, context, options, budget, depth + 1, availability));
             }
 
             return new CompiledExpression.And(children);
@@ -362,7 +387,7 @@ public static class SearchEngine
             var children = new List<CompiledExpression>(or.Count);
             foreach (var child in or)
             {
-                children.Add(Compile(child, snapshot, context, options, budget, depth + 1));
+                children.Add(Compile(child, snapshot, context, options, budget, depth + 1, availability));
             }
 
             return new CompiledExpression.Or(children);
@@ -370,7 +395,7 @@ public static class SearchEngine
 
         if (expression.Not is { } not)
         {
-            return new CompiledExpression.Not(Compile(not, snapshot, context, options, budget, depth + 1));
+            return new CompiledExpression.Not(Compile(not, snapshot, context, options, budget, depth + 1, availability));
         }
 
         if (++budget.Leaves > MaxLeaves)
@@ -384,6 +409,7 @@ public static class SearchEngine
         }
 
         var state = ConditionKinds.ToState(expression.Condition!);
+        availability?.AddCondition(state);
         var kind = Enum.Parse<SearchModuleKind>(state.Kind);
         return new CompiledExpression.Condition(kind, SearchModuleConditions.Build(state, context)!, context);
     }

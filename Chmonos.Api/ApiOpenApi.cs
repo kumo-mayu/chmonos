@@ -84,6 +84,13 @@ internal static class ApiOpenApi
             stateSchema.Enum = UnitySendStates.All.Select(value => (JsonNode)JsonValue.Create(value)!).ToList();
         }
 
+        // 読めていない拡張の欄の理由も同じく列挙する（待てば読める loading と、起動し直すまで読まない failed で、使い手の動きが変わる）
+        if (info.Type == typeof(Chmonos.Query.Search.ExtensionUnavailable)
+            && schema.Properties?.TryGetValue("reason", out var reason) == true && reason is OpenApiSchema reasonSchema)
+        {
+            reasonSchema.Enum = Chmonos.Query.Search.ExtensionUnavailableReasons.All.Select(value => (JsonNode)JsonValue.Create(value)!).ToList();
+        }
+
         return Task.CompletedTask;
     }
 
