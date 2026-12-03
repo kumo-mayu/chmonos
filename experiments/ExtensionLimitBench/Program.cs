@@ -34,13 +34,13 @@
 // 冷えた状態（再起動の直後）の測り方。OS の控えに載せないため、再起動の後は台のファイルを開く物を先に回さない：
 //   再起動の前：dotnet build -c Release experiments/ExtensionLimitBench、bench cachemake <台> pre-reboot（全部開くので必ず前に）、
 //              bench cacheenum <台> pre-reboot で mismatch 0 を見る。その後は台を触らない（アプリ・ほかの計測も）
-//   再起動の後：ログオンして数分置き（起動直後の裏の処理が静まるまで）、ほかの重い処理を止めて、1つずつこの順に1回ずつ：
-//     1. bench cacheenum   <台> cold    冷えた列挙（mismatch が 0 でなければ台が変わっているので、この回は無効）
-//     2. bench cachecheck  <台> cold    控えのファイルは冷えたまま・列挙は1で温まった後（照らす起動の残り）
-//     3. bench index       <台> cold    冷えた全部の読み（値のファイルは1・2で開いていないので冷えたまま。比べる元。約3分）
-//     4. bench cachecheck  <台> warm-after 温まった後の照らす起動（同じ回の比べ）
-//   出力の行は results.jsonl に足す（& bench ... | Add-Content results.jsonl）。1の enumMs が冷えた列挙、2の cacheReadMs が冷えた控えの読み。
-//   その和に2の schemaMs・fillMs を足した物が、案 i の冷えた起動の目安（3の indexMs と比べる）
+//   再起動の後：ログオンして数分置き（起動直後の裏の処理が静まるまで）、ほかの重い処理を止めて、1つずつこの順に1回ずつ。
+//   cacheenum は控えのファイルも読むので、再起動の後には回さない（控えが温まってしまう）：
+//     1. bench cachecheck  <台> cold        案 i の冷えた起動。cacheReadMs＝冷えた控えの読み・enumMs＝冷えた列挙・totalMs＝全体。
+//                                            reopened と missing が 0 でなければ台が変わっているので、この回は無効
+//     2. bench index       <台> cold        冷えた全部の読み（値のファイルは1で開いていないので冷えたまま。比べる元。約3分）
+//     3. bench cachecheck  <台> warm-after  温まった後の照らす起動（同じ回の比べ）
+//   出力の行は results.jsonl に足す（& bench ... | Add-Content results.jsonl）。1の totalMs を2の indexMs と比べる
 //
 // 出力は1行の JSON（標準出力）。まとめて回すのは同じフォルダの run.ps1
 using System.Diagnostics;
@@ -408,7 +408,9 @@ void CacheFill(bool check)
         enumMs += sw.ElapsedMilliseconds;
         sw.Restart();
         held.Add(SearchCacheProto.Fill(store.Extensions, ns, schema, cache, stamps));
+        // 解いた控えと日時の控えを放す（最後の名前空間の分がメモリの測りに残らないように）
         cache = null;
+        stamps = null;
         fillMs += sw.ElapsedMilliseconds;
     }
 
