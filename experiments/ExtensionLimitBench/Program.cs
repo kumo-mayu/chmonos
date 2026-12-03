@@ -22,6 +22,26 @@
 //   bench batch <保存先> <名前空間> <1件のバイト数> <回数>
 //       batch 200件を1回書く：確かめ（API の CheckEntry と同じく LoadValues＋Apply）と、書き込み（ChangeValuesAsync の中で Apply）を回数分
 //
+// 控え（キャッシュ）の試作（形は SearchCacheProto.cs の頭。控えは <保存先>/extension-search-cache/ に置く）：
+//   bench cachemake   <保存先> <札>   全部の値のファイルを開いて控えを作り直す（列挙・読む・書くの時間）
+//   bench cacheenum   <保存先> <札>   照らす列挙だけ（開かない）の時間。控えと合わない数 mismatch も出す
+//   bench cacheread   <保存先> <札>   控えを信じて埋める（案 ii の起動）。時間とメモリ
+//   bench cachecheck  <保存先> <札>   控えを列挙で照らし、違う物だけ開いて埋める（案 i の起動）。時間とメモリ
+//   bench cacheverify <保存先>        本物の読み込みと cachecheck の結果が全部の商品・欄で同じか
+//   bench cachedemo   <保存先>        softa の6件を外から変えて照らす見本（終わったら中身を戻し、softa の控えを作り直す）
+//   温まった状態の比べは同じフォルダの run-cache.ps1
+//
+// 冷えた状態（再起動の直後）の測り方。OS の控えに載せないため、再起動の後は台のファイルを開く物を先に回さない：
+//   再起動の前：dotnet build -c Release experiments/ExtensionLimitBench、bench cachemake <台> pre-reboot（全部開くので必ず前に）、
+//              bench cacheenum <台> pre-reboot で mismatch 0 を見る。その後は台を触らない（アプリ・ほかの計測も）
+//   再起動の後：ログオンして数分置き（起動直後の裏の処理が静まるまで）、ほかの重い処理を止めて、1つずつこの順に1回ずつ：
+//     1. bench cacheenum   <台> cold    冷えた列挙（mismatch が 0 でなければ台が変わっているので、この回は無効）
+//     2. bench cachecheck  <台> cold    控えのファイルは冷えたまま・列挙は1で温まった後（照らす起動の残り）
+//     3. bench index       <台> cold    冷えた全部の読み（値のファイルは1・2で開いていないので冷えたまま。比べる元。約3分）
+//     4. bench cachecheck  <台> warm-after 温まった後の照らす起動（同じ回の比べ）
+//   出力の行は results.jsonl に足す（& bench ... | Add-Content results.jsonl）。1の enumMs が冷えた列挙、2の cacheReadMs が冷えた控えの読み。
+//   その和に2の schemaMs・fillMs を足した物が、案 i の冷えた起動の目安（3の indexMs と比べる）
+//
 // 出力は1行の JSON（標準出力）。まとめて回すのは同じフォルダの run.ps1
 using System.Diagnostics;
 using System.Text.Json;
@@ -48,6 +68,12 @@ switch (args[0])
     case "memo": await Memo(); break;
     case "batch": await Batch(); break;
     case "index": await Index(); break;
+    case "cachemake": CacheMake(); break;
+    case "cacheenum": CacheEnum(); break;
+    case "cacheread": CacheFill(check: false); break;
+    case "cachecheck": CacheFill(check: true); break;
+    case "cacheverify": await CacheVerify(); break;
+    case "cachedemo": await CacheDemo(); break;
     default: Console.Error.WriteLine("知らない場面: " + args[0]); return 2;
 }
 
@@ -305,6 +331,194 @@ async Task Index()
     rec["namespaces"] = store.Extensions.SearchIndex.Current.Namespaces.Count;
     Settle(rec, "");
     GC.KeepAlive(items);
+    Emit(rec);
+}
+
+// ---- 控え（キャッシュ）の試作。形と照らし方は SearchCacheProto.cs の頭 ----
+
+// 全部の名前空間の控えを作り直す（全部のファイルを開く。冷えた読みを測る回では、再起動の前に済ませておく）
+void CacheMake()
+{
+    var rec = new Dictionary<string, object> { ["mode"] = "cachemake", ["label"] = args[2] };
+    long enumMs = 0, readMs = 0, writeMs = 0, bytes = 0, files = 0;
+    foreach (var (ns, schema) in store.Extensions.LoadAllSchemas())
+    {
+        var (cache, e, r) = SearchCacheProto.Build(store.Extensions, ns, schema);
+        var sw = Stopwatch.StartNew();
+        bytes += SearchCacheProto.Write(root, ns, cache);
+        writeMs += sw.ElapsedMilliseconds;
+        enumMs += e;
+        readMs += r;
+        files += cache.Ids.Count;
+    }
+
+    rec["files"] = files;
+    rec["enumMs"] = enumMs;
+    rec["readMs"] = readMs;
+    rec["writeMs"] = writeMs;
+    rec["cacheKB"] = bytes / 1024;
+    Emit(rec);
+}
+
+// 照らす列挙だけ（開かない）。時間の外で控えと比べ、合わない数を出す（0 でなければ台が変わっている＝冷えた回は無効）
+void CacheEnum()
+{
+    var rec = new Dictionary<string, object> { ["mode"] = "cacheenum", ["label"] = args[2] };
+    var schemas = store.Extensions.LoadAllSchemas();
+    var sw = Stopwatch.StartNew();
+    var all = schemas.Select(pair => (pair.Namespace, Stamps: SearchCacheProto.Enumerate(store.Extensions, pair.Namespace))).ToList();
+    rec["enumMs"] = sw.ElapsedMilliseconds;
+    rec["files"] = all.Sum(pair => pair.Stamps.Count);
+    var mismatch = 0;
+    foreach (var (ns, stamps) in all)
+    {
+        var cache = SearchCacheProto.Read(root, ns);
+        var cached = new Dictionary<string, SearchCacheProto.Stamp>(StringComparer.Ordinal);
+        for (var i = 0; i < (cache?.Ids.Count ?? 0); i++)
+        {
+            cached[cache!.Ids[i]] = new(cache.Lengths[i], cache.Ticks[i]);
+        }
+
+        mismatch += stamps.Count(pair => !cached.TryGetValue(pair.Key, out var c) || c != pair.Value) + cached.Keys.Count(id => !stamps.ContainsKey(id));
+    }
+
+    rec["mismatch"] = mismatch;
+    Emit(rec);
+}
+
+// 控えから埋める。check=false は照らさずに信じる（案 ii の起動）、true は列挙で照らして違う物だけ開く（案 i の起動）
+void CacheFill(bool check)
+{
+    var rec = new Dictionary<string, object> { ["mode"] = check ? "cachecheck" : "cacheread", ["label"] = args[2] };
+    Settle(rec, "base");
+    var alloc = GC.GetTotalAllocatedBytes(true);
+    var total = Stopwatch.StartNew();
+    var sw = Stopwatch.StartNew();
+    var schemas = store.Extensions.LoadAllSchemas();
+    rec["schemaMs"] = sw.ElapsedMilliseconds;
+    long readMs = 0, enumMs = 0, fillMs = 0;
+    var held = new List<SearchCacheProto.Filled>();
+    foreach (var (ns, schema) in schemas)
+    {
+        sw.Restart();
+        var cache = SearchCacheProto.Read(root, ns);
+        readMs += sw.ElapsedMilliseconds;
+        sw.Restart();
+        var stamps = check ? SearchCacheProto.Enumerate(store.Extensions, ns) : null;
+        enumMs += sw.ElapsedMilliseconds;
+        sw.Restart();
+        held.Add(SearchCacheProto.Fill(store.Extensions, ns, schema, cache, stamps));
+        cache = null;
+        fillMs += sw.ElapsedMilliseconds;
+    }
+
+    rec["totalMs"] = total.ElapsedMilliseconds;
+    rec["cacheReadMs"] = readMs;
+    rec["enumMs"] = enumMs;
+    rec["fillMs"] = fillMs;
+    rec["fromCache"] = held.Sum(f => f.FromCache);
+    rec["reopened"] = held.Sum(f => f.Reopened);
+    rec["missing"] = held.Sum(f => f.Missing);
+    rec["allocMB"] = Mb(GC.GetTotalAllocatedBytes(true) - alloc);
+    Settle(rec, "");
+    rec["addedHeapMB"] = Math.Round((double)rec["heapMB"] - (double)rec["baseheapMB"], 1);
+
+    // 本物の索引と比べる量：欄の値と入力済みだけを残す（日時の控えなど、試作が持つほかの物を除く）
+    var onlyValues = held.Select(f => (f.Values, f.Inputs)).ToList();
+    held.Clear();
+
+    // 控えのファイルの読みは大きな配列（LOH）を使う。LOH は既定では詰めないので、空いた所が残る量に見えないよう、この1回だけ詰める
+    System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+    Settle(rec, "values");
+    rec["valuesHeapMB"] = Math.Round((double)rec["valuesheapMB"] - (double)rec["baseheapMB"], 1);
+    GC.KeepAlive(onlyValues);
+    Emit(rec);
+}
+
+// 正しさ：本物の読み込み（LoadSearchIndexAsync）と、控えを照らして埋めた物が、全部の商品・欄で同じか
+async Task CacheVerify()
+{
+    var rec = new Dictionary<string, object> { ["mode"] = "cacheverify" };
+    await store.Extensions.LoadSearchIndexAsync();
+    var notes = new List<string>();
+    var bad = 0;
+    var reopened = 0;
+    foreach (var (ns, schema) in store.Extensions.LoadAllSchemas())
+    {
+        var filled = SearchCacheProto.Fill(store.Extensions, ns, schema, SearchCacheProto.Read(root, ns), SearchCacheProto.Enumerate(store.Extensions, ns));
+        reopened += filled.Reopened;
+        bad += SearchCacheProto.Diff(store.Extensions.SearchIndex.Current.Namespaces[ns], filled, notes);
+    }
+
+    rec["reopened"] = reopened;
+    rec["mismatch"] = bad;
+    rec["notes"] = notes;
+    Emit(rec);
+}
+
+// 正しさの見本：控えを作った後に、アプリの外・控えを直さない書き込みでファイルを変え、照らした結果を本物の読みと比べる。
+// 終わったら全部のファイルを元の中身に戻し、控えを作り直す（台は元の値に戻るが、戻したファイルの日時は新しくなる）
+async Task CacheDemo()
+{
+    const string Ns = "softa";
+    var schema = store.Extensions.LoadSchema(Ns)!;
+    var ids = SearchCacheProto.Enumerate(store.Extensions, Ns).Keys.Order(StringComparer.Ordinal).ToList();
+    string PathOf(string id) => store.Extensions.ValuePath(Ns, ExtensionTarget.Item(id)!);
+    int ScoreOf(string id) => store.Extensions.LoadValues(Ns, ExtensionTarget.Item(id)!)!.Values["score"].GetInt32();
+
+    // 役：A＝控えを直さずに書いた（落ちた時と同じ）・B＝控えの後に増えた・C＝消えた・D＝中身は同じで日時だけ戻した・
+    // E＝写しから戻した（控えは新しい値・ファイルは古い中身と古い日時）・F＝穴（大きさも日時も同じで中身だけ違う）
+    var a = ids[0]; var b = ids[1]; var c = ids[2]; var d = ids[3]; var e = ids[4];
+    var f = ids.Skip(5).First(id => ScoreOf(id) is >= 10 and <= 88);
+    var roles = new Dictionary<string, string> { [a] = "A", [b] = "B", [c] = "C", [d] = "D", [e] = "E", [f] = "F" };
+    var original = roles.Keys.ToDictionary(id => id, id => (Bytes: File.ReadAllBytes(PathOf(id)), Time: File.GetLastWriteTimeUtc(PathOf(id))));
+
+    async Task SetScore(string id, int score) => await store.Extensions.ChangeValuesAsync(Ns, ExtensionTarget.Item(id)!, (_, file) =>
+        file! with { Values = new(file.Values, StringComparer.Ordinal) { ["score"] = JsonSerializer.SerializeToElement(score) } });
+
+    var rec = new Dictionary<string, object> { ["mode"] = "cachedemo" };
+    try
+    {
+        await SetScore(e, 1);      // E の新しい値（控えはこれを持つ）
+        File.Delete(PathOf(b));    // B は控えに無い
+        var (cache, _, _) = SearchCacheProto.Build(store.Extensions, Ns, schema);
+        SearchCacheProto.Write(root, Ns, cache);
+
+        File.WriteAllBytes(PathOf(b), original[b].Bytes);
+        await SetScore(a, 2);
+        File.Delete(PathOf(c));
+        File.SetLastWriteTimeUtc(PathOf(d), original[d].Time.AddHours(-1));
+        File.WriteAllBytes(PathOf(e), original[e].Bytes);
+        File.SetLastWriteTimeUtc(PathOf(e), original[e].Time);
+        var fTime = File.GetLastWriteTimeUtc(PathOf(f));
+        var fText = System.Text.Encoding.UTF8.GetString(original[f].Bytes);
+        var fScore = ScoreOf(f);
+        File.WriteAllText(PathOf(f), fText.Replace($"\"score\": {fScore},", $"\"score\": {fScore + 11},"), new System.Text.UTF8Encoding(false));
+        File.SetLastWriteTimeUtc(PathOf(f), fTime);
+        rec["fSameLength"] = new FileInfo(PathOf(f)).Length == original[f].Bytes.Length;
+
+        var filled = SearchCacheProto.Fill(store.Extensions, Ns, schema, SearchCacheProto.Read(root, Ns), SearchCacheProto.Enumerate(store.Extensions, Ns));
+        rec["reopened"] = filled.ReopenedIds.Select(id => roles.GetValueOrDefault(id, id)).Order().ToList();
+        rec["missing"] = filled.Missing;
+
+        // 本物は別の置き場の口で読む（この置き場の口は書き込みに使ったので、読み込みを1回だけにしない）
+        var fresh = new DataStore(new AppPaths(root));
+        await fresh.Extensions.LoadSearchIndexAsync();
+        var notes = new List<string>();
+        rec["mismatch"] = SearchCacheProto.Diff(fresh.Extensions.SearchIndex.Current.Namespaces[Ns], filled, notes);
+        rec["notes"] = notes.Select(note => roles.Aggregate(note, (text, pair) => text.Replace(pair.Key, pair.Value))).ToList();
+    }
+    finally
+    {
+        foreach (var (id, saved) in original)
+        {
+            File.WriteAllBytes(PathOf(id), saved.Bytes);
+        }
+
+        var (cache, _, _) = SearchCacheProto.Build(store.Extensions, Ns, schema);
+        SearchCacheProto.Write(root, Ns, cache);
+    }
+
     Emit(rec);
 }
 
