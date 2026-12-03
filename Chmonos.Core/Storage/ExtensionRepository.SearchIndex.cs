@@ -261,7 +261,7 @@ public sealed partial class ExtensionRepository
     internal static readonly TimeSpan SearchCacheRewriteDelay = TimeSpan.FromSeconds(30);
 
     private readonly object _cacheSync = new();
-    private readonly HashSet<string> _staleCaches = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _staleCaches = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _cacheWrite = new(1, 1);
     private bool _cacheRewriteScheduled;
 
@@ -269,10 +269,11 @@ public sealed partial class ExtensionRepository
     internal Func<Task> SearchCacheDelay { get; set; } = () => Task.Delay(SearchCacheRewriteDelay);
 
     /// <summary>
-    /// 名前空間の控えが古くなった（錠の中で、書いた直後に呼ぶ）。間を置いて書き直す。
+    /// 名前空間の控えが古くなった（錠の中で、書いた直後に呼ぶ）。間を置いて書き直す。<paramref name="itemId"/> はこのアプリが書いた商品で、
+    /// 書き直しでは姿を照らさずに必ず開く（大きさが同じ値を、控えの日時と同じ目の中で書き直すと、姿では気付けない。日時の目が粗い置き場で起き得る）。
     /// アプリを閉じる時は書き直さない（閉じるのを待たせない）：控えは照らして使うので、書き直せなかった分は次の起動で開き直して作り直す
     /// </summary>
-    private void MarkSearchCacheStale(string ns)
+    private void MarkSearchCacheStale(string ns, string? itemId = null)
     {
         if (!SearchIndex.Started)
         {
@@ -282,7 +283,16 @@ public sealed partial class ExtensionRepository
 
         lock (_cacheSync)
         {
-            _staleCaches.Add(ns);
+            if (!_staleCaches.TryGetValue(ns, out var written))
+            {
+                _staleCaches[ns] = written = new HashSet<string>(StringComparer.Ordinal);
+            }
+
+            if (itemId is not null)
+            {
+                written.Add(itemId);
+            }
+
             if (_cacheRewriteScheduled)
             {
                 return;
@@ -291,9 +301,11 @@ public sealed partial class ExtensionRepository
             _cacheRewriteScheduled = true;
         }
 
+        // 待ちはここで始める（裏のスレッドが動くのを待たずに、最初の書き込みの時から数える）
+        var delay = SearchCacheDelay();
         _ = Task.Run(async () =>
         {
-            await SearchCacheDelay();
+            await delay;
             await RewriteStaleSearchCachesAsync();
         });
     }
@@ -301,6 +313,7 @@ public sealed partial class ExtensionRepository
     /// <summary>古くなった控えを今書き直す（間を置いた後に呼ぶ。試験も）。失敗はログに残すだけ（次の起動で作り直す）。</summary>
     internal async Task RewriteStaleSearchCachesAsync()
     {
+        var loaded = true;
         try
         {
             // 起動の読み込みが済むまで書き直さない。済む前に書き直すと、控えの無い名前空間で、値のファイルを全部、読み込みと別にもう一度読む
@@ -312,21 +325,27 @@ public sealed partial class ExtensionRepository
         catch (Exception)
         {
             // 読み込みの失敗は読み込みがログに残している。この起動では控えを書かない（次の起動で全部読んで作り直す）
+            loaded = false;
         }
 
-        string[] namespaces;
+        (string Namespace, HashSet<string> Written)[] stale;
         lock (_cacheSync)
         {
-            namespaces = [.. _staleCaches];
+            stale = [.. _staleCaches.Select(pair => (pair.Key, pair.Value))];
             _staleCaches.Clear();
             _cacheRewriteScheduled = false;
         }
 
-        foreach (var ns in namespaces.Order(StringComparer.Ordinal))
+        if (!loaded)
+        {
+            return;
+        }
+
+        foreach (var (ns, written) in stale.OrderBy(entry => entry.Namespace, StringComparer.Ordinal))
         {
             try
             {
-                await RewriteSearchCacheAsync(ns);
+                await RewriteSearchCacheAsync(ns, written);
             }
             catch (Exception exception)
             {
@@ -339,9 +358,9 @@ public sealed partial class ExtensionRepository
     /// 名前空間1つの控えを、今のファイルから作り直す（錠は取らない：値の書き込みを待たせない）。
     /// 前の控えと大きさ・日時が同じ物は前の値を使い、違う物だけ開く。先に列挙し、その日時を開いた中身と組にする
     /// （間に書かれても「古い日時と新しい中身」になり、次の起動で日時が違って開き直すだけ。逆の組は作らない）。
-    /// 宣言の欄が変わった時は前の控えを使えないので全部開く（宣言の変更はまれ）
+    /// 宣言の欄が変わった時は前の控えを使えないので全部開く（宣言の変更はまれ）。<paramref name="written"/>（このアプリが書いた商品）は姿が同じでも開く
     /// </summary>
-    private async Task RewriteSearchCacheAsync(string ns)
+    private async Task RewriteSearchCacheAsync(string ns, IReadOnlySet<string> written)
     {
         await _cacheWrite.WaitAsync();
         try
@@ -354,7 +373,7 @@ public sealed partial class ExtensionRepository
             var fields = ExtensionSearchCache.FieldsOf(LoadSchema(ns));
             if (fields.Count == 0)
             {
-                ExtensionSearchCache.Delete(paths, ns);
+                await ExtensionSearchCache.DeleteAsync(paths, ns);
                 return;
             }
 
@@ -363,7 +382,7 @@ public sealed partial class ExtensionRepository
             var fresh = new Dictionary<string, ExtensionSearchCache.Entry>(stamps.Count, StringComparer.Ordinal);
             foreach (var (id, stamp) in stamps)
             {
-                if (old is not null && old.TryGetValue(id, out var entry) && entry.Stamp == stamp)
+                if (!written.Contains(id) && old is not null && old.TryGetValue(id, out var entry) && entry.Stamp == stamp)
                 {
                     fresh[id] = entry;
                 }
@@ -444,7 +463,7 @@ public sealed partial class ExtensionRepository
         if (target.Kind == ExtensionTarget.Items)
         {
             SearchIndex.ApplyValues(ns, target.Key, file is { Values.Count: > 0 } ? file : null);
-            MarkHeldSearchCacheStale(ns);
+            MarkHeldSearchCacheStale(ns, target.Key);
         }
     }
 
@@ -458,7 +477,7 @@ public sealed partial class ExtensionRepository
         foreach (var ns in SearchIndex.Current.Namespaces.Keys)
         {
             SearchIndex.ApplyValues(ns, target.Key, ReadValuesOrNull(ns, target));
-            MarkSearchCacheStale(ns);
+            MarkSearchCacheStale(ns, target.Key);
         }
     }
 
@@ -470,11 +489,11 @@ public sealed partial class ExtensionRepository
     }
 
     /// <summary>検索用に持つ欄のある名前空間だけ、控えを古いとする（持たない名前空間の書き込みで書き直しを走らせない）。</summary>
-    private void MarkHeldSearchCacheStale(string ns)
+    private void MarkHeldSearchCacheStale(string ns, string? itemId = null)
     {
         if (SearchIndex.Current.Namespaces.ContainsKey(ns))
         {
-            MarkSearchCacheStale(ns);
+            MarkSearchCacheStale(ns, itemId);
         }
     }
 }

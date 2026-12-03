@@ -92,6 +92,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         await PutAsync("9600001", new { poly = 1500.5, grade = "a", made = "2026-12-01", note = 1, tags = new[] { "x" } });
         await PutAsync("9600002", new { poly = 70000, grade = "b", tags = Array.Empty<string>() });
         await PutAsync("9600003", new { note = 2 });
+        await PutAsync("9600006", new { poly = 9 });
         await RestartAsync();
     }
 
@@ -113,7 +114,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
     public async Task 控えが無ければ全部開いて控えを作り_次の起動は開かずに同じ値を入れる()
     {
         await SeedAsync();
-        Assert.Equal(["9600001", "9600002", "9600003"], _opened.Order());
+        Assert.Equal(["9600001", "9600002", "9600003", "9600006"], _opened.Order());
         Assert.True(File.Exists(CachePath));
         AssertSeedValues();
 
@@ -129,7 +130,18 @@ public sealed class ExtensionSearchCacheTests : IDisposable
 
         // 読み込みをしていない置き場（アプリの外で書いたのと同じ：控えは直さない）
         _store = new DataStore(_paths);
+
+        // 日時だけが違う：大きさが同じ値に書き直し、日時は控えと違う決まった値にする（書いた時刻の差に頼らない）
+        var sameLength = File.ReadAllBytes(ValueFile("9600001")).Length;
         await PutAsync("9600001", new { poly = 1600.5, grade = "a", made = "2026-12-01", note = 1, tags = new[] { "x" } });
+        Assert.Equal(sameLength, File.ReadAllBytes(ValueFile("9600001")).Length);
+        File.SetLastWriteTimeUtc(ValueFile("9600001"), new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        // 大きさだけが違う：書いた後に日時を控えの時の値へ戻す
+        var cachedTime = File.GetLastWriteTimeUtc(ValueFile("9600006"));
+        await PutAsync("9600006", new { poly = 123456.25 });
+        File.SetLastWriteTimeUtc(ValueFile("9600006"), cachedTime);
+
         await PutAsync("9600004", new { poly = 5 });
         File.Delete(ValueFile("9600002"));
 
@@ -138,9 +150,11 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         File.SetLastWriteTimeUtc(ValueFile("9600003"), new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
         await RestartAsync();
-        Assert.Equal(["9600001", "9600003", "9600004"], _opened.Order());
+        Assert.Equal(["9600001", "9600003", "9600004", "9600006"], _opened.Order());
         Assert.True(Indexed("poly").TryGetValue("9600001", out var changed));
         Assert.Equal(1600.5, changed);
+        Assert.True(Indexed("poly").TryGetValue("9600006", out var resized));
+        Assert.Equal(123456.25, resized);
         Assert.True(Indexed("poly").TryGetValue("9600003", out var restored));
         Assert.Equal(7.0, restored);
         Assert.True(Indexed("poly").TryGetValue("9600004", out var added));
@@ -178,7 +192,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         }
 
         await RestartAsync();
-        Assert.Equal(3, _opened.Count);
+        Assert.Equal(4, _opened.Count);
         AssertSeedValues();
         Assert.False(Repo.SearchIndex.Current.HasFailed);
 
@@ -196,7 +210,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         await DeclareAsync(Fields(polyType: ExtensionFieldTypes.Text));
 
         await RestartAsync();
-        Assert.Equal(3, _opened.Count);
+        Assert.Equal(4, _opened.Count);
 
         // 数の値は文字の欄には型が合わないので持たない（控えの数を使っていない）
         Assert.False(Indexed("poly").TryGetValue("9600001", out _));
@@ -231,6 +245,24 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         Assert.Empty(_opened);
         Assert.True(Indexed("poly").TryGetValue("9600005", out var value));
         Assert.Equal(3.0, value);
+    }
+
+    [Fact]
+    public async Task アプリが書いた商品は_大きさと日時が控えと同じでも書き直しで開く()
+    {
+        await SeedAsync();
+        Repo.SearchCacheDelay = () => new TaskCompletionSource().Task;
+
+        // 日時の目が粗い置き場で、控えと同じ目の中に同じ大きさの値を書き直したのと同じ形を作る
+        var cachedTime = File.GetLastWriteTimeUtc(ValueFile("9600001"));
+        await PutAsync("9600001", new { poly = 1600.5, grade = "a", made = "2026-12-01", note = 1, tags = new[] { "x" } });
+        File.SetLastWriteTimeUtc(ValueFile("9600001"), cachedTime);
+
+        await Repo.RewriteStaleSearchCachesAsync();
+        await RestartAsync();
+        Assert.Empty(_opened);
+        Assert.True(Indexed("poly").TryGetValue("9600001", out var value));
+        Assert.Equal(1600.5, value);
     }
 
     [Fact]

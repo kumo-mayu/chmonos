@@ -148,6 +148,9 @@ internal static class ExtensionSearchCache
     /// </summary>
     public static async Task WriteAsync(AppPaths paths, string ns, IReadOnlyList<CacheField> fields, IEnumerable<KeyValuePair<string, Entry>> entries)
     {
+        // 保存先を運んでいる間は、保存先があるかを見る前・フォルダを作る前に待つ（運んでいる保存先にフォルダを足さない）。
+        // ここで数えには入らない：中の WriteStreamAsync が数える（入れ子で数えると、運ぶ側が閉じた後に中で待ち合って固まる）
+        await StoreWriteGate.WaitAsync();
         if (!Directory.Exists(paths.Root))
         {
             return;
@@ -178,9 +181,16 @@ internal static class ExtensionSearchCache
     }
 
     /// <summary>控えを消す（持つ欄が無くなった名前空間）。</summary>
-    public static void Delete(AppPaths paths, string ns)
+    public static async Task DeleteAsync(AppPaths paths, string ns)
     {
         var path = PathOf(paths, ns);
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        // 消すのも書き込みに数える（運んでいる保存先から、突き合わせの途中で1つ消えないように）
+        using var writing = await StoreWriteGate.EnterAsync();
         if (File.Exists(path))
         {
             File.Delete(path);
