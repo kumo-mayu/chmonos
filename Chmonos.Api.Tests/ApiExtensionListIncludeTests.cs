@@ -151,6 +151,28 @@ public sealed class ApiExtensionListIncludeTests : IAsyncLifetime
         Assert.DoesNotContain("old", full.EnumerateObject().Select(property => property.Name));
     }
 
+    /// <summary>
+    /// 読めていない欄の一覧（<c>extensionsUnavailable</c>）は、ある時だけ書く。この試験は読み込みを待ってから立てるので、どの答えにも欄ごと無い
+    /// （読み込み中・失敗の姿は Query の ExtensionAvailabilityTests）
+    /// </summary>
+    [Fact]
+    public async Task 全部読めていれば_一覧と検索と件数の答えに_extensionsUnavailable_を書かない()
+    {
+        foreach (var (method, path, body) in Lists.Append((HttpMethod.Post, "/v1/search", """
+            { "include": ["extensions"], "where": { "condition": { "kind": "extension", "namespace": "outfit-checker", "field": "poly", "min": 1 } } }
+            """)))
+        {
+            var (status, answer) = await SendAsync(method, path, body);
+            Assert.Equal(HttpStatusCode.OK, status);
+            Assert.False(answer.TryGetProperty("extensionsUnavailable", out _), path);
+        }
+
+        var (facetStatus, facets) = await SendAsync(HttpMethod.Post, "/v1/search/facets", """{ "fields": ["extension:outfit-checker/grade"] }""");
+        Assert.Equal(HttpStatusCode.OK, facetStatus);
+        Assert.Equal(1, facets.GetProperty("extensionGroups").GetProperty("extension:outfit-checker/grade").GetProperty("matched").GetInt32());
+        Assert.False(facets.TryGetProperty("extensionsUnavailable", out _));
+    }
+
     [Fact]
     public async Task 頼まなければ_extensions_の欄は出さない()
     {

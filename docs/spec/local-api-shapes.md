@@ -138,6 +138,7 @@
 - 数えるのは `where` の結果の中。画面は「自分の条件は自分を除いて数える」が、式は木なので「自分」を決められない。数えたい欄の条件を外した式を送ってもらう。
 - `avatar` は画面の検索と同じ数え方の対応アバターごと。`avatarGroups` は対応アバターの「対応している」「対応の指定が無い」の数。`userTag` は `大分類` と `大分類/小分類`。`attribute` は評価した商品の数。
 - ほかのソフトの情報は `extension:<名前空間>/<欄>`（`search` を付けた欄。`fields` を省いた時は数えない）。選択肢は値ごと（`name` は表示名）、真偽は `yes`・`no` ごと、文字の一覧は値ごと、`avatarList` はアバターの ID ごと（`name` は付けない）、数・日付・文字・URL は値ごとに数えない（`[]`）。どの型も `extensionGroups: { "extension:…": { "matched": 値のある数, "unspecified": 値の無い数 } }`（頼まなければ `null`）。宣言に無い欄・`search` の無い欄は 400 `unknownFacet`、読み終えていない欄は 0 件。
+- 読み終えていない拡張の欄（頼んだ `extension:` の欄と、`where` の条件に使った欄）は、答えの `extensionsUnavailable: [{ "field": "名前空間/欄", "reason": "loading" | "failed" }]` に挙げる（ある時だけ。検索・一覧の答えも同じ。2026-12-03・[local-api-extensions-search.md](local-api-extensions-search.md)「メモリに持つ欄」）。
 
 ## SSE（`GET /v1/events`）の出来事
 

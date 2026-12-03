@@ -60,7 +60,8 @@ public static class ItemExtensionMemory
 {
     /// <summary>
     /// 名前空間 → 欄 → 値（1件の GET と同じ形）。入れるのは値を持つ欄（<c>search</c>）のうち読み終えた物だけ。
-    /// 読み終えていない欄は件数（facets）と同じく黙って省く（どの商品にも当てない扱いにそろえる）。editable だけの欄・表・隠した欄はメモリに無いので入らない。
+    /// 読み終えていない欄は件数（facets）と同じく省き（どの商品にも当てない扱いにそろえる）、名前は答えの <c>extensionsUnavailable</c> に書く（<see cref="Search.ExtensionAvailability"/>）。
+    /// editable だけの欄・表・隠した欄はメモリに無いので入らない。
     /// 見える値の無い名前空間は省き、どこにも無ければ空（1件と同じ）
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, JsonElement>> Read(ExtensionSearchView view, string itemId)

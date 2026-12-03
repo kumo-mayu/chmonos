@@ -253,7 +253,7 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 
 - 選択肢の欄は値ごと（`name` に表示名）、真偽の欄は `yes`・`no` ごと、文字の一覧の欄は値ごと、`avatarList` の欄はアバターの商品ID ごとに数えます。数・日付・文字・URL の欄は値ごとには数えず、空の配列です。
 - どの欄も、値のある商品と無い商品の数が `extensionGroups` に入ります（例：`"extensionGroups": { "extension:outfit-checker/polygons": { "matched": 12, "unspecified": 30 } }`）。
-- 宣言に無い欄と、`"search": true` を付けていない欄は 400 `unknownFacet` で断ります。ソフトの情報をまだ読み終えていない欄は 0 件です。
+- 宣言に無い欄と、`"search": true` を付けていない欄は 400 `unknownFacet` で断ります。ソフトの情報をまだ読み終えていない欄は 0 件で、答えの `extensionsUnavailable` に並びます（形は下の `include` の節の `extensionsUnavailable` と同じです）。
 
 ## 詳しい情報を足す
 
@@ -282,7 +282,8 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 （次のバージョンから）商品の一覧（`GET /v1/items?include=extensions`）と検索（`POST /v1/search` の本文に `"include": ["extensions"]`）でも、商品ごとに `extensions` を受け取れます。入るのは、宣言で `"search": true` を付けた欄の値だけです。ほかの欄も読みたいときは、商品1件か `POST /v1/items/batch` で読んでください。一覧と検索で使える名前は `extensions` だけです。
 
 - 値の形は商品1件と同じです。ただし数は書いた形のままとは限りません（`1500.0` は `1500` で返ります）。
-- 読み込みが終わっていない欄は入りません。Chmonos を起動した直後は、少し待ってから読み直してください。
+- 読み込みが終わっていない欄は入りません。その時は、答えに `extensionsUnavailable` が付き、入らなかった欄が並びます（例：`"extensionsUnavailable": [{ "field": "outfit-checker/polygons", "reason": "loading" }]`）。`reason` が `loading` なら、少し待ってから読み直してください。`failed` は読み込みに失敗した欄で、Chmonos を起動し直すまで入りません。全部の欄を読めている時は `extensionsUnavailable` は付きません。
+- 検索の条件に使ったソフトの情報の欄も、読み込みが終わっていなければ、どの商品にも当たらず、同じく `extensionsUnavailable` に並びます。
 
 ## 画像の形式と大きさ
 
