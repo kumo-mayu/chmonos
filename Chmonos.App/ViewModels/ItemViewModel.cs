@@ -1231,7 +1231,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             {
                 // 打っている間は待ち、止まってから1回書く（ほかのメモと同じ 0.8 秒）
                 MemoSaveText = "書いています…";
-                (_memoSave ??= new MemoAutoSave<string>(SaveMemoAsync)).Edited(Item.Id, _memoDraft);
+                (_memoSave ??= new MemoAutoSave<string>(SaveMemoAsync, MemoSaveWaitForTest)).Edited(Item.Id, _memoDraft);
             }
         }
     }
@@ -1285,6 +1285,15 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     /// <summary>外（API）で書き換わったが、メモを打っている途中なので開き直しを待っている（書き終えたら開き直す）。</summary>
     private bool _changedOutside;
+
+    /// <summary>開き直しを待っているか（試験が、外の変更がこのページへ届いた後に「まだ開き直していない」を確かめるため）。</summary>
+    internal bool IsWaitingToReopen => _changedOutside;
+
+    /// <summary>
+    /// メモの自動保存の待ちの差し替え（試験。最初に打つ前に入れる）。0.8 秒の待ちのままだと、混んだ PC では API の書き込みを
+    /// 待つ間に切れて先に書き終え、「打っている途中」を確かめられなかった（2026-12-03・CPU を混ませて 200 回中 4〜11 回）
+    /// </summary>
+    internal TimeSpan? MemoSaveWaitForTest { get; set; }
 
     /// <summary>
     /// この商品が外（外から使う API）で書き換わった。開き直して今の値を映す（点検37：前はお気に入り・メモなどが古いまま残った）。

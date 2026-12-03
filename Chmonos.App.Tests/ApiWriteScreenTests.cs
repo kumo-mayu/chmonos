@@ -252,9 +252,15 @@ public sealed class ApiWriteScreenTests
         var (client, _) = await StartApiAsync(app);
         try
         {
+            // 打っている途中を時間に頼らず保つ。0.8 秒のままだと、混んだ PC では API の書き込みを待つ間に自動保存が切れ、
+            // 正しく書き終えて開き直した後に「同じページ」を確かめて落ちた
+            page.MemoSaveWaitForTest = TimeSpan.FromMinutes(10);
             page.MemoDraft = "打っている途中";
             Assert.Equal(HttpStatusCode.OK, (await PutFavoriteAsync(client)).StatusCode);
             await UiThread.Until(() => main.Search.SnapshotItems().Single(item => item.Id == ItemId).Local.IsFavorite, "検索の写しに映る");
+
+            // 検索の写しと開いているページへの知らせは別々に走る。ページへ届いた後に確かめないと、届く前に「同じページ」が通ってしまう
+            await UiThread.Until(() => page.IsWaitingToReopen, "ページが外の変更を受けて、書き終えるのを待つ");
             Assert.Same(page, main.CurrentItemPage);
 
             await page.FlushPendingWritesAsync();
