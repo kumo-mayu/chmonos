@@ -27,10 +27,11 @@ public sealed class MemoAutoSave<TOwner> where TOwner : class
     private bool _replacing;
 
     /// <param name="write">書く。渡された持ち主と文をそのまま使う（今選んでいる物を見直さない）。</param>
-    public MemoAutoSave(Func<TOwner, string, Task> write)
+    /// <param name="wait">打ち止めてからの待ち。省くと <see cref="Wait"/>。試験が「打っている途中」を時間に頼らず保つために長くする。</param>
+    public MemoAutoSave(Func<TOwner, string, Task> write, TimeSpan? wait = null)
     {
         _write = write;
-        _timer = new Debounced(Wait, FlushAsync);
+        _timer = new Debounced(wait ?? Wait, FlushAsync);
     }
 
     /// <summary>書くのを待っている物があるか。</summary>
