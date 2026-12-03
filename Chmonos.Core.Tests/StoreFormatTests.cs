@@ -340,7 +340,7 @@ public class StoreFormatTests : IDisposable
     /// 控えに入れないフォルダ（docs/spec/data-format.md「控え」）。画像は形式を持たず、logs は作り直せ、.prev・_broken はアプリの仕組みの一部、
     /// 保管庫は書き直さないので戻す物が無い、format-backups は控えそのもの
     /// </summary>
-    private static readonly string[] LeftOutFolders = ["images", "logs", "items/.prev", "items/_broken", AppPaths.NotificationArchiveDirName, StoreFormat.BackupsDirName];
+    private static readonly string[] LeftOutFolders = ["images", "logs", "items/.prev", "items/_broken", AppPaths.NotificationArchiveDirName, StoreFormat.BackupsDirName, ExtensionSearchCache.FolderName];
 
     /// <summary>
     /// 保存先の直下の JSON（AppPaths にある物を全部）と、入れる・入れないフォルダの全部に JSON を置き、写った物を一覧で照らす

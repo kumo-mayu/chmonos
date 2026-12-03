@@ -549,7 +549,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
         {
             changed = [.. ValueTargets(ns)];
             await DeleteFilesAsync([.. ValueFiles(ns).Select(entry => entry.File)], cancellationToken);
-            SearchIndex.ClearValues(ns);
+            IndexCleared(ns);
         }
         finally
         {

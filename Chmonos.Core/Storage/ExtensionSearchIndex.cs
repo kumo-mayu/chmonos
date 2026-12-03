@@ -130,6 +130,66 @@ public sealed class ExtensionSearchIndex
         }
     }
 
+    /// <summary>
+    /// 起動の読み込みで、控え（<see cref="ExtensionSearchCache"/>）の値をまとめて入れる（錠の中で呼ぶ）。
+    /// 1件ずつ <see cref="ApplyValues"/> で入れると、2万件×欄の数だけ変えない辞書を作り直すので、欄ごとに組み立ててから1回で差し替える。
+    /// 入れるのは <paramref name="fields"/> の世代のままの欄だけ（間に宣言が変わって入れ直された欄は、その欄の読み込みが読む）
+    /// </summary>
+    internal void ApplyCached(string ns, IReadOnlyList<(string Key, long Generation)> fields, IReadOnlyList<(string ItemId, IReadOnlyDictionary<string, JsonElement> Values)> items)
+    {
+        lock (_sync)
+        {
+            var view = _current;
+            if (view.Namespaces.GetValueOrDefault(ns) is not { Count: > 0 } current)
+            {
+                return;
+            }
+
+            var updated = current;
+            foreach (var (key, generation) in fields)
+            {
+                if (!current.TryGetValue(key, out var entry) || entry.Generation != generation)
+                {
+                    continue;
+                }
+
+                var values = entry.Values?.ToBuilder();
+                var filled = entry.Filled?.ToBuilder();
+                foreach (var (itemId, raw) in items)
+                {
+                    JsonElement? value = raw.TryGetValue(key, out var found) ? found : null;
+                    if (values is not null)
+                    {
+                        if (value is { } element && ExtensionSearchField.Typed(entry.Field.Type, element) is { } typed)
+                        {
+                            values[itemId] = typed;
+                        }
+                        else
+                        {
+                            values.Remove(itemId);
+                        }
+                    }
+
+                    if (filled is not null)
+                    {
+                        if (ExtensionSearchField.IsInput(value))
+                        {
+                            filled.Add(itemId);
+                        }
+                        else
+                        {
+                            filled.Remove(itemId);
+                        }
+                    }
+                }
+
+                updated = updated.SetItem(key, entry with { Values = values?.ToImmutable(), Filled = filled?.ToImmutable() });
+            }
+
+            Publish(view, ns, updated);
+        }
+    }
+
     /// <summary>商品が無くなった（全部の名前空間から外す。錠の中で呼ぶ）。</summary>
     internal void RemoveItem(string itemId)
     {
@@ -324,7 +384,7 @@ public sealed record ExtensionSearchField(
 
     internal ExtensionSearchField Cleared() => this with { Values = Values?.Clear(), Filled = Filled?.Clear() };
 
-    private static bool IsInput(JsonElement? raw)
+    internal static bool IsInput(JsonElement? raw)
         => raw is { } element
             && element.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
             && !(element.ValueKind == JsonValueKind.Array && element.GetArrayLength() == 0);
