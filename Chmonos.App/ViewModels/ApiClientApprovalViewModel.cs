@@ -152,7 +152,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public bool HasFields => Fields.Count > 0;
 
     /// <summary>欄の節の1行目（数を言う。欄は64個まで並ぶので、数が先に分かると長さの見当が付く）。</summary>
-    public string FieldsText => $"次の{Fields.Count} 個の欄に、このソフトが情報を書きます。";
+    public string FieldsText => $"{Fields.Count} 個の欄に、このソフトが情報を書きます。";
 
     /// <summary>manifest のメニューの項目（許し直しの窓と同じ部品で出す。初回なので追加する項目だけ）。</summary>
     public PluginMenuChangeLines MenuLines { get; }

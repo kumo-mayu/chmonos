@@ -79,7 +79,7 @@ public sealed class ApiApprovalManifestTests
 
         Assert.True(model.HasVersion);
         Assert.True(model.HasFields);
-        Assert.Equal("次の2 個の欄に、このソフトが情報を書きます。", model.FieldsText);
+        Assert.Equal("2 個の欄に、このソフトが情報を書きます。", model.FieldsText);
         Assert.True(model.HasMenu);
         Assert.True(model.HasLaunch);
         Assert.True(model.CanLaunch);
