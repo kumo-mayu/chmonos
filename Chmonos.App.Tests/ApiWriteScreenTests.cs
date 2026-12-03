@@ -273,4 +273,45 @@ public sealed class ApiWriteScreenTests
             await app.Services.Api.StopAsync();
         }
     });
+
+    /// <summary>
+    /// 外の変更で商品を読んでいる間にメモを書き終えても、保存より古い記録で開き直さない
+    /// （前はメモ欄が空になり、打ち足して保存すると前のメモが消えた。2026-12-03）。
+    /// </summary>
+    [Fact]
+    public Task 読み直している間にメモを書き終えても_古い記録で開き直さない() => TestApp.Run(async app =>
+    {
+        await app.AddItemAsync(Make.Item(ItemId, "作り物の帽子"));
+        var main = await app.StartAsync();
+        main.ShowItem((await app.Store.Items.LoadAsync(ItemId))!);
+        var page = main.CurrentItemPage!;
+        var (client, _) = await StartApiAsync(app);
+        try
+        {
+            page.MemoSaveWaitForTest = TimeSpan.FromMinutes(10);
+            page.MemoDraft = "打っている途中";
+
+            // 読んだ後・ページへ渡す前に、1回だけメモを書き終える（読みの数ミリ秒に保存が重なった姿を、時間に頼らず作る）
+            var flushed = 0;
+            main.AfterOpenItemReadForTest = async () =>
+            {
+                if (Interlocked.Exchange(ref flushed, 1) == 0)
+                {
+                    await page.FlushPendingWritesAsync();
+                }
+            };
+
+            Assert.Equal(HttpStatusCode.OK, (await PutFavoriteAsync(client)).StatusCode);
+            await UiThread.Until(() => main.CurrentItemPage is { IsFavorite: true } current && !ReferenceEquals(current, page), "外の変更で開き直す");
+
+            Assert.Equal(1, flushed);
+            Assert.Equal("打っている途中", main.CurrentItemPage!.Memo);
+            Assert.Equal("打っている途中", (await app.Store.Items.LoadAsync(ItemId))!.Local.Memo);
+        }
+        finally
+        {
+            client.Dispose();
+            await app.Services.Api.StopAsync();
+        }
+    });
 }

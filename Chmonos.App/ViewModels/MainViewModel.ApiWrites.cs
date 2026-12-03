@@ -73,9 +73,33 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (await _services.Store.Items.LoadAsync(page.Item.Id) is { } updated)
+        // 読んでいる間にページがメモを書き終えると、読んだ記録はその保存より古い。そのまま渡すと、ページは
+        // 「打った分は書き終えた」と見て古い記録で開き直し、メモ欄が空になる（打ち足して保存すると前のメモが消える。
+        // 2026-12-03 に試験を調べる中で見つけた。ユーザ判断「A」）。読む前と後でメモを書いた回数が変われば読み直す。
+        // 回数の上限は、打ち続けて毎回追い越される時に回り続けないため。3回目は追い越されても渡す
+        // （数ミリ秒の読みの間に3回続けて保存が終わる事は、自動保存の待ち 0.8 秒からして起きない）
+        const int Attempts = 3;
+        for (var attempt = 1; attempt <= Attempts; attempt++)
         {
-            page.NoteChangedOutside(updated);
+            var saves = page.MemoSaves;
+            if (await _services.Store.Items.LoadAsync(page.Item.Id) is not { } updated)
+            {
+                return;
+            }
+
+            if (AfterOpenItemReadForTest is { } hook)
+            {
+                await hook();
+            }
+
+            if (page.MemoSaves == saves || attempt == Attempts)
+            {
+                page.NoteChangedOutside(updated);
+                return;
+            }
         }
     }
+
+    /// <summary>試験だけが使う：外の変更で開いている商品を読んだ後、ページへ渡す前に呼ぶ（その間にメモの保存を終わらせるため）。</summary>
+    internal Func<Task>? AfterOpenItemReadForTest { get; set; }
 }

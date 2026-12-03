@@ -1264,6 +1264,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             LocalOwners.ItemPageMemo));
 
         MemoSaveText = result is CommandResult.Failed failed ? failed.Message : "保存しました。";
+        Interlocked.Increment(ref _memoSaves);
 
         if (await _services.Store.Items.LoadAsync(Item.Id) is { } saved)
         {
@@ -1282,6 +1283,15 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             _main.Search.NoteItemChanged(saved);
         }
     }
+
+    /// <summary>
+    /// メモを書いた回数。外の変更で開き直す側が、読んでいる間に書き終えたかを見て、
+    /// 書き終えていれば読み直す（読んだ記録が保存より古いまま開き直すと、メモ欄が空になる）。
+    /// 保存の続きと知らせの受け手がどのスレッドで走っても数え違えないよう、Interlocked で数える
+    /// </summary>
+    internal int MemoSaves => Volatile.Read(ref _memoSaves);
+
+    private int _memoSaves;
 
     /// <summary>外（API）で書き換わったが、メモを打っている途中なので開き直しを待っている（書き終えたら開き直す）。</summary>
     private bool _changedOutside;
