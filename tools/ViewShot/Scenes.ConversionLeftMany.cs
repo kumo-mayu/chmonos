@@ -17,7 +17,49 @@ internal static partial class Scenes
     [
         new Scene("avatars-conversion-left-many", "アバターの管理：変換の左の欄に、プロファイルの商品300件と追加した組40個（探す欄より下が1つの流れ。開く・流す・絞る重さを測って出す）", context => ConversionLeftManyAsync(context, LeftManyPairs)),
         new Scene("avatars-conversion-left-many-pairs", "アバターの管理：変換の左の欄に、プロファイルの商品300件と追加した組400個（組の行も見える分だけ作るか。開く・流す・絞る重さを測って出す）", context => ConversionLeftManyAsync(context, LeftManyPairsLarge)),
+        new Scene("avatars-conversion-pairs-only-many", "アバターの管理：変換の左の欄に、追加した組だけ30個（プロファイルの商品は無し）。組の一覧が欄の下まで伸びるか", ConversionPairsOnlyAsync)
+        {
+            Height = 1000,
+        },
     ];
+
+    /// <summary>
+    /// 組の一覧が低い高さで止まり、下が空くか（2026-12-03 の画面の確かめ⑦。写し convpairs は組が3つで判断できなかった）。
+    /// プロファイルの商品が無い写しで、組だけを窓の高さを超える数に増やす
+    /// </summary>
+    private static async Task<Shot> ConversionPairsOnlyAsync(SceneContext context)
+    {
+        var avatarIds = Enumerable.Range(0, LeftManyAvatars).Select(index => $"98006{index:D2}").ToArray();
+        await context.Seed.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries = [.. avatarIds.Select((id, index) => new AvatarRegistryEntry
+            {
+                ItemId = id, BoothName = $"作り物のアバター「アバター{index:D2}」", DisplayName = $"アバター{index:D2}", Category = "3Dキャラクター",
+            })],
+        });
+        await context.Seed.ConversionPairs.SaveAsync(new ConversionPairFile
+        {
+            Pairs = [.. Enumerable.Range(0, 30).Select(index => new ConversionPair
+            {
+                From = ConversionEnd.Avatar(avatarIds[index % LeftManyAvatars]),
+                To = ConversionEnd.Avatar(avatarIds[(index / LeftManyAvatars + index + 1) % LeftManyAvatars]),
+            })],
+        });
+
+        var main = await context.StartAsync();
+        main.ShowAvatarsCommand.Execute(null);
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+        var avatars = context.Screen<AvatarsViewModel>();
+        await SceneContext.UntilAsync(() => !avatars.IsLoading, "アバターを読み終える");
+        avatars.ShowConversionModeCommand.Execute(null);
+        await context.SettleAsync();
+
+        var list = Descendants(root).OfType<ListBox>().First(box => AutomationIdOf(box) == "AvatarsConversionList");
+        var scroller = Descendants(list).OfType<ScrollViewer>().First();
+        Console.WriteLine($"  一覧の高さ {list.ActualHeight:F0}・流れの見える高さ {scroller.ViewportHeight:F0}・流せる量 {scroller.ScrollableHeight:F0}");
+        return new Shot(root);
+    }
 
     private const int LeftManyItems = 300;
     private const int LeftManyAvatars = 10;
