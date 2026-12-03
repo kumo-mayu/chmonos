@@ -110,6 +110,13 @@ public sealed class AppPaths
     /// <summary>外のソフトの情報（拡張データ。<see cref="ExtensionRepository"/>）。名前空間ごとのフォルダを持つ。</summary>
     public string ExtensionsDir => Path.Combine(Root, "extensions");
 
+    /// <summary>
+    /// 検索用に読んだ拡張の値の控え（名前空間ごとに <c>&lt;名前空間&gt;.cache</c>。<see cref="ExtensionSearchCache"/>）。消しても次の起動で全部読み直して作り直す。
+    /// <c>extensions/</c> の外に置くのは、<c>extensions/&lt;名前空間&gt;/</c> の *.json は情報の量（Usage）と付け先の一覧が数えるため。
+    /// 名前が .cache で終わるので、バックアップの書き出しには入らない（<see cref="BackupArchive"/>）
+    /// </summary>
+    public string ExtensionSearchCacheDir => Path.Combine(Root, ExtensionSearchCache.FolderName);
+
     /// <summary>YouTube の動画のタイトルの控え（30日で取り直す・<see cref="Models.VideoTitleRecord"/>）。</summary>
     public string VideoTitlesFile => Path.Combine(Root, "video-titles.json");
 
