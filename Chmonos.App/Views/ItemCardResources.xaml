@@ -263,10 +263,15 @@
     <Style x:Key="ItemCardFrame" TargetType="controls:ItemCardBorder" BasedOn="{StaticResource Card}">
         <Setter Property="controls:MenuOpenMark.Track" Value="True" />
         <Style.Triggers>
-            <!-- カードは地の大半が絵で、灰だけでは隣と見分けにくかった（台で撮って見た）。枠も一段濃くする -->
+            <!--
+                カードは地の大半が絵で、灰の地と一段濃い枠では控えめだった（ユーザ 2026-12-04「複数選択も考慮。もう少し強めよう」）。
+                選んだカードはチェックが出るだけで枠は変わらないので、青の太い枠なら選んだカードが並んでいても、どれのメニューかが分かる。
+                太くした 1px ぶん中身が内へ寄るが、メニューの間だけなので許す
+            -->
             <Trigger Property="controls:MenuOpenMark.IsOpen" Value="True">
                 <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+                <Setter Property="BorderThickness" Value="2" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -941,11 +946,23 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListViewItem">
-                    <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
-                            Padding="0,5">
-                        <GridViewRowPresenter Columns="{TemplateBinding GridView.ColumnCollection}" Content="{TemplateBinding Content}"
-                                              VerticalAlignment="Stretch" />
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
+                                Padding="0,5">
+                            <GridViewRowPresenter Columns="{TemplateBinding GridView.ColumnCollection}" Content="{TemplateBinding Content}"
+                                                  VerticalAlignment="Stretch" />
+                        </Border>
+                        <!--
+                            右クリックのメニューが開いている行の青い枠。選んだ行（薄い青）が並ぶと灰の地は選んだ色に負けて見えないので、
+                            地とは別に枠で示す（ユーザ 2026-12-04「複数選択も考慮」）。行の上に重ねるだけなので、中身は動かない
+                        -->
+                        <Border x:Name="MenuMark" BorderBrush="{DynamicResource Accent}" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="controls:MenuOpenMark.IsOpen" Value="True">
+                            <Setter TargetName="MenuMark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
