@@ -155,6 +155,9 @@ internal static class ChmonosTools
                 {{PagingSchema}}
             } }
             """, null, ClassificationsAsync),
+
+        // 改変を変える道具（2026-12-04。ChmonosWriteTools）
+        .. ChmonosWriteTools.All,
     ];
 
     // ---- 道具の中身 ----
@@ -546,13 +549,7 @@ internal static class ChmonosTools
                 throw new ToolProblemException("この改変のアバターは、Chmonos の表示の設定で隠している商品なので答えません。");
             }
 
-            var hidden = visibility.Scrub(modification);
-            if (modification is JsonObject obj && hidden > 0)
-            {
-                obj["omittedByDisplaySettings"] = hidden;
-            }
-
-            return AnswerShaper.Fit(modification);
+            return ChmonosWriteTools.ModificationAnswer(visibility, modification);
         }
 
         var all = await Tool.CallAsync(call.Bridge.GetAsync("/v1/modifications", call.CancellationToken)) as JsonArray ?? [];

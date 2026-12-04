@@ -22,6 +22,9 @@ internal sealed class McpHarness : IAsyncDisposable
     public readonly string Root = Path.Combine(Path.GetTempPath(), "chmonos-mcp-tests", Guid.NewGuid().ToString("N"));
     public readonly FakeApprovals Approvals = new();
     public readonly StringWriter Log = new();
+
+    /// <summary>API が流した命令（書く道具の試験で、何を送ったかを見る。命令は流すだけで保存先は変えない）。</summary>
+    public readonly List<UiCommand> Commands = [];
     private readonly List<WebApplication> _apps = [];
     private readonly List<(McpClient Client, Task Server, CancellationTokenSource Cancel)> _sessions = [];
 
@@ -47,7 +50,17 @@ internal sealed class McpHarness : IAsyncDisposable
         fill?.Invoke(store);
 
         Approvals.CanAsk = canAsk;
-        var writes = new ApiWriteHooks((_, _) => Task.FromResult<CommandResult>(new CommandResult.Done()), Approvals: Approvals);
+        var writes = new ApiWriteHooks(
+            (command, _) =>
+            {
+                lock (Commands)
+                {
+                    Commands.Add(command);
+                }
+
+                return Task.FromResult<CommandResult>(new CommandResult.Done());
+            },
+            Approvals: Approvals);
         var (app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(
             storeRoot, 0, "test-token-mcp-legacy-0123456789", [], Watch: false, Store: store, Writes: writes, Owners: new FakeOwners()));
         await app.StartAsync();
@@ -167,8 +180,27 @@ internal sealed class McpHarness : IAsyncDisposable
 
         public async Task<Asked> NextAsync() => await _asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
 
-        /// <summary>次に聞かれたら許す（裏で待って答える）。</summary>
-        public Task ApproveNextAsync() => Task.Run(async () => (await NextAsync()).Decision.TrySetResult(new ApiClientDecision(true, [])));
+        /// <summary>次に聞かれたら許す（裏で待って答える）。<paramref name="scopes"/> は窓で人が許す書き込みの種類。</summary>
+        public Task ApproveNextAsync(params string[] scopes) => Task.Run(async () => (await NextAsync()).Decision.TrySetResult(new ApiClientDecision(true, scopes)));
+
+        private readonly System.Threading.Channels.Channel<AskedConfirm> _confirms = System.Threading.Channels.Channel.CreateUnbounded<AskedConfirm>();
+
+        public async Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
+        {
+            var asked = new AskedConfirm(request);
+            await _confirms.Writer.WriteAsync(asked, cancellationToken);
+            return await asked.Decision.Task.WaitAsync(cancellationToken);
+        }
+
+        /// <summary>次の確かめの窓（出るまで待つ）。</summary>
+        public async Task<AskedConfirm> NextConfirmAsync() => await _confirms.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    internal sealed class AskedConfirm(ApiConfirmRequestInfo info)
+    {
+        public ApiConfirmRequestInfo Info { get; } = info;
+
+        public TaskCompletionSource<ApiConfirmDecision> Decision { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     internal sealed class Asked(ApiClientRequestInfo info)
