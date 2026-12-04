@@ -55,24 +55,25 @@ internal static partial class ApiEndpoints
                 Name = name, View = view, KeepSort = true, KeepView = view is null, UsedAt = now,
             };
 
-            string? refused = null;
-            var busy = await ChangeSavedAsync(state, writer, SavedSearchesKind, [name], list =>
+            (IReadOnlyList<SearchHistoryEntry> Next, string? Refused) Add(IReadOnlyList<SearchHistoryEntry> list)
             {
                 if (SavedSearches.Find(list, name) is not null)
                 {
-                    refused = "taken";
-                    return list;
+                    return (list, "taken");
                 }
 
                 // フォルダは足した後に移す（今あるフォルダの綴りに寄せる。大文字と小文字だけ違うフォルダを2つ作らない）
                 var next = SavedSearches.Add(list, entry);
                 next = folder is null ? next : SavedSearches.MoveToFolder(next, name, folder);
-                if (SavedSearchReferences.InCycle(next, name))
-                {
-                    refused = "cycle";
-                    return list;
-                }
+                return SavedSearchReferences.InCycle(next, name) ? (list, "cycle") : (next, null);
+            }
 
+            // 先に今の記録で断る（断る時に何も書かない・画面へ知らせない）。錠の中でもう一度見る（確かめた後に同じ名前ができても置き換えない）
+            ThrowRefused(Add(state.Store.SavedSearches.Load().Entries).Refused, name, null);
+            string? refused = null;
+            var busy = await ChangeSavedAsync(state, writer, SavedSearchesKind, [name], list =>
+            {
+                (var next, refused) = Add(list);
                 return next;
             }, context.RequestAborted);
             ThrowRefused(refused, name, null);
@@ -94,13 +95,17 @@ internal static partial class ApiEndpoints
                 return SavedAnswer(state, null, current, StatusCodes.Status200OK);
             }
 
+            // 大文字と小文字だけを変えるのは同じ物の名前の変更（Core の Rename も通す）。先に今の記録で、続けて錠の中でもう一度見る
+            string? Refusal(IReadOnlyList<SearchHistoryEntry> list)
+                => SavedSearches.Find(list, name) is null ? "missing"
+                    : !SavedSearches.SameName(name, newName) && SavedSearches.Find(list, newName) is not null ? "taken"
+                    : null;
+
+            ThrowRefused(Refusal(state.Store.SavedSearches.Load().Entries), newName, name);
             string? refused = null;
             var busy = await ChangeSavedAsync(state, writer, SavedSearchesRenamed, [current, newName], list =>
             {
-                // 大文字と小文字だけを変えるのは同じ物の名前の変更（Core の Rename も通す）
-                refused = SavedSearches.Find(list, name) is null ? "missing"
-                    : !SavedSearches.SameName(name, newName) && SavedSearches.Find(list, newName) is not null ? "taken"
-                    : null;
+                refused = Refusal(list);
                 return refused is null ? SavedSearches.Rename(list, name, newName) : list;
             }, context.RequestAborted);
             ThrowRefused(refused, newName, name);

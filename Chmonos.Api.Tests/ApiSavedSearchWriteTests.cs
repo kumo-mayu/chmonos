@@ -29,6 +29,9 @@ public sealed class ApiSavedSearchWriteTests : IAsyncLifetime
     private DataStore _store = null!;
     private HttpClient _client = null!;
 
+    /// <summary>命令を流す直前に1回だけ行う事（先の確かめの後・錠の前に、ほかの所から書かれたのを作る）。</summary>
+    private Func<Task>? _beforeCommand;
+
     public async Task InitializeAsync()
     {
         _store = new DataStore(new AppPaths(_root));
@@ -64,7 +67,15 @@ public sealed class ApiSavedSearchWriteTests : IAsyncLifetime
 
         var handler = new CommandHandler(null!, null!, settings: new SettingsService(_store));
         var hooks = new ApiWriteHooks(
-            (command, token) => handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api),
+            async (command, token) =>
+            {
+                if (Interlocked.Exchange(ref _beforeCommand, null) is { } before)
+                {
+                    await before();
+                }
+
+                return await handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api);
+            },
             Written: write =>
             {
                 lock (_written)
@@ -225,6 +236,22 @@ public sealed class ApiSavedSearchWriteTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal("savedSearchNameTaken", await CodeOf(response));
         Assert.Equal(before, StoredFile());
+    }
+
+    [Fact]
+    public async Task 先の確かめの後に画面が同じ名前で保存しても_錠の中で断り_画面の物を置き換えない()
+    {
+        // 先の確かめは通り、命令を流す直前に画面が同じ名前で保存した（Core の Add は同じ名前を置き換えるので、錠の中で見ないと API の物で上書きになる）
+        _beforeCommand = () => _store.SavedSearches.TryUpdateAsync(list => new SavedSearchList
+        {
+            Entries = SavedSearches.Add(list.Entries, new SearchHistoryEntry { Name = "画面の物", Text = "画面" }),
+        });
+
+        var response = await _client.PostAsync("/v1/saved-searches", Json("""{"name":"画面の物","search":{"where":{"text":"API"}}}"""));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("savedSearchNameTaken", await CodeOf(response));
+        Assert.Equal("画面", SavedSearches.Find(_store.SavedSearches.Load().Entries, "画面の物")!.Text);
     }
 
     [Fact]
