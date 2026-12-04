@@ -2090,6 +2090,11 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         _ => source,
     };
 
+    /// <summary>
+    /// 外から使う API が登録簿を書いた後に読み直す（2026-12-04）。打ちかけの名前・メモは控え（下書き）に残るので、自分で書いた後の読み直しと同じ道でよい
+    /// </summary>
+    internal Task NoteChangedOutsideAsync() => LoadAsync();
+
     private async Task LoadAsync()
     {
         // 読めなかったときも「読み込み中」を下ろす（成功した道でしか下ろしていなかった）

@@ -8,7 +8,7 @@ internal sealed record ToolCall(ChmonosBridge Bridge, ToolArgs Args, Cancellatio
 
 /// <summary>
 /// 道具の定義。<see cref="WriteScope"/> は書き込みの道具が要る API の書き込みの種類（docs/spec/api-clients.md）。
-/// 今は読むだけなので全部 null。書き込みの道具を足すときは、ここに種類を書けば、許しを求めるときにその種類も求める（<see cref="ChmonosBridge.Scopes"/>）
+/// 読む道具は null。書き込みの道具はここに種類を書けば、許しを求めるときにその種類も求める（<see cref="ChmonosBridge.Scopes"/>）
 /// </summary>
 internal sealed record Tool(string Name, string Title, string Description, string InputSchema, string? WriteScope, Func<ToolCall, Task<string>> Run)
 {

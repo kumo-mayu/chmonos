@@ -19,7 +19,7 @@ internal static class ChmonosMcpServer
         tools ??= ChmonosTools.All;
         var byName = tools.ToDictionary(tool => tool.Name, StringComparer.Ordinal);
 
-        // 書き込みの道具を足したら、その種類を許しで求める（今は読むだけなので空）
+        // 書き込みの道具の種類を許しで求める（2026-12-04 から avatars・tags・variations）
         bridge.Scopes = tools.Select(tool => tool.WriteScope).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
 
         var listed = tools.Select(tool => new ModelContextProtocol.Protocol.Tool

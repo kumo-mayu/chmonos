@@ -382,10 +382,16 @@ public static class ApiScopes
     /// </summary>
     public const string WatchScreen = WatchPrefix + "screen";
 
+    /// <summary>
+    /// ファイルとバリエーションの対応（商品のファイルが、どの種類の物か。2026-12-04）。タグ・属性・メモ（<see cref="Tags"/>）に混ぜないのは、
+    /// 許し済みのソフトの権限が黙って広がるのを避けるためと、対応アバターの絞り込み（持っていない種類の分を外す）に効く書き込みだから
+    /// </summary>
+    public const string Variations = "variations";
+
     public const string WatchPrefix = "watch.";
 
     /// <summary>書き込みの種類（画面に並べる順。軽い物から）。</summary>
-    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions];
+    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Variations];
 
     /// <summary>api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。</summary>
     public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope != Extensions)];
@@ -423,6 +429,7 @@ public static class ApiScopes
         Unity => "Unityへ送る",
         Open => "画面・エクスプローラで開く",
         Extensions => "ソフトの情報の置き場",
+        Variations => "ファイルのバリエーション",
         WatchItemOpened => "商品ページを開いたこと",
         WatchSelectionChanged => "選んだ商品",
         WatchImportFinished => "取り込みが終わったこと",
