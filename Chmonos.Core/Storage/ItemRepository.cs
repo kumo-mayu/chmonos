@@ -109,16 +109,28 @@ public sealed class ItemRepository
         }
 
         var entry = new CachedItem(length, lastWriteUtc, item);
-        if (seen is null)
+        var stored = seen is null
+            ? _cache.TryAdd(itemId, entry)
+            : _cache.TryUpdate(itemId, entry, seen);
+
+        // 同じファイルを同時に読んだ別の読みが先に控えたなら、同じ日時の物はそちらを返す。自分の読んだ実体を返すと、
+        // 控えと別の実体が呼んだ所に残り、2万件で全件読み込みが3本重なるとヒープが1本の約3倍になっていた（2026-12-04 の洗い出し）。
+        // 日時が違う控え（書き手が錠の中で入れた新しい物）は、読む前に取った日時の中身ではないので自分の物を返す
+        if (!stored && _cache.TryGetValue(itemId, out var winner) && winner.Matches(length, lastWriteUtc))
         {
-            _cache.TryAdd(itemId, entry);
-        }
-        else
-        {
-            _cache.TryUpdate(itemId, entry, seen);
+            return winner.Item;
         }
 
         return item;
+    }
+
+    /// <summary>
+    /// 商品の控えを捨て、書いた事を数える（<see cref="_writeGeneration"/>）。**items/ のファイルを変えた所は必ずここを通す。**
+    /// </summary>
+    private void Forget(string itemId)
+    {
+        _cache.TryRemove(itemId, out _);
+        Interlocked.Increment(ref _writeGeneration);
     }
 
     public async Task SaveAsync(ItemRecord item, CancellationToken cancellationToken = default)
@@ -151,7 +163,7 @@ public sealed class ItemRepository
         catch
         {
             // 置き換えの途中で失敗すると、本体が新旧どちらか分からない。控えは捨てて次に読み直す
-            _cache.TryRemove(item.Id, out _);
+            Forget(item.Id);
             throw;
         }
 
@@ -159,10 +171,11 @@ public sealed class ItemRepository
         if (info.Exists)
         {
             _cache[item.Id] = new CachedItem(info.Length, info.LastWriteTimeUtc, item);
+            Interlocked.Increment(ref _writeGeneration);
         }
         else
         {
-            _cache.TryRemove(item.Id, out _);
+            Forget(item.Id);
         }
 
         Written?.Invoke(item.Id);
@@ -420,6 +433,8 @@ public sealed class ItemRepository
     /// 2回目からは列挙と比べるだけ（2000件で1回 0.33〜0.67秒・45MB → 3〜13ms・1.4MB）。返す商品は呼んだ所どうしで共有される
     /// （書き換えられない形なので安全）。新しさは「呼んだ時点のディスク」と同じで、このアプリが書いた物は書き終えた直後から入る。
     /// 画面が全件を抱え続けて自分で差分を追う必要は無く、要るたびにこれを呼べばよい。
+    ///
+    /// **最中の全件の読みがあれば、それに乗る**（<see cref="ReadAllSharedAsync"/>。進み具合を受け取る呼び出しは乗らずに自分で読む）。
     /// </remarks>
     public Task<ItemLoadResult> LoadAllAsync(
         IProgress<int>? progress = null,
@@ -430,8 +445,17 @@ public sealed class ItemRepository
         IProgress<int>? progress,
         CancellationToken cancellationToken)
     {
-        var failures = new List<ItemReadFailure>();
-        var read = await ReadAllAsync(failures, progress, cancellationToken);
+        List<ItemReadFailure> failures;
+        List<(string FileId, ItemRecord Item)> read;
+        if (progress is null)
+        {
+            (read, failures) = await ReadAllSharedAsync(cancellationToken);
+        }
+        else
+        {
+            failures = [];
+            read = await ReadAllAsync(failures, progress, cancellationToken);
+        }
 
         // 中の ID が形を外れた商品は外す。画面と裏の作業はどれも中の ID で画像や説明の場所を組む。
         // ファイル名とずれているので、手で直したファイルの点検（ファイル名と中の商品IDが違う）には出る
@@ -519,7 +543,7 @@ public sealed class ItemRepository
     /// </summary>
     public Task<IReadOnlyList<(string FileId, string ItemId)>> FindMisnamedAsync(CancellationToken cancellationToken = default)
         => Task.Run<IReadOnlyList<(string FileId, string ItemId)>>(
-            async () => (await ReadAllAsync([], null, cancellationToken))
+            async () => (await ReadAllSharedAsync(cancellationToken)).Found
                 .Where(pair => !string.Equals(pair.FileId, pair.Item.Id, StringComparison.Ordinal))
                 .Select(pair => (pair.FileId, pair.Item.Id))
                 .ToList(),
@@ -531,13 +555,79 @@ public sealed class ItemRepository
     /// </summary>
     public Task<IReadOnlyList<ItemReadFailure>> FindUnreadableAsync(CancellationToken cancellationToken = default)
         => Task.Run<IReadOnlyList<ItemReadFailure>>(
-            async () =>
-            {
-                var failures = new List<ItemReadFailure>();
-                await ReadAllAsync(failures, null, cancellationToken);
-                return failures.Where(failure => failure.IsBroken).ToList();
-            },
+            async () => (await ReadAllSharedAsync(cancellationToken)).Failures
+                .Where(failure => failure.IsBroken)
+                .ToList(),
             cancellationToken);
+
+    /// <summary>最中の全件の読み（<see cref="ReadAllSharedAsync"/>）。終われば空に戻す。</summary>
+    private Task<(List<(string FileId, ItemRecord Item)> Found, List<ItemReadFailure> Failures)>? _sharedRead;
+
+    /// <summary>最中の全件の読みを始めた時の <see cref="_writeGeneration"/>。</summary>
+    private long _sharedReadGeneration;
+
+    private readonly object _sharedReadLock = new();
+
+    /// <summary>
+    /// items/ のファイルをこのアプリが変えた回数。書き終えてから（控えを差し替えてから）数える。
+    /// 全件の読みに乗るのは、読みを始めた時からこれが動いていない時だけ（書いた後に呼んだ所へ、書く前に読んだ物を返さない）。
+    /// </summary>
+    private long _writeGeneration;
+
+    /// <summary>
+    /// 全件を読む。**最中の読みがあれば、新しく読まずにその答えを待つ。**
+    ///
+    /// 起動の直後は、検索の読み直し・読めない商品の点検・手で直したファイルの点検・見つからないファイルの見回り・拡張の索引が
+    /// ほぼ同時に全件を読む。控えが空のうちはどれも全部のファイルを自分で読み、2万件で5本と点検2本が重なると
+    /// 割り当て約1.8GB・残るヒープ約470MB だった。乗る形で約0.35GB・112MB（2026-12-04 に perf20k-ext で測った。docs/research/memory-budget.md）。
+    ///
+    /// - 読みは呼んだ所の取り消しでは止めない（ほかの呼んだ所も待っている）。呼んだ所は自分の取り消しで待つのをやめるだけ
+    /// - 読みを始めた後にこのアプリが商品を書いた・消したなら乗らずに読み直す（<see cref="_writeGeneration"/>）。
+    ///   アプリの外の書き換えは、乗った読みが拾わなくても「少し前に呼んだ」のと同じで、次に呼べば拾う
+    /// - 答えの一覧は乗った所どうしで共有する。呼んだ所は変えずに、写して使う
+    /// </summary>
+    private Task<(List<(string FileId, ItemRecord Item)> Found, List<ItemReadFailure> Failures)> ReadAllSharedAsync(
+        CancellationToken cancellationToken)
+    {
+        Task<(List<(string FileId, ItemRecord Item)> Found, List<ItemReadFailure> Failures)> read;
+        lock (_sharedReadLock)
+        {
+            var generation = Interlocked.Read(ref _writeGeneration);
+            if (_sharedRead is null || _sharedReadGeneration != generation)
+            {
+                read = Task.Run(async () =>
+                {
+                    var failures = new List<ItemReadFailure>();
+                    var found = await ReadAllAsync(failures, null, CancellationToken.None);
+                    return (found, failures);
+                });
+                _sharedRead = read;
+                _sharedReadGeneration = generation;
+
+                // 終わった読みを空に戻す（終わった答えは使い回さない。次に呼んだ所はその時のディスクを読む）
+                _ = read.ContinueWith(
+                    done =>
+                    {
+                        lock (_sharedReadLock)
+                        {
+                            if (ReferenceEquals(_sharedRead, done))
+                            {
+                                _sharedRead = null;
+                            }
+                        }
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+            else
+            {
+                read = _sharedRead;
+            }
+        }
+
+        return read.WaitAsync(cancellationToken);
+    }
 
     /// <summary>
     /// 戻せる控え（<see cref="AppPaths.ItemCopyFile"/>）があるか。読めて、中の商品IDがファイル名と同じ物だけを数える
@@ -651,7 +741,7 @@ public sealed class ItemRepository
             var temporaryPath = path + ".restore.tmp";
             File.Copy(copy, temporaryPath, overwrite: true);
             File.Move(temporaryPath, path, overwrite: true);
-            _cache.TryRemove(itemId, out _);
+            Forget(itemId);
             return BrokenItemOutcome.Done;
         }
         finally
@@ -710,7 +800,7 @@ public sealed class ItemRepository
             }
 
             File.Move(movedTo, path);
-            _cache.TryRemove(itemId, out _);
+            Forget(itemId);
             return true;
         }
         finally
@@ -734,7 +824,7 @@ public sealed class ItemRepository
         }
 
         File.Move(path, target);
-        _cache.TryRemove(itemId, out _);
+        Forget(itemId);
         return target;
     }
 
@@ -979,7 +1069,7 @@ public sealed class ItemRepository
             }
             finally
             {
-                _cache.TryRemove(itemId, out _);
+                Forget(itemId);
             }
         }
         catch when (removing is not null && File.Exists(_paths.ItemFile(itemId)))
