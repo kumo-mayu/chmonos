@@ -64,6 +64,11 @@ public sealed partial class MainViewModel
                 (CurrentViewModel as AvatarsViewModel)?.NoteChangedOutsideAsync().Forget();
                 RefreshCounts();
                 break;
+            case "shops":
+                // ショップのメモ。開いているショップの画面は欄を読み直す（読み直さないと、続けて打った時に API の分を古い文で消す）
+                (CurrentViewModel as ShopViewModel)?.NoteChangedOutsideAsync().Forget();
+                RefreshCounts();
+                break;
             case "avatarBases":
                 // 素体の名前の変更は商品の宣言も書き換えるので、画面の改名の後と同じく検索の写しごと読み直す（AvatarsViewModel.NoteItemsRewrittenAsync）
                 RefreshMasters();

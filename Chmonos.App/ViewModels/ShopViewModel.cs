@@ -168,6 +168,19 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         await SaveNoteAsync(current => current with { IsFavorite = next });
     }
 
+    /// <summary>
+    /// 外から使う API がこのショップのメモを書いた後に、星とメモを読み直す（2026-12-04）。
+    /// 読み直さないと欄が古い文のままで、続けて打つと古い文に足した物を丸ごと書き、API の分を消していた。
+    /// 打ちかけ（待っている書き込み）は先に書き終え、その後の保存先の値で欄を入れ替える（商品ページの「書き終えてから開き直す」と同じ順）
+    /// </summary>
+    internal async Task NoteChangedOutsideAsync()
+    {
+        await _memoSave.FlushAsync();
+        var note = Core.Services.ShopNotes.Of(_services.Store.ShopNotes.Load(), Shop.Subdomain);
+        IsFavorite = note?.IsFavorite == true;
+        _memoSave.Replace(() => Memo = note?.Memo ?? string.Empty);
+    }
+
     /// <summary>打った時点の文を書く（<see cref="MemoAutoSave{TOwner}"/>）。この画面はショップ1つの物なので、持ち主はいつも同じ店。</summary>
     private Task SaveMemoAsync(string subdomain, string memo)
     {
