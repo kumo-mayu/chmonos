@@ -6,7 +6,7 @@ namespace Chmonos.Core.Storage;
 /// <c>items/{id}.json</c> の読み書き。1商品につき1ファイルにしているのは、
 /// 壊れた時の被害を1件に閉じ込め、差分バックアップと直接編集をしやすくするため。
 /// </summary>
-public sealed class ItemRepository
+public sealed partial class ItemRepository
 {
     private readonly AppPaths _paths;
 
@@ -35,6 +35,8 @@ public sealed class ItemRepository
     /// 新しさ：自分の書き込み（<see cref="WriteAsync"/>）は商品の錠の中で写しも差し替えるので、書いた直後の読み込みから新しい。
     /// アプリの外で書き換えられた物（手で直した JSON）は更新日時か大きさが変わるので読み直す。
     /// 見逃すのは「同じ大きさで、ファイルシステムの時刻の刻み（NTFS で最大約16ms）の中に外から2回書かれた」ときだけ。
+    ///
+    /// 写しはファイル（<see cref="ItemLoadCache"/>）にも控え、次の起動の最初の全件の読みで読み戻す（ItemRepository.LoadCache.cs）。
     /// </summary>
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CachedItem> _cache = new(StringComparer.Ordinal);
 
@@ -46,8 +48,12 @@ public sealed class ItemRepository
     {
         public ItemRecord Item { get; } = item;
 
+        public long Length { get; } = length;
+
+        public DateTime LastWriteUtc { get; } = lastWriteUtc;
+
         public bool Matches(long otherLength, DateTime otherLastWriteUtc)
-            => length == otherLength && lastWriteUtc == otherLastWriteUtc;
+            => Length == otherLength && LastWriteUtc == otherLastWriteUtc;
     }
 
     public ItemRepository(AppPaths paths)
@@ -114,6 +120,11 @@ public sealed class ItemRepository
             ? _cache.TryAdd(itemId, entry)
             : _cache.TryUpdate(itemId, entry, seen);
 
+        if (stored)
+        {
+            MarkLoadCacheStale();
+        }
+
         // 同じファイルを同時に読んだ別の読みが先に控えたなら、同じ日時の物はそちらを返す。自分の読んだ実体を返すと、
         // 控えと別の実体が呼んだ所に残り、2万件で全件読み込みが3本重なるとヒープが1本の約3倍になっていた（2026-12-04 の洗い出し）。
         // 日時が違う控え（書き手が錠の中で入れた新しい物）は、読む前に取った日時の中身ではないので自分の物を返す
@@ -132,6 +143,7 @@ public sealed class ItemRepository
     {
         _cache.TryRemove(itemId, out _);
         Interlocked.Increment(ref _writeGeneration);
+        MarkLoadCacheStale();
     }
 
     public async Task SaveAsync(ItemRecord item, CancellationToken cancellationToken = default)
@@ -173,6 +185,7 @@ public sealed class ItemRepository
         {
             _cache[item.Id] = new CachedItem(info.Length, info.LastWriteTimeUtc, item);
             Interlocked.Increment(ref _writeGeneration);
+            MarkLoadCacheStale();
         }
         else
         {
@@ -484,9 +497,12 @@ public sealed class ItemRepository
         CancellationToken cancellationToken)
     {
         var found = new List<(string, ItemRecord)>();
+        await SeedFromLoadCacheAsync().WaitAsync(cancellationToken);
         if (!Directory.Exists(_paths.ItemsDir))
         {
             _cache.Clear();
+            MarkLoadCacheStale();
+            FinishFullRead();
             return found;
         }
 
@@ -532,9 +548,13 @@ public sealed class ItemRepository
         foreach (var gone in _cache.Keys.Where(id => !listed.Contains(id)).ToList())
         {
             // 列挙の後に作られた商品の控えまで捨てることがあるが、次に読むときに読み直すだけで害は無い
-            _cache.TryRemove(gone, out _);
+            if (_cache.TryRemove(gone, out _))
+            {
+                MarkLoadCacheStale();
+            }
         }
 
+        FinishFullRead();
         return found;
     }
 
@@ -553,6 +573,10 @@ public sealed class ItemRepository
     /// <summary>
     /// 壊れていて読めない商品の記録（JSON として読めない・中身が null）。全件の読み込みと同じ写しから引く。
     /// ほかのアプリが開いていて読めなかっただけの物は入れない（次に読めば読める）。
+    ///
+    /// **写しと控え（<see cref="ItemLoadCache"/>）を信じる。**読めなかった物は写しにも控えにも入らないので、毎回開き直して拾う。
+    /// 見逃すのは、読めた後に大きさも更新日時も変えずに中身だけ壊れた物（ディスクの傷など）だけ。
+    /// 同じ起動の中の写しでは前から見逃していた物で、控えでそれが起動をまたぐようになった（2026-12-04。全部を開くと冷えた起動で約90秒かかる）
     /// </summary>
     public Task<IReadOnlyList<ItemReadFailure>> FindUnreadableAsync(CancellationToken cancellationToken = default)
         => Task.Run<IReadOnlyList<ItemReadFailure>>(
