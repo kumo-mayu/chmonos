@@ -228,7 +228,7 @@ internal static partial class ChmonosTools
             var body = new JsonObject
             {
                 ["where"] = expression?.DeepClone(),
-                ["includeHidden"] = false,
+                ["includeHidden"] = visibility.ShowHidden,
                 ["includeAdult"] = visibility.ShowAdult,
                 ["hasUnityPackage"] = args.Bool("has_unity_package"),
                 ["sort"] = Sort(args.String("sort")),
@@ -306,8 +306,8 @@ internal static partial class ChmonosTools
     {
         var path = "/v1/items/" + Uri.EscapeDataString(id) + (include is null ? string.Empty : "?include=" + Uri.EscapeDataString(include));
         var item = await Tool.CallAsync(call.Bridge.GetAsync(path, call.CancellationToken));
-        var showAdult = await Visibility.ShowAdultAsync(call.Bridge, call.CancellationToken);
-        return Visibility.RefusalFor(item, showAdult) is { } refusal ? throw new ToolProblemException(refusal) : item;
+        var (showHidden, showAdult) = await Visibility.ShownAsync(call.Bridge, call.CancellationToken);
+        return Visibility.RefusalFor(item, showHidden, showAdult) is { } refusal ? throw new ToolProblemException(refusal) : item;
     }
 
     private static async Task<string> ItemAsync(ToolCall call)

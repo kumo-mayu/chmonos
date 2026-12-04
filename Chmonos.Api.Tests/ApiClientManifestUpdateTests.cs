@@ -722,6 +722,61 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         Assert.True(path.TryGetProperty("get", out _));
     }
 
+    /// <summary>
+    /// 「AI に見せる」の許し（docs/spec/mcp.md「表示の設定」・2026-12-04）は人が設定で書く時だけ付く：
+    /// ソフトが求めや manifest の欄に書いても付かず、送り直しでも外れも付きもしない。設定で書いた直後の要求から <c>GET /v1/clients/me</c> に出る
+    /// （索引は見張りが読み直すまで古いので、控えのファイルの行から読む。台は見張りを止めている）。求め直して行を置き換えると消える
+    /// </summary>
+    [Fact]
+    public async Task AIに見せる許しは_ソフトの側からは付かず_設定で書いた直後からclients_meに出て_求め直すと消える()
+    {
+        const string Claim = """ "showHiddenToAi": true, "showAdultToAi": true, "ShowHiddenToAi": true, "ShowAdultToAi": true, """;
+        var claiming = "{" + Claim + ManifestOf(AllScopes).TrimStart()[1..];
+        var token = await GrantAsync(claiming, AllScopes);
+
+        var row = Assert.Single(_store.ApiClients.Load().Clients);
+        Assert.False(row.ShowHiddenToAi);
+        Assert.False(row.ShowAdultToAi);
+        await AssertShownAsync(token, hidden: false, adult: false);
+
+        // 送り直しの manifest に書いても付かない
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, claiming)).Status);
+        await AssertShownAsync(token, hidden: false, adult: false);
+
+        // 人が設定で書くと、見張りの読み直しを待たずに次の要求から出る
+        await ChangeRowAsync(client => client with { ShowHiddenToAi = true });
+        await AssertShownAsync(token, hidden: true, adult: false);
+        await ChangeRowAsync(client => client with { ShowAdultToAi = true });
+        await AssertShownAsync(token, hidden: true, adult: true);
+
+        // 送り直しは人の許しを外さない
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf(AllScopes))).Status);
+        await AssertShownAsync(token, hidden: true, adult: true);
+
+        // 外した直後の要求から許していないに戻る
+        await ChangeRowAsync(client => client with { ShowHiddenToAi = false });
+        await AssertShownAsync(token, hidden: false, adult: true);
+
+        // 求め直して行を置き換えると、新しいトークンのソフトには付いていない
+        var again = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        await AssertShownAsync(again, hidden: false, adult: false);
+        Assert.False(Assert.Single(_store.ApiClients.Load().Clients).ShowAdultToAi);
+
+        // api.json のトークンはどのソフトか分からないので、いつも許していない
+        await AssertShownAsync(LegacyToken, hidden: false, adult: false);
+    }
+
+    private async Task AssertShownAsync(string token, bool hidden, bool adult)
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Get, "/v1/clients/me");
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var response = await _client.SendAsync(message);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await JsonOf(response);
+        Assert.Equal(hidden, body.GetProperty("showHiddenToAi").GetBoolean());
+        Assert.Equal(adult, body.GetProperty("showAdultToAi").GetBoolean());
+    }
+
     private static string ManifestOf(IReadOnlyList<string> scopes, string fields = Fields, string menu = Menu, string ns = Ns)
         => $$"""
             { "manifestVersion": 1, "name": "作り物の道具", "version": "0.4.0", "namespace": "{{ns}}",

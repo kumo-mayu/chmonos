@@ -59,6 +59,63 @@ public sealed class AbnormalApiReplyTests
         Assert.DoesNotContain("hidden-synthetic", result.Text);
     }
 
+    /// <summary>
+    /// 「AI に見せる」の許し（<c>GET /v1/clients/me</c>）は true と読めた時だけ効く（docs/spec/mcp.md「表示の設定」・2026-12-04）。
+    /// 欄が無い・型が違う・API が断った時は許していないとして伏せる。<c>granted</c> は試験が伏せる道を通っているかの対照
+    /// </summary>
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("string")]
+    [InlineData("number")]
+    [InlineData("error")]
+    [InlineData("granted")]
+    public async Task AIに見せる許しが読めなければ_非表示を伏せる(string mode)
+    {
+        await using var h = new McpHarness();
+        await using var app = await StartAsync(h, async context =>
+        {
+            switch (context.Request.Path.Value)
+            {
+                case "/v1/clients/me" when mode == "error":
+                    context.Response.StatusCode = 500;
+                    context.Response.ContentType = "application/problem+json";
+                    await context.Response.WriteAsync("""{ "status": 500, "detail": "作り物の誤り" }""");
+                    return;
+                case "/v1/clients/me":
+                    object me = mode switch
+                    {
+                        "string" => new { kind = "client", showHiddenToAi = "true" },
+                        "number" => new { kind = "client", showHiddenToAi = 1 },
+                        "granted" => new { kind = "client", showHiddenToAi = true },
+                        _ => new { kind = "client" },
+                    };
+                    await context.Response.WriteAsJsonAsync(me);
+                    return;
+                case "/v1/display-settings":
+                    await context.Response.WriteAsJsonAsync(new { showAdult = true });
+                    return;
+                case "/v1/search":
+                    await context.Response.WriteAsJsonAsync(new { items = new[] { new { id = "hidden-synthetic" } }, nextCursor = (string?)null });
+                    return;
+                case "/v1/notifications":
+                    await context.Response.WriteAsJsonAsync(new[] { new { itemId = "hidden-synthetic", message = "SECRET_SYNTHETIC" } });
+                    return;
+                default:
+                    await context.Response.WriteAsJsonAsync(new { id = "hidden-synthetic", name = "SECRET_SYNTHETIC", isHidden = true, isAdult = false });
+                    return;
+            }
+        });
+        var client = await h.ConnectAsync(h.Options());
+
+        var list = await McpHarness.CallAsync(client, "list_notifications");
+        var item = await McpHarness.CallAsync(client, "get_item", new { id = "hidden-synthetic" });
+
+        Assert.False(list.IsError, list.Text);
+        Assert.Equal(mode == "granted", list.Text.Contains("SECRET_SYNTHETIC"));
+        Assert.Equal(mode != "granted", item.IsError);
+        Assert.Equal(mode == "granted", item.Text.Contains("SECRET_SYNTHETIC"));
+    }
+
     [Theory]
     [InlineData("truncated")]
     [InlineData("wrong-type")]

@@ -596,6 +596,50 @@ public sealed class SettingsApiTests
         settings.OnLeaving();
     });
 
+    /// <summary>
+    /// 「AI に見せる」のチェック（docs/spec/mcp.md「表示の設定」・2026-12-04）は MCP の通訳の行にだけ出し、非表示と R-18 を別々に書く。
+    /// ほかの許し（書き込みの種類）は変えず、外すと次に読む値から切になる
+    /// </summary>
+    [Fact]
+    public Task AIに見せるチェックは_MCPの行にだけ出し_非表示とR18を別々に書く() => TestApp.Run(async app =>
+    {
+        JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
+        {
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks), FakeClient("m1", "作り物のAI（MCP）", ApiScopes.Tags)],
+        });
+        var main = await app.StartAsync();
+        var settings = new SettingsViewModel(app.Services, main);
+        Assert.Equal([false, true], settings.ApiClients.Select(row => row.IsMcp));
+
+        ApiClientRecord Saved() => app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "m1");
+        var mcp = settings.ApiClients.Single(row => row.IsMcp);
+        Assert.False(mcp.ShowHiddenToAi.IsChecked);
+        Assert.False(mcp.ShowAdultToAi.IsChecked);
+
+        mcp.ShowHiddenToAi.IsChecked = true;
+        await app.SettleAsync();
+        Assert.True(Saved().ShowHiddenToAi);
+        Assert.False(Saved().ShowAdultToAi);
+
+        mcp = settings.ApiClients.Single(row => row.IsMcp);
+        Assert.True(mcp.ShowHiddenToAi.IsChecked);
+        mcp.ShowAdultToAi.IsChecked = true;
+        await app.SettleAsync();
+        Assert.True(Saved().ShowHiddenToAi);
+        Assert.True(Saved().ShowAdultToAi);
+
+        settings.ApiClients.Single(row => row.IsMcp).ShowHiddenToAi.IsChecked = false;
+        await app.SettleAsync();
+        Assert.False(Saved().ShowHiddenToAi);
+        Assert.True(Saved().ShowAdultToAi);
+        Assert.Equal([ApiScopes.Tags], Saved().Scopes);
+
+        // 通訳でないソフトの行は触らない
+        var other = app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1");
+        Assert.False(other.ShowHiddenToAi || other.ShowAdultToAi);
+        settings.OnLeaving();
+    });
+
     [Fact]
     public void 許しの窓は_知らせる操作を変更と分けて並べ_チェックした物だけ許す()
     {

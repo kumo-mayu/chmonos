@@ -133,8 +133,13 @@ internal static class ApiClientEndpoints
         app.MapGet("/v1/clients/me", (ApiState state, HttpContext context) =>
         {
             var caller = ApiCallerInfo.Of(context);
+
+            // 「AI に見せる」の許しは、索引ではなく控えのファイルの行から読む（索引は見張りが読み直すまで古い。
+            // 設定で外した直後の呼び出しから、通訳が伏せる側に戻るように）。行が無ければ許していない
+            var row = caller.Client is { } owner ? state.Clients.LoadRow(owner.Id) : null;
             var answer = caller.Client is { } client
-                ? new ClientSelfAnswer("client", client.Id, client.Name, ["read", .. client.Scopes], client.Namespace)
+                ? new ClientSelfAnswer("client", client.Id, client.Name, ["read", .. client.Scopes], client.Namespace,
+                    row?.ShowHiddenToAi == true, row?.ShowAdultToAi == true)
                 : new ClientSelfAnswer("legacy", null, null, state.AllowWrites ? ["read", .. ApiScopes.LegacyWrites] : ["read"]);
             return ApiHost.Json(answer, json.ClientSelfAnswer);
         })

@@ -55,6 +55,26 @@ public sealed class ApiScopeChoice : ViewModelBase
     }
 }
 
+/// <summary>
+/// 設定の「つないでいるソフト」の「AI に見せる」のチェック1つ（docs/spec/mcp.md「表示の設定」）。変えたらその場で書く（行は書いた後に作り直される）。
+/// </summary>
+public sealed class ApiAiShowChoice(bool isChecked, Action<bool> changed) : ViewModelBase
+{
+    private bool _isChecked = isChecked;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set
+        {
+            if (SetField(ref _isChecked, value))
+            {
+                changed(value);
+            }
+        }
+    }
+}
+
 /// <summary>manifest の欄1つ（許しの窓の「このソフトが置く情報」の行）。</summary>
 public sealed record ApiClientApprovalField(string Label, bool Editable);
 
