@@ -57,7 +57,17 @@ public sealed class McpRegistryToolTests : IAsyncLifetime
         (isError, text) = await McpHarness.CallAsync(client, "set_avatar_base", new { avatar_id = AvatarId, base_name = "作り物の素体", action = "set" });
         Assert.False(isError, text);
 
-        (isError, text) = await McpHarness.CallAsync(client, "edit_avatar_base", new { action = "add", name = "新しい素体" });
+        // もうある素体を足すと、その素体を返す。仲間の ID（隠したアバターも入り得る）は答えに入れない
+        (isError, text) = await McpHarness.CallAsync(client, "edit_avatar_base", new { action = "add", name = "作り物の素体" });
+        Assert.False(isError, text);
+        Assert.Equal("alreadyThere", JsonNode.Parse(text)!["outcome"]!.GetValue<string>());
+        Assert.Null(JsonNode.Parse(text)!["base"]!["members"]);
+        Assert.Null(JsonNode.Parse(text)!["base"]!["itemId"]);
+
+        // 画像は PC のファイルを読んで、バイト列で送る（1×1 の作り物の PNG）
+        var png = Path.Combine(_harness.Root, "作り物の絵.png");
+        File.WriteAllBytes(png, Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
+        (isError, text) = await McpHarness.CallAsync(client, "edit_avatar_base", new { action = "set_image", name = "作り物の素体", image_path = png });
         Assert.False(isError, text);
 
         // 変えた先の名前が既にあれば断る（1つにまとめるのは画面で）

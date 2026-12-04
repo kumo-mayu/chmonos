@@ -2091,7 +2091,8 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     };
 
     /// <summary>
-    /// 外から使う API が登録簿を書いた後に読み直す（2026-12-04）。打ちかけの名前・メモは控え（下書き）に残るので、自分で書いた後の読み直しと同じ道でよい
+    /// 外から使う API が登録簿を書いた後に読み直す（2026-12-04）。この画面で書いた後と同じ読み直しの道を使う
+    /// （打ちかけの欄がどうなるかは、その読み直しと同じ。API の書き込みの最中に打っている場合は確かめていない）
     /// </summary>
     internal Task NoteChangedOutsideAsync() => LoadAsync();
 

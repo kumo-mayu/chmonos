@@ -256,11 +256,11 @@ internal static partial class ChmonosTools
         switch (call.Args.String("action"))
         {
             case "add":
-                return AnswerShaper.Fit(await Tool.CallAsync(call.Bridge.WriteAsync(
-                    HttpMethod.Post, "/v1/avatar-bases", new JsonObject { ["name"] = name }, call.CancellationToken)));
+                return AnswerShaper.Fit(WithoutMembers(await Tool.CallAsync(call.Bridge.WriteAsync(
+                    HttpMethod.Post, "/v1/avatar-bases", new JsonObject { ["name"] = name }, call.CancellationToken))));
             case "rename":
-                return AnswerShaper.Fit(await Tool.CallAsync(call.Bridge.WriteAsync(
-                    HttpMethod.Post, "/v1/avatar-bases/rename", new JsonObject { ["name"] = name, ["newName"] = Required(call, "new_name") }, call.CancellationToken)));
+                return AnswerShaper.Fit(WithoutMembers(await Tool.CallAsync(call.Bridge.WriteAsync(
+                    HttpMethod.Post, "/v1/avatar-bases/rename", new JsonObject { ["name"] = name, ["newName"] = Required(call, "new_name") }, call.CancellationToken))));
             case "set_image":
             {
                 var (bytes, contentType) = ReadImageFile(Required(call, "image_path"));
@@ -271,6 +271,21 @@ internal static partial class ChmonosTools
             default:
                 throw new ToolArgumentException("action は add・rename・set_image のどれかで渡してください。");
         }
+    }
+
+    /// <summary>
+    /// 素体の答えから仲間の ID（<c>members</c>）と素体の商品（<c>itemId</c>）を落とす。隠したアバターが仲間にいると ID が出るため
+    /// （<c>list_avatar_bases</c> は表示の設定で抜く。書いた答えでは素体の名前と結果だけが要るので、抜かずに欄ごと落とす）
+    /// </summary>
+    private static JsonNode? WithoutMembers(JsonNode? answer)
+    {
+        if (answer?["base"] is JsonObject group)
+        {
+            group.Remove("members");
+            group.Remove("itemId");
+        }
+
+        return answer;
     }
 
     /// <summary>
