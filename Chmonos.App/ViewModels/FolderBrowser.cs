@@ -143,6 +143,15 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
 
     public bool IsOffline { get; init; }
 
+    /// <summary>取り外した・見つからないフォルダでは押せない。理由と次の手を吹き出しに出す（`ui-empty-and-errors.md`）。</summary>
+    public string RevealHint => IsOffline
+        ? "取り外しているか見つかりません。つなぎ直すと開けます。"
+        : "このフォルダをエクスプローラで開きます。";
+
+    public string ImportHint => IsOffline
+        ? "取り外しているか見つかりません。つなぎ直すと取り込めます。"
+        : "このフォルダを取り込みます。進み具合は下の帯に表示されます。";
+
     private bool _isWatched;
 
     /// <summary>監視フォルダか。切り替えたらその場で書き換える（右を作り直すと、探していた語や見ていた所が戻る）。</summary>

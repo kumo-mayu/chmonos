@@ -344,6 +344,11 @@ public sealed class HubProjectDetail : IHubNoticeTarget
         ? "既に開いていれば、そのUnityを手前に出します。"
         : "フォルダが見つかりません。「場所を付け替える…」で選び直せます。";
 
+    /// <summary>「エクスプローラで開く」の吹き出し。押せないときは理由と次の手を出す（`ui-empty-and-errors.md`）。</summary>
+    public string OpenFolderHint => Exists
+        ? "このプロジェクトのフォルダをエクスプローラで開きます。"
+        : "フォルダが見つかりません。「場所を付け替える…」で選び直せます。";
+
     public bool IsMissing => !Candidate.Exists;
 
     public bool IsOpen => Candidate.IsOpen;
@@ -512,6 +517,11 @@ public sealed class HubItemDetail : ViewModelBase, IHubNoticeTarget
     public string ItemId => Row.ItemId;
 
     public bool CanOpenItem => Item is not null;
+
+    /// <summary>手元に無い商品は商品ページを開けない。押せない理由を吹き出しに出す。</summary>
+    public string OpenItemPageHint => CanOpenItem
+        ? "この商品のページを開きます。"
+        : "手元に無い商品なので開けません。取り込むと開けます。";
 
     public string ShopText => Item?.Booth.Shop?.Name ?? string.Empty;
 

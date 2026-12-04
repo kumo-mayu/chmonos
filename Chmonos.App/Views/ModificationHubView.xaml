@@ -288,7 +288,7 @@
                         <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                         <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                ToolTip="新しい版が出た物を使っている数です。"
+                                ToolTip="新しい版が出たものを使っている数です。"
                                 Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                         </Border>
@@ -392,7 +392,7 @@
                             <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                    ToolTip="新しい版が出た物を使っている数です。"
+                                    ToolTip="新しい版が出たものを使っている数です。"
                                     Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                             </Border>
@@ -515,7 +515,7 @@
                             <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                    ToolTip="新しい版が出た物を使っている数です。"
+                                    ToolTip="新しい版が出たものを使っている数です。"
                                     Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                             </Border>
@@ -688,7 +688,9 @@
                                 ToolTip="{Binding OpenProjectHint}" />
                         <Button AutomationProperties.AutomationId="ModificationsDetailOpenFolder" Content="エクスプローラで開く" Style="{StaticResource SmallButton}" Margin="8,0,0,0" IsEnabled="{Binding Exists}"
                                 Command="{Binding DataContext.OpenProjectFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding Path}" />
+                                CommandParameter="{Binding Path}"
+                                ToolTipService.ShowOnDisabled="True"
+                                ToolTip="{Binding OpenFolderHint}" />
                         <!-- 見つからないときだけ（左の行と同じ）。吹き出しの「場所を付け替える…で選び直せます」が、右の欄からも押せるように -->
                         <Button AutomationProperties.AutomationId="ModificationsDetailRelocate" Content="場所を付け替える…" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -838,6 +840,7 @@
                             </Border>
                             <WrapPanel Margin="0,14,0,0">
                                 <Button AutomationProperties.AutomationId="ModificationsMissingOpenItemPage" Content="商品ページを開く" IsEnabled="{Binding CanOpenItem}"
+                                        ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenItemPageHint}"
                                         Command="{Binding DataContext.OpenItemPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding ItemId}" />
                                 <Button AutomationProperties.AutomationId="ModificationsMissingSelectInUnity" Content="Unityで選択" Margin="8,0,0,0"

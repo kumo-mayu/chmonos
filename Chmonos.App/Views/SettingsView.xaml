@@ -321,7 +321,7 @@
                             <!-- 統計のグラフの軸などの金額の短い表記（ユーザ判断 2026-11-20）。既定は k・M・B -->
                             <CheckBox controls:SettingDefault.Key="ShortYenInKanji" Content="統計の金額の短い表記を千・万・億にする" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ShortYenInKanji"
-                                      ToolTip="グラフの軸などで、12k を 1.2万 のように出します。"
+                                      ToolTip="グラフの軸などで、12kを1.2万のように出します。"
                                       IsChecked="{Binding ShortYenInKanji, Mode=TwoWay}" />
                             <!-- 検索の絞り込みで条件を足す位置（ユーザ判断 2026-10-01）。並べる操作は検索の画面のメニューにあるので、ここでは言わない -->
                             <CheckBox controls:SettingDefault.Key="PlaceNewConditionNearSameKind" Content="追加する条件を同じ種類の条件のすぐ下に置く" Style="{StaticResource SettingCheck}"
@@ -542,10 +542,10 @@
                                        Text="{Binding ProjectManagerNote}" />
                             <!-- 着替えで VRChat の OSC へ送るポート（ユーザ指示 2026-10-06。既定は 9000） -->
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <TextBlock Text="OSC の送信先のポート" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="OSCの送信先のポート" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBox controls:SettingDefault.Key="OscPort" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.OscPort" AutomationProperties.Name="OSC の送信先のポート"
-                                         ToolTip="改変の画面の着替えで、VRChat へ送る先のポートです。"
+                                         AutomationProperties.AutomationId="Settings.OscPort" AutomationProperties.Name="OSCの送信先のポート"
+                                         ToolTip="改変の画面の着替えで、VRChatへ送る先のポートです。"
                                          Text="{Binding OscPort, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock Text="（1〜65535・既定は 9000）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
                             </StackPanel>
@@ -807,7 +807,7 @@
                                 <TextBlock Text="新しいバージョンを確かめる" />
                             </CheckBox>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="26,0,0,12"
-                                       Text="1日1回、GitHub に新しいバージョンがあるかを問い合わせます。" />
+                                       Text="1日1回、GitHubに新しいバージョンがあるかを問い合わせます。" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBlock Text="商品情報を取り直す間隔" Style="{StaticResource RowLabel}" Width="220" />
@@ -1197,7 +1197,7 @@
                                         HorizontalAlignment="Right"
                                         AutomationProperties.AutomationId="Settings.DeleteFormatBackups"
                                         Command="{Binding DeleteFormatBackupsCommand}"
-                                        ToolTip="前のバージョンの Chmonos に戻すときに使う控えです。" />
+                                        ToolTip="前のバージョンのChmonosに戻すときに使う控えです。" />
                             </Grid>
 
                             <!--
@@ -1598,7 +1598,7 @@
                             <!-- アイコンと名前・バージョン（2026-10-08）。不具合を知らせてもらうときに、どの版かを読んでもらう（ユーザ判断 2026-10-07） -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                 <Image Source="pack://application:,,,/Chmonos;component/Assets/Chmonos-64.png" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"
-                                       AutomationProperties.Name="Chmonos のアイコン" />
+                                       AutomationProperties.Name="Chmonosのアイコン" />
                                 <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                                     <TextBlock Text="Chmonos（クモノス）" Style="{StaticResource SubTitle}" />
                                     <RichTextBox Style="{StaticResource SelectableBody}" controls:SelectableText.FitWidth="True" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="-2,2,0,0" controls:SelectableText.LineHeight="16" AutomationProperties.AutomationId="Settings.Version" AutomationProperties.Name="{Binding VersionText}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding VersionText}" />
@@ -1612,8 +1612,8 @@
                                 <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12" Foreground="{DynamicResource Accent}" Margin="-2,0,0,0"
                                                          controls:SelectableText.FitWidth="True" controls:SelectableText.PlainText="True"
                                                          controls:SelectableText.Text="GitHub" Command="{Binding OpenRepositoryCommand}"
-                                                         ToolTip="ブラウザで GitHub のページを開きます"
-                                                         AutomationProperties.AutomationId="Settings.GitHubLink" AutomationProperties.Name="GitHub のページを開く" />
+                                                         ToolTip="ブラウザでGitHubのページを開きます"
+                                                         AutomationProperties.AutomationId="Settings.GitHubLink" AutomationProperties.Name="GitHubのページを開く" />
                                 <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12" Foreground="{DynamicResource Accent}" Margin="14,0,0,0"
                                                          controls:SelectableText.FitWidth="True" controls:SelectableText.PlainText="True"
                                                          controls:SelectableText.Text="マニュアル" Command="{Binding OpenManualCommand}"

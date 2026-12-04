@@ -456,7 +456,7 @@ public sealed class ItemConversionEditor : ViewModelBase
             .Select(clue => clue.Kind switch
             {
                 ConversionClueKind.ItemIsAvatar => "この商品がアバター本体",
-                ConversionClueKind.FbxAvatar => $"FBX の場所が「{Avatar(clue.AvatarItemId)}」と同じ",
+                ConversionClueKind.FbxAvatar => $"FBXの場所が「{Avatar(clue.AvatarItemId)}」と同じ",
                 ConversionClueKind.DetectedBase => $"商品の対応素体「{clue.BaseName}」",
                 ConversionClueKind.DetectedAvatar => $"商品の対応アバター「{Avatar(clue.AvatarItemId)}」",
                 ConversionClueKind.SlugIsBaseName => $"プロファイルの名前が素体「{clue.BaseName}」と同じ",

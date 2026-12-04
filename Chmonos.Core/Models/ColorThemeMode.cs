@@ -35,6 +35,6 @@ public static class ColorTheme
     {
         ColorThemeMode.Light => "明るい",
         ColorThemeMode.Dark => "暗い",
-        _ => "Windows に合わせる",
+        _ => "Windowsに合わせる",
     };
 }

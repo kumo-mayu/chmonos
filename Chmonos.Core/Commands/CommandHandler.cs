@@ -1825,7 +1825,7 @@ public sealed class CommandHandler
             return;
         }
 
-        Diagnostics.BackgroundWork.Run("ファイルを付けた後の unitypackage の読み込み", () => catalog.FillItemAsync(itemId));
+        Diagnostics.BackgroundWork.Run("ファイルを付けた後のunitypackageの読み込み", () => catalog.FillItemAsync(itemId));
     }
 
     /// <summary>

@@ -237,7 +237,7 @@ public sealed class BoothMachineGate : IDisposable
                 {
                     // 次に握るときは開け直す（置き場が後から使えるようになれば、そこから門に戻る）
                     Close();
-                    LogOnce("BOOTH への問い合わせの門（PC で1つ）を握る", exception);
+                    LogOnce("BOOTHへの問い合わせの門（PCで1つ）を握る", exception);
                     return null;
                 }
 
@@ -313,7 +313,7 @@ public sealed class BoothMachineGate : IDisposable
         {
             // 錠が外せないまま持ち続けると、ほかのアプリが出られない。ハンドルごと閉じれば OS が外す
             Close();
-            LogOnce("BOOTH への問い合わせの門（PC で1つ）を放す", exception);
+            LogOnce("BOOTHへの問い合わせの門（PCで1つ）を放す", exception);
         }
 
         _inProcess.Release();
@@ -371,7 +371,7 @@ public sealed class BoothMachineGate : IDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                _owner.LogOnce("BOOTH への問い合わせの門（PC で1つ）を読む", exception);
+                _owner.LogOnce("BOOTHへの問い合わせの門（PCで1つ）を読む", exception);
                 return BoothGateState.Unknown;
             }
         }
@@ -403,7 +403,7 @@ public sealed class BoothMachineGate : IDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                _owner.LogOnce("BOOTH への問い合わせの門（PC で1つ）へ書く", exception);
+                _owner.LogOnce("BOOTHへの問い合わせの門（PCで1つ）へ書く", exception);
             }
         }
 

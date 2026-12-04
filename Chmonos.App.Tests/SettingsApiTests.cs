@@ -267,7 +267,7 @@ public sealed class SettingsApiTests
             Assert.NotEqual("old-token", renewed.Token);
             Assert.Null(renewed.ProcessId);
             Assert.Equal(Services.ApiRunState.Stopped, app.Services.Api.State);
-            Assert.Equal("トークンを作り直しました。ツールには、保存先の api.json から読み直させてください。", settings.ApiTokenNotice);
+            Assert.Equal("トークンを作り直しました。ツールには、保存先のapi.jsonから読み直させてください。", settings.ApiTokenNotice);
 
             settings.ApiEnabled = true;
             await UiThread.Until(() => app.Services.Api.State == Services.ApiRunState.Running, "API が待ち受ける");

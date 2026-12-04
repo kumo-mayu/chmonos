@@ -115,12 +115,15 @@
                     <Button Content="このフォルダの商品を取り込む" Margin="0,0,8,8"
                             IsEnabled="{Binding IsOffline, Converter={x:Static vm:InverseBoolConverter.Instance}}"
                             Command="{Binding Owner.ImportHereCommand}" CommandParameter="{Binding}"
-                            ToolTip="このフォルダを取り込みます。進み具合は下の帯に表示されます。" />
+                            ToolTipService.ShowOnDisabled="True"
+                            ToolTip="{Binding ImportHint}" />
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,4">
                     <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}" Margin="0,0,18,4"
                             IsEnabled="{Binding IsOffline, Converter={x:Static vm:InverseBoolConverter.Instance}}"
-                            Command="{Binding Owner.RevealCommand}" CommandParameter="{Binding}" />
+                            Command="{Binding Owner.RevealCommand}" CommandParameter="{Binding}"
+                            ToolTipService.ShowOnDisabled="True"
+                            ToolTip="{Binding RevealHint}" />
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                         <TextBlock Text="監視：" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                         <TextBlock Text="{Binding WatchStateText}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0">

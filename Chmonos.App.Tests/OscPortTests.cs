@@ -39,7 +39,7 @@ public sealed class OscPortTests
 
         Assert.Equal(saved, settings.OscPort);
         Assert.Equal(saved, app.Services.Settings.OscPort);
-        Assert.Equal(typed == saved ? string.Empty : "OSC の送信先のポートに入れられるのは 1〜65535です。" + $"{saved}にしました。", settings.Notes[nameof(SettingsViewModel.OscPort)]);
+        Assert.Equal(typed == saved ? string.Empty : "OSCの送信先のポートに入れられるのは 1〜65535です。" + $"{saved}にしました。", settings.Notes[nameof(SettingsViewModel.OscPort)]);
     });
 
     [Fact]
