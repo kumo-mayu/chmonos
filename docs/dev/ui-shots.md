@@ -196,6 +196,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 設定：全体（除外 0・3・5000件）・欄を開いた形 | `settings-excluded-*` |
 | 設定：長いパス・区切り・保存先の作業中・書き出し・既定に戻す・知らせ | `settings-long-paths`（900）・`settings-sort-dividers-*`・`settings-store-blocked`・`settings-backup-exported`・`settings-reset-all(-done)`・`settings-notes-*` |
 | 設定：API の節・フォルダの置き方（当てはまりの行・効かない段の行） | `settings-api`・`settings-folder-layouts` |
+| API の確かめの窓（元に戻せない書き込み・信頼して実行あり／無し） | `api-confirm-merge-tags`・`api-confirm-delete-legacy` |
 | 設定：改変の「使ったものを送る順」（商品ごと・記録の順） | `settings-modification` |
 | 設定：カードに出す属性 | `card-info-settings` |
 

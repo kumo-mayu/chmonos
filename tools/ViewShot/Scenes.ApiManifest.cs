@@ -26,6 +26,13 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> ApiManifestScenes =>
     [
+        // 元に戻せない書き込みの確かめの窓（docs/spec/local-api-organize.md）。信頼のボタンありと、api.json のトークン（信頼のボタン無し）
+        ConfirmShot("api-confirm-merge-tags", "APIの確かめの窓：ユーザータグを3件統合（信頼して実行あり）", canTrust: true,
+            "次の 3 件のユーザータグを統合します。付けていた商品と保存した検索の名前も書き換わり、元に戻せません。",
+            ["「衣装／かわいい」→「衣装／可愛い」（商品 12 件）", "「衣装／カワイイ」→「衣装／可愛い」（商品 3 件）", "「作り物の長い大分類の名前を入れて折り返しを見る／小分類」→「作り物の長い大分類の名前を入れて折り返しを見る／別の小分類」（商品 1 件）"]),
+        ConfirmShot("api-confirm-delete-legacy", "APIの確かめの窓：改変を1件削除（api.json のトークン・信頼のボタン無し）", canTrust: false,
+            "次の 1 件の改変を削除します。元に戻せません。",
+            ["作り物の改変（作り物のアバター）"]),
         // 初回の manifest：バージョン・置き場・変更2つ・知らせる操作1つ・欄3つ（1つは人も直せる）・メニューの項目2つ。起動は求めていない
         ManifestApproval("api-client-approval-manifest", "APIの利用の許可の窓：初回の manifest（バージョン・欄3つ・メニューの項目2つ）", ManifestExe, null, """
             { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "1.2.0", "namespace": "outfit-checker",
@@ -142,6 +149,18 @@ internal static partial class Scenes
             var change = PluginManifestUpdates.Compare(row, [], null, manifest, ManifestExe);
             var request = new ApiClientRequestInfo(row.Name, row.ExePath, null, change.AddedScopes, Replaces: false, Manifest: manifest, Change: change);
             return Task.FromResult(ManifestShot(request, maxHeight: null, scrollToEnd: false));
+        })
+        {
+            Width = null,
+            Height = null,
+        };
+
+    private static Scene ConfirmShot(string name, string title, bool canTrust, string heading, string[] lines)
+        => new(name, title, _ =>
+        {
+            var request = new ApiConfirmRequestInfo(canTrust ? "claude-code（MCP）" : "api.json のトークン", canTrust ? ManifestExe : null, null, heading, lines, canTrust);
+            var window = new Chmonos.App.Views.ApiConfirmDialog(new ApiConfirmViewModel(request), owner: null);
+            return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
         })
         {
             Width = null,
