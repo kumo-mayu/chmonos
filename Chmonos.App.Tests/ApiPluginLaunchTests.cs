@@ -34,6 +34,10 @@ public sealed class ApiPluginLaunchTests
         public Task Exited => _exited.Task;
 
         public void Exit() => _exited.TrySetResult();
+
+        public int Disposed { get; private set; }
+
+        public void Dispose() => Disposed++;
     }
 
     private sealed class FakeLauncher : IPluginLauncher
@@ -241,6 +245,9 @@ public sealed class ApiPluginLaunchTests
         await Task.Delay(50);
         await setup.App.SettleAsync();
         Assert.False(setup.App.Services.PluginEvents.IsResponding("tool"));
+
+        // 控えから外した時に Process を手放す（review-2026-12-04 の残りの3か所の7）
+        Assert.Equal(1, setup.Launcher.Processes[0].Disposed);
 
         await setup.PressAsync();
         Assert.Equal(2, setup.Launcher.Started.Count);

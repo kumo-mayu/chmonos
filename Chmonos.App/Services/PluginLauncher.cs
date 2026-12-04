@@ -12,8 +12,11 @@ public interface IPluginLauncher
     IPluginProcess Start(PluginLaunchTarget target);
 }
 
-/// <summary>Chmonos が起動したプロセス。終わったかを見る（閉じた直後の押し・二重起動・すぐ終わった）。Chmonos は止めない。</summary>
-public interface IPluginProcess
+/// <summary>
+/// Chmonos が起動したプロセス。終わったかを見る（閉じた直後の押し・二重起動・すぐ終わった）。Chmonos は止めない。
+/// 控え（PluginMenuService の起動した物の一覧）から外す時に Dispose する（プロセスのハンドルを持ち続けない）。Dispose の後は終わった扱い
+/// </summary>
+public interface IPluginProcess : IDisposable
 {
     bool HasExited { get; }
 
@@ -58,6 +61,7 @@ public sealed class ProcessPluginLauncher : IPluginLauncher
     private sealed class Running : IPluginProcess
     {
         private readonly Process _process;
+        private bool _disposed;
 
         public Running(Process process)
         {
@@ -69,6 +73,12 @@ public sealed class ProcessPluginLauncher : IPluginLauncher
         {
             get
             {
+                // 外すのは終わった後だけ。Dispose の後に Process へ聞くと例外になるので、例外に頼らず終わった扱いと言う
+                if (_disposed)
+                {
+                    return true;
+                }
+
                 try
                 {
                     return _process.HasExited;
@@ -81,5 +91,11 @@ public sealed class ProcessPluginLauncher : IPluginLauncher
         }
 
         public Task Exited { get; }
+
+        public void Dispose()
+        {
+            _disposed = true;
+            _process.Dispose();
+        }
     }
 }

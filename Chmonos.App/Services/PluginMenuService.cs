@@ -83,6 +83,7 @@ public sealed class PluginMenuService : ViewModelBase
         if (launched is { HasExited: true })
         {
             _launched.Remove(clientId);
+            launched.Dispose();
             _hub.ProcessEnded(clientId);
             launched = null;
         }
@@ -236,6 +237,7 @@ public sealed class PluginMenuService : ViewModelBase
                 if (_launched.TryGetValue(clientId, out var current) && current == process)
                 {
                     _launched.Remove(clientId);
+                    process.Dispose();
                     _hub.ProcessEnded(clientId);
                 }
             }),
@@ -274,7 +276,7 @@ public sealed class PluginMenuService : ViewModelBase
     /// <summary>押した数（起動の待ちの続きが、その後の押しで出た帯を上書きしないように、押しごとに番号を振る）。</summary>
     private int _pressCount;
 
-    /// <summary>Chmonos が起動したプロセス（ソフトごと。終わったら外す）。起動したソフトは閉じる時も止めない。</summary>
+    /// <summary>Chmonos が起動したプロセス（ソフトごと。終わったら外し、外す時に Dispose する）。起動したソフトは閉じる時も止めない。</summary>
     private readonly Dictionary<string, IPluginProcess> _launched = new(StringComparer.Ordinal);
 
     /// <summary>起動を待っている押し（積まれた通番の結果が、App が帯を「送りました」にする前に届くことがある）。</summary>
