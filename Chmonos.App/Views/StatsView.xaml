@@ -643,6 +643,7 @@
                                                                                 <!-- 同じ中身のファイルの組だけ。確かめの窓を出してから、ごみ箱へ送る -->
                                                                                 <Button DockPanel.Dock="Right" Content="ごみ箱へ移す…" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
                                                                                         Command="{Binding RemoveCommand}" IsEnabled="{Binding CanRemove}"
+                                                                                        ToolTipService.ShowOnDisabled="True"
                                                                                         Visibility="{Binding HasRemove, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                         ToolTip="{Binding RemoveTooltip}"
                                                                                         AutomationProperties.AutomationId="StatsDuplicateRemove"
@@ -650,6 +651,7 @@
                                                                                 <!-- 押すと、その場所をエクスプローラで選んで開く。外したドライブの上は押せない -->
                                                                                 <Button Style="{StaticResource RowButton}"
                                                                                         Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}"
+                                                                                        ToolTipService.ShowOnDisabled="True"
                                                                                         ToolTip="{Binding Tooltip}"
                                                                                         AutomationProperties.AutomationId="StatsDuplicatePlace"
                                                                                         AutomationProperties.Name="{Binding Path, StringFormat={}{0}をエクスプローラで開く}">
