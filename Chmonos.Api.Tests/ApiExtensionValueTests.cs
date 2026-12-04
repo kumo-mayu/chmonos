@@ -207,6 +207,19 @@ public sealed class ApiExtensionValueTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task メモ欄の_PUT_の答えの印で次の書き込みが通る()
+    {
+        // 空白の多い送り方にする（保存したファイルは字下げした字なので、送られた字から印を作ると食い違う）
+        var (putStatus, _, put) = await SendAsync(HttpMethod.Put, Path0 + "/memo", """{ "memo": {"cursor":5,  "list": [1,2] } }""");
+        Assert.Equal(HttpStatusCode.OK, putStatus);
+        var (_, _, read) = await SendAsync(HttpMethod.Get, Path0 + "/memo");
+        Assert.Equal(put, read);
+
+        var (nextStatus, _, _) = await SendAsync(HttpMethod.Put, Path0 + "/memo", """{ "memo": { "cursor": 6 } }""", ifMatch: put);
+        Assert.Equal(HttpStatusCode.OK, nextStatus);
+    }
+
+    [Fact]
     public async Task 上限を超える値とメモは_413_で断る()
     {
         var big = new string('あ', ExtensionLimits.ValueBytes / 2);

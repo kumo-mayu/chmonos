@@ -108,9 +108,13 @@ public static class ExtensionValues
     public static string TagOf(ExtensionValueFile? file)
         => Tag(JsonSerializer.SerializeToUtf8Bytes(new SortedDictionary<string, JsonElement>(file?.Values ?? [], StringComparer.Ordinal)));
 
-    /// <summary>メモ欄の ETag（値とは別。片方を書いても、もう片方の If-Match が外れない）。</summary>
+    /// <summary>
+    /// メモ欄の ETag（値とは別。片方を書いても、もう片方の If-Match が外れない）。
+    /// 値と同じく書き直した形から作る：送られた字（<c>GetRawText</c>）はそのままの空白を持つが、保存したファイルは字下げした字なので、
+    /// 字から作ると PUT の答えの印と読み直した印が食い違い、答えの印で If-Match すると毎回 412 になる
+    /// </summary>
     public static string TagOf(ExtensionMemoFile? file)
-        => Tag(Encoding.UTF8.GetBytes(file?.Memo is { ValueKind: not JsonValueKind.Null } memo ? memo.GetRawText() : "null"));
+        => Tag(file?.Memo is { ValueKind: not JsonValueKind.Null } memo ? JsonSerializer.SerializeToUtf8Bytes(memo) : Encoding.UTF8.GetBytes("null"));
 
     /// <summary>
     /// If-Match が今の印に当たるか（強い比べ方。RFC 9110 §13.1.1：書き込みの前提には弱い印を使わない）。<c>*</c> は値が無くても当てる
