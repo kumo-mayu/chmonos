@@ -5,7 +5,15 @@ namespace Chmonos.Core.Storage;
 /// メモ欄は持ち主しか読めないので、ここには出さない（spec「誰が読めるか」）
 /// </summary>
 /// <param name="ChangedBy">書いた側（<see cref="ExtensionWriters"/>）。ソフトが自分の書き込みと人・Chmonos の書き込みを見分けるため。</param>
-public sealed record ExtensionValueChange(string Namespace, ExtensionTarget Target, string ChangedBy);
+public sealed record ExtensionValueChange(string Namespace, ExtensionTarget Target, string ChangedBy)
+{
+    /// <summary>
+    /// 在れば、<see cref="ExtensionTarget.Kind"/> の種類のこれらの鍵がまとめて変わった（<see cref="Target"/> は種類を示す代表の1つ）。
+    /// 名前空間の値を全部消した時に使う：付け先ごとに流すと数千件で知らせの控え（1,000件）からあふれるので、
+    /// まとめて書く口と同じく種類ごとに1件にする
+    /// </summary>
+    public IReadOnlyList<string>? Keys { get; init; }
+}
 
 /// <summary>名前空間の情報の量（<see cref="ExtensionRepository.Usage"/>）。付け先の数と、値・メモ欄のファイルの合計の大きさ。</summary>
 public sealed record ExtensionUsage(int Targets, long Bytes);

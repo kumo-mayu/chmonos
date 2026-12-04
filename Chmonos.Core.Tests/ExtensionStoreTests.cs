@@ -94,4 +94,61 @@ public sealed class ExtensionStoreTests : IDisposable
             Assert.NotNull(store.Extensions.LoadMemo(ns, two));
         }
     }
+
+    /// <summary>
+    /// 商品を外した後の片付けは、呼び手の取り消しに付き合わない（記録はもう消えているので、止めると消えた商品に値が残り、
+    /// 取り消しの例外が呼び手へ抜けて「外せなかった」と見える）。片付けに入った所で取り消す
+    /// </summary>
+    [Fact]
+    public async Task 商品を外した後の片付けは取り消されても値を残さない()
+    {
+        var paths = new AppPaths(Root);
+        paths.EnsureCreated();
+        var store = new DataStore(paths);
+        await store.Items.SaveAsync(new ItemRecord { Id = "9600001", Booth = new BoothBlock { Name = "作り物" } });
+        var target = ExtensionTarget.Item("9600001")!;
+        await store.Extensions.ChangeValuesAsync("outfit-checker", target, (_, _) => new ExtensionValueFile { Values = { ["a"] = JsonSerializer.SerializeToElement(1) } });
+
+        using var cancel = new CancellationTokenSource();
+        var cleanUp = store.Items.Removed!;
+        store.Items.Removed = (id, token) =>
+        {
+            cancel.Cancel();
+            return cleanUp(id, token);
+        };
+
+        Assert.True(await store.Items.DeleteIfAsync("9600001", _ => true, cancel.Token));
+        Assert.Null(store.Extensions.LoadValues("outfit-checker", target));
+    }
+
+    /// <summary>
+    /// 付け先を移す途中で止まっても、それまでに移した値は知らせる（前は知らせと索引の読み直しが finally に無く、止まると飛んでいた）。
+    /// 2つ目の名前空間の値のファイルを開いたままにして、移す所で投げさせる
+    /// </summary>
+    [Fact]
+    public async Task 付け先を移す途中で止まっても_移した分は知らせる()
+    {
+        var paths = new AppPaths(Root);
+        paths.EnsureCreated();
+        var store = new DataStore(paths);
+        var from = ExtensionTarget.Item("9600001")!;
+        var to = ExtensionTarget.Item("9600002")!;
+        foreach (var ns in new[] { "a-tool", "b-tool" })
+        {
+            await store.Extensions.ChangeValuesAsync(ns, from, (_, _) => new ExtensionValueFile { Values = { ["a"] = JsonSerializer.SerializeToElement(1) } });
+        }
+
+        var seen = new List<ExtensionValueChange>();
+        store.Extensions.ValuesChanged += seen.Add;
+        using (new FileStream(store.Extensions.ValuePath("b-tool", from), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => store.Extensions.MoveTargetAsync(from, to));
+        }
+
+        // 名前空間は名前の順に回る（NTFS の列挙）。a-tool は移り、b-tool は止まった所で残る
+        Assert.NotNull(store.Extensions.LoadValues("a-tool", to));
+        Assert.NotNull(store.Extensions.LoadValues("b-tool", from));
+        Assert.Contains(new ExtensionValueChange("a-tool", from, ExtensionWriters.Chmonos), seen);
+        Assert.Contains(new ExtensionValueChange("a-tool", to, ExtensionWriters.Chmonos), seen);
+    }
 }

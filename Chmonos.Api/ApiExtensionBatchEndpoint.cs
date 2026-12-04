@@ -258,15 +258,17 @@ internal static partial class ApiEndpoints
     /// 商品は書いた ID を itemIds に載せる：見張りの <c>changed</c> も1件の知らせに変わった商品の ID を全部載せるので、それにそろえた。
     /// 改変・ファイル・ショップは書いた鍵を keys に載せる：鍵が無いと受け手はどれを読み直すか決められず、値のある付け先を引く口も商品にしか無い
     /// （ユーザ判断 2026-12-01「Bにしましょう」）。全体は鍵が1つなので載せない。
-    /// 同じ batch で同じ付け先は2回書けないので、どちらも多くても200件。changedBy は1件の時と同じく名前空間
+    /// 同じ batch で同じ付け先は2回書けないので、どちらも多くても200件。changedBy は1件の時と同じく名前空間。
+    /// 設定の「情報を消す」も同じ形で流す（<see cref="PublishValues"/>。changedBy は user。鍵は値のあった付け先の全部で、200件を超え得る）
     /// </summary>
-    private static void PublishBatchValues(ChangeFeed feed, string ns, IReadOnlyList<(string Kind, List<string> Keys)> changed, DateTimeOffset at)
+    private static void PublishBatchValues(ChangeFeed feed, string ns, IReadOnlyList<(string Kind, List<string> Keys)> changed, DateTimeOffset at, string? changedBy = null)
     {
+        changedBy ??= ns;
         foreach (var (kind, keys) in changed)
         {
             var isItems = kind == ExtensionTarget.Items;
             var hasKeys = !isItems && kind != ExtensionTarget.GlobalKind;
-            feed.Publish("extensions", [ns, kind], isItems ? keys : [], null, at, changedBy: ns, keys: hasKeys ? keys : null);
+            feed.Publish("extensions", [ns, kind], isItems ? keys : [], null, at, changedBy: changedBy, keys: hasKeys ? keys : null);
         }
     }
 }

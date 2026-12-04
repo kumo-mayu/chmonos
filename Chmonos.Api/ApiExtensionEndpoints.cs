@@ -49,12 +49,13 @@ internal static partial class ApiEndpoints
 
             // 型を変えたかは錠の中で今の宣言に当てて決める（写しや錠の外で読んだ宣言で決めると、重なった置き換えを見落とす）
             ExtensionProblem? refused = null;
+            // 今の宣言が読めなければ、無い物として置き換える（壊れた宣言は宣言し直す外に直す道が無い。ユーザ判断 2026-12-04）
             var command = new UiCommand.ChangeExtensionSchema(name, current =>
             {
                 var (file, problem) = ExtensionSchemas.Replace(current, label, owner.Name, fields!);
                 refused = problem;
                 return file;
-            });
+            }) { ReplaceUnreadable = true };
             var (_, result) = await writer.RunWithResultAsync(command, "extensions", _ => ([], []), context.RequestAborted);
             if (refused is not null)
             {

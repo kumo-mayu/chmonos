@@ -480,7 +480,7 @@ public sealed class CommandHandler
             case UiCommand.ChangeExtensionSchema schema:
                 return new CommandResult.ExtensionSchemaChanged(
                     await (Extensions ?? throw new InvalidOperationException("ソフトの情報の保存先が渡されていません。"))
-                        .ChangeSchemaAsync(schema.Namespace, schema.Change, cancellationToken));
+                        .ChangeSchemaAsync(schema.Namespace, schema.Change, cancellationToken, schema.ReplaceUnreadable));
 
             case UiCommand.ChangeExtensionValues values:
                 return new CommandResult.ExtensionValuesChanged(

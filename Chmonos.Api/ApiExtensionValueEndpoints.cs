@@ -256,13 +256,22 @@ internal static partial class ApiEndpoints
     /// まとめて書く口だけは命令の ChangedBy を null にして置き場の出来事を止め、種類ごとに1件にまとめて自分で流す（<see cref="PublishBatchValues"/>）
     /// </summary>
     internal static void PublishValues(ChangeFeed feed, ExtensionValueChange change, DateTimeOffset at)
-        => feed.Publish(
+    {
+        // 種類ごとにまとめた変化（名前空間の値を全部消した）は、まとめて書く口と同じ形の1件で流す
+        if (change.Keys is { } keys)
+        {
+            PublishBatchValues(feed, change.Namespace, [(change.Target.Kind, [.. keys])], at, change.ChangedBy);
+            return;
+        }
+
+        feed.Publish(
             "extensions",
             change.Target.Kind == ExtensionTarget.GlobalKind ? [change.Namespace, change.Target.Kind] : [change.Namespace, change.Target.Kind, change.Target.Key],
             change.Target.Kind == ExtensionTarget.Items ? [change.Target.Key] : [],
             null,
             at,
             changedBy: change.ChangedBy);
+    }
 
     /// <summary>メモ欄は持ち主のソフトだけが読める（spec「メモ欄」：秘密を入れてもほかのソフトへ漏れない）。api.json のトークンは名前空間を持たない。</summary>
     private static void RequireMemoReader(HttpContext context, string ns, string? message = null)

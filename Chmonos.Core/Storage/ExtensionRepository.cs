@@ -38,7 +38,24 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionSchemaFile? LoadSchema(string ns)
     {
         var path = SchemaPath(ns);
-        return File.Exists(path) ? Normalized(JsonStore.Read<ExtensionSchemaFile>(path)) : null;
+        return File.Exists(path) ? Normalized(ReadStored<ExtensionSchemaFile>(path, ns, ExtensionFileUnreadableException.SchemaKind)) : null;
+    }
+
+    /// <summary>
+    /// 保存したファイルを読む。読めない JSON は <see cref="ExtensionFileUnreadableException"/> にして、送られた体の誤りと分ける
+    /// （API の受け口が JSON の誤りを全部「送られた JSON が読めません」の 400 にしていたので、保存したファイルが壊れた時に
+    /// 送り手が自分の体を疑い、宣言し直しても直らなかった）。JsonException の子なので、今の JSON の誤りの受け方はそのまま効く
+    /// </summary>
+    private static T? ReadStored<T>(string path, string ns, string kind) where T : class
+    {
+        try
+        {
+            return JsonStore.Read<T>(path);
+        }
+        catch (System.Text.Json.JsonException exception) when (exception is not ExtensionFileUnreadableException)
+        {
+            throw new ExtensionFileUnreadableException(ns, kind, exception);
+        }
     }
 
     /// <summary>
@@ -80,18 +97,34 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     /// <summary>
     /// 錠の中で今の宣言に変え方を当てて書く。変え方が null を返したら書かない。書いた宣言（書かなければ null）を返す
     /// </summary>
-    public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(string ns, Func<ExtensionSchemaFile?, ExtensionSchemaFile?> change, CancellationToken cancellationToken = default)
+    /// <param name="replaceUnreadable">
+    /// 今の宣言が読めない時に、無い物として変え方を当てる（宣言の丸ごとの置き換えだけ。ユーザ判断 2026-12-04：
+    /// 読めない宣言のままだと宣言し直しても直らない）。欄を消す印の付け外しは今の宣言に当てる物なので、読めなければ止める
+    /// </param>
+    public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(
+        string ns, Func<ExtensionSchemaFile?, ExtensionSchemaFile?> change, CancellationToken cancellationToken = default, bool replaceUnreadable = false)
     {
         ExtensionSchemaFile? written = null;
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (change(LoadSchema(ns)) is not { } updated)
+            ExtensionSchemaFile? current;
+            try
+            {
+                current = LoadSchema(ns);
+            }
+            catch (ExtensionFileUnreadableException unreadable) when (replaceUnreadable)
+            {
+                Diagnostics.AppLog.Error($"ソフトの情報の宣言を読む（{ns}。読めないので置き換える）", unreadable);
+                current = null;
+            }
+
+            if (change(current) is not { } updated)
             {
                 return null;
             }
 
-            Directory.CreateDirectory(NamespaceDir(ns));
+            // 名前空間のフォルダは JsonStore が保存先の門の数えの中で作る（ここで作ると数えの外で、運んでいる保存先にフォルダを足す。値・メモ欄も同じ）
             await JsonStore.WriteAsync(SchemaPath(ns), updated, cancellationToken);
             IndexSchema(ns, updated);
             written = updated;
@@ -135,7 +168,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionValueFile? LoadValues(string ns, ExtensionTarget target)
     {
         var path = ValuePath(ns, target);
-        return File.Exists(path) && JsonStore.Read<ExtensionValueFile>(path) is { } file
+        return File.Exists(path) && ReadStored<ExtensionValueFile>(path, ns, ExtensionFileUnreadableException.ValuesKind) is { } file
             ? file with { Values = new Dictionary<string, System.Text.Json.JsonElement>(file.Values ?? [], StringComparer.Ordinal) }
             : null;
     }
@@ -144,7 +177,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionMemoFile? LoadMemo(string ns, ExtensionTarget target)
     {
         var path = MemoPath(ns, target);
-        return File.Exists(path) ? JsonStore.Read<ExtensionMemoFile>(path) : null;
+        return File.Exists(path) ? ReadStored<ExtensionMemoFile>(path, ns, ExtensionFileUnreadableException.MemoKind) : null;
     }
 
     /// <summary>
@@ -190,7 +223,6 @@ public sealed partial class ExtensionRepository(AppPaths paths)
             }
             else
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 await JsonStore.WriteAsync(path, updated, cancellationToken);
             }
 
@@ -233,7 +265,6 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                 return updated with { Memo = null };
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await JsonStore.WriteAsync(path, updated, cancellationToken);
             return updated;
         }
@@ -300,91 +331,99 @@ public sealed partial class ExtensionRepository(AppPaths paths)
         try
         {
             var moved = new List<string>();
-            using (await StoreWriteGate.EnterAsync(cancellationToken))
+            try
             {
-                foreach (var ns in Namespaces())
+                using (await StoreWriteGate.EnterAsync(cancellationToken))
                 {
-                    var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
-                    if (!pairs.Any(pair => File.Exists(pair.Item1)))
+                    foreach (var ns in Namespaces())
                     {
-                        continue;
-                    }
-
-                    // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
-                    // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
-                    // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
-                    // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
-                    var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
-                        && !File.Exists(pairs[0].Item1) && File.Exists(pairs[1].Item1);
-                    if (resumed)
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(pairs[1].Item2)!);
-                        File.Move(pairs[1].Item1, pairs[1].Item2);
-                        // 止まった回は知らせ（下の Invoke）と消している途中の欄の落としに届いていないので、ここで流す
-                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
-                        changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
-                        moved.Add(ns);
-                        continue;
-                    }
-
-                    var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
-                    if (keepTarget)
-                    {
-                        kept.Add(ns);
-                        if (keepSourceOnConflict)
+                        var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
+                        if (!pairs.Any(pair => File.Exists(pair.Item1)))
                         {
                             continue;
                         }
-                    }
 
-                    // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
-                    if (File.Exists(pairs[0].Item1))
-                    {
-                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
-                        if (!keepTarget)
+                        // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
+                        // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
+                        // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
+                        // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
+                        var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
+                            && !File.Exists(pairs[0].Item1) && File.Exists(pairs[1].Item1);
+                        if (resumed)
                         {
+                            Directory.CreateDirectory(Path.GetDirectoryName(pairs[1].Item2)!);
+                            File.Move(pairs[1].Item1, pairs[1].Item2);
+                            // 止まった回は知らせ（下の Invoke）と消している途中の欄の落としに届いていないので、ここで流す
+                            changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
                             changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
+                            moved.Add(ns);
+                            continue;
                         }
-                    }
 
-                    foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
-                    {
+                        var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
                         if (keepTarget)
                         {
-                            File.Delete(source);
-                        }
-                        else
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                            File.Move(source, destination);
-                            if (destination == ValuePath(ns, to))
+                            kept.Add(ns);
+                            if (keepSourceOnConflict)
                             {
-                                moved.Add(ns);
+                                continue;
+                            }
+                        }
+
+                        // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
+                        if (File.Exists(pairs[0].Item1))
+                        {
+                            changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
+                            if (!keepTarget)
+                            {
+                                changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
+                            }
+                        }
+
+                        foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
+                        {
+                            if (keepTarget)
+                            {
+                                File.Delete(source);
+                            }
+                            else
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                                File.Move(source, destination);
+                                if (destination == ValuePath(ns, to))
+                                {
+                                    moved.Add(ns);
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // 値ごと消している途中の欄は、移した先でも落とす。消す側は始めた時のファイルを順に回るので、まだ回っていない元から
-            // 回り終えた鍵へ移った値は、ここで落とさないと残る（門の外で書く：門を持ったまま門を待つと、運ぶ側と待ち合う）
-            foreach (var ns in moved)
+                // 値ごと消している途中の欄は、移した先でも落とす。消す側は始めた時のファイルを順に回るので、まだ回っていない元から
+                // 回り終えた鍵へ移った値は、ここで落とさないと残る（門の外で書く：門を持ったまま門を待つと、運ぶ側と待ち合う）
+                foreach (var ns in moved)
+                {
+                    await DropDeletingAsync(ns, to, cancellationToken);
+                }
+            }
+            finally
             {
-                await DropDeletingAsync(ns, to, cancellationToken);
+                // メモリに持つ値も、移した後のファイルのとおりに（元は消え、先は移した値か先に残した値）。
+                // 途中で止まっても、移せた分と残った分のとおりに持つ（DeleteTargetAsync と同じ）
+                IndexReread(from);
+                IndexReread(to);
             }
-
-            // メモリに持つ値も、移した後のファイルのとおりに（元は消え、先は移した値か先に残した値）
-            IndexReread(from);
-            IndexReread(to);
         }
         finally
         {
             _gate.Release();
-        }
 
-        foreach (var change in changed)
-        {
-            ValuesChanged?.Invoke(change);
+            // 途中で止まっても、それまでに移した名前空間は知らせる（ほかのソフトが古い値を持ち続けないように。
+            // まだ移していない名前空間が混ざっても、受け手が読み直すだけで害は無い）
+            foreach (var change in changed)
+            {
+                ValuesChanged?.Invoke(change);
+            }
         }
 
         return kept;
@@ -538,8 +577,9 @@ public sealed partial class ExtensionRepository(AppPaths paths)
 
     /// <summary>
     /// 名前空間の値とメモ欄を全部消す（設定の「情報を消す」。宣言は残す：宣言は欄の決まりで値ではなく、ソフトが次に書く時にそのまま使える）。
-    /// 値のあった付け先ごとに <see cref="ValuesChanged"/> を <paramref name="changedBy"/> で知らせる（メモ欄だけの付け先は知らせない。
-    /// メモ欄は知らせに流さない決まり）。錠の中で消し、知らせは錠を放した後。途中で止まっても、もう一度押せば残りを消す。値を消した付け先の数を返す
+    /// 値のあった付け先の種類ごとに1件、<see cref="ValuesChanged"/> を <paramref name="changedBy"/> で知らせる（鍵は <see cref="ExtensionValueChange.Keys"/>。
+    /// 付け先ごとに流すと数千件で知らせの控えからあふれる。まとめて書く口と同じ形。メモ欄だけの付け先は知らせない：メモ欄は知らせに流さない決まり）。
+    /// 錠の中で消し、知らせは錠を放した後。途中で止まっても、もう一度押せば残りを消す。値を消した付け先の数を返す
     /// </summary>
     public async Task<int> DeleteNamespaceValuesAsync(string ns, string changedBy, CancellationToken cancellationToken = default)
     {
@@ -556,9 +596,9 @@ public sealed partial class ExtensionRepository(AppPaths paths)
             _gate.Release();
         }
 
-        foreach (var target in changed)
+        foreach (var group in changed.GroupBy(target => target.Kind, StringComparer.Ordinal))
         {
-            ValuesChanged?.Invoke(new ExtensionValueChange(ns, target, changedBy));
+            ValuesChanged?.Invoke(new ExtensionValueChange(ns, group.First(), changedBy) { Keys = [.. group.Select(target => target.Key)] });
         }
 
         return changed.Count;
@@ -676,4 +716,22 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                 // 空なら書き出さない（消している途中の欄が無い宣言に、空の並びを残さない）
                 Deleting = schema.Deleting?.Where(entry => entry is not null).ToList() is { Count: > 0 } deleting ? deleting : null,
             };
+}
+
+/// <summary>
+/// 保存したソフトの情報のファイル（宣言・値・メモ欄）が JSON として読めない。送られた体の誤りと分けて答えるための型
+/// （API は 500 <c>extensionFileUnreadable</c>。docs/spec/local-api-extensions-api.md「保存したファイルが読めない時」）。
+/// 今の JSON の誤りを受ける所（宣言の一覧で飛ばす・欄を消す途中で止まる）がそのまま受けるよう、JsonException の子にする
+/// </summary>
+public sealed class ExtensionFileUnreadableException(string ns, string kind, Exception inner)
+    : System.Text.Json.JsonException($"保存したソフトの情報のファイルが読めません（{ns}・{kind}）。", inner)
+{
+    public const string SchemaKind = "schema";
+    public const string ValuesKind = "values";
+    public const string MemoKind = "memo";
+
+    public string Namespace { get; } = ns;
+
+    /// <summary>どのファイルか（<see cref="SchemaKind"/>・<see cref="ValuesKind"/>・<see cref="MemoKind"/>）。</summary>
+    public string Kind { get; } = kind;
 }

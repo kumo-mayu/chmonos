@@ -266,4 +266,70 @@ public class StoreWriteGateTests : IDisposable
         Assert.True(await deleting.WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.False(File.Exists(store.Paths.ItemFile(itemId)));
     }
+
+    /// <summary>
+    /// ソフトの情報の宣言・値・メモ欄を書く時、運んでいる保存先にフォルダを足さない（フォルダは門の数えの中で作る）。
+    /// 前は門の外でフォルダを作ってから書き込みが門を待ったので、運んでいる間に空のフォルダが増えた
+    /// </summary>
+    [Fact]
+    public async Task ExtensionWritesDoNotCreateFoldersWhileMoving()
+    {
+        var store = new DataStore(new AppPaths(Path.Combine(_directory, "store")));
+        store.Paths.EnsureCreated();
+        var schema = new Models.ExtensionSchemaFile { Label = "作り物", Software = "作り物の道具" };
+        var target = ExtensionTarget.Item("9600001")!;
+
+        var hold = await StoreWriteGate.HoldAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        Task schemaWrite;
+        Task valueWrite;
+        Task memoWrite;
+        try
+        {
+            // 書き込みは門で止まる所まで同じスレッドで進むので、返った時にはフォルダを作るかが決まっている
+            schemaWrite = store.Extensions.ChangeSchemaAsync("tool-a", _ => schema);
+            Assert.False(Directory.Exists(store.Extensions.NamespaceDir("tool-a")));
+        }
+        finally
+        {
+            hold.Dispose();
+        }
+
+        await schemaWrite.WaitAsync(TimeSpan.FromSeconds(10));
+
+        hold = await StoreWriteGate.HoldAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        try
+        {
+            valueWrite = store.Extensions.ChangeValuesAsync("tool-a", target, (_, _) => new Models.ExtensionValueFile
+            {
+                Values = { ["a"] = System.Text.Json.JsonSerializer.SerializeToElement(1) },
+            });
+            Assert.False(Directory.Exists(Path.GetDirectoryName(store.Extensions.ValuePath("tool-a", target))));
+        }
+        finally
+        {
+            hold.Dispose();
+        }
+
+        await valueWrite.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var memoTarget = ExtensionTarget.Modification("mod-0001")!;
+        hold = await StoreWriteGate.HoldAsync().WaitAsync(TimeSpan.FromSeconds(10));
+        try
+        {
+            memoWrite = store.Extensions.ChangeMemoAsync("tool-a", memoTarget, _ => new Models.ExtensionMemoFile
+            {
+                Memo = System.Text.Json.JsonSerializer.SerializeToElement("印"),
+            });
+            Assert.False(Directory.Exists(Path.GetDirectoryName(store.Extensions.MemoPath("tool-a", memoTarget))));
+        }
+        finally
+        {
+            hold.Dispose();
+        }
+
+        await memoWrite.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.NotNull(store.Extensions.LoadSchema("tool-a"));
+        Assert.NotNull(store.Extensions.LoadValues("tool-a", target));
+        Assert.NotNull(store.Extensions.LoadMemo("tool-a", memoTarget));
+    }
 }
