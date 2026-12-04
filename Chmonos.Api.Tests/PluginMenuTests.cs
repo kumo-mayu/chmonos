@@ -739,4 +739,32 @@ public sealed class PluginMenuTests : IAsyncLifetime
         Assert.Equal(PluginMenuBlock.NotOwned, PluginMenus.Check(new PluginMenuWhenRef(null, true, null, null), avatar, snapshot).Block);
         Assert.True(PluginMenus.Check(new PluginMenuWhenRef(null, false, null, null), avatar, snapshot).IsOk);
     }
+
+    /// <summary>
+    /// 商品の記録が無いアバター（名前だけ）に条件付きの項目を出しても「読み込みの途中」にしない（待っても記録は来ない。review-2026-12-04 の残りの3か所の4）。
+    /// 持っていない・unitypackage も対応アバターもカテゴリも無い物として、記録のある商品と同じ理由で答える
+    /// </summary>
+    [Fact]
+    public async Task 記録の無いアバターの条件は_読み込みの途中にせず_何も無い商品として当てる()
+    {
+        const string NameOnly = "9600309";
+        JsonStore.Write(_store.Paths.AvatarRegistryFile, new AvatarRegistry
+        {
+            Entries =
+            [
+                new AvatarRegistryEntry { ItemId = WithoutFiles, BoothName = "作り物の帽子", BaseName = "作り物の素体" },
+                new AvatarRegistryEntry { ItemId = NameOnly, BoothName = "名前だけの作り物", BaseName = "作り物の素体" },
+            ],
+        });
+        var snapshot = await QuerySnapshot.LoadAsync(_store);
+        var avatar = PluginMenuSpot.Avatar(NameOnly);
+
+        Assert.True(PluginMenus.Check(null, avatar, snapshot).IsOk);
+        Assert.Equal(PluginMenuBlock.NoUnityPackage, PluginMenus.Check(new PluginMenuWhenRef(true, null, null, null), avatar, snapshot).Block);
+        Assert.Equal(PluginMenuBlock.NotOwned, PluginMenus.Check(new PluginMenuWhenRef(null, true, null, null), avatar, snapshot).Block);
+        Assert.Equal(PluginMenuBlock.NoAvatar, PluginMenus.Check(new PluginMenuWhenRef(null, null, true, null), avatar, snapshot).Block);
+        var category = PluginMenus.Check(new PluginMenuWhenRef(null, null, null, "3Dモデル"), avatar, snapshot);
+        Assert.Equal((PluginMenuBlock.OtherCategory, "3Dモデル"), (category.Block, category.Category));
+        Assert.True(PluginMenus.Check(new PluginMenuWhenRef(false, false, false, null), avatar, snapshot).IsOk);
+    }
 }
