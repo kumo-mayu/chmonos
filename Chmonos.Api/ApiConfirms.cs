@@ -21,8 +21,14 @@ public sealed record ApiConfirmDecision(bool Approved, bool Trust = false)
 }
 
 /// <summary>
+/// 対象が頼まれた時のままかの照らし直し（道ごとに作る。変わっていれば 409 <c>changedWhileConfirming</c> を投げる）。
+/// 窓を出す直前と、人が答えた後の2回呼ぶ（列で待つ間に消えた物を並べた窓を出さない・窓の間に消えた物を行わない）。要求（HttpContext）を掴まない
+/// </summary>
+internal delegate Task ApiConfirmCheck();
+
+/// <summary>
 /// 元に戻せない書き込みを、確かめの窓の後に行う事（道ごとに作って <see cref="ApiClientRequests.RequestConfirm"/> に渡す）。
-/// 窓の間に対象が変わっていないかの照らし直し（変わっていれば 409 <c>changedWhileConfirming</c> を投げ、何もしない）と、行う事を1つにした物。
+/// 照らし直し（<see cref="ApiConfirmCheck"/>）の後に呼ぶ。
 /// 返すのは、まとめて書いている途中で写しをまだ差し替えていない時のその種類（<see cref="AcceptedAnswer.Busy"/> と同じ。無ければ null）。
 /// 要求（HttpContext）を掴まない：202 で答えた後、要求はもう終わっている
 /// </summary>
@@ -46,7 +52,8 @@ internal sealed partial class ApiClientRequests
     /// <summary>確かめの控え。終わった物は <see cref="KeepDecided"/> だけ残す（許しの結果と同じ長さ。ソフトが問い合わせ直す間隔は数秒〜数十秒の見込み）。</summary>
     private readonly Dictionary<string, ConfirmEntry> _confirmsById = new(StringComparer.Ordinal);
 
-    private sealed class ConfirmEntry(string id, string owner, string scope, ApiConfirmRequestInfo info, string? clientId, ApiConfirmedWork work, DateTimeOffset createdAt)
+    private sealed class ConfirmEntry(
+        string id, string owner, string scope, ApiConfirmRequestInfo info, string? clientId, ApiConfirmCheck check, ApiConfirmedWork work, DateTimeOffset createdAt)
     {
         public string Id { get; } = id;
 
@@ -61,6 +68,9 @@ internal sealed partial class ApiClientRequests
         /// <summary>信頼を書く行（api.json のトークンなら null）。</summary>
         public string? ClientId { get; } = clientId;
 
+        public ApiConfirmCheck Check { get; } = check;
+
+        /// <summary>照らし直しの後に行う事（<see cref="Check"/> は含まない）。</summary>
         public ApiConfirmedWork Work { get; } = work;
 
         public DateTimeOffset CreatedAt { get; } = createdAt;
@@ -94,10 +104,11 @@ internal sealed partial class ApiClientRequests
     private static string OwnerOf(ApiCallerInfo caller) => caller.Client?.Id ?? LegacyOwner;
 
     /// <summary>
-    /// 元に戻せない書き込みを頼む。信頼したソフトなら null を返す（呼んだ側がその場で <paramref name="work"/> を行う）。
+    /// 元に戻せない書き込みを頼む。信頼したソフトなら null を返す（呼んだ側がその場で照らし直して <paramref name="work"/> を行う）。
     /// ほかは列に入れて、確かめの控え（pending）を返す。窓を出せなければ 503 <c>approvalUnavailable</c>、列が溢れていれば 429
     /// </summary>
-    public ConfirmStatus? RequestConfirm(ApiCallerInfo caller, string scope, string heading, IReadOnlyList<string> lines, ApiConfirmedWork work)
+    public ConfirmStatus? RequestConfirm(
+        ApiCallerInfo caller, string scope, string heading, IReadOnlyList<string> lines, ApiConfirmCheck check, ApiConfirmedWork work)
     {
         ApiClientRecord? row = null;
         if (caller.Client is { } client)
@@ -127,7 +138,7 @@ internal sealed partial class ApiClientRequests
             }
 
             // ID は URL に入れる（トークンを付けた問い合わせで、持ち主にしか見せないので、合言葉にしなくてよい）
-            var entry = new ConfirmEntry(Guid.NewGuid().ToString("N"), OwnerOf(caller), scope, info, row?.Id, work, _clock());
+            var entry = new ConfirmEntry(Guid.NewGuid().ToString("N"), OwnerOf(caller), scope, info, row?.Id, check, work, _clock());
             _confirms++;
             _confirmsById[entry.Id] = entry;
             _queue.Writer.TryWrite(entry);
@@ -281,6 +292,12 @@ internal sealed partial class ApiClientRequests
                 trustedNow = row.Trusted;
             }
 
+            // 列で待つ間に対象が消えた・外れたら、窓を出さずに終える（人に、もう無い物を並べた窓を見せない）
+            if (await CheckBeforeAskingAsync(entry) is false)
+            {
+                return true;
+            }
+
             ApiConfirmDecision decision;
             if (trustedNow)
             {
@@ -370,6 +387,27 @@ internal sealed partial class ApiClientRequests
     }
 
     /// <summary>人が許した事を行う。どの失敗も控えの code と文にする（例外を抜けさせると、後の窓が全部 pending のまま残る）。</summary>
+    private async Task<bool> CheckBeforeAskingAsync(ConfirmEntry entry)
+    {
+        try
+        {
+            await entry.Check();
+            return true;
+        }
+        catch (QueryException problem)
+        {
+            Finish(entry, problem.Code == ConfirmStates.Changed ? ConfirmStates.Changed : ConfirmStates.Failed, problem.Code, problem.Message);
+        }
+        catch (Exception exception)
+        {
+            // 例外を抜けさせると列の流れが終わる
+            Core.Diagnostics.AppLog.Error("外から使う API の、確かめの前に対象を照らす", exception);
+            Finish(entry, ConfirmStates.Failed, "commandFailed", "対象を確かめられませんでした。Chmonos のログを見てください。");
+        }
+
+        return false;
+    }
+
     private async Task RunConfirmedAsync(ConfirmEntry entry)
     {
         string state = ConfirmStates.Done;
@@ -384,6 +422,8 @@ internal sealed partial class ApiClientRequests
                 throw new QueryException(503, "storeBusy", "保存先を運んでいる途中だったので、何も変えていません。終わってから、もう一度送ってください。");
             }
 
+            // 窓の間に消えた・外れた物があれば、どれも行わない（人が見た物と違う物を変えない）
+            await entry.Check();
             busy = await entry.Work();
         }
         catch (QueryException problem)
@@ -441,18 +481,21 @@ internal static partial class ApiEndpoints
     /// <summary>
     /// 元に戻せない書き込みを、確かめの窓を通して行う。信頼したソフトならその場で行い、<paramref name="answer"/> の答え（道ごとの 200・204）か、
     /// まとめて書いている途中なら 202 <c>{busy}</c>。ほかは 202 と確かめの控え（<c>confirmId</c>）と <c>Location</c>。
-    /// 次の道（整理・保存した検索）も、見出しと行と「照らし直して行う事」を渡すだけで使える
+    /// 次の道（整理・保存した検索）も、見出しと行と「照らし直し」（<paramref name="check"/>。窓の前と後に呼ぶ）と「行う事」を渡すだけで使える
     /// </summary>
     private static async Task<IResult> ConfirmedAsync(
-        ApiClientRequests requests, HttpContext context, string scope, string heading, IReadOnlyList<string> lines, ApiConfirmedWork work, Func<IResult> answer)
+        ApiClientRequests requests, HttpContext context, string scope, string heading, IReadOnlyList<string> lines,
+        ApiConfirmCheck check, ApiConfirmedWork work, Func<IResult> answer)
     {
         var json = QueryJson.Context;
-        if (requests.RequestConfirm(ApiCallerInfo.Of(context), scope, heading, lines, work) is { } accepted)
+        if (requests.RequestConfirm(ApiCallerInfo.Of(context), scope, heading, lines, check, work) is { } accepted)
         {
             context.Response.Headers.Location = $"/v1/confirms/{accepted.ConfirmId}";
             return Results.Json(accepted, json.ConfirmStatus, statusCode: StatusCodes.Status202Accepted);
         }
 
+        // 信頼したソフト：道の確かめの後に、読み直した今の記録でもう一度照らしてから行う（窓の後と同じ順）
+        await check();
         return await work() is { } busy
             ? Results.Json(new AcceptedAnswer(busy), json.AcceptedAnswer, statusCode: StatusCodes.Status202Accepted)
             : answer();

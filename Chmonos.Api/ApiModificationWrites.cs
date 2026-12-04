@@ -106,13 +106,10 @@ internal static partial class ApiEndpoints
                 + (record.Images.Count > 0 ? $"・写真 {record.Images.Count} 枚" : string.Empty)).ToList();
             return await ConfirmedAsync(
                 requests, context, ApiScopes.Modifications, $"次の {records.Count} 件の改変を削除します。貼った写真も消え、元に戻せません。", lines,
-                async () =>
-                {
-                    // 窓の間に消えた改変があれば、どれも消さずに断る（人が見た物と違う物を消さない）
-                    await CurrentModificationsAsync(state, ids, CancellationToken.None, conflict: true);
-                    return await writer.RunManyAsync(
-                        [.. ids.Select(id => (UiCommand)new UiCommand.DeleteModification(id))], "modifications", ids, ids.Select(state.Paths.ModificationFile));
-                },
+                // 窓の前後で消えた改変があれば、どれも消さずに断る（人が見た物と違う物を消さない）
+                () => CurrentModificationsAsync(state, ids, CancellationToken.None, conflict: true),
+                () => writer.RunManyAsync(
+                    [.. ids.Select(id => (UiCommand)new UiCommand.DeleteModification(id))], "modifications", ids, ids.Select(state.Paths.ModificationFile)),
                 Results.NoContent);
         })
             .Takes<IdsRequest>().Produces(204).Produces<ConfirmStatus>(202)
@@ -168,9 +165,9 @@ internal static partial class ApiEndpoints
                     var current = await state.Store.Modifications.LoadAsync(id, CancellationToken.None)
                         ?? throw new QueryException(409, "changedWhileConfirming", "確かめている間に改変が消えました。何も削除していません。");
                     RequireImages(current, names, conflict: true);
-                    return await writer.RunManyAsync(
-                        [.. names.Select(name => (UiCommand)new UiCommand.RemoveModificationImage(id, name))], "modifications", [id], [state.Paths.ModificationFile(id)]);
                 },
+                () => writer.RunManyAsync(
+                    [.. names.Select(name => (UiCommand)new UiCommand.RemoveModificationImage(id, name))], "modifications", [id], [state.Paths.ModificationFile(id)]),
                 () => ApiHost.Json(Catalogs.Modification(state.Snapshot, id, includeDetached: true), json.ModificationRef));
         })
             .Takes<ModificationImagesRemoveRequest>().Answers<ModificationRef>("改変の写真を外す（ファイルも消える。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")

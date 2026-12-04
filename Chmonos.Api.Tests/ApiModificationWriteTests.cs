@@ -423,6 +423,24 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 列で待つ間に対象が消えたら_窓を出さずにchangedWhileConfirmingで終わる()
+    {
+        _approvals.Hold = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var first = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+        var second = await AcceptedIdAsync(await DeleteAsync("mod-0002"));
+
+        await _store.Modifications.DeleteAsync("mod-0002");
+        _approvals.Hold.SetResult();
+        AssertFinished(await ResultAsync(first), "done", null);
+        AssertFinished(await ResultAsync(second), "changedWhileConfirming", "changedWhileConfirming");
+
+        // もう無い改変を並べた窓を出していない
+        Assert.Single(_approvals.Asked);
+    }
+
+    [Fact]
     public async Task 列で待つ間に種類を外されたら_窓を出さずにscopeNotGrantedで終わる()
     {
         _approvals.Hold = new TaskCompletionSource();
