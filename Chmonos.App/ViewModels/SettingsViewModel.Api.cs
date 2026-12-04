@@ -769,7 +769,7 @@ public sealed class ApiClientRow
     /// </summary>
     public bool IsMcp => _record.Name.EndsWith(McpNameSuffix, StringComparison.Ordinal);
 
-    /// <summary>通訳が名前に添える印（Chmonos.Mcp の名乗りと同じ。App は Mcp を参照しないので写す）。</summary>
+    /// <summary>通訳が名前に添える印（Chmonos.Mcp の <c>ChmonosBridge.ClientNameFrom</c> の中の定数と同じ。あちらは関数の中の定数で見えないので写す。切り詰めても印は残る）。</summary>
     internal const string McpNameSuffix = "（MCP）";
 
     /// <summary>「非表示の商品も AI に見せる」（MCP の通訳だけが読む。既定は切）。</summary>
