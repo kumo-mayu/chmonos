@@ -102,7 +102,8 @@ public sealed class ItemRepository
             return seen.Item;
         }
 
-        var item = await JsonStore.ReadAsync<ItemRecord>(path, cancellationToken);
+        // 呼ぶ所はどちらも在るのを見た直後（列挙・FileInfo）なので、在るかを問い直さずに読む
+        var item = await JsonStore.ReadExistingAsync<ItemRecord>(path, cancellationToken);
         if (item is null)
         {
             return null;
