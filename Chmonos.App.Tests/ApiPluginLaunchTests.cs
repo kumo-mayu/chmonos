@@ -296,6 +296,41 @@ public sealed class ApiPluginLaunchTests
         Assert.True(setup.Menus.NoticeFailed);
     });
 
+    /// <summary>起動しないと決まった押しでは、列に残る出来事を捨てない（review-2026-12-04 の残りの3か所の5。前は持つ前に捨てていた）。</summary>
+    [Fact]
+    public Task 確かめている間に起動を外されて起動しなかった時は_列に残る出来事を捨てない() => Run(async setup =>
+    {
+        // ソフトが取りに来ていた間に押した出来事を列に残し、ソフトが終わった（応答していない）
+        var hub = setup.App.Services.PluginEvents;
+        await setup.PollAsync();
+        Assert.True((await hub.SendMenuAsync("tool", "send", PluginMenuSpot.Items(PluginMenus.WhereItem, setup.Ids))).Sent);
+        hub.ProcessEnded("tool");
+
+        var inside = new SemaphoreSlim(0);
+        var release = new SemaphoreSlim(0);
+        hub.LaunchFingerprintOf = path =>
+        {
+            var print = PluginLaunches.FingerprintOf(path);
+            inside.Release();
+            release.Wait();
+            return print;
+        };
+
+        var press = setup.PressAsync();
+        await inside.WaitAsync();
+        var settings = new SettingsViewModel(setup.App.Services, setup.Main);
+        settings.ApiClients.Single().RemoveLaunchCommand.Execute(null);
+        await setup.App.SettleAsync();
+        settings.OnLeaving();
+        release.Release();
+        await press;
+
+        Assert.Empty(setup.Launcher.Started);
+        var polled = await setup.PollAsync();
+        Assert.Single(polled.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, polled.GetProperty("dropped").GetInt64());
+    });
+
     [Fact]
     public void 起動の照らし直しは_行が無い_起動を外した_exeと引数と指紋のどれかが違う時に合わない()
     {

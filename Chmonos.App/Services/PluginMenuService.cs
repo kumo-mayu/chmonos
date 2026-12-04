@@ -133,9 +133,6 @@ public sealed class PluginMenuService : ViewModelBase
             return;
         }
 
-        // 列に残る出来事は前の操作で、起動し直したソフトに頭から渡すと古い操作が走る（決めてほしい事 15 の A）
-        _hub.DropQueued(clientId);
-
         // 起動の前に持つ（後だと、すぐ取りに来たソフトに渡し損ねる）
         var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot);
         if (!hold.Held)
@@ -153,6 +150,10 @@ public sealed class PluginMenuService : ViewModelBase
             ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.NotResponding));
             return;
         }
+
+        // 列に残る出来事は前の操作で、起動し直したソフトに頭から渡すと古い操作が走る（決めてほしい事 15 の A）。
+        // 捨てるのは起動すると決まった後（持てなかった・起動を外された時に列を失わない。review-2026-12-04 の残りの3か所の5）
+        _hub.DropQueuedForLaunch(clientId);
 
         IPluginProcess started;
         try

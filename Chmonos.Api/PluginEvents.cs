@@ -462,11 +462,25 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断 2026-11-30 の 15 A）。
     /// 捨てた分は、ソフトが次に取りに来た時の <c>dropped</c> に数える（あふれと同じ）。結果を受けられる押しも忘れる
     /// </summary>
-    public int DropQueued(string clientId)
+    public int DropQueued(string clientId) => DropQueued(clientId, onlyWhileHeld: false);
+
+    /// <summary>
+    /// 起動の直前（起動待ちを持ち、起動すると決まった後）に、そのソフトの列に残る出来事を捨てる。起動待ちをまだ列へ積んでいない時だけ捨てる
+    /// （review-2026-12-04 の残りの3か所の5）。持つ前に捨てると、持てずに起動しなかった時も列を失う。
+    /// 持った後・捨てる前にソフトが取りに来ると、起動待ちの押しが列に積まれているので、それごと捨てないよう同じ錠の中で確かめる
+    /// </summary>
+    public int DropQueuedForLaunch(string clientId) => DropQueued(clientId, onlyWhileHeld: true);
+
+    private int DropQueued(string clientId, bool onlyWhileHeld)
     {
         lock (_lock)
         {
             if (!_subscribers.TryGetValue(clientId, out var subscriber))
+            {
+                return 0;
+            }
+
+            if (onlyWhileHeld && subscriber.Launch is null)
             {
                 return 0;
             }
