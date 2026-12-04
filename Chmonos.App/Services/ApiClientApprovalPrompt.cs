@@ -63,6 +63,37 @@ internal sealed class ApiClientApprovalPrompt(Func<Window?> mainWindow) : IApiCl
         }).Task;
     }
 
+    /// <summary>元に戻せない変更を確認する（docs/spec/local-api-organize.md「確かめの窓」。閉じ方は許しの窓と同じ）。</summary>
+    public Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
+    {
+        if (Application.Current?.Dispatcher is not { } dispatcher || dispatcher.HasShutdownStarted)
+        {
+            return Task.FromResult(ApiConfirmDecision.Dismissed);
+        }
+
+        return dispatcher.InvokeAsync(() =>
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return ApiConfirmDecision.Dismissed;
+            }
+
+            var model = new ApiConfirmViewModel(request);
+            var dialog = new ApiConfirmDialog(model, mainWindow());
+
+            // API が止まった・ソフトが待つのをやめたら窓を閉じる（行わない）
+            using var registration = cancellationToken.Register(() => dispatcher.BeginInvoke(() =>
+            {
+                if (dialog.IsVisible)
+                {
+                    dialog.DialogResult = false;
+                }
+            }));
+            var shown = dialog.ShowDialog();
+            return cancellationToken.IsCancellationRequested || shown != true ? ApiConfirmDecision.Dismissed : model.Decision;
+        }).Task;
+    }
+
     public Task<ApiClientDecision> AskAsync(ApiClientRequestInfo request, CancellationToken cancellationToken)
     {
         if (Application.Current?.Dispatcher is not { } dispatcher || dispatcher.HasShutdownStarted)

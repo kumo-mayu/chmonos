@@ -83,6 +83,9 @@ internal sealed class ChmonosBridge : IDisposable
     /// <summary>許しで求める書き込みの種類（書き込みの道具の種類を集めた物。<see cref="ChmonosMcpServer.Create"/> が入れる）。</summary>
     public IReadOnlyList<string> Scopes { get; set; } = [];
 
+    /// <summary>確かめの窓の答えを1回の道具の呼び出しで待つ長さ（許しの窓を待つ長さと同じ。どちらも人が Chmonos の窓に答えるのを待つ）。</summary>
+    public TimeSpan ConfirmWait => _options.ApprovalWait;
+
     /// <summary>
     /// 名乗る名前を作る。API は1〜64字・制御文字なしを求める（400 <c>invalidName</c>）ので、整えて切り詰める。
     /// 末尾の「（MCP）」は、Chmonos の窓と「つないでいるソフト」で、MCP の通訳を通した物と見分けるため
@@ -113,17 +116,20 @@ internal sealed class ChmonosBridge : IDisposable
         => SendAsync(HttpMethod.Get, pathAndQuery, null, cancellationToken);
 
     public Task<ApiAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellationToken)
-        => SendAsync(HttpMethod.Post, path, body, cancellationToken);
+        => SendAsync(HttpMethod.Post, path, () => JsonContent(body), cancellationToken);
 
     /// <summary>書き込みの道具が JSON を送る（PUT・PATCH・POST。2026-12-04）。</summary>
     public Task<ApiAnswer> WriteAsync(HttpMethod method, string path, JsonNode body, CancellationToken cancellationToken)
-        => SendAsync(method, path, body, cancellationToken);
+        => SendAsync(method, path, () => JsonContent(body), cancellationToken);
 
-    /// <summary>書き込みの道具がバイト列を送る（素体の画像。2026-12-04）。401 で送り直すときのために、中身は毎回作る</summary>
-    public Task<ApiAnswer> PutBytesAsync(string path, byte[] bytes, string contentType, CancellationToken cancellationToken)
-        => SendAsync(HttpMethod.Put, path, null, cancellationToken, () => new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(contentType) } });
+    /// <summary>書き込みの道具がバイト列を送る（素体の画像・改変の写真。API はバイトで受ける。2026-12-04）。</summary>
+    public Task<ApiAnswer> WriteBytesAsync(HttpMethod method, string path, byte[] bytes, string contentType, CancellationToken cancellationToken)
+        => SendAsync(method, path, () => new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(contentType) } }, cancellationToken);
 
-    private async Task<ApiAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellationToken, Func<HttpContent>? raw = null)
+    private static HttpContent JsonContent(JsonNode body) => new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+
+    /// <param name="content">本文を作る（401 で求め直した後に送り直すので、1回ごとに作る。送った本文は HttpClient が閉じる）。</param>
+    private async Task<ApiAnswer> SendAsync(HttpMethod method, string path, Func<HttpContent>? content, CancellationToken cancellationToken)
     {
         var find = Finder.Find();
         if (find is not FindResult.Found found)
@@ -169,7 +175,7 @@ internal sealed class ChmonosBridge : IDisposable
                 return ApiAnswer.Fail(tokenProblem!, instance);
             }
 
-            using var response = await SendRawAsync(method, new Uri(baseUri, path), body, token, cancellationToken, raw);
+            using var response = await SendRawAsync(method, new Uri(baseUri, path), content?.Invoke(), token, cancellationToken);
             if (response.StatusCode != HttpStatusCode.Unauthorized)
             {
                 return await AnswerOfAsync(response, instance, cancellationToken);
@@ -190,7 +196,7 @@ internal sealed class ChmonosBridge : IDisposable
                 }
             }
 
-            using var retried = await SendRawAsync(method, new Uri(baseUri, path), body, stored, cancellationToken, raw);
+            using var retried = await SendRawAsync(method, new Uri(baseUri, path), content?.Invoke(), stored, cancellationToken);
             return await AnswerOfAsync(retried, instance, cancellationToken);
         }
         catch (HttpRequestException exception)
@@ -230,7 +236,7 @@ internal sealed class ChmonosBridge : IDisposable
         }
     }
 
-    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, Uri uri, JsonNode? body, string? token, CancellationToken cancellationToken, Func<HttpContent>? raw = null)
+    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, Uri uri, HttpContent? content, string? token, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(method, uri);
         if (token is not null)
@@ -238,14 +244,7 @@ internal sealed class ChmonosBridge : IDisposable
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
 
-        if (body is not null)
-        {
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
-        }
-        else if (raw is not null)
-        {
-            request.Content = raw();
-        }
+        request.Content = content;
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(RequestTimeout);
@@ -323,7 +322,7 @@ internal sealed class ChmonosBridge : IDisposable
 
                 var wait = queued ? 0 : (int)Math.Clamp(_options.ApprovalWait.TotalSeconds, 0, 30);
                 var payload = new JsonObject { ["requestId"] = requestId, ["wait"] = wait };
-                using var response = await SendRawAsync(HttpMethod.Post, new Uri(baseUri, "/v1/clients/request/result"), payload, null, cancellationToken);
+                using var response = await SendRawAsync(HttpMethod.Post, new Uri(baseUri, "/v1/clients/request/result"), JsonContent(payload), null, cancellationToken);
                 var text = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
@@ -391,7 +390,7 @@ internal sealed class ChmonosBridge : IDisposable
     {
         var scopes = new JsonArray(Scopes.Select(scope => (JsonNode?)JsonValue.Create(scope)).ToArray());
         var payload = new JsonObject { ["name"] = ClientName, ["scopes"] = scopes };
-        using var response = await SendRawAsync(HttpMethod.Post, new Uri(baseUri, "/v1/clients/request"), payload, null, cancellationToken);
+        using var response = await SendRawAsync(HttpMethod.Post, new Uri(baseUri, "/v1/clients/request"), JsonContent(payload), null, cancellationToken);
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.StatusCode == HttpStatusCode.Accepted)
         {

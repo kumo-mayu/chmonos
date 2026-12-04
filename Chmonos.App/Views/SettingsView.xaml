@@ -1443,6 +1443,17 @@
                                                             ToolTip="メニューを押してもこのソフトを起動しなくなります。"
                                                             Visibility="{Binding CanRemoveLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding RemoveLaunchCommand}" />
+                                                    <!-- 確認の窓で［信頼して実行］を押したソフト（docs/spec/local-api-organize.md「確かめの窓」）。外すと次から確認する -->
+                                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
+                                                                Visibility="{Binding IsTrusted, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                        <TextBlock Text="削除・統合を確認せずに実行します" VerticalAlignment="Center"
+                                                                   AutomationProperties.AutomationId="Settings.ApiClientTrusted" />
+                                                        <Button Content="確認を戻す" Margin="10,0,0,0"
+                                                                AutomationProperties.AutomationId="Settings.ApiClientForgetTrust"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat={}{0}の確認を戻す}"
+                                                                ToolTip="次から削除・統合の前に確認します。"
+                                                                Command="{Binding ForgetTrustCommand}" />
+                                                    </StackPanel>
                                                     <!--
                                                         このソフトが書いた情報（ほかのソフトの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
                                                         取り消しても値は残るので、消すのは別のボタン

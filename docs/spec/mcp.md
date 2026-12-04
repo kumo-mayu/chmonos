@@ -2,15 +2,15 @@
 
 > **要点**：`Chmonos.exe --mcp [--store <保存先>]` で起動すると、画面を出さずに **MCP のサーバ（stdio）** として動き、AI（Claude Code・Claude Desktop など MCP の使い手）の問い合わせを
 > **今のローカル HTTP API に通訳する**（ユーザ判断 2026-11-13）。通訳は API に話すだけで、保存先を直に読まない・書かない・`app.lock` を取らない・BOOTH へ問い合わせない。
-> **最初は読むだけ**（道具15個）。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
-> **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
+> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）を足し、全部で28個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
+> **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`ChmonosWriteTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
 
 ## 決めたこと（2026-11-13・ユーザ判断）
 
 - **形**：今の `Chmonos.exe` に `--mcp` を付けると通訳になる（別の exe を配らない・アプリと版がずれない）。
 - **通訳は API に話すだけ**。API の守り（`127.0.0.1` だけ・トークン必須・中身をログに残さない・BOOTH へ問い合わせない・書き込みは `UiCommand`）がそのまま効く。
   使う人が設定の「つないでいるソフト」で取り消せば、AI もすぐ使えなくなる。
-- **最初は読むだけ**。書き込みの道具は出さない。後で足すときは、道具の定義に API の書き込みの種類（`Tool.WriteScope`）を書けば、許しを求めるときにその種類も求める（窓で人が選ぶ）。
+- **最初は読むだけ**。書き込みの道具は出さない（2026-12-04 に改変を変える道具を足した）。足すときは、道具の定義に API の書き込みの種類（`Tool.WriteScope`）を書けば、許しを求めるときにその種類も求める（窓で人が選ぶ）。
 - **退けた案**（記録）：
   - B「アプリの中に `/mcp` の HTTP の口」：今の許可の窓を MCP の使い手が話せず、トークンを手で設定に写すことになる。AI ごとの見分けが崩れる（どれも同じトークン）。
     ポートが変わると使い手の設定を直す。MCP の規格の改訂のたびにアプリ本体を出し直す。
@@ -48,7 +48,8 @@
 ## 許し
 
 - 流れは [api-clients.md](api-clients.md) のとおり。名乗る名前は MCP の initialize の `clientInfo`（`title`、無ければ `name`）に「（MCP）」を添えた物（例「claude-code（MCP）」）。
-  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は書き込みの道具の種類を集めて求める（2026-12-04 から。[mcp-registry.md](mcp-registry.md)）。
+  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は書き込みの道具の `WriteScope` を集めて求める
+  （2026-12-04 から `avatars`・`tags`・`variations`〔[mcp-registry.md](mcp-registry.md)〕と `modifications`〔下の「変える道具」〕。窓で人が外せば、その道具は使えない）。
   許しの窓の exe の欄には `Chmonos.exe` が出る（API に接続を開くのは通訳のプロセス）。
 - **待つ秒数：25秒**（`McpOptions.DefaultApprovalWait`）。API の `wait` は30秒までなのでその中に収め、少し短くした（プラグインの見本と同じ）。Claude Code の道具の時間切れは既定で約28時間（[公式] https://code.claude.com/docs/en/mcp ）で、当たらない。
   ほかの使い手の時間切れは確かめていない。並んで呼ばれた道具は、錠が空いた後は待たずに1回だけ見る（待ちを重ねない）。
@@ -106,6 +107,28 @@
 
 - アバター・素体・ショップから商品を引く専用の道具は作らない（API と同じく `search_items` の `where` で書く）。
 - 出さなかった物：画像の本体（AI は手元の絵を開けない）・SSE・変化の一覧・プラグインの口（MCP の使い手は1回ずつ問い合わせる）。
+- `list_modifications` の `id` の答えには、写真の名前だけを `imageNames` に添える（写真の場所 `images` は落とすが、外す・動かす道具に名前が要る。2026-12-04）。
+
+## 変える道具（2026-12-04・ユーザ判断「足した書き込みは全部 MCP の道具にも出す」）
+
+`ChmonosWriteTools`。種類は `modifications`（`readOnlyHint: false`）。削除と写真を外すは `destructiveHint: true`。API の道は [local-api-organize.md](local-api-organize.md)「改変」。
+
+| 名前 | 中身（API） |
+|---|---|
+| `rename_modification` | `PUT /v1/modifications/{id}/name` |
+| `duplicate_modification` | `POST …/{id}/duplicate`（`name`・`avatar_id` は省ける） |
+| `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確かめの窓） |
+| `add_modification_image` | `path`（完全なパス）を**通訳が読み**、`POST …/{id}/images` にバイトで送る（20MB まで。読む前に大きさを見る） |
+| `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確かめの窓） |
+| `move_modification_image` | `POST …/{id}/images/move`（`name`・`delta`） |
+| `get_confirm` | `GET /v1/confirms/{confirm_id}`（読むだけ。種類は要らない） |
+
+- **確かめの窓**：API が 202 と `confirmId` で答えたら、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返し（1回は30秒まで。通訳の問い合わせの時間切れ45秒に収まる）、AI へは1回の呼び出しで結果を返す。
+  待つのは許しの窓と同じ長さ（`McpOptions.ApprovalWait`・25秒）。待ちきれなければ `{state: "pending", confirmId, message}` を返し、送り直さず `get_confirm` で確かめるよう言う（送り直すと窓がもう1つ出る）。
+  `done` は成功の答え、［キャンセル］（`denied`）とほかの終わり方は誤りの答え（`code` と `detail` を添える）。信頼したソフトは API がその場で行うので待たない。
+- **表示の設定**：変える前に、対象の改変のアバターが隠す商品なら断る（読むときに改変1件を断るのと同じ。変えた後の答えで名前が出る）。答えは読むときと同じ形（`imageNames` を添え、隠す物を落とす）。
+- 前に読むだけで許したトークンには `modifications` が無い。変える道具は API の 403 `scopeNotGranted`（「つないでいるソフト」で許すよう言う文）をそのまま返す。求め直しはしない（人が設定で足せば次から通る）。
+- 取り消しの口（`POST /v1/confirms/{id}/cancel`）は道具にしない（AI が「要らなくなった」と決める場面が少なく、窓は使う人が［キャンセル］で閉じられる）。
 
 ## 上限（AI の文脈を食いすぎない）
 
@@ -129,3 +152,4 @@
 一時フォルダの保存先で API を `127.0.0.1` に立て（`ApiHost.BuildAsync`）、札の置き場とトークンの控えも一時フォルダに置く（本物の `%LOCALAPPDATA%\Chmonos.Shared` を読まない・書かない）。
 使い手は公式の `McpClient` をメモリの流れでつなぐ。道具の数と印・無い／オフ／落ちた札／2つと `--store`・後から起動・許しの流れ（求める→待つ→控える→次は聞かない→待ちきれない→続き→拒否→窓を出せない→401 で求め直す→2本の通訳）・札のポートを別のプロセスが待ち受けるときに送らない（本物のプロセスと TCP の表で）・
 表示の設定・引数と API の誤り・切り詰め・名前の整え方・引数の読み方・stdout に JSON-RPC だけが流れること。
+変える道具（`McpWriteToolTests`）：許しで種類を求める・確かめを待って1回で done・待ちきれず pending と get_confirm・キャンセル・写真のパスを読んでバイトで送る・読むだけのトークン・隠したアバターの改変。

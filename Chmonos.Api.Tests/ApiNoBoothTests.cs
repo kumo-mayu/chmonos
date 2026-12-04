@@ -41,6 +41,10 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
         "SetModificationBlueprintId", "SetModificationProject", "AddModificationMember",
         // 登録簿に無いアバターを足すときも、名前は保存先の商品の記録から取る（ModificationService.EnsureInRegistryAsync）
         "ChangeModificationAvatar",
+        // 改変の名前・複製・削除・写真（2026-12-04）。写真は送られたバイトを手元で圧縮するだけ（ImagePipeline の取りに行く口は使わない。試験の BOOTH の口は投げる作り物）
+        "RenameModification", "DuplicateModification", "DeleteModification",
+        "AddModificationImage", "RemoveModificationImage", "MoveModificationImage",
+
         // アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（2026-12-04）。どれも保存先の記録だけを書く
         // （素体の画像は送られたバイト列を圧縮して置くだけで、BOOTH から取らない）。登録簿の命令のうち RecheckAvatar は BOOTH へ問い合わせるので足さない
         "SetAvatarName", "AddAvatarAlias", "RemoveAvatarAlias", "SetAvatarOwned", "SetAvatarMemo", "SetAvatarBase", "RemoveAvatarFromBase",

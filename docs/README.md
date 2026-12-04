@@ -13,7 +13,7 @@
 | `Chmonos.Query/` | 外から使う API の中身（読むだけの問い合わせ層。HTTP を持たない）：保存先の写し・答えの形・検索の式・選択肢の件数・読み直し（`docs/spec/local-api.md`） |
 | `Chmonos.Api/` | 外から使う API の実行ファイル（`Chmonos.Api.exe`。HTTP の口と守り・同期）。配る形は `Properties/PublishProfiles/win-x64.pubxml` |
 | `Chmonos.Query.Tests/`・`Chmonos.Api.Tests/` | 問い合わせ層の試験（答えの見本 `Golden/`）と、API を本当に待ち受けさせて叩く試験 |
-| `Chmonos.Mcp/`・`Chmonos.Mcp.Tests/` | AI（MCP の使い手）からローカル API への通訳（`Chmonos.exe --mcp`。stdio・読むだけの道具・許し・答えの切り詰め）と、その試験（一時フォルダの保存先で API を立て、公式の MCP の使い手でつなぐ）。[mcp.md](spec/mcp.md) |
+| `Chmonos.Mcp/`・`Chmonos.Mcp.Tests/` | AI（MCP の使い手）からローカル API への通訳（`Chmonos.exe --mcp`。stdio・読む道具と書き込みの道具・許し・答えの切り詰め）と、その試験（一時フォルダの保存先で API を立て、公式の MCP の使い手でつなぐ）。[mcp.md](spec/mcp.md) |
 | `BoothZipInspector/`・`BoothIdResolver/`（と `.Tests`） | zip の手掛かり読み・商品IDの特定のライブラリ（本体が使う） |
 | `experiments/` | 採否を決めるための計測・試しの実行ファイル（BOOTH へ実際に問い合わせるものもここ）。一覧は `experiments/README.md` |
 | `research/`（直下） | 初期の調査に使ったスクリプトと結果（結果の JSON は無視）。**調査の文書は `docs/research/`** |
@@ -57,13 +57,17 @@
 | [local-api-extensions.md](spec/local-api-extensions.md) | [採用]・宣言と値の読み書きを作った 外のソフトが商品・改変・ファイル・ショップ・全体に自分の情報を置く（拡張データ）：名前空間・欄の宣言と型（表を含む）・持ち主だけが読めるメモ欄・人は見るだけ・別のファイルに置く |
 | [local-api-extensions-api.md](spec/local-api-extensions-api.md) | [採用]・一部実装 拡張データの URL と答えの形・値の確かめ・ETag と 412・付け先の変化（商品 ID の付け替え・統合・削除・改変の削除）に付いていく処理 |
 | [local-api-extensions-search.md](spec/local-api-extensions-search.md) | [採用]・まだ作っていない 拡張データの検索とメモリ：`search: true` の欄だけメモリに持つ・欄ごとの検索の条件（型から今の部品を当てはめる）・仕様として出来ない事 |
+| [local-api-organize.md](spec/local-api-organize.md) | 外から使う API の整理の書き込み（改変の名前の変更・複製・削除・写真ほか）と、元に戻せない変更の確かめの窓（202 と問い合わせ）・ソフトの信頼 |
+| [local-api-registry.md](spec/local-api-registry.md) | 外から使う API の統計を読む道と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道 |
 | [local-api-stored.md](spec/local-api-stored.md) | 外から使う API で手元に控えた情報を読む道：unitypackage の中身と GUID の逆引き（持ち方とメモリの計測）ほか、控えごとの URL・形・出す範囲 |
 | [api-clients.md](spec/api-clients.md) | 外から使う API のソフトごとの許し：許しを求める流れ・窓・書き込みの種類・ハッシュの控え（`api-clients.json`）・設定の「つないでいるソフト」・古い `api.json` のトークンの扱い |
+| [api-clients-blocking.md](spec/api-clients-blocking.md) | 外から使う API で、拒否が続いたソフトを止める（数え方・上限・置き場・設定の「止めているソフト」。api-clients.md から分けた） |
 | [plugins.md](spec/plugins.md) | [採用]・①②とも実装 許したソフトが右クリックなどに項目を宣言して足し、押されたら宣言した情報を詰めて知らせる・画面の操作の購読。届け方はソフトが取りに来る（長く待つ GET）。v1.3.0 に入れる見込み |
 | [plugin-manifest.md](spec/plugin-manifest.md) | [実装中] 外のソフトの manifest（名前・名前空間・権限・欄の宣言・メニュー・起動を1つにまとめて送り、窓1回で許す）：形・確かめる順・`launch`・行の `askedScopes`。済んだのは型と検証・初回の口・窓・送り直しの口 |
 | [plugin-launch.md](spec/plugin-launch.md) | [実装中] オンデマンド起動：押した時に止まっているソフトを Chmonos が起動する。守り・起動できない行（`unavailable`）・行の `launch`（exe と指紋）・押した時の確かめ・送り直しでの比べと黙った更新・`POST /v1/plugin/bye`・古い出来事を捨てる・起動待ち。済んだのは API と控えの側 |
 | [plugins-menu.md](spec/plugins-menu.md) | プラグインの②：項目の宣言（`PUT /v1/plugin/menu` の検証・控え・変わったら聞き直す窓）・画面の「ほかのソフト」（出す所・押せない理由・応答していない）・押したときの `menu` の出来事・結果を返す口・決めた数 |
-| [mcp.md](spec/mcp.md) | AI から使う：`Chmonos.exe --mcp` が MCP のサーバ（stdio）として API に通訳する。起動の分かれ方・探す・許し・トークンの控え・表示の設定・道具15個・答えの上限・退けた案 |
+| [mcp.md](spec/mcp.md) | AI から使う：`Chmonos.exe --mcp` が MCP のサーバ（stdio）として API に通訳する。起動の分かれ方・探す・許し・トークンの控え・表示の設定・読む道具と改変を変える道具・確かめの待ち方・答えの上限・退けた案 |
+| [mcp-registry.md](spec/mcp-registry.md) | MCP の道具：統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション |
 | [running-instances.md](spec/running-instances.md) | 動いている Chmonos の一覧：保存先によらない置き場に1本ごとの札（保存先・ポート・api.json の場所・exe）。トークンは書かない・落ちた残りの片付け・読む側の手引き |
 | [headless.md](spec/headless.md) | 画面を出さずに動かす（--headless）：起動の守り・通知領域のアイコン・窓を開く／閉じる／終える・画面に依存しない係 |
 | [architecture.md](spec/architecture.md) | `UiCommand` を通す物、持ち主を宣言した書き込み、スレッドとディスク、画面の履歴、partial の分け方、試験 |

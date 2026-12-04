@@ -264,7 +264,7 @@ internal static partial class ChmonosTools
             case "set_image":
             {
                 var (bytes, contentType) = ReadImageFile(Required(call, "image_path"));
-                await Tool.CallAsync(call.Bridge.PutBytesAsync("/v1/avatar-bases/image?name=" + Uri.EscapeDataString(name), bytes, contentType, call.CancellationToken));
+                await Tool.CallAsync(call.Bridge.WriteBytesAsync(HttpMethod.Put, "/v1/avatar-bases/image?name=" + Uri.EscapeDataString(name), bytes, contentType, call.CancellationToken));
                 return AnswerShaper.Fit(new JsonObject { ["done"] = true, ["message"] = "共通素体に画像を付けました。" });
             }
 

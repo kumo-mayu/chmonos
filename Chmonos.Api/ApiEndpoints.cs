@@ -272,6 +272,8 @@ internal static partial class ApiEndpoints
             .Takes<RevealRequest>().Produces(204).WithSummary("商品のファイルかフォルダをエクスプローラで開く（場所が1つなら path を省ける。書き込みの許しが要る）");
 
         MapCurationWrites(app);
+        MapModificationWrites(app);
+        MapConfirms(app);
         MapDescription(app);
         MapStored(app);
         MapInternal(app);

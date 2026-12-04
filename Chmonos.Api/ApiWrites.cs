@@ -71,7 +71,8 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             throw new QueryException(403, "scopeNotGranted", "ソフトの情報を書くには、ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
         }
 
-        // 古いトークンに渡さない種類（2026-12-04 からの新しい種類）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
+        // 古い1本に渡さない種類（2026-12-04 からの新しい種類。ApiScopes.LegacyWrites）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
+        // （allowWrites だけで通すと、版を上げただけで黙って広がる）
         if (caller.Client is null && !Core.Models.ApiScopes.LegacyWrites.Contains(scope, StringComparer.Ordinal))
         {
             throw new QueryException(403, "scopeNotGranted",
@@ -153,6 +154,47 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     /// 書いた事を画面へ1回だけ知らせる（<see cref="ExecuteAsync"/> で何件も流した後。1件ごとに知らせると、まとめて書く200件で画面が200回数え直す）
     /// </summary>
     public void NoteWritten(string kind, IReadOnlyList<string> ids) => hooks!.Written?.Invoke(new ApiWrite(kind, ids));
+
+    /// <summary>
+    /// 命令をいくつか順に流し（確かめの窓で人が許した、まとめての削除など）、書いたファイルを読み直してから返す。答えは <see cref="RunAsync"/> と同じ。
+    /// 要求の取り消しは渡さない：人が許した後にソフトが切っても、途中まで消して止めない（半端に残すと、どれが消えたか分からない）。
+    /// 途中で失敗したら、そこまでに書いた分は読み直しに入れてから 500 で何件目かを言う
+    /// </summary>
+    public async Task<string?> RunManyAsync(IReadOnlyList<UiCommand> commands, string kind, IReadOnlyList<string> ids, IEnumerable<string> writtenFiles)
+    {
+        var files = writtenFiles.ToList();
+        string? failure = null;
+        var done = 0;
+        foreach (var command in commands)
+        {
+            if (await hooks!.Execute(command, CancellationToken.None) is CommandResult.Failed failed)
+            {
+                failure = failed.Message;
+                break;
+            }
+
+            done++;
+        }
+
+        foreach (var file in files)
+        {
+            sync.Note(file);
+        }
+
+        hooks!.Written?.Invoke(new ApiWrite(kind, ids));
+        if (failure is not null)
+        {
+            await sync.ApplyPendingAsync(CancellationToken.None);
+            throw new QueryException(500, "commandFailed", $"{commands.Count} 件のうち {done + 1} 件目で止まりました（{done} 件は済んでいます）。{failure}");
+        }
+
+        if (sync.Busy is { } busy)
+        {
+            return busy;
+        }
+
+        return await sync.ApplyPendingAsync(CancellationToken.None) ? null : sync.Busy ?? "write";
+    }
 
     /// <summary>
     /// 命令を流し、書いたファイルを読み直してから返す。写しを差し替えたら null、まとめて書いている途中で差し替えなかったら、その途中の種類（202 で答える）。

@@ -117,6 +117,13 @@ public interface IApiClientApprovals
     /// </summary>
     Task<ApiClientDecision> AskMenuAsync(PluginMenuRequestInfo request, CancellationToken cancellationToken)
         => Task.FromResult(ApiClientDecision.Dismissed);
+
+    /// <summary>
+    /// 元に戻せない書き込み（消す・まとめるなど）を、行う前に人に確かめる（ユーザ判断 2026-12-04・docs/spec/local-api-organize.md）。
+    /// 既定は聞かずに「答えなかった」（窓を持たない口は、元に戻せない書き込みを通さない）
+    /// </summary>
+    Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
+        => Task.FromResult(ApiConfirmDecision.Dismissed);
 }
 
 /// <summary>項目の宣言を変えたいソフト（窓に出す物）。</summary>
@@ -183,6 +190,19 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             Clients = (list.Clients ?? [])
                 .Select(client => client.Id != clientId ? client : client with { Menu = items.Count == 0 ? null : PluginMenus.ToRecords(items) })
                 .ToList(),
+        });
+        Reload();
+    }
+
+    /// <summary>
+    /// 確かめの窓の［信頼して実行］を控えに書く（<see cref="ApiClientRecord.Trusted"/>）。同じ錠の中で今の行に当て、行が取り消されていれば書かない
+    /// （窓を出している間に取り消された・求め直して行が置き換わったソフトには付けない）
+    /// </summary>
+    public async Task SetTrustedAsync(string clientId)
+    {
+        await store().ApiClients.UpdateAsync(list => list with
+        {
+            Clients = (list.Clients ?? []).Select(client => client?.Id != clientId ? client! : client with { Trusted = true }).ToList(),
         });
         Reload();
     }
@@ -689,7 +709,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 /// 許しを求める要求の列（plan 31）。窓は1つずつ出し（列を1本の流れで回す）、同じソフト（名前・exe・オリジンが同じ）から重ねて来た要求は1つにまとめる。
 /// トークンは結果を取りに来たときに作って1回だけ渡し、控えにはハッシュだけを書く。平文はどこにも残さない
 /// </summary>
-internal sealed class ApiClientRequests
+internal sealed partial class ApiClientRequests
 {
     /// <summary>まだ答えていない要求の上限。人が1つずつ答える窓なので、これを超えて溜まるのは道具の誤りか嫌がらせ（429 で断る）。</summary>
     internal const int MaxPending = 8;
@@ -770,7 +790,7 @@ internal sealed class ApiClientRequests
                 return same.Id;
             }
 
-            if (waiting.Count + _menus.Count + _manifests.Count >= MaxPending)
+            if (waiting.Count + _menus.Count + _manifests.Count + _confirms >= MaxPending)
             {
                 return null;
             }
@@ -975,7 +995,7 @@ internal sealed class ApiClientRequests
                 return true;
             }
 
-            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count >= MaxPending)
+            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count + _confirms >= MaxPending)
             {
                 return false;
             }
@@ -1344,7 +1364,7 @@ internal sealed class ApiClientRequests
                 return true;
             }
 
-            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count >= MaxPending)
+            if (_byId.Values.Count(entry => entry.State == Pending) + _menus.Count + _manifests.Count + _confirms >= MaxPending)
             {
                 return false;
             }
@@ -1542,6 +1562,17 @@ internal sealed class ApiClientRequests
                 if (queued is MenuEntry menu)
                 {
                     if (!await AskMenuAsync(menu))
+                    {
+                        return;
+                    }
+
+                    continue;
+                }
+
+                // 元に戻せない書き込みの確かめも同じ1本の流れ（許しの窓の上に確かめの窓を重ねない。ApiConfirms.cs）
+                if (queued is ConfirmEntry confirm)
+                {
+                    if (!await AskConfirmAsync(confirm))
                     {
                         return;
                     }
