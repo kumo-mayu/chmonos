@@ -233,8 +233,10 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         await PutAsync("9600002", new { poly = 2 });
         await PutAsync("9600005", new { poly = 3 });
 
-        // 書くたびには書き直さない。待ちは最初の書き込みの1回だけで、間の書き込みはそこにまとめる（いつ書くかは CacheRewriteScheduleTests）
-        Assert.Equal(1, delays);
+        // 書くたびには書き直さない。待ちは最初の書き込みの1回だけで、間の書き込みはそこにまとめる（いつ書くかは CacheRewriteScheduleTests）。
+        // 待ちは裏のスレッド（Task.Run）で入るので、入るまで待ってから数える（10秒は上限で、通る時はすぐ抜ける）
+        SpinWait.SpinUntil(() => Volatile.Read(ref delays) >= 1, TimeSpan.FromSeconds(10));
+        Assert.Equal(1, Volatile.Read(ref delays));
         Assert.Equal(before, File.ReadAllBytes(CachePath));
 
         // 間が過ぎた（試験が時を決める）

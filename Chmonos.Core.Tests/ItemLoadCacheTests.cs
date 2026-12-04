@@ -230,7 +230,11 @@ public sealed class ItemLoadCacheTests : IDisposable
         Assert.Equal(0, scheduled);
 
         await app.LoadAllAsync();
-        Assert.Equal(1, scheduled);
+
+        // 予約は裏のスレッド（Task.Run）で待ちに入るので、読み終えた直後には数がまだ 0 の事がある（全テストの負荷の時に落ちた）。
+        // 入るまで待つ。10秒は上限で、通る時はすぐ抜ける
+        SpinWait.SpinUntil(() => Volatile.Read(ref scheduled) >= 1, TimeSpan.FromSeconds(10));
+        Assert.Equal(1, Volatile.Read(ref scheduled));
     }
 
     [Fact]
