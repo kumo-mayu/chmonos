@@ -36,7 +36,7 @@ public sealed record SavedSearchPage(IReadOnlyList<SavedSearchRef> Items, int To
 
 /// <summary>
 /// 保存した検索（<c>saved-searches.json</c>）を読む道（2026-11-27 に出すと決めた物の⑤。docs/spec/local-api-internal.md）。
-/// 読むだけで、保存・上書き・並べ替えは画面に残す。記録は写しの <see cref="QuerySnapshot.SavedSearches"/>（見張りの部分 <see cref="StorePart.SavedSearches"/>）から取る。
+/// 足す・名前の変更・フォルダ・並べ替え・消すは別の道（2026-12-04。Api の ApiSavedSearchWrites・送られた式は <see cref="SavedSearchImport"/> で戻す）。上書きは画面に残す。記録は写しの <see cref="QuerySnapshot.SavedSearches"/>（見張りの部分 <see cref="StorePart.SavedSearches"/>）から取る。
 /// 保存の形（<see cref="SearchModuleState"/>）はそのまま出さず、API の検索の式へ戻して出す（中を直しても外の約束が壊れないように。<see cref="SavedSearchExport"/>）
 /// </summary>
 public static class SavedSearchApiList
@@ -65,6 +65,15 @@ public static class SavedSearchApiList
         var context = snapshot.ConditionContext(now);
         var cycles = SavedSearchReferences.CycleNames(entries);
         return new SavedSearchPage(page.Select(row => Ref(row.Entry, context, cycles)).ToList(), rows.Count, next);
+    }
+
+    /// <summary>名前で1件（書き込みの答え）。無ければ null（取り込みの途中で写しをまだ差し替えていない時など）。</summary>
+    public static SavedSearchRef? One(QuerySnapshot snapshot, string name, DateTimeOffset now)
+    {
+        var entries = snapshot.SavedSearches.Where(entry => entry.IsNamed).ToList();
+        return Chmonos.Core.Services.SavedSearches.Find(entries, name) is { } entry
+            ? Ref(entry, snapshot.ConditionContext(now), SavedSearchReferences.CycleNames(entries))
+            : null;
     }
 
     private static SavedSearchRef Ref(SearchHistoryEntry entry, SearchModuleContext context, IReadOnlySet<string> cycles)

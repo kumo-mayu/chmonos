@@ -12,7 +12,7 @@
 |---|---|---|
 | `modifications`（今の種類） | 改変 | 下の「改変」 |
 | `organize`（新） | タグと属性の整理 | ユーザータグ・属性の名前の変更・まとめる・消す・小分類の移動・大分類の入れ子・メモ・並べ替え・最初から並べる（[local-api-organize-tags.md](local-api-organize-tags.md)） |
-| `savedSearches`（新） | 保存した検索 | 足す・名前の変更・消す・並べ替え（未実装・下の「残り」） |
+| `savedSearches`（新） | 保存した検索 | 足す・名前の変更・フォルダへの出し入れ・並べ替え・消す（[local-api-saved-searches.md](local-api-saved-searches.md)） |
 
 - 整理と保存した検索は今の `tags` に入れず、新しい種類にした：入れると、`tags` を許し済みのソフトの権限が、版を上げただけで黙って広がる。
 - 新しい2つは **api.json のトークン（古い1本）には渡さない**（`ApiScopes.LegacyWrites` から外す。`extensions` と同じ）。古い1本は「書き込みを許す」1つで決まるので、入れると同じく黙って広がる。足りなければ 403 `scopeNotGranted`。
@@ -77,5 +77,4 @@
 
 ## 残り（2026-12-04 時点で未実装）
 
-- `savedSearches`：足す（`search` は `POST /v1/search` の条件。保存の形に戻せない式は 400）・名前の変更・消す・並べ替え。
 - 保存した検索の MCP の道具。改変・整理の道具は済み（2026-12-04。[mcp.md](mcp.md)「変える道具」「整理の道具」）。
