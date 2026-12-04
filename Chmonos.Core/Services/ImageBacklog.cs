@@ -59,10 +59,11 @@ public sealed class ImageBacklog
     /// **自分で足した絵も、BOOTHの一覧から消えたので残している絵も、同じ場所に同じ拡張子である**ため
     /// 数に混ざり、本当は欠けていても「揃っている」と判定されていた（自分で絵を足した商品は永久に対象外）。
     /// 今の一覧のURLごとに「手元にあるか・取れなかった印があるか」を見れば、混ざりようがない。
-    /// 見るファイルの数は前とほぼ同じ。
+    /// 見るのは商品ごとにフォルダを1回列挙した名前（<see cref="ImagePipeline.HasUnsettled"/>。1枚ずつ問い合わせると絵1枚ごとに2〜3回問い合わせる）。
     /// </summary>
     private bool HasMissingImages(Models.ItemRecord item)
-        => item.Booth.Images.Any(image => !_images.IsSettled(item.Id, image.OriginalUrl));
+        => item.Booth.Images.Count > 0
+           && _images.HasUnsettled(item.Id, item.Booth.Images.Select(image => image.OriginalUrl).ToList());
 
     /// <summary>
     /// 残っている画像を取りに行く。1件ずつ保存されるので、どこで止めても続きから進む。

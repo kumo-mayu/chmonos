@@ -152,4 +152,27 @@ public class ImageFolderPresenceTests : IDisposable
             _ => ImageFolderPresence.HasAnyImage(folder));
         Assert.Empty(second.Missing);
     }
+
+    /// <summary>
+    /// 最初の読み直しで使う、親を1回列挙して取る日時。フォルダの日時は書いて決めるので、1つずつ問い合わせた値と同じになる。
+    /// 名前は大文字小文字を区別しない。子フォルダの無い商品は表に入らない。
+    /// </summary>
+    [Fact]
+    public void ListedStampsMatchAskingOneByOne()
+    {
+        var parent = Path.Combine(_root, "images");
+        foreach (var (name, stamp) in new[] { ("1", T1), ("2", T2) })
+        {
+            var folder = Path.Combine(parent, name);
+            Directory.CreateDirectory(folder);
+            Directory.SetLastWriteTimeUtc(folder, stamp);
+        }
+
+        var listed = ImageFolderPresence.ListStamps(parent)!;
+
+        Assert.Equal(ImageFolderPresence.Stamp(Path.Combine(parent, "1")), listed["1"]);
+        Assert.Equal(T2, listed["2"]);
+        Assert.False(listed.ContainsKey("3"));
+        Assert.Empty(ImageFolderPresence.ListStamps(Path.Combine(_root, "無い"))!);
+    }
 }

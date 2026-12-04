@@ -53,7 +53,7 @@ public static class JsonStore
 
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
-        return FromVersioned<T>(buffer, path);
+        return FromVersioned<T>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), path);
     }
 
     public static async Task<T?> ReadAsync<T>(string path, CancellationToken cancellationToken = default) where T : class
@@ -70,12 +70,71 @@ public static class JsonStore
 
         using var buffer = new MemoryStream();
         await stream.CopyToAsync(buffer, cancellationToken);
-        return FromVersioned<T>(buffer, path);
+        return FromVersioned<T>(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), path);
     }
 
-    private static T? FromVersioned<T>(MemoryStream buffer, string path) where T : class
+    /// <summary>
+    /// 在ると分かっている（列挙に出た・直前に在るのを見た）ファイルを読む。無い・開けない時の扱いは <see cref="ReadAsync{T}"/> と同じ。
+    ///
+    /// 商品の全件の読み込みは1件ずつ <see cref="ReadAsync{T}"/> を通り、そのたびに在るかを問い合わせ（<c>File.Exists</c>）、
+    /// 中身を伸びていく溜め（<c>MemoryStream</c>）へ写していた。2万件で全件 3.4秒のうちの目立つ分（2026-12-04 の洗い出し）。
+    /// **在るかを問わずに開き、開いた後の大きさの溜めへ一度に読む。**開けなければ（無い・置き換えの一瞬）、いつもの道で読み直す。
+    /// </summary>
+    internal static async Task<T?> ReadExistingAsync<T>(string path, CancellationToken cancellationToken = default) where T : class
     {
-        var json = StoreFormat.WithoutBom(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));
+        FileStream stream;
+        try
+        {
+            stream = (s_openForTest.Value ?? OpenShared)(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException || IsMomentary(exception))
+        {
+            // 在るかの確認と、置き換えの最中を待って開き直す扱いは今までの道に任せる
+            return await ReadAsync<T>(path, cancellationToken);
+        }
+
+        using (stream)
+        {
+            if (!StoreFormat.CarriesVersion(typeof(T)))
+            {
+                return await JsonSerializer.DeserializeAsync<T>(stream, Options, cancellationToken);
+            }
+
+            // 大きさは列挙の値でなく開いた後の物で決める（列挙の後に書き換えられていることがある）。
+            // FileStream の溜めを通さずに読む（小さいファイルを通すと 4KB の溜めを1件ごとに作る）。
+            // 開いている間に伸びた分（手で書き足している最中など）も落とさないよう、溜めが埋まったら今の大きさを見直す
+            var handle = stream.SafeFileHandle;
+            var buffer = new byte[RandomAccess.GetLength(handle)];
+            var filled = 0;
+            while (true)
+            {
+                if (filled == buffer.Length)
+                {
+                    var now = RandomAccess.GetLength(handle);
+                    if (now <= filled)
+                    {
+                        break;
+                    }
+
+                    Array.Resize(ref buffer, (int)now);
+                }
+
+                var read = RandomAccess.Read(handle, buffer.AsSpan(filled), filled);
+                if (read == 0)
+                {
+                    break;
+                }
+
+                filled += read;
+            }
+
+            return FromVersioned<T>(buffer.AsSpan(0, filled), path);
+        }
+    }
+
+    private static T? FromVersioned<T>(ReadOnlySpan<byte> bytes, string path) where T : class
+    {
+        var json = StoreFormat.WithoutBom(bytes);
         var version = StoreFormat.VersionOf(json);
         if (version > StoreFormat.Current)
         {
