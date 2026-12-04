@@ -53,6 +53,12 @@ public sealed class AppPaths
     /// <summary>KANJIDIC2 から組んだ字の表の控え（造語変換の読み）。橋渡しの控えと同じく、消してよい物。</summary>
     public string KanjiReadingsCacheFile => Path.Combine(Root, "kanji-readings.cache");
 
+    /// <summary>
+    /// 商品の全件読み込みの控え（<see cref="ItemLoadCache"/>）。消しても次の起動で全部読み直して作り直す。
+    /// 名前が .cache で終わるので、バックアップの書き出しと形式の控えには入らない（<see cref="BackupArchive"/>・<see cref="StoreFormat"/>）
+    /// </summary>
+    public string ItemLoadCacheFile => Path.Combine(Root, ItemLoadCache.FileName);
+
     public string NotificationsFile => Path.Combine(Root, "notifications.json");
 
     /// <summary>通知に残す件数を超えた古い既読・解消済みの保管庫（月ごとの <c>yyyy-MM.jsonl.gz</c>。<see cref="Storage.NotificationArchive"/>）。</summary>

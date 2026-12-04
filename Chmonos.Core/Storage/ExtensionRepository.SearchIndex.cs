@@ -252,21 +252,19 @@ public sealed partial class ExtensionRepository
 
     // ---- 控えの書き直し ----
 
-    /// <summary>
-    /// 書き込みの後、控えを書き直すまでの間。書くたびには書き直さない（2万件で約1.4MB を読み・列挙し・書くので、
-    /// まとめて書く口の 200件ずつが続くと、1件ごとに書き直す訳にいかない）。最初の書き込みから数えて1回だけ待ち、間の書き込みは1回の書き直しにまとめる。
-    /// 30秒にしたのは、書き直し1回（温まって約0.2〜0.4秒）が続く書き込みの間でも時間の約1%に収まり、
-    /// 書き直す前に落ちても、次の起動で開き直すのは最後の30秒に書いた分だけ（冷えて1件約3ms）で済むため
-    /// </summary>
-    internal static readonly TimeSpan SearchCacheRewriteDelay = TimeSpan.FromSeconds(30);
-
     private readonly object _cacheSync = new();
     private readonly Dictionary<string, HashSet<string>> _staleCaches = new(StringComparer.Ordinal);
     private readonly SemaphoreSlim _cacheWrite = new(1, 1);
-    private bool _cacheRewriteScheduled;
+    private CacheRewriteSchedule? _searchCacheSchedule;
 
-    /// <summary>試験だけが差し替える：書き直すまで待つ所（実時間で待たずに、試験が書き直す時を決める）。</summary>
-    internal Func<Task> SearchCacheDelay { get; set; } = () => Task.Delay(SearchCacheRewriteDelay);
+    /// <summary>
+    /// 書き込みの後、控えを書き直す時。書くたびには書き直さない（2万件で約1.4MB を読み・列挙し・書くので、
+    /// まとめて書く口の 200件ずつが続くと、1件ごとに書き直す訳にいかない）。書き込みが30秒止まったら書き、続いても最長5分に1回
+    /// （<see cref="CacheRewriteSchedule"/>。商品の控えと同じ決まり。2026-12-04 まで「最初の書き込みから30秒」で、続く書き込みの間は30秒ごとに書いていた）。
+    /// 試験は待ちと時計（<see cref="CacheRewriteSchedule.Delay"/>・<see cref="CacheRewriteSchedule.UtcNow"/>）を差し替える
+    /// </summary>
+    internal CacheRewriteSchedule SearchCacheSchedule
+        => LazyInitializer.EnsureInitialized(ref _searchCacheSchedule, () => new CacheRewriteSchedule(RewriteStaleSearchCachesAsync));
 
     /// <summary>
     /// 名前空間の控えが古くなった（錠の中で、書いた直後に呼ぶ）。間を置いて書き直す。<paramref name="itemId"/> はこのアプリが書いた商品で、
@@ -292,22 +290,10 @@ public sealed partial class ExtensionRepository
             {
                 written.Add(itemId);
             }
-
-            if (_cacheRewriteScheduled)
-            {
-                return;
-            }
-
-            _cacheRewriteScheduled = true;
         }
 
-        // 待ちはここで始める（裏のスレッドが動くのを待たずに、最初の書き込みの時から数える）
-        var delay = SearchCacheDelay();
-        _ = Task.Run(async () =>
-        {
-            await delay;
-            await RewriteStaleSearchCachesAsync();
-        });
+        // 書くたびに知らせる（書き込みが止まってからの間を数え直す）
+        SearchCacheSchedule.Touch();
     }
 
     /// <summary>古くなった控えを今書き直す（間を置いた後に呼ぶ。試験も）。失敗はログに残すだけ（次の起動で作り直す）。</summary>
@@ -333,7 +319,6 @@ public sealed partial class ExtensionRepository
         {
             stale = [.. _staleCaches.Select(pair => (pair.Key, pair.Value))];
             _staleCaches.Clear();
-            _cacheRewriteScheduled = false;
         }
 
         if (!loaded)
