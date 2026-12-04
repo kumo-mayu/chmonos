@@ -114,6 +114,13 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         ["PUT /v1/attributes/memo"] = ApiScopes.Organize,
         ["PUT /v1/attributes/default"] = ApiScopes.Organize,
         ["PUT /v1/attributes/order"] = ApiScopes.Organize,
+
+        // 2026-12-04：保存した検索（docs/spec/local-api-saved-searches.md）
+        ["POST /v1/saved-searches"] = ApiScopes.SavedSearches,
+        ["PUT /v1/saved-searches/name"] = ApiScopes.SavedSearches,
+        ["PUT /v1/saved-searches/folder"] = ApiScopes.SavedSearches,
+        ["PUT /v1/saved-searches/order"] = ApiScopes.SavedSearches,
+        ["POST /v1/saved-searches/delete"] = ApiScopes.SavedSearches,
         ["POST /v1/items/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/modifications/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/unity/sends/{sendId}/cancel"] = ApiScopes.Unity,

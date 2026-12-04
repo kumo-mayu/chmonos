@@ -70,6 +70,14 @@ public sealed partial class MainViewModel
                 ReloadOpenManageScreen(write.Kind);
                 NoteOpenItemChangedOutsideAsync(write.Ids).Forget();
                 break;
+            case "savedSearches":
+                // 保存した検索の足す・フォルダ・並べ替え・消す。検索の画面の一覧と、保存の小窓の「既にあります」の元を読み直す
+                Search.NoteSavedSearchesChangedOutside();
+                break;
+            case "savedSearchesRenamed" when write.Ids is [var from, var to]:
+                // 名前の変更は前と後の名前（ApiSavedSearchWrites）。今の条件「保存した検索」の名前も付いていかせる
+                Search.NoteSavedSearchesChangedOutside(from, to);
+                break;
             case "avatars":
                 // アバターの登録簿（名前・別名・持っているか・メモ・素体・素体の画像）。画面で書いた後と同じく候補を作り直し、開いていれば読み直す
                 RefreshMasters();

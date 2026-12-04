@@ -102,6 +102,27 @@ public static class SavedSearches
         => entries.Where(other => !SameName(other.Name, name)).ToList();
 
     /// <summary>
+    /// 名前の順に並べる（外から使う API の並べ替え・2026-12-04）。書いた名前を先頭から書いた順に置き、書かなかった行（名前の無い行も）は後ろに今の順で残す
+    /// （ユーザータグ・属性の並べ替えと同じ）。並びに無い名前は飛ばす。フォルダは触らない（一覧のフォルダの順は並びに初めて出てきた順なので、並べ替えで変わり得る）
+    /// </summary>
+    public static IReadOnlyList<SearchHistoryEntry> Reorder(IEnumerable<SearchHistoryEntry> entries, IReadOnlyList<string> names)
+    {
+        var rest = entries.ToList();
+        var ordered = new List<SearchHistoryEntry>();
+        foreach (var name in names)
+        {
+            var at = rest.FindIndex(other => other is not null && SameName(other.Name, name));
+            if (at >= 0)
+            {
+                ordered.Add(rest[at]);
+                rest.RemoveAt(at);
+            }
+        }
+
+        return [.. ordered, .. rest];
+    }
+
+    /// <summary>
     /// 1つ上（<paramref name="delta"/> = -1）か下（+1）へ動かす。**同じフォルダの中の隣**と入れ替え、フォルダの中の端では動かさない
     /// （一覧はフォルダごとにまとめて出すので、並びの上の隣が別のフォルダの行だと、入れ替えても見た目が動かない）
     /// </summary>

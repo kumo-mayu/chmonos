@@ -2,7 +2,7 @@
 
 > **要点**：`Chmonos.exe --mcp [--store <保存先>]` で起動すると、画面を出さずに **MCP のサーバ（stdio）** として動き、AI（Claude Code・Claude Desktop など MCP の使い手）の問い合わせを
 > **今のローカル HTTP API に通訳する**（ユーザ判断 2026-11-13）。通訳は API に話すだけで、保存先を直に読まない・書かない・`app.lock` を取らない・BOOTH へ問い合わせない。
-> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）、ユーザータグと属性を整理する道具（13個。下の「整理の道具」）を足し、全部で41個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
+> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）、ユーザータグと属性を整理する道具（13個。下の「整理の道具」）、保存した検索を変える道具（5個。下の「保存した検索の道具」）を足し、全部で46個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
 > **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`ChmonosWriteTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
 
 ## 決めたこと（2026-11-13・ユーザ判断）
@@ -147,6 +147,22 @@
 - 窓の要る道具は改変の削除と同じく、通訳の中で確かめの結果を待ち、待ちきれなければ `pending` と ID を返す（`get_confirm` で確かめる）。答えは書いた後の一覧（窓の後は `done` と文）。
 - 分類の名前は商品ごとの物ではないので、表示の設定で隠す物は無い（読む `list_classifications` も隠さない）。
 - 許しを求める時の種類に `organize` が加わった（前に許したトークンは求め直さない。足りなければ 403 の文をそのまま返す）。
+
+## 保存した検索の道具（2026-12-04）
+
+`ChmonosSavedSearchTools`。種類は `savedSearches`。API の道は [local-api-saved-searches.md](local-api-saved-searches.md)。
+
+| 名前 | API |
+|---|---|
+| `add_saved_search` | `POST /v1/saved-searches`（`search` は API の本文の形 `{where, textOptions}` のまま渡す。戻せない式は API の 400 の文を返す） |
+| `rename_saved_search` | `PUT /v1/saved-searches/name` |
+| `move_saved_search_to_folder` | `PUT /v1/saved-searches/folder`（`folder` を省くとフォルダの外へ） |
+| `reorder_saved_searches` | `PUT /v1/saved-searches/order` |
+| `delete_saved_searches` | `POST /v1/saved-searches/delete`（確かめの窓・`destructiveHint`） |
+
+- **答えは名前・フォルダ・形だけ**（並べ替えは名前・フォルダ・形の並び）。API の答えの条件 `search` と要約は渡さない：保存した検索の条件には非表示にした商品のアバターの ID・名前が入り得るが、条件を開いて表示の設定で落とす決まりがまだ無い。
+- 保存した検索を読む道具は作っていない（同じ理由。名前は使う人に聞く）。作るなら、条件の中の隠す商品の ID をどう落とすかを先に決める。
+- 許しを求める時の種類に `savedSearches` が加わった（前に許したトークンは求め直さない）。
 
 ## 上限（AI の文脈を食いすぎない）
 

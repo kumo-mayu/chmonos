@@ -68,6 +68,30 @@ public sealed partial class SearchViewModel
     /// <summary>保存した検索を読んで一覧に出す。画面を開くときに1回（読むだけなので命令を通さない）。</summary>
     public void RestoreSavedSearches() => LoadSaved(_services.Store.SavedSearches.Load().Entries);
 
+    /// <summary>
+    /// 外から使う API が保存した検索を書いた（2026-12-04）。一覧・保存の小窓の「既にあります」・条件「保存した検索」の選べる名前を読み直す
+    /// （読み直さないと、API が足した名前で画面から保存した時に「既にあります」が出ず、黙って置き換わる）。
+    /// 名前の変更なら、画面の名前の変更（<see cref="RenameSavedAsync"/>）と同じく今の条件の欄も付いていかせる。
+    /// 付いていかせるのは、書いた後の並びに新しい名前があり、前の名前が（大文字と小文字だけの変更でなければ）無い時だけ（錠の中で断られた変更を映さない）
+    /// </summary>
+    public void NoteSavedSearchesChangedOutside(string? renamedFrom = null, string? renamedTo = null)
+    {
+        var stored = _services.Store.SavedSearches.Load().Entries;
+        LoadSaved(stored);
+        if (renamedFrom is null || renamedTo is null
+            || SavedSearches.Find(stored, renamedTo) is null
+            || (!SavedSearches.SameName(renamedFrom, renamedTo) && SavedSearches.Find(stored, renamedFrom) is not null))
+        {
+            return;
+        }
+
+        if (Modules.OfType<SavedSearchModule>().Aggregate(false, (any, module) => module.FollowRename(renamedFrom, renamedTo) | any))
+        {
+            SaveModulesLater();
+            ApplyFilters();
+        }
+    }
+
     /// <summary>今の検索を、保存した検索の1件の形にする（名前は呼ぶ側が付ける）。</summary>
     private SearchHistoryEntry CurrentSaved(string? name) => CurrentSearch() with
     {

@@ -59,6 +59,7 @@
 | [local-api-extensions-search.md](spec/local-api-extensions-search.md) | [採用]・まだ作っていない 拡張データの検索とメモリ：`search: true` の欄だけメモリに持つ・欄ごとの検索の条件（型から今の部品を当てはめる）・仕様として出来ない事 |
 | [local-api-organize.md](spec/local-api-organize.md) | 外から使う API の整理の書き込み（改変の名前の変更・複製・削除・写真ほか）と、元に戻せない変更の確かめの窓（202 と問い合わせ）・ソフトの信頼 |
 | [local-api-organize-tags.md](spec/local-api-organize-tags.md) | 外から使う API のユーザータグと属性の整理（名前の変更・まとめる・消す・小分類の移動・入れ子・メモ・並べ替え。今ある名前への名前の変更は 409） |
+| [local-api-saved-searches.md](spec/local-api-saved-searches.md) | 外から使う API の保存した検索の書き込み（足す・名前の変更・フォルダ・並べ替え・消す。条件は読む口の search の形で、保存の形に戻すと変わる式は 400・同じ名前は 409） |
 | [local-api-registry.md](spec/local-api-registry.md) | 外から使う API の統計を読む道と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道 |
 | [local-api-stored.md](spec/local-api-stored.md) | 外から使う API で手元に控えた情報を読む道：unitypackage の中身と GUID の逆引き（持ち方とメモリの計測）ほか、控えごとの URL・形・出す範囲 |
 | [api-clients.md](spec/api-clients.md) | 外から使う API のソフトごとの許し：許しを求める流れ・窓・書き込みの種類・ハッシュの控え（`api-clients.json`）・設定の「つないでいるソフト」・古い `api.json` のトークンの扱い |

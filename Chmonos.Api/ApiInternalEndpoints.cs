@@ -34,6 +34,6 @@ internal static partial class ApiEndpoints
 
         app.MapGet("/v1/saved-searches", (ApiState state, string? cursor, int? limit) =>
             ApiHost.Json(SavedSearchApiList.Page(state.Snapshot, cursor, limit, state.Clock()), json.SavedSearchPage))
-            .Answers<SavedSearchPage>("保存した検索（名前・フォルダ・要約・含める物。search は POST /v1/search の本文にそのまま入れられる式。書けなかった条件は unconverted。人が決めた並び・cursor で続き。保存・上書きは画面で）");
+            .Answers<SavedSearchPage>("保存した検索（名前・フォルダ・要約・含める物。search は POST /v1/search の本文にそのまま入れられる式。書けなかった条件は unconverted。人が決めた並び・cursor で続き。足す・名前の変更・フォルダ・並べ替え・消すは同じ道の下〔種類 savedSearches〕。上書きは画面で）");
     }
 }
