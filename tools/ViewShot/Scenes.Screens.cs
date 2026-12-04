@@ -1062,7 +1062,8 @@ internal static partial class Scenes
             }
 
             Chmonos.App.Controls.MenuOpenMark.SetIsOpen(owners[1], true);
-            if (list && owners[2].DataContext is ItemCardViewModel selected)
+            // 選んだ物とメニューの印が並んだときに見分けられるかを見る（ユーザ 2026-12-04「複数選択も考慮」）。カードも選ぶ
+            if (owners[2].DataContext is ItemCardViewModel selected)
             {
                 selected.IsSelected = true;
             }
@@ -1089,8 +1090,8 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        SearchMenuOpenScene("search-cards-menu-open", "検索：2枚目のカードで右クリックのメニューが開いている間の印（地が乗せたときの灰）", list: false),
-        SearchMenuOpenScene("search-list-menu-open", "検索（リスト）：2行目で右クリックのメニューが開いている間の印（乗せたときの灰）と、選んだ行（3行目・薄い青）", list: true),
+        SearchMenuOpenScene("search-cards-menu-open", "検索：2枚目のカードで右クリックのメニューが開いている間の印（青い太枠）と、選んだカード（3枚目）", list: false),
+        SearchMenuOpenScene("search-list-menu-open", "検索（リスト）：2行目で右クリックのメニューが開いている間の印（青い枠）と、選んだ行（3行目・薄い青）", list: true),
 
         new Scene("search-first-open", "検索：保存された条件が無い保存先で、最初に開いたとき（条件は既定の3つ）", async context =>
         {

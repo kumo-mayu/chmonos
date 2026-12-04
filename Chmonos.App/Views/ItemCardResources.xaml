@@ -264,6 +264,14 @@
         <Setter Property="controls:MenuOpenMark.Track" Value="True" />
         <Style.Triggers>
             <!--
+                選んだカードは、前はチェックが出るだけで、並べて見ると選んだかが分かりにくかった（ユーザ 2026-12-04）。
+                リストの選んだ行と同じ薄い青の地と、青の 1px の枠にする。メニューの印（下・2px）を後ろに置いて勝たせる
+            -->
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+            </DataTrigger>
+            <!--
                 カードは地の大半が絵で、灰の地と一段濃い枠では控えめだった（ユーザ 2026-12-04「複数選択も考慮。もう少し強めよう」）。
                 選んだカードはチェックが出るだけで枠は変わらないので、青の太い枠なら選んだカードが並んでいても、どれのメニューかが分かる。
                 太くした 1px ぶん中身が内へ寄るが、メニューの間だけなので許す
