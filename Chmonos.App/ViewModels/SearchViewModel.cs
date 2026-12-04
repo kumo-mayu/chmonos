@@ -573,10 +573,17 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
                 // 画像のフォルダの更新時刻。使い回すカードは絵の並びを覚えているので、フォルダが変わった商品
                 // （商品ページで画像を消した・取り直したなど、記録は変わらずに絵だけ変わる）は読み直させる
+                // 前の日時が無い最初の読み直しだけ、親の images を1回列挙して取る（2万件で1つずつは 1.2〜1.6秒、列挙は 20〜30ms）。
+                // 列挙の日時はファイルを足した・消した直後に古いことがあるので、前と比べる2回目からは1つずつ問い合わせる（ImageFolderPresence）
+                var listed = previousStamps.Count == 0
+                    ? Core.Images.ImageFolderPresence.ListStamps(_services.Paths.ImagesDir)
+                    : null;
                 var imageStamps = new Dictionary<string, DateTime>(sortedItems.Count, StringComparer.Ordinal);
                 foreach (var item in sortedItems)
                 {
-                    imageStamps[item.Id] = Core.Images.ImageFolderPresence.Stamp(_services.Paths.ItemImagesDir(item.Id));
+                    imageStamps[item.Id] = listed is null
+                        ? Core.Images.ImageFolderPresence.Stamp(_services.Paths.ItemImagesDir(item.Id))
+                        : listed.GetValueOrDefault(item.Id, DateTime.MinValue);
                 }
 
                 // 取り込み中に「画像を取得中」を出す商品（絵がまだ1枚も無い）。フォルダを見るのはここで済ませる。

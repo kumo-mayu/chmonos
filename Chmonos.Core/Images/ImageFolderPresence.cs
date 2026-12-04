@@ -8,11 +8,43 @@ namespace Chmonos.Core.Images;
 /// <c>docs/research/memory-budget.md</c> 2026-09-29）。日時は1回の問い合わせにし、
 /// 絵があるかは、フォルダの日時が前の読み直しから変わった商品だけ調べ直す（40ms）。
 ///
-/// 親の <c>images</c> を1回列挙して子の日時を得る形は使わない。列挙で返る子フォルダの日時は、
-/// 子にファイルを足しても消しても古いままで、直接問い合わせるまで新しくならなかった（測った担当が確かめた）。
+/// 親の <c>images</c> を1回列挙して子の日時を得る形（<see cref="ListStamps"/>）は、**前の日時が無い最初の読み直しだけ**に使う。
+/// 列挙で返る子フォルダの日時は、子にファイルを足しても消しても古いままで、直接問い合わせるまで新しくならなかった
+/// （測った担当が確かめた。2026-12-04 にも NTFS で再び確かめた）。2回目からは1つずつ問い合わせる（<see cref="Stamp"/>）。
+/// 最初の読み直しで古い日時を取っても、次の読み直しで今の日時との違いとして拾うので、取り逃しは1回の読み直しの間だけ。
+/// 2万件で、1つずつは 1.2〜1.6秒、列挙は 20〜30ms（2026-12-04 に perf20k-ext で測った）。
 /// </summary>
 public static class ImageFolderPresence
 {
+    /// <summary>
+    /// 親のフォルダ（<c>images</c>）を1回列挙して、子フォルダの名前と日時を取る。名前は大文字小文字を区別しない（Windows の名前と同じ）。
+    /// 子フォルダが無い商品は表に入らない（呼ぶ側で <see cref="DateTime.MinValue"/> に読む。<see cref="Stamp"/> と同じ）。
+    /// 親が読めなければ null（呼ぶ側は1つずつ問い合わせる）。
+    /// **列挙の日時は子のファイルを足した・消した直後に古いことがある**ので、前の日時と比べる所では使わない（クラスの説明）。
+    /// </summary>
+    public static Dictionary<string, DateTime>? ListStamps(string parentDirectory)
+    {
+        try
+        {
+            var stamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+            if (!Directory.Exists(parentDirectory))
+            {
+                return stamps;
+            }
+
+            foreach (var directory in new DirectoryInfo(parentDirectory).EnumerateDirectories())
+            {
+                stamps[directory.Name] = directory.LastWriteTimeUtc;
+            }
+
+            return stamps;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>フォルダが無いときに <see cref="Directory.GetLastWriteTimeUtc"/> が返す値（1601-01-01）。</summary>
     private static readonly DateTime NoFolder = DateTime.FromFileTimeUtc(0);
 
