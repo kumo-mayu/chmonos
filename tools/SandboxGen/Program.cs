@@ -43,6 +43,8 @@ using SixLabors.ImageSharp.Processing;
 //                                      画面で確かめる例外の状態（無いドライブ・見つからない・壊れた zip・外した・古い版・非公開など）を、
 //                                      今ある写しに足すだけで作る（ExceptionFixtures.cs。ファイルは exception-fixtures.ps1 が先に置く）
 //   allnotices <作り物のフォルダ>     通知の全種類（未読・既読・解消済み・強い・保管した月2つ）を、状況ごと作る（AllNoticesFixtures.cs。changes の後に。2回目は何もしない）
+//   extsearch                          ほかのソフトの情報の検索の条件（Extension・ExtensionGroup）を確かめる写し：作り物のソフト3つの宣言と値・
+//                                      保存した検索を入れ、選び方ごとの当たる／当たらない件数の表を出す（ExtensionSearchFixtures.cs。items 40 の後に）
 //   showcase <一覧の JSON> <画像のフォルダ>
 //                                      BOOTH のページ用の画面に写す、架空の商品の写しを組む（tools/SandboxGen/showcase.json）。
 //                                      商品・対応アバター・購入記録・タグ・属性・手元の zip・未確定・改変・通知まで入れる
@@ -93,13 +95,18 @@ var pipeline = new ImportPipeline(store, client, images, Settings, null, unityPa
 var itemService = new ItemService(store, client, images, Settings);
 var notificationService = new NotificationService(store, Settings);
 var attributeService = new AttributeService(store);
+// アバターの登録簿の編集も同じ物が受け持つ（アプリの組み立てと同じ。手順 extsearch がアバターと素体を登録する）
+var avatarService = new AvatarService(store, Settings, client, images);
 var handler = new CommandHandler(
     pipeline, itemService, new EditService(store), null, null, notificationService,
-    new UserTagService(store), attributeService, new ModificationService(store, images), new AvatarService(store, Settings, client, images), unityPackages,
-    settingsService, null, null, images, client, store.VideoTitles, store.ShopNotes, new MissingFileFinder(store), null, store.ImportState)
+    new UserTagService(store), attributeService, new ModificationService(store, images), avatarService, unityPackages,
+    settingsService, avatarService, null, images, client, store.VideoTitles, store.ShopNotes, new MissingFileFinder(store), null, store.ImportState)
 {
     // アプリの組み立て（AppServiceContainer）と同じく、やりかけの記録を渡す。渡さないと続きの手順（ResumePendingOperations）が何もしない
     PendingOperations = store.PendingOperations,
+
+    // ほかのソフトの情報（拡張データ）の宣言と値を書く口（手順 extsearch）。渡さないと拡張の命令が投げる
+    Extensions = store.Extensions,
 };
 
 var imageCache = new Dictionary<(int Hue, int Index), byte[]>();
@@ -117,6 +124,7 @@ var code = step switch
     "changes" => await ChangesAsync(),
     "showcase" => await ShowcaseAsync(rest[0], rest[1], rest.Length > 2 ? rest[2] : null),
     "show" => await ShowAsync(),
+    "extsearch" => await ExtensionSearchFixtures.RunAsync(store, paths, RunAsync, rest),
     "exceptions" => await ExceptionFixtures.RunAsync(store, rest),
     "allnotices" => await AllNoticesFixtures.RunAsync(new AllNoticesContext(
         store, paths, client, RunAsync, () => new ItemService(store, client, images, Settings), AddItemsAsync, ScanAsync,
