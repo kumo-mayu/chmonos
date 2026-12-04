@@ -38,7 +38,24 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionSchemaFile? LoadSchema(string ns)
     {
         var path = SchemaPath(ns);
-        return File.Exists(path) ? Normalized(JsonStore.Read<ExtensionSchemaFile>(path)) : null;
+        return File.Exists(path) ? Normalized(ReadStored<ExtensionSchemaFile>(path, ns, ExtensionFileUnreadableException.SchemaKind)) : null;
+    }
+
+    /// <summary>
+    /// 保存したファイルを読む。読めない JSON は <see cref="ExtensionFileUnreadableException"/> にして、送られた体の誤りと分ける
+    /// （API の受け口が JSON の誤りを全部「送られた JSON が読めません」の 400 にしていたので、保存したファイルが壊れた時に
+    /// 送り手が自分の体を疑い、宣言し直しても直らなかった）。JsonException の子なので、今の JSON の誤りの受け方はそのまま効く
+    /// </summary>
+    private static T? ReadStored<T>(string path, string ns, string kind) where T : class
+    {
+        try
+        {
+            return JsonStore.Read<T>(path);
+        }
+        catch (System.Text.Json.JsonException exception) when (exception is not ExtensionFileUnreadableException)
+        {
+            throw new ExtensionFileUnreadableException(ns, kind, exception);
+        }
     }
 
     /// <summary>
@@ -80,13 +97,29 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     /// <summary>
     /// 錠の中で今の宣言に変え方を当てて書く。変え方が null を返したら書かない。書いた宣言（書かなければ null）を返す
     /// </summary>
-    public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(string ns, Func<ExtensionSchemaFile?, ExtensionSchemaFile?> change, CancellationToken cancellationToken = default)
+    /// <param name="replaceUnreadable">
+    /// 今の宣言が読めない時に、無い物として変え方を当てる（宣言の丸ごとの置き換えだけ。ユーザ判断 2026-12-04：
+    /// 読めない宣言のままだと宣言し直しても直らない）。欄を消す印の付け外しは今の宣言に当てる物なので、読めなければ止める
+    /// </param>
+    public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(
+        string ns, Func<ExtensionSchemaFile?, ExtensionSchemaFile?> change, CancellationToken cancellationToken = default, bool replaceUnreadable = false)
     {
         ExtensionSchemaFile? written = null;
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (change(LoadSchema(ns)) is not { } updated)
+            ExtensionSchemaFile? current;
+            try
+            {
+                current = LoadSchema(ns);
+            }
+            catch (ExtensionFileUnreadableException unreadable) when (replaceUnreadable)
+            {
+                Diagnostics.AppLog.Error($"ソフトの情報の宣言を読む（{ns}。読めないので置き換える）", unreadable);
+                current = null;
+            }
+
+            if (change(current) is not { } updated)
             {
                 return null;
             }
@@ -135,7 +168,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionValueFile? LoadValues(string ns, ExtensionTarget target)
     {
         var path = ValuePath(ns, target);
-        return File.Exists(path) && JsonStore.Read<ExtensionValueFile>(path) is { } file
+        return File.Exists(path) && ReadStored<ExtensionValueFile>(path, ns, ExtensionFileUnreadableException.ValuesKind) is { } file
             ? file with { Values = new Dictionary<string, System.Text.Json.JsonElement>(file.Values ?? [], StringComparer.Ordinal) }
             : null;
     }
@@ -144,7 +177,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public ExtensionMemoFile? LoadMemo(string ns, ExtensionTarget target)
     {
         var path = MemoPath(ns, target);
-        return File.Exists(path) ? JsonStore.Read<ExtensionMemoFile>(path) : null;
+        return File.Exists(path) ? ReadStored<ExtensionMemoFile>(path, ns, ExtensionFileUnreadableException.MemoKind) : null;
     }
 
     /// <summary>
@@ -676,4 +709,22 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                 // 空なら書き出さない（消している途中の欄が無い宣言に、空の並びを残さない）
                 Deleting = schema.Deleting?.Where(entry => entry is not null).ToList() is { Count: > 0 } deleting ? deleting : null,
             };
+}
+
+/// <summary>
+/// 保存したソフトの情報のファイル（宣言・値・メモ欄）が JSON として読めない。送られた体の誤りと分けて答えるための型
+/// （API は 500 <c>extensionFileUnreadable</c>。docs/spec/local-api-extensions-api.md「保存したファイルが読めない時」）。
+/// 今の JSON の誤りを受ける所（宣言の一覧で飛ばす・欄を消す途中で止まる）がそのまま受けるよう、JsonException の子にする
+/// </summary>
+public sealed class ExtensionFileUnreadableException(string ns, string kind, Exception inner)
+    : System.Text.Json.JsonException($"保存したソフトの情報のファイルが読めません（{ns}・{kind}）。", inner)
+{
+    public const string SchemaKind = "schema";
+    public const string ValuesKind = "values";
+    public const string MemoKind = "memo";
+
+    public string Namespace { get; } = ns;
+
+    /// <summary>どのファイルか（<see cref="SchemaKind"/>・<see cref="ValuesKind"/>・<see cref="MemoKind"/>）。</summary>
+    public string Kind { get; } = kind;
 }

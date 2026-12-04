@@ -492,6 +492,19 @@ internal static class ApiHost
         {
             await WriteProblemAsync(context, exception);
         }
+        catch (Core.Storage.ExtensionFileUnreadableException unreadable)
+        {
+            // 保存したファイルの誤りを送られた体の誤り（400 invalidJson）と分ける。送り手が直せる物ではないので 500。
+            // 宣言は PUT …/schema で置き換えられる（読めない宣言は無い物として当てる）。値とメモ欄はこちらから直さない決まり
+            Console.Error.WriteLine($"API: 保存したソフトの情報が読めない（{unreadable.Namespace}・{unreadable.Kind}）");
+            var message = unreadable.Kind switch
+            {
+                Core.Storage.ExtensionFileUnreadableException.SchemaKind => $"名前空間「{unreadable.Namespace}」の保存した宣言が読めません。持ち主のソフトが宣言し直すと置き換わります。",
+                Core.Storage.ExtensionFileUnreadableException.MemoKind => $"名前空間「{unreadable.Namespace}」の保存したメモ欄のファイルが読めません。",
+                _ => $"名前空間「{unreadable.Namespace}」の保存した値のファイルが読めません。",
+            };
+            await WriteProblemAsync(context, new QueryException(500, "extensionFileUnreadable", message));
+        }
         catch (JsonException)
         {
             await WriteProblemAsync(context, new QueryException(400, "invalidJson", "送られた JSON が読めません。"));

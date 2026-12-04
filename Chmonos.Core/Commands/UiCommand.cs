@@ -202,9 +202,13 @@ public abstract record UiCommand
 
     /// <summary>
     /// 外のソフトの情報の宣言を変える（extensions/&lt;名前空間&gt;/schema.json。docs/spec/local-api-extensions.md）。
-    /// 変え方を関数で渡し、錠の中で今の宣言に当てる（断るときは関数が null を返し、理由は呼び手が関数の外へ控える）
+    /// 変え方を関数で渡し、錠の中で今の宣言に当てる（断るときは関数が null を返し、理由は呼び手が関数の外へ控える）。
+    /// <see cref="ReplaceUnreadable"/> は今の宣言が読めない時に無い物として当てる（宣言の PUT だけ。<c>ExtensionRepository.ChangeSchemaAsync</c>）
     /// </summary>
-    public record ChangeExtensionSchema(string Namespace, Func<Models.ExtensionSchemaFile?, Models.ExtensionSchemaFile?> Change) : UiCommand;
+    public record ChangeExtensionSchema(string Namespace, Func<Models.ExtensionSchemaFile?, Models.ExtensionSchemaFile?> Change) : UiCommand
+    {
+        public bool ReplaceUnreadable { get; init; }
+    }
 
     /// <summary>
     /// 外のソフトの情報の値を変える（extensions/&lt;名前空間&gt;/&lt;付け先&gt;/&lt;鍵&gt;.json）。変え方には錠の中で今の宣言と値を渡す

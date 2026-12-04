@@ -219,13 +219,33 @@ public sealed partial class SettingsViewModel
         IReadOnlyList<ApiExtensionUsageEntry> entries;
         try
         {
+            // 名前空間ごとに受ける：1つの宣言が読めないだけで、ほかのソフトの行まで出なくしない。
+            // 宣言が読めなければ名前空間の名前で出す（量は数えられるので、「情報を消す」は使える）
             entries = await Task.Run(() => repository.NamespacesWithValues()
                 .Select(ns =>
                 {
-                    var schema = repository.LoadSchema(ns);
+                    ExtensionSchemaFile? schema = null;
+                    try
+                    {
+                        schema = repository.LoadSchema(ns);
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+                    {
+                        Core.Diagnostics.AppLog.Error($"ソフトの情報の宣言を読む（{ns}）", exception);
+                    }
+
                     var name = !string.IsNullOrWhiteSpace(schema?.Software) ? schema.Software : !string.IsNullOrWhiteSpace(schema?.Label) ? schema.Label : ns;
-                    return new ApiExtensionUsageEntry(ns, name, repository.Usage(ns));
+                    try
+                    {
+                        return new ApiExtensionUsageEntry(ns, name, repository.Usage(ns));
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                    {
+                        Core.Diagnostics.AppLog.Error($"ソフトの情報の量を数える（{ns}）", exception);
+                        return null;
+                    }
                 })
+                .OfType<ApiExtensionUsageEntry>()
                 .ToList());
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)

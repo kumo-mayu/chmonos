@@ -61,6 +61,27 @@ public sealed class SettingsApiExtensionsTests
     }
 
     [Fact]
+    public Task 宣言が1つ読めなくても_ほかのソフトの行は出し_読めない名前空間は名前で出す() => TestApp.Run(async app =>
+    {
+        await SeedAsync(app.Store.Extensions);
+        await SeedAsync(app.Store.Extensions, "tool-b", "別の作り物");
+        File.WriteAllText(app.Store.Extensions.SchemaPath("tool-b"), "{ 壊れた");
+
+        // 読めない宣言はログに残す（確かめたい事の一部なので、ログの失敗では落とさない）
+        app.AllowLoggedFailures = true;
+        JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
+        {
+            Clients = [Client("a1", "作り物の道具", "tool-a")],
+        });
+        var main = await app.StartAsync();
+        var settings = new SettingsViewModel(app.Services, main);
+        await settings.RefreshApiExtensionsAsync();
+
+        Assert.True(settings.ApiClients.First(client => client.Id == "a1").Extension.HasInfo);
+        Assert.Contains(settings.ApiExtensionLeftovers, row => row.Name == "tool-b");
+    });
+
+    [Fact]
     public Task ソフトの行に_付け先の数とファイルの大きさを出す() => TestApp.Run(async app =>
     {
         await SeedAsync(app.Store.Extensions);

@@ -220,6 +220,44 @@ public sealed class ApiExtensionValueTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 保存した値とメモ欄が読めない時は_送られた体の誤りと分けて答える()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(ValueFile)!);
+        File.WriteAllText(ValueFile, "{ 壊れた");
+        File.WriteAllText(Path.Combine(_root, "extensions", "outfit-checker", "items", ItemId + ".memo.json"), "{ 壊れた");
+
+        var (readStatus, readProblem, _) = await SendAsync(HttpMethod.Get, Path0);
+        Assert.Equal(HttpStatusCode.InternalServerError, readStatus);
+        Assert.Equal("extensionFileUnreadable", Code(readProblem));
+        var (writeStatus, writeProblem, _) = await SendAsync(HttpMethod.Patch, Path0, """{ "values": { "polyCount": 1 } }""");
+        Assert.Equal(HttpStatusCode.InternalServerError, writeStatus);
+        Assert.Equal("extensionFileUnreadable", Code(writeProblem));
+        var (memoStatus, memoProblem, _) = await SendAsync(HttpMethod.Get, Path0 + "/memo");
+        Assert.Equal(HttpStatusCode.InternalServerError, memoStatus);
+        Assert.Equal("extensionFileUnreadable", Code(memoProblem));
+
+        // 送られた体の誤りは今まで通り 400
+        var (bodyStatus, bodyProblem, _) = await SendAsync(HttpMethod.Patch, Path0, "{ 壊れた");
+        Assert.Equal(HttpStatusCode.BadRequest, bodyStatus);
+        Assert.Equal("invalidJson", Code(bodyProblem));
+    }
+
+    [Fact]
+    public async Task 保存した宣言が読めない時は_読む道は分けて答え_宣言し直すと置き換わる()
+    {
+        File.WriteAllText(_store.Extensions.SchemaPath("outfit-checker"), "{ 壊れた");
+
+        var (readStatus, readProblem, _) = await SendAsync(HttpMethod.Get, "/v1/extensions/outfit-checker");
+        Assert.Equal(HttpStatusCode.InternalServerError, readStatus);
+        Assert.Equal("extensionFileUnreadable", Code(readProblem));
+
+        var (putStatus, _, _) = await SendAsync(HttpMethod.Put, "/v1/extensions/outfit-checker/schema",
+            """{ "label": "作り直し", "fields": [ { "key": "polyCount", "label": "数", "type": "number" } ] }""");
+        Assert.Equal(HttpStatusCode.OK, putStatus);
+        Assert.Equal("作り直し", _store.Extensions.LoadSchema("outfit-checker")!.Label);
+    }
+
+    [Fact]
     public async Task 上限を超える値とメモは_413_で断る()
     {
         var big = new string('あ', ExtensionLimits.ValueBytes / 2);
