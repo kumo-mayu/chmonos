@@ -1860,7 +1860,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             what + "\n\n"
             + $"今の紐付け先：{oldPath}\n"
                         + how + "\n\n"
-            + "プロジェクトのフォルダと、改変の使ったもの・写真はそのままです。",
+            + "改変の使ったもの・写真はそのままです。",
             row is null ? "紐付けを外す" : "紐付けを替える",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
