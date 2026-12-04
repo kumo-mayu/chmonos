@@ -45,6 +45,10 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
         "RenameModification", "DuplicateModification", "DeleteModification",
         "AddModificationImage", "RemoveModificationImage", "MoveModificationImage",
 
+        // ユーザータグと属性の整理（2026-12-04）。一覧・商品・保存した検索・設定の記録だけを書く
+        "RenameUserTag", "DeleteUserTag", "MoveUserTagSub", "NestUserTagTop", "SetUserTagMemo", "ReorderUserTags",
+        "RenameAttribute", "DeleteAttribute", "SetAttributeMemo", "SetAttributeDefault", "ReorderAttributes",
+
         // アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（2026-12-04）。どれも保存先の記録だけを書く
         // （素体の画像は送られたバイト列を圧縮して置くだけで、BOOTH から取らない）。登録簿の命令のうち RecheckAvatar は BOOTH へ問い合わせるので足さない
         "SetAvatarName", "AddAvatarAlias", "RemoveAvatarAlias", "SetAvatarOwned", "SetAvatarMemo", "SetAvatarBase", "RemoveAvatarFromBase",

@@ -126,6 +126,38 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             ?? throw new QueryException(409, "itemBeingEdited", "この商品は Chmonos の編集画面で開いています。編集を終えてから、もう一度送ってください。");
     }
 
+    /// <summary>
+    /// 何件もの商品へ書く札をまとめて取る（タグと属性の整理は、その名前を付けた商品を全部書き換える）。
+    /// どれかが編集画面で開いていれば、取った札を返して 409（開いている画面が後で保存すると、古い名前が戻る。<see cref="GuardItem"/> と同じ理由）
+    /// </summary>
+    public IDisposable ClaimItems(IEnumerable<string> itemIds)
+    {
+        if (hooks?.ClaimItem is not { } claim)
+        {
+            return NoClaim.Instance;
+        }
+
+        var claims = new List<IDisposable>();
+        foreach (var itemId in itemIds)
+        {
+            if (claim(itemId) is not { } held)
+            {
+                claims.ForEach(taken => taken.Dispose());
+                throw new QueryException(409, "itemBeingEdited",
+                    $"書き換える商品 {itemId} を Chmonos の編集画面で開いています。編集を終えてから、もう一度送ってください。");
+            }
+
+            claims.Add(held);
+        }
+
+        return new Claims(claims);
+    }
+
+    private sealed class Claims(List<IDisposable> claims) : IDisposable
+    {
+        public void Dispose() => claims.ForEach(claim => claim.Dispose());
+    }
+
     private sealed class NoClaim : IDisposable
     {
         public static readonly NoClaim Instance = new();
