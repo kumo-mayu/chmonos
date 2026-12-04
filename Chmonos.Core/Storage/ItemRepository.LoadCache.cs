@@ -6,18 +6,20 @@ namespace Chmonos.Core.Storage;
 /// </summary>
 public sealed partial class ItemRepository
 {
-    /// <summary>
-    /// 写しが変わってから控えを書き直すまでの間。拡張の控え（<see cref="ExtensionRepository.SearchCacheRewriteDelay"/>）と同じ 30秒。
-    /// 取り込みや起動の後の作業は数百件を続けて書くので、1件ごとに数十MB の控えを書き直さず、落ち着いてから1回で書く。
-    /// アプリを閉じる時は書き直さない（閉じるのを待たせない）：控えは照らして使うので、書けなかった分は次の起動で開き直すだけ
-    /// </summary>
-    internal static readonly TimeSpan LoadCacheRewriteDelay = TimeSpan.FromSeconds(30);
-
     private readonly object _loadCacheSync = new();
     private readonly SemaphoreSlim _loadCacheWrite = new(1, 1);
     private Task? _loadCacheSeed;
     private bool _loadCacheDirty;
-    private bool _loadCacheScheduled;
+    private CacheRewriteSchedule? _loadCacheSchedule;
+
+    /// <summary>
+    /// 控えを書き直す時（書き込みが30秒止まったら・続いても最長5分に1回。<see cref="CacheRewriteSchedule"/>。拡張の控えと同じ決まり）。
+    /// 取り込みや起動の後の作業は数百件を続けて書くので、1件ごとに数十MB の控えを書き直さず、落ち着いてから1回で書く。
+    /// アプリを閉じる時は書き直さない（閉じるのを待たせない）：控えは照らして使うので、書けなかった分は次の起動で開き直すだけ。
+    /// 試験は待ちと時計（<see cref="CacheRewriteSchedule.Delay"/>・<see cref="UtcNow"/>）を差し替える
+    /// </summary>
+    internal CacheRewriteSchedule LoadCacheSchedule
+        => LazyInitializer.EnsureInitialized(ref _loadCacheSchedule, () => new CacheRewriteSchedule(RewriteLoadCacheAsync) { UtcNow = () => UtcNow() });
 
     /// <summary>
     /// このプロセスで全件の読みが1回終わったか。**終わるまでは控えを書き直さない**：
@@ -25,10 +27,7 @@ public sealed partial class ItemRepository
     /// </summary>
     private bool _fullReadDone;
 
-    /// <summary>試験だけが差し替える：書き直すまで待つ所（実時間で待たずに、試験が書き直す時を決める）。</summary>
-    internal Func<Task> LoadCacheDelay { get; set; } = () => Task.Delay(LoadCacheRewriteDelay);
-
-    /// <summary>試験だけが差し替える：今の時刻（書き直しで、日時の新しすぎる項目を外す境。<see cref="ItemLoadCache.FreshGuard"/>）。</summary>
+    /// <summary>試験だけが差し替える：今の時刻（書き直しで日時の新しすぎる項目を外す境 <see cref="ItemLoadCache.FreshGuard"/> と、書き直す時）。</summary>
     internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
     /// <summary>
@@ -89,21 +88,14 @@ public sealed partial class ItemRepository
     {
         lock (_loadCacheSync)
         {
-            if (!_loadCacheDirty || !_fullReadDone || _loadCacheScheduled)
+            if (!_loadCacheDirty || !_fullReadDone)
             {
                 return;
             }
-
-            _loadCacheScheduled = true;
         }
 
-        // 待ちはここで始める（裏のスレッドが動くのを待たずに、最初の変化の時から数える）
-        var delay = LoadCacheDelay();
-        _ = Task.Run(async () =>
-        {
-            await delay;
-            await RewriteLoadCacheAsync();
-        });
+        // 変化のたびに知らせる（書き込みが止まってからの間を数え直す。CacheRewriteSchedule）
+        LoadCacheSchedule.Touch();
     }
 
     /// <summary>
@@ -119,7 +111,6 @@ public sealed partial class ItemRepository
             lock (_loadCacheSync)
             {
                 _loadCacheDirty = false;
-                _loadCacheScheduled = false;
             }
 
             var limit = UtcNow() - ItemLoadCache.FreshGuard;

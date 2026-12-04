@@ -8,7 +8,7 @@ namespace Chmonos.Core.Tests;
 /// 商品の全件読み込みの控え（<see cref="ItemLoadCache"/>・<c>items.cache</c>）：照らして使う・違う物だけ開く・捨てて全部読む・
 /// 書き直す時（全件の読みの後・新しすぎる項目は外す）・書いた物と重なった読み。
 /// 「次の起動」は新しい <see cref="ItemRepository"/> で作る。開いた商品のファイルは開き方を差し替えて数える（控えのファイルは数えない）。
-/// 書き直しは実時間で待たない（<see cref="ItemRepository.LoadCacheDelay"/> を差し替え、<see cref="ItemRepository.RewriteLoadCacheAsync"/> を直に呼ぶ）。
+/// 書き直しは実時間で待たない（<see cref="ItemRepository.LoadCacheSchedule"/> の待ちを差し替え、<see cref="ItemRepository.RewriteLoadCacheAsync"/> を直に呼ぶ）。
 /// </summary>
 public sealed class ItemLoadCacheTests : IDisposable
 {
@@ -46,15 +46,16 @@ public sealed class ItemLoadCacheTests : IDisposable
     };
 
     /// <summary>次の起動に当たる置き場。書き直しは試験が呼ぶまで走らせず、時計は書いた物が「新しすぎ」にならない先へ進めておく。</summary>
-    private ItemRepository Repo(Action? scheduled = null) => new(_paths)
+    private ItemRepository Repo(Action? scheduled = null)
     {
-        LoadCacheDelay = () =>
+        var repo = new ItemRepository(_paths) { UtcNow = () => DateTime.UtcNow.AddMinutes(1) };
+        repo.LoadCacheSchedule.Delay = _ =>
         {
             scheduled?.Invoke();
             return new TaskCompletionSource().Task;
-        },
-        UtcNow = () => DateTime.UtcNow.AddMinutes(1),
-    };
+        };
+        return repo;
+    }
 
     /// <summary>3件を書き、全件を読んで控えを書いた状態を作る。</summary>
     private async Task WithCacheAsync(params string[] ids)

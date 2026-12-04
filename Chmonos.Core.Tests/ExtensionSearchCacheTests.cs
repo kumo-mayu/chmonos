@@ -222,7 +222,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         await SeedAsync();
         var delays = 0;
         var never = new TaskCompletionSource();
-        Repo.SearchCacheDelay = () =>
+        Repo.SearchCacheSchedule.Delay = _ =>
         {
             Interlocked.Increment(ref delays);
             return never.Task;
@@ -233,7 +233,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         await PutAsync("9600002", new { poly = 2 });
         await PutAsync("9600005", new { poly = 3 });
 
-        // 書くたびには書き直さない。待ちは最初の書き込みの1回だけで、間の書き込みはそこにまとめる
+        // 書くたびには書き直さない。待ちは最初の書き込みの1回だけで、間の書き込みはそこにまとめる（いつ書くかは CacheRewriteScheduleTests）
         Assert.Equal(1, delays);
         Assert.Equal(before, File.ReadAllBytes(CachePath));
 
@@ -251,7 +251,7 @@ public sealed class ExtensionSearchCacheTests : IDisposable
     public async Task アプリが書いた商品は_大きさと日時が控えと同じでも書き直しで開く()
     {
         await SeedAsync();
-        Repo.SearchCacheDelay = () => new TaskCompletionSource().Task;
+        Repo.SearchCacheSchedule.Delay = _ => new TaskCompletionSource().Task;
 
         // 日時の目が粗い置き場で、控えと同じ目の中に同じ大きさの値を書き直したのと同じ形を作る
         var cachedTime = File.GetLastWriteTimeUtc(ValueFile("9600001"));
