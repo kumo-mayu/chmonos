@@ -400,16 +400,23 @@ public static class ApiScopes
     /// <summary>保存した検索の書き込み（足す・名前の変更・消す・並べ替え。ユーザ判断 2026-12-04 で分けた）。</summary>
     public const string SavedSearches = "savedSearches";
 
+    /// <summary>
+    /// ファイルとバリエーションの対応（商品のファイルが、どの種類の物か。2026-12-04）。タグ・属性・メモ（<see cref="Tags"/>）に混ぜないのは、
+    /// 許し済みのソフトの権限が黙って広がるのを避けるためと、対応アバターの絞り込み（持っていない種類の分を外す）に効く書き込みだから
+    /// </summary>
+    public const string Variations = "variations";
+
     public const string WatchPrefix = "watch.";
 
     /// <summary>書き込みの種類（画面に並べる順。軽い物から）。</summary>
-    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Organize, SavedSearches];
+    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Variations, Organize, SavedSearches];
 
-    /// <summary>
-    /// api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。
-    /// 2026-12-04 に足した種類（整理・保存した検索）も入れない：古い1本は「書き込みを許す」1つで決まるので、入れると版を上げただけで黙って広がる
-    /// </summary>
-    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope is not (Extensions or Organize or SavedSearches))];
+    /// <summary>api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。</summary>
+    /// <remarks>
+    /// 2026-12-04 から足す新しい種類（<see cref="Variations"/>・<see cref="Organize"/>・<see cref="SavedSearches"/>）も入れない：許しの窓で人が選んだソフトだけに渡す
+    /// （まとめ役の判断。古い1本は「書き込みを許す」1つで決まるので、入れると版を上げただけで、人が見ていない書き込みが黙って増える）
+    /// </remarks>
+    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope is not (Extensions or Variations or Organize or SavedSearches))];
 
     /// <summary>見張りの種類（画面に並べる順）。</summary>
     public static IReadOnlyList<string> Watches { get; } = [WatchItemOpened, WatchSelectionChanged, WatchImportFinished, WatchScreen];
@@ -444,6 +451,7 @@ public static class ApiScopes
         Unity => "Unityへ送る",
         Open => "画面・エクスプローラで開く",
         Extensions => "ソフトの情報の置き場",
+        Variations => "ファイルのバリエーション",
         Organize => "タグと属性の整理",
         SavedSearches => "保存した検索",
         WatchItemOpened => "商品ページを開いたこと",

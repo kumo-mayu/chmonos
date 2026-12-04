@@ -80,7 +80,7 @@ internal sealed class ChmonosBridge : IDisposable
     /// <summary>許しを求めるときに名乗る名前（MCP の initialize の clientInfo から。<see cref="ClientNameFrom"/>）。</summary>
     public string ClientName { get; set; } = ClientNameFrom(null, null);
 
-    /// <summary>許しで求める書き込みの種類（道具の <see cref="Tool.WriteScope"/> から。ChmonosMcpServer が入れる）。</summary>
+    /// <summary>許しで求める書き込みの種類（書き込みの道具の種類を集めた物。<see cref="ChmonosMcpServer.Create"/> が入れる）。</summary>
     public IReadOnlyList<string> Scopes { get; set; } = [];
 
     /// <summary>確かめの窓の答えを1回の道具の呼び出しで待つ長さ（許しの窓を待つ長さと同じ。どちらも人が Chmonos の窓に答えるのを待つ）。</summary>
@@ -118,12 +118,13 @@ internal sealed class ChmonosBridge : IDisposable
     public Task<ApiAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Post, path, () => JsonContent(body), cancellationToken);
 
-    public Task<ApiAnswer> PutAsync(string path, JsonNode body, CancellationToken cancellationToken)
-        => SendAsync(HttpMethod.Put, path, () => JsonContent(body), cancellationToken);
+    /// <summary>書き込みの道具が JSON を送る（PUT・PATCH・POST。2026-12-04）。</summary>
+    public Task<ApiAnswer> WriteAsync(HttpMethod method, string path, JsonNode body, CancellationToken cancellationToken)
+        => SendAsync(method, path, () => JsonContent(body), cancellationToken);
 
-    /// <summary>本文にバイトをそのまま送る（改変の写真。API はバイトで受ける）。</summary>
-    public Task<ApiAnswer> PostBytesAsync(string path, byte[] body, CancellationToken cancellationToken)
-        => SendAsync(HttpMethod.Post, path, () => new ByteArrayContent(body) { Headers = { ContentType = new MediaTypeHeaderValue("application/octet-stream") } }, cancellationToken);
+    /// <summary>書き込みの道具がバイト列を送る（素体の画像・改変の写真。API はバイトで受ける。2026-12-04）。</summary>
+    public Task<ApiAnswer> WriteBytesAsync(HttpMethod method, string path, byte[] bytes, string contentType, CancellationToken cancellationToken)
+        => SendAsync(method, path, () => new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(contentType) } }, cancellationToken);
 
     private static HttpContent JsonContent(JsonNode body) => new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
 

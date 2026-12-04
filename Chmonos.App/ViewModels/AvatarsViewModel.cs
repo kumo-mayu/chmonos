@@ -2090,6 +2090,19 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         _ => source,
     };
 
+    /// <summary>
+    /// 外から使う API が登録簿を書いた後に読み直す（2026-12-04）。この画面で書いた後と同じ読み直しの道を使う。
+    /// メモは、待っている書き込みを先に書き終え、このセッションで書いた控え（<see cref="_writtenMemos"/>）を捨ててから読む。
+    /// 控えは読み込み時の古い一覧より新しいので優先していたが、API が後から書くと控えの方が古い。残すと選び直しで控えの文が欄に出て、
+    /// 続けて打つと API の分を消した（まとめ役の指摘 2026-12-04）
+    /// </summary>
+    internal async Task NoteChangedOutsideAsync()
+    {
+        await _memo.FlushAsync();
+        _writtenMemos.Clear();
+        await LoadAsync();
+    }
+
     private async Task LoadAsync()
     {
         // 読めなかったときも「読み込み中」を下ろす（成功した道でしか下ろしていなかった）

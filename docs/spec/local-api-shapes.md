@@ -47,6 +47,7 @@
 | `/v1/{items・modifications・files・shops}/{鍵}/extensions/{ns}`・`/v1/extensions/{ns}/data`（と後ろに `/memo`） | ソフトの情報の値とメモ欄（GET・PUT・PATCH・DELETE。ETag と 412） | 作った（2026-11-27。[local-api-extensions-api.md](local-api-extensions-api.md)） |
 | `PUT /v1/extensions/{ns}/schema` | 情報の欄の宣言を丸ごと置き換える（持ち主だけ・書き込み `extensions`。型を変えると 409 `fieldTypeChanged`） | 作った（2026-11-27。同上） |
 | `GET /v1/images/{itemId}/{name}`・`/v1/modifications/{id}/images/{name}` | 画像の本体（ブラウザの画面のため） | 作った |
+| `GET /v1/stats`・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションの書き込み | 統計（画面と同じ集計・記録の値だけ）と、登録簿などを書く道。表と形は [local-api-registry.md](local-api-registry.md) | 作った（2026-12-04） |
 
 アバター・素体・ショップから商品を引く専用の URL は作らない（検索の式で書く。ユーザ判断 2026-10-12）。
 

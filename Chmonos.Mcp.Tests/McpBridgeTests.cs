@@ -18,25 +18,29 @@ public sealed class McpBridgeTests : IAsyncLifetime
     private static JsonNode Parse(string text) => JsonNode.Parse(text)!;
 
     [Fact]
-    public async Task 道具は読む16個と改変を変える6個で_変える道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
+    public async Task 道具は28個で_書き込みの道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
     {
         var client = await _harness.ConnectAsync(_harness.Options());
         var tools = await client.ListToolsAsync();
 
-        Assert.Equal(22, tools.Count);
-        var writes = new[] { "rename_modification", "duplicate_modification", "delete_modifications", "add_modification_image", "remove_modification_images", "move_modification_image" };
+        // 読む17個（2026-12-04 に get_stats と確かめの結果を引く get_confirm を足した）と、書き込み11個
+        // （登録簿などの5個は McpRegistryToolTests、改変の6個は McpWriteToolTests）
+        Assert.Equal(28, tools.Count);
+        var writers = ChmonosTools.All.Where(tool => tool.WriteScope is not null).Select(tool => tool.Name).ToHashSet();
+        Assert.Equal(
+            [
+                "add_modification_image", "delete_modifications", "duplicate_modification", "edit_avatar_base", "move_modification_image",
+                "remove_modification_images", "rename_modification", "set_avatar_base", "set_file_variations", "set_shop_memo", "update_avatar",
+            ],
+            writers.Order(StringComparer.Ordinal));
         var destructive = new[] { "delete_modifications", "remove_modification_images" };
         Assert.All(tools, tool =>
         {
             Assert.Matches("^[a-z]+(_[a-z]+)*$", tool.Name);
-            Assert.Equal(!writes.Contains(tool.Name), tool.ProtocolTool.Annotations?.ReadOnlyHint);
+            Assert.Equal(!writers.Contains(tool.Name), tool.ProtocolTool.Annotations?.ReadOnlyHint);
             Assert.Equal(destructive.Contains(tool.Name), tool.ProtocolTool.Annotations?.DestructiveHint);
             Assert.False(tool.ProtocolTool.Annotations?.OpenWorldHint);
         });
-
-        // 変える道具は改変の種類だけを求める（確かめの問い合わせ get_confirm は種類が要らない）
-        Assert.Equal(writes.Order(), ChmonosTools.All.Where(tool => tool.WriteScope is not null).Select(tool => tool.Name).Order());
-        Assert.All(ChmonosTools.All.Where(tool => tool.WriteScope is not null), tool => Assert.Equal("modifications", tool.WriteScope));
     }
 
     [Fact]
@@ -124,8 +128,10 @@ public sealed class McpBridgeTests : IAsyncLifetime
         {
             var asked = await _harness.Approvals.NextAsync();
             Assert.Equal("作り物の道具（MCP）", asked.Info.Name);
-            // 変える道具の種類（改変）を求める。人が窓で外せば読むだけになる
-            Assert.Equal(["modifications"], asked.Info.Scopes);
+            // 書き込みの道具の種類を求める（2026-12-04。人は窓で外せる）
+            Assert.Equal(
+                [Core.Models.ApiScopes.Avatars, Core.Models.ApiScopes.Modifications, Core.Models.ApiScopes.Tags, Core.Models.ApiScopes.Variations],
+                asked.Info.Scopes.Order(StringComparer.Ordinal));
             asked.Decision.SetResult(new Api.ApiClientDecision(true, []));
         });
         var (isError, text) = await McpHarness.CallAsync(client, "get_item", new { id = "9700001" });

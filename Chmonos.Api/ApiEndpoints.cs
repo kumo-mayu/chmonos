@@ -277,6 +277,7 @@ internal static partial class ApiEndpoints
         MapDescription(app);
         MapStored(app);
         MapInternal(app);
+        MapRegistry(app);
         MapUnity(app);
         MapExtensions(app);
 

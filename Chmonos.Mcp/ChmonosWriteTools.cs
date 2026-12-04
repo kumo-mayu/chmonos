@@ -110,7 +110,7 @@ internal static class ChmonosWriteTools
         var id = Required(call, "id");
         var name = Required(call, "name");
         var visibility = await VisibleAsync(call, [id]);
-        var answer = await Tool.CallAsync(call.Bridge.PutAsync(PathOf(id) + "/name", new JsonObject { ["name"] = name }, call.CancellationToken));
+        var answer = await Tool.CallAsync(call.Bridge.WriteAsync(HttpMethod.Put, PathOf(id) + "/name", new JsonObject { ["name"] = name }, call.CancellationToken));
         return ModificationAnswer(visibility, answer);
     }
 
@@ -187,7 +187,7 @@ internal static class ChmonosWriteTools
             throw new ToolProblemException("画像ファイルが空です。");
         }
 
-        var answer = await Tool.CallAsync(call.Bridge.PostBytesAsync(PathOf(id) + "/images", bytes, call.CancellationToken));
+        var answer = await Tool.CallAsync(call.Bridge.WriteBytesAsync(HttpMethod.Post, PathOf(id) + "/images", bytes, "application/octet-stream", call.CancellationToken));
         return ModificationAnswer(visibility, answer);
     }
 

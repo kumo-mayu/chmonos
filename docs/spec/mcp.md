@@ -2,7 +2,7 @@
 
 > **要点**：`Chmonos.exe --mcp [--store <保存先>]` で起動すると、画面を出さずに **MCP のサーバ（stdio）** として動き、AI（Claude Code・Claude Desktop など MCP の使い手）の問い合わせを
 > **今のローカル HTTP API に通訳する**（ユーザ判断 2026-11-13）。通訳は API に話すだけで、保存先を直に読まない・書かない・`app.lock` を取らない・BOOTH へ問い合わせない。
-> **最初は読むだけ**（道具15個）。2026-12-04 から改変を変える道具（6個）と確かめの結果を引く道具を足した（下の「変える道具」）。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
+> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）を足し、全部で28個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
 > **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`ChmonosWriteTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
 
 ## 決めたこと（2026-11-13・ユーザ判断）
@@ -48,7 +48,8 @@
 ## 許し
 
 - 流れは [api-clients.md](api-clients.md) のとおり。名乗る名前は MCP の initialize の `clientInfo`（`title`、無ければ `name`）に「（MCP）」を添えた物（例「claude-code（MCP）」）。
-  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は道具の `WriteScope` から求める（今は `modifications` だけ。窓で人が外せば読むだけ）。
+  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は書き込みの道具の `WriteScope` を集めて求める
+  （2026-12-04 から `avatars`・`tags`・`variations`〔[mcp-registry.md](mcp-registry.md)〕と `modifications`〔下の「変える道具」〕。窓で人が外せば、その道具は使えない）。
   許しの窓の exe の欄には `Chmonos.exe` が出る（API に接続を開くのは通訳のプロセス）。
 - **待つ秒数：25秒**（`McpOptions.DefaultApprovalWait`）。API の `wait` は30秒までなのでその中に収め、少し短くした（プラグインの見本と同じ）。Claude Code の道具の時間切れは既定で約28時間（[公式] https://code.claude.com/docs/en/mcp ）で、当たらない。
   ほかの使い手の時間切れは確かめていない。並んで呼ばれた道具は、錠が空いた後は待たずに1回だけ見る（待ちを重ねない）。
@@ -82,9 +83,10 @@
   - 分類（タグ・カテゴリ・ショップの件数）は商品を名指ししないので落とさない。
 - AI が隠した物を見る引数は付けない（見せたければ、使う人が Chmonos の設定を変える）。［決定］「AI には全部見せる」「引数で頼んだときだけ見せる」は採らない（ユーザ判断 2026-11-13）。
 
-## 道具（読むだけ・15個）
+## 道具（読む物・15個）
 
-名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、答えの欄の言葉と揃う）。説明と例は作り物の名前だけ。どれも `readOnlyHint: true`・`openWorldHint: false`。
+名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、答えの欄の言葉と揃う）。説明と例は作り物の名前だけ。下の表の道具はどれも `readOnlyHint: true`・`openWorldHint: false`。
+2026-12-04 に足した統計（`get_stats`）と書き込みの道具は [mcp-registry.md](mcp-registry.md)。
 
 | 名前 | 中身（API） |
 |---|---|

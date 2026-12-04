@@ -117,6 +117,14 @@ namespace Chmonos.Query;
 [JsonSerializable(typeof(ModificationImagesRemoveRequest))]
 [JsonSerializable(typeof(ModificationImageMoveRequest))]
 [JsonSerializable(typeof(ConfirmStatus))]
+[JsonSerializable(typeof(StatsAnswer))]
+[JsonSerializable(typeof(AvatarBaseRef))]
+[JsonSerializable(typeof(AvatarNameRequest))]
+[JsonSerializable(typeof(AliasRequest))]
+[JsonSerializable(typeof(BaseRenameRequest))]
+[JsonSerializable(typeof(FileVariationsRequest))]
+[JsonSerializable(typeof(AvatarBaseAddAnswer))]
+[JsonSerializable(typeof(AvatarBaseRenameAnswer))]
 public sealed partial class QueryJsonContext : JsonSerializerContext
 {
 }

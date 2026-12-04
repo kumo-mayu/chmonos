@@ -104,6 +104,20 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         ["POST /v1/items/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/modifications/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/unity/sends/{sendId}/cancel"] = ApiScopes.Unity,
+
+        // 2026-12-04：アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（docs/spec/local-api-registry.md）
+        ["PUT /v1/avatars/{id}/name"] = ApiScopes.Avatars,
+        ["POST /v1/avatars/{id}/aliases"] = ApiScopes.Avatars,
+        ["POST /v1/avatars/{id}/aliases/remove"] = ApiScopes.Avatars,
+        ["PUT /v1/avatars/{id}/owned"] = ApiScopes.Avatars,
+        ["PUT /v1/avatars/{id}/memo"] = ApiScopes.Avatars,
+        ["PUT /v1/avatars/{id}/base"] = ApiScopes.Avatars,
+        ["POST /v1/avatars/{id}/base/remove"] = ApiScopes.Avatars,
+        ["POST /v1/avatar-bases"] = ApiScopes.Avatars,
+        ["POST /v1/avatar-bases/rename"] = ApiScopes.Avatars,
+        ["PUT /v1/avatar-bases/image"] = ApiScopes.Avatars,
+        ["PUT /v1/shops/{key}/memo"] = ApiScopes.Tags,
+        ["PATCH /v1/items/{id}/file-variations"] = ApiScopes.Variations,
     };
 
     /// <summary>

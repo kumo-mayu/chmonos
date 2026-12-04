@@ -113,6 +113,24 @@ public sealed record UnityProjectRequest(string? Path);
 /// </summary>
 public sealed record ModificationMemberRequest(string ItemId, long? VariationId, string? FileHash, string? Package, DateTimeOffset? AddedAt);
 
+/// <summary>書き込みの要求：アバターの名前（空か null で自動の名前に戻す）。</summary>
+public sealed record AvatarNameRequest(string? Name);
+
+/// <summary>書き込みの要求：アバターの別名1つ（足す・外す）。</summary>
+public sealed record AliasRequest(string Text);
+
+/// <summary>書き込みの要求：共通素体の名前を変える（<paramref name="Name"/> から <paramref name="NewName"/> へ）。</summary>
+public sealed record BaseRenameRequest(string Name, string NewName);
+
+/// <summary>書き込みの要求：ファイル（ハッシュ）ごとのバリエーション ID。null は外す。名指ししなかったファイルは今のまま。</summary>
+public sealed record FileVariationsRequest(IReadOnlyDictionary<string, long?> Variations);
+
+/// <summary>共通素体を足した答え。<paramref name="Outcome"/> は added（足した）・restored（消していた素体を戻した）・alreadyThere（もうあった。何も書いていない）。</summary>
+public sealed record AvatarBaseAddAnswer(string Outcome, AvatarBaseRef? Base);
+
+/// <summary>共通素体の名前を変えた答え。<paramref name="RewrittenItems"/> は宣言を書き換えた商品の数。</summary>
+public sealed record AvatarBaseRenameAnswer(AvatarBaseRef? Base, int RewrittenItems);
+
 /// <summary>
 /// 書き込みを受け付けたが、アプリがまとめて書いている途中（取り込み）なので、答えの写しはまだ差し替えていない（202）。
 /// 終わったら変化の知らせ（SSE・changes）で伝える。<see cref="Busy"/> は何をしている途中か
