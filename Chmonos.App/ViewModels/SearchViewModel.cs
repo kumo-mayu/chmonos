@@ -49,9 +49,10 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     /// <summary>
     /// カードと検索用の文字列を作ったときの記録の指紋（<see cref="Core.Services.ItemFingerprint"/>）。
     /// 読み直しで指紋が同じ商品は、カードも文字列も作り直さない。1件だけ差し替えた商品（編集の保存など）は
-    /// ここから外し、次の読み直しで必ず作り直させる（差し替えた記録とディスクの記録が同じとは限らない）
+    /// ここから外し、次の読み直しで必ず作り直させる（差し替えた記録とディスクの記録が同じとは限らない）。
+    /// 指紋を取った記録の実体も持ち、次の読み直しで同じ実体が来たら指紋を取り直さない
     /// </summary>
-    private Dictionary<string, Guid> _fingerprints = new(StringComparer.Ordinal);
+    private Dictionary<string, (ItemRecord Source, Guid Print)> _fingerprints = new(StringComparer.Ordinal);
 
     /// <summary>カードを作った・読み直させたときの、画像のフォルダの更新時刻。</summary>
     private Dictionary<string, DateTime> _imageStamps = new(StringComparer.Ordinal);
@@ -514,7 +515,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
             var loaded = await _services.Store.Items.LoadAllAsync();
 
             // 前の指紋と文字列は画面のスレッドで写してから裏へ渡す（1件の差し替えが画面のスレッドで書き換えるため）
-            var previousPrints = new Dictionary<string, Guid>(_fingerprints, StringComparer.Ordinal);
+            var previousPrints = new Dictionary<string, (ItemRecord Source, Guid Print)>(_fingerprints, StringComparer.Ordinal);
             var previousHaystacks = new Dictionary<string, Core.Services.SearchHaystack>(_haystacks, StringComparer.Ordinal);
             var checkImagesPending = _main?.IsImporting == true && _services.Settings.SaveImages;
 
@@ -543,17 +544,22 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
                 // 記録が前と同じ商品は、文字列もカードも前の物を使う。取り込み中は10秒ごとに読み直すが、
                 // 変わるのはその間に増えた・進んだ数件だけで、残りの2000件ぶんの文字列作り（約0.5秒）とカード作りは無駄だった
-                var fingerprints = new Dictionary<string, Guid>(sortedItems.Count, StringComparer.Ordinal);
+                // 指紋は、前に取った記録と同じ実体（参照が同じ）なら前の物を使う。全件の読み込みは変わっていないファイルの
+                // 記録を控えから同じ実体で返すので、取り直すのは変わった商品だけになる（2万件で取り直し約1秒・割り当て 81MB。
+                // 2026-12-04 の洗い出し）。実体は書き換えられない形なので、同じ実体なら指紋も同じ
+                var fingerprints = new Dictionary<string, (ItemRecord Source, Guid Print)>(sortedItems.Count, StringComparer.Ordinal);
                 foreach (var item in sortedItems)
                 {
-                    fingerprints[item.Id] = Core.Services.ItemFingerprint.Of(item);
+                    fingerprints[item.Id] = previousPrints.TryGetValue(item.Id, out var known) && ReferenceEquals(known.Source, item)
+                        ? known
+                        : (item, Core.Services.ItemFingerprint.Of(item));
                 }
 
                 // 検索対象の文字列はここで作る。正規化は全商品の説明文を畳むので、
                 // UIスレッドに乗せると読み込みのたびに画面が固まる
                 var haystacks = sortedItems.ToDictionary(
                     item => item.Id,
-                    item => previousPrints.TryGetValue(item.Id, out var print) && print == fingerprints[item.Id]
+                    item => previousPrints.TryGetValue(item.Id, out var print) && print.Print == fingerprints[item.Id].Print
                              && previousHaystacks.TryGetValue(item.Id, out var kept)
                         ? kept
                         : Core.Services.SearchText.Build(item, _services.KanjiReadings),
@@ -622,7 +628,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
                     var pendingImage = imagePending.Contains(item.Id);
                     var imagesChanged = !previousStamps.TryGetValue(item.Id, out var stamp) || stamp != stamps[item.Id];
                     if (previousCards.Remove(item.Id, out var kept)
-                        && previousPrints.TryGetValue(item.Id, out var print) && print == prints[item.Id]
+                        && previousPrints.TryGetValue(item.Id, out var print) && print.Print == prints[item.Id].Print
                         && CardStillFits(kept, item, pendingImage)
                         // 絵の読み直しは「画像を取得中」の札も下ろすので、札を出したままにする物は作り直す
                         && !(imagesChanged && pendingImage))
