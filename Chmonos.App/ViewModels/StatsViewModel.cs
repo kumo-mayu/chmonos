@@ -84,7 +84,7 @@ public sealed class DuplicateRowViewModel(
     /// </summary>
     public string KindText { get; } = group.Kind switch
     {
-        DuplicateKind.ArchiveAndUnpacked => "zipと展開したフォルダの両方があります。空く量は zip の分です。zip だけをごみ箱へ移せます",
+        DuplicateKind.ArchiveAndUnpacked => "zipと展開したフォルダの両方があります。空く量はzipの分です。zipだけをごみ箱へ移せます",
         _ when group.CrossesItems => $"{group.Places.Count} 箇所にあり、別の商品にも紐付いています",
         _ => $"{group.Places.Count} 箇所に同じ中身があります",
     };
@@ -143,7 +143,7 @@ public sealed class DuplicatePlaceViewModel
         : !_hasRecycleBin
             ? "ごみ箱の無いドライブなので移せません。"
             : IsArchiveOfUnpacked
-                ? "展開したフォルダがあるのを確かめて、この zip だけをごみ箱へ移します。フォルダには触りません。"
+                ? "展開したフォルダがあるのを確かめて、このzipだけをごみ箱へ移します。フォルダには触りません。"
                 : "同じ中身のファイルがほかにあるのを確かめて、この場所をごみ箱へ移します。";
 
     public RelayCommand RemoveCommand { get; }
@@ -1249,7 +1249,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         var hash = group.Hash ?? string.Empty;
         var others = group.Places.Where(other => !string.Equals(other.Path, place.Path, StringComparison.OrdinalIgnoreCase)).ToList();
         var text = isArchive
-            ? $"この zip をごみ箱へ移します。\n\n{place.Path}\n（{Core.Models.DisplayText.Size(group.ArchiveBytes)}）\n\n展開したフォルダはそのまま残ります。ごみ箱を空にするまでは元に戻せます。"
+            ? $"このzipをごみ箱へ移します。\n\n{place.Path}\n（{Core.Models.DisplayText.Size(group.ArchiveBytes)}）\n\n展開したフォルダはそのまま残ります。ごみ箱を空にするまでは元に戻せます。"
             : $"このファイルをごみ箱へ移します。\n\n{place.Path}\n（{Core.Models.DisplayText.Size(group.UnitBytes)}）\n\n"
                 + $"同じ中身のファイルは、ほかの {others.Count} 箇所に残ります。ごみ箱を空にするまでは元に戻せます。";
 

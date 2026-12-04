@@ -288,7 +288,7 @@
                         <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                         <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                ToolTip="新しい版が出た物を使っている数です。"
+                                ToolTip="新しい版が出たものを使っている数です。"
                                 Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                         </Border>
@@ -392,7 +392,7 @@
                             <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                    ToolTip="新しい版が出た物を使っている数です。"
+                                    ToolTip="新しい版が出たものを使っている数です。"
                                     Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                             </Border>
@@ -515,7 +515,7 @@
                             <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
-                                    ToolTip="新しい版が出た物を使っている数です。"
+                                    ToolTip="新しい版が出たものを使っている数です。"
                                     Visibility="{Binding HasBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Text="{Binding BehindText}" FontSize="10" Foreground="{DynamicResource Warn}" />
                             </Border>

@@ -236,7 +236,7 @@ internal sealed class ApiUnitySender(
 
         return packages.Count == 1
             ? packages[0]
-            : throw QueryException.Invalid("unityPackageAmbiguous", $"この商品には unitypackage が {packages.Count} つあります。entry で送る物を指定してください。");
+            : throw QueryException.Invalid("unityPackageAmbiguous", $"この商品には unitypackage が {packages.Count} つあります。entry で送るものを指定してください。");
     }
 
     /// <summary>

@@ -343,6 +343,6 @@ public class ItemConversionSettingTests
             [new ConversionClue(ConversionClueKind.FbxAvatar, "9800401", null), new ConversionClue(ConversionClueKind.DetectedBase, null, "作り物の素体")],
             names);
 
-        Assert.Equal("FBX の場所が「アオイ」と同じ・商品の対応素体「作り物の素体」", text);
+        Assert.Equal("FBXの場所が「アオイ」と同じ・商品の対応素体「作り物の素体」", text);
     }
 }

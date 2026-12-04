@@ -230,8 +230,8 @@ public sealed class BulkTagDialogViewModel : ViewModelBase
             Mode.Remove => RemovalCandidates.Count == 0
                 ? RemovesAttribute ? "選んだ商品に属性は付いていません。" : "選んだ商品にタグは付いていません。"
                 : "外す物を候補から選んでください。",
-            Mode.AddAttribute => "属性を入力して Enter を押してください。",
-            _ => "大分類を入力して Enter を押してください。",
+            Mode.AddAttribute => "属性を入力してEnterを押してください。",
+            _ => "大分類を入力してEnterを押してください。",
         };
 
     /// <summary>窓で決めた変更。決めていなければ null。</summary>

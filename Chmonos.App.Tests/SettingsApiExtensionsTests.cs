@@ -57,7 +57,7 @@ public sealed class SettingsApiExtensionsTests
             .Where(file => Path.GetFileName(file) != ExtensionRepository.SchemaFileName)
             .Sum(file => new FileInfo(file).Length);
         Assert.True(bytes > 0);
-        return $"情報 {targets}件・{DisplayText.Size(bytes)}";
+        return $"情報 {targets} 件・{DisplayText.Size(bytes)}";
     }
 
     [Fact]

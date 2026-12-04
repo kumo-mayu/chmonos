@@ -50,7 +50,7 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
                 : "写真・使ったもの・メモ・紐付けたプロジェクトはそのままです。";
             var undo = !DropsOwnAvatarRow && !ClearBlueprint
                 ? "同じ手順で戻せます。"
-                : DropsOwnAvatarRow ? "外れた物は、戻しても元に戻りません。" : "外したblueprint IDは元に戻せません。";
+                : DropsOwnAvatarRow ? "外れたものは、戻しても元に戻りません。" : "外したblueprint IDは元に戻せません。";
             return kept + undo;
         }
     }

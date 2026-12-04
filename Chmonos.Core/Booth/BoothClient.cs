@@ -219,7 +219,7 @@ public sealed class BoothClient : IBoothClient
 
     /// <summary>ログに書く先。URL の残り（商品の番号や問い合わせの中身）は書かない。</summary>
     private static string DescribeHost(string url)
-        => Uri.TryCreate(url, UriKind.Absolute, out var parsed) ? $"{parsed.Scheme}://{parsed.Host}" : "URL として読めない";
+        => Uri.TryCreate(url, UriKind.Absolute, out var parsed) ? $"{parsed.Scheme}://{parsed.Host}" : "URLとして読めない";
 
     /// <summary>
     /// BOOTH への問い合わせに使う HttpClient を組む。**自動の転送は切る。**

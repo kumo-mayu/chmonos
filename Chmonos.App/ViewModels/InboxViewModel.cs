@@ -839,7 +839,7 @@ public sealed class InboxViewModel : ViewModelBase
             + "\n商品のファイルはダウンロードしません。",
         NotificationKind.UnfinishedOperation => UnfinishedAction(record) switch
         {
-            UnfinishedFix.Resume => "止まった所から、この操作の続きを今行います。",
+            UnfinishedFix.Resume => "止まったところから続きを実行します。",
             UnfinishedFix.Retry => "前と同じ内容を入れて、操作の画面を開きます。",
             _ => string.Empty,
         },
@@ -970,7 +970,7 @@ public sealed class InboxViewModel : ViewModelBase
 
         var operationId = row.Record.Id[Core.Services.PendingOperationRunner.NotificationPrefix.Length..];
         _isRefreshing = true;
-        row.ActionNotice.Show("続きを行っています…");
+        row.ActionNotice.Show("続きを実行しています…");
         try
         {
             var result = await _services.Commands.ExecuteAsync(new UiCommand.ResumePendingOperations(operationId));

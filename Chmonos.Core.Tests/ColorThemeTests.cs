@@ -49,6 +49,6 @@ public class ColorThemeTests
     {
         Assert.Equal("明るい", ColorTheme.Label(ColorThemeMode.Light));
         Assert.Equal("暗い", ColorTheme.Label(ColorThemeMode.Dark));
-        Assert.Equal("Windows に合わせる", ColorTheme.Label(ColorThemeMode.System));
+        Assert.Equal("Windowsに合わせる", ColorTheme.Label(ColorThemeMode.System));
     }
 }

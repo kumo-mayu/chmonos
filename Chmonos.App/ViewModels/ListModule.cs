@@ -77,7 +77,7 @@ public sealed class ListChip : ViewModelBase
     public string OpenText { get; internal set; } = "開く";
 
     /// <summary>押せない時の吹き出し（消えたアバター・素体の一覧に無い名前など）。</summary>
-    public string OpenDisabledTip { get; internal set; } = "アバターの管理にある物だけ開けます";
+    public string OpenDisabledTip { get; internal set; } = "アバターの管理にあるものだけ開けます";
 
     private bool _isConflict;
 
@@ -95,7 +95,7 @@ public sealed class ListChip : ViewModelBase
     }
 
     /// <summary>乗せたときの文。矛盾しているときは、0件になることを言う（色だけでは何が起きているか分からない）。</summary>
-    public string ToolTipText => _isConflict ? $"{_text}：AND では、ほかの小分類と同時に満たす商品はありません。" : FullText ?? _text;
+    public string ToolTipText => _isConflict ? $"{_text}：ANDでは、ほかの小分類と同時に満たす商品はありません。" : FullText ?? _text;
 
     /// <summary>札は短い名前で、吹き出しに全文を出すときの全文（プロジェクトの場所）。</summary>
     internal string? FullText { get; init; }
@@ -627,7 +627,7 @@ public sealed class ListModule : SearchModule
     public string OpenText { get; init; } = "開く";
 
     /// <summary>札が押せない時の吹き出し。</summary>
-    public string OpenDisabledTip { get; init; } = "アバターの管理にある物だけ開けます";
+    public string OpenDisabledTip { get; init; } = "アバターの管理にあるものだけ開けます";
 
     /// <summary>今開いているプロジェクトのうち、まだ札に入っていない物（押すと札に入る。ユーザ指示 2026-11-01）。</summary>
     public ObservableCollection<OpenProjectRow> OpenProjectRows { get; } = [];

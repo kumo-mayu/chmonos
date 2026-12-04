@@ -610,7 +610,7 @@ public sealed partial class SettingsViewModel
         try
         {
             await _services.Api.RenewTokenAsync();
-            ApiTokenNotice = "トークンを作り直しました。ツールには、保存先の api.json から読み直させてください。";
+            ApiTokenNotice = "トークンを作り直しました。ツールには、保存先のapi.jsonから読み直させてください。";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -801,7 +801,7 @@ public sealed class ApiExtensionInfo : ViewModelBase
     internal Core.Storage.ExtensionUsage Usage => _usage;
 
     /// <summary>「情報 3件・12 KB」。大きさは値とメモ欄のファイルの合計（宣言は含めない）。</summary>
-    public string CountText => $"情報 {_usage.Targets:N0}件・{Core.Models.DisplayText.Size(_usage.Bytes)}";
+    public string CountText => $"情報 {_usage.Targets:N0} 件・{Core.Models.DisplayText.Size(_usage.Bytes)}";
 
     public bool HasInfo => Namespace is not null && _usage.Targets > 0;
 

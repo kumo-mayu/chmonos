@@ -76,7 +76,7 @@ public static class StatsExtras
     }
 
     private static string CategoryOf(ItemRecord item)
-        => string.IsNullOrWhiteSpace(item.CategoryName) ? "分類なし" : item.CategoryName!;
+        => string.IsNullOrWhiteSpace(item.CategoryName) ? "カテゴリなし" : item.CategoryName!;
 
     private static long SpentOf(ItemRecord item) => Purchases.SelfSpendOf(item);
 

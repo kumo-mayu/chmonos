@@ -116,7 +116,7 @@ public class ModificationAvatarChangeTests
             model.KeepBlueprint = false;
             Assert.True(model.ClearBlueprint);
             Assert.False(model.IsReversible);
-            Assert.EndsWith("外れた物は、戻しても元に戻りません。", model.Note, StringComparison.Ordinal);
+            Assert.EndsWith("外れたものは、戻しても元に戻りません。", model.Note, StringComparison.Ordinal);
             return true;
         };
 
