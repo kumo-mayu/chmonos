@@ -148,8 +148,9 @@ internal static class ExtensionSearchCache
     /// </summary>
     public static async Task WriteAsync(AppPaths paths, string ns, IReadOnlyList<CacheField> fields, IEnumerable<KeyValuePair<string, Entry>> entries)
     {
-        // 保存先を運んでいる間は、保存先があるかを見る前・フォルダを作る前に待つ（運んでいる保存先にフォルダを足さない）。
-        // ここで数えには入らない：中の WriteStreamAsync が数える（入れ子で数えると、運ぶ側が閉じた後に中で待ち合って固まる）
+        // 保存先を運んでいる間は、保存先があるかを見る前に待つ（運んでいる保存先にフォルダを足さない）。
+        // ここで数えには入らない：中の WriteStreamAsync が数える（入れ子で数えると、運ぶ側が閉じた後に中で待ち合って固まる）。
+        // 控えのフォルダは WriteStreamAsync が数えの中で作る（ここで作ると、待った後・数える前に運び始めた時に運ぶ保存先へ足す）
         await StoreWriteGate.WaitAsync();
         if (!Directory.Exists(paths.Root))
         {
@@ -165,7 +166,6 @@ internal static class ExtensionSearchCache
             file.Values.Add(entry.Values);
         }
 
-        Directory.CreateDirectory(paths.ExtensionSearchCacheDir);
         await JsonStore.WriteStreamAsync(
             PathOf(paths, ns),
             (stream, _) =>

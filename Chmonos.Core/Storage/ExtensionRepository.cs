@@ -124,7 +124,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                 return null;
             }
 
-            Directory.CreateDirectory(NamespaceDir(ns));
+            // 名前空間のフォルダは JsonStore が保存先の門の数えの中で作る（ここで作ると数えの外で、運んでいる保存先にフォルダを足す。値・メモ欄も同じ）
             await JsonStore.WriteAsync(SchemaPath(ns), updated, cancellationToken);
             IndexSchema(ns, updated);
             written = updated;
@@ -223,7 +223,6 @@ public sealed partial class ExtensionRepository(AppPaths paths)
             }
             else
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 await JsonStore.WriteAsync(path, updated, cancellationToken);
             }
 
@@ -266,7 +265,6 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                 return updated with { Memo = null };
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await JsonStore.WriteAsync(path, updated, cancellationToken);
             return updated;
         }
