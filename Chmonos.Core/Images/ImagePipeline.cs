@@ -152,6 +152,55 @@ public sealed class ImagePipeline
     }
 
     /// <summary>
+    /// 商品の絵のうち、決着していない物が1枚でもあるか。決まりは <see cref="IsSettled"/> と同じ。
+    ///
+    /// 起動の画像の作業（<see cref="Services.ImageBacklog"/>）は全商品の全部の絵を見る。<see cref="IsSettled"/> を1枚ずつ呼ぶと
+    /// 1枚ごとに在るかを2〜3回問い合わせる。絵の多い商品ほど効く（1商品に平均約7.6枚の2,000件で 407ms→164ms と 2026-09-29 に測った担当の数字。
+    /// 1商品に絵2枚の perf20k-ext では差がぶれに埋もれた。docs/research/memory-budget.md 2026-12-04）。
+    /// **商品ごとにフォルダを1回列挙して、名前は手元で見る。**休みの印は在る時だけ日時を問う（列挙の日時は古いことがある）。
+    /// フォルダが無ければどの絵も手元に無い。列挙できない時（読めないなど）は1枚ずつの問い合わせに戻す（扱いを変えない）。
+    /// </summary>
+    public bool HasUnsettled(string itemId, IReadOnlyList<string> originalUrls)
+    {
+        if (originalUrls.Count == 0)
+        {
+            return false;
+        }
+
+        var directory = _paths.ItemImagesDir(itemId);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var file in new DirectoryInfo(directory).EnumerateFiles())
+            {
+                names.Add(file.Name);
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // 無いフォルダの中の絵は「手元に無い」。読めない（下の catch）と同じ扱いにすると、取りに行かなくなる
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return originalUrls.Any(url => !IsSettled(itemId, url));
+        }
+
+        foreach (var url in originalUrls)
+        {
+            var settled = names.Contains(FileNameFor(url))
+                || names.Contains(MissingMarkerFor(url))
+                || (names.Contains(RetryMarkerFor(url)) && IsRestingAfterFailure(directory, url));
+            if (!settled)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// BOOTHが配っているアイコンの大きさ。
     ///
     /// CDNは決まったサイズしか返さない（実測で 48 / 128 / 150 と原寸のみが200、
