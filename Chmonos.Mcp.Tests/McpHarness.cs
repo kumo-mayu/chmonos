@@ -4,6 +4,7 @@ using Chmonos.Api;
 using Chmonos.Core.Commands;
 using Chmonos.Core.Models;
 using Chmonos.Core.Storage;
+using Chmonos.Query;
 using Microsoft.AspNetCore.Builder;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -23,10 +24,21 @@ internal sealed class McpHarness : IAsyncDisposable
     public readonly FakeApprovals Approvals = new();
     public readonly StringWriter Log = new();
 
-    /// <summary>API が流した命令（書く道具の試験で、何を送ったかを見る。命令は流すだけで保存先は変えない）。</summary>
+    /// <summary>API が流した命令（書く道具の試験で、何を送ったかを見る。命令は流すだけで保存先は変えない。保存した検索だけは頼めば当てる：StartApiAsync の applySavedSearches）。</summary>
     public readonly List<UiCommand> Commands = [];
     private readonly List<WebApplication> _apps = [];
     private readonly List<(McpClient Client, Task Server, CancellationTokenSource Cancel)> _sessions = [];
+
+    /// <summary>保存先ごとの読み直し（見張りを切っているので、試験が書き換えた後に直に読み直す。実時間を待たない）。</summary>
+    private readonly Dictionary<string, StoreSync> _syncs = [];
+
+    /// <summary>保存先のファイルを書き換えた後に、API の写しを今すぐ読み直す（表示の設定を変えた後の試験）。</summary>
+    public async Task ReloadAsync(string storeRoot)
+    {
+        var sync = _syncs[storeRoot];
+        sync.Enqueue(StoreChangeSet.Everything());
+        Assert.True(await sync.ApplyPendingAsync());
+    }
 
     public McpHarness()
     {
@@ -38,7 +50,8 @@ internal sealed class McpHarness : IAsyncDisposable
     public string TokenFile => Path.Combine(Root, "shared", "mcp-tokens.json");
 
     /// <summary>保存先を作って API を立てる。札は書かない（<see cref="Announce"/> で書く）。返すのはポート。</summary>
-    public async Task<(string StoreRoot, int Port)> StartApiAsync(string name, bool showAdult = true, bool canAsk = true, Action<DataStore>? fill = null)
+    /// <param name="applySavedSearches">保存した検索を変える命令を保存先に当てる（書いた後の1件を答える道を試す。ほかの命令は流すだけ）。</param>
+    public async Task<(string StoreRoot, int Port)> StartApiAsync(string name, bool showAdult = true, bool canAsk = true, Action<DataStore>? fill = null, bool applySavedSearches = false)
     {
         var storeRoot = Path.Combine(Root, name);
         var store = new DataStore(new AppPaths(storeRoot));
@@ -51,18 +64,26 @@ internal sealed class McpHarness : IAsyncDisposable
 
         Approvals.CanAsk = canAsk;
         var writes = new ApiWriteHooks(
-            (command, _) =>
+            async (command, _) =>
             {
                 lock (Commands)
                 {
                     Commands.Add(command);
                 }
 
-                return Task.FromResult<CommandResult>(new CommandResult.Done());
+                if (applySavedSearches && command is UiCommand.ChangeSavedSearches change)
+                {
+                    // API は命令の後に貯まった変化を読み直すので、見張りの代わりに書いたファイルを知らせる
+                    await store.SavedSearches.UpdateAsync(change.Change);
+                    _syncs[storeRoot].Note(store.Paths.SavedSearchesFile);
+                }
+
+                return new CommandResult.Done();
             },
             Approvals: Approvals);
-        var (app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(
+        var (app, _, sync) = await ApiHost.BuildAsync(new ApiHostOptions(
             storeRoot, 0, "test-token-mcp-legacy-0123456789", [], Watch: false, Store: store, Writes: writes, Owners: new FakeOwners()));
+        _syncs[storeRoot] = sync;
         await app.StartAsync();
         _apps.Add(app);
         return (storeRoot, new Uri(app.Urls.Single()).Port);
