@@ -165,6 +165,9 @@ internal static partial class ChmonosTools
 
         // ユーザータグと属性を整理する道具（2026-12-04。ChmonosOrganizeTools）
         .. ChmonosOrganizeTools.All,
+
+        // 保存した検索を変える道具（2026-12-04。ChmonosSavedSearchTools）
+        .. ChmonosSavedSearchTools.All,
     ];
 
     // ---- 道具の中身 ----
