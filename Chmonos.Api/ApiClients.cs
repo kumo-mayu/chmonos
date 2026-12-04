@@ -1097,7 +1097,9 @@ internal sealed class ApiClientRequests
             var blocked = _book.IsBlocked(client.Name, client.ExePath, client.Origin);
 
             // 止めの方を先に言う（入口と同じ順。画面を開いても窓は出ない）。止めていないのに窓を出せないなら、人は見ていないので拒否にしない
-            if (!blocked && _approvals is not { CanAsk: true })
+            // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+            var approvals = _approvals is { CanAsk: true } open ? open : null;
+            if (!blocked && approvals is null)
             {
                 state = Unavailable;
                 Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目の宣言を、画面が開いていないので聞けなかった");
@@ -1109,7 +1111,7 @@ internal sealed class ApiClientRequests
             ApiClientDecision decision;
             try
             {
-                decision = !blocked && _approvals is { CanAsk: true } approvals
+                decision = !blocked && approvals is not null
                     ? await approvals.AskMenuAsync(info, _stop.Token)
                     : ApiClientDecision.Dismissed;
             }
@@ -1429,7 +1431,9 @@ internal sealed class ApiClientRequests
             taken |= renamed && _book.NameTaken(row.Id, manifest.Name, row.ExePath, row.Origin);
 
             // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否にしない
-            if (!blocked && !taken && _approvals is not { CanAsk: true })
+            // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+            var approvals = _approvals is { CanAsk: true } open ? open : null;
+            if (!blocked && !taken && approvals is null)
             {
                 state = new ManifestState(Unavailable);
                 Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを、画面が開いていないので聞けなかった");
@@ -1443,7 +1447,7 @@ internal sealed class ApiClientRequests
             ApiClientDecision decision;
             try
             {
-                decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
+                decision = !blocked && !taken && approvals is not null
                     ? await approvals.AskAsync(info, _stop.Token)
                     : ApiClientDecision.Dismissed;
             }
@@ -1594,11 +1598,13 @@ internal sealed class ApiClientRequests
                 }
 
                 // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
-                var unavailable = !blocked && !taken && _approvals is not { CanAsk: true };
+                // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+                var approvals = _approvals is { CanAsk: true } open ? open : null;
+                var unavailable = !blocked && !taken && approvals is null;
                 ApiClientDecision decision;
                 try
                 {
-                    decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
+                    decision = !blocked && !taken && approvals is not null
                         ? await approvals.AskAsync(info, _stop.Token)
                         : ApiClientDecision.Dismissed;
                 }
