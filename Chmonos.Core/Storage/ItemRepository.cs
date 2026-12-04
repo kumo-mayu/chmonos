@@ -793,7 +793,7 @@ public sealed class ItemRepository
             }
 
             await DeleteLockedAsync(itemId, cancellationToken);
-            await AfterRemovedAsync(itemId, cancellationToken);
+            await AfterRemovedAsync(itemId);
             return true;
         }
         finally
@@ -839,7 +839,7 @@ public sealed class ItemRepository
     /// <summary>
     /// 片付けが失敗しても商品を外したことは取り消さない（記録はもう消えている）。残った値はどこにも付かないので、ほかのソフトにも出ない
     /// </summary>
-    private async Task AfterRemovedAsync(string itemId, CancellationToken cancellationToken)
+    private async Task AfterRemovedAsync(string itemId)
     {
         if (Removed is not { } removed)
         {
@@ -848,7 +848,9 @@ public sealed class ItemRepository
 
         try
         {
-            await removed(itemId, cancellationToken);
+            // 取り消しは渡さない：記録はもう消えているので、ここで止めると消えた商品に値が残り、取り消しの例外が呼び手へ抜けて
+            // 「外せなかった」と見える。片付けは小さなファイルを消すだけで長くかからない
+            await removed(itemId, CancellationToken.None);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -876,7 +878,7 @@ public sealed class ItemRepository
             }
 
             await DeleteLockedAsync(itemId, cancellationToken);
-            await AfterRemovedAsync(itemId, cancellationToken);
+            await AfterRemovedAsync(itemId);
             return true;
         }
         finally

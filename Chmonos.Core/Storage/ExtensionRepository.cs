@@ -333,91 +333,99 @@ public sealed partial class ExtensionRepository(AppPaths paths)
         try
         {
             var moved = new List<string>();
-            using (await StoreWriteGate.EnterAsync(cancellationToken))
+            try
             {
-                foreach (var ns in Namespaces())
+                using (await StoreWriteGate.EnterAsync(cancellationToken))
                 {
-                    var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
-                    if (!pairs.Any(pair => File.Exists(pair.Item1)))
+                    foreach (var ns in Namespaces())
                     {
-                        continue;
-                    }
-
-                    // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
-                    // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
-                    // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
-                    // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
-                    var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
-                        && !File.Exists(pairs[0].Item1) && File.Exists(pairs[1].Item1);
-                    if (resumed)
-                    {
-                        Directory.CreateDirectory(Path.GetDirectoryName(pairs[1].Item2)!);
-                        File.Move(pairs[1].Item1, pairs[1].Item2);
-                        // 止まった回は知らせ（下の Invoke）と消している途中の欄の落としに届いていないので、ここで流す
-                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
-                        changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
-                        moved.Add(ns);
-                        continue;
-                    }
-
-                    var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
-                    if (keepTarget)
-                    {
-                        kept.Add(ns);
-                        if (keepSourceOnConflict)
+                        var pairs = new[] { (ValuePath(ns, from), ValuePath(ns, to)), (MemoPath(ns, from), MemoPath(ns, to)) };
+                        if (!pairs.Any(pair => File.Exists(pair.Item1)))
                         {
                             continue;
                         }
-                    }
 
-                    // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
-                    if (File.Exists(pairs[0].Item1))
-                    {
-                        changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
-                        if (!keepTarget)
+                        // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
+                        // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
+                        // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
+                        // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
+                        var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
+                            && !File.Exists(pairs[0].Item1) && File.Exists(pairs[1].Item1);
+                        if (resumed)
                         {
+                            Directory.CreateDirectory(Path.GetDirectoryName(pairs[1].Item2)!);
+                            File.Move(pairs[1].Item1, pairs[1].Item2);
+                            // 止まった回は知らせ（下の Invoke）と消している途中の欄の落としに届いていないので、ここで流す
+                            changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
                             changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
+                            moved.Add(ns);
+                            continue;
                         }
-                    }
 
-                    foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
-                    {
+                        var keepTarget = pairs.Any(pair => File.Exists(pair.Item2));
                         if (keepTarget)
                         {
-                            File.Delete(source);
-                        }
-                        else
-                        {
-                            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                            File.Move(source, destination);
-                            if (destination == ValuePath(ns, to))
+                            kept.Add(ns);
+                            if (keepSourceOnConflict)
                             {
-                                moved.Add(ns);
+                                continue;
+                            }
+                        }
+
+                        // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
+                        if (File.Exists(pairs[0].Item1))
+                        {
+                            changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));
+                            if (!keepTarget)
+                            {
+                                changed.Add(new ExtensionValueChange(ns, to, ExtensionWriters.Chmonos));
+                            }
+                        }
+
+                        foreach (var (source, destination) in pairs.Where(pair => File.Exists(pair.Item1)))
+                        {
+                            if (keepTarget)
+                            {
+                                File.Delete(source);
+                            }
+                            else
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                                File.Move(source, destination);
+                                if (destination == ValuePath(ns, to))
+                                {
+                                    moved.Add(ns);
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            // 値ごと消している途中の欄は、移した先でも落とす。消す側は始めた時のファイルを順に回るので、まだ回っていない元から
-            // 回り終えた鍵へ移った値は、ここで落とさないと残る（門の外で書く：門を持ったまま門を待つと、運ぶ側と待ち合う）
-            foreach (var ns in moved)
+                // 値ごと消している途中の欄は、移した先でも落とす。消す側は始めた時のファイルを順に回るので、まだ回っていない元から
+                // 回り終えた鍵へ移った値は、ここで落とさないと残る（門の外で書く：門を持ったまま門を待つと、運ぶ側と待ち合う）
+                foreach (var ns in moved)
+                {
+                    await DropDeletingAsync(ns, to, cancellationToken);
+                }
+            }
+            finally
             {
-                await DropDeletingAsync(ns, to, cancellationToken);
+                // メモリに持つ値も、移した後のファイルのとおりに（元は消え、先は移した値か先に残した値）。
+                // 途中で止まっても、移せた分と残った分のとおりに持つ（DeleteTargetAsync と同じ）
+                IndexReread(from);
+                IndexReread(to);
             }
-
-            // メモリに持つ値も、移した後のファイルのとおりに（元は消え、先は移した値か先に残した値）
-            IndexReread(from);
-            IndexReread(to);
         }
         finally
         {
             _gate.Release();
-        }
 
-        foreach (var change in changed)
-        {
-            ValuesChanged?.Invoke(change);
+            // 途中で止まっても、それまでに移した名前空間は知らせる（ほかのソフトが古い値を持ち続けないように。
+            // まだ移していない名前空間が混ざっても、受け手が読み直すだけで害は無い）
+            foreach (var change in changed)
+            {
+                ValuesChanged?.Invoke(change);
+            }
         }
 
         return kept;
