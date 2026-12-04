@@ -394,7 +394,11 @@ public static class ApiScopes
     public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Variations];
 
     /// <summary>api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。</summary>
-    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope != Extensions)];
+    /// <remarks>
+    /// 2026-12-04 から足す新しい種類（<see cref="Variations"/> など）も入れない：許しの窓で人が選んだソフトだけに渡す（まとめ役の判断。
+    /// 入れると、前に書き込みを許した古いトークンへ、人が見ていない書き込みが黙って増える）
+    /// </remarks>
+    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope != Extensions && scope != Variations)];
 
     /// <summary>見張りの種類（画面に並べる順）。</summary>
     public static IReadOnlyList<string> Watches { get; } = [WatchItemOpened, WatchSelectionChanged, WatchImportFinished, WatchScreen];

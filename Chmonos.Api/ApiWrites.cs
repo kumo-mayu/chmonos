@@ -71,6 +71,13 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             throw new QueryException(403, "scopeNotGranted", "ソフトの情報を書くには、ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
         }
 
+        // 古いトークンに渡さない種類（2026-12-04 からの新しい種類）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
+        if (caller.Client is null && !Core.Models.ApiScopes.LegacyWrites.Contains(scope, StringComparer.Ordinal))
+        {
+            throw new QueryException(403, "scopeNotGranted",
+                $"「{Core.Models.ApiScopes.Label(scope)}」の変更には、ソフトごとの許しが要ります（POST /v1/clients/request で {scope} を求めてください）。");
+        }
+
         if (caller.Client is { } client)
         {
             if (!client.Scopes.Contains(scope, StringComparer.Ordinal))
