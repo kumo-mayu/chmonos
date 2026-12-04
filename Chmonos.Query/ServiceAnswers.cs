@@ -223,8 +223,13 @@ public sealed record ExtensionMemoRequest(System.Text.Json.JsonElement? Memo);
 /// <summary>メモ欄（持ち主のソフトだけが読める）。無ければ <see cref="Memo"/> は null。</summary>
 public sealed record ExtensionMemoRef(string Namespace, string Target, string Key, System.Text.Json.JsonElement? Memo);
 
-/// <summary>今のトークンが誰で、何を許されているか（<c>GET /v1/clients/me</c>）。<see cref="Kind"/> は legacy（api.json のトークン）・client。</summary>
-public sealed record ClientSelfAnswer(string Kind, string? ClientId, string? Name, IReadOnlyList<string> Scopes, string? Namespace = null);
+/// <summary>
+/// 今のトークンが誰で、何を許されているか（<c>GET /v1/clients/me</c>）。<see cref="Kind"/> は legacy（api.json のトークン）・client。
+/// <see cref="ShowHiddenToAi"/>・<see cref="ShowAdultToAi"/> は人が設定で許した「AI に見せる」（MCP の通訳が伏せる範囲を決めるため。API の答えは変わらない）。
+/// legacy のトークンはどのソフトか分からないので、いつも false
+/// </summary>
+public sealed record ClientSelfAnswer(string Kind, string? ClientId, string? Name, IReadOnlyList<string> Scopes, string? Namespace = null,
+    bool ShowHiddenToAi = false, bool ShowAdultToAi = false);
 
 /// <summary>
 /// ソフトへの出来事1つ（<c>GET /v1/plugin/events</c>。plan 44・docs/spec/plugins.md）。<see cref="Seq"/> はソフトごとの通番（起動ごとに 1 から）。

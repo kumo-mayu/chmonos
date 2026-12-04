@@ -262,6 +262,22 @@ public sealed record ApiClientRecord
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Trusted { get; init; }
 
+    /// <summary>
+    /// 人が設定で「非表示の商品も AI に見せる」にした印（ユーザ判断 2026-12-04・docs/spec/mcp.md「表示の設定」）。読むのは MCP の通訳だけ
+    /// （API はどのソフトにも非表示を印付きで返すので、ほかのソフトには効かない）。書くのは設定の画面（<c>UiCommand.ChangeApiClients</c>）だけで、
+    /// 求めや manifest の欄からは付かない：AI の側が自分で隠した物を見られるようにしない。求め直して行を置き換えると、<see cref="Trusted"/> と同じく消える。
+    /// 既定値は書き出さない（今ある控えに無い欄なので、形式の版は上げない）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ShowHiddenToAi { get; init; }
+
+    /// <summary>
+    /// 人が設定で「R-18 も AI に見せる」にした印（<see cref="ShowHiddenToAi"/> と同じ決まり）。設定で R-18 を表示する時は、印が無くても通訳は R-18 を見せる。
+    /// 非表示と分けたのは、非表示は「間違えて登録した」「もう見ない」など人が無い物として扱うことが多く、R-18 とは性質が違うため（ユーザ判断 2026-12-04）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ShowAdultToAi { get; init; }
+
     /// <summary>このソフトか（名前・exe・オリジンが同じ）。</summary>
     public bool IsSame(string name, string? exePath, string? origin)
         => string.Equals(Name, name, StringComparison.Ordinal)

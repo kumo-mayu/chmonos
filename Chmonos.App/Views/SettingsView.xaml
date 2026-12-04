@@ -1455,6 +1455,27 @@
                                                                 Command="{Binding ForgetTrustCommand}" />
                                                     </StackPanel>
                                                     <!--
+                                                        MCP の通訳にだけ「AI に見せる」の許し（docs/spec/mcp.md「表示の設定」・ユーザ判断 2026-12-04）。
+                                                        ほかのソフトは API から元々全部読めるので出さない。非表示と R-18 は性質が違うので分ける
+                                                    -->
+                                                    <StackPanel Margin="0,6,0,0"
+                                                                Visibility="{Binding IsMcp, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                        <TextBlock Text="AIに見せる商品" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                                                        <WrapPanel>
+                                                            <CheckBox Content="非表示の商品もAIに見せる" Margin="0,0,14,4" Foreground="{DynamicResource Text}"
+                                                                      IsChecked="{Binding ShowHiddenToAi.IsChecked, Mode=TwoWay}"
+                                                                      AutomationProperties.AutomationId="Settings.ApiClientShowHiddenToAi"
+                                                                      AutomationProperties.Name="{Binding Name, StringFormat={}{0}に非表示の商品も見せる}" />
+                                                            <CheckBox Content="R-18 の商品もAIに見せる" Margin="0,0,14,4" Foreground="{DynamicResource Text}"
+                                                                      IsChecked="{Binding ShowAdultToAi.IsChecked, Mode=TwoWay}"
+                                                                      ToolTip="R-18 を表示する設定なら、チェックが無くても見せます。"
+                                                                      AutomationProperties.AutomationId="Settings.ApiClientShowAdultToAi"
+                                                                      AutomationProperties.Name="{Binding Name, StringFormat={}{0}にR-18 の商品も見せる}" />
+                                                        </WrapPanel>
+                                                        <TextBlock Text="見せた商品の名前や説明は、AIのサービスへ送られます。" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                                                   AutomationProperties.AutomationId="Settings.ApiClientAiNote" />
+                                                    </StackPanel>
+                                                    <!--
                                                         このソフトが書いた情報（ほかのソフトの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
                                                         取り消しても値は残るので、消すのは別のボタン
                                                     -->

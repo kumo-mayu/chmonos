@@ -37,6 +37,7 @@ internal static partial class Scenes
         SettingsApi(),
         SettingsApiMenu(),
         SettingsApiLaunch(),
+        SettingsApiAiShow(),
         SettingsApiExtensions(),
         SettingsFolderLayouts(),
         SettingsFileOrder(),
@@ -325,6 +326,40 @@ internal static partial class Scenes
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.Ancestor<ItemsControl>(Look.Text(root, "作り物の整理ツール")) };
+        });
+
+    /// <summary>
+    /// 設定の「つないでいるソフト」の「AI に見せる」のチェック（docs/spec/mcp.md「表示の設定」）。MCP の通訳の行（非表示だけ許した）と、
+    /// チェックの出ないほかのソフトの行を並べる
+    /// </summary>
+    private static Scene SettingsApiAiShow()
+        => new("settings-api-ai", "設定の「API」：MCP の通訳の「AI に見せる」のチェック（非表示だけ許した通訳・チェックの出ないソフト）", async context =>
+        {
+            Chmonos.Core.Models.ApiClientRecord Client(string id, string name, string exe) => new()
+            {
+                Id = id, Name = name, ExePath = exe, Scopes = [Chmonos.Core.Models.ApiScopes.Tags],
+                TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
+            };
+            Chmonos.Core.Storage.JsonStore.Write(
+                context.Seed.Paths.ApiClientsFile,
+                new Chmonos.Core.Models.ApiClientList
+                {
+                    Clients =
+                    [
+                        Client("a1", "claude-code（MCP）", @"C:\Program Files\Chmonos\Chmonos.exe") with { ShowHiddenToAi = true },
+                        Client("b2", "作り物の整理ツール", @"C:\Tools\SampleOrganizer\SampleOrganizer.exe"),
+                    ],
+                });
+            var main = await context.StartAsync();
+            main.ShowSettings();
+            var settings = context.Screen<SettingsViewModel>();
+            settings.SectionApiOpen = true;
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.Ancestor<ItemsControl>(Look.Text(root, "claude-code（MCP）")) };
         });
 
     /// <summary>

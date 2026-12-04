@@ -196,6 +196,8 @@ public sealed partial class SettingsViewModel
                 Extension = new ApiExtensionInfo(ExtensionNamespace.Normalize(record.Namespace), record.Name, DeleteApiExtensionAsync),
                 RemoveLaunchCommand = new RelayCommand(() => RemoveApiClientLaunchAsync(record.Id).Forget()),
                 ForgetTrustCommand = new RelayCommand(() => ForgetApiClientTrustAsync(record.Id).Forget()),
+                ShowHiddenToAi = new ApiAiShowChoice(record.ShowHiddenToAi, on => SetApiClientAiShowAsync(record.Id, hidden: on, adult: null).Forget()),
+                ShowAdultToAi = new ApiAiShowChoice(record.ShowAdultToAi, on => SetApiClientAiShowAsync(record.Id, hidden: null, adult: on).Forget()),
             });
         }
 
@@ -387,6 +389,25 @@ public sealed partial class SettingsViewModel
         var saved = await SaveApiClientsAsync(list => list with
         {
             Clients = list.Clients.Select(client => client.Id != clientId ? client : client with { Trusted = false }).ToList(),
+        });
+
+        if (saved)
+        {
+            LoadApiClients();
+        }
+    }
+
+    /// <summary>
+    /// MCP の通訳に「AI に見せる」を許す・外す（ユーザ判断 2026-12-04・docs/spec/mcp.md「表示の設定」）。null の側は変えない。
+    /// 確かめの窓は出さない（チェックを戻せば次の呼び出しから伏せる）。通訳は呼び出しのたびに控えのファイルの行から読むので、書いた直後から効く
+    /// </summary>
+    internal async Task SetApiClientAiShowAsync(string clientId, bool? hidden, bool? adult)
+    {
+        var saved = await SaveApiClientsAsync(list => list with
+        {
+            Clients = list.Clients.Select(client => client.Id != clientId
+                ? client
+                : client with { ShowHiddenToAi = hidden ?? client.ShowHiddenToAi, ShowAdultToAi = adult ?? client.ShowAdultToAi }).ToList(),
         });
 
         if (saved)
@@ -741,6 +762,22 @@ public sealed class ApiClientRow
 
     public RelayCommand ForgetTrustCommand { get; init; } = new(() => { });
 
+    /// <summary>
+    /// MCP の通訳の行か（「AI に見せる」のチェックを出す）。通訳は名前に「（MCP）」を添えて名乗る（docs/spec/mcp.md「許し」）。
+    /// ほかのソフトには出さない：API はどのソフトにも非表示・R-18 を返すので、切のチェックが並ぶと守られていると読める。
+    /// 名前は名乗りなので、ほかのソフトが同じ名前を名乗るとチェックが出るが、そのソフトは元から全部読めるので漏れは増えない
+    /// </summary>
+    public bool IsMcp => _record.Name.EndsWith(McpNameSuffix, StringComparison.Ordinal);
+
+    /// <summary>通訳が名前に添える印（Chmonos.Mcp の <c>ChmonosBridge.ClientNameFrom</c> の中の定数と同じ。あちらは関数の中の定数で見えないので写す。切り詰めても印は残る）。</summary>
+    internal const string McpNameSuffix = "（MCP）";
+
+    /// <summary>「非表示の商品も AI に見せる」（MCP の通訳だけが読む。既定は切）。</summary>
+    public ApiAiShowChoice ShowHiddenToAi { get; init; } = new(false, _ => { });
+
+    /// <summary>「R-18 の商品も AI に見せる」（R-18 を表示しない設定の時に効く。既定は切）。</summary>
+    public ApiAiShowChoice ShowAdultToAi { get; init; } = new(false, _ => { });
+
     /// <summary>このソフトの名前空間に残っている情報の量と「情報を消す」。名前空間を名乗っていない・情報が無ければ出さない。</summary>
     public ApiExtensionInfo Extension { get; init; } = new(null, string.Empty, _ => Task.CompletedTask);
 
@@ -748,6 +785,7 @@ public sealed class ApiClientRow
     internal bool Matches(ApiClientRecord record, IReadOnlyList<Chmonos.Query.PluginMenuItemRef> menu, bool pending)
         => Menu.IsPending == pending && Chmonos.Api.PluginMenus.Same(Menu.Items, menu)
             && CanRemoveLaunch == Chmonos.Api.PluginLaunches.IsAllowed(record) && IsTrusted == record.Trusted
+            && _record.ShowHiddenToAi == record.ShowHiddenToAi && _record.ShowAdultToAi == record.ShowAdultToAi
             && (_record == record
                 || (_record.Id == record.Id && _record.Name == record.Name && _record.ExePath == record.ExePath && _record.Origin == record.Origin
                     && _record.Namespace == record.Namespace && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));

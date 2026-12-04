@@ -92,11 +92,11 @@ internal static partial class ChmonosTools
             throw new ToolArgumentException("part は overview・spending・disk・counts・attributes のどれかで渡してください。");
         }
 
-        // 表示の設定に従う：非表示はいつも、R-18 は隠す設定のとき、集計から外す（名前の出る行に隠した商品が出ないように）。
+        // 表示の設定に従う：非表示と、隠す設定の R-18 は集計から外す（名前の出る行に隠した商品が出ないように。「AI に見せる」を許した分は含める）。
         // 外した後も、商品やアバターを名指しする行は念のため落とす（アバターの行は登録簿の名前で、隠した商品のアバターもあり得る）
         var visibility = await Visibility.LoadAsync(call.Bridge, call.CancellationToken);
         var stats = await Tool.CallAsync(call.Bridge.GetAsync(
-            $"/v1/stats?includeHidden=false&includeAdult={(visibility.ShowAdult ? "true" : "false")}", call.CancellationToken)) as JsonObject
+            $"/v1/stats?includeHidden={(visibility.ShowHidden ? "true" : "false")}&includeAdult={(visibility.ShowAdult ? "true" : "false")}", call.CancellationToken)) as JsonObject
             ?? throw new ToolProblemException("Chmonos の統計を読めませんでした。");
         var omitted = visibility.Scrub(stats);
 
@@ -111,7 +111,13 @@ internal static partial class ChmonosTools
                 ["spending"] = ScalarsOf(stats["spending"]),
                 ["disk"] = ScalarsOf(stats["disk"]),
                 ["backlog"] = stats["backlog"]?.DeepClone(),
-                ["note"] = "非表示の商品と、表示の設定で隠している R-18 は数えていません。",
+                ["note"] = (visibility.ShowHidden, visibility.ShowAdult) switch
+                {
+                    (false, false) => "非表示の商品と、表示の設定で隠している R-18 は数えていません。",
+                    (false, true) => "非表示の商品は数えていません。",
+                    (true, false) => "表示の設定で隠している R-18 は数えていません。",
+                    _ => null,
+                },
             };
         }
         else
