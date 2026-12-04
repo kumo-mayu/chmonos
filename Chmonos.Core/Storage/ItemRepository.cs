@@ -969,10 +969,8 @@ public sealed class ItemRepository
 
         try
         {
-            DeleteIfExists(_paths.ItemHtmlFile(itemId));
-
-            // 外した商品の控えは戻す先が無い。残すと、同じIDで登録し直したときに古い版が戻せてしまう
-            DeleteIfExists(_paths.ItemCopyFile(itemId));
+            // 記録（JSON）を最初に消す。前は説明の HTML と控えを先に消していたので、JSON が消せない（掴まれている）と、
+            // 商品は残るのに説明と戻せる控えだけが無くなっていた（review-2026-12-04 の残りの3か所の3）
             try
             {
                 DeleteIfExists(_paths.ItemFile(itemId));
@@ -996,6 +994,11 @@ public sealed class ItemRepository
 
             throw;
         }
+
+        // 記録はもう無いので、ここからの失敗では投げない（投げると、消えた商品を「消せなかった」と言い、画像の片付けと知らせも飛ぶ）。
+        // 外した商品の控えは戻す先が無い。残すと、同じIDで登録し直したときに古い版が戻せてしまうので、消せなければログに残す
+        TryDeleteFile(_paths.ItemHtmlFile(itemId));
+        TryDeleteFile(_paths.ItemCopyFile(itemId));
 
         if (removing is not null)
         {
@@ -1099,6 +1102,19 @@ public sealed class ItemRepository
         if (File.Exists(path))
         {
             File.Delete(path);
+        }
+    }
+
+    /// <summary>記録を消した後の、説明の HTML・控えを消す。消せなければログに残すだけ（パスは保存先の中の商品のファイルなので書いてよい）。</summary>
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            DeleteIfExists(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.AppLog.Error($"外した商品の残りのファイルを消す：{path}", exception);
         }
     }
 }

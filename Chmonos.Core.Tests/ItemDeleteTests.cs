@@ -84,6 +84,48 @@ public sealed class ItemDeleteTests : IDisposable
         Assert.False(Directory.Exists(directory));
     }
 
+    /// <summary>
+    /// 記録（JSON）が消せなければ、説明の HTML と戻せる控え（.prev）も残る（review-2026-12-04 の残りの3か所の3）。
+    /// 前は HTML と控えを先に消していたので、商品は残るのに説明と控えだけが無くなっていた
+    /// </summary>
+    [Fact]
+    public async Task KeepsTheDescriptionAndTheCopyWhenTheRecordCannotBeDeleted()
+    {
+        await SaveItemAsync();
+        await SaveItemAsync();
+        var html = _paths.ItemHtmlFile(ItemId);
+        Directory.CreateDirectory(Path.GetDirectoryName(html)!);
+        await File.WriteAllTextAsync(html, "<p>作り物の説明</p>");
+        var copy = _paths.ItemCopyFile(ItemId);
+        Assert.True(File.Exists(copy));
+
+        using (new FileStream(_paths.ItemFile(ItemId), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => _store.Items.DeleteAsync(ItemId));
+        }
+
+        Assert.True(_store.Items.Exists(ItemId));
+        Assert.True(File.Exists(html));
+        Assert.True(File.Exists(copy));
+    }
+
+    /// <summary>記録を消した後に説明の HTML が消せなくても、外せた事として終える（消えた商品を「消せなかった」と言わない）。</summary>
+    [Fact]
+    public async Task FinishesTheRemovalWhenOnlyTheDescriptionCannotBeDeleted()
+    {
+        await SaveItemAsync();
+        var html = _paths.ItemHtmlFile(ItemId);
+        Directory.CreateDirectory(Path.GetDirectoryName(html)!);
+        await File.WriteAllTextAsync(html, "<p>作り物の説明</p>");
+
+        using (new FileStream(html, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            await _store.Items.DeleteAsync(ItemId);
+        }
+
+        Assert.False(_store.Items.Exists(ItemId));
+    }
+
     /// <summary>外した後に回ってきた画像の取得は、画像フォルダを作り直さない。</summary>
     [Fact]
     public async Task DoesNotRecreateImagesOfARemovedItem()
