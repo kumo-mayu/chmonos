@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// AI に出す道具（読むだけ。docs/spec/mcp.md「道具」）。名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、
+/// AI に出す道具（ここは読む道具。改変を変える道具は <see cref="ChmonosWriteTools"/> で、<see cref="All"/> の末尾に入る。docs/spec/mcp.md「道具」「変える道具」）。名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、
 /// AI は日本語の説明も読める。言葉を揃えると、答えの欄の名前と説明の言葉が食い違わない）。
 /// 説明と例には作り物の名前だけを書く。
 /// </summary>
