@@ -31,6 +31,11 @@
 //   bench cachedemo   <保存先>        softa の6件を外から変えて照らす見本（終わったら中身を戻し、softa の控えを作り直す）
 //   温まった状態の比べは同じフォルダの run-cache.ps1
 //
+// 商品の全件読み込みの控え（Core の ItemLoadCache・<保存先>/items.cache）：
+//   bench items      <保存先> <keep|drop> <札>  商品の全件読み込み1回（drop は先に控えを消す＝控えの無い起動）。時間・割り当て・残るヒープ。
+//                                               読んだ後に控えを書き直す1回の時間・割り当て・大きさも出す（次の keep の回が使う）
+//   bench itemverify <保存先>                   控えから戻した全商品と、ファイルから読んだ全商品を、同じ設定で書き出して比べる（違う件数 diff）
+//
 // 冷えた状態（再起動の直後）の測り方。OS の控えに載せないため、再起動の後は台のファイルを開く物を先に回さない：
 //   再起動の前：dotnet build -c Release experiments/ExtensionLimitBench、bench cachemake <台> pre-reboot（全部開くので必ず前に）、
 //              bench cacheenum <台> pre-reboot で mismatch 0 を見る。その後は台を触らない（アプリ・ほかの計測も）
@@ -74,6 +79,8 @@ switch (args[0])
     case "cachecheck": CacheFill(check: true); break;
     case "cacheverify": await CacheVerify(); break;
     case "cachedemo": await CacheDemo(); break;
+    case "items": await ItemsLoad(); break;
+    case "itemverify": await ItemVerify(); break;
     default: Console.Error.WriteLine("知らない場面: " + args[0]); return 2;
 }
 
@@ -332,6 +339,66 @@ async Task Index()
     Settle(rec, "");
     GC.KeepAlive(items);
     Emit(rec);
+}
+
+// 商品の全件読み込み1回と、控え（ItemLoadCache）を書き直す1回
+async Task ItemsLoad()
+{
+    var mode = args[2];
+    var rec = new Dictionary<string, object> { ["mode"] = "items", ["cache"] = mode, ["label"] = args[3] };
+    var cacheFile = store.Paths.ItemLoadCacheFile;
+    if (mode == "drop" && File.Exists(cacheFile))
+    {
+        File.Delete(cacheFile);
+    }
+
+    rec["cacheKBBefore"] = File.Exists(cacheFile) ? new FileInfo(cacheFile).Length / 1024 : 0;
+    Settle(rec, "start");
+    var alloc = GC.GetTotalAllocatedBytes(true);
+    var sw = Stopwatch.StartNew();
+    var items = (await store.Items.LoadAllAsync()).Items;
+    rec["itemsMs"] = sw.ElapsedMilliseconds;
+    rec["items"] = items.Count;
+    rec["itemsAllocMB"] = Mb(GC.GetTotalAllocatedBytes(true) - alloc);
+    Settle(rec, "");
+
+    // 30秒待ちの代わりに直に書き直す。「新しすぎる」項目で外れないよう、時計は先へ
+    store.Items.UtcNow = () => DateTime.UtcNow.AddMinutes(1);
+    alloc = GC.GetTotalAllocatedBytes(true);
+    sw.Restart();
+    await store.Items.RewriteLoadCacheAsync();
+    rec["writeMs"] = sw.ElapsedMilliseconds;
+    rec["writeAllocMB"] = Mb(GC.GetTotalAllocatedBytes(true) - alloc);
+    rec["cacheKB"] = File.Exists(cacheFile) ? new FileInfo(cacheFile).Length / 1024 : 0;
+    Settle(rec, "afterWrite");
+    GC.KeepAlive(items);
+    Emit(rec);
+}
+
+// 控えから戻した中身が、ファイルから読んだ中身と同じか（全商品を同じ設定で書き出して比べる）
+async Task ItemVerify()
+{
+    if (!File.Exists(store.Paths.ItemLoadCacheFile))
+    {
+        throw new InvalidOperationException("先に bench items <保存先> keep で控えを作る");
+    }
+
+    var fromCache = (await store.Items.LoadAllAsync()).Items.ToDictionary(item => item.Id, StringComparer.Ordinal);
+    var diff = 0;
+    var files = 0;
+    foreach (var path in Directory.EnumerateFiles(store.Paths.ItemsDir, "*.json"))
+    {
+        files++;
+        var fromFile = await JsonStore.ReadAsync<ItemRecord>(path);
+        var id = Path.GetFileNameWithoutExtension(path);
+        if (fromFile is null || !fromCache.TryGetValue(id, out var cached)
+            || JsonSerializer.Serialize(fromFile, JsonStore.Options) != JsonSerializer.Serialize(cached, JsonStore.Options))
+        {
+            diff++;
+        }
+    }
+
+    Emit(new Dictionary<string, object> { ["mode"] = "itemverify", ["files"] = files, ["cached"] = fromCache.Count, ["diff"] = diff });
 }
 
 // ---- 控え（キャッシュ）の試作。形と照らし方は SearchCacheProto.cs の頭 ----

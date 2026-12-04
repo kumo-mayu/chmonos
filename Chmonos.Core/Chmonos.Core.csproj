@@ -37,6 +37,8 @@
       門を選んで BoothClient を組む口は外に出していない（本物の BOOTH を相手に別の門を渡す作り方を残さないため）ので、ここにだけ見せる
     -->
     <InternalsVisibleTo Include="BoothGateProbe" />
+    <!-- 商品の控え（ItemLoadCache）を書き直す時間とメモリを測る（experiments/ExtensionLimitBench の items の場面）。書き直しの口は30秒待ちの裏にしか無いため -->
+    <InternalsVisibleTo Include="ExtensionLimitBench" />
   </ItemGroup>
 
   <PropertyGroup>
