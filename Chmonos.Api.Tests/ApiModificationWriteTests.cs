@@ -142,6 +142,31 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         Assert.Contains("作り物の改変", asked.Lines[0]);
         Assert.Null(await _store.Modifications.LoadAsync("mod-0001"));
         Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
+
+        // 消したファイルを写しの読み直しに入れている（入れないと直後の GET が消した改変を返す）
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync("/v1/modifications/mod-0001")).StatusCode);
+    }
+
+    [Fact]
+    public async Task 窓の間に対象が消えたら_許しても409でどれも消さない()
+    {
+        _approvals.Next = new ApiConfirmDecision(true);
+        _approvals.WhileShown = () => _store.Modifications.DeleteAsync("mod-0002");
+        var response = await DeleteAsync("mod-0001", "mod-0002");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("changedWhileConfirming", await CodeOf(response));
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
+    }
+
+    [Fact]
+    public async Task api_jsonのトークンは_整理と保存した検索の種類を持たない()
+    {
+        Use(Legacy);
+        var me = await BodyOf(await _client.GetAsync("/v1/clients/me"));
+        var scopes = me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()).ToList();
+        Assert.Contains(ApiScopes.Modifications, scopes);
+        Assert.DoesNotContain(ApiScopes.Organize, scopes);
+        Assert.DoesNotContain(ApiScopes.SavedSearches, scopes);
     }
 
     [Fact]
@@ -244,14 +269,22 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         public Task<ApiClientDecision> AskAsync(ApiClientRequestInfo request, CancellationToken cancellationToken)
             => Task.FromResult(ApiClientDecision.Dismissed);
 
-        public Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
+        /// <summary>窓を出している間に起きる事（人が見ている間に別の所で改変が消えた、など）。</summary>
+        public Func<Task>? WhileShown { get; set; }
+
+        public async Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
         {
             lock (Asked)
             {
                 Asked.Add(request);
             }
 
-            return Task.FromResult(Next);
+            if (WhileShown is { } during)
+            {
+                await during();
+            }
+
+            return Next;
         }
     }
 

@@ -358,7 +358,7 @@ public static class ApiScopes
     /// <summary>対応アバター・共通素体の紐付け。</summary>
     public const string Avatars = "avatars";
 
-    /// <summary>改変（作る・メモ・blueprint ID・Unity プロジェクト・使った物）。</summary>
+    /// <summary>改変（作る・名前・複製・削除・写真・メモ・blueprint ID・Unity プロジェクト・使った物）。</summary>
     public const string Modifications = "modifications";
 
     /// <summary>Unity へ送る（止めるも）。</summary>

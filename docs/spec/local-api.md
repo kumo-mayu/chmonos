@@ -93,7 +93,7 @@
   - **改変**（3c）：`POST /v1/modifications`（`{"avatarId", "name"}`。201 と Location。同じアバターに同じ名前があれば 409）・`PUT /v1/modifications/{id}/memo`・`…/blueprint-id`（形が違えば 400。画面は保存して注意を出すだけ）・
     `…/unity-project`（中に Assets がある完全なパス。null で外す）・`POST …/members`（`{"itemId", "fileHash"?, "package"?, "variationId"?}`。fileHash はその商品のファイルに限る。推定で埋めない）・
     `…/members/detach`・`…/members/restore`（行は fileHash・package・addedAt で絞る。複数当たれば 400 `memberAmbiguous`）。改変を作るのはアバターに限る（命令は登録簿に無い商品をアバターとして足すため）。
-    `PUT …/avatar`（`{"avatarId", "clearBlueprintId"?}`。2026-12-01）は画面の「変更…」と同じ命令（`ChangeModificationAvatar`）で、元のアバターの商品の行と行の「確認した」を外し、保存した検索の条件も同じ命令の中で移す。blueprint ID は省くと残す（画面の既定と同じ）。変更先は作ると同じくアバターに限り（400 `unknownAvatar`。持っているかは見ない：画面の窓も選ばせる）、今と同じアバターなら何も書かずに 200（blueprint ID も外さない）。保存した検索だけ書けなかった時も、改変は変わっているので 200（アプリのログに残す）。消す・名前を変える・使った物を完全に消す・画像は画面に残す
+    `PUT …/avatar`（`{"avatarId", "clearBlueprintId"?}`。2026-12-01）は画面の「変更…」と同じ命令（`ChangeModificationAvatar`）で、元のアバターの商品の行と行の「確認した」を外し、保存した検索の条件も同じ命令の中で移す。blueprint ID は省くと残す（画面の既定と同じ）。変更先は作ると同じくアバターに限り（400 `unknownAvatar`。持っているかは見ない：画面の窓も選ばせる）、今と同じアバターなら何も書かずに 200（blueprint ID も外さない）。保存した検索だけ書けなかった時も、改変は変わっているので 200（アプリのログに残す）。使った物を完全に消すは画面に残す（改変の名前の変更・複製・削除・写真は 2026-12-04 に足した。[local-api-organize.md](local-api-organize.md)）
   - 対応アバターと改変の**書く前の確かめは保存先の今の記録で行う**（写しは取り込みの間は古く、202 で受けた書き込みを続く要求が知らなかった。点検38）。同じ名前の確かめと作るのは、API の作る要求どうしで1つずつ
   - **分類**（3b）：`PUT /v1/items/{id}/user-tags`（丸ごと置き換え）・`POST /v1/items/{id}/user-tags`・`…/user-tags/remove`（1つ足す・外す。小分類を省くと大分類ごと）・
     `PATCH /v1/items/{id}/attributes`（`{"values": {"名前": 0〜100 | null}}`。名指しした物だけ。null は外して未評価に戻す＝キーが無いのと 0 を分ける。値を書けば「値はまだ」から外れ、null は「値はまだ」も外す。答えの `attributes` は値のある物だけで、値はまだの名前は商品の答えの `pendingAttributes`（持たない商品には欄ごと出さない）に分ける）・
