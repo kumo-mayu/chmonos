@@ -2,7 +2,7 @@
 
 > **要点**：2026-12-04 にユーザ判断「1-7は全部足しても良い」で足した書き込みのうち、改変の名前の変更・複製・削除・写真、ユーザータグと属性の整理、保存した検索の書き込み。
 > **元に戻せない変更**は、1回の要求に何件でも入れられる形にし、行う前に Chmonos の画面に確かめの窓を1回だけ出す。窓の［信頼して実行］を押したソフトには、次から聞かない。
-> **コード**：`Chmonos.Api/ApiConfirms.cs`（確かめ）・`ApiModificationWrites.cs`（改変）・`Chmonos.Query/OrganizeRequests.cs`（要求の形）、窓 `App/Views/ApiConfirmDialog.xaml`・`ViewModels/ApiConfirmViewModel.cs`、
+> **コード**：`Chmonos.Api/ApiConfirms.cs`（確かめ・`/v1/confirms`）・`ApiModificationWrites.cs`（改変）・`Chmonos.Query/OrganizeRequests.cs`（要求の形）、窓 `App/Views/ApiConfirmDialog.xaml`・`ViewModels/ApiConfirmViewModel.cs`、
 > 聞く口 `App/Services/ApiClientApprovalPrompt.AskConfirmAsync`。試験 `Chmonos.Api.Tests/ApiModificationWriteTests.cs`。
 > **経緯**：[docs/history/api-organize-writes-2026-12-04.md](../history/api-organize-writes-2026-12-04.md)。
 
@@ -23,13 +23,33 @@
 - **順番**：種類の 403 → 本文と対象の確かめ（400・404。どれか1つでも合わなければ、窓を出さずに何もしない）→ 信頼 → 画面があるか（無ければ 503）→ 窓。
 - **1回だけ**：まとめて頼まれた物（200件まで）を1つの窓に並べる（100行まで出し、超えた分は「ほか n 件」）。窓の文と行は **API が保存先の今の記録から作る**（ソフトが送った名前は使わない）。
 - **窓は許しの窓と同じ1本の列**（`ApiClientRequests` の列）で1つずつ出す。窓を重ねない。列に入っている数は許しの求めと合わせて 8 まで（溢れたら 429）。
-- **要求は人の答えまで待つ**（許しの求めの「受けて、問い合わせ直す」にしなかった：答えを受け取るまで何も変えない形にでき、ソフトは1回送るだけで済む）。
-  ソフトが待つのをやめた（接続を切った）ら窓を閉じ、人が押していても行わない。
-- **答え**：［実行］→ 行う。［信頼して実行］→ 行い、そのソフトの許しの行に `trusted: true` を書く。［キャンセル］・Esc・×・Enter → 403 `confirmationDenied`（何も変えない）。
+- **要求は待たせない**（ユーザ判断 2026-12-04「Bにしましょう」）：窓が要れば 202 と確かめの控えで答え、ソフトは問い合わせ直す（下の「答えの形」）。
+  人が答えるまで1本の要求を待たせると道具の時間切れに当たる（許しの求め・Unity へ送るのと同じ理由。[api-clients.md](api-clients.md)「待たせる形にしなかった理由」）。
+- **窓を出す番の見直し**：列で待つ間に変わった許しを、控えのファイルの行でもう一度見る。行が無い・種類を外された → 窓を出さず `failed`（`scopeNotGranted`）。信頼した → 窓を出さずに行う。
+- **答え**：［実行］→ 行う。［信頼して実行］→ 行い、そのソフトの許しの行に `trusted: true` を書く（書けなくても行う）。［キャンセル］・Esc・×・Enter → `denied`（`confirmationDenied`。何も変えない）。
   許しの窓と違い、止めるまでの拒否の回数には数えない（頼まれた変更を断っただけで、ソフトを疑う理由にはならない）。
-- **画面が無い時**：今ある許しの窓と同じ 503 `approvalUnavailable`。列で待つ間に画面が閉じた時も同じ。
-- **窓の後の照らし直し**：人が答えた後、対象を保存先の今の記録でもう一度確かめる。窓の間に消えた・外れた物があれば、どれも行わずに 409 `changedWhileConfirming`。
-- **行う**：命令を順に流す（`ApiWriter.RunManyAsync`）。人が許した後は要求の取り消しを渡さない（途中まで消して止めない）。途中で失敗したら、何件目かを 500 `commandFailed` で言う。
+- **画面が無い時**：送った時に無ければ、受け付けずに 503 `approvalUnavailable`（許しの窓と同じ）。列で待つ間に閉じた時は `approvalUnavailable` の状態で終える。
+- **窓の後の照らし直し**：人が答えた後、対象を保存先の今の記録でもう一度確かめる。窓の間に消えた・外れた物があれば、どれも行わずに `changedWhileConfirming`。保存先を運んでいる途中（引越しなど）なら `failed`（`storeBusy`）。
+- **行う**：人が許した物は列の流れの中で1つずつ行う（照らし直しと実行の間に、次の確かめの実行が割り込まない）。命令は `ApiWriter.RunManyAsync` で順に流す。
+  許した後は取り消しが効かない（途中まで消して止めない）。途中で失敗したら `failed`（`commandFailed`。何件目か）。
+- **次の道の作り方**：道は「本文と対象の確かめ（400・404）→ 窓の見出しと行を作る → `ApiEndpoints.ConfirmedAsync` に種類・見出し・行・『照らし直して行う事』（`ApiConfirmedWork`。要求を掴まない）・その場で行った時の答えを渡す」だけ。列・信頼・問い合わせは共通。
+
+### 答えの形（2026-12-04）
+
+| 時 | 答え |
+|---|---|
+| 信頼したソフト | その場で行い、道のいつもの答え（削除 204・写真を外す 200 と改変）。取り込みの途中なら 202 `{busy}` |
+| 窓が要る | 202・`Location: /v1/confirms/{confirmId}`・本文は確かめの控え `{confirmId, state: "pending", heading, count, createdAt, finishedAt, code, detail, trusted, busy}` |
+| 窓を出す前に断る | 403 種類・400・404・503 `approvalUnavailable`・429（今までどおり。何も受け付けない） |
+
+- 同じ 202 の `{busy}` とは、本文の `confirmId` の有無で見分ける。
+- `GET /v1/confirms/{confirmId}?wait=秒`（0〜30。終わるまで待つ）：`state` は `pending`（窓を待つ）・`running`（許されて行っている）・`done`・`denied`・`changedWhileConfirming`・`approvalUnavailable`・`failed`。
+  `done` 以外で終わった時の `code` は、その場で行った時の誤りと同じ語（`confirmationDenied`・`changedWhileConfirming`・`approvalUnavailable`・`commandFailed`・`storeBusy`・`scopeNotGranted`）。`trusted` は［信頼して実行］か、番が来た時に信頼済みだった。`busy` は行ったが取り込みの途中で写しを差し替えていない。
+- `POST /v1/confirms/{confirmId}/cancel`：人が答える前だけ。列から外し、窓を出していれば閉じ、控えはすぐ捨てる（`state: "cancelled"` を返す。送っては取り消す繰り返しで控えが増えない）。
+  人が許した後・終わった後は 409 `confirmEnded`。許すのと取り消すのは錠の中で `pending` から動かすので、片方だけが起きる（窓が閉じるのと人が押すのが重なっても行わない）。
+- **控えの期限**：終わってから 10 分（許しの結果と同じ `KeepDecided`）。答えを待つ間は捨てない（列に 8 までなので溜まらない）。起動し直すと消える（メモリだけ）。
+- **自分の物だけ**：控えに頼んだソフト（許しの行の ID。api.json のトークンは「古い1本」で1つ）を書き、違えば 404 `confirmNotFound`（知らない・期限切れと同じ答えで、在るかを漏らさない）。ID は GUID。
+- 種類は問わない（自分の頼んだ物を見る・やめるだけ）。取り消しは書き込みにしない（何も変えない）。
 - **Enter は［キャンセル］**（頼んでいないのに出る窓。許しの窓と同じ）。［実行］は赤いボタン、初めの焦点は［キャンセル］。
 
 ### 信頼（まとめ役が決めた細部）
@@ -45,7 +65,7 @@
 |---|---|---|---|
 | 名前を変える | `PUT /v1/modifications/{id}/name` | `{"name"}`（同じアバターに同じ名前があれば 409 `modificationNameTaken`） | なし |
 | 複製する | `POST /v1/modifications/{id}/duplicate` | `{"name"?, "avatarId"?}`（省くと「〇〇のコピー」・同じアバター。201 と `Location`） | なし |
-| 削除する | `POST /v1/modifications/delete` | `{"ids": [...]}`（200件まで。答えは 204） | あり |
+| 削除する | `POST /v1/modifications/delete` | `{"ids": [...]}`（200件まで。窓なら 202、信頼したソフトは 204） | あり |
 | 写真を足す | `POST /v1/modifications/{id}/images` | 本文に画像のバイト（20MB まで・413 `imageTooLarge`。読めなければ 500 `commandFailed`） | なし |
 | 写真を外す | `POST /v1/modifications/{id}/images/remove` | `{"names": [...]}`（ファイルも消える） | あり |
 | 写真を動かす | `POST /v1/modifications/{id}/images/move` | `{"name", "delta"}` | なし |
@@ -58,4 +78,4 @@
 
 - `organize`：ユーザータグ・属性の名前の変更（まとめるは別の道にし、名前の変更は今ある名前なら 409）・消す・小分類の移動・大分類の入れ子・メモ・並べ替え・最初から並べる。
 - `savedSearches`：足す（`search` は `POST /v1/search` の条件。保存の形に戻せない式は 400）・名前の変更・消す・並べ替え。
-- MCP の道具（[mcp.md](mcp.md)）。窓・信頼の扱いは API と同じ。確かめを待つ道具は、通訳の問い合わせの時間切れ（45秒）を延ばす。
+- MCP の道具（[mcp.md](mcp.md)）。窓・信頼の扱いは API と同じ。確かめを待つ道具は、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返す。

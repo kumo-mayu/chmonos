@@ -119,6 +119,9 @@ public sealed class TokenAndScopeTests : LocalApiFixture
 
         // manifest の送り直しは許しそのものを変える口で、増えた所は窓で人に聞く（メニューの宣言の口と同じく、書き込みの種類で守らない）
         "PUT " + ApiClientEndpoints.ManifestPath,
+
+        // 確かめの取り消しは自分の頼んだ物をやめるだけで、何も書かない（持ち主でなければ 404。ApiModificationWriteTests）
+        "POST /v1/confirms/{confirmId}/cancel",
     };
 
     /// <summary>Guard より前に本文を読む口・本文を確かめる口に渡す、形だけ合った本文</summary>

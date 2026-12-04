@@ -8,7 +8,7 @@ namespace Chmonos.Api;
 /// <summary>
 /// 改変の名前の変更・複製・削除と写真（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 4。docs/spec/local-api-organize.md）。
 /// 種類は今の <see cref="ApiScopes.Modifications"/>。元に戻せない物（改変の削除・写真を外す）は、1回の要求に何件でも入れられる形にし、
-/// 行う前に確かめの窓を1回だけ出す（<see cref="ApiClientRequests.ConfirmAsync"/>）。名前の変更・複製・写真の追加と並べ替えは戻せるので窓を出さない。
+/// 行う前に確かめの窓を1回だけ出す（<see cref="ConfirmedAsync"/>。要求は待たせず 202 と confirmId で答える）。名前の変更・複製・写真の追加と並べ替えは戻せるので窓を出さない。
 /// 写真は本文の画像のバイトで受ける（ローカルのパスで受けると、ブラウザのページを含むどのソフトにも、使う人のファイルを Chmonos に読ませる口になる）
 /// </summary>
 internal static partial class ApiEndpoints
@@ -104,18 +104,19 @@ internal static partial class ApiEndpoints
             var lines = records.Select(record =>
                 $"{record.Name}（{avatars.GetValueOrDefault(record.AvatarItemId) ?? record.AvatarItemId}）"
                 + (record.Images.Count > 0 ? $"・写真 {record.Images.Count} 枚" : string.Empty)).ToList();
-            await requests.ConfirmAsync(ApiCallerInfo.Of(context), $"次の {records.Count} 件の改変を削除します。貼った写真も消え、元に戻せません。", lines, context.RequestAborted);
-
-            // 窓の間に消えた改変があれば、どれも消さずに断る（人が見た物と違う物を消さない）
-            await CurrentModificationsAsync(state, ids, CancellationToken.None, conflict: true);
-            var busy = await writer.RunManyAsync(
-                [.. ids.Select(id => (UiCommand)new UiCommand.DeleteModification(id))], "modifications", ids, ids.Select(state.Paths.ModificationFile));
-            return busy is not null
-                ? Results.Json(new AcceptedAnswer(busy), json.AcceptedAnswer, statusCode: StatusCodes.Status202Accepted)
-                : Results.NoContent();
+            return await ConfirmedAsync(
+                requests, context, ApiScopes.Modifications, $"次の {records.Count} 件の改変を削除します。貼った写真も消え、元に戻せません。", lines,
+                async () =>
+                {
+                    // 窓の間に消えた改変があれば、どれも消さずに断る（人が見た物と違う物を消さない）
+                    await CurrentModificationsAsync(state, ids, CancellationToken.None, conflict: true);
+                    return await writer.RunManyAsync(
+                        [.. ids.Select(id => (UiCommand)new UiCommand.DeleteModification(id))], "modifications", ids, ids.Select(state.Paths.ModificationFile));
+                },
+                Results.NoContent);
         })
-            .Takes<IdsRequest>().Produces(204)
-            .WithSummary("改変を削除する（200件まで。元に戻せないので Chmonos の画面で1回確かめる。信頼したソフトは確かめない。書き込み）");
+            .Takes<IdsRequest>().Produces(204).Produces<ConfirmStatus>(202)
+            .WithSummary("改変を削除する（200件まで。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId を返し、結果は /v1/confirms/{confirmId}。信頼したソフトはその場で行い 204。書き込み）");
 
         app.MapPost("/v1/modifications/{id}/images", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
@@ -160,19 +161,20 @@ internal static partial class ApiEndpoints
             var names = BatchOf(body.Names, "names", "写真のファイル名");
             var record = await GuardModificationAsync(writer, state, context, id);
             RequireImages(record, names);
-            await requests.ConfirmAsync(
-                ApiCallerInfo.Of(context), $"改変「{record.Name}」の写真 {names.Count} 枚を削除します。元に戻せません。", names, context.RequestAborted);
-
-            var current = await state.Store.Modifications.LoadAsync(id, CancellationToken.None)
-                ?? throw new QueryException(409, "changedWhileConfirming", "確かめている間に改変が消えました。");
-            RequireImages(current, names, conflict: true);
-            var busy = await writer.RunManyAsync(
-                [.. names.Select(name => (UiCommand)new UiCommand.RemoveModificationImage(id, name))], "modifications", [id], [state.Paths.ModificationFile(id)]);
-            return busy is not null
-                ? Results.Json(new AcceptedAnswer(busy), json.AcceptedAnswer, statusCode: StatusCodes.Status202Accepted)
-                : ApiHost.Json(Catalogs.Modification(state.Snapshot, id, includeDetached: true), json.ModificationRef);
+            return await ConfirmedAsync(
+                requests, context, ApiScopes.Modifications, $"改変「{record.Name}」の写真 {names.Count} 枚を削除します。元に戻せません。", names,
+                async () =>
+                {
+                    var current = await state.Store.Modifications.LoadAsync(id, CancellationToken.None)
+                        ?? throw new QueryException(409, "changedWhileConfirming", "確かめている間に改変が消えました。何も削除していません。");
+                    RequireImages(current, names, conflict: true);
+                    return await writer.RunManyAsync(
+                        [.. names.Select(name => (UiCommand)new UiCommand.RemoveModificationImage(id, name))], "modifications", [id], [state.Paths.ModificationFile(id)]);
+                },
+                () => ApiHost.Json(Catalogs.Modification(state.Snapshot, id, includeDetached: true), json.ModificationRef));
         })
-            .Takes<ModificationImagesRemoveRequest>().Answers<ModificationRef>("改変の写真を外す（ファイルも消える。元に戻せないので Chmonos の画面で1回確かめる。書き込み）");
+            .Takes<ModificationImagesRemoveRequest>().Answers<ModificationRef>("改変の写真を外す（ファイルも消える。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+            .Produces<ConfirmStatus>(202);
 
         app.MapPost("/v1/modifications/{id}/images/move", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {

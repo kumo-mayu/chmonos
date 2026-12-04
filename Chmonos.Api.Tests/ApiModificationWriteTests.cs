@@ -21,6 +21,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     private const string Legacy = "test-token-legacy-mod-0123456789";
     private const string Granted = "test-token-granted-mod-0123456789";
     private const string ReadOnly = "test-token-readonly-mod-0123456789";
+    private const string Other = "test-token-other-mod-0123456789";
     private const string AvatarId = "7000001";
 
     /// <summary>1×1 の PNG（作り物の写真）。</summary>
@@ -36,6 +37,9 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     private WebApplication? _app;
     private DataStore _store = null!;
     private HttpClient _client = null!;
+    private DateTimeOffset _now = new(2026, 12, 4, 9, 0, 0, TimeSpan.FromHours(9));
+    private TaskCompletionSource? _commandGate;
+    private readonly TaskCompletionSource _commandStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public async Task InitializeAsync()
     {
@@ -43,7 +47,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("granted", Granted, ApiScopes.Modifications), Client("readonly", ReadOnly, ApiScopes.Tags)],
+            Clients = [Client("granted", Granted, ApiScopes.Modifications), Client("readonly", ReadOnly, ApiScopes.Tags), Client("other", Other, ApiScopes.Modifications)],
         });
         JsonStore.Write(_store.Paths.AvatarRegistryFile, new AvatarRegistry { Entries = [new AvatarRegistryEntry { ItemId = AvatarId, BoothName = "作り物のアバター" }] });
         await _store.Modifications.SaveAsync(new ModificationRecord { Id = "mod-0001", AvatarItemId = AvatarId, Name = "作り物の改変" });
@@ -54,8 +58,20 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         var booth = new BoothClient(new HttpClient(new NoNetwork()), settings, (_, _) => Task.CompletedTask);
         var modifications = new ModificationService(_store, new ImagePipeline(booth, _store.Paths, settings));
         var handler = new CommandHandler(null!, null!, modifications: modifications);
-        var hooks = new ApiWriteHooks((command, token) => handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api), Approvals: _approvals);
-        (_app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(_root, 0, Legacy, [], Watch: false, Store: _store, Writes: hooks));
+        var hooks = new ApiWriteHooks(
+            async (command, token) =>
+            {
+                // 許した後の実行の途中を止めて見る試験のため、削除の命令の前で止められるようにする
+                if (_commandGate is { } gate && command is UiCommand.DeleteModification)
+                {
+                    _commandStarted.TrySetResult();
+                    await gate.Task;
+                }
+
+                return await handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api);
+            },
+            Approvals: _approvals);
+        (_app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(_root, 0, Legacy, [], Clock: () => _now, Watch: false, Store: _store, Writes: hooks));
         await _app.StartAsync();
         _client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{new Uri(_app.Urls.Single()).Port}"), Timeout = TimeSpan.FromSeconds(20) };
         Use(Granted);
@@ -92,6 +108,31 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
 
     private Task<HttpResponseMessage> DeleteAsync(params string[] ids)
         => _client.PostAsync("/v1/modifications/delete", Json(JsonSerializer.Serialize(new { ids })));
+
+    /// <summary>窓を待たせずに 202 で受け付けたのを確かめ、確かめの ID を返す。</summary>
+    private static async Task<string> AcceptedIdAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var body = await BodyOf(response);
+        Assert.Equal("pending", body.GetProperty("state").GetString());
+        var id = body.GetProperty("confirmId").GetString()!;
+        Assert.Equal($"/v1/confirms/{id}", response.Headers.Location?.OriginalString);
+        return id;
+    }
+
+    /// <summary>終わるまで待って結果を読む（API の wait で待つので、試験は時間を数えない）。</summary>
+    private async Task<JsonElement> ResultAsync(string id)
+    {
+        var response = await _client.GetAsync($"/v1/confirms/{id}?wait=15");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await BodyOf(response);
+    }
+
+    private static void AssertFinished(JsonElement result, string state, string? code)
+    {
+        Assert.Equal(state, result.GetProperty("state").GetString());
+        Assert.Equal(code, result.GetProperty("code").GetString());
+    }
 
     [Fact]
     public async Task 名前の変更は_書いて改変を返し_同じアバターの同じ名前は409()
@@ -130,11 +171,14 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 削除は_まとめて1回だけ窓で聞き_許したら全部消す()
+    public async Task 削除は_202で受け付け_まとめて1回だけ窓で聞き_許したら全部消して問い合わせにdoneを返す()
     {
         _approvals.Next = new ApiConfirmDecision(true);
-        var response = await DeleteAsync("mod-0001", "mod-0002");
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001", "mod-0002"));
+        var result = await ResultAsync(id);
+        AssertFinished(result, "done", null);
+        Assert.Equal(2, result.GetProperty("count").GetInt32());
+        Assert.False(result.GetProperty("trusted").GetBoolean());
 
         var asked = Assert.Single(_approvals.Asked);
         Assert.Equal(2, asked.Lines.Count);
@@ -148,13 +192,12 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 窓の間に対象が消えたら_許しても409でどれも消さない()
+    public async Task 窓の間に対象が消えたら_許してもchangedWhileConfirmingでどれも消さない()
     {
         _approvals.Next = new ApiConfirmDecision(true);
         _approvals.WhileShown = () => _store.Modifications.DeleteAsync("mod-0002");
-        var response = await DeleteAsync("mod-0001", "mod-0002");
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("changedWhileConfirming", await CodeOf(response));
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001", "mod-0002"));
+        AssertFinished(await ResultAsync(id), "changedWhileConfirming", "changedWhileConfirming");
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
     }
 
@@ -170,12 +213,11 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 削除は_窓でキャンセルされたら403で何も消さない()
+    public async Task 削除は_窓でキャンセルされたらdeniedで何も消さない()
     {
         _approvals.Next = ApiConfirmDecision.Dismissed;
-        var response = await DeleteAsync("mod-0001", "mod-0002");
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.Equal("confirmationDenied", await CodeOf(response));
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001", "mod-0002"));
+        AssertFinished(await ResultAsync(id), "denied", "confirmationDenied");
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0002"));
     }
@@ -204,11 +246,13 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     public async Task 信頼して実行したソフトは_次から窓を出さず_信頼を外すとまた聞く()
     {
         _approvals.Next = new ApiConfirmDecision(true, Trust: true);
-        Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync("mod-0001")).StatusCode);
+        var first = await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0001")));
+        AssertFinished(first, "done", null);
+        Assert.True(first.GetProperty("trusted").GetBoolean());
         Assert.Single(_approvals.Asked);
         Assert.True(_store.ApiClients.Load().Clients.Single(client => client.Id == "granted").Trusted);
 
-        // 信頼したので、窓の答えが「キャンセル」でも聞かずに行う
+        // 信頼したので、窓の答えが「キャンセル」でも聞かずに、その場で行って 204（202 にしない）
         _approvals.Next = ApiConfirmDecision.Dismissed;
         Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync("mod-0002")).StatusCode);
         Assert.Single(_approvals.Asked);
@@ -219,8 +263,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         {
             Clients = list.Clients.Select(client => client.Id == "granted" ? client with { Trusted = false } : client).ToList(),
         });
-        var again = await DeleteAsync("mod-0003");
-        Assert.Equal(HttpStatusCode.Forbidden, again.StatusCode);
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0003"))), "denied", "confirmationDenied");
         Assert.Equal(2, _approvals.Asked.Count);
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0003"));
     }
@@ -230,7 +273,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     {
         Use(Legacy);
         _approvals.Next = new ApiConfirmDecision(true, Trust: true);
-        Assert.Equal(HttpStatusCode.NoContent, (await DeleteAsync("mod-0001")).StatusCode);
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0001"))), "done", null);
         Assert.False(Assert.Single(_approvals.Asked).CanTrust);
         Assert.All(_store.ApiClients.Load().Clients, client => Assert.False(client.Trusted));
     }
@@ -252,9 +295,151 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
 
         _approvals.Next = new ApiConfirmDecision(true);
         var removed = await _client.PostAsync("/v1/modifications/mod-0001/images/remove", Json(JsonSerializer.Serialize(new { names = images })));
-        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(removed)), "done", null);
         Assert.Equal(2, Assert.Single(_approvals.Asked).Lines.Count);
         Assert.Empty((await _store.Modifications.LoadAsync("mod-0001"))!.Images);
+    }
+
+    private Task WindowShownAsync() => _approvals.Shown.WaitAsync(TimeSpan.FromSeconds(10)).ContinueWith(shown => Assert.True(shown.Result, "窓が出ませんでした"));
+
+    private Task<HttpResponseMessage> CancelAsync(string id) => _client.PostAsync($"/v1/confirms/{id}/cancel", null);
+
+    [Fact]
+    public async Task 窓を出す番に画面が閉じていたら_approvalUnavailableで何も消さない()
+    {
+        _approvals.Hold = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var first = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+        var second = await AcceptedIdAsync(await DeleteAsync("mod-0002"));
+
+        _approvals.CanAsk = false;
+        _approvals.Hold.SetResult();
+        AssertFinished(await ResultAsync(first), "done", null);
+        AssertFinished(await ResultAsync(second), "approvalUnavailable", "approvalUnavailable");
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0002"));
+        Assert.Single(_approvals.Asked);
+    }
+
+    [Fact]
+    public async Task ほかのソフトの確かめは_読めず取り消せず_404で在るかも言わない()
+    {
+        _approvals.Hold = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+
+        foreach (var other in new[] { Other, Legacy })
+        {
+            Use(other);
+            var read = await _client.GetAsync($"/v1/confirms/{id}");
+            Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
+            Assert.Equal("confirmNotFound", await CodeOf(read));
+            Assert.Equal(HttpStatusCode.NotFound, (await CancelAsync(id)).StatusCode);
+        }
+
+        // 知らない ID と同じ答え
+        Assert.Equal("confirmNotFound", await CodeOf(await _client.GetAsync("/v1/confirms/0123456789abcdef0123456789abcdef")));
+
+        Use(Granted);
+        _approvals.Hold.SetResult();
+        AssertFinished(await ResultAsync(id), "done", null);
+    }
+
+    [Fact]
+    public async Task 取り消すと_窓を閉じて何も消さず_控えもすぐ捨てて_列の数から外す()
+    {
+        _approvals.Hold = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+        var window = _approvals.LastToken;
+        _approvals.PressAnyway = true;
+
+        // 列の上限（許しの求めと合わせて8）まで溜める
+        var queued = new List<string>();
+        for (var i = 0; i < 7; i++)
+        {
+            queued.Add(await AcceptedIdAsync(await DeleteAsync("mod-0002")));
+        }
+
+        Assert.Equal((HttpStatusCode)429, (await DeleteAsync("mod-0002")).StatusCode);
+
+        var cancelled = await CancelAsync(id);
+        Assert.Equal(HttpStatusCode.OK, cancelled.StatusCode);
+        Assert.Equal("cancelled", (await BodyOf(cancelled)).GetProperty("state").GetString());
+        Assert.True(window.IsCancellationRequested);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/v1/confirms/{id}")).StatusCode);
+
+        // 取り消した分は列の数から外れる（外さないと、送っては取り消すだけで列が詰まる）
+        queued.Add(await AcceptedIdAsync(await DeleteAsync("mod-0002")));
+
+        // 列で待っている物・次に出した窓も、取り消せば行わない
+        foreach (var waiting in queued)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await CancelAsync(waiting)).StatusCode);
+        }
+
+        _approvals.Hold = null;
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0002"));
+
+        // 列は詰まらずに次を聞く
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0002"))), "done", null);
+        Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
+    }
+
+    [Fact]
+    public async Task 人が許した後は_取り消しが409で効かず_最後まで全部消す()
+    {
+        _commandGate = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001", "mod-0002"));
+        await _commandStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var cancel = await CancelAsync(id);
+        Assert.Equal(HttpStatusCode.Conflict, cancel.StatusCode);
+        Assert.Equal("confirmEnded", await CodeOf(cancel));
+        Assert.Equal("running", (await BodyOf(await _client.GetAsync($"/v1/confirms/{id}"))).GetProperty("state").GetString());
+
+        _commandGate.SetResult();
+        AssertFinished(await ResultAsync(id), "done", null);
+        Assert.Null(await _store.Modifications.LoadAsync("mod-0001"));
+        Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
+    }
+
+    [Fact]
+    public async Task 終わった確かめは_10分だけ覚えて捨てる()
+    {
+        _approvals.Next = new ApiConfirmDecision(true);
+        var id = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        AssertFinished(await ResultAsync(id), "done", null);
+
+        _now += TimeSpan.FromMinutes(9);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/v1/confirms/{id}")).StatusCode);
+        _now += TimeSpan.FromMinutes(2);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/v1/confirms/{id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task 列で待つ間に種類を外されたら_窓を出さずにscopeNotGrantedで終わる()
+    {
+        _approvals.Hold = new TaskCompletionSource();
+        _approvals.Next = new ApiConfirmDecision(true);
+        var first = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+        var second = await AcceptedIdAsync(await DeleteAsync("mod-0002"));
+
+        await _store.ApiClients.UpdateAsync(list => list with
+        {
+            Clients = list.Clients.Select(client => client.Id == "granted" ? client with { Scopes = [] } : client).ToList(),
+        });
+        _approvals.Hold.SetResult();
+        AssertFinished(await ResultAsync(first), "done", null);
+        AssertFinished(await ResultAsync(second), "failed", "scopeNotGranted");
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0002"));
+        Assert.Single(_approvals.Asked);
     }
 
     /// <summary>作り物の窓：押すボタンを決めておき、聞かれた物を控える。</summary>
@@ -272,11 +457,37 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         /// <summary>窓を出している間に起きる事（人が見ている間に別の所で改変が消えた、など）。</summary>
         public Func<Task>? WhileShown { get; set; }
 
+        /// <summary>窓を出したまま人が答えないでいる（解くまで答えを返さない）。</summary>
+        public TaskCompletionSource? Hold { get; set; }
+
+        /// <summary>取り消しで窓を閉じられても、押すボタン（<see cref="Next"/>）を返す（取り消しと人の答えが重なった時）。</summary>
+        public bool PressAnyway { get; set; }
+
+        /// <summary>窓を出すたびに1つ増える（試験が窓の出たのを待つ）。</summary>
+        public SemaphoreSlim Shown { get; } = new(0);
+
+        /// <summary>最後に出した窓の取り消し（ソフトが取り消したら窓を閉じる）。</summary>
+        public CancellationToken LastToken { get; private set; }
+
         public async Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
         {
             lock (Asked)
             {
                 Asked.Add(request);
+                LastToken = cancellationToken;
+            }
+
+            Shown.Release();
+            if (Hold is { } hold)
+            {
+                try
+                {
+                    await hold.Task.WaitAsync(cancellationToken);
+                }
+                catch (OperationCanceledException) when (PressAnyway)
+                {
+                    // 窓が閉じられるのと同じ時に人が［実行］を押した
+                }
             }
 
             if (WhileShown is { } during)

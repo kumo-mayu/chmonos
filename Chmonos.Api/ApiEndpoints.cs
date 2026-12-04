@@ -273,6 +273,7 @@ internal static partial class ApiEndpoints
 
         MapCurationWrites(app);
         MapModificationWrites(app);
+        MapConfirms(app);
         MapDescription(app);
         MapStored(app);
         MapInternal(app);

@@ -116,6 +116,7 @@ namespace Chmonos.Query;
 [JsonSerializable(typeof(ModificationDuplicateRequest))]
 [JsonSerializable(typeof(ModificationImagesRemoveRequest))]
 [JsonSerializable(typeof(ModificationImageMoveRequest))]
+[JsonSerializable(typeof(ConfirmStatus))]
 public sealed partial class QueryJsonContext : JsonSerializerContext
 {
 }
