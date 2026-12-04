@@ -534,6 +534,25 @@ public sealed class ApiClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 列で待つ間に画面を閉じたら_拒否ではなく聞けなかったと返し_数えない()
+    {
+        await StartAsync();
+
+        // 別のソフトの窓を開いている間に求めが列に並び、その窓に答える前に画面が閉じた
+        var other = await RequestIdAsync("別の作り物", "tags");
+        var otherAsked = await _approvals.NextAsync();
+        var queued = await RequestIdAsync("作り物の道具", "marks");
+        _approvals.CanAsk = false;
+        otherAsked.Answer(ApiClientDecision.Dismissed);
+        await ResultAsync(other);
+
+        // 人は窓を見ていないので denied にしない（入口の 503 と同じ語）。止めるまでの回数にも数えない
+        Assert.Equal("approvalUnavailable", (await ResultAsync(queued)).GetProperty("state").GetString());
+        Assert.Equal(1, _approvals.AskedCount);
+        Assert.Empty(Refusals);
+    }
+
+    [Fact]
     public async Task 求めが重なったとき_同じソフトの求めは1回の拒否に数え_列に残った止めたソフトの求めは窓を出さずに断る()
     {
         await StartAsync();

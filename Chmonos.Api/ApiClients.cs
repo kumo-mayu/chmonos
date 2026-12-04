@@ -705,6 +705,12 @@ internal sealed class ApiClientRequests
     public const string Denied = "denied";
     public const string Delivered = "delivered";
 
+    /// <summary>
+    /// 列で窓を出す番が来た時に、窓を出せなかった（画面を閉じていた）。人は窓を見ていないので「拒否」と言わない。
+    /// 入口の 503 と同じ code の語にして、ソフトが同じ扱い（画面を開いてもらってから送り直す）にできるようにする
+    /// </summary>
+    public const string Unavailable = "approvalUnavailable";
+
     private readonly object _lock = new();
     private readonly Dictionary<string, Entry> _byId = new(StringComparer.Ordinal);
     private readonly Channel<object> _queue = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
@@ -1009,7 +1015,7 @@ internal sealed class ApiClientRequests
         MenusChanged?.Invoke();
     }
 
-    /// <summary>このソフトの宣言の状態（pending・denied・approved）と、聞いている宣言。</summary>
+    /// <summary>このソフトの宣言の状態（pending・denied・approved・approvalUnavailable）と、聞いている宣言。</summary>
     public (string State, IReadOnlyList<PluginMenuItemRef>? Pending) MenuStateOf(string clientId)
     {
         lock (_lock)
@@ -1089,6 +1095,15 @@ internal sealed class ApiClientRequests
             }
 
             var blocked = _book.IsBlocked(client.Name, client.ExePath, client.Origin);
+
+            // 止めの方を先に言う（入口と同じ順。画面を開いても窓は出ない）。止めていないのに窓を出せないなら、人は見ていないので拒否にしない
+            if (!blocked && _approvals is not { CanAsk: true })
+            {
+                state = Unavailable;
+                Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目の宣言を、画面が開いていないので聞けなかった");
+                return true;
+            }
+
             var info = new PluginMenuRequestInfo(
                 client.Name, client.ExePath, client.Origin, change, current.Count == 0, _book.RefusalsLeft(client.Name, client.ExePath, client.Origin));
             ApiClientDecision decision;
@@ -1340,7 +1355,7 @@ internal sealed class ApiClientRequests
         }
     }
 
-    /// <summary>このソフトの送り直しの状態（pending・denied・approved と、欄の宣言を書けなかった code）。送っていなければ approved。</summary>
+    /// <summary>このソフトの送り直しの状態（pending・denied・approved・approvalUnavailable と、欄の宣言を書けなかった code）。送っていなければ approved。</summary>
     public ManifestState ManifestStateOf(string clientId)
     {
         lock (_lock)
@@ -1412,6 +1427,14 @@ internal sealed class ApiClientRequests
             var renamed = change.NameChanged;
             var blocked = _book.IsBlocked(row.Name, row.ExePath, row.Origin) || (renamed && _book.IsBlocked(manifest.Name, row.ExePath, row.Origin));
             taken |= renamed && _book.NameTaken(row.Id, manifest.Name, row.ExePath, row.Origin);
+
+            // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否にしない
+            if (!blocked && !taken && _approvals is not { CanAsk: true })
+            {
+                state = new ManifestState(Unavailable);
+                Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを、画面が開いていないので聞けなかった");
+                return true;
+            }
 
             // 窓の名前・拒否の数え方は許した時の名前のまま（ほかの送り直しと同じ）。新しい名前は Change に載せて窓に「旧 → 新」で出す
             var info = new ApiClientRequestInfo(
@@ -1570,6 +1593,8 @@ internal sealed class ApiClientRequests
                     entry.ClaimWhenAsked = claim;
                 }
 
+                // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
+                var unavailable = !blocked && !taken && _approvals is not { CanAsk: true };
                 ApiClientDecision decision;
                 try
                 {
@@ -1592,7 +1617,7 @@ internal sealed class ApiClientRequests
 
                 lock (_lock)
                 {
-                    entry.State = decision.Approved ? Approved : Denied;
+                    entry.State = decision.Approved ? Approved : unavailable ? Unavailable : Denied;
 
                     // 人が選べるのは求められた物の中だけ（窓が求められていない物を足して返しても、許さない）
                     entry.Scopes = decision.Approved
@@ -1609,7 +1634,8 @@ internal sealed class ApiClientRequests
                 {
                     Core.Diagnostics.AppLog.Note(
                         "外から使う API",
-                        blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
+                        unavailable ? $"ソフト「{info.Name}」の求めを、画面が開いていないので聞けなかった"
+                            : blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
                             : taken ? $"ソフト「{info.Name}」の求めを、名前空間「{info.Namespace}」をほかのソフトが使い始めたので断った"
                             : $"ソフト「{info.Name}」の求めを断った");
                 }

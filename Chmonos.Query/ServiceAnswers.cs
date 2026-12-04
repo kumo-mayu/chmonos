@@ -132,7 +132,7 @@ public sealed record ClientRequestAccepted(string RequestId, string State);
 public sealed record ClientResultRequest(string RequestId, int? Wait);
 
 /// <summary>
-/// 結果（<see cref="State"/>：pending・approved・denied・delivered）。トークンは approved の1回だけ入る。
+/// 結果（<see cref="State"/>：pending・approved・denied・delivered・approvalUnavailable〔窓を出す番に画面が開いていなかった〕）。トークンは approved の1回だけ入る。
 /// 2回目からは delivered で、トークンは入らない（Chmonos はハッシュしか持たない）
 /// </summary>
 /// <param name="Schema">

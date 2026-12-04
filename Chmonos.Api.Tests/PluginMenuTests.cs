@@ -259,12 +259,52 @@ public sealed class PluginMenuTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, (await put).StatusCode);
 
         asked.Answer(ApiClientDecision.Refusal);
-        await WaitUntilAsync(() => _store.ApiClients.Load().Refusals.Count == 1);
+
+        // 状態が denied になるのを待つ。列は拒否の回数を書き終えてから状態を出すので、回数のファイルだけを待つと、
+        // 状態を出す前の GET が pending を受け取ることがあった（全テストの負荷の時に1回落ちた。2026-12-04）
+        await WaitStateAsync("denied");
 
         Assert.Equal("衣装をプレビュー", Assert.Single(Assert.Single(_hub.MenusFor(PluginMenus.WhereItem, [])).Items).Label);
         Assert.Equal(1, _store.ApiClients.Load().Refusals.Single().Count);
-        var state = await JsonOf(await SendAsync(HttpMethod.Get, "/v1/plugin/menu", ToolToken));
-        Assert.Equal("denied", state.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task 列で待つ間に画面を閉じたら_拒否ではなく聞けなかったと返し_数えない()
+    {
+        await ApproveFirstAsync(Preview);
+
+        // 別のソフトの窓を開いている間に変えた宣言を列に並べ、答える前に画面が閉じた
+        var otherPut = PutMenuAsync(new { items = new[] { Export } }, OtherToken);
+        var otherAsked = await _approvals.NextAsync();
+        var changed = new { id = "preview", label = "プレビューする", where = new[] { "item" } };
+        Assert.Equal(HttpStatusCode.Accepted, (await PutMenuAsync(new { items = new[] { changed } })).StatusCode);
+        _approvals.CanAsk = false;
+        otherAsked.Answer(ApiClientDecision.Dismissed);
+        await otherPut;
+
+        // 人は窓を見ていないので denied にしない（入口の 503 と同じ語）。止めるまでの回数にも数えない
+        await WaitStateAsync("approvalUnavailable");
+        Assert.Equal(2, _approvals.AskedCount);
+        Assert.Empty(_store.ApiClients.Load().Refusals);
+        Assert.Equal("衣装をプレビュー", _hub.MenusFor(PluginMenus.WhereItem, [])[0].Items[0].Label);
+    }
+
+    /// <summary>GET /v1/plugin/menu の state が <paramref name="state"/> になるまで待つ（列は別のスレッドで答えを出す）。</summary>
+    private async Task WaitStateAsync(string state)
+    {
+        string? now = null;
+        for (var i = 0; i < 400; i++)
+        {
+            now = (await JsonOf(await SendAsync(HttpMethod.Get, "/v1/plugin/menu", ToolToken))).GetProperty("state").GetString();
+            if (now == state)
+            {
+                return;
+            }
+
+            await Task.Delay(25);
+        }
+
+        Assert.Equal(state, now);
     }
 
     [Fact]
@@ -514,7 +554,7 @@ public sealed class PluginMenuTests : IAsyncLifetime
     {
         private readonly System.Threading.Channels.Channel<Asked> _asked = System.Threading.Channels.Channel.CreateUnbounded<Asked>();
 
-        public bool CanAsk => true;
+        public bool CanAsk { get; set; } = true;
 
         public int AskedCount;
 
