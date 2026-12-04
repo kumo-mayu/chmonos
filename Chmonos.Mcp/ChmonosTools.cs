@@ -162,6 +162,9 @@ internal static partial class ChmonosTools
 
         // 改変を変える道具（2026-12-04。ChmonosWriteTools）
         .. ChmonosWriteTools.All,
+
+        // ユーザータグと属性を整理する道具（2026-12-04。ChmonosOrganizeTools）
+        .. ChmonosOrganizeTools.All,
     ];
 
     // ---- 道具の中身 ----

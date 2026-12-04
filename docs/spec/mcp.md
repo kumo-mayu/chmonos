@@ -2,7 +2,7 @@
 
 > **要点**：`Chmonos.exe --mcp [--store <保存先>]` で起動すると、画面を出さずに **MCP のサーバ（stdio）** として動き、AI（Claude Code・Claude Desktop など MCP の使い手）の問い合わせを
 > **今のローカル HTTP API に通訳する**（ユーザ判断 2026-11-13）。通訳は API に話すだけで、保存先を直に読まない・書かない・`app.lock` を取らない・BOOTH へ問い合わせない。
-> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）を足し、全部で28個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
+> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）、ユーザータグと属性を整理する道具（13個。下の「整理の道具」）を足し、全部で41個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
 > **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`ChmonosWriteTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
 
 ## 決めたこと（2026-11-13・ユーザ判断）
@@ -129,6 +129,24 @@
 - **表示の設定**：変える前に、対象の改変のアバターが隠す商品なら断る（読むときに改変1件を断るのと同じ。変えた後の答えで名前が出る）。答えは読むときと同じ形（`imageNames` を添え、隠す物を落とす）。
 - 前に読むだけで許したトークンには `modifications` が無い。変える道具は API の 403 `scopeNotGranted`（「つないでいるソフト」で許すよう言う文）をそのまま返す。求め直しはしない（人が設定で足せば次から通る）。
 - 取り消しの口（`POST /v1/confirms/{id}/cancel`）は道具にしない（AI が「要らなくなった」と決める場面が少なく、窓は使う人が［キャンセル］で閉じられる）。
+
+## 整理の道具（2026-12-04）
+
+`ChmonosOrganizeTools`。種類は `organize`。API の道は [local-api-organize-tags.md](local-api-organize-tags.md)。引数は snake_case、組の配列（`merges`・`tags`・`nests`）は API の本文の形のまま渡す。
+
+| 名前 | API |
+|---|---|
+| `rename_user_tag`・`rename_attribute` | `PUT /v1/user-tags/name`・`PUT /v1/attributes/name`（今ある名前は API の 409 の文を返す） |
+| `merge_user_tags`・`merge_attributes` | `POST …/merge`（確かめの窓・`destructiveHint`） |
+| `delete_user_tags`・`delete_attributes` | `POST …/delete`（確かめの窓・`destructiveHint`） |
+| `nest_user_tags` | `POST /v1/user-tags/nest`（確かめの窓・`destructiveHint`） |
+| `move_user_tag_sub` | `POST /v1/user-tags/move` |
+| `set_user_tag_memo`・`set_attribute_memo`・`set_attribute_default` | `PUT …/memo`・`PUT /v1/attributes/default` |
+| `reorder_user_tags`・`reorder_attributes` | `PUT …/order` |
+
+- 窓の要る道具は改変の削除と同じく、通訳の中で確かめの結果を待ち、待ちきれなければ `pending` と ID を返す（`get_confirm` で確かめる）。答えは書いた後の一覧（窓の後は `done` と文）。
+- 分類の名前は商品ごとの物ではないので、表示の設定で隠す物は無い（読む `list_classifications` も隠さない）。
+- 許しを求める時の種類に `organize` が加わった（前に許したトークンは求め直さない。足りなければ 403 の文をそのまま返す）。
 
 ## 上限（AI の文脈を食いすぎない）
 
