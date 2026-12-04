@@ -25,6 +25,12 @@ public static class SavedSearchImport
     {
         var where = search?.Where;
         var textOptions = search?.TextOptions;
+        if (where is not null)
+        {
+            // 一番上の節も1つだけ（and と並べた not などを黙って落とすと、送った物より広い検索を残す）
+            RequireOneOf(where);
+        }
+
         var top = where is null ? [] : where.And ?? [where];
         if (where?.And is { Count: 0 })
         {

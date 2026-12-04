@@ -314,6 +314,13 @@ public sealed class SavedSearchApiListTests : IDisposable
             Assert.True(ids.SequenceEqual(core), $"Core {name}: [{string.Join(",", core)}]");
             var api = Ids(snapshot, request.Where, request.TextOptions);
             Assert.True(ids.SequenceEqual(api), $"API {name}: [{string.Join(",", api)}]");
+
+            // 書き込みの道で保存の形へ戻して書き出し直すと、同じ式になる（読む口の答えを書く口が断らない）
+            var context = snapshot.ConditionContext(Now);
+            var entry = Search.SavedSearchImport.ToEntry(JsonSerializer.Deserialize(search.GetRawText(), QueryJson.Context.SavedSearchQuery), context);
+            Assert.Equal(
+                JsonSerializer.Serialize(JsonSerializer.Deserialize(search.GetRawText(), QueryJson.Context.SavedSearchQuery), QueryJson.Context.SavedSearchQuery),
+                JsonSerializer.Serialize(SavedSearchExport.Of(entry, context).Query, QueryJson.Context.SavedSearchQuery));
         }
 
         // 種類ごとの形：日付は同じ種類の or と not、ユーザータグは小分類と「小分類なし」
@@ -379,6 +386,7 @@ public sealed class SavedSearchApiListTests : IDisposable
     [InlineData("""{"textOptions":{"caseSensitive":true}}""", "unsupportedSearch")]
     [InlineData("""{"where":{"text":"夏"},"textOptions":{"targets":["知らない"]}}""", "unknownTarget")]
     [InlineData("""{"where":{"condition":{"kind":"知らない種類"}}}""", "unknownCondition")]
+    [InlineData("""{"where":{"and":[{"text":"夏"}],"not":{"condition":{"kind":"category","values":["3D衣装"]}}}}""", "invalidExpression")]
     public async Task 保存の形に戻すと条件が変わる式と読めない値は_400で断る(string body, string code)
     {
         var snapshot = await SnapshotAsync();
