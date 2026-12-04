@@ -70,6 +70,7 @@
 | [plugins-menu.md](spec/plugins-menu.md) | プラグインの②：項目の宣言（`PUT /v1/plugin/menu` の検証・控え・変わったら聞き直す窓）・画面の「ほかのソフト」（出す所・押せない理由・応答していない）・押したときの `menu` の出来事・結果を返す口・決めた数 |
 | [mcp.md](spec/mcp.md) | AI から使う：`Chmonos.exe --mcp` が MCP のサーバ（stdio）として API に通訳する。起動の分かれ方・探す・許し・トークンの控え・表示の設定・読む道具と改変を変える道具・確かめの待ち方・答えの上限・退けた案 |
 | [mcp-registry.md](spec/mcp-registry.md) | MCP の道具：統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション |
+| [mcp-saved-searches.md](spec/mcp-saved-searches.md) | MCP の道具：保存した検索を読む・変える。条件の中の隠す物を印 `withheld` に替える決まり |
 | [running-instances.md](spec/running-instances.md) | 動いている Chmonos の一覧：保存先によらない置き場に1本ごとの札（保存先・ポート・api.json の場所・exe）。トークンは書かない・落ちた残りの片付け・読む側の手引き |
 | [headless.md](spec/headless.md) | 画面を出さずに動かす（--headless）：起動の守り・通知領域のアイコン・窓を開く／閉じる／終える・画面に依存しない係 |
 | [architecture.md](spec/architecture.md) | `UiCommand` を通す物、持ち主を宣言した書き込み、スレッドとディスク、画面の履歴、partial の分け方、試験 |

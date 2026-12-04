@@ -209,6 +209,9 @@ internal static partial class ChmonosTools
             throw new ToolArgumentException("where は検索の式のオブジェクトで渡してください。");
         }
 
+        // list_saved_searches が伏せた印は API も式として断るが、印だけ消して送り直されると広がるので、理由と正しい使い方を先に言う
+        SavedSearchShaper.RejectWithheld(where, "where");
+
         JsonNode? expression = (query, where) switch
         {
             (null, null) => null,

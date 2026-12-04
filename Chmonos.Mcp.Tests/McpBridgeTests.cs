@@ -18,14 +18,14 @@ public sealed class McpBridgeTests : IAsyncLifetime
     private static JsonNode Parse(string text) => JsonNode.Parse(text)!;
 
     [Fact]
-    public async Task 道具は46個で_書き込みの道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
+    public async Task 道具は47個で_書き込みの道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
     {
         var client = await _harness.ConnectAsync(_harness.Options());
         var tools = await client.ListToolsAsync();
 
-        // 読む17個（2026-12-04 に get_stats と確かめの結果を引く get_confirm を足した）と、書き込み29個
+        // 読む18個（2026-12-04 に get_stats・確かめの結果を引く get_confirm・保存した検索の一覧 list_saved_searches を足した）と、書き込み29個
         // （登録簿などの5個は McpRegistryToolTests、改変の6個は McpWriteToolTests、タグと属性の整理の13個は McpOrganizeToolTests、保存した検索の5個は McpSavedSearchToolTests）
-        Assert.Equal(46, tools.Count);
+        Assert.Equal(47, tools.Count);
         var writers = ChmonosTools.All.Where(tool => tool.WriteScope is not null).Select(tool => tool.Name).ToHashSet();
         Assert.Equal(
             [
