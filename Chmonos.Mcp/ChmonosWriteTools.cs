@@ -89,7 +89,7 @@ internal static class ChmonosWriteTools
             """, Scope, MoveImageAsync),
 
         new("get_confirm", "確認の結果",
-            "delete_modifications・remove_modification_images が state: pending で返した確認の結果を確かめる（使う人が答えるまで少し待つ）。"
+            "元に戻せない変更の道具（delete_modifications・remove_modification_images・merge_user_tags など）が state: pending で返した確認の結果を確かめる（使う人が答えるまで少し待つ）。"
             + "同じ依頼を送り直すと窓がもう1つ出るので、送り直さずにこれを使う。",
             """
             { "type": "object", "required": ["confirm_id"], "properties": {
@@ -283,7 +283,7 @@ internal static class ChmonosWriteTools
     /// 元に戻せない書き込みの答えを読む。信頼したソフトなら API がその場で行って答える（204 は本文なし・写真を外すは改変）。
     /// 確かめの控え（confirmId）なら、終わるまで問い合わせ直す（<see cref="ChmonosBridge.ConfirmWait"/> まで）。
     /// </summary>
-    private static async Task<string> ConfirmedAsync(ToolCall call, JsonNode? answer, string doneMessage, Visibility? visibility)
+    internal static async Task<string> ConfirmedAsync(ToolCall call, JsonNode? answer, string doneMessage, Visibility? visibility)
     {
         if (answer?["confirmId"]?.GetValue<string>() is not { } confirmId)
         {

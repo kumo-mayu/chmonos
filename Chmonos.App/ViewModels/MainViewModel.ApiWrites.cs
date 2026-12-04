@@ -55,8 +55,20 @@ public sealed partial class MainViewModel
                 RefreshCounts();
                 break;
             case "userTags" or "attributes":
+                // 一覧だけ（足す・メモ・並べ替え・既定）。開いている管理の画面も読み直す：読み直さないと欄に古いメモが残り、
+                // 続けて打つと API の書いたメモを古い文で消す（2026-12-04。ショップのメモと同じ）
                 Search.RefreshFacets();
+                ReloadOpenManageScreen(write.Kind);
                 RefreshCounts();
+                break;
+            case "userTagsRewritten" or "attributesRewritten":
+                // 名前の変更・統合・削除・移動・入れ子（タグと属性の整理）は商品と保存した検索も書き換える。画面の管理の画面で書いた後と同じく
+                // 検索の写しごと読み直し（TagManageViewModel.RenameAsync の後の ReloadLibraryAsync）、保存した検索の条件も読み直す
+                RefreshMasters();
+                ReloadLibraryAsync().Forget();
+                Search.RestoreSavedSearches();
+                ReloadOpenManageScreen(write.Kind);
+                NoteOpenItemChangedOutsideAsync(write.Ids).Forget();
                 break;
             case "avatars":
                 // アバターの登録簿（名前・別名・持っているか・メモ・素体・素体の画像）。画面で書いた後と同じく候補を作り直し、開いていれば読み直す
@@ -79,6 +91,22 @@ public sealed partial class MainViewModel
             default:
                 RefreshCounts();
                 break;
+        }
+    }
+
+    /// <summary>
+    /// 開いているタグ・属性の管理の画面を読み直す。読み直しは打ちかけのメモを先に書き切ってから一覧を読み、選んでいた名前の行を選び直す
+    /// （<see cref="ManageViewModelBase{TRow, TOrphan}.ReloadAsync"/>）
+    /// </summary>
+    private void ReloadOpenManageScreen(string kind)
+    {
+        if (kind.StartsWith("userTags", StringComparison.Ordinal) && CurrentViewModel is TagManageViewModel tags)
+        {
+            tags.ReloadAsync().Forget();
+        }
+        else if (kind.StartsWith("attributes", StringComparison.Ordinal) && CurrentViewModel is AttributeManageViewModel attributes)
+        {
+            attributes.ReloadAsync().Forget();
         }
     }
 

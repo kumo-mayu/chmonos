@@ -18,22 +18,27 @@ public sealed class McpBridgeTests : IAsyncLifetime
     private static JsonNode Parse(string text) => JsonNode.Parse(text)!;
 
     [Fact]
-    public async Task 道具は28個で_書き込みの道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
+    public async Task 道具は41個で_書き込みの道具だけ読むだけの印を外し_元に戻せない物に印を付ける()
     {
         var client = await _harness.ConnectAsync(_harness.Options());
         var tools = await client.ListToolsAsync();
 
-        // 読む17個（2026-12-04 に get_stats と確かめの結果を引く get_confirm を足した）と、書き込み11個
-        // （登録簿などの5個は McpRegistryToolTests、改変の6個は McpWriteToolTests）
-        Assert.Equal(28, tools.Count);
+        // 読む17個（2026-12-04 に get_stats と確かめの結果を引く get_confirm を足した）と、書き込み24個
+        // （登録簿などの5個は McpRegistryToolTests、改変の6個は McpWriteToolTests、タグと属性の整理の13個は McpOrganizeToolTests）
+        Assert.Equal(41, tools.Count);
         var writers = ChmonosTools.All.Where(tool => tool.WriteScope is not null).Select(tool => tool.Name).ToHashSet();
         Assert.Equal(
             [
-                "add_modification_image", "delete_modifications", "duplicate_modification", "edit_avatar_base", "move_modification_image",
-                "remove_modification_images", "rename_modification", "set_avatar_base", "set_file_variations", "set_shop_memo", "update_avatar",
+                "add_modification_image", "delete_attributes", "delete_modifications", "delete_user_tags", "duplicate_modification", "edit_avatar_base",
+                "merge_attributes", "merge_user_tags", "move_modification_image", "move_user_tag_sub", "nest_user_tags",
+                "remove_modification_images", "rename_attribute", "rename_modification", "rename_user_tag", "reorder_attributes", "reorder_user_tags",
+                "set_attribute_default", "set_attribute_memo", "set_avatar_base", "set_file_variations", "set_shop_memo", "set_user_tag_memo", "update_avatar",
             ],
             writers.Order(StringComparer.Ordinal));
-        var destructive = new[] { "delete_modifications", "remove_modification_images" };
+        var destructive = new[]
+        {
+            "delete_modifications", "remove_modification_images", "merge_user_tags", "delete_user_tags", "nest_user_tags", "merge_attributes", "delete_attributes",
+        };
         Assert.All(tools, tool =>
         {
             Assert.Matches("^[a-z]+(_[a-z]+)*$", tool.Name);
@@ -130,7 +135,7 @@ public sealed class McpBridgeTests : IAsyncLifetime
             Assert.Equal("作り物の道具（MCP）", asked.Info.Name);
             // 書き込みの道具の種類を求める（2026-12-04。人は窓で外せる）
             Assert.Equal(
-                [Core.Models.ApiScopes.Avatars, Core.Models.ApiScopes.Modifications, Core.Models.ApiScopes.Tags, Core.Models.ApiScopes.Variations],
+                [Core.Models.ApiScopes.Avatars, Core.Models.ApiScopes.Modifications, Core.Models.ApiScopes.Organize, Core.Models.ApiScopes.Tags, Core.Models.ApiScopes.Variations],
                 asked.Info.Scopes.Order(StringComparer.Ordinal));
             asked.Decision.SetResult(new Api.ApiClientDecision(true, []));
         });

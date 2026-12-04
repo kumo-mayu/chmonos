@@ -74,7 +74,7 @@
 | `unity` | Unityへ送る | `POST …/send-to-unity`（商品・改変）・`/v1/unity/sends/{sendId}/cancel` |
 | `open` | 画面・エクスプローラで開く | `POST …/show`・`…/reveal`（データは変えないが、使う人の画面を動かす） |
 | `extensions` | ソフトの情報の置き場 | `PUT /v1/extensions/{ns}/schema` など。書けるのは許しを求めた時に名乗った名前空間（`namespace`）だけ（403 `notOwner`）。古いトークンには許さない（`me` にも出さない）。[local-api-extensions.md](local-api-extensions.md) |
-| `organize` | タグと属性の整理 | ユーザータグ・属性の名前の変更・まとめる・消す・付け替え・メモ・並べ替え（2026-12-04。古いトークンには許さない）。[local-api-organize.md](local-api-organize.md) |
+| `organize` | タグと属性の整理 | ユーザータグ・属性の名前の変更・まとめる・消す・小分類の移動・入れ子・メモ・並べ替え（2026-12-04。古いトークンには許さない）。[local-api-organize-tags.md](local-api-organize-tags.md) |
 | `savedSearches` | 保存した検索 | 保存した検索の足す・名前の変更・消す・並べ替え（2026-12-04。古いトークンには許さない）。[local-api-organize.md](local-api-organize.md) |
 | `variations` | ファイルのバリエーション | `PATCH /v1/items/{id}/file-variations`（2026-12-04。[local-api-registry.md](local-api-registry.md)） |
 

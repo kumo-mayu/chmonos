@@ -11,6 +11,54 @@ public sealed record ModificationImagesRemoveRequest(IReadOnlyList<string> Names
 /// <summary>書き込みの要求：改変の写真を動かす（<paramref name="Delta"/> は前へ負・後ろへ正の数）。</summary>
 public sealed record ModificationImageMoveRequest(string Name, int Delta);
 
+/// <summary>書き込みの要求：ユーザータグの名前を変える（<paramref name="Sub"/> を省くと大分類。今ある名前を指すと 409。まとめるのは別の道）。</summary>
+public sealed record UserTagRenameRequest(string? Top, string? Sub, string? NewName);
+
+/// <summary>ユーザータグを1つまとめる：<paramref name="Top"/>（<paramref name="Sub"/> を書くとその大分類の小分類）を、同じ段の <paramref name="Into"/> へ寄せる。</summary>
+public sealed record UserTagMergeEntry(string? Top, string? Sub, string? Into);
+
+/// <summary>書き込みの要求：ユーザータグをまとめる（200件まで。元に戻せないので確かめの窓を通す）。</summary>
+public sealed record UserTagMergeRequest(IReadOnlyList<UserTagMergeEntry>? Merges);
+
+/// <summary>ユーザータグ1つ（<paramref name="Sub"/> を省くと大分類ごと）。</summary>
+public sealed record UserTagTarget(string? Top, string? Sub);
+
+/// <summary>書き込みの要求：ユーザータグを消す（付けていた商品からも外す。200件まで。確かめの窓を通す）。</summary>
+public sealed record UserTagDeleteRequest(IReadOnlyList<UserTagTarget>? Tags);
+
+/// <summary>書き込みの要求：小分類を別の大分類へ移す（移し先に同じ名前の小分類があれば 409）。</summary>
+public sealed record UserTagMoveRequest(string? Top, string? Sub, string? ToTop, bool? DropEmptySourceTop);
+
+/// <summary>大分類1つを、別の大分類 <paramref name="Into"/> の小分類にする。</summary>
+public sealed record UserTagNestEntry(string? Top, string? Into);
+
+/// <summary>書き込みの要求：大分類を別の大分類の下へ入れる（200件まで。確かめの窓を通す）。</summary>
+public sealed record UserTagNestRequest(IReadOnlyList<UserTagNestEntry>? Nests);
+
+/// <summary>書き込みの要求：ユーザータグのメモ（null か空で消す）。</summary>
+public sealed record UserTagMemoRequest(string? Top, string? Sub, string? Memo);
+
+/// <summary>書き込みの要求：ユーザータグを並べ替える（<paramref name="Top"/> を書くとその小分類。書かなかった名前は後ろに今の順で残る）。</summary>
+public sealed record UserTagOrderRequest(string? Top, IReadOnlyList<string>? Names);
+
+/// <summary>書き込みの要求：属性の名前を変える（今ある名前を指すと 409。まとめるのは別の道）。</summary>
+public sealed record AttributeRenameRequest(string? Name, string? NewName);
+
+/// <summary>属性を1つまとめる。<paramref name="Keep"/> は両方に値がある商品で残す側（<c>target</c>：寄せ先〔既定〕・<c>source</c>：寄せ元）。</summary>
+public sealed record AttributeMergeEntry(string? Name, string? Into, string? Keep);
+
+/// <summary>書き込みの要求：属性をまとめる（200件まで。確かめの窓を通す）。</summary>
+public sealed record AttributeMergeRequest(IReadOnlyList<AttributeMergeEntry>? Merges);
+
+/// <summary>書き込みの要求：属性の名前を並べる（消す：200件まで・並べ替え）。</summary>
+public sealed record AttributeNamesRequest(IReadOnlyList<string>? Names);
+
+/// <summary>書き込みの要求：属性のメモ（null か空で消す）。</summary>
+public sealed record AttributeMemoRequest(string? Name, string? Memo);
+
+/// <summary>書き込みの要求：編集画面で最初から並べる属性か。</summary>
+public sealed record AttributeDefaultRequest(string? Name, bool? IsDefault);
+
 /// <summary>確かめの窓を待つ書き込みの状態（<see cref="ConfirmStatus.State"/>。docs/spec/local-api-organize.md「答えの形」）。</summary>
 public static class ConfirmStates
 {
