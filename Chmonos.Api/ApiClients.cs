@@ -1044,28 +1044,48 @@ internal sealed class ApiClientRequests
         }
 
         var state = Denied;
-        var client = _book.ById(entry.ClientId);
         try
         {
-            if (client is null)
+            // 比べる元は控えのファイルの行（manifest の列と同じ。索引は見張りが読み直すまで古いことがあり、
+            // 古い索引で「消えるだけ」と見ると、間に人が設定で外した項目を宣言が許し直し無しに戻す）
+            if (_book.LoadRow(entry.ClientId) is not { } client)
             {
                 // 列に並んでいる間に取り消された
                 return true;
             }
 
-            var current = _book.MenuOf(entry.ClientId);
-            var change = PluginMenus.Diff(current, declaration);
+            var current = PluginMenus.FromRecords(client.Menu);
             if (PluginMenus.Same(current, declaration))
             {
                 state = Approved;
                 return true;
             }
 
+            var change = PluginMenus.Diff(current, declaration);
             if (change.OnlyRemoves)
             {
-                await _book.SetMenuAsync(entry.ClientId, declaration);
-                state = Approved;
-                return true;
+                // 入口と同じく、錠の中で今のメニューに対して確かめ直してから書く。読んでから書くまでの間に人が設定で項目を外していれば
+                // 消えるだけではなくなるので、書かずに行を読み直して窓で聞く
+                if (await _book.SetMenuIfOnlyRemovesAsync(entry.ClientId, declaration))
+                {
+                    state = Approved;
+                    return true;
+                }
+
+                if (_book.LoadRow(entry.ClientId) is not { } reread)
+                {
+                    return true;
+                }
+
+                client = reread;
+                current = PluginMenus.FromRecords(client.Menu);
+                if (PluginMenus.Same(current, declaration))
+                {
+                    state = Approved;
+                    return true;
+                }
+
+                change = PluginMenus.Diff(current, declaration);
             }
 
             var blocked = _book.IsBlocked(client.Name, client.ExePath, client.Origin);
