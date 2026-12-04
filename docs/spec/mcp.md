@@ -48,7 +48,7 @@
 ## 許し
 
 - 流れは [api-clients.md](api-clients.md) のとおり。名乗る名前は MCP の initialize の `clientInfo`（`title`、無ければ `name`）に「（MCP）」を添えた物（例「claude-code（MCP）」）。
-  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は求めない（今は空）。
+  制御文字・向きを変える字を除き、64字に切り詰める（API の `invalidName` に当たらない）。空なら「AIの道具（MCP）」。書き込みの種類は書き込みの道具の種類を集めて求める（2026-12-04 から。[mcp-registry.md](mcp-registry.md)）。
   許しの窓の exe の欄には `Chmonos.exe` が出る（API に接続を開くのは通訳のプロセス）。
 - **待つ秒数：25秒**（`McpOptions.DefaultApprovalWait`）。API の `wait` は30秒までなのでその中に収め、少し短くした（プラグインの見本と同じ）。Claude Code の道具の時間切れは既定で約28時間（[公式] https://code.claude.com/docs/en/mcp ）で、当たらない。
   ほかの使い手の時間切れは確かめていない。並んで呼ばれた道具は、錠が空いた後は待たずに1回だけ見る（待ちを重ねない）。
@@ -82,9 +82,10 @@
   - 分類（タグ・カテゴリ・ショップの件数）は商品を名指ししないので落とさない。
 - AI が隠した物を見る引数は付けない（見せたければ、使う人が Chmonos の設定を変える）。［決定］「AI には全部見せる」「引数で頼んだときだけ見せる」は採らない（ユーザ判断 2026-11-13）。
 
-## 道具（読むだけ・15個）
+## 道具（読む物・15個）
 
-名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、答えの欄の言葉と揃う）。説明と例は作り物の名前だけ。どれも `readOnlyHint: true`・`openWorldHint: false`。
+名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、答えの欄の言葉と揃う）。説明と例は作り物の名前だけ。下の表の道具はどれも `readOnlyHint: true`・`openWorldHint: false`。
+2026-12-04 に足した統計（`get_stats`）と書き込みの道具は [mcp-registry.md](mcp-registry.md)。
 
 | 名前 | 中身（API） |
 |---|---|

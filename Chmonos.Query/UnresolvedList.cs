@@ -80,6 +80,9 @@ public sealed class UnresolvedList
         return new UnresolvedPage(page.Select(entry => entry.Row).ToList(), ordered.Count, next);
     }
 
+    /// <summary>商品が決まっていないファイルの数（統計の積み残しに使う。一覧と同じ数え方・同じ使い回し）。</summary>
+    public int Count(QuerySnapshot snapshot) => Rows(snapshot).Count;
+
     private IReadOnlyList<UnresolvedRef> Rows(QuerySnapshot snapshot)
     {
         var file = new FileInfo(snapshot.Paths.UnresolvedFile);

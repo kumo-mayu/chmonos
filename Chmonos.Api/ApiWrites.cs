@@ -71,6 +71,13 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             throw new QueryException(403, "scopeNotGranted", "ソフトの情報を書くには、ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
         }
 
+        // 古いトークンに渡さない種類（2026-12-04 からの新しい種類）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
+        if (caller.Client is null && !Core.Models.ApiScopes.LegacyWrites.Contains(scope, StringComparer.Ordinal))
+        {
+            throw new QueryException(403, "scopeNotGranted",
+                $"「{Core.Models.ApiScopes.Label(scope)}」の変更には、ソフトごとの許しが要ります（POST /v1/clients/request で {scope} を求めてください）。");
+        }
+
         if (caller.Client is { } client)
         {
             if (!client.Scopes.Contains(scope, StringComparer.Ordinal))
@@ -160,12 +167,14 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     /// <param name="avatarMove">画面へ知らせる改変のアバターの移し（<see cref="ApiWrite.AvatarMove"/>。改変のアバターを変える道だけ）。</param>
     public async Task<(string? Busy, CommandResult Result)> RunWithResultAsync(
         UiCommand command, string kind, Func<CommandResult, (IReadOnlyList<string> Ids, IEnumerable<string> Files)> written, CancellationToken cancellationToken,
-        Func<CommandResult, ApiModificationMove?>? avatarMove = null)
+        Func<CommandResult, ApiModificationMove?>? avatarMove = null,
+        Func<CommandResult.Failed, QueryException?>? failure = null)
     {
         var result = await hooks!.Execute(command, cancellationToken);
         if (result is CommandResult.Failed failed)
         {
-            throw new QueryException(500, "commandFailed", failed.Message);
+            // 命令の失敗が送り手の誤り（画像として読めない など）なら、道が 4xx の答えに読み替える。読み替えなければ 500
+            throw failure?.Invoke(failed) ?? new QueryException(500, "commandFailed", failed.Message);
         }
 
         var (ids, writtenFiles) = written(result);

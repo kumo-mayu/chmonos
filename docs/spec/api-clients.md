@@ -106,6 +106,11 @@
 | `unity` | Unityへ送る | `POST …/send-to-unity`（商品・改変）・`/v1/unity/sends/{sendId}/cancel` |
 | `open` | 画面・エクスプローラで開く | `POST …/show`・`…/reveal`（データは変えないが、使う人の画面を動かす） |
 | `extensions` | ソフトの情報の置き場 | `PUT /v1/extensions/{ns}/schema` など。書けるのは許しを求めた時に名乗った名前空間（`namespace`）だけ（403 `notOwner`）。古いトークンには許さない（`me` にも出さない）。[local-api-extensions.md](local-api-extensions.md) |
+| `variations` | ファイルのバリエーション | `PATCH /v1/items/{id}/file-variations`（2026-12-04。[local-api-registry.md](local-api-registry.md)） |
+
+- **2026-12-04 に足した道の当てはめ**（[local-api-registry.md](local-api-registry.md)）：アバターの登録簿（名前・別名・持っているか・メモ・素体への出し入れ）と共通素体（足す・名前の変更・画像）は `avatars`、ショップのメモは `tags`。
+  どちらも前からの種類を広げる（許し済みのソフトは窓を出さずに使える）。広げてよいと判断した理由：画面の名前「対応アバター・共通素体」「タグ・属性・メモ」の言葉の中に収まる・どれも取り返しがつく（消す・統合は出していない）・使う人の資産のファイルや BOOTH に触らない。
+  ファイルのバリエーションは、タグ・メモとは違う物（ファイルの記録で、対応アバターの絞り込みにも効く）なので広げず、新しい種類 `variations` にした。古いトークン（`allowWrites`）には渡さず、書けば 403 `scopeNotGranted`（`me` にも出さない）。2026-12-04 からの新しい種類は、許しの窓で人が選んだソフトだけに渡す（まとめ役の判断）。
 
 - 書き込みの守り（`ApiWriter.Guard`）は種類を**省けない引数**で受ける（入れ忘れた道が黙って通らないように）。足りなければ 403 `scopeNotGranted`。古いトークンは今までどおり 403 `writesDisabled`。
 - 1つの道に1つの種類。Unity へ送った後の「使った」の足跡・改変の行の記録は、送るの一部として `unity` だけで許す。

@@ -82,6 +82,25 @@ public sealed class ApiWriteTests : IAsyncLifetime
         Assert.Equal("windowUnavailable", await CodeOf(failed));
     }
 
+    [Fact]
+    public async Task 古いトークンは書き込みを許していても_新しい種類のバリエーションは書けず_meにも出ない()
+    {
+        await StartAsync(allowWrites: true);
+        var patch = new HttpRequestMessage(HttpMethod.Patch, $"/v1/items/{ItemId}/file-variations")
+        {
+            Content = new StringContent("""{"variations":{"AA":1}}""", Encoding.UTF8, "application/json"),
+        };
+        var refused = await _client.SendAsync(patch);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+        Assert.Equal("scopeNotGranted", await CodeOf(refused));
+        Assert.Empty(_commands);
+
+        var me = JsonDocument.Parse(await _client.GetStringAsync("/v1/clients/me")).RootElement;
+        var scopes = me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()).ToList();
+        Assert.Contains(ApiScopes.Avatars, scopes);
+        Assert.DoesNotContain(ApiScopes.Variations, scopes);
+    }
+
     /// <summary>作り物の命令の口：欄を書く命令だけを、アプリと同じ道（持ち主を宣言した書き込み）で書く。</summary>
     private async Task<CommandResult> ExecuteAsync(UiCommand command, CancellationToken cancellationToken)
     {

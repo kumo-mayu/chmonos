@@ -4,11 +4,11 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// AI に出す道具（読むだけ。docs/spec/mcp.md「道具」）。名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、
+/// AI に出す道具（docs/spec/mcp.md「道具」。2026-12-04 から書き込みの道具もある：docs/spec/mcp-registry.md）。名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、
 /// AI は日本語の説明も読める。言葉を揃えると、答えの欄の名前と説明の言葉が食い違わない）。
 /// 説明と例には作り物の名前だけを書く。
 /// </summary>
-internal static class ChmonosTools
+internal static partial class ChmonosTools
 {
     private const string PagingSchema = """
         "offset": { "type": "integer", "minimum": 0, "description": "何件目から返すか（前の答えの nextOffset）。既定 0" },
@@ -155,6 +155,9 @@ internal static class ChmonosTools
                 {{PagingSchema}}
             } }
             """, null, ClassificationsAsync),
+
+        // ---- 2026-12-04 に足した物（統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション。ChmonosTools.Registry.cs） ----
+        .. RegistryTools,
     ];
 
     // ---- 道具の中身 ----

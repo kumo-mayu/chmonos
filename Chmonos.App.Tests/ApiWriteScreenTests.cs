@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using Chmonos.App.Tests.Support;
+using Chmonos.App.ViewModels;
 using Chmonos.Core.Models;
 using Chmonos.Core.Storage;
 
@@ -307,6 +308,74 @@ public sealed class ApiWriteScreenTests
             Assert.Equal(1, flushed);
             Assert.Equal("打っている途中", main.CurrentItemPage!.Memo);
             Assert.Equal("打っている途中", (await app.Store.Items.LoadAsync(ItemId))!.Local.Memo);
+        }
+        finally
+        {
+            client.Dispose();
+            await app.Services.Api.StopAsync();
+        }
+    });
+
+    private static Task<HttpResponseMessage> PutMemoAsync(HttpClient client, string path, string memo)
+        => client.PutAsync(path, new StringContent(System.Text.Json.JsonSerializer.Serialize(new { memo }), Encoding.UTF8, "application/json"));
+
+    /// <summary>
+    /// ショップの画面を開いている間に API がメモを書いたら、欄を読み直す。読み直さないと、続けて打った時に古い文に足した物を書き、API の分が消えた（2026-12-04）
+    /// </summary>
+    [Fact]
+    public Task ショップの画面を開いている間にAPIがメモを書くと_欄が読み直され_続けて打ってもAPIの分は消えない() => TestApp.Run(async app =>
+    {
+        await app.AddItemAsync(Make.Item(ItemId, "作り物の帽子"));
+        var main = await app.StartAsync();
+        await main.ShowShopAsync("sample-shop");
+        var shop = Assert.IsType<ShopViewModel>(main.CurrentViewModel);
+        shop.Memo = "画面の文";
+        await shop.FlushPendingWritesAsync();
+        var (client, _) = await StartApiAsync(app);
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, (await PutMemoAsync(client, "/v1/shops/sample-shop/memo", "APIの文")).StatusCode);
+            await UiThread.Until(() => shop.Memo == "APIの文", "ショップの画面のメモが読み直される");
+
+            shop.Memo += "と画面";
+            await shop.FlushPendingWritesAsync();
+            Assert.Equal("APIの文と画面", Core.Services.ShopNotes.Of(app.Services.Store.ShopNotes.Load(), "sample-shop")?.Memo);
+        }
+        finally
+        {
+            client.Dispose();
+            await app.Services.Api.StopAsync();
+        }
+    });
+
+    /// <summary>
+    /// アバターの管理でこのセッションにメモを書いた後、API が同じアバターのメモを書いたら、控えではなく API の文を欄に出す
+    /// （控えが残ると選び直しで古い文が出て、続けて打つと API の分が消えた。2026-12-04）
+    /// </summary>
+    [Fact]
+    public Task アバターの管理で書いたメモの後にAPIがメモを書くと_欄はAPIの文になり_続けて打ってもAPIの分は消えない() => TestApp.Run(async app =>
+    {
+        const string AvatarId = "9900801";
+        await app.Store.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries = [new AvatarRegistryEntry { ItemId = AvatarId, BoothName = "作り物のアバター「アオイ」", Category = "3Dキャラクター" }],
+        });
+        var main = await app.StartAsync();
+        main.ShowAvatarsCommand.Execute(null);
+        var avatars = Assert.IsType<AvatarsViewModel>(main.CurrentViewModel);
+        await UiThread.Until(() => !avatars.IsLoading && avatars.Rows.Count == 1, "アバターが並ぶ");
+        avatars.Selected = avatars.Rows[0];
+        avatars.MemoInput = "画面の文";
+        await avatars.FlushPendingWritesAsync();
+        var (client, _) = await StartApiAsync(app);
+        try
+        {
+            Assert.Equal(HttpStatusCode.OK, (await PutMemoAsync(client, $"/v1/avatars/{AvatarId}/memo", "APIの文")).StatusCode);
+            await UiThread.Until(() => avatars.MemoInput == "APIの文", "アバターのメモが API の文になる");
+
+            avatars.MemoInput += "と画面";
+            await avatars.FlushPendingWritesAsync();
+            Assert.Equal("APIの文と画面", app.Store.Avatars.Load().Entries.Single(entry => entry.ItemId == AvatarId).Memo);
         }
         finally
         {

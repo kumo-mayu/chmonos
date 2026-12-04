@@ -41,6 +41,10 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
         "SetModificationBlueprintId", "SetModificationProject", "AddModificationMember",
         // 登録簿に無いアバターを足すときも、名前は保存先の商品の記録から取る（ModificationService.EnsureInRegistryAsync）
         "ChangeModificationAvatar",
+        // アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（2026-12-04）。どれも保存先の記録だけを書く
+        // （素体の画像は送られたバイト列を圧縮して置くだけで、BOOTH から取らない）。登録簿の命令のうち RecheckAvatar は BOOTH へ問い合わせるので足さない
+        "SetAvatarName", "AddAvatarAlias", "RemoveAvatarAlias", "SetAvatarOwned", "SetAvatarMemo", "SetAvatarBase", "RemoveAvatarFromBase",
+        "AddBase", "RenameBase", "SetBaseImage", "ChangeShopNote", "SetFileVariations",
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));

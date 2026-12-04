@@ -80,7 +80,7 @@ internal sealed class ChmonosBridge : IDisposable
     /// <summary>許しを求めるときに名乗る名前（MCP の initialize の clientInfo から。<see cref="ClientNameFrom"/>）。</summary>
     public string ClientName { get; set; } = ClientNameFrom(null, null);
 
-    /// <summary>許しで求める書き込みの種類。今は読むだけなので空（書き込みの道具を足したら、その種類をここに足す）。</summary>
+    /// <summary>許しで求める書き込みの種類（書き込みの道具の種類を集めた物。<see cref="ChmonosMcpServer.Create"/> が入れる）。</summary>
     public IReadOnlyList<string> Scopes { get; set; } = [];
 
     /// <summary>
@@ -115,7 +115,15 @@ internal sealed class ChmonosBridge : IDisposable
     public Task<ApiAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Post, path, body, cancellationToken);
 
-    private async Task<ApiAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellationToken)
+    /// <summary>書き込みの道具が JSON を送る（PUT・PATCH・POST。2026-12-04）。</summary>
+    public Task<ApiAnswer> WriteAsync(HttpMethod method, string path, JsonNode body, CancellationToken cancellationToken)
+        => SendAsync(method, path, body, cancellationToken);
+
+    /// <summary>書き込みの道具がバイト列を送る（素体の画像。2026-12-04）。401 で送り直すときのために、中身は毎回作る</summary>
+    public Task<ApiAnswer> PutBytesAsync(string path, byte[] bytes, string contentType, CancellationToken cancellationToken)
+        => SendAsync(HttpMethod.Put, path, null, cancellationToken, () => new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(contentType) } });
+
+    private async Task<ApiAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellationToken, Func<HttpContent>? raw = null)
     {
         var find = Finder.Find();
         if (find is not FindResult.Found found)
@@ -161,7 +169,7 @@ internal sealed class ChmonosBridge : IDisposable
                 return ApiAnswer.Fail(tokenProblem!, instance);
             }
 
-            using var response = await SendRawAsync(method, new Uri(baseUri, path), body, token, cancellationToken);
+            using var response = await SendRawAsync(method, new Uri(baseUri, path), body, token, cancellationToken, raw);
             if (response.StatusCode != HttpStatusCode.Unauthorized)
             {
                 return await AnswerOfAsync(response, instance, cancellationToken);
@@ -182,7 +190,7 @@ internal sealed class ChmonosBridge : IDisposable
                 }
             }
 
-            using var retried = await SendRawAsync(method, new Uri(baseUri, path), body, stored, cancellationToken);
+            using var retried = await SendRawAsync(method, new Uri(baseUri, path), body, stored, cancellationToken, raw);
             return await AnswerOfAsync(retried, instance, cancellationToken);
         }
         catch (HttpRequestException exception)
@@ -222,7 +230,7 @@ internal sealed class ChmonosBridge : IDisposable
         }
     }
 
-    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, Uri uri, JsonNode? body, string? token, CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendRawAsync(HttpMethod method, Uri uri, JsonNode? body, string? token, CancellationToken cancellationToken, Func<HttpContent>? raw = null)
     {
         using var request = new HttpRequestMessage(method, uri);
         if (token is not null)
@@ -233,6 +241,10 @@ internal sealed class ChmonosBridge : IDisposable
         if (body is not null)
         {
             request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        }
+        else if (raw is not null)
+        {
+            request.Content = raw();
         }
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
