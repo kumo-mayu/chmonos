@@ -458,7 +458,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     public static readonly TimeSpan LaunchWait = TimeSpan.FromSeconds(MaxWaitSeconds);
 
     /// <summary>
-    /// 起動する前に、そのソフトの列に残る出来事を捨てる（App が起動する時に呼ぶ）。捨てた数を返す。
+    /// そのソフトの列に残る出来事を、起動待ちの有無を見ずに捨てる。捨てた数を返す（App が起動する時は <see cref="DropQueuedForLaunch"/> を使う）。
     /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断 2026-11-30 の 15 A）。
     /// 捨てた分は、ソフトが次に取りに来た時の <c>dropped</c> に数える（あふれと同じ）。結果を受けられる押しも忘れる
     /// </summary>
