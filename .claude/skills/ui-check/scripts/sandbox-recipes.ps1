@@ -17,6 +17,7 @@ $ChmonosRecipes = [ordered]@{
   movecheck = '商品 10 件＋「BOOTHに無い商品」4件（3件にタグとメモ）＋未確定6件（束が2つ）。取り込み元と監視は作り物のフォルダ。ファイルを移したとき・未確定の束'
   notices   = '商品 12 件（絵つき）に、商品ページの変化の知らせ（足した・消した行／見出しごとの足し引き／名前・価格・販売終了／同じ商品への2回続けた変更）。通知・商品ページの「変わった行」'
   'notices-all' = 'notices に、通知の残りの全種類（タグの参照切れ・消えた／復活したバリエーション・zip を入手・非公開から戻った・展開先・手で直した JSON・読めない記録・途中で止まった操作・形式の変化・プロファイル）を状況ごと足し、既読・解消済み・保管した2か月も入れた物。通知の画面の読み合わせ'
+  'search-modules' = '商品 40 件に、作り物のソフト3つの拡張データ（欄の型の全部・検索に出さない欄・隠した欄・group 2つ・商品以外の付け先）と保存した検索3つ。拡張の検索の条件（Extension・ExtensionGroup）を目で確かめる（手引き docs/dev/extension-search-check.md）'
   bigcheck  ='商品 10 件（2件に大きな zip）＋未確定が多い状態（既定 約5千件、-Full で約8万件と 4.8GB の zip）。大容量の確かめ'
 }
 
@@ -73,6 +74,11 @@ function Invoke-ChmonosRecipe {
       & $note (& $gen @('items', "$(if ($Items) { $Items } else { 32 })"))
       & $note (& $gen @('changes'))
       & $note (& $gen @('allnotices', (Get-ChmonosFixtureDir $Set)))
+    }
+    'search-modules' {
+      # 値は商品の番号から決めるので、件数は変えない（手引きの表が 40 件で数えてある）。最後に選び方ごとの当たる／当たらない件数の表を出す
+      & $note (& $gen @('items', '40'))
+      & $note (& $gen @('extsearch'))
     }
     'movecheck' {
       $fx = Get-ChmonosFixtureDir $Set
