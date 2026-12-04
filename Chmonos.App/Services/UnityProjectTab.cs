@@ -309,8 +309,11 @@ public static class UnityProjectTab
                 }
 
                 PostMessage(main, WmCommand, (IntPtr)projectCommand, IntPtr.Zero);
+                // 出たかは、主窓のフォーカスか、見えるプロジェクトタブが現れたかで見る。タブを閉じていると Unity は
+                // 浮いた別の窓に出し、主窓のフォーカスは動かないので、フォーカスだけを待つと出たのに「表示できません」と言った
+                // （2026-12-04 に実際の Unity 2022.3 で見た）
                 var shown = IntPtr.Zero;
-                if (!await WaitUntilAsync(() => UnityFocusWatch.IsProjectBrowser(shown = FocusOf(main)), ProjectWindowTimeoutMs))
+                if (!await WaitUntilAsync(() => ShownProjectBrowser(main, processId, out shown), ProjectWindowTimeoutMs))
                 {
                     return new("Unityのプロジェクトタブを表示できませんでした。UnityでProjectタブを開いてから、もう一度押してください。", string.Empty);
                 }
@@ -448,6 +451,22 @@ public static class UnityProjectTab
         {
             Key(box, VkBack);
         }
+    }
+
+    /// <summary>
+    /// メニューで出してもらったプロジェクトタブ。裏から手前に出た時は主窓のフォーカスが移り、
+    /// 閉じていた時は浮いた別の窓に出てフォーカスは移らないので、見えるタブも探す（メニューを押す前は0個だったので、現れた物が出してもらった物）
+    /// </summary>
+    private static bool ShownProjectBrowser(IntPtr main, int processId, out IntPtr shown)
+    {
+        shown = FocusOf(main);
+        if (UnityFocusWatch.IsProjectBrowser(shown))
+        {
+            return true;
+        }
+
+        shown = VisibleProjectBrowsers(processId) is [var first, ..] ? first : IntPtr.Zero;
+        return shown != IntPtr.Zero;
     }
 
     /// <summary>
