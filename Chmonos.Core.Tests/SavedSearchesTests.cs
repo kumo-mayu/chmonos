@@ -37,6 +37,21 @@ public class SavedSearchesTests
         Assert.Equal("summer", SavedSearches.Rename(list, "summer", "  ").Single().Name);
     }
 
+    [Fact]
+    public void 名前の順に並べると_書かなかった行と名前の無い行は後ろに今の順で残り_中身は変えない()
+    {
+        IReadOnlyList<SearchHistoryEntry> list =
+        [
+            Saved("A", "夏") with { Folder = "F" }, new SearchHistoryEntry { Text = "名前なし" }, Saved("B", "冬"), Saved("C", "秋"),
+        ];
+
+        var ordered = SavedSearches.Reorder(list, ["c", "無い名前", "A"]);
+
+        Assert.Equal(["C", "A", null, "B"], ordered.Select(entry => entry.Name));
+        Assert.Equal("F", ordered[1].Folder);
+        Assert.Same(list[1], ordered[2]);
+    }
+
     // ---- フォルダ（1階層・ユーザ判断 2026-11-27） ----
 
     private static SearchHistoryEntry InFolder(string name, string? folder) => new() { Name = name, Folder = folder };

@@ -330,4 +330,64 @@ public sealed class SavedSearchApiListTests : IDisposable
         Assert.Equal([("avatar", "unsupportedValue")], unsupported.Unconverted.Select(part => (part.Kind, part.Reason)).ToArray());
         Assert.Null(unsupported.Search.Where);
     }
+
+    // ---- 保存の形へ戻す（外から使う API の保存した検索の書き込み・2026-12-04。SavedSearchImport） ----
+
+    [Fact]
+    public async Task 書き出した式を保存の形へ戻して書き出し直すと_送った式と同じになる()
+    {
+        var snapshot = await SnapshotAsync();
+        var context = snapshot.ConditionContext(Now);
+        var page = SavedSearchApiList.Page(snapshot, null, null, Now);
+        var checkedCount = 0;
+        foreach (var item in page.Items.Where(item => item.Unconverted.Count == 0))
+        {
+            var sent = JsonSerializer.Serialize(item.Search, QueryJson.Context.SavedSearchQuery);
+            var entry = SavedSearchImport.ToEntry(JsonSerializer.Deserialize(sent, QueryJson.Context.SavedSearchQuery), context);
+            var (back, unconverted) = SavedSearchExport.Of(entry, context);
+            Assert.Empty(unconverted);
+            Assert.Equal(sent, JsonSerializer.Serialize(back, QueryJson.Context.SavedSearchQuery));
+            checkedCount++;
+        }
+
+        // 文字と対象・範囲の or と除く・選ぶと除く・入れ子・輪 を通した
+        Assert.True(checkedCount >= 5, $"{checkedCount}");
+    }
+
+    [Fact]
+    public async Task 省いた既定は埋めて受け_文字の照らし方を省くと検索の既定になる()
+    {
+        var snapshot = await SnapshotAsync();
+        var entry = SavedSearchImport.ToEntry(
+            Query("""{"where":{"and":[{"text":" 夏 "},{"condition":{"kind":"avatar","avatars":["7000001"]}}]}}"""), snapshot.ConditionContext(Now));
+
+        Assert.Equal("夏", entry.Text);
+        Assert.False(entry.CaseSensitive || entry.WidthSensitive || entry.KanaInsensitive);
+        Assert.Equal(["avatar:7000001"], Assert.Single(entry.Modules).Items);
+    }
+
+    [Theory]
+    [InlineData("""{"where":{"and":[{"condition":{"kind":"wishCount","min":0,"max":50}},{"condition":{"kind":"wishCount","min":250}}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"or":[{"condition":{"kind":"category","values":["3D衣装"]}},{"condition":{"kind":"shop","values":["x"]}}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"or":[{"condition":{"kind":"wishCount","min":0}},{"text":"夏"}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"not":{"text":"夏"}}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"not":{"condition":{"kind":"adult","choice":"general"}}}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"and":[{"and":[{"text":"夏"}]}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"and":[{"text":"夏"},{"text":"冬"}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"and":[{"condition":{"kind":"category","values":["3D衣装"]}},{"text":"夏"}]}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"condition":{"kind":"shop","values":[]}}}""", "unsupportedSearch")]
+    [InlineData("""{"textOptions":{"caseSensitive":true}}""", "unsupportedSearch")]
+    [InlineData("""{"where":{"text":"夏"},"textOptions":{"targets":["知らない"]}}""", "unknownTarget")]
+    [InlineData("""{"where":{"condition":{"kind":"知らない種類"}}}""", "unknownCondition")]
+    public async Task 保存の形に戻すと条件が変わる式と読めない値は_400で断る(string body, string code)
+    {
+        var snapshot = await SnapshotAsync();
+
+        var problem = Assert.Throws<QueryException>(() => SavedSearchImport.ToEntry(Query(body), snapshot.ConditionContext(Now)));
+
+        Assert.Equal(400, problem.Status);
+        Assert.Equal(code, problem.Code);
+    }
+
+    private static SavedSearchQuery Query(string json) => JsonSerializer.Deserialize(json, QueryJson.Context.SavedSearchQuery)!;
 }
