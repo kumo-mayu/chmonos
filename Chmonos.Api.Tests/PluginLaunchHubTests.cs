@@ -125,6 +125,32 @@ public sealed class PluginLaunchHubTests : IAsyncLifetime
         Assert.Equal(0, (await PollAsync(2)).GetProperty("dropped").GetInt64());
     }
 
+    /// <summary>
+    /// 起動の直前の捨てる所は、起動待ちをまだ積んでいない時だけ捨てる（review-2026-12-04 の残りの3か所の5）。
+    /// 持った後・捨てる前にソフトが取りに来ると、起動待ちの押しが列に積まれているので、それごと捨てない
+    /// </summary>
+    [Fact]
+    public async Task 起動の直前に捨てるのは_起動待ちをまだ積んでいない時だけ()
+    {
+        // 持っていなければ（起動しない）捨てない
+        await PollAsync(0);
+        Assert.True((await _hub.SendMenuAsync("tool", "preview", Spot)).Sent);
+        _hub.ProcessEnded("tool");
+        Assert.Equal(0, _hub.DropQueuedForLaunch("tool"));
+
+        // 持っている間は捨てる
+        var held = await _hub.HoldForLaunchAsync("tool", "preview", Spot);
+        Assert.True(held.Held);
+        Assert.Equal(1, _hub.DropQueuedForLaunch("tool"));
+
+        // 持った後にソフトが取りに来て積んだら、捨てない（積んだ押しが残る）
+        _hub.CancelLaunch("tool");
+        Assert.True((await _hub.HoldForLaunchAsync("tool", "preview", Spot)).Held);
+        var answer = await PollAsync(1);
+        Assert.Single(answer.GetProperty("events").EnumerateArray());
+        Assert.Equal(0, _hub.DropQueuedForLaunch("tool"));
+    }
+
     [Fact]
     public async Task 起動待ちは最初に取りに来た時に積み_通番を知らせる_待つ間の2つ目の押しは断る()
     {

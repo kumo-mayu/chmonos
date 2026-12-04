@@ -132,7 +132,7 @@ public sealed record ClientRequestAccepted(string RequestId, string State);
 public sealed record ClientResultRequest(string RequestId, int? Wait);
 
 /// <summary>
-/// 結果（<see cref="State"/>：pending・approved・denied・delivered）。トークンは approved の1回だけ入る。
+/// 結果（<see cref="State"/>：pending・approved・denied・delivered・approvalUnavailable〔窓を出す番に画面が開いていなかった〕）。トークンは approved の1回だけ入る。
 /// 2回目からは delivered で、トークンは入らない（Chmonos はハッシュしか持たない）
 /// </summary>
 /// <param name="Schema">
@@ -269,13 +269,13 @@ public sealed record PluginMenuWhenRef(bool? HasUnityPackage, bool? Owned, bool?
 
 /// <summary>
 /// 宣言の答え。<see cref="State"/>：approved（控えた宣言のとおり）・pending（人に聞いている。<see cref="Pending"/> が聞いている宣言）・
-/// denied（送った宣言を人が許さなかった。控えた前の宣言のまま）。<see cref="Items"/> は今出している（人が許した）宣言
+/// denied（送った宣言を人が許さなかった。控えた前の宣言のまま）・approvalUnavailable（窓を出す番に画面が開いていなかった。前の宣言のまま）。<see cref="Items"/> は今出している（人が許した）宣言
 /// </summary>
 public sealed record PluginMenuAnswer(string State, IReadOnlyList<PluginMenuItemRef> Items, IReadOnlyList<PluginMenuItemRef>? Pending);
 
 /// <summary>
 /// 送り直した manifest の答え（<c>PUT</c>・<c>GET /v1/clients/me/manifest</c>。docs/spec/plugin-manifest.md「送り直しの口」）。
-/// <see cref="State"/>：approved（今の許しのとおり）・pending（増えた所を人に聞いている。許すまでは前の内容のまま）・denied（人が許さなかった・窓の間に許しが変わった）。
+/// <see cref="State"/>：approved（今の許しのとおり）・pending（増えた所を人に聞いている。許すまでは前の内容のまま）・denied（人が許さなかった・窓の間に許しが変わった）・approvalUnavailable（窓を出す番に画面が開いていなかった）。
 /// ほかの欄は今の行の中身（許した種類・求められた種類・名前空間・メニュー）
 /// </summary>
 /// <param name="Schema">欄の宣言を書けなかった時だけ <c>failed</c>（理由は <see cref="SchemaCode"/>）。ほかは省く。</param>

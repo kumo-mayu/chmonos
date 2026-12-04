@@ -407,6 +407,35 @@ public static class PluginMenus
     }
 
     /// <summary>
+    /// 商品の記録が無い物（名前だけのアバター）に条件を当てる。持っていない・unitypackage が無い・対応アバターが無い・カテゴリが無い物として、
+    /// 記録のある商品と同じ理由と文で答える（専用の理由を作るより、人が見て分かる「〜がある商品で使えます。」の方が次にする事が分かる）
+    /// </summary>
+    private static PluginMenuReason CheckWithoutRecord(PluginMenuWhenRef? when)
+    {
+        if (when is null)
+        {
+            return PluginMenuReason.Ok;
+        }
+
+        if (when.HasUnityPackage == true)
+        {
+            return new(PluginMenuBlock.NoUnityPackage);
+        }
+
+        if (when.Owned == true)
+        {
+            return new(PluginMenuBlock.NotOwned);
+        }
+
+        if (when.HasAvatar == true)
+        {
+            return new(PluginMenuBlock.NoAvatar);
+        }
+
+        return when.Category is { } category ? new(PluginMenuBlock.OtherCategory, category) : PluginMenuReason.Ok;
+    }
+
+    /// <summary>
     /// 押せない理由（場所ごと）。押した物が API の写しに無ければ読み込みの途中とする（取り込み・作った直後は写しが少し遅れる）。
     /// when は持ち主の商品に当てる（ファイル・unitypackage はその商品、アバターはアバターの商品）
     /// </summary>
@@ -429,8 +458,9 @@ public static class PluginMenus
                     return new(PluginMenuBlock.NotLoaded);
                 }
 
-                // 条件の無い項目は、商品の記録が無いアバター（名指しされただけ）でも押せる
-                return when is null ? PluginMenuReason.Ok : Check(when, [spot.Key!], snapshot);
+                // 商品の記録が無いアバター（名指しされただけ）は、ファイルも unitypackage も対応アバターもカテゴリも無い商品として条件に当てる。
+                // 記録が無いのを「読み込みの途中」として返すと、待っても記録は来ないので、ずっと押せないままになる（review-2026-12-04 の残りの3か所の4）
+                return snapshot.ItemsById.ContainsKey(spot.Key!) ? Check(when, [spot.Key!], snapshot) : CheckWithoutRecord(when);
             case WhereFile:
                 if (spot.ItemIds.Count != 1 || !snapshot.ItemsById.TryGetValue(spot.ItemIds[0], out var owner)
                     || !owner.Local.LocalFiles.Any(file => string.Equals(file.Hash, spot.Key, StringComparison.OrdinalIgnoreCase)))

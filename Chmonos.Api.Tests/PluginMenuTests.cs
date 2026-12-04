@@ -259,12 +259,52 @@ public sealed class PluginMenuTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Accepted, (await put).StatusCode);
 
         asked.Answer(ApiClientDecision.Refusal);
-        await WaitUntilAsync(() => _store.ApiClients.Load().Refusals.Count == 1);
+
+        // 状態が denied になるのを待つ。列は拒否の回数を書き終えてから状態を出すので、回数のファイルだけを待つと、
+        // 状態を出す前の GET が pending を受け取ることがあった（全テストの負荷の時に1回落ちた。2026-12-04）
+        await WaitStateAsync("denied");
 
         Assert.Equal("衣装をプレビュー", Assert.Single(Assert.Single(_hub.MenusFor(PluginMenus.WhereItem, [])).Items).Label);
         Assert.Equal(1, _store.ApiClients.Load().Refusals.Single().Count);
-        var state = await JsonOf(await SendAsync(HttpMethod.Get, "/v1/plugin/menu", ToolToken));
-        Assert.Equal("denied", state.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task 列で待つ間に画面を閉じたら_拒否ではなく聞けなかったと返し_数えない()
+    {
+        await ApproveFirstAsync(Preview);
+
+        // 別のソフトの窓を開いている間に変えた宣言を列に並べ、答える前に画面が閉じた
+        var otherPut = PutMenuAsync(new { items = new[] { Export } }, OtherToken);
+        var otherAsked = await _approvals.NextAsync();
+        var changed = new { id = "preview", label = "プレビューする", where = new[] { "item" } };
+        Assert.Equal(HttpStatusCode.Accepted, (await PutMenuAsync(new { items = new[] { changed } })).StatusCode);
+        _approvals.CanAsk = false;
+        otherAsked.Answer(ApiClientDecision.Dismissed);
+        await otherPut;
+
+        // 人は窓を見ていないので denied にしない（入口の 503 と同じ語）。止めるまでの回数にも数えない
+        await WaitStateAsync("approvalUnavailable");
+        Assert.Equal(2, _approvals.AskedCount);
+        Assert.Empty(_store.ApiClients.Load().Refusals);
+        Assert.Equal("衣装をプレビュー", _hub.MenusFor(PluginMenus.WhereItem, [])[0].Items[0].Label);
+    }
+
+    /// <summary>GET /v1/plugin/menu の state が <paramref name="state"/> になるまで待つ（列は別のスレッドで答えを出す）。</summary>
+    private async Task WaitStateAsync(string state)
+    {
+        string? now = null;
+        for (var i = 0; i < 400; i++)
+        {
+            now = (await JsonOf(await SendAsync(HttpMethod.Get, "/v1/plugin/menu", ToolToken))).GetProperty("state").GetString();
+            if (now == state)
+            {
+                return;
+            }
+
+            await Task.Delay(25);
+        }
+
+        Assert.Equal(state, now);
     }
 
     [Fact]
@@ -514,7 +554,7 @@ public sealed class PluginMenuTests : IAsyncLifetime
     {
         private readonly System.Threading.Channels.Channel<Asked> _asked = System.Threading.Channels.Channel.CreateUnbounded<Asked>();
 
-        public bool CanAsk => true;
+        public bool CanAsk { get; set; } = true;
 
         public int AskedCount;
 
@@ -698,5 +738,33 @@ public sealed class PluginMenuTests : IAsyncLifetime
         var avatar = PluginMenuSpot.Avatar(WithoutFiles);
         Assert.Equal(PluginMenuBlock.NotOwned, PluginMenus.Check(new PluginMenuWhenRef(null, true, null, null), avatar, snapshot).Block);
         Assert.True(PluginMenus.Check(new PluginMenuWhenRef(null, false, null, null), avatar, snapshot).IsOk);
+    }
+
+    /// <summary>
+    /// 商品の記録が無いアバター（名前だけ）に条件付きの項目を出しても「読み込みの途中」にしない（待っても記録は来ない。review-2026-12-04 の残りの3か所の4）。
+    /// 持っていない・unitypackage も対応アバターもカテゴリも無い物として、記録のある商品と同じ理由で答える
+    /// </summary>
+    [Fact]
+    public async Task 記録の無いアバターの条件は_読み込みの途中にせず_何も無い商品として当てる()
+    {
+        const string NameOnly = "9600309";
+        JsonStore.Write(_store.Paths.AvatarRegistryFile, new AvatarRegistry
+        {
+            Entries =
+            [
+                new AvatarRegistryEntry { ItemId = WithoutFiles, BoothName = "作り物の帽子", BaseName = "作り物の素体" },
+                new AvatarRegistryEntry { ItemId = NameOnly, BoothName = "名前だけの作り物", BaseName = "作り物の素体" },
+            ],
+        });
+        var snapshot = await QuerySnapshot.LoadAsync(_store);
+        var avatar = PluginMenuSpot.Avatar(NameOnly);
+
+        Assert.True(PluginMenus.Check(null, avatar, snapshot).IsOk);
+        Assert.Equal(PluginMenuBlock.NoUnityPackage, PluginMenus.Check(new PluginMenuWhenRef(true, null, null, null), avatar, snapshot).Block);
+        Assert.Equal(PluginMenuBlock.NotOwned, PluginMenus.Check(new PluginMenuWhenRef(null, true, null, null), avatar, snapshot).Block);
+        Assert.Equal(PluginMenuBlock.NoAvatar, PluginMenus.Check(new PluginMenuWhenRef(null, null, true, null), avatar, snapshot).Block);
+        var category = PluginMenus.Check(new PluginMenuWhenRef(null, null, null, "3Dモデル"), avatar, snapshot);
+        Assert.Equal((PluginMenuBlock.OtherCategory, "3Dモデル"), (category.Block, category.Category));
+        Assert.True(PluginMenus.Check(new PluginMenuWhenRef(false, false, false, null), avatar, snapshot).IsOk);
     }
 }

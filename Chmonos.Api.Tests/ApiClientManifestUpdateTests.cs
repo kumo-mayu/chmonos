@@ -639,6 +639,23 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 列で待つ間に画面を閉じたら_拒否ではなく聞けなかったと返し_数えない()
+    {
+        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+
+        // 1つ目の窓を出したままにして、2つ目の送り直しを列に並べる。答える前に画面が閉じた
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
+        var first = await _approvals.NextAsync();
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf([ApiScopes.Marks, ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+        _approvals.CanAskNow = false;
+        first.Answer(ApiClientDecision.Dismissed);
+
+        // 人は窓を見ていないので denied にしない（入口の 503 と同じ語）。止めるまでの回数にも数えない
+        await WaitStateAsync(token, "approvalUnavailable");
+        Assert.Empty(_store.ApiClients.Load().Refusals);
+    }
+
+    [Fact]
     public async Task 欄の宣言を書く所が何を投げても_その求めだけ失敗で答え_窓の流れは止まらない()
     {
         var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);

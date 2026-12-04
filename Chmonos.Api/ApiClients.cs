@@ -705,6 +705,12 @@ internal sealed class ApiClientRequests
     public const string Denied = "denied";
     public const string Delivered = "delivered";
 
+    /// <summary>
+    /// 列で窓を出す番が来た時に、窓を出せなかった（画面を閉じていた）。人は窓を見ていないので「拒否」と言わない。
+    /// 入口の 503 と同じ code の語にして、ソフトが同じ扱い（画面を開いてもらってから送り直す）にできるようにする
+    /// </summary>
+    public const string Unavailable = "approvalUnavailable";
+
     private readonly object _lock = new();
     private readonly Dictionary<string, Entry> _byId = new(StringComparer.Ordinal);
     private readonly Channel<object> _queue = Channel.CreateUnbounded<object>(new UnboundedChannelOptions { SingleReader = true });
@@ -1009,7 +1015,7 @@ internal sealed class ApiClientRequests
         MenusChanged?.Invoke();
     }
 
-    /// <summary>このソフトの宣言の状態（pending・denied・approved）と、聞いている宣言。</summary>
+    /// <summary>このソフトの宣言の状態（pending・denied・approved・approvalUnavailable）と、聞いている宣言。</summary>
     public (string State, IReadOnlyList<PluginMenuItemRef>? Pending) MenuStateOf(string clientId)
     {
         lock (_lock)
@@ -1044,37 +1050,68 @@ internal sealed class ApiClientRequests
         }
 
         var state = Denied;
-        var client = _book.ById(entry.ClientId);
         try
         {
-            if (client is null)
+            // 比べる元は控えのファイルの行（manifest の列と同じ。索引は見張りが読み直すまで古いことがあり、
+            // 古い索引で「消えるだけ」と見ると、間に人が設定で外した項目を宣言が許し直し無しに戻す）
+            if (_book.LoadRow(entry.ClientId) is not { } client)
             {
                 // 列に並んでいる間に取り消された
                 return true;
             }
 
-            var current = _book.MenuOf(entry.ClientId);
-            var change = PluginMenus.Diff(current, declaration);
+            var current = PluginMenus.FromRecords(client.Menu);
             if (PluginMenus.Same(current, declaration))
             {
                 state = Approved;
                 return true;
             }
 
+            var change = PluginMenus.Diff(current, declaration);
             if (change.OnlyRemoves)
             {
-                await _book.SetMenuAsync(entry.ClientId, declaration);
-                state = Approved;
-                return true;
+                // 入口と同じく、錠の中で今のメニューに対して確かめ直してから書く。読んでから書くまでの間に人が設定で項目を外していれば
+                // 消えるだけではなくなるので、書かずに行を読み直して窓で聞く
+                if (await _book.SetMenuIfOnlyRemovesAsync(entry.ClientId, declaration))
+                {
+                    state = Approved;
+                    return true;
+                }
+
+                if (_book.LoadRow(entry.ClientId) is not { } reread)
+                {
+                    return true;
+                }
+
+                client = reread;
+                current = PluginMenus.FromRecords(client.Menu);
+                if (PluginMenus.Same(current, declaration))
+                {
+                    state = Approved;
+                    return true;
+                }
+
+                change = PluginMenus.Diff(current, declaration);
             }
 
             var blocked = _book.IsBlocked(client.Name, client.ExePath, client.Origin);
+
+            // 止めの方を先に言う（入口と同じ順。画面を開いても窓は出ない）。止めていないのに窓を出せないなら、人は見ていないので拒否にしない
+            // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+            var approvals = _approvals is { CanAsk: true } open ? open : null;
+            if (!blocked && approvals is null)
+            {
+                state = Unavailable;
+                Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目の宣言を、画面が開いていないので聞けなかった");
+                return true;
+            }
+
             var info = new PluginMenuRequestInfo(
                 client.Name, client.ExePath, client.Origin, change, current.Count == 0, _book.RefusalsLeft(client.Name, client.ExePath, client.Origin));
             ApiClientDecision decision;
             try
             {
-                decision = !blocked && _approvals is { CanAsk: true } approvals
+                decision = !blocked && approvals is not null
                     ? await approvals.AskMenuAsync(info, _stop.Token)
                     : ApiClientDecision.Dismissed;
             }
@@ -1320,7 +1357,7 @@ internal sealed class ApiClientRequests
         }
     }
 
-    /// <summary>このソフトの送り直しの状態（pending・denied・approved と、欄の宣言を書けなかった code）。送っていなければ approved。</summary>
+    /// <summary>このソフトの送り直しの状態（pending・denied・approved・approvalUnavailable と、欄の宣言を書けなかった code）。送っていなければ approved。</summary>
     public ManifestState ManifestStateOf(string clientId)
     {
         lock (_lock)
@@ -1393,6 +1430,16 @@ internal sealed class ApiClientRequests
             var blocked = _book.IsBlocked(row.Name, row.ExePath, row.Origin) || (renamed && _book.IsBlocked(manifest.Name, row.ExePath, row.Origin));
             taken |= renamed && _book.NameTaken(row.Id, manifest.Name, row.ExePath, row.Origin);
 
+            // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否にしない
+            // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+            var approvals = _approvals is { CanAsk: true } open ? open : null;
+            if (!blocked && !taken && approvals is null)
+            {
+                state = new ManifestState(Unavailable);
+                Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{row.Name}」の manifest の送り直しを、画面が開いていないので聞けなかった");
+                return true;
+            }
+
             // 窓の名前・拒否の数え方は許した時の名前のまま（ほかの送り直しと同じ）。新しい名前は Change に載せて窓に「旧 → 新」で出す
             var info = new ApiClientRequestInfo(
                 row.Name, row.ExePath, row.Origin, change.AddedScopes, Replaces: false, _book.RefusalsLeft(row.Name, row.ExePath, row.Origin),
@@ -1400,7 +1447,7 @@ internal sealed class ApiClientRequests
             ApiClientDecision decision;
             try
             {
-                decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
+                decision = !blocked && !taken && approvals is not null
                     ? await approvals.AskAsync(info, _stop.Token)
                     : ApiClientDecision.Dismissed;
             }
@@ -1550,10 +1597,14 @@ internal sealed class ApiClientRequests
                     entry.ClaimWhenAsked = claim;
                 }
 
+                // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
+                // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+                var approvals = _approvals is { CanAsk: true } open ? open : null;
+                var unavailable = !blocked && !taken && approvals is null;
                 ApiClientDecision decision;
                 try
                 {
-                    decision = !blocked && !taken && _approvals is { CanAsk: true } approvals
+                    decision = !blocked && !taken && approvals is not null
                         ? await approvals.AskAsync(info, _stop.Token)
                         : ApiClientDecision.Dismissed;
                 }
@@ -1572,7 +1623,7 @@ internal sealed class ApiClientRequests
 
                 lock (_lock)
                 {
-                    entry.State = decision.Approved ? Approved : Denied;
+                    entry.State = decision.Approved ? Approved : unavailable ? Unavailable : Denied;
 
                     // 人が選べるのは求められた物の中だけ（窓が求められていない物を足して返しても、許さない）
                     entry.Scopes = decision.Approved
@@ -1589,7 +1640,8 @@ internal sealed class ApiClientRequests
                 {
                     Core.Diagnostics.AppLog.Note(
                         "外から使う API",
-                        blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
+                        unavailable ? $"ソフト「{info.Name}」の求めを、画面が開いていないので聞けなかった"
+                            : blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
                             : taken ? $"ソフト「{info.Name}」の求めを、名前空間「{info.Namespace}」をほかのソフトが使い始めたので断った"
                             : $"ソフト「{info.Name}」の求めを断った");
                 }

@@ -342,6 +342,11 @@ internal sealed class ChmonosBridge : IDisposable
                         _pending.Remove(instance.StoreRoot);
                         return (null, "Chmonos で許可されませんでした。使うときは、もう一度試して、Chmonos の窓で［許可］を押してください。");
 
+                    // 列で窓を出す番に、Chmonos の画面が閉じていた（人は窓を見ていない）。入口の 503 と同じ文で、画面を開いてもらう
+                    case "approvalUnavailable":
+                        _pending.Remove(instance.StoreRoot);
+                        return (null, "Chmonos の窓が開いていないので、許可を聞けませんでした。Chmonos の画面を開いてから、もう一度試してください。");
+
                     default:
                         // delivered：同じ名前のほかの通訳（別のセッション）が先に受け取った。控えに書いていればそれを使う
                         _pending.Remove(instance.StoreRoot);

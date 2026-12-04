@@ -458,15 +458,29 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     public static readonly TimeSpan LaunchWait = TimeSpan.FromSeconds(MaxWaitSeconds);
 
     /// <summary>
-    /// 起動する前に、そのソフトの列に残る出来事を捨てる（App が起動する時に呼ぶ）。捨てた数を返す。
+    /// そのソフトの列に残る出来事を、起動待ちの有無を見ずに捨てる。捨てた数を返す（App が起動する時は <see cref="DropQueuedForLaunch"/> を使う）。
     /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断 2026-11-30 の 15 A）。
     /// 捨てた分は、ソフトが次に取りに来た時の <c>dropped</c> に数える（あふれと同じ）。結果を受けられる押しも忘れる
     /// </summary>
-    public int DropQueued(string clientId)
+    public int DropQueued(string clientId) => DropQueued(clientId, onlyWhileHeld: false);
+
+    /// <summary>
+    /// 起動の直前（起動待ちを持ち、起動すると決まった後）に、そのソフトの列に残る出来事を捨てる。起動待ちをまだ列へ積んでいない時だけ捨てる
+    /// （review-2026-12-04 の残りの3か所の5）。持つ前に捨てると、持てずに起動しなかった時も列を失う。
+    /// 持った後・捨てる前にソフトが取りに来ると、起動待ちの押しが列に積まれているので、それごと捨てないよう同じ錠の中で確かめる
+    /// </summary>
+    public int DropQueuedForLaunch(string clientId) => DropQueued(clientId, onlyWhileHeld: true);
+
+    private int DropQueued(string clientId, bool onlyWhileHeld)
     {
         lock (_lock)
         {
             if (!_subscribers.TryGetValue(clientId, out var subscriber))
+            {
+                return 0;
+            }
+
+            if (onlyWhileHeld && subscriber.Launch is null)
             {
                 return 0;
             }
@@ -493,9 +507,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return PluginLaunchHoldResult.Refused(string.Empty, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
-        var item = PluginMenus.Leaves(book.MenuOf(clientId)).Select(leaf => leaf.Item)
-            .FirstOrDefault(leaf => leaf.Id == menuId && leaf.Where.Contains(where, StringComparer.Ordinal));
-        if (item is null || book.IsBlocked(client.Name, client.ExePath, client.Origin))
+        if (DeclaredItem(book, clientId, menuId, where) is not { } item)
         {
             return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
         }
@@ -512,10 +524,12 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         }
 
         var pressed = await Task.Run(() => PluginMenus.Pressed(item.Id, spot, snapshot, item.Needs));
+        AfterPressedForTest?.Invoke();
         var delivered = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_lock)
         {
-            if (_book is null || _book.ById(clientId) is null)
+            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）
+            if (_book is not { } now || DeclaredItem(now, clientId, menuId, where) is null)
             {
                 return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
             }
@@ -534,6 +548,24 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目を、起動を待って送る（{where}・{spot.Count}件）");
         return new PluginLaunchHoldResult(true, client.Name, PluginMenuReason.Ok, delivered.Task);
     }
+
+    /// <summary>
+    /// 押した項目が、今も押せるソフトの宣言に在るか（在ればその項目）。取り消した（行が無い）・止めた・宣言から外れた・その場所に出さないなら null。
+    /// 押した時と、詰め終えて錠の中で積む前の両方で見る（詰める間に人が設定で外した・止めた物を積まない）
+    /// </summary>
+    private static PluginMenuItemRef? DeclaredItem(ApiClientBook book, string clientId, string menuId, string where)
+    {
+        if (book.ById(clientId) is not { } client || book.IsBlocked(client.Name, client.ExePath, client.Origin))
+        {
+            return null;
+        }
+
+        return PluginMenus.Leaves(book.MenuOf(clientId)).Select(leaf => leaf.Item)
+            .FirstOrDefault(leaf => leaf.Id == menuId && leaf.Where.Contains(where, StringComparer.Ordinal));
+    }
+
+    /// <summary>押した物を詰め終えてから錠を取る前に呼ぶ（試験が、詰める間に取り消し・止め・宣言の変更を差し込むため）。</summary>
+    internal Action? AfterPressedForTest { get; set; }
 
     /// <summary>このソフトが起動待ちの押しを持っているか（時間を過ぎた物は持っていない）。</summary>
     public bool IsLaunchWaiting(string clientId)
@@ -720,9 +752,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return new PluginMenuSendResult(false, 0, string.Empty, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
-        var item = PluginMenus.Leaves(book.MenuOf(clientId)).Select(leaf => leaf.Item)
-            .FirstOrDefault(leaf => leaf.Id == menuId && leaf.Where.Contains(where, StringComparer.Ordinal));
-        if (item is null || book.IsBlocked(client.Name, client.ExePath, client.Origin))
+        if (DeclaredItem(book, clientId, menuId, where) is not { } item)
         {
             return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
         }
@@ -741,11 +771,12 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         // 千件の詳細を作ると数十ms かかり得るので、画面のスレッドの外で詰める
         var pressed = await Task.Run(() => PluginMenus.Pressed(item.Id, spot, snapshot, item.Needs));
         var at = _clock();
+        AfterPressedForTest?.Invoke();
         long seq;
         lock (_lock)
         {
-            // 待っている間に取り消された
-            if (_book is null || _book.ById(clientId) is null)
+            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す。review-2026-12-04 の残りの3か所の6）
+            if (_book is not { } now || DeclaredItem(now, clientId, menuId, where) is null)
             {
                 return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
             }
