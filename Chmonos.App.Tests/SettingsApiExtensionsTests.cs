@@ -169,13 +169,12 @@ public sealed class SettingsApiExtensionsTests
         Assert.NotNull(repo.LoadSchema("tool-a"));
         Assert.Equal(3, repo.Usage("tool-b").Targets);
 
-        // 値のあった付け先ごとに user で流す（メモ欄だけの付け先は流さない）
-        Assert.Equal(["1000001", "1000002"], seen.Select(change => change.Target.Key).Order(StringComparer.Ordinal));
-        Assert.All(seen, change =>
-        {
-            Assert.Equal("tool-a", change.Namespace);
-            Assert.Equal(ExtensionWriters.User, change.ChangedBy);
-        });
+        // 付け先の種類ごとに1件、値のあった鍵をまとめて user で流す（付け先ごとに流すと知らせの控えからあふれる。メモ欄だけの付け先は入れない）
+        var change = Assert.Single(seen);
+        Assert.Equal("tool-a", change.Namespace);
+        Assert.Equal(ExtensionTarget.Items, change.Target.Kind);
+        Assert.Equal(ExtensionWriters.User, change.ChangedBy);
+        Assert.Equal(["1000001", "1000002"], change.Keys!.Order(StringComparer.Ordinal));
         settings.OnLeaving();
     });
 

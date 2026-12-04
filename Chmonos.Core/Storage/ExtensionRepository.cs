@@ -571,8 +571,9 @@ public sealed partial class ExtensionRepository(AppPaths paths)
 
     /// <summary>
     /// 名前空間の値とメモ欄を全部消す（設定の「情報を消す」。宣言は残す：宣言は欄の決まりで値ではなく、ソフトが次に書く時にそのまま使える）。
-    /// 値のあった付け先ごとに <see cref="ValuesChanged"/> を <paramref name="changedBy"/> で知らせる（メモ欄だけの付け先は知らせない。
-    /// メモ欄は知らせに流さない決まり）。錠の中で消し、知らせは錠を放した後。途中で止まっても、もう一度押せば残りを消す。値を消した付け先の数を返す
+    /// 値のあった付け先の種類ごとに1件、<see cref="ValuesChanged"/> を <paramref name="changedBy"/> で知らせる（鍵は <see cref="ExtensionValueChange.Keys"/>。
+    /// 付け先ごとに流すと数千件で知らせの控えからあふれる。まとめて書く口と同じ形。メモ欄だけの付け先は知らせない：メモ欄は知らせに流さない決まり）。
+    /// 錠の中で消し、知らせは錠を放した後。途中で止まっても、もう一度押せば残りを消す。値を消した付け先の数を返す
     /// </summary>
     public async Task<int> DeleteNamespaceValuesAsync(string ns, string changedBy, CancellationToken cancellationToken = default)
     {
@@ -589,9 +590,9 @@ public sealed partial class ExtensionRepository(AppPaths paths)
             _gate.Release();
         }
 
-        foreach (var target in changed)
+        foreach (var group in changed.GroupBy(target => target.Kind, StringComparer.Ordinal))
         {
-            ValuesChanged?.Invoke(new ExtensionValueChange(ns, target, changedBy));
+            ValuesChanged?.Invoke(new ExtensionValueChange(ns, group.First(), changedBy) { Keys = [.. group.Select(target => target.Key)] });
         }
 
         return changed.Count;

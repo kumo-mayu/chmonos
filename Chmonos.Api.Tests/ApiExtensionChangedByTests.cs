@@ -121,6 +121,18 @@ public sealed class ApiExtensionChangedByTests : IAsyncLifetime
         Assert.Equal([($"{Ns}/items/{ItemA}", ExtensionWriters.User)], await ExtensionChangesAsync());
     }
 
+    /// <summary>設定の「情報を消す」は、付け先ごとでなく種類ごとに1件（まとめて書く口と同じ形）で、changedBy は user。</summary>
+    [Fact]
+    public async Task 情報を消すと種類ごとに1件だけ流れ_changedByはuser()
+    {
+        await _store.Extensions.ChangeValuesAsync(Ns, ExtensionTarget.Item(ItemA)!, (_, _) => Note("前から"));
+        await _store.Extensions.ChangeValuesAsync(Ns, ExtensionTarget.Item(ItemB)!, (_, _) => Note("前から"));
+
+        await _handler.ExecuteAsync(new UiCommand.DeleteExtensionNamespaceValues(Ns));
+
+        Assert.Equal([($"{Ns}/items", ExtensionWriters.User)], await ExtensionChangesAsync());
+    }
+
     /// <summary>付け先に付いて移した値は、元と先の両方が changedBy chmonos で流れる。断った書き込み（変え方が null）は流さない。</summary>
     [Fact]
     public async Task 移した値は元と先が流れ_書かなかった命令は流れない()
