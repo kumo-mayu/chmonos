@@ -195,6 +195,7 @@ public sealed partial class SettingsViewModel
                 Menu = new ApiClientMenu(record.Id, menu, pending, _expandedApiMenus, () => RemoveApiClientMenuAsync(record.Id).Forget()),
                 Extension = new ApiExtensionInfo(ExtensionNamespace.Normalize(record.Namespace), record.Name, DeleteApiExtensionAsync),
                 RemoveLaunchCommand = new RelayCommand(() => RemoveApiClientLaunchAsync(record.Id).Forget()),
+                ForgetTrustCommand = new RelayCommand(() => ForgetApiClientTrustAsync(record.Id).Forget()),
             });
         }
 
@@ -369,6 +370,23 @@ public sealed partial class SettingsViewModel
         var saved = await SaveApiClientsAsync(list => list with
         {
             Clients = list.Clients.Select(client => client.Id != clientId ? client : client with { LaunchRemoved = true }).ToList(),
+        });
+
+        if (saved)
+        {
+            LoadApiClients();
+        }
+    }
+
+    /// <summary>
+    /// 信頼を外す（<see cref="ApiClientRecord.Trusted"/> を下ろす。次から元に戻せない変更の前に確認の窓を出す）。確かめの窓は出さない：確認が増えるだけで、取り返しがつく。
+    /// API は信頼を控えのファイルの行から読むので、書いた直後の要求から窓が出る
+    /// </summary>
+    internal async Task ForgetApiClientTrustAsync(string clientId)
+    {
+        var saved = await SaveApiClientsAsync(list => list with
+        {
+            Clients = list.Clients.Select(client => client.Id != clientId ? client : client with { Trusted = false }).ToList(),
         });
 
         if (saved)
@@ -718,13 +736,18 @@ public sealed class ApiClientRow
 
     public RelayCommand RemoveLaunchCommand { get; init; } = new(() => { });
 
+    /// <summary>元に戻せない変更を確認せずに行う（確認の窓で［信頼して実行］を押した。docs/spec/local-api-organize.md）。</summary>
+    public bool IsTrusted => _record.Trusted;
+
+    public RelayCommand ForgetTrustCommand { get; init; } = new(() => { });
+
     /// <summary>このソフトの名前空間に残っている情報の量と「情報を消す」。名前空間を名乗っていない・情報が無ければ出さない。</summary>
     public ApiExtensionInfo Extension { get; init; } = new(null, string.Empty, _ => Task.CompletedTask);
 
     /// <summary>同じ記録・同じ項目・同じ聞き直しの状態を映しているか（作り直すかを決める）。</summary>
     internal bool Matches(ApiClientRecord record, IReadOnlyList<Chmonos.Query.PluginMenuItemRef> menu, bool pending)
         => Menu.IsPending == pending && Chmonos.Api.PluginMenus.Same(Menu.Items, menu)
-            && CanRemoveLaunch == Chmonos.Api.PluginLaunches.IsAllowed(record)
+            && CanRemoveLaunch == Chmonos.Api.PluginLaunches.IsAllowed(record) && IsTrusted == record.Trusted
             && (_record == record
                 || (_record.Id == record.Id && _record.Name == record.Name && _record.ExePath == record.ExePath && _record.Origin == record.Origin
                     && _record.Namespace == record.Namespace && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));

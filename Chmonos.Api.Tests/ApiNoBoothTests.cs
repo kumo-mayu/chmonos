@@ -41,6 +41,9 @@ public sealed class ApiNoBoothTests : IAsyncLifetime
         "SetModificationBlueprintId", "SetModificationProject", "AddModificationMember",
         // 登録簿に無いアバターを足すときも、名前は保存先の商品の記録から取る（ModificationService.EnsureInRegistryAsync）
         "ChangeModificationAvatar",
+        // 改変の名前・複製・削除・写真（2026-12-04）。写真は送られたバイトを手元で圧縮するだけ（ImagePipeline の取りに行く口は使わない。試験の BOOTH の口は投げる作り物）
+        "RenameModification", "DuplicateModification", "DeleteModification",
+        "AddModificationImage", "RemoveModificationImage", "MoveModificationImage",
     };
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));

@@ -488,6 +488,11 @@ while ($true) {
 | 改変のメモ・blueprint ID・Unity プロジェクトを書く | `PUT /v1/modifications/{ID}/memo`・`…/blueprint-id`・`…/unity-project` | `{"memo": "…"}`・`{"blueprintId": "avtr_…"}`・`{"path": "…"}` |
 | 改変のアバターを変える（次のバージョンから） | `PUT /v1/modifications/{ID}/avatar` | `{"avatarId": "…"}`（blueprint ID も外すときは `"clearBlueprintId": true`） |
 | 改変に使った物を足す・外す・戻す | `POST /v1/modifications/{ID}/members`・`…/members/detach`・`…/members/restore` | `{"itemId": "…"}` |
+| 改変の名前を変える（次のバージョンから） | `PUT /v1/modifications/{ID}/name` | `{"name": "普段着2"}` |
+| 改変を複製する（次のバージョンから） | `POST /v1/modifications/{ID}/duplicate` | `{"name": "普段着2"}`（省くと「〇〇のコピー」） |
+| 改変を削除する（次のバージョンから） | `POST /v1/modifications/delete` | `{"ids": ["…", "…"]}` |
+| 改変に写真を足す（次のバージョンから） | `POST /v1/modifications/{ID}/images` | 画像のファイルの中身そのもの |
+| 改変の写真を外す・動かす（次のバージョンから） | `POST /v1/modifications/{ID}/images/remove`・`…/images/move` | `{"names": ["…"]}`・`{"name": "…", "delta": -1}` |
 | 改変に使った物を順に Unity へ送る（v1.2.0 から） | `POST /v1/modifications/{ID}/send-to-unity` | `{"choices": [{"index": 1, "entry": "…"}]}`（選ぶ物が無ければ `{}`） |
 | Unity へ送るのを止める（v1.2.0 から） | `POST /v1/unity/sends/{送りのID}/cancel` | なし |
 
@@ -505,7 +510,9 @@ while ($true) {
 - （次のバージョンから）送り先のプロジェクトに VPM で入っている物と同じ GUID のファイルがあると、送らずに `409`（`vpmOverlap`）で答えます。取り込むと VPM のファイルが上書きされるためです。文にどの VPM と何個重なるか・どの場所かが入ります。承知で送るときは、要求に `"allowVpmOverlap": true` を足します（改変から送るときも同じ）。
 - 「Chmonos の画面で商品を表示する」はウィンドウを表示せずに動いているときもウィンドウを開きます。データは変えませんが、画面が切り替わるので、「ほかのアプリからの変更を許す」がオンのときだけ使えます（次のバージョンから、ソフトごとの許可では `open`）。
 - 対応アバターを消しても商品ページの「消したもの」から戻せます。確認待ちを確認済みにするのは名前を挙げた物だけです。
-- 改変を消す・名前を変える、対応アバターをまとめて確認済みにする、といった操作は、Chmonos の画面で行ってください。
+- 対応アバターをまとめて確認済みにする、といった操作は、Chmonos の画面で行ってください。
+- （次のバージョンから）改変の削除と写真を外すのは元に戻せないので、Chmonos の画面に確認のウィンドウが出ます。何件まとめて送っても、ウィンドウは1回です。［キャンセル］なら何も変えずに `403`（`confirmationDenied`）、画面が開いていなければ `503`（`approvalUnavailable`）で答えます。［信頼して実行］を押したツールには、次から確認しません。設定の「API」の「つないでいるソフト」の［確認を戻す］で、また確認するように戻せます。`api.json` のトークンからの変更は、毎回確認します。
+- （次のバージョンから）写真は、画像のファイルの中身をそのまま本文に入れて送ります（20MB まで）。
 - 許可した Web ページからも変えられます。
 
 ## AI から使う（MCP）（次のバージョンから）

@@ -253,6 +253,15 @@ public sealed record ApiClientRecord
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LaunchRemoved { get; init; }
 
+    /// <summary>
+    /// 人が確かめの窓で［信頼して実行］を押した印（消す・まとめるなど元に戻せない書き込みで、次から窓を出さない。
+    /// ユーザ判断 2026-12-04・docs/spec/local-api-organize.md「確かめの窓」）。設定の「つないでいるソフト」で外せる。
+    /// 行に持たせる：求め直して行を置き換えた（新しいトークンの）ソフトは、もう一度選び直す。
+    /// 既定値（信頼していない）は書き出さない：今ある控えに無い欄なので、形式の版は上げない
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Trusted { get; init; }
+
     /// <summary>このソフトか（名前・exe・オリジンが同じ）。</summary>
     public bool IsSame(string name, string? exePath, string? origin)
         => string.Equals(Name, name, StringComparison.Ordinal)
@@ -382,13 +391,25 @@ public static class ApiScopes
     /// </summary>
     public const string WatchScreen = WatchPrefix + "screen";
 
+    /// <summary>
+    /// ユーザータグと属性の整理（名前の変更・まとめる・消す・付け替え・メモ・並べ替え。docs/spec/local-api-organize.md）。
+    /// <see cref="Tags"/> と分ける：許し済みのソフトの権限が、版を上げただけで黙って広がらないように（ユーザ判断 2026-12-04）
+    /// </summary>
+    public const string Organize = "organize";
+
+    /// <summary>保存した検索の書き込み（足す・名前の変更・消す・並べ替え。ユーザ判断 2026-12-04 で分けた）。</summary>
+    public const string SavedSearches = "savedSearches";
+
     public const string WatchPrefix = "watch.";
 
     /// <summary>書き込みの種類（画面に並べる順。軽い物から）。</summary>
-    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions];
+    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Organize, SavedSearches];
 
-    /// <summary>api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。</summary>
-    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope != Extensions)];
+    /// <summary>
+    /// api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。
+    /// 2026-12-04 に足した種類（整理・保存した検索）も入れない：古い1本は「書き込みを許す」1つで決まるので、入れると版を上げただけで黙って広がる
+    /// </summary>
+    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope is not (Extensions or Organize or SavedSearches))];
 
     /// <summary>見張りの種類（画面に並べる順）。</summary>
     public static IReadOnlyList<string> Watches { get; } = [WatchItemOpened, WatchSelectionChanged, WatchImportFinished, WatchScreen];
@@ -423,6 +444,8 @@ public static class ApiScopes
         Unity => "Unityへ送る",
         Open => "画面・エクスプローラで開く",
         Extensions => "ソフトの情報の置き場",
+        Organize => "タグと属性の整理",
+        SavedSearches => "保存した検索",
         WatchItemOpened => "商品ページを開いたこと",
         WatchSelectionChanged => "選んだ商品",
         WatchImportFinished => "取り込みが終わったこと",
