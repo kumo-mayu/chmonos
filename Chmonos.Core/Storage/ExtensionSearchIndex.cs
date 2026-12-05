@@ -367,13 +367,18 @@ public sealed record ExtensionSearchField(
     public bool IsFailed { get; init; }
 
     /// <summary>
-    /// 人が直せる URL の欄の値（商品 ID → URL と書いた時）。編集画面の欄の候補の材料（docs/spec/local-api-extensions-api.md「URL の型」の候補）。<see cref="Values"/> と別に持つ：
+    /// URL の欄の値（商品 ID → URL と書いた時）。編集画面の欄と、検索の条件の「を含む」の欄の候補の材料
+    /// （docs/spec/local-api-extensions-api.md「URL の型」の候補）。<see cref="Values"/> と別に持つ：
     /// <see cref="Values"/> が null でない事は「検索できる欄」の印に使われている（条件の部品）ので、形を変えない
     /// </summary>
     public ImmutableDictionary<string, ExtensionUrlUse>? Urls { get; init; }
 
-    /// <summary>URL の候補を持つ欄か（人が直せる URL の欄だけ。候補は入力の欄にしか出さない）。</summary>
-    public static bool HoldsUrls(ExtensionField field) => field.Editable == true && field.Type == ExtensionFieldTypes.Url;
+    /// <summary>
+    /// URL の候補を持つ欄か（人が直せるか検索できる URL の欄。検索できるだけの欄も、検索の条件の「を含む」の欄に候補を出す。ユーザ判断 2026-12-05 案A）。
+    /// 起動の読み込みの控えは <see cref="ExtensionSearchIndex.Holds"/> の欄の生の値を全部書き、候補はそこから組み直すので、控えの版は上げずに済む
+    /// </summary>
+    public static bool HoldsUrls(ExtensionField field)
+        => field.Type == ExtensionFieldTypes.Url && (field.Editable == true || field.Search == true);
 
     internal static ExtensionSearchField Create(ExtensionField field, long generation) => new(
         field,

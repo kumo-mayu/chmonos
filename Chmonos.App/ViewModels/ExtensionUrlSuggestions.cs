@@ -4,7 +4,8 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 編集画面の URL の欄の候補（docs/spec/local-api-extensions-api.md「URL の型」の候補。ユーザ判断 2026-12-05 案1）。
+/// 編集画面の URL の欄と、検索の条件の URL の「を含む」の欄の候補（docs/spec/local-api-extensions-api.md「URL の型」の候補。
+/// ユーザ判断 2026-12-05 案1、検索の条件は同じ日の案A）。
 /// 材料は同じソフトの同じ欄にほかの商品が入れた値（索引の <see cref="ExtensionSearchField.Urls"/>。ファイルは開かない）。
 /// <list type="number">
 /// <item>よく使う始まり：ドメインまで、またはパスの区切り（/）までの頭のうち、2件以上の商品が使う物を、件数の多い順に。打った字で始まる物だけ</item>

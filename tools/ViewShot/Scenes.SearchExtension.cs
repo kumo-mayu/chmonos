@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using Chmonos.App.ViewModels;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
@@ -59,6 +60,37 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
+        new("search-extension-url", "プラグインの情報：検索できるだけの URL の欄の「含む」の欄（候補付きの欄。1つ目は始まりを入れ、2つ目は空）と、文字の欄（候補なし）", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            var page = AddExtension(search, "作り物の試着ツール：結果のページ");
+            page.ContainsFields[0].Text = "https://shop.example.com/";
+            page.AddContainsCommand.Execute(null);
+            var memo = AddExtension(search, "作り物の試着ツール：メモ");
+            memo.ContainsFields[0].Text = "良い";
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
+        new("search-extension-url-suggest", "プラグインの情報：URL の「含む」の欄の候補（索引の値から作った本物の並び。左から：空の欄を押す／「https://shop」と打った）", async context =>
+        {
+            var (search, _) = await StartExtensionFiltersAsync(context);
+            var page = AddExtension(search, "作り物の試着ツール：結果のページ");
+            await context.SettleAsync();
+            var contains = page.ContainsFields[0];
+
+            // 候補の窓はポップアップ（別の窓）で撮れないので、中身だけを外して並べる。幅は絞り込みの欄の「含む」の欄の幅（窓の幅 1280 で約 180）
+            const double width = 180;
+            var host = new StackPanel { Orientation = Orientation.Horizontal };
+            host.Children.Add(SuggestPanel("空の欄を押す", contains.UrlEntries, string.Empty, contains.UrlInfo, contains.UrlHeadings, width: width,
+                matcher: contains.UrlMatcher, trimMiddle: true, withIcons: false, keepsOrder: true, maxRowsPerGroup: contains.UrlRowLimits, selectsFirst: false));
+            host.Children.Add(SuggestPanel("「https://shop」と打った", contains.UrlEntries, "https://shop", contains.UrlInfo, contains.UrlHeadings, width: width,
+                matcher: contains.UrlMatcher, trimMiddle: true, withIcons: false, keepsOrder: true, maxRowsPerGroup: contains.UrlRowLimits, selectsFirst: false));
+            return new Shot(SceneContext.OnSurface(host, 20));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
         new("search-extension-chips-fold", "プラグインの情報：文字の一覧に札を多く積み「ほか n 件」で畳んだ条件と、広げて「折りたたむ」が出た条件（札の下の隙間を見る）", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
@@ -182,6 +214,9 @@ internal static partial class Scenes
                 new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
                 new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
 
+                // 検索できるだけの URL の欄（人は直せない）。「含む」の欄に候補が付く（ユーザ判断 2026-12-05 案A）
+                new() { Key = "result", Label = "結果のページ", Type = ExtensionFieldTypes.Url, Search = true },
+
                 // group にまとめた欄（選択肢と真偽）
                 new()
                 {
@@ -218,6 +253,7 @@ internal static partial class Scenes
                 stream = index < 4 ? "ok" : "ng",
                 commercial = index % 4 == 0,
                 goodFit = index % 4 == 0,
+                result = index == 6 ? "file:///D:/作り物/試着の結果/" : $"https://shop.example.com/ja/items/{1_000_001 + index}",
             })
                 .EnumerateObject().ToDictionary(pair => pair.Name, pair => pair.Value.Clone(), StringComparer.Ordinal);
             await repo.ChangeValuesAsync(ExtensionNs, ExtensionTarget.Item(items[index].Id)!, (_, _) => new ExtensionValueFile { Values = values });

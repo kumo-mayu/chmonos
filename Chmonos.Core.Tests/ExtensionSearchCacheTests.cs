@@ -286,4 +286,21 @@ public sealed class ExtensionSearchCacheTests : IDisposable
         Assert.True(Indexed("poly").TryGetValue("9600001", out var value));
         Assert.Equal(2.0, value);
     }
+
+    [Fact]
+    public async Task 検索できるだけのURLの欄も_控えから読んだ起動で候補の材料が欠けない()
+    {
+        // 控えは持つ欄の生の値を書き、欄の印（型・search・editable）は候補を持つかで変わらない。
+        // 候補を持つ欄を広げる前に書いた控え（同じ版・同じ欄の印）から読んでも、URL と書いた時（ファイルの日時）が入る
+        await DeclareAsync(Field("page", ExtensionFieldTypes.Url));
+        await PutAsync("9600001", new { page = "https://example.com/a" });
+        await RestartAsync();
+        Assert.Equal("https://example.com/a", Indexed("page").Urls!["9600001"].Url);
+
+        await RestartAsync();
+        Assert.Empty(_opened);
+        var use = Indexed("page").Urls!["9600001"];
+        Assert.Equal("https://example.com/a", use.Url);
+        Assert.Equal(File.GetLastWriteTimeUtc(ValueFile("9600001")).Ticks, use.Ticks);
+    }
 }

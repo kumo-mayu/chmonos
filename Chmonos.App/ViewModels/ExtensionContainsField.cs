@@ -1,7 +1,9 @@
+using Chmonos.App.Controls;
+
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「プラグインの情報」の文字・URL の「含む」の欄1つ（<see cref="ExtensionModule.ContainsFields"/>）。
+/// 条件「プラグインの情報」の文字・URL の「含む」の欄1つ（<see cref="ExtensionModule.ContainsFields"/>）。URL の欄は候補付き（<see cref="IsUrl"/>）。
 /// 字の正本は部品の Items で、この欄は見せるためだけに置く（空の欄は Items に入らないので、欄の並びは Items とは別に持つ）。
 /// 打った字は部品へ知らせ、部品が空でない字を全部 Items へ写す
 /// </summary>
@@ -13,11 +15,49 @@ public sealed class ExtensionContainsField : ViewModelBase
     private string _automationId = string.Empty;
     private string _spokenName = string.Empty;
 
-    public ExtensionContainsField(string text, Action<ExtensionContainsField> edited, Action<ExtensionContainsField> remove)
+    private ExtensionUrlSuggestions? _urlSuggestions;
+
+    public ExtensionContainsField(
+        string text, Action<ExtensionContainsField> edited, Action<ExtensionContainsField> remove, ExtensionUrlSuggestions? urlSuggestions = null)
     {
         _text = text;
         _edited = edited;
+        _urlSuggestions = urlSuggestions;
         RemoveCommand = new RelayCommand(() => remove(this));
+    }
+
+    // ---- URL の欄の候補（編集画面の URL の欄と同じ並び・当て方。ユーザ判断 2026-12-05 案A） ----
+
+    /// <summary>候補付きの欄か（欄の型が URL の時だけ。文字の欄は候補を付けない）。</summary>
+    public bool IsUrl => _urlSuggestions is not null;
+
+    /// <summary>候補の欄に渡す並び（始まりを件数の順、その後に URL を最近の順）。</summary>
+    public IReadOnlyList<string> UrlEntries => _urlSuggestions?.Entries ?? [];
+
+    // 当て方と群は呼ばれた時の候補を読む（並びだけ新しくして、当て方が前の候補の頭を見ると、見出しと群がずれる）
+    public Func<string, SuggestInfo?> UrlInfo => entry => _urlSuggestions?.Info(entry);
+
+    public Func<string, string, SuggestMatch?> UrlMatcher => (entry, text) => _urlSuggestions?.Match(entry, text);
+
+    public IReadOnlyList<int> UrlRowLimits { get; } = [ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls];
+
+    public IReadOnlyList<string> UrlHeadings => ExtensionUrlSuggestions.Headings;
+
+    /// <summary>候補を入れ替える（値が書かれた・欄の型が変わった。null は文字の欄）。欄は作り直さない（打っている欄のフォーカスを外さない）。</summary>
+    internal void SetUrlSuggestions(ExtensionUrlSuggestions? suggestions)
+    {
+        if (ReferenceEquals(_urlSuggestions, suggestions))
+        {
+            return;
+        }
+
+        var wasUrl = IsUrl;
+        _urlSuggestions = suggestions;
+        OnPropertyChanged(nameof(UrlEntries));
+        if (wasUrl != IsUrl)
+        {
+            OnPropertyChanged(nameof(IsUrl));
+        }
     }
 
     public string Text
