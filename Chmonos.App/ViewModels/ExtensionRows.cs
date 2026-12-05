@@ -58,11 +58,31 @@ public sealed class ExtensionValueRow
 
     public required ExtensionRowKind Kind { get; init; }
 
-    /// <summary>文字で出す値（<see cref="ExtensionRowKind.Text"/>）。URL ではドメイン。</summary>
+    /// <summary>文字で出す値（<see cref="ExtensionRowKind.Text"/>）。URL では書かれたままの全体（ユーザ判断 2026-12-05：前はドメインだけ）。</summary>
     public string Text { get; init; } = string.Empty;
 
-    /// <summary>押して開く URL（http・https だけ。<see cref="ExtensionRowKind.Link"/>）。</summary>
-    public string? Url { get; init; }
+    /// <summary>押して開く値（<see cref="ExtensionRowKind.Link"/>。http・https・手元の file:///）。開く先は押した時に字から判定し直す（<see cref="Services.Shell.OpenExtensionLinkAsync"/>）。</summary>
+    public ExtensionLink? Link { get; init; }
+
+    /// <summary>吹き出しに出す全体（Link の書かれたままの字）。</summary>
+    public string? Url => Link?.Shown;
+
+    /// <summary>手元のファイル・フォルダ（右クリックで「フォルダを開く」「既定のアプリで開く」を出す）。</summary>
+    public bool IsLocalFile => Link?.Kind == ExtensionLinkKind.LocalFile;
+
+    /// <summary>
+    /// 右クリックに「既定のアプリで開く」を出すか。実行できる物には出さない（ユーザ判断 2026-12-05）。拡張子の字だけで決め、
+    /// ディスクは見ない（行を組むのは画面を開く時で、外付けやネットワークだと待たされる）
+    /// </summary>
+    public bool CanOpenWithApp => Link is { Kind: ExtensionLinkKind.LocalFile } link && !ExtensionLinks.IsRunnable(link.Target);
+
+    public RelayCommand OpenCommand => new(() => Services.Shell.OpenExtensionLinkAsync(Link?.Shown).Forget());
+
+    public RelayCommand OpenFolderCommand => new(() => Services.Shell.RevealLocalLinkAsync(Link?.Shown).Forget());
+
+    public RelayCommand OpenWithAppCommand => new(() => Services.Shell.OpenLocalLinkWithAppAsync(Link?.Shown).Forget());
+
+    public RelayCommand CopyLinkCommand => new(() => { if (Link is { } link) { Services.ClipboardText.TrySet(link.Shown); } });
 
     public IReadOnlyList<ExtensionNameTag> Names { get; init; } = [];
 
@@ -354,8 +374,8 @@ public static class ExtensionRows
                     .ToList();
                 return names.Count == 0 ? null : new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Names, Names = names };
 
-            case ExtensionFieldTypes.Url when WebUrl(value) is { } uri:
-                return new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Link, Text = Domain(uri), Url = uri.AbsoluteUri };
+            case ExtensionFieldTypes.Url when LinkOf(value) is { } link:
+                return new ExtensionValueRow { Label = label, Kind = ExtensionRowKind.Link, Text = link.Shown, Link = link };
 
             case ExtensionFieldTypes.Table when value.ValueKind == JsonValueKind.Array:
                 return Table(field, value, avatarName) is { } table
@@ -395,8 +415,6 @@ public static class ExtensionRows
                     ? shown
                     : chosen;
 
-            case ExtensionFieldTypes.Url when WebUrl(value) is { } uri:
-                return Domain(uri);
 
             case ExtensionFieldTypes.TextList when value.ValueKind == JsonValueKind.Array:
                 return string.Join("、", value.EnumerateArray().Select(one => one.ValueKind == JsonValueKind.String ? one.GetString() : one.GetRawText()));
@@ -447,19 +465,11 @@ public static class ExtensionRows
             : new ExtensionNameTag { Text = itemId, ItemId = itemId, IsKnown = false };
 
     /// <summary>
-    /// http・https の URL だけ（書く時にも確かめているが、ファイルは手で書き換えられるので、押せる物にする前にもう一度見る。
-    /// file: や javascript: を押させない）
+    /// 押せる値（書く時にも確かめているが、ファイルは手で書き換えられるので、押せる物にする前にもう一度見る。
+    /// javascript: や UNC は押させず、文字のまま出す）
     /// </summary>
-    private static Uri? WebUrl(JsonElement value)
-        => value.ValueKind == JsonValueKind.String
-            && Uri.TryCreate(value.GetString(), UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
-                ? uri
-                : null;
-
-    /// <summary>ドメイン（先頭の www. は除く。行き先の見分けに要らない）。</summary>
-    private static string Domain(Uri uri)
-        => uri.IdnHost.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+    private static ExtensionLink? LinkOf(JsonElement value)
+        => value.ValueKind == JsonValueKind.String ? ExtensionLinks.Parse(value.GetString()) : null;
 
     private static bool IsEmpty(JsonElement value) => value.ValueKind switch
     {

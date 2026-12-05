@@ -159,7 +159,7 @@ public static class ExtensionValues
                 ExtensionFieldTypes.Choice => $"「{label}」は、一覧から選んでください。",
                 ExtensionFieldTypes.Number => $"「{label}」は数で入れてください。",
                 ExtensionFieldTypes.Date => $"「{label}」は 2026-9-1 のような日付で入れてください。",
-                ExtensionFieldTypes.Url => $"「{label}」は、http://かhttps://で始まるURLを入れてください。",
+                ExtensionFieldTypes.Url => $"「{label}」は、https://かfile:///で始まるURLを入れてください。",
                 ExtensionFieldTypes.AvatarList => $"「{label}」に、商品IDの分からないアバターがあります。",
                 _ => $"「{label}」に入れられない値です。",
             });
@@ -219,7 +219,7 @@ public static class ExtensionValues
             ExtensionFieldTypes.Bool => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
             ExtensionFieldTypes.Date => value.ValueKind == JsonValueKind.String
                 && DateOnly.TryParseExact(value.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
-            ExtensionFieldTypes.Url => value.ValueKind == JsonValueKind.String && IsWebUrl(value.GetString()),
+            ExtensionFieldTypes.Url => value.ValueKind == JsonValueKind.String && ExtensionLinks.IsAccepted(value.GetString()),
             ExtensionFieldTypes.Choice => value.ValueKind == JsonValueKind.String
                 && (field.Options ?? []).Any(option => string.Equals(option.Value, value.GetString(), StringComparison.Ordinal)),
             ExtensionFieldTypes.TextList => value.ValueKind == JsonValueKind.Array && value.EnumerateArray().All(one => one.ValueKind == JsonValueKind.String),
@@ -268,10 +268,6 @@ public static class ExtensionValues
 
         return null;
     }
-
-    /// <summary>http・https だけ受ける（spec「URL の型」：file: や javascript: を画面で開かせない）。</summary>
-    private static bool IsWebUrl(string? text)
-        => Uri.TryCreate(text, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
 
     private static ExtensionProblem Invalid(ExtensionField field)
         => new(400, "invalidValue", $"欄「{field.Key}」の値が型（{field.Type}）に合いません。");

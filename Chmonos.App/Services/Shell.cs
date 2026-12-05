@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using Chmonos.Core.Services;
 
 namespace Chmonos.App.Services;
 
@@ -156,6 +157,88 @@ public static class Shell
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// ほかのソフトの情報の URL の値を押した時（docs/spec/local-api-extensions-api.md「URL の型」）。http・https はブラウザ、
+    /// <c>file:///</c> はフォルダを開くだけ（<see cref="RevealLocalLinkAsync"/>）。値は外のソフトが書くので、押しただけで手元の物を起動させない。
+    /// 開く直前に書かれた字から判定し直す（画面に出した後にファイルが書き換わっても、古い判定で開かない）
+    /// </summary>
+    /// <returns>開くよう渡したか。</returns>
+    public static Task<bool> OpenExtensionLinkAsync(string? shown)
+        => ExtensionLinks.Parse(shown) switch
+        {
+            { Kind: ExtensionLinkKind.Web } web => Task.FromResult(OpenUrl(web.Target)),
+            { Kind: ExtensionLinkKind.LocalFile } local => RevealLocalLinkAsync(local.Shown),
+            _ => Task.FromResult(false),
+        };
+
+    /// <summary>
+    /// <c>file:///</c> の先を、エクスプローラで見せる（右クリックの「フォルダを開く」も同じ）。フォルダはそのフォルダを開き、ファイルは
+    /// 含むフォルダを開いて選んだ状態にする（zip も中へ入らない。<see cref="Reveal"/> は zip を explorer に場所として渡すが、
+    /// 外のソフトが書いた値ではファイルを explorer に直に渡す形を作らない）。無ければ親フォルダ、それも無ければ false。
+    /// 在るかは画面のスレッドの外で見る（外付けやネットワークだと数秒かかる）
+    /// </summary>
+    public static Task<bool> RevealLocalLinkAsync(string? shown)
+        => ExtensionLinks.Parse(shown) is { Kind: ExtensionLinkKind.LocalFile } link
+            ? Task.Run(() => RevealLocalCore(link.Target))
+            : Task.FromResult(false);
+
+    /// <summary>
+    /// 右クリックの「既定のアプリで開く」。実行できる物（<see cref="ExtensionLinks.IsRunnable"/>）は開かず、含むフォルダを見せる
+    /// （メニューに出さないだけでは、メニューを組んだ後に値が変わった時に守れないので、ここでも当てる）。フォルダはフォルダを開く
+    /// </summary>
+    public static Task<bool> OpenLocalLinkWithAppAsync(string? shown)
+    {
+        if (ExtensionLinks.Parse(shown) is not { Kind: ExtensionLinkKind.LocalFile } link)
+        {
+            return Task.FromResult(false);
+        }
+
+        var path = link.Target;
+        return Task.Run(() =>
+        {
+            if (Directory.Exists(path) || ExtensionLinks.IsRunnable(path) || !File.Exists(path))
+            {
+                return RevealLocalCore(path);
+            }
+
+            return TryStart(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        });
+    }
+
+    private static bool RevealLocalCore(string path)
+    {
+        if (Directory.Exists(path))
+        {
+            OpenInExplorer(QuotedFolder(path));
+            return true;
+        }
+
+        if (File.Exists(path))
+        {
+            OpenInExplorer($"/select,\"{path}\"");
+            return true;
+        }
+
+        var directory = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path));
+        if (Directory.Exists(directory))
+        {
+            OpenInExplorer(QuotedFolder(directory));
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// フォルダを explorer の引数にする。末尾の「\」を閉じの「"」の前に残すと、引数の読み方で「\"」が字の「"」になるので落とす。
+    /// ドライブの根（C:\）は落とせず空白も無いので囲まない
+    /// </summary>
+    private static string QuotedFolder(string path)
+    {
+        var trimmed = Path.TrimEndingDirectorySeparator(path);
+        return trimmed.EndsWith('\\') ? trimmed : $"\"{trimmed}\"";
     }
 
     private static void OpenInExplorer(string arguments)
