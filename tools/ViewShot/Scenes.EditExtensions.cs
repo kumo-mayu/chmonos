@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
 using Chmonos.App.ViewModels;
 using Chmonos.App.Views;
 using Chmonos.Core.Models;
@@ -37,6 +38,36 @@ internal static partial class Scenes
         })
         {
             Height = 2600,
+        },
+
+        new Scene("edit-extensions-url-suggest", "編集画面：URL の欄の候補（よく使う始まりを件数の順・使ったURLを最近の順。左から：空の欄／始まりを選んだ後）", _ =>
+        {
+            // 作り物：同じ置き場の商品ページ 5 件と、ほかの置き場・手元のフォルダ。並びは本物の ExtensionUrlSuggestions と Arrange の答え
+            var uses = new Dictionary<string, ExtensionUrlUse>(StringComparer.Ordinal);
+            string[] urls =
+            [
+                "https://shop.example.com/ja/items/1000001", "https://shop.example.com/ja/items/1000002", "https://shop.example.com/ja/items/1000003",
+                "https://shop.example.com/ja/items/1000004", "https://other.example.net/report/a", "https://other.example.net/report/b",
+                "file:///D:/作り物/試着の結果/9900701/", "https://shop.example.com/ja/items/1000005",
+            ];
+            for (var i = 0; i < urls.Length; i++)
+            {
+                uses[(9_900_800 + i).ToString()] = new ExtensionUrlUse(urls[i], i);
+            }
+
+            var suggestions = ExtensionUrlSuggestions.Build(uses);
+            var host = new StackPanel { Orientation = Orientation.Horizontal };
+            host.Children.Add(SuggestPanel("空の欄を押す", suggestions.Entries, string.Empty, suggestions.Info, ExtensionUrlSuggestions.Headings,
+                width: 360, matcher: suggestions.Match, trimMiddle: true, withIcons: false, keepsOrder: true,
+                maxRowsPerGroup: [ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls], selectsFirst: false));
+            host.Children.Add(SuggestPanel("「https://shop.example.com/」を選んだ後", suggestions.Entries, "https://shop.example.com/", suggestions.Info,
+                ExtensionUrlSuggestions.Headings, width: 360, matcher: suggestions.Match, trimMiddle: true, withIcons: false, keepsOrder: true,
+                maxRowsPerGroup: [ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls], selectsFirst: false));
+            return Task.FromResult(new Shot(SceneContext.OnSurface(host, 20)));
+        })
+        {
+            Width = null,
+            Height = null,
         },
 
         DialogScene("edit-extensions-conflict", "窓：ほかのソフトの情報のぶつかり（2つの欄。自分の値で保存・ソフトの値を残す・キャンセル）", _ =>

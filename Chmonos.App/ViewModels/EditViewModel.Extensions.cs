@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Chmonos.Core.Commands;
+using Chmonos.Core.Models;
 using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 
@@ -70,9 +71,14 @@ public sealed partial class EditViewModel
             var labels = AvatarSuggestionText.Labels(names.Select(pair => (pair.Key, pair.Value)), showIds: false);
             var suggestions = names.Keys.Select(id => labels.TextOf(id)).OfType<string>().Order(StringComparer.CurrentCulture).ToList();
             Func<string, string?> nameOf = id => names.GetValueOrDefault(id);
+
+            // URL の欄の候補は、索引が持つ同じ欄の値から作る（ファイルは開かない。読み込み前の欄は候補なし）
+            var index = _services.Store.Extensions.SearchIndex.Current;
             var loaded = ExtensionRows.Load(
                 _services.Store.Extensions, target, nameOf, openAvatar: null,
-                input: (ns, field, opened) => new ExtensionFieldInput(ns, field, opened, labels, suggestions));
+                input: (ns, field, opened) => new ExtensionFieldInput(
+                    ns, field, opened, labels, suggestions,
+                    field.Type == ExtensionFieldTypes.Url ? ExtensionUrlSuggestions.Build(index.Field(ns, field.Key)?.Urls, itemId) : null));
             return (loaded, nameOf);
         });
 

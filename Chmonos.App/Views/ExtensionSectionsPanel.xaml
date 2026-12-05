@@ -37,6 +37,21 @@
                     <TextBlock Grid.Column="1" Text="{Binding Unit}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0"
                                Visibility="{Binding HasUnit, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 </Grid>
+                <!--
+                    URL の欄は候補付き（同じソフトの同じ欄の値から。ExtensionUrlSuggestions・ユーザ判断 2026-12-05 案1）。
+                    並びは渡した順のまま（始まりは件数・URL は最近の順）で、先頭を選んでおかない（Enter で打った URL が候補に置き換わらないように）。
+                    選んだ始まりは欄に残り、続きを打てる。打った字はそのまま値なので「（新規）」の行は出さない
+                -->
+                <Grid Visibility="{Binding IsUrl, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1000*" MaxWidth="{Binding InputWidth}" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <controls:SuggestBox Text="{Binding Text, Mode=TwoWay}" Source="{Binding UrlEntries}" Matcher="{Binding UrlMatcher}"
+                                         InfoSelector="{Binding UrlInfo}" GroupHeadings="{Binding UrlHeadings}" MaxRowsPerGroup="{Binding UrlRowLimits}"
+                                         KeepsOrder="True" SelectsFirst="False" KeepsCommittedText="True" AllowNew="False" TrimMiddle="True"
+                                         AutomationProperties.AutomationId="ExtensionInputUrl" AutomationProperties.Name="{Binding Label}" />
+                </Grid>
                 <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Content="はい" HorizontalAlignment="Left" Foreground="{DynamicResource Text}"
                           AutomationProperties.AutomationId="ExtensionInputBool" AutomationProperties.Name="{Binding Label}"
                           Visibility="{Binding IsBool, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />

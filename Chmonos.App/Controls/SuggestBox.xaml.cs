@@ -244,6 +244,43 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
+    /// 渡した並び（<see cref="Source"/>）の順を保つ。群の中で前方一致・名前の順に並べ直さず、<see cref="Matcher"/> は空の欄でも当てる
+    /// （URL の候補：始まりは件数の順、URL は最近の順。ユーザ判断 2026-12-05）。既定は並べ直す
+    /// </summary>
+    public static readonly DependencyProperty KeepsOrderProperty =
+        DependencyProperty.Register(nameof(KeepsOrder), typeof(bool), typeof(SuggestBox), new PropertyMetadata(false));
+
+    public bool KeepsOrder
+    {
+        get => (bool)GetValue(KeepsOrderProperty);
+        set => SetValue(KeepsOrderProperty, value);
+    }
+
+    /// <summary>
+    /// 候補を開いた時に先頭を選んでおくか（既定は選ぶ：Enter で先頭を決める）。自由に打つ欄（URL）では選ばない：
+    /// 選んでおくと、打ち終えて Enter を押した時に、打った字が先頭の候補に置き換わる
+    /// </summary>
+    public static readonly DependencyProperty SelectsFirstProperty =
+        DependencyProperty.Register(nameof(SelectsFirst), typeof(bool), typeof(SuggestBox), new PropertyMetadata(true));
+
+    public bool SelectsFirst
+    {
+        get => (bool)GetValue(SelectsFirstProperty);
+        set => SetValue(SelectsFirstProperty, value);
+    }
+
+    /// <summary>群ごとに出す候補の数の上限（0 以下なら無し）。材料が何千件ある欄で、窓を選べる長さに保つ</summary>
+    public static readonly DependencyProperty MaxRowsPerGroupProperty =
+        DependencyProperty.Register(nameof(MaxRowsPerGroup), typeof(IReadOnlyList<int>), typeof(SuggestBox), new PropertyMetadata(null));
+
+    /// <summary>群の番号ごとの上限（無い番号は上限無し）。</summary>
+    public IReadOnlyList<int>? MaxRowsPerGroup
+    {
+        get => (IReadOnlyList<int>?)GetValue(MaxRowsPerGroupProperty);
+        set => SetValue(MaxRowsPerGroupProperty, value);
+    }
+
+    /// <summary>
     /// 確定した語を欄に残す（ユーザ指摘 2026-09-19：新しい改変のアバターを選んだのに欄が空に戻り、
     /// 下に「アバター：」と出るだけで、何を選んだのか分かりにくかった）。
     /// 既定は消す——タグのように1件ずつ積む欄では、続けて次の語を打つため
@@ -513,7 +550,7 @@ public partial class SuggestBox : UserControl
     /// </summary>
     public static IReadOnlyList<ArrangedRow> Arrange(
         IReadOnlyList<string> all, string text, int primaryCount, Func<string, SuggestInfo?>? info = null,
-        Func<string, string, SuggestMatch?>? matcher = null)
+        Func<string, string, SuggestMatch?>? matcher = null, bool keepsOrder = false, IReadOnlyList<int>? maxRowsPerGroup = null)
     {
         bool Has(string value) => value.Contains(text, StringComparison.CurrentCultureIgnoreCase);
 
@@ -522,7 +559,7 @@ public partial class SuggestBox : UserControl
             {
                 var extra = info?.Invoke(entry);
                 var group = extra?.Group ?? (primaryCount > 0 && index >= primaryCount ? 1 : 0);
-                if (matcher is not null && text.Length > 0)
+                if (matcher is not null && (text.Length > 0 || keepsOrder))
                 {
                     // 欄ごとの探し方（改変：語を空白で区切り、全部の語が名前・アバター・プロジェクトのどれかに入る）
                     var match = matcher(entry, text);
@@ -535,7 +572,7 @@ public partial class SuggestBox : UserControl
             })
             .Where(row => row.Matches);
 
-        var ordered = text.Length == 0
+        var ordered = text.Length == 0 || keepsOrder
             ? tagged.OrderBy(row => row.Group).ToList()
             : tagged.OrderBy(row => row.Group)
                 .ThenByDescending(row => row.Entry.StartsWith(text, StringComparison.CurrentCultureIgnoreCase)
@@ -543,6 +580,14 @@ public partial class SuggestBox : UserControl
                 .ThenBy(row => row.Hit is not null)
                 .ThenBy(row => row.Entry, StringComparer.CurrentCulture)
                 .ToList();
+
+        if (maxRowsPerGroup is { Count: > 0 })
+        {
+            ordered = ordered
+                .GroupBy(row => row.Group)
+                .SelectMany(group => group.Key >= 0 && group.Key < maxRowsPerGroup.Count ? group.Take(maxRowsPerGroup[group.Key]) : group)
+                .ToList();
+        }
 
         return ordered
             .Select((row, index) =>
@@ -567,7 +612,7 @@ public partial class SuggestBox : UserControl
             .ToList()) ?? [];
 
         var headings = GroupHeadings;
-        var items = Arrange(all, text, PrimaryCount, InfoSelector, Matcher)
+        var items = Arrange(all, text, PrimaryCount, InfoSelector, Matcher, KeepsOrder, MaxRowsPerGroup)
             .Select(row => new Suggestion
             {
                 Value = row.Entry,
@@ -588,7 +633,7 @@ public partial class SuggestBox : UserControl
         }
 
         Candidates.ItemsSource = items;
-        Candidates.SelectedIndex = items.Count > 0 ? 0 : -1;
+        Candidates.SelectedIndex = items.Count > 0 && SelectsFirst ? 0 : -1;
         DropDown.IsOpen = items.Count > 0;
     }
 
@@ -637,7 +682,8 @@ public partial class SuggestBox : UserControl
             return;
         }
 
-        var next = Candidates.SelectedIndex + delta;
+        // 何も選んでいない時（SelectsFirst が偽）は、↓で先頭・↑で末尾から
+        var next = Candidates.SelectedIndex < 0 ? (delta > 0 ? 0 : count - 1) : Candidates.SelectedIndex + delta;
         Candidates.SelectedIndex = ((next % count) + count) % count;
         Candidates.ScrollIntoView(Candidates.SelectedItem);
     }
