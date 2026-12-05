@@ -364,7 +364,7 @@
                     <Button Content="BOOTHで開く" Command="{Binding OpenBoothCommand}" Margin="0,0,8,0"
                             ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenBoothTip}" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="4,0,12,0" />
-                    <!-- 「前へ」「スキップ」は右の入力欄の上と下へ移した（ユーザ指示）。入力しながら押す物なので入力欄の側に置く -->
+                    <!-- 「1つ戻る」「スキップ」は右の入力欄の下の固定の段へ移した（ユーザ指示）。入力しながら押す物なので入力欄の側に置く -->
                     <Button Content="保存して次へ" Style="{StaticResource PrimaryButton}" Command="{Binding SaveAndNextCommand}" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <!--
@@ -751,17 +751,13 @@
             <!-- 右：入力 -->
             <Border Grid.Column="1" Background="{DynamicResource Surface}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="1,0,0,0">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,16">
                     <StackPanel>
-
-                        <!--
-                            入力欄の上にも「前へ」「スキップ」（ユーザ指示。下の行と同じ並び）。
-                            入力欄は長く流れるので、上から見始めたときも下まで入れたときも手の届く所に置く
-                        -->
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,0,14">
-                            <Button Content="← 前へ" Command="{Binding BackCommand}" Margin="0,0,8,0" ToolTip="{Binding BackTip}" />
-                            <Button Content="スキップ" Command="{Binding SkipCommand}" ToolTip="{Binding SkipTip}" />
-                        </StackPanel>
 
                         <!-- userTag：候補から選んで積む。マスタ全部は並べない -->
                         <!-- 既定は開いた折りたたみ（ユーザ指示 2026-11-18）。畳んでも何個付いているかは見出しで分かる -->
@@ -1331,26 +1327,25 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-
-                        <!--
-                            **埋め終わった所にも進む道を置く。**上から下へ埋めていく画面なので、
-                            埋め終わった時点で視線と手は下にある。そこから右上まで戻らせていた。
-
-                            上部バーの分は消さない。あちらはキューの進捗と並んでいて、
-                            途中で抜ける道（前へ・終える）も要る。
-                            中身が短い商品では上下に2つ見えるが、それは害にならない
-                        -->
-                        <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <!-- 下まで入力してから前の商品を見直すことがある（ユーザ指示）。並びは上のバーと同じ -->
-                                <Button Content="← 前へ" Command="{Binding BackCommand}" Margin="0,0,8,0" ToolTip="{Binding BackTip}" />
-                                <Button Content="スキップ" Command="{Binding SkipCommand}" Margin="0,0,8,0" ToolTip="{Binding SkipTip}" />
-                                <Button Content="保存して次へ" Style="{StaticResource PrimaryButton}"
-                                        Command="{Binding SaveAndNextCommand}" />
-                            </StackPanel>
-                        </Border>
                     </StackPanel>
                 </ScrollViewer>
+
+                <!--
+                    戻る・飛ばす・保存して次へは、スクロールの外の固定の段に置いて、いつも見えるようにする
+                    （ユーザ指示 2026-12-05。入力欄が縦に伸び得るので、スクロールの中や上の端に置くと届かなくなる）。
+                    上の端の「前へ」「スキップ」は廃止。並びは「1つ戻る」「スキップ」「保存して次へ」。
+                    上部バーの分は消さない（キューの進捗と並び、「終える」もある）
+                -->
+                <Border Grid.Row="1" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="18,10"
+                        AutomationProperties.AutomationId="EditBottomButtons">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="← 1つ戻る" Command="{Binding BackCommand}" Margin="0,0,8,0" ToolTip="{Binding BackTip}" />
+                        <Button Content="スキップ" Command="{Binding SkipCommand}" Margin="0,0,8,0" ToolTip="{Binding SkipTip}" />
+                        <Button Content="保存して次へ" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding SaveAndNextCommand}" />
+                    </StackPanel>
+                </Border>
+                </Grid>
             </Border>
         </controls:PaneGrid>
 
