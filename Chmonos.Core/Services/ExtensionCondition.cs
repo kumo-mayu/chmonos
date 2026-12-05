@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 /// ほかのソフトの情報の欄1つで絞る条件（docs/spec/local-api-extensions-search.md「検索の条件」）。照らすのは商品に付けた値だけで、
 /// メモリに持つ欄（宣言で <c>search: true</c>）の値を材料（<see cref="SearchModuleContext.Extensions"/>）から引く。
 /// 部品は欄の型で決まる：数は範囲（小数も持つので double で照らす。宣言が許せば「外れ値を無視」で外れ値の商品を外す）・日付は始まり・終わり・真偽は三項・
-/// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」。表はまだ作っていない（その型の欄では当たらない）。group にまとめた欄は <see cref="ExtensionGroupCondition"/> でも絞れる（この条件も欄1つでそのまま使える）。
+/// 選択肢と文字の一覧と avatarList は候補から積む（AND／OR）・文字と URL は「含む」の字を幾つか（AND／OR）。表はまだ作っていない（その型の欄では当たらない）。group にまとめた欄は <see cref="ExtensionGroupCondition"/> でも絞れる（この条件も欄1つでそのまま使える）。
 ///
 /// どの型にも「記録のある商品」（<paramref name="showMatched"/>）・「記録の無い商品」（<paramref name="showUnspecified"/>）を持つ
 /// （条件「最近」・対応アバターと同じ形。両方外した形は作らない）。値の無い商品は値の条件と照らさず、出すかどうかだけ。
@@ -18,14 +18,14 @@ namespace Chmonos.Core.Services;
 /// 画面の Unity プロジェクトの中身の条件が、調べ終えるまで「入っていない」と見るのと同じく、分かるまで当てない。
 ///
 /// 状態は型を持たない（宣言で決まる）ので、同じ欄を型ごとに読み分ける：<see cref="SearchModuleState.Min"/>・<see cref="SearchModuleState.Max"/> は
-/// 数か日付の字、<see cref="SearchModuleState.Items"/> は積んだ値か、文字・URL の「含む」の字（1つ目）
+/// 数か日付の字、<see cref="SearchModuleState.Items"/> は積んだ値か、文字・URL の「含む」の字（全部。畳むと空の字は除く）
 /// </summary>
 /// <param name="min">数の下限（null は制限しない）。</param>
 /// <param name="max">数の上限（null は制限しない）。</param>
 /// <param name="minText">効かせた下限の字（日付は照らす時に読む。年の無い日付は今日で決まるため）。効かせていない・空は null。</param>
 /// <param name="maxText">効かせた上限の字。</param>
 /// <param name="boolKey">真偽で選んだ物（<see cref="YesKey"/>・<see cref="NoKey"/>・<see cref="SearchModuleConditions.BothKey"/>）。</param>
-/// <param name="choices">選択肢・文字の一覧・avatarList で積んだ値（avatarList は対応アバターと同じ鍵）。文字・URL は1つ目が「含む」の字。</param>
+/// <param name="choices">選択肢・文字の一覧・avatarList で積んだ値（avatarList は対応アバターと同じ鍵）。文字・URL は「含む」の字（畳むと空の字は除く）。</param>
 /// <param name="matchAll">積んだ値を全部満たすか（選択肢は1つの商品の値が1つなので、2つ以上を AND にすると当たらない）。</param>
 /// <param name="ignoreOutliers">
 /// 数の欄の「外れ値を無視」（状態の <see cref="SearchModuleState.IgnoreOutliers"/>）。宣言が外れ値を許す欄（<see cref="OutlierFenceOf"/>）でだけ効き、
@@ -53,7 +53,7 @@ public sealed class ExtensionCondition(
     private ExtensionSearchField? _field;
     private DateOnly? _since;
     private DateOnly? _till;
-    private string _needle = string.Empty;
+    private IReadOnlyList<string> _needles = [];
     private double? _fence;
 
     // avatarList の積んだ値ごとの、当たるアバターの ID の集まり（共通素体は仲間を広げておく。照らす度に引かない）
@@ -151,8 +151,9 @@ public sealed class ExtensionCondition(
                 _till = maxText is null ? null : DateText.Parse(maxText, isEnd: true, today);
                 break;
             case ExtensionFieldTypes.Text or ExtensionFieldTypes.Url:
-                // 検索欄の文字と同じ畳み方（全角半角・大文字小文字を気にせず打てる）
-                _needle = SearchQuery.Normalize(choices.FirstOrDefault()?.Trim());
+                // 検索欄の文字と同じ畳み方（全角半角・大文字小文字を気にせず打てる）。2026-12-05 までは1つ目の字だけを読み、2つ目以降を無視していた。
+                // 畳むと空の字は除く：画面の空の欄・API の空の字を「何でも含む」と読むと、OR では全部を通してしまう
+                _needles = choices.Select(chosen => SearchQuery.Normalize(chosen?.Trim())).Where(needle => needle.Length > 0).ToList();
                 break;
             case ExtensionFieldTypes.AvatarList:
                 _avatarTargets = choices.Select(chosen => AvatarTargets(chosen, context.Compatibility)).ToList();
@@ -223,7 +224,7 @@ public sealed class ExtensionCondition(
                 ? _avatarTargets.All(targets => avatars.Any(targets.Contains))
                 : _avatarTargets.Any(targets => avatars.Any(targets.Contains)))),
         ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => value is string text
-            && (_needle.Length == 0 || SearchQuery.Normalize(text).Contains(_needle, StringComparison.Ordinal)),
+            && ContainsNeedles(SearchQuery.Normalize(text)),
         _ => false,
     };
 
@@ -231,6 +232,11 @@ public sealed class ExtensionCondition(
     /// 無視している外れ値か。上限を書いていても外す（価格と同じ：上限を境より上に置いても、外れ値は照らす数に入らない）。
     /// 条件が何も絞らない時（<see cref="IsActive"/> が false。価格で境を効かせていない時と同じ）は照らされないので、外れ値も出る
     /// </summary>
+    private bool ContainsNeedles(string normalized)
+        => _needles.Count == 0 || (matchAll
+            ? _needles.All(needle => normalized.Contains(needle, StringComparison.Ordinal))
+            : _needles.Any(needle => normalized.Contains(needle, StringComparison.Ordinal)));
+
     private bool IsOutlier(object value) => _fence is { } fence && value is double number && number >= fence;
 
     private bool FiltersValue => _field?.Field.Type switch
@@ -239,7 +245,7 @@ public sealed class ExtensionCondition(
         ExtensionFieldTypes.Date => _since is not null || _till is not null,
         ExtensionFieldTypes.Bool => boolKey != SearchModuleConditions.BothKey,
         ExtensionFieldTypes.Choice or ExtensionFieldTypes.TextList or ExtensionFieldTypes.AvatarList => choices.Count > 0,
-        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => _needle.Length > 0,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => _needles.Count > 0,
         _ => false,
     };
 }
