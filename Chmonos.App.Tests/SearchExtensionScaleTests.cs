@@ -36,10 +36,10 @@ public class SearchExtensionScaleTests
         await repo.LoadSearchIndexAsync();
         var label = $"作り物の計り：{field.Label}";
         await UiThread.Until(
-            () => search.ModuleMenu.SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().Any(entry => entry.Label == label),
+            () => SearchModules.Lines(search, SearchModuleCatalog.OtherSoftware).Any(line => line.Label == label),
             "欄がメニューに並ぶ");
         var before = search.Modules.ToList();
-        search.ModuleMenu.SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().Single(entry => entry.Label == label).AddCommand.Execute(null);
+        SearchModules.Lines(search, SearchModuleCatalog.OtherSoftware).Single(line => line.Label == label).Entry.AddCommand.Execute(null);
         var module = (ExtensionModule)search.Modules.Except(before).Single();
         await app.SettleAsync();
         Assert.True(module.IsNumber);

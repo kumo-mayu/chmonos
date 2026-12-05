@@ -414,6 +414,64 @@
                         -->
                         <StackPanel x:Name="SavedAnchorRow" Orientation="Horizontal">
                         <Menu Background="Transparent" HorizontalAlignment="Left">
+                            <Menu.Resources>
+                                <!--
+                                    見出しの下の段の行（押して足す行・区切り線）。見出し「プラグイン」の下のソフトの段の、さらに下の段にも当てるので、キーを付けて資源に出す。
+                                    StaticResource で引く：撮影の台（ViewShot）は下の段をポップアップから外して描くので、DynamicResource だと Menu の資源に届かず中身が空になった
+                                -->
+                                <Style x:Key="AddModuleLeafStyle" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Header" Value="{Binding Label}" />
+                                    <Setter Property="Command" Value="{Binding AddCommand}" />
+                                    <Setter Property="ToolTip" Value="{Binding Hint}" />
+                                    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                    <!-- 同じ条件が2つの見出しの下に出る。名前は同じなので、条件の種類を ID にして探せるようにする -->
+                                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding Kind, StringFormat='SearchAddModule.{0}'}" />
+                                    <!--
+                                        足してある条件はグレーにする（ユーザ案）。名前の文字は MenuItem の色を明示して継ぐ——
+                                        アプリ全体の TextBlock の既定の見た目が生成された文字にも当たり、押せないのに黒のまま出ていた
+                                    -->
+                                    <Setter Property="HeaderTemplate">
+                                        <Setter.Value>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}"
+                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
+                                            </DataTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
+                                        </Trigger>
+                                        <!--
+                                            意味のまとまりの間の区切り線（ユーザ判断 2026-09-16・案1）。項目の見た目を線に差し替え、
+                                            押せず・キーボードでも止まらないようにする。
+                                            （項目の種類で部品を作り分ける仕組み〔UsesItemContainerTemplate〕は、ここでは作り方が見つからず中身が空になった）
+                                        -->
+                                        <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                            <Setter Property="Focusable" Value="False" />
+                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                            <Setter Property="AutomationProperties.Name" Value="区切り" />
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="MenuItem">
+                                                        <Border Height="1" Margin="30,4,6,4" Background="{DynamicResource Border}" />
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                                <!--
+                                    見出しの直下の行。もう1段開く行（見出し「プラグイン」の下のソフト。ユーザ判断 2026-12-05）は、下の段に欄の行の型を当てる。
+                                    押して足す行と区切り線の Entries は null なので、下の段は出ない
+                                -->
+                                <Style x:Key="AddModuleLineStyle" TargetType="MenuItem" BasedOn="{StaticResource AddModuleLeafStyle}">
+                                    <Setter Property="ItemsSource" Value="{Binding Entries}" />
+                                    <Setter Property="ItemContainerStyle" Value="{StaticResource AddModuleLeafStyle}" />
+                                </Style>
+                            </Menu.Resources>
                             <MenuItem x:Name="AddModuleMenuItem" Header="＋ 条件を追加 ▾" ItemsSource="{Binding ModuleMenu}" Height="30" Padding="10,0"
                                       FontSize="12.5" Foreground="{DynamicResource Accent}"
                                       AutomationProperties.AutomationId="SearchAddModule"
@@ -425,54 +483,7 @@
                                         <Setter Property="ItemsSource" Value="{Binding Entries}" />
                                         <Setter Property="Foreground" Value="{DynamicResource Text}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
-                                        <Setter Property="ItemContainerStyle">
-                                            <Setter.Value>
-                                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                                    <Setter Property="Header" Value="{Binding Label}" />
-                                                    <Setter Property="Command" Value="{Binding AddCommand}" />
-                                                    <Setter Property="ToolTip" Value="{Binding Hint}" />
-                                                    <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
-                                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
-                                                    <!-- 同じ条件が2つの見出しの下に出る。名前は同じなので、条件の種類を ID にして探せるようにする -->
-                                                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding Kind, StringFormat='SearchAddModule.{0}'}" />
-                                                    <!--
-                                                        足してある条件はグレーにする（ユーザ案）。名前の文字は MenuItem の色を明示して継ぐ——
-                                                        アプリ全体の TextBlock の既定の見た目が生成された文字にも当たり、押せないのに黒のまま出ていた
-                                                    -->
-                                                    <Setter Property="HeaderTemplate">
-                                                        <Setter.Value>
-                                                            <DataTemplate>
-                                                                <TextBlock Text="{Binding}"
-                                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=MenuItem}}" />
-                                                            </DataTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                    <Style.Triggers>
-                                                        <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                                        </Trigger>
-                                                        <!--
-                                                            意味のまとまりの間の区切り線（ユーザ判断 2026-09-16・案1）。項目の見た目を線に差し替え、
-                                                            押せず・キーボードでも止まらないようにする。
-                                                            （項目の種類で部品を作り分ける仕組み〔UsesItemContainerTemplate〕は、ここでは作り方が見つからず中身が空になった）
-                                                        -->
-                                                        <DataTrigger Binding="{Binding IsSeparator}" Value="True">
-                                                            <Setter Property="IsEnabled" Value="False" />
-                                                            <Setter Property="Focusable" Value="False" />
-                                                            <Setter Property="IsHitTestVisible" Value="False" />
-                                                            <Setter Property="AutomationProperties.Name" Value="区切り" />
-                                                            <Setter Property="Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate TargetType="MenuItem">
-                                                                        <Border Height="1" Margin="30,4,6,4" Background="{DynamicResource Border}" />
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Setter.Value>
-                                        </Setter>
+                                        <Setter Property="ItemContainerStyle" Value="{StaticResource AddModuleLineStyle}" />
                                     </Style>
                                 </MenuItem.ItemContainerStyle>
                             </MenuItem>

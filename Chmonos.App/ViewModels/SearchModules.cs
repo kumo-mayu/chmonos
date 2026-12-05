@@ -688,6 +688,9 @@ public sealed class SearchModuleMenuEntry : ViewModelBase
     /// <summary>区切り線ではない（区切り線と同じ一覧に並ぶので、見た目を分ける印を揃えて持つ）。</summary>
     public bool IsSeparator => false;
 
+    /// <summary>下の段は無い（もう1段開く行〔<see cref="SearchModuleMenuSubmenu"/>〕と同じ一覧に並ぶので、束縛の名前を揃えて持つ）。</summary>
+    public IReadOnlyList<object>? Entries => null;
+
     public bool IsAvailable
     {
         get => _isAvailable;
@@ -705,7 +708,7 @@ public sealed class SearchModuleMenuEntry : ViewModelBase
 
 /// <summary>
 /// 「条件を追加」のメニューの見出し（ユーザ案：BOOTHの情報・商品の情報・カレンダー・スライダー・利用状況）。
-/// <paramref name="Entries"/> は <see cref="SearchModuleMenuEntry"/> と <see cref="SearchModuleMenuSeparator"/> が並ぶ。
+/// <paramref name="Entries"/> は <see cref="SearchModuleMenuEntry"/> と <see cref="SearchModuleMenuSeparator"/> が並ぶ（見出し「プラグイン」の既定では、ソフトごとの <see cref="SearchModuleMenuSubmenu"/>）。
 /// </summary>
 public sealed record SearchModuleMenuHeading(string Title, IReadOnlyList<object> Entries);
 
@@ -717,4 +720,7 @@ public sealed class SearchModuleMenuSeparator
 {
     /// <summary>メニューの項目の見た目を、線に差し替える印。</summary>
     public bool IsSeparator => true;
+
+    /// <summary>下の段は無い（同じ一覧の項目と束縛の名前を揃える）。</summary>
+    public IReadOnlyList<object>? Entries => null;
 }

@@ -105,6 +105,7 @@ public sealed partial class SettingsViewModel
         _showVariationTargetsForUnpurchased = settings.ShowVariationTargetsForUnpurchased;
         _showHiddenCountInSearch = settings.ShowHiddenCountInSearch;
         _placeNewConditionNearSameKind = settings.PlaceNewConditionNearSameKind;
+        _flatPluginConditionMenu = settings.FlatPluginConditionMenu;
         _smoothScrolling = settings.SmoothScrolling;
         _showSortDividers = settings.ShowSortDividers;
         _shortYenInKanji = settings.ShortYenInKanji;

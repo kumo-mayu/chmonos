@@ -91,9 +91,9 @@ public class SearchExtensionModuleTests
         return search;
     }
 
-    private static List<SearchModuleMenuEntry> ExtensionEntries(SearchViewModel search)
-        => search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
-            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().ToList();
+    /// <summary>見出し「プラグイン」の下の押せる行（ソフトの段の下は「ソフトの名前：欄の名前」で引く。Support の SearchModules.Lines）。</summary>
+    private static List<(string Label, SearchModuleMenuEntry Entry)> ExtensionEntries(SearchViewModel search)
+        => SearchModules.Lines(search, SearchModuleCatalog.OtherSoftware);
 
     /// <summary>状態を検索の履歴と同じ道で開く（保存した検索を開くのと同じ入口）。</summary>
     private static ExtensionModule Open(SearchViewModel search, SearchModuleState state)
@@ -105,7 +105,7 @@ public class SearchExtensionModuleTests
     private static ExtensionModule Add(SearchViewModel search, string label)
     {
         var before = search.Modules.ToList();
-        ExtensionEntries(search).Single(entry => entry.Label == label).AddCommand.Execute(null);
+        ExtensionEntries(search).Single(entry => entry.Label == label).Entry.AddCommand.Execute(null);
         return (ExtensionModule)search.Modules.Except(before).Single();
     }
 
@@ -126,6 +126,65 @@ public class SearchExtensionModuleTests
         var titles = search.ModuleMenu.Select(heading => heading.Title).ToList();
         Assert.Equal(titles.IndexOf(SearchModuleCatalog.SavedSearch) - 1, titles.IndexOf(SearchModuleCatalog.OtherSoftware));
     });
+
+    [Fact]
+    public Task 既定のメニューは_プラグインの下にソフトの名前の段を挟み_欄の名前だけを並べる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        var heading = search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware);
+        Assert.Equal("プラグイン", heading.Title);
+        var software = Assert.IsType<SearchModuleMenuSubmenu>(Assert.Single(heading.Entries));
+        Assert.Equal("作り物の道具", software.Label);
+        Assert.Equal(
+            new[] { "ポリゴン数", "試着できた", "大きさ", "作った日", "札", "試したアバター", "メモ", "ページ" },
+            software.Entries.OfType<SearchModuleMenuEntry>().Select(entry => entry.Label));
+
+        // ソフトの段は押して足す行ではない（灰色にならず、下の段が開く）。部品の見出しは前と同じ「ソフトの名前：欄の名前」
+        Assert.Null(software.AddCommand);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        Assert.Equal("作り物の道具：ポリゴン数", module.Label);
+    });
+
+    [Fact]
+    public Task 平らに並べる設定では_前と同じく_ソフトの名前と欄の名前で1段に並ぶ() => TestApp.Run(async app =>
+    {
+        await app.ChangeSettingsAsync(settings => settings with { FlatPluginConditionMenu = true });
+        var search = await StartLoadedAsync(app);
+
+        var heading = search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware);
+        Assert.All(heading.Entries, entry => Assert.IsType<SearchModuleMenuEntry>(entry));
+        Assert.Equal("作り物の道具：ポリゴン数", ((SearchModuleMenuEntry)heading.Entries[0]).Label);
+    });
+
+    [Fact]
+    public Task 設定の画面で切り替えると_保存して_起動し直さずにメニューの形が変わる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var settings = new SettingsViewModel(app.Services, app.Main);
+        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        Assert.False(settings.FlatPluginConditionMenu);
+
+        settings.FlatPluginConditionMenu = true;
+        await UiThread.Until(
+            () => search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.All(entry => entry is SearchModuleMenuEntry),
+            "平らに作り直す");
+        Assert.True(app.Services.Settings.FlatPluginConditionMenu);
+        Assert.Contains("\"flatPluginConditionMenu\": true", System.IO.File.ReadAllText(app.Services.Paths.SettingsFile));
+
+        settings.FlatPluginConditionMenu = false;
+        await UiThread.Until(
+            () => search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.Single() is SearchModuleMenuSubmenu,
+            "段を挟んで作り直す");
+        Assert.False(app.Services.Settings.FlatPluginConditionMenu);
+    });
+
+    [Fact]
+    public void 前の設定ファイルには並べ方の欄が無く_段を挟む既定で読む()
+    {
+        Assert.False(JsonSerializer.Deserialize<AppSettings>("""{ "cardWidth": 228 }""", JsonStore.Options)!.FlatPluginConditionMenu);
+        Assert.True(JsonSerializer.Deserialize<AppSettings>("""{ "flatPluginConditionMenu": true }""", JsonStore.Options)!.FlatPluginConditionMenu);
+    }
 
     [Fact]
     public Task 使える欄が無ければ_見出しごと出さない() => TestApp.Run(async app =>

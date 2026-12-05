@@ -231,9 +231,26 @@ internal static partial class Scenes
     private static ExtensionModule AddExtension(SearchViewModel search, string label)
     {
         var before = search.Modules.ToList();
+        // 既定のメニューはソフトの段を挟むので、段の名前を前に付けた「ソフトの名前：欄の名前」で引く
         search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
-            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>()
-            .First(entry => entry.Label == label).AddCommand.Execute(null);
+            .SelectMany(heading => heading.Entries)
+            .SelectMany(MenuLines)
+            .First(line => line.Label == label).Entry.AddCommand.Execute(null);
         return (ExtensionModule)search.Modules.Except(before).Single();
+    }
+
+    private static IEnumerable<(string Label, SearchModuleMenuEntry Entry)> MenuLines(object entry)
+    {
+        if (entry is SearchModuleMenuSubmenu submenu)
+        {
+            foreach (var line in submenu.Entries.OfType<SearchModuleMenuEntry>())
+            {
+                yield return ($"{submenu.Label}：{line.Label}", line);
+            }
+        }
+        else if (entry is SearchModuleMenuEntry one)
+        {
+            yield return (one.Label, one);
+        }
     }
 }

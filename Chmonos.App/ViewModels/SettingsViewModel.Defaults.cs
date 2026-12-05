@@ -81,6 +81,8 @@ public sealed partial class SettingsViewModel
             s => s with { ShortYenInKanji = Defaults.ShortYenInKanji }, (vm, v) => vm.ShortYenInKanji = v),
         [nameof(PlaceNewConditionNearSameKind)] = Flag(vm => vm.PlaceNewConditionNearSameKind, Defaults.PlaceNewConditionNearSameKind,
             s => s with { PlaceNewConditionNearSameKind = Defaults.PlaceNewConditionNearSameKind }, (vm, v) => vm.PlaceNewConditionNearSameKind = v),
+        [nameof(FlatPluginConditionMenu)] = Flag(vm => vm.FlatPluginConditionMenu, Defaults.FlatPluginConditionMenu,
+            s => s with { FlatPluginConditionMenu = Defaults.FlatPluginConditionMenu }, (vm, v) => vm.FlatPluginConditionMenu = v),
         [nameof(SmoothScrolling)] = Flag(vm => vm.SmoothScrolling, Defaults.SmoothScrolling,
             s => s with { SmoothScrolling = Defaults.SmoothScrolling }, (vm, v) => vm.SmoothScrolling = v),
         [nameof(SearchHistoryCount)] = Number(vm => vm.SearchHistoryCount, Defaults.SearchHistoryCount, "件",

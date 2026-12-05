@@ -54,14 +54,13 @@ public class SearchExtensionGroupModuleTests
         return repo.ChangeValuesAsync(Ns, ExtensionTarget.Item(itemId)!, (_, _) => new ExtensionValueFile { Values = values });
     }
 
-    private static List<SearchModuleMenuEntry> Entries(SearchViewModel search)
-        => search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
-            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().ToList();
+    private static List<(string Label, SearchModuleMenuEntry Entry)> Entries(SearchViewModel search)
+        => SearchModules.Lines(search, SearchModuleCatalog.OtherSoftware);
 
     private static async Task<ExtensionGroupModule> AddAsync(TestApp app, SearchViewModel search)
     {
         var before = search.Modules.ToList();
-        Entries(search).Single(entry => entry.Label == "作り物の規約メモ：規約").AddCommand.Execute(null);
+        Entries(search).Single(entry => entry.Label == "作り物の規約メモ：規約").Entry.AddCommand.Execute(null);
         await app.SettleAsync();
         return (ExtensionGroupModule)search.Modules.Except(before).Single();
     }
@@ -83,8 +82,8 @@ public class SearchExtensionGroupModuleTests
 
         var entries = Entries(search);
         Assert.Equal(["作り物の規約メモ：ポリゴン数", "作り物の規約メモ：規約"], entries.Select(entry => entry.Label));
-        Assert.Equal(SearchModuleKind.ExtensionGroup, entries[1].Kind);
-        Assert.Equal("このソフトが記録した値をまとめて絞ります。", entries[1].Hint);
+        Assert.Equal(SearchModuleKind.ExtensionGroup, entries[1].Entry.Kind);
+        Assert.Equal("このソフトが記録した値をまとめて絞ります。", entries[1].Entry.Hint);
     });
 
     [Fact]
