@@ -1077,7 +1077,7 @@
                                                                                                                  Matcher="{Binding UrlMatcher}" InfoSelector="{Binding UrlInfo}"
                                                                                                                  GroupHeadings="{Binding UrlHeadings}" MaxRowsPerGroup="{Binding UrlRowLimits}"
                                                                                                                  KeepsOrder="True" SelectsFirst="False" KeepsCommittedText="True" AllowNew="False" TrimMiddle="True"
-                                                                                                                 FontSize="12"
+                                                                                                                 FontSize="12" PopupMinWidth="360"
                                                                                                                  ToolTip="{Binding DataContext.ContainsHint, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                                                                  AutomationProperties.Name="{Binding SpokenName}"
                                                                                                                  AutomationProperties.AutomationId="{Binding AutomationId}" />

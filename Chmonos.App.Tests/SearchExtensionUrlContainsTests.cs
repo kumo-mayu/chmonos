@@ -159,6 +159,9 @@ public class SearchExtensionUrlContainsTests
         Assert.True(box.KeepsOrder);
         Assert.False(box.SelectsFirst);
         Assert.True(box.KeepsCommittedText);
+
+        // 欄は狭いので、候補の窓だけ広げる（URL の中ほどが省かれないように。ユーザ判断 2026-12-05）
+        Assert.Equal(360, box.PopupMinWidth);
         Assert.False(box.AllowNew);
         Assert.Equal([ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls], box.MaxRowsPerGroup);
 

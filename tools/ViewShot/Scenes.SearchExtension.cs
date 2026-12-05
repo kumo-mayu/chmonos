@@ -78,8 +78,9 @@ internal static partial class Scenes
             await context.SettleAsync();
             var contains = page.ContainsFields[0];
 
-            // 候補の窓はポップアップ（別の窓）で撮れないので、中身だけを外して並べる。幅は絞り込みの欄の「含む」の欄の幅（窓の幅 1280 で約 180）
-            const double width = 180;
+            // 候補の窓はポップアップ（別の窓）で撮れないので、中身だけを外して並べる。幅は SearchView.xaml の PopupMinWidth と同じ 360
+            // （欄の幅は窓の幅 1280 で約 180 で、窓が欄と同じ幅だと URL の中ほどが省かれた）
+            const double width = 360;
             var host = new StackPanel { Orientation = Orientation.Horizontal };
             host.Children.Add(SuggestPanel("空の欄を押す", contains.UrlEntries, string.Empty, contains.UrlInfo, contains.UrlHeadings, width: width,
                 matcher: contains.UrlMatcher, trimMiddle: true, withIcons: false, keepsOrder: true, maxRowsPerGroup: contains.UrlRowLimits, selectsFirst: false));

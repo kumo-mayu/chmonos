@@ -16,7 +16,8 @@
 
         <Popup x:Name="DropDown" StaysOpen="False" AllowsTransparency="True"
                Placement="Bottom" PlacementTarget="{Binding ElementName=Input}"
-               Width="{Binding ActualWidth, ElementName=Input}">
+               Width="{Binding ActualWidth, ElementName=Input}"
+               MinWidth="{Binding PopupMinWidth, RelativeSource={RelativeSource AncestorType=UserControl}}">
             <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}"
                     BorderThickness="1" CornerRadius="6" Padding="3" Margin="0,3,0,0">
                 <Border.Effect>

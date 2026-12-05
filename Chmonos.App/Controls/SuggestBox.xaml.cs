@@ -281,6 +281,20 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
+    /// 候補の窓の最小の幅（0 なら欄と同じ幅）。検索の条件の URL の欄は幅が約 180 しか無く、見分けに要る URL の中ほどが「…」で省かれて選べなかった
+    /// （ユーザ判断 2026-12-05「1はb」）。窓は欄の左の端から右へ広がる
+    /// </summary>
+    public static readonly DependencyProperty PopupMinWidthProperty =
+        DependencyProperty.Register(nameof(PopupMinWidth), typeof(double), typeof(SuggestBox), new PropertyMetadata(0.0));
+
+    /// <summary>候補の窓の最小の幅。</summary>
+    public double PopupMinWidth
+    {
+        get => (double)GetValue(PopupMinWidthProperty);
+        set => SetValue(PopupMinWidthProperty, value);
+    }
+
+    /// <summary>
     /// 確定した語を欄に残す（ユーザ指摘 2026-09-19：新しい改変のアバターを選んだのに欄が空に戻り、
     /// 下に「アバター：」と出るだけで、何を選んだのか分かりにくかった）。
     /// 既定は消す——タグのように1件ずつ積む欄では、続けて次の語を打つため
