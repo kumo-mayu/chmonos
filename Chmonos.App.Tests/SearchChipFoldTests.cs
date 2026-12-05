@@ -69,11 +69,12 @@ public class SearchChipFoldTests
     }
 
     [Fact]
-    public void 広げて最後の行にボタンの空きが無ければ_一行足す()
+    public void 広げて最後の行にボタンの空きが無ければ_ボタンの高さの行を足す()
     {
-        var layout = ChipWrapPanel.Lay(Chips(12), 200, 2, Reserve, expanded: true);
+        // 札の行（20）ではなくボタンの行（12）を足す。札の行を足すと、字1行のボタンの上に隙間が空いた（ユーザ指摘 2026-12-05）
+        var layout = ChipWrapPanel.Lay(Chips(12), 200, 2, Reserve, expanded: true, toggleRowHeight: 12);
 
-        Assert.Equal(80, layout.Size.Height);
+        Assert.Equal(72, layout.Size.Height);
     }
 
     [Theory]
