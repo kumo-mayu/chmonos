@@ -329,7 +329,7 @@
                                       ToolTip="オフのときは、いちばん下に追加します。"
                                       IsChecked="{Binding PlaceNewConditionNearSameKind, Mode=TwoWay}" />
                             <!-- 条件を追加のプラグインの欄の並べ方（ユーザ判断 2026-12-05）。既定はソフトごとの段、入れると前の1段の形 -->
-                            <CheckBox controls:SettingDefault.Key="FlatPluginConditionMenu" Content="条件を追加のプラグインを、ソフトごとに分けずに並べる" Style="{StaticResource SettingCheck}"
+                            <CheckBox controls:SettingDefault.Key="FlatPluginConditionMenu" Content="プラグインの条件をソフトごとに分けない" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.FlatPluginConditionMenu"
                                       ToolTip="オフのときは、ソフトの名前から欄を選びます。"
                                       IsChecked="{Binding FlatPluginConditionMenu, Mode=TwoWay}" />
