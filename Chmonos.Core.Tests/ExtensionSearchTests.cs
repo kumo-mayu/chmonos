@@ -424,6 +424,25 @@ public sealed class ExtensionSearchTests : IDisposable
         Assert.Equal(["9600002"], Hits(State("memo") with { Items = ["abc"] }, exclude: true));
     }
 
+    /// <summary>「含む」の字を幾つか書くと、OR（既定）はどれかを、AND はすべてを含む商品。空の字は読まない（2026-12-05 までは1つ目だけを読んでいた）</summary>
+    [Fact]
+    public async Task 文字の含むは幾つも書け_ANDとORで照らし_空の字は除く()
+    {
+        await SeedOtherTypesAsync();
+
+        Assert.Equal(["9600001", "9600002"], Hits(State("memo") with { Items = ["abc", "別"] }));
+        Assert.Empty(Hits(State("memo") with { Items = ["abc", "別"], MatchAll = true }));
+        Assert.Equal(["9600001"], Hits(State("memo") with { Items = ["abc", "試し"], MatchAll = true }));
+        Assert.Equal(["9600002"], Hits(State("page") with { Items = ["example", "TWO"], MatchAll = true }));
+
+        // 空の字は「何でも含む」と読まない（OR で全部を通さない・AND で他の字の邪魔をしない）
+        Assert.Equal(["9600001"], Hits(State("memo") with { Items = ["", "abc", " "] }));
+        Assert.Equal(["9600001"], Hits(State("memo") with { Items = ["abc", "　"], MatchAll = true }));
+
+        // 除く時は、値のある商品のうち当たらない物
+        Assert.Equal(["9600002"], Hits(State("memo") with { Items = ["abc", "試し"], MatchAll = true }, exclude: true));
+    }
+
     private const string Terms = "作り物の規約";
 
     /// <summary>group にまとめた選択肢 grade と真偽 fits・まとめない数 poly。9600003 はまとめた欄に値が無い。</summary>

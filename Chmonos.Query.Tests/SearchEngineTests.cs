@@ -824,7 +824,11 @@ public sealed class SearchEngineTests : IDisposable
         var avatars = Of("fitted") with { Items = [SearchModuleConditions.BaseKey + "作り物の素体", SearchModuleConditions.AvatarKey + "9700001"], MatchAll = true, MinEnabled = false, MaxEnabled = false };
         var text = Of("memo") with { Items = ["試し"], MinEnabled = false, MaxEnabled = false };
 
-        foreach (var state in new[] { date, avatars, text })
+        // 「含む」の字を幾つか（2026-12-05）。AND は match: all、OR は match を書かない
+        var texts = Of("memo") with { Items = ["試し", "別"], MatchAll = true, MinEnabled = false, MaxEnabled = false };
+        var anyTexts = texts with { MatchAll = false };
+
+        foreach (var state in new[] { date, avatars, text, texts, anyTexts })
         {
             var (query, unconverted) = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [state] }, SearchModuleContext.Unused);
             Assert.Empty(unconverted);
@@ -838,6 +842,10 @@ public sealed class SearchEngineTests : IDisposable
         Assert.Equal(["9700001"], avatarRequest.Avatars!);
         Assert.Equal(["作り物の素体"], avatarRequest.Bases!);
         Assert.Null(avatarRequest.Values);
+        var textsRequest = SavedSearchExport.Of(new SearchHistoryEntry { Modules = [texts] }, SearchModuleContext.Unused).Query.Where!.Condition!;
+        Assert.Equal(["試し", "別"], textsRequest.Values!);
+        Assert.Equal("all", textsRequest.Match);
+        Assert.Null(SavedSearchExport.Of(new SearchHistoryEntry { Modules = [anyTexts] }, SearchModuleContext.Unused).Query.Where!.Condition!.Match);
     }
 
     [Fact]

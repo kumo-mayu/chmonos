@@ -41,7 +41,21 @@ internal static partial class Scenes
             // 一覧の2人はアバターと見なされていない（候補に出ない）ので、鍵で積む。照らすのは ID
             fits.Avatars.AddKey(SearchModuleConditions.AvatarKey + "9900901", text: "作り物アバター甲");
             var memo = AddExtension(search, "作り物の試着ツール：メモ");
-            memo.ContainsText = "良い";
+            memo.ContainsFields[0].Text = "良い";
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
+        new("search-extension-contains", "ほかのソフトの情報：文字の「含む」の欄が1つの条件（AND／OR は出ない）と、欄を3つにして1つを空のまま AND にした条件", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            var single = AddExtension(search, "作り物の試着ツール：メモ");
+            single.ContainsFields[0].Text = "良い";
+            var many = AddExtension(search, "作り物の試着ツール：メモ");
+            many.ContainsFields[0].Text = "良い";
+            many.AddContainsCommand.Execute(null);
+            many.AddContainsCommand.Execute(null);
+            many.ContainsFields[2].Text = "袖";
+            many.ContainsMatchAll = true;
             await context.SettleAsync();
             return FiltersShot(root);
         }),

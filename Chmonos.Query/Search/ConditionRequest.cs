@@ -22,7 +22,7 @@ public sealed class ConditionRequest
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Namespace { get; init; }
 
-    /// <summary>拡張：欄の名前。値は欄の型で読み分ける（数は min・max、日付は from・to、真偽は choice、選択肢と文字の一覧は values と match、avatarList は avatars・bases と match、文字・URL は values の1つ目に「含む」の字）。</summary>
+    /// <summary>拡張：欄の名前。値は欄の型で読み分ける（数は min・max、日付は from・to、真偽は choice、選択肢と文字の一覧は values と match、avatarList は avatars・bases と match、文字・URL は values に「含む」の字を幾つかと match。空の字は読まない）。</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Field { get; init; }
 

@@ -291,21 +291,90 @@ public class SearchExtensionModuleTests
         Assert.True(memo.IsText);
         Assert.Equal("2 件", search.ResultSummary);
 
-        memo.ContainsText = "SAMPLE";
+        memo.ContainsFields[0].Text = "SAMPLE";
         await UiThread.Until(() => search.ResultSummary == "1 件", "含む字で絞る");
         Assert.Equal("作り物の道具：メモ：「SAMPLE」を含む", memo.SummaryText);
         Assert.Equal(["SAMPLE"], memo.Save().Items);
 
         // 空白だけは絞らない（記録のある商品だけに戻る）
-        memo.ContainsText = " ";
+        memo.ContainsFields[0].Text = " ";
         await UiThread.Until(() => search.ResultSummary == "2 件", "空にすると記録のある商品");
         Assert.Empty(memo.Save().Items);
 
         var page = Add(search, "作り物の道具：ページ");
         Assert.True(page.IsText);
         Assert.Equal("ほかのソフトが記録したURLで絞ります。", page.Hint);
-        page.ContainsText = "/b";
+        page.ContainsFields[0].Text = "/b";
         await UiThread.Until(() => search.ResultSummary == "1 件", "URLで絞る");
+    });
+
+    [Fact]
+    public Task 文字の含むは欄を足して幾つも打て_ANDとORを選べる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var memo = Add(search, "作り物の道具：メモ");
+        await app.SettleAsync();
+        Assert.Single(memo.ContainsFields);
+        Assert.False(memo.ShowsContainsMatch);
+        Assert.False(memo.ContainsFields[0].ShowsRemove);
+
+        // 空の欄を足しても結果は変わらず、値を書くたびに来る読み直しでも消えない（打っている欄も作り直さない）
+        var first = memo.ContainsFields[0];
+        memo.AddContainsCommand.Execute(null);
+        Assert.Equal(2, memo.ContainsFields.Count);
+        Assert.True(memo.ShowsContainsMatch);
+        first.Text = "sample";
+        memo.ContainsFields[1].Text = "ほか";
+        await UiThread.Until(() => search.ResultSummary == "2 件", "どれかを含む（OR）");
+        memo.RefreshSource();
+        Assert.Same(first, memo.ContainsFields[0]);
+        Assert.Equal("作り物の道具：メモ：「sample」・「ほか」を含む", memo.SummaryText);
+
+        memo.ContainsMatchAll = true;
+        memo.ContainsFields[1].Text = "NOTE";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "すべてを含む（AND）");
+        Assert.Equal("作り物の道具：メモ：「sample」・「NOTE」のすべてを含む", memo.SummaryText);
+
+        // 空の欄は状態に入らず、読み直しでも残る
+        memo.AddContainsCommand.Execute(null);
+        memo.RefreshSource();
+        Assert.Equal(3, memo.ContainsFields.Count);
+        var saved = memo.Save();
+        Assert.Equal(["sample", "NOTE"], saved.Items);
+        Assert.True(saved.MatchAll);
+        Assert.Equal(["SearchModule.Extension.Contains", "SearchModule.Extension.Contains-2", "SearchModule.Extension.Contains-3"], memo.ContainsFields.Select(field => field.AutomationId));
+
+        // 欄が2つ以上なら×で欄ごと消す。1つになると×は字を消すだけで、AND／OR は隠れる
+        memo.ContainsFields[1].RemoveCommand.Execute(null);
+        await UiThread.Until(() => search.ResultSummary == "1 件" && memo.Save().Items.SequenceEqual(["sample"]), "2つ目を消す");
+        memo.ContainsFields[1].RemoveCommand.Execute(null);
+        Assert.Single(memo.ContainsFields);
+        Assert.False(memo.ShowsContainsMatch);
+        Assert.Equal("文字を消す", memo.ContainsFields[0].RemoveHint);
+        memo.ContainsFields[0].RemoveCommand.Execute(null);
+        Assert.Single(memo.ContainsFields);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "字を消すと記録のある商品");
+        Assert.Empty(memo.Save().Items);
+    });
+
+    [Fact]
+    public Task 前の1欄の保存した状態と_空の字のある状態を開くと_空でない字ごとに欄を作る() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var blank = Add(search, "作り物の道具：メモ").Save();
+
+        var memo = Open(search, blank with { Items = ["Sample"] });
+        Assert.Equal(["Sample"], memo.ContainsFields.Select(field => field.Text));
+        await UiThread.Until(() => search.ResultSummary == "1 件", "前の1件の状態");
+
+        memo = Open(search, blank with { Items = ["", "Sample", " ", "ほか"], MatchAll = false });
+        Assert.Equal(["Sample", "ほか"], memo.ContainsFields.Select(field => field.Text));
+        Assert.True(memo.ShowsContainsMatch);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "空の字は除いて OR");
+
+        // クリアすると空の欄1つに戻る
+        memo.Clear();
+        Assert.Equal([string.Empty], memo.ContainsFields.Select(field => field.Text));
     });
 
     [Fact]
@@ -552,6 +621,9 @@ public class SearchExtensionModuleTests
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "made", From = new DateOnly(2026, 2, 1) },
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "memo", Values = ["Sample"] },
             new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "tags", Values = ["夏", "冬"], Match = "all" },
+
+            // 「含む」の字を幾つか（空の字も）。画面は空の字を欄にしないが、触らなければ書いた字のまま書き戻す
+            new Chmonos.Query.Search.ConditionRequest { Kind = "extension", Namespace = Ns, Field = "memo", Values = ["", "Sample", " ", "note"], Match = "all" },
         })
         {
             var written = Chmonos.Query.Search.ConditionKinds.ToState(request);
@@ -582,7 +654,7 @@ public class SearchExtensionModuleTests
         var date = Add(search, "作り物の道具：作った日");
         date.Dates.SinceText = "2026-02-01";
         var memo = Add(search, "作り物の道具：メモ");
-        memo.ContainsText = "Sample";
+        memo.ContainsFields[0].Text = "Sample";
         var tags = Add(search, "作り物の道具：札");
         tags.TextValues.Add("夏");
         await app.SettleAsync();
