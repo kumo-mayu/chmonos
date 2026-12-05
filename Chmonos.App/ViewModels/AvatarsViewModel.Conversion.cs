@@ -166,7 +166,7 @@ public sealed partial class AvatarsViewModel
                 RelayCommand.RaiseCanExecuteChanged();
             }
 
-            // 一覧の作り直しは一度 null を挟んで同じ商品へ選び直すので、ここでは ID で比べる（LeftKey）
+            // 一覧の読み直し（RefreshConversionItems）は行を作り直し、同じ商品の新しい行へ選び直すので、ここでは ID で比べる（LeftKey）
             CloseRightItemIfLeftMoved();
         }
     }
@@ -210,7 +210,7 @@ public sealed partial class AvatarsViewModel
         {
             if (args.PropertyName is nameof(ConversionPairEditor.Query) or nameof(ConversionPairEditor.Scope))
             {
-                ArrangeConversionItems(keep: SelectedConversion);
+                ArrangeConversionItems();
             }
             else if (args.PropertyName is nameof(ConversionPairEditor.Rows))
             {
@@ -439,7 +439,7 @@ public sealed partial class AvatarsViewModel
             }
         }
 
-        ArrangeConversionItems(keep: SelectedConversion);
+        ArrangeConversionItems();
         if (SelectedConversion is { } selected)
         {
             ConversionEditor.Show(selected.Item);
@@ -617,7 +617,7 @@ public sealed partial class AvatarsViewModel
                             .Select(pair => ConversionItemRowViewModel.Create(pair.Item, pair.Profiles, ConversionItemPicture(pair.Item)))
                             .ToList();
                         IsConversionListLoaded = true;
-                        ArrangeConversionItems(keep: null);
+                        ArrangeConversionItems();
                         _selectedConversion = null;
                         // 組を選んでいる間は、読み直しで商品へ選びを奪わない（右はどちらか1つ）
                         SelectedConversion = _conversionItems.FirstOrDefault(row => row.ItemId == keepId)
@@ -664,10 +664,10 @@ public sealed partial class AvatarsViewModel
         => ConversionScan.MayHoldProfiles(item) ? _services.Conversion.ProfilesOf(item) : [];
 
     /// <summary>
-    /// 群の順（決めていない → 途中 → 決めた → 扱わない）と名前で並べ直し、組を探す欄の語で絞って一覧に当てる。選んでいる行はそのまま選んでおく
-    /// （絞りで隠れても選びは外さない。右に出したまま一覧には出さない。追加した組と同じ）。
+    /// 群の順（決めていない → 途中 → 決めた → 扱わない）と名前で並べ直し、組を探す欄の語で絞って一覧に当てる。選んでいる行は選び直さずにそのまま選んでおく
+    /// （絞りで隠れても選びは外さない。右に出したまま一覧には出さない。追加した組と同じ）。行は作り直さないので、選びは同じ行のまま保てる。
     /// </summary>
-    private void ArrangeConversionItems(ConversionItemRowViewModel? keep)
+    private void ArrangeConversionItems()
     {
         _conversionItems = _conversionItems
             .OrderBy(row => row.GroupRank)
@@ -721,13 +721,9 @@ public sealed partial class AvatarsViewModel
         }
 
         OnPropertyChanged(nameof(ShowsNoMatchingConversionItems));
-        if (keep is not null)
-        {
-            // 一覧を差し替えると ListBox が選びを外すので、同じ行を選び直したと知らせる
-            _selectedConversion = null;
-            SelectedConversion = keep;
-        }
 
+        // 選びは流れの今の行で保ったまま（Listed）。選び直すと右の欄（ConversionEditor.Show）と絵を探す欄の1打ごとに読み直すので、
+        // 選び直さずに一覧の選びだけ今の値を読み直させる
         OnPropertyChanged(nameof(SelectedConversionEntry));
     }
 
@@ -751,6 +747,11 @@ public sealed partial class AvatarsViewModel
         _flowPairCount = pairs.Count;
         var view = new ListCollectionView(_conversionFlow);
         view.GroupDescriptions.Add(new ConversionListGrouping(PairsSection));
+
+        // 新しい view の今の行は先頭（追加した組の節）。ListBox は自前で作った view の今の行に選びを合わせるので、そのまま渡すと
+        // 差し替えの間に一度先頭を選んでから今の選びへ戻り、選びの知らせが2度走る（open.md「書いた後に右の欄が一瞬別の商品になる」・
+        // ユーザ判断 2026-12-05「直す」）。今の選び（組の行か商品の行）を先に今の行にしておく。一覧に無ければ今の行は無しになり、何も選ばない
+        view.MoveCurrentTo(SelectedConversionEntry);
         return view;
     }
 
