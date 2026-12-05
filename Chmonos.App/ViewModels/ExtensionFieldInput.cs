@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using Chmonos.App.Controls;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
 
@@ -45,8 +46,11 @@ public sealed class ExtensionFieldInput : ViewModelBase
     private ExtensionChoiceItem? _selectedChoice;
     private bool _isChanged;
 
-    public ExtensionFieldInput(string ns, ExtensionField field, JsonElement? opened, AvatarLabels avatars, IReadOnlyList<string> avatarSuggestions)
+    public ExtensionFieldInput(
+        string ns, ExtensionField field, JsonElement? opened, AvatarLabels avatars, IReadOnlyList<string> avatarSuggestions,
+        ExtensionUrlSuggestions? urlSuggestions = null)
     {
+        UrlSuggestions = field.Type == ExtensionFieldTypes.Url ? urlSuggestions ?? ExtensionUrlSuggestions.Empty : null;
         Namespace = ns;
         Field = field;
         Opened = opened is { ValueKind: not (JsonValueKind.Null or JsonValueKind.Undefined) } value ? value : null;
@@ -98,7 +102,25 @@ public sealed class ExtensionFieldInput : ViewModelBase
 
     public ExtensionInputKind Kind { get; }
 
-    public bool IsTextBox => Kind == ExtensionInputKind.Text;
+    /// <summary>候補の付かない1行の欄（URL は候補付きの欄。<see cref="IsUrl"/>）。</summary>
+    public bool IsTextBox => Kind == ExtensionInputKind.Text && UrlSuggestions is null;
+
+    /// <summary>URL の欄（同じソフトの同じ欄の値から候補を出す。<see cref="ExtensionUrlSuggestions"/>）。</summary>
+    public bool IsUrl => UrlSuggestions is not null;
+
+    /// <summary>URL の欄の候補（URL の欄でなければ null）。</summary>
+    public ExtensionUrlSuggestions? UrlSuggestions { get; }
+
+    /// <summary>候補の欄に渡す並び・群・当て方（XAML から束ねる）。</summary>
+    public IReadOnlyList<string> UrlEntries => UrlSuggestions?.Entries ?? [];
+
+    public Func<string, SuggestInfo?> UrlInfo => entry => UrlSuggestions?.Info(entry);
+
+    public Func<string, string, SuggestMatch?> UrlMatcher => (entry, text) => UrlSuggestions?.Match(entry, text);
+
+    public IReadOnlyList<int> UrlRowLimits { get; } = [ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls];
+
+    public IReadOnlyList<string> UrlHeadings => ExtensionUrlSuggestions.Headings;
 
     public bool IsBool => Kind == ExtensionInputKind.Bool;
 

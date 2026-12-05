@@ -108,13 +108,13 @@ public sealed partial class ExtensionRepository
                 }
 
                 fresh = new Dictionary<string, ExtensionSearchCache.Entry>(stamps.Count, StringComparer.Ordinal);
-                var cached = new List<(string, IReadOnlyDictionary<string, System.Text.Json.JsonElement>)>(stamps.Count);
+                var cached = new List<(string, IReadOnlyDictionary<string, System.Text.Json.JsonElement>, long)>(stamps.Count);
                 foreach (var (id, stamp) in stamps.OrderBy(pair => pair.Key, StringComparer.Ordinal))
                 {
                     // 比べるのは「等しいか」で「新しいか」ではない（写しから戻した古い中身は、日時も古い）
                     if (cache is not null && cache.TryGetValue(id, out var entry) && entry.Stamp == stamp)
                     {
-                        cached.Add((id, entry.Values));
+                        cached.Add((id, entry.Values, stamp.Ticks));
                         fresh[id] = entry;
                     }
                     else
@@ -135,7 +135,7 @@ public sealed partial class ExtensionRepository
             {
                 // 控えには、開く前の列挙の日時と組にする。開いた後の日時を使うと、間に書かれた新しい日時と古い中身を組にしてしまう
                 // （前の日時と新しい中身の組なら、次の起動で日時が違って開き直すだけで済む）
-                if (await ReadIntoIndexAsync(ns, target) is { } file)
+                if (await ReadIntoIndexAsync(ns, target, stamp.Ticks) is { } file)
                 {
                     fresh[target.Key] = new ExtensionSearchCache.Entry(stamp, ExtensionSearchCache.Pick(file, cacheFields));
                 }
@@ -189,8 +189,11 @@ public sealed partial class ExtensionRepository
         }
     }
 
-    /// <summary>付け先1つを錠の中で読んで索引に入れる。読んだ値を返す（無い・読めない時は null）。</summary>
-    private async Task<ExtensionValueFile?> ReadIntoIndexAsync(string ns, ExtensionTarget target)
+    /// <summary>
+    /// 付け先1つを錠の中で読んで索引に入れる。読んだ値を返す（無い・読めない時は null）。<paramref name="ticks"/> は列挙で見た更新日時
+    /// （URL の候補の順。分からない時〔欄を足した時の読み込み〕は今にする）
+    /// </summary>
+    private async Task<ExtensionValueFile?> ReadIntoIndexAsync(string ns, ExtensionTarget target, long? ticks = null)
     {
         await _gate.WaitAsync();
         try
@@ -201,7 +204,7 @@ public sealed partial class ExtensionRepository
                 await hook(target);
             }
 
-            SearchIndex.ApplyValues(ns, target.Key, file);
+            SearchIndex.ApplyValues(ns, target.Key, file, ticks);
             return file;
         }
         finally

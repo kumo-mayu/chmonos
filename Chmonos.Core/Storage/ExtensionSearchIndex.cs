@@ -101,9 +101,13 @@ public sealed class ExtensionSearchIndex
         }
     }
 
-    /// <summary>商品1つの値が変わった（錠の中で呼ぶ）。<paramref name="file"/> が null なら値が無い。</summary>
-    internal void ApplyValues(string ns, string itemId, ExtensionValueFile? file)
+    /// <summary>
+    /// 商品1つの値が変わった（錠の中で呼ぶ）。<paramref name="file"/> が null なら値が無い。
+    /// <paramref name="ticks"/> は値のファイルを書いた時（UTC の Ticks）で、URL の候補の「最近使った順」に使う。読み込みは列挙した日時、書き込みは今
+    /// </summary>
+    internal void ApplyValues(string ns, string itemId, ExtensionValueFile? file, long? ticks = null)
     {
+        var when = ticks ?? DateTime.UtcNow.Ticks;
         lock (_sync)
         {
             var view = _current;
@@ -116,7 +120,7 @@ public sealed class ExtensionSearchIndex
             foreach (var (key, entry) in fields)
             {
                 JsonElement? value = file is not null && file.Values.TryGetValue(key, out var raw) ? raw : null;
-                var next = entry.With(itemId, value);
+                var next = entry.With(itemId, value, when);
                 if (!ReferenceEquals(next, entry))
                 {
                     updated = updated.SetItem(key, next);
@@ -135,7 +139,7 @@ public sealed class ExtensionSearchIndex
     /// 1件ずつ <see cref="ApplyValues"/> で入れると、2万件×欄の数だけ変えない辞書を作り直すので、欄ごとに組み立ててから1回で差し替える。
     /// 入れるのは <paramref name="fields"/> の世代のままの欄だけ（間に宣言が変わって入れ直された欄は、その欄の読み込みが読む）
     /// </summary>
-    internal void ApplyCached(string ns, IReadOnlyList<(string Key, long Generation)> fields, IReadOnlyList<(string ItemId, IReadOnlyDictionary<string, JsonElement> Values)> items)
+    internal void ApplyCached(string ns, IReadOnlyList<(string Key, long Generation)> fields, IReadOnlyList<(string ItemId, IReadOnlyDictionary<string, JsonElement> Values, long Ticks)> items)
     {
         lock (_sync)
         {
@@ -155,8 +159,21 @@ public sealed class ExtensionSearchIndex
 
                 var values = entry.Values?.ToBuilder();
                 var filled = entry.Filled?.ToBuilder();
-                foreach (var (itemId, raw) in items)
+                var urls = entry.Urls?.ToBuilder();
+                foreach (var (itemId, raw, ticks) in items)
                 {
+                    if (urls is not null)
+                    {
+                        if (raw.TryGetValue(key, out var url) && ExtensionSearchField.UrlUseOf(url, ticks) is { } use)
+                        {
+                            urls[itemId] = use;
+                        }
+                        else
+                        {
+                            urls.Remove(itemId);
+                        }
+                    }
+
                     JsonElement? value = raw.TryGetValue(key, out var found) ? found : null;
                     if (values is not null)
                     {
@@ -183,7 +200,7 @@ public sealed class ExtensionSearchIndex
                     }
                 }
 
-                updated = updated.SetItem(key, entry with { Values = values?.ToImmutable(), Filled = filled?.ToImmutable() });
+                updated = updated.SetItem(key, entry with { Values = values?.ToImmutable(), Filled = filled?.ToImmutable(), Urls = urls?.ToImmutable() });
             }
 
             Publish(view, ns, updated);
@@ -349,12 +366,28 @@ public sealed record ExtensionSearchField(
     /// </summary>
     public bool IsFailed { get; init; }
 
+    /// <summary>
+    /// 人が直せる URL の欄の値（商品 ID → URL と書いた時）。編集画面の欄の候補の材料（docs/spec/local-api-extensions-api.md「URL の型」の候補）。<see cref="Values"/> と別に持つ：
+    /// <see cref="Values"/> が null でない事は「検索できる欄」の印に使われている（条件の部品）ので、形を変えない
+    /// </summary>
+    public ImmutableDictionary<string, ExtensionUrlUse>? Urls { get; init; }
+
+    /// <summary>URL の候補を持つ欄か（人が直せる URL の欄だけ。候補は入力の欄にしか出さない）。</summary>
+    public static bool HoldsUrls(ExtensionField field) => field.Editable == true && field.Type == ExtensionFieldTypes.Url;
+
     internal static ExtensionSearchField Create(ExtensionField field, long generation) => new(
         field,
         generation,
         false,
         field.Search == true ? ImmutableDictionary.Create<string, object>(StringComparer.Ordinal) : null,
-        field.Editable == true ? ImmutableHashSet.Create<string>(StringComparer.Ordinal) : null);
+        field.Editable == true ? ImmutableHashSet.Create<string>(StringComparer.Ordinal) : null)
+    {
+        Urls = HoldsUrls(field) ? ImmutableDictionary.Create<string, ExtensionUrlUse>(StringComparer.Ordinal) : null,
+    };
+
+    /// <summary>URL の候補にする値（空でない文字だけ。前後の空白は落とす）。</summary>
+    internal static ExtensionUrlUse? UrlUseOf(JsonElement value, long ticks)
+        => value.ValueKind == JsonValueKind.String && value.GetString()?.Trim() is { Length: > 0 } url ? new ExtensionUrlUse(url, ticks) : null;
 
     /// <summary>その商品の値（無い・持たない欄は false）。</summary>
     public bool TryGetValue(string itemId, out object value)
@@ -374,15 +407,27 @@ public sealed record ExtensionSearchField(
     /// </summary>
     public bool IsFilled(string itemId) => Filled?.Contains(itemId) == true;
 
-    internal ExtensionSearchField With(string itemId, JsonElement? raw)
+    internal ExtensionSearchField With(string itemId, JsonElement? raw, long ticks)
     {
         var typed = raw is { } element ? Typed(Field.Type, element) : null;
         var values = Values is null ? null : typed is null ? Values.Remove(itemId) : Values.SetItem(itemId, typed);
         var filled = Filled is null ? null : IsInput(raw) ? Filled.Add(itemId) : Filled.Remove(itemId);
-        return ReferenceEquals(values, Values) && ReferenceEquals(filled, Filled) ? this : this with { Values = values, Filled = filled };
+        var urls = Urls;
+        if (urls is not null)
+        {
+            // 同じ URL のままなら書いた時を動かさない（同じ商品のほかの欄を書いただけで「最近使った」にしない）
+            var use = raw is { } url ? UrlUseOf(url, ticks) : null;
+            urls = use is null ? urls.Remove(itemId)
+                : urls.TryGetValue(itemId, out var old) && old.Url == use.Value.Url ? urls
+                : urls.SetItem(itemId, use.Value);
+        }
+
+        return ReferenceEquals(values, Values) && ReferenceEquals(filled, Filled) && ReferenceEquals(urls, Urls)
+            ? this
+            : this with { Values = values, Filled = filled, Urls = urls };
     }
 
-    internal ExtensionSearchField Cleared() => this with { Values = Values?.Clear(), Filled = Filled?.Clear() };
+    internal ExtensionSearchField Cleared() => this with { Values = Values?.Clear(), Filled = Filled?.Clear(), Urls = Urls?.Clear() };
 
     internal static bool IsInput(JsonElement? raw)
         => raw is { } element
@@ -412,3 +457,6 @@ public sealed record ExtensionSearchField(
         _ => null,
     };
 }
+
+/// <summary>URL の欄の値1つと、それを書いた時（UTC の Ticks。値のファイルの更新日時）。</summary>
+public readonly record struct ExtensionUrlUse(string Url, long Ticks);

@@ -47,25 +47,26 @@ internal static partial class Scenes
     /// <summary>候補の入れ物はポップアップ（別の窓）で撮れないので、ポップアップの中身だけを外して返す。並びは本物の Arrange の答え。</summary>
     private static FrameworkElement SuggestPanel(
         string caption, IReadOnlyList<string> all, string text, Func<string, SuggestInfo?> info, IReadOnlyList<string>? headings, double width = 320,
-        Func<string, string, SuggestMatch?>? matcher = null, bool trimMiddle = false, Func<string, ImageSource?>? icons = null)
+        Func<string, string, SuggestMatch?>? matcher = null, bool trimMiddle = false, Func<string, ImageSource?>? icons = null,
+        bool keepsOrder = false, IReadOnlyList<int>? maxRowsPerGroup = null, bool selectsFirst = true, bool withIcons = true)
     {
         var box = new SuggestBox { Width = width };
         var popup = (System.Windows.Controls.Primitives.Popup)box.FindName("DropDown");
         var list = (ListBox)box.FindName("Candidates");
         Func<string, ImageSource?> icon = icons ?? (value => value.StartsWith('作') && value.Contains("絵") ? Swatch(Color.FromRgb(120, 170, 210)) : null);
-        list.ItemsSource = SuggestBox.Arrange(all, text, 0, info, matcher)
+        list.ItemsSource = SuggestBox.Arrange(all, text, 0, info, matcher, keepsOrder, maxRowsPerGroup)
             .Select(row => new Suggestion
             {
                 Value = row.Entry,
                 Display = row.Entry,
-                IconFactory = icon,
+                IconFactory = withIcons ? icon : null,
                 HasDividerAbove = row.DividerAbove,
                 Heading = row.GroupStart && headings is not null ? headings[row.Group] : string.Empty,
                 Note = row.Hit?.Label ?? string.Empty,
                 TrimMiddle = trimMiddle,
             })
             .ToList();
-        list.SelectedIndex = 0;
+        list.SelectedIndex = selectsFirst ? 0 : -1;
         var panel = (FrameworkElement)popup.Child;
         popup.Child = null;
         panel.Width = width;
