@@ -111,11 +111,17 @@
                                             <controls:ContentItemsControl ItemsSource="{Binding Rows}">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate DataType="{x:Type vm:ExtensionValueRow}">
-                                                        <!-- 表示名と値を1行ずつ。表示名の幅をそろえて、値の頭を縦にそろえる（商品ページでは右の狭い列に入るので、表示名は 96 で折り返す） -->
+                                                        <!--
+                                                            表示名と値を1行ずつ。表示名の幅をそろえて、値の頭を縦にそろえる（表示名は 96 で折り返す）。
+                                                            値の列は 504 で頭打ちにし、余りは右の空きにする（ユーザ指摘 2026-12-05：広い窓で値が横に伸び過ぎて読みにくい）。
+                                                            行ごと MaxWidth と左寄せにすると、編集画面の欄（* の列）が中身の幅まで縮むので、列の側で止める。504 は、12.5 の字の和文で約40字・英字で約75字。Windows の文字の決まりは1行50〜60字
+                                                            （learn.microsoft.com/windows/apps/design/signature-experiences/typography）、文書は80字まで
+                                                            （learn.microsoft.com/windows/win32/uxguide/vis-layout）。和文は字の幅が倍なので40字を上限にした
+                                                        -->
                                                         <Grid Margin="0,0,0,6">
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="96" />
-                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="*" MaxWidth="504" />
                                                             </Grid.ColumnDefinitions>
                                                             <!-- 入力の行では、表示名を高さ30の欄の字の高さにそろえる -->
                                                             <TextBlock Grid.Column="0" Text="{Binding Label}" TextWrapping="Wrap">
@@ -132,10 +138,30 @@
                                                             </TextBlock>
                                                             <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" FontSize="12.5"
                                                                        Visibility="{Binding IsText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                            <Button Grid.Column="1" Content="{Binding Text}" Style="{StaticResource HyperlinkButton}"
-                                                                    HorizontalAlignment="Left" ToolTip="{Binding Url}" Click="OnOpenUrl"
-                                                                    AutomationProperties.AutomationId="ExtensionUrl"
-                                                                    Visibility="{Binding IsLink, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                            <!--
+                                                                URL は全体を出し、長ければ折り返す（ユーザ判断 2026-12-05「最初からフルで表示」。末尾を切ると、同じ頭の URL が
+                                                                見分けられない）。なぞって写せ、動かさず押すと開く（ui-rules「写したくなる字」）。
+                                                                file:/// は押すとフォルダを開くだけ。右クリックで「フォルダを開く」「既定のアプリで開く」（実行できる物には出さない）。
+                                                                左の余白 -7 は、ほかの値の字の頭にそろえるため（SelectableBody の -2 のままだと、2026-12-05 の画像で 5 右にずれた）
+                                                            -->
+                                                            <controls:SelectableLink Grid.Column="1" Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12.5" Margin="-7,0,0,0"
+                                                                                     Foreground="{DynamicResource Accent}" Command="{Binding OpenCommand}" controls:SelectableText.LineHeight="18"
+                                                                                     controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Text}"
+                                                                                     AutomationProperties.AutomationId="ExtensionUrl" AutomationProperties.Name="{Binding Text}"
+                                                                                     Visibility="{Binding IsLink, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                                <controls:SelectableLink.ContextMenu>
+                                                                    <ContextMenu>
+                                                                        <MenuItem Header="フォルダを開く" Command="{Binding OpenFolderCommand}"
+                                                                                  AutomationProperties.AutomationId="ExtensionUrlMenu.OpenFolder"
+                                                                                  Visibility="{Binding IsLocalFile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                                        <MenuItem Header="既定のアプリで開く" Command="{Binding OpenWithAppCommand}"
+                                                                                  AutomationProperties.AutomationId="ExtensionUrlMenu.OpenWithApp"
+                                                                                  Visibility="{Binding CanOpenWithApp, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                                        <MenuItem Header="リンクをコピー" Command="{Binding CopyLinkCommand}"
+                                                                                  AutomationProperties.AutomationId="ExtensionUrlMenu.Copy" />
+                                                                    </ContextMenu>
+                                                                </controls:SelectableLink.ContextMenu>
+                                                            </controls:SelectableLink>
                                                             <controls:ContentItemsControl Grid.Column="1" ItemsSource="{Binding Names}" Focusable="False"
                                                                                           Visibility="{Binding IsNames, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                                 <ItemsControl.ItemsPanel>
@@ -174,7 +200,7 @@
                                                             <ContentControl Grid.Column="1" Content="{Binding Input}" Style="{StaticResource ExtensionInputHost}" />
                                                             <StackPanel Grid.Column="1"
                                                                         Visibility="{Binding IsTable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                <Border BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="4">
+                                                                <Border BorderBrush="{DynamicResource Divider}" BorderThickness="1" CornerRadius="4" HorizontalAlignment="Left">
                                                                     <Grid views:ExtensionTableGrid.Table="{Binding Table}"
                                                                           views:ExtensionTableGrid.Revision="{Binding Table.RowsRevision}" />
                                                                 </Border>

@@ -128,7 +128,7 @@ public sealed class ApiExtensionValueTests : IAsyncLifetime
     [InlineData("""{ "values": { "nothing": 1 } }""", "unknownField")]
     [InlineData("""{ "values": { "results": [ { "nothing": "x" } ] } }""", "unknownField")]
     [InlineData("""{ "values": { "polyCount": "多い" } }""", "invalidValue")]
-    [InlineData("""{ "values": { "page": "file:///C:/a.txt" } }""", "invalidValue")]
+    [InlineData("""{ "values": { "page": "file://server/share/a.txt" } }""", "invalidValue")]
     [InlineData("""{ "values": { "page": "javascript:alert(1)" } }""", "invalidValue")]
     [InlineData("""{ "values": { "checkedAt": "2026/11/27" } }""", "invalidValue")]
     [InlineData("""{ "values": { "license": "maybe" } }""", "invalidValue")]

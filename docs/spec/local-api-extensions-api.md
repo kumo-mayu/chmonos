@@ -89,7 +89,11 @@
     移す先を残した名前空間は、元の値を消した時（商品 ID）だけ元を流し、元に残した時（ショップ）はどちらも流さない。メモ欄だけが動いた名前空間は流さない。商品と `shops.json` の変化は見張りから今どおり流れる。試験 ItemIdChangeTests・LocalShopLinkTests・ApiExtensionChangedByTests。
 - **まとめて書く**：`POST /v1/extensions/{ns}/batch`。1件ずつの PUT を何万回も受けると、ファイルの書き込み・見張りの読み直し・変化の知らせが同じ回数起きる。[実装] は下の「まとめて書く」。
 - **起動とメモリ**：検索と include のため写し（`QuerySnapshot`）に全部の値を持つので、件数とソフトの数に比例して増える。上限と一緒に測る。
-- **URL の型**：`http`・`https` だけ受ける。画面ではドメインを見せる（開く前に確かめるかは画面を詰める時）。文字の値は、表示する前に制御文字・向きを変える文字を除く。
+- **URL の型**：`http`・`https`（ホストのある物）と、手元のドライブの `file:///`（例 `file:///D:/Tools/`）を受ける［実装 2026-12-05・ユーザ判断「file:// なども受け付ける」］。判定は `ExtensionLinks`（Core）の1か所で、書き込みの確かめ・画面の行・押した時の開き方が同じ物を使う。文字の値は、表示する前に制御文字・向きを変える文字を除く。
+  - 断る物：`javascript:`・`ms-settings:` など3つ以外の形、UNC（`file://server/share`・`file:////server`・`file://localhost/`。在るかを見るだけでそのサーバへ認証が飛ぶ）、`file:` で始まらないパス（`C:\…`・`\\server`。.NET は file として通すが、URL として書かれた物だけ受ける）、ドライブの後の `:`（別のデータの流れ）と `"`・`*`・`?`・`<`・`>`・`|`・制御文字。`..` は解釈し直した形で扱う（閉じ込める根が無いので断らない。`file:///C:/a/../b` は `C:\b`）。
+  - 画面：書かれたままの全体を出し、長ければ折り返す（ユーザ判断 2026-12-05「最初からフルで表示」。末尾を「…」にすると、頭が同じ URL を見分けられない）。なぞって写せ、動かさず押すと開く（`SelectableLink`）。
+  - 押した時：http・https はブラウザ。`file:///` は**ファイルを起動しない**：フォルダはそのフォルダを開き、ファイルは種類を問わず含むフォルダを開いて選んだ状態にする（無ければ親フォルダ）。右クリックに「フォルダを開く」「既定のアプリで開く」「リンクをコピー」。「既定のアプリで開く」は実行できる物には出さず、押した時にも当て直して実行できる物ならフォルダを開く（ユーザ判断 2026-12-05「実行ファイルやバッチファイルは開かずにそれを含むフォルダを開く」）。判定は押した時に字からし直す。
+  - 実行できる物：拡張子で決める（Windows と同じく末尾の `.` と空白を落として見る）。一覧は Microsoft の一次資料の和：[Outlook on the web が既定で止める添付](https://learn.microsoft.com/troubleshoot/exchange/outlook-on-the-web-issues/cannot-open-attachments)・[Teams の weaponizable file protection の既定](https://learn.microsoft.com/microsoftteams/weaponizable-file-protection-teams)・既定の PATHEXT。exe・bat・cmd・com・scr・msi・ps1・vbs・js・lnk・url・hta・cpl・msc・reg・jar・wsf・appx・msix・dll など［公式］。文書の拡張子も少し混じる（mdb・pst）が、外れるのは右クリックの1項目だけなので広く取った。試験 ExtensionLinksTests・ExtensionLinkOpenTests・ExtensionRowsTests。
 - **保存した検索の条件**：欄が無くなった条件は当たらないとし、画面で「この条件の欄はありません」と出す。条件の種類は文字列で持つ（`SearchModuleState.Kind`）ので形式の版は上げない。v1.2.0 は知らない種類の状態を読み飛ばす（画面の状態・履歴の `Enum.TryParse` で外れる。タグ v1.2.0 のコードで確かめた。[local-api-extensions-search.md](local-api-extensions-search.md)「検索の条件」）［実装 2026-12-02］。
 - **古いトークン**（`api.json` の1本）：名前空間が無いので、読むのは許し、書くのは許さない。
 - **名前空間の取り合い**：exe の場所が変わった同じ名前のソフトの求め直しと、許しを取り消した後に値が残る名前空間を前の持ち主と違うソフトが名乗った時は、許しの窓で知らせて人が決める（2026-11-30）。名前も違うソフトが今の許しを持つ名前空間は 409 `namespaceTaken`（[local-api-extensions.md](local-api-extensions.md)「名前空間の取り合い」「許しを取り消した後の名前空間」）。

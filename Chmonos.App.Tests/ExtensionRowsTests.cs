@@ -61,17 +61,27 @@ public sealed class ExtensionRowsTests : IDisposable
     }
 
     [Fact]
-    public void URLはドメインを見せ_httpとhttps以外は押せる物にしない()
+    public void URLは全体を見せ_httpとhttpsと手元のfileだけ押せる物にする()
     {
         var field = Field("a", ExtensionFieldTypes.Url);
         var link = Row(field, "\"https://www.example.com/path?q=1\"")!;
         Assert.Equal(ExtensionRowKind.Link, link.Kind);
-        Assert.Equal("example.com", link.Text);
-        Assert.Equal("https://www.example.com/path?q=1", link.Url);
+        Assert.Equal("https://www.example.com/path?q=1", link.Text);
+        Assert.False(link.IsLocalFile);
 
-        var file = Row(field, "\"file:///C:/x.txt\"")!;
-        Assert.Equal(ExtensionRowKind.Text, file.Kind);
-        Assert.Null(file.Url);
+        var file = Row(field, "\"file:///C:/Tools/a.txt\"")!;
+        Assert.Equal(ExtensionRowKind.Link, file.Kind);
+        Assert.Equal("file:///C:/Tools/a.txt", file.Text);
+        Assert.True(file.IsLocalFile);
+        Assert.True(file.CanOpenWithApp);
+        Assert.False(Row(field, "\"file:///C:/Tools/run.exe\"")!.CanOpenWithApp);
+
+        foreach (var refused in new[] { "javascript:alert(1)", "file://server/share/a.txt" })
+        {
+            var row = Row(field, JsonSerializer.Serialize(refused))!;
+            Assert.Equal(ExtensionRowKind.Text, row.Kind);
+            Assert.Null(row.Link);
+        }
     }
 
     [Fact]

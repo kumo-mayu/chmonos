@@ -11,15 +11,6 @@ public partial class ExtensionSectionsPanel : UserControl
     {
         InitializeComponent();
     }
-
-    /// <summary>URL の値はブラウザで開く（アプリの外へ出る）。http・https だけが入る（<see cref="ExtensionRows"/> で確かめた物）。</summary>
-    private void OnOpenUrl(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: ExtensionValueRow { Url: { } url } })
-        {
-            Services.Shell.OpenUrl(url);
-        }
-    }
 }
 
 /// <summary>
