@@ -30,7 +30,7 @@ public static class Shortcuts
         // 未確定の画面の確定も同じキー（ユーザ判断 2026-10-01。どちらも「この1件を決めて次へ」）。設定の行で両方が分かるように書く
         ShortcutAction.SaveAndNext => "編集画面で保存して次へ・未確定で登録",
         ShortcutAction.Skip => "編集画面でスキップ",
-        ShortcutAction.Previous => "編集画面で前へ",
+        ShortcutAction.Previous => "編集画面で1つ戻る",
         ShortcutAction.FindInPage => "検索欄へ移る・画面の中を探す",
         ShortcutAction.Back => "直前の画面へ戻る",
         ShortcutAction.Forward => "戻った先から進む",
