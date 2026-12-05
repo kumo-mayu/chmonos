@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using Chmonos.Core.Models;
 using Chmonos.Core.Services;
@@ -33,7 +34,7 @@ public enum ExtensionFieldStatus
 /// 数の節は double（小数も持つ）で、見た目は範囲（<see cref="RangeModule"/>）と同じ形。目盛りは宣言の scale・foldBelow・ignoreOutliers で、今の検索のスライダの配り方（属性の直線・スキ数の対数・価格の畳みと外れ値）を使う。
 /// 日付の節は日付の部品（<see cref="DateModule"/>。端の既定は入れない）を中に持ち、その見た目を使う。
 /// 選択肢・文字の一覧・avatarList の節は候補から積む部品（<see cref="ListModule"/>）を型ごとに中に持つ（avatarList の札だけ絵を出すので分ける）。
-/// 文字と URL は「含む」の欄1つ（状態の Items の1つ目）。
+/// 文字と URL は「含む」の欄を縦に並べ（［欄を追加］で足す。状態の Items に空でない字を全部）、2つ以上の時は AND／OR を選ぶ（2026-12-05）。
 /// 「表示するもの」（記録のある商品のみ・記録の無い商品のみ・両方の三択。<see cref="ExtensionRecordChoice"/>）はどの型にも出す（中の部品の群は使わない）
 /// </summary>
 public sealed class ExtensionModule : SearchModule
@@ -84,7 +85,7 @@ public sealed class ExtensionModule : SearchModule
     private bool _ignoreOutliers = true;
     private RelayCommand? _clearMin;
     private RelayCommand? _clearMax;
-    private RelayCommand? _clearContains;
+    private RelayCommand? _addContains;
 
     // 積んだ値と AND（選択肢・文字の一覧・avatarList の札、文字・URL の「含む」の字）。中の部品ではなくここが正本
     private List<string> _items = [];
@@ -142,6 +143,9 @@ public sealed class ExtensionModule : SearchModule
             FillsDefaults = false,
         };
         Dates.PropertyChanged += OnDatesChanged;
+
+        // 足した時は空の欄1つ（RefreshSource は字が食い違う時だけ作り直すので、空同士では作らない）
+        LoadContainsFields();
         RefreshSource();
     }
 
@@ -394,29 +398,40 @@ public sealed class ExtensionModule : SearchModule
 
     // ---- 文字・URL の節 ----
 
-    /// <summary>値に含む字（状態の Items の1つ目。空なら値で絞らない）。</summary>
-    public string ContainsText
+    /// <summary>
+    /// 「含む」の欄の並び（ユーザ判断 2026-12-05：チップにせず欄を足す）。正本は Items（空でない字を全部）で、ここは見せるだけ。
+    /// 作り直すのは読んだ時・クリアした時・型が変わって字が食い違った時だけ（<see cref="RefreshSource"/> は値を書くたびに来るので、
+    /// そこで毎回作り直すと、足したばかりの空の欄が消え、打っている欄のフォーカスも外れる）
+    /// </summary>
+    public ObservableCollection<ExtensionContainsField> ContainsFields { get; } = [];
+
+    /// <summary>空の欄を1つ下に足す。空の欄は Items に入らないので、結果は変わらない。</summary>
+    public RelayCommand AddContainsCommand => _addContains ??= new(() =>
     {
-        get => _items.FirstOrDefault() ?? string.Empty;
+        ContainsFields.Add(NewContainsField(string.Empty));
+        PlaceContainsFields();
+    });
+
+    /// <summary>AND／OR は欄が2つ以上の時だけ出す（1つでは結果が変わらない。縦にずれるのはユーザが許した・2026-12-05）。</summary>
+    public bool ShowsContainsMatch => ContainsFields.Count > 1;
+
+    /// <summary>「含む」の字を全部含む商品だけか（状態の MatchAll。候補から積む部品の AND と同じ正本）。</summary>
+    public bool ContainsMatchAll
+    {
+        get => _matchAll;
         set
         {
-            var next = string.IsNullOrWhiteSpace(value) ? [] : new List<string> { value };
-            if (next.SequenceEqual(_items, StringComparer.Ordinal))
+            if (_matchAll == value)
             {
                 return;
             }
 
-            _items = next;
-            OnPropertyChanged(nameof(ContainsText));
-            OnPropertyChanged(nameof(HasContains));
+            _matchAll = value;
+            OnPropertyChanged(nameof(ContainsMatchAll));
             OnPropertyChanged(nameof(SummaryText));
-            NotifyChangedSoon();
+            NotifyChanged();
         }
     }
-
-    public bool HasContains => ContainsText.Length > 0;
-
-    public RelayCommand ClearContainsCommand => _clearContains ??= new(() => ContainsText = string.Empty);
 
     public string ContainsHint => "この文字を含む値の商品を表示します。";
 
@@ -517,6 +532,12 @@ public sealed class ExtensionModule : SearchModule
                 }
             }
 
+            // 「含む」の欄も、前の型で積んだ札などと字が食い違う時だけ入れ直す（空の欄は比べない。足したばかりの空の欄を残す）
+            if (!NonBlank(ContainsFields.Select(field => field.Text)).SequenceEqual(NonBlank(_items), StringComparer.Ordinal))
+            {
+                LoadContainsFields();
+            }
+
             if (Dates.SinceText != (_minText ?? string.Empty) || Dates.TillText != (_maxText ?? string.Empty)
                 || Dates.SinceEnabled != _minEnabled || Dates.TillEnabled != _maxEnabled)
             {
@@ -528,6 +549,8 @@ public sealed class ExtensionModule : SearchModule
             _loading = false;
         }
 
+        // 読み上げの名前は欄の名前から作るので、欄が分かった時にも入れ直す
+        PlaceContainsFields();
         Unprepare();
         foreach (var name in new[]
         {
@@ -583,7 +606,7 @@ public sealed class ExtensionModule : SearchModule
         {
             nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
             nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord),
-            nameof(ContainsText), nameof(HasContains), nameof(SummaryText), nameof(IgnoreOutliers), nameof(MinimumLabel), nameof(MaximumLabel),
+            nameof(ContainsMatchAll), nameof(SummaryText), nameof(IgnoreOutliers), nameof(MinimumLabel), nameof(MaximumLabel),
             nameof(Histogram), nameof(HasHistogram), nameof(OutlierLabel),
         })
         {
@@ -628,6 +651,7 @@ public sealed class ExtensionModule : SearchModule
         TextValues.Ordinal = Ordinal;
         Avatars.Ordinal = Ordinal;
         Dates.Ordinal = Ordinal;
+        PlaceContainsFields();
     }
 
     /// <summary>型が分からない間も、読んだ値は全部そのまま書く（保存し直しで API の条件を壊さない）。</summary>
@@ -676,7 +700,7 @@ public sealed class ExtensionModule : SearchModule
         foreach (var name in new[]
         {
             nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
-            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord), nameof(ContainsText), nameof(HasContains),
+            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord), nameof(ContainsMatchAll),
             nameof(IgnoreOutliers),
         })
         {
@@ -697,7 +721,7 @@ public sealed class ExtensionModule : SearchModule
 
         // 日付と含むは Core（ExtensionCondition.Prepare）と同じ読み方：読めない境・畳むと空の字は絞らない
         ExtensionFieldTypes.Date => Dates.Since is not null || Dates.Till is not null,
-        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => SearchQuery.Normalize(ContainsText.Trim()).Length > 0,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => Needles.Count > 0,
         _ => false,
     };
 
@@ -710,10 +734,29 @@ public sealed class ExtensionModule : SearchModule
             Dates.Since is { } since ? $"{since:yyyy-MM-dd}から" : null,
             Dates.Till is { } till ? $"{till:yyyy-MM-dd}まで" : null,
         }.OfType<string>()),
-        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => FiltersValue ? $"「{ContainsText.Trim()}」を含む" : string.Empty,
+        ExtensionFieldTypes.Text or ExtensionFieldTypes.Url => ContainsSummary,
         _ when ActiveList is { } list => JoinValues(list.Chips.Select(chip => chip.Text), _matchAll),
         _ => string.Empty,
     };
+
+    /// <summary>
+    /// 照らす「含む」の字（打った字の前後の空白を除く）。Core（<see cref="ExtensionCondition.Prepare"/>）と同じく、畳むと空の字は除く
+    /// （全角の空白だけの字などで、画面の「絞っている」と Core の結果を食い違わせない）
+    /// </summary>
+    private List<string> Needles => _items.Select(text => text.Trim()).Where(text => SearchQuery.Normalize(text).Length > 0).ToList();
+
+    /// <summary>「「a」・「b」を含む」。AND で2つ以上なら「「a」・「b」のすべてを含む」（候補から積む部品の「a・b のすべて」と同じ言い方）。</summary>
+    private string ContainsSummary
+    {
+        get
+        {
+            var needles = Needles;
+            var joined = string.Join("・", needles.Select(text => $"「{text}」"));
+            return needles.Count == 0 ? string.Empty
+                : _matchAll && needles.Count > 1 ? $"{joined}のすべてを含む"
+                : $"{joined}を含む";
+        }
+    }
 
     /// <summary>今の型で見せている候補から積む部品（選択肢・文字の一覧・avatarList）。ほかの型は null。</summary>
     private ListModule? ActiveList => FieldType switch
@@ -736,12 +779,79 @@ public sealed class ExtensionModule : SearchModule
             }
 
             LoadDates();
+            LoadContainsFields();
         }
         finally
         {
             _loading = false;
         }
     }
+
+    /// <summary>正本の字から「含む」の欄を作り直す（空でない字ごとに1つ。字が無ければ空の欄1つ）。</summary>
+    private void LoadContainsFields()
+    {
+        ContainsFields.Clear();
+        foreach (var text in NonBlank(_items).DefaultIfEmpty(string.Empty))
+        {
+            ContainsFields.Add(NewContainsField(text));
+        }
+
+        PlaceContainsFields();
+    }
+
+    private ExtensionContainsField NewContainsField(string text) => new(text, _ => OnContainsEdited(), RemoveContainsField);
+
+    /// <summary>欄の数で×の意味が変わり、ID と読み上げは並びの番号で決まるので、並びが変わるたびに入れ直す。</summary>
+    private void PlaceContainsFields()
+    {
+        for (var index = 0; index < ContainsFields.Count; index++)
+        {
+            // 1つ目の ID は前の1欄の時と同じにする（撮影の台や手順書が前の ID を指していても外れない）
+            ContainsFields[index].SetPlace(
+                ContainsFields.Count > 1,
+                index == 0 ? $"SearchModule.{IdKey}.Contains" : $"SearchModule.{IdKey}.Contains-{index + 1}",
+                index == 0 ? $"{SpokenLabel}に含む文字" : $"{SpokenLabel}に含む{index + 1}つ目の文字");
+        }
+
+        OnPropertyChanged(nameof(ShowsContainsMatch));
+    }
+
+    /// <summary>欄が2つ以上なら欄ごと消し、1つだけなら字を消す（最後の欄は残す）。</summary>
+    private void RemoveContainsField(ExtensionContainsField field)
+    {
+        if (ContainsFields.Count > 1)
+        {
+            ContainsFields.Remove(field);
+            PlaceContainsFields();
+            OnContainsEdited();
+        }
+        else
+        {
+            field.Text = string.Empty;
+        }
+    }
+
+    /// <summary>人が字を打った・欄を消した。空でない字を全部、並びの順に正本へ写す。</summary>
+    private void OnContainsEdited()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        var next = NonBlank(ContainsFields.Select(field => field.Text)).ToList();
+        if (next.SequenceEqual(_items, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        _items = next;
+        OnPropertyChanged(nameof(SummaryText));
+        NotifyChangedSoon();
+    }
+
+    /// <summary>空白だけの字を除く（前の1欄の時と同じく、打った字は空白を残したまま持つ。畳み方は Core が決める）。</summary>
+    private static IEnumerable<string> NonBlank(IEnumerable<string> texts) => texts.Where(text => !string.IsNullOrWhiteSpace(text));
 
     private void LoadDates()
         => Dates.Load(new SearchModuleState
