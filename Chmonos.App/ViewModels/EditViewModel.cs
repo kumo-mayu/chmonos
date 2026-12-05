@@ -296,7 +296,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     /// </summary>
     public string SkipTip => WithKey("入力を書きかけのまま、次の商品へ進みます", ShortcutAction.Skip);
 
-    /// <summary>「← 前へ」の吹き出し。</summary>
+    /// <summary>「← 1つ戻る」の吹き出し。</summary>
     public string BackTip => WithKey("前の商品へ戻ります", ShortcutAction.Previous);
 
     private string WithKey(string text, ShortcutAction action)
