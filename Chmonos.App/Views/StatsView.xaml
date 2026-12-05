@@ -555,8 +555,9 @@
                     <!-- 容量の内訳 / 積み残し -->
                     <Grid Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="420" />
+                            <!-- 右を固定 420 にすると幅 800 で左が字の縦並びになる。左は最低 300、右は等分して上限 420（広い幅では従来どおり 420） -->
+                            <ColumnDefinition Width="*" MinWidth="300" />
+                            <ColumnDefinition Width="*" MaxWidth="420" />
                         </Grid.ColumnDefinitions>
 
                         <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,16,0" Padding="20,18">
