@@ -132,6 +132,13 @@ public sealed class ImportSummary
 
     public int ItemsAlreadyKnown { get; init; }
 
+    /// <summary>
+    /// 非表示の商品のうち、この取り込みで新しいファイルが付いた物（見つけた順・同じ商品は1回。ユーザ判断 2026-12-04）。
+    /// 黙って非表示のままにすると、付いたことにも戻し方にも気付けない。主画面の帯で非表示を解除するかを聞くために持つ。
+    /// 外すのは人が押したときだけ（推定を自動で確定しないのと同じ）。外へ出す件数（API の知らせ）には載せない
+    /// </summary>
+    public IReadOnlyList<HiddenItemAttached> HiddenItemsAttached { get; init; } = [];
+
     public int UnresolvedFiles { get; init; }
 
     public int NotFound { get; init; }
@@ -162,6 +169,9 @@ public sealed class ImportSummary
     /// </summary>
     public bool AvatarDetectRan { get; init; }
 }
+
+/// <summary>取り込みで新しいファイルが付いた、非表示の商品（<see cref="ImportSummary.HiddenItemsAttached"/>）。</summary>
+public sealed record HiddenItemAttached(string ItemId, string Name);
 
 public interface IImportPipeline
 {
@@ -720,6 +730,7 @@ public sealed partial class ImportPipeline : IImportPipeline
         private int _alreadyOwned;
         private int _added;
         private int _alreadyKnown;
+        private readonly List<HiddenItemAttached> _hiddenAttached = [];
         private int _notFound;
         private int _temporaryFailures;
         private int _imagesDownloaded;
@@ -746,6 +757,9 @@ public sealed partial class ImportPipeline : IImportPipeline
 
             _added += fetch.Added;
             _alreadyKnown += fetch.AlreadyKnown;
+
+            // 周回をまたいで同じ商品に足したときは1回だけ数える（帯の件数が商品の数と合うように）
+            _hiddenAttached.AddRange(fetch.HiddenAttached.Where(found => _hiddenAttached.All(known => known.ItemId != found.ItemId)));
             _notFound += fetch.NotFound;
             _temporaryFailures += fetch.TemporaryFailures;
 
@@ -779,6 +793,7 @@ public sealed partial class ImportPipeline : IImportPipeline
                 .Select(file => file.Hash).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             ItemsAdded = _added,
             ItemsAlreadyKnown = _alreadyKnown,
+            HiddenItemsAttached = _hiddenAttached.ToList(),
             NotFound = _notFound,
             TemporaryFailures = _temporaryFailures,
             Stopped = Outage.Stopped,

@@ -694,6 +694,8 @@ internal static partial class Scenes
     private static IEnumerable<Scene> CatalogNotices =>
     [
         CatalogNoticeScene("catalog-notice-hidden", "知らせの帯：商品を隠した（元に戻す）", (main, item) => main.NoteHidden(item)),
+        CatalogNoticeScene("catalog-notice-hidden-attached", "知らせの帯：非表示の商品にファイルが付いた（非表示を解除）",
+            (main, item) => main.NoteHiddenAttached([new(item.Id, item.DisplayName), new("viewshot-hidden-2", "作り物")])),
         CatalogNoticeScene("catalog-notice-changed-away", "知らせの帯：離れた商品ページの操作が済んだ（開く）",
             (main, item) => main.NoteItemChangedAway(item, $"「{item.DisplayName}」の商品情報を取り直しました。")),
         CatalogNoticeScene("catalog-notice-import-not-started", "知らせの帯：取り込みを始められなかった",
