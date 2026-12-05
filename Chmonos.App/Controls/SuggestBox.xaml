@@ -6,7 +6,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
     <Grid>
-        <TextBox x:Name="Input" Height="30" VerticalContentAlignment="Center" Padding="8,0"
+        <TextBox x:Name="Input" Height="{Binding InputHeight, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalContentAlignment="Center" Padding="8,0"
                  TextChanged="OnTextChanged" PreviewKeyDown="OnInputKeyDown"
                  GotKeyboardFocus="OnInputFocused" LostKeyboardFocus="OnInputLostFocus"
                  PreviewMouseLeftButtonUp="OnInputClicked" />

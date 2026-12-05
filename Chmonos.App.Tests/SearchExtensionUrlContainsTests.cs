@@ -162,6 +162,9 @@ public class SearchExtensionUrlContainsTests
 
         // 欄は狭いので、候補の窓だけ広げる（URL の中ほどが省かれないように。ユーザ判断 2026-12-05）
         Assert.Equal(360, box.PopupMinWidth);
+
+        // 隣に並ぶ文字の欄（TextBox の 26）と高さを揃える（ユーザ判断 2026-12-05）
+        Assert.Equal(26, box.InputHeight);
         Assert.False(box.AllowNew);
         Assert.Equal([ExtensionUrlSuggestions.ShownHeads, ExtensionUrlSuggestions.ShownUrls], box.MaxRowsPerGroup);
 

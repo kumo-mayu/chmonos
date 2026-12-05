@@ -287,6 +287,19 @@ public partial class SuggestBox : UserControl
     public static readonly DependencyProperty PopupMinWidthProperty =
         DependencyProperty.Register(nameof(PopupMinWidth), typeof(double), typeof(SuggestBox), new PropertyMetadata(0.0));
 
+    /// <summary>
+    /// 入力の欄の高さ（既定 30）。検索の条件の欄は 26 の TextBox が並ぶので、同じ所に置く候補付きの欄だけ揃える（ユーザ判断 2026-12-05「一応揃えましょう」）
+    /// </summary>
+    public static readonly DependencyProperty InputHeightProperty =
+        DependencyProperty.Register(nameof(InputHeight), typeof(double), typeof(SuggestBox), new PropertyMetadata(30.0));
+
+    /// <summary>入力の欄の高さ。</summary>
+    public double InputHeight
+    {
+        get => (double)GetValue(InputHeightProperty);
+        set => SetValue(InputHeightProperty, value);
+    }
+
     /// <summary>候補の窓の最小の幅。</summary>
     public double PopupMinWidth
     {
