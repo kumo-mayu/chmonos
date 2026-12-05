@@ -98,8 +98,8 @@ public class SearchExtensionGroupModuleTests
         Assert.Equal(["配信", "商用"], module.Rows.Select(row => row.Label));
         Assert.Equal(["指定なし（4）", "可（2）", "不可（1）"], Displays(Row(module, "stream")));
         Assert.Equal(["指定なし（4）", "はい（2）", "いいえ（2）"], Displays(Row(module, "commercial")));
-        Assert.Equal("記録のある商品（4）", module.RecordedLabel);
-        Assert.Equal("記録の無い商品（1）", module.UnrecordedLabel);
+        Assert.Equal(["記録のある商品のみ（4）", "記録の無い商品のみ（1）", "両方（5）"], module.RecordOptions.Select(option => option.Display));
+        Assert.Same(module.RecordOptions[0], module.SelectedRecord);
 
         // 足しただけでは記録のある商品だけ（単独の欄と同じ既定）
         await UiThread.Until(() => search.ResultSummary == "4 件", "記録のある商品だけ");
@@ -113,12 +113,13 @@ public class SearchExtensionGroupModuleTests
         Select(module, "commercial", ExtensionCondition.YesKey);
         await UiThread.Until(() => search.ResultSummary == "1 件", "配信が可で商用がはい");
         Assert.Equal(["指定なし（2）", "可（1）", "不可（1）"], Displays(Row(module, "stream")));
-        Assert.Equal("記録のある商品（1）", module.RecordedLabel);
+        Assert.Equal("記録のある商品のみ（1）", module.RecordOptions[0].Display);
         Assert.Equal("作り物の規約メモ：規約：配信「可」・商用「はい」", module.SummaryText);
 
         // 記録の無い商品も出す（どの欄にも値の無い商品だけ。商用だけの商品は記録のある側）
-        module.ShowUnspecified = true;
+        module.SelectedRecord = module.RecordOptions[2];
         await UiThread.Until(() => search.ResultSummary == "2 件", "記録の無い商品も含める");
+        Assert.Equal((true, true), (module.ShowMatched, module.ShowUnspecified));
         Assert.Equal("作り物の規約メモ：規約：配信「可」・商用「はい」（記録の無い商品も含める）", module.SummaryText);
 
         // 指定なしに戻すと、その行は絞らない

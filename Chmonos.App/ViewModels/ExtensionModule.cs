@@ -34,7 +34,7 @@ public enum ExtensionFieldStatus
 /// 日付の節は日付の部品（<see cref="DateModule"/>。端の既定は入れない）を中に持ち、その見た目を使う。
 /// 選択肢・文字の一覧・avatarList の節は候補から積む部品（<see cref="ListModule"/>）を型ごとに中に持つ（avatarList の札だけ絵を出すので分ける）。
 /// 文字と URL は「含む」の欄1つ（状態の Items の1つ目）。
-/// 「記録のある商品」「記録の無い商品」はどの型にも出す（条件「最近」と同じ。両方は外せない。中の部品の群は使わない）
+/// 「表示するもの」（記録のある商品のみ・記録の無い商品のみ・両方の三択。<see cref="ExtensionRecordChoice"/>）はどの型にも出す（中の部品の群は使わない）
 /// </summary>
 public sealed class ExtensionModule : SearchModule
 {
@@ -61,6 +61,7 @@ public sealed class ExtensionModule : SearchModule
     private bool _maxEnabled = true;
     private bool _showMatched = true;
     private bool _showUnspecified;
+    private readonly ExtensionRecordChoice _records = new();
     private int _matchedCount = -1;
     private int _unspecifiedCount = -1;
     private ChoiceOption _selected;
@@ -435,9 +436,35 @@ public sealed class ExtensionModule : SearchModule
         set => SetShown(ref _showUnspecified, value, _showMatched, nameof(ShowUnspecified));
     }
 
-    public string RecordedLabel => _matchedCount < 0 ? "記録のある商品" : $"記録のある商品（{_matchedCount}）";
+    /// <summary>「表示するもの」の三択（記録のある商品のみ・記録の無い商品のみ・両方。件数付き）。</summary>
+    public IReadOnlyList<ChoiceOption> RecordOptions => _records.Options;
 
-    public string UnrecordedLabel => _unspecifiedCount < 0 ? "記録の無い商品" : $"記録の無い商品（{_unspecifiedCount}）";
+    /// <summary>選んだ「表示するもの」。正本は2つの真偽（状態の形のまま）。ComboBox は ItemsSource を替える時に null を書き戻すので、null は無視する。</summary>
+    public ChoiceOption SelectedRecord
+    {
+        get => _records.OptionOf(_showMatched, _showUnspecified);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            var (matched, unspecified) = ExtensionRecordChoice.FlagsOf(value);
+            if (matched == _showMatched && unspecified == _showUnspecified)
+            {
+                return;
+            }
+
+            _showMatched = matched;
+            _showUnspecified = unspecified;
+            OnPropertyChanged(nameof(ShowMatched));
+            OnPropertyChanged(nameof(ShowUnspecified));
+            OnPropertyChanged(nameof(SelectedRecord));
+            OnPropertyChanged(nameof(SummaryText));
+            NotifyChanged();
+        }
+    }
 
     /// <summary>
     /// 欄の今の姿を読み直す（起動の読み込みを読み終えた・宣言が変わった）。見出し・節の出し分け・候補を知らせ直す。
@@ -555,7 +582,7 @@ public sealed class ExtensionModule : SearchModule
         foreach (var name in new[]
         {
             nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
-            nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified),
+            nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord),
             nameof(ContainsText), nameof(HasContains), nameof(SummaryText), nameof(IgnoreOutliers), nameof(MinimumLabel), nameof(MaximumLabel),
             nameof(Histogram), nameof(HasHistogram), nameof(OutlierLabel),
         })
@@ -592,8 +619,7 @@ public sealed class ExtensionModule : SearchModule
             }
         }
 
-        OnPropertyChanged(nameof(RecordedLabel));
-        OnPropertyChanged(nameof(UnrecordedLabel));
+        _records.SetCounts(_matchedCount, _unspecifiedCount);
     }
 
     protected override void OnOrdinalChanged()
@@ -650,7 +676,7 @@ public sealed class ExtensionModule : SearchModule
         foreach (var name in new[]
         {
             nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
-            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(ContainsText), nameof(HasContains),
+            nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord), nameof(ContainsText), nameof(HasContains),
             nameof(IgnoreOutliers),
         })
         {
@@ -966,6 +992,7 @@ public sealed class ExtensionModule : SearchModule
 
         target = value;
         OnPropertyChanged(name);
+        OnPropertyChanged(nameof(SelectedRecord));
         OnPropertyChanged(nameof(SummaryText));
         NotifyChanged();
     }

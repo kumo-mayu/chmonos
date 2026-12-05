@@ -45,7 +45,31 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-scale", "ほかのソフトの情報：対数の目盛り（左の1目盛に 0〜50g を畳む）と「外れ値を無視」の数の条件（下限を入れた）", async context =>
+        new("search-extension-chips-fold", "ほかのソフトの情報：文字の一覧に札を多く積み「ほか n 件」で畳んだ条件と、広げて「折りたたむ」が出た条件（札の下の隙間を見る）", async context =>
+        {
+            var (search, root) = await StartExtensionFiltersAsync(context);
+            var folded = AddExtension(search, "作り物の試着ツール：気になった所");
+            var expanded = AddExtension(search, "作り物の試着ツール：気になった所");
+            foreach (var word in new[] { "袖", "丈", "襟", "裾が長め", "肩", "胸まわり", "腰", "スカートの丈", "靴", "髪の揺れ" })
+            {
+                folded.TextValues.AddKey(word, text: word);
+                expanded.TextValues.AddKey(word, text: word);
+            }
+
+            // 最後の行が埋まり「折りたたむ」が次の行へ回る数
+            var full = AddExtension(search, "作り物の試着ツール：気になった所");
+            foreach (var word in new[] { "袖", "丈", "襟", "裾が長め", "肩", "胸まわり", "腰", "スカートの丈", "靴", "髪の揺れ", "帽子の大きさ" })
+            {
+                full.TextValues.AddKey(word, text: word);
+            }
+
+            await context.SettleAsync();
+            expanded.TextValues.Fold.IsExpanded = true;
+            full.TextValues.Fold.IsExpanded = true;
+            await context.SettleAsync();
+            return FiltersShot(root);
+        }),
+        new("search-extension-scale","ほかのソフトの情報：対数の目盛り（左の1目盛に 0〜50g を畳む）と「外れ値を無視」の数の条件（下限を入れた）", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var weight = AddExtension(search, "作り物の試着ツール：重さ");

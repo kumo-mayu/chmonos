@@ -10,7 +10,7 @@ namespace Chmonos.App.Controls;
 ///
 /// 行の数は実際に並べた幅で決める（札の数では決めない。名前の長さで1行に入る数が変わる）。
 /// 切ったときは最後の行の右に <see cref="ReserveWidth"/> を空け、そこに持ち主の型が「ほか n 件」を重ねる。
-/// 広げたときも、最後の行に空きが無ければ1行足して「折りたたむ」を置く場所を取る。
+/// 広げたときも、最後の行に空きが無ければ「折りたたむ」の高さの行（<see cref="ToggleRowHeight"/>）を足して置く場所を取る。
 /// 空ける幅は決め打ち：隠した数で幅を変えると、空きが変わって隠す数が変わり、配置が回る
 /// </summary>
 public sealed class ChipWrapPanel : Panel
@@ -90,6 +90,13 @@ public sealed class ChipWrapPanel : Panel
     /// </summary>
     public double ReserveWidth { get; set; } = 62;
 
+    /// <summary>
+    /// 広げて最後の行に「折りたたむ」の空きが無い時に足す行の高さ。札の行の高さ（× の暗黙の Button の高さ32で約38px）を足すと、
+    /// 字1行のボタンの上に札1行ぶんの隙間が空いた（ユーザ指摘 2026-12-05「チップの"折り畳む"が出た時の隙間が気になる」）。
+    /// 11.5px の字のボタン（約16px）と、持ち主の型がボタンの下に取る余白6px（SearchView.xaml の FoldingChipList）が入る22にする
+    /// </summary>
+    public double ToggleRowHeight { get; set; } = 22;
+
     private Layout _layout = Layout.Empty;
 
     /// <summary>全部の幅で測った大きさ。縮めて測り直した札も、行の割り振りはこの大きさで決める（縮めた幅で割り振ると、溢れるかが測るたびに変わる）。</summary>
@@ -108,7 +115,7 @@ public sealed class ChipWrapPanel : Panel
         }
 
         _fullSizes = sizes;
-        _layout = Lay(sizes, availableSize.Width, MaxLines, ReserveWidth, IsExpanded);
+        _layout = Lay(sizes, availableSize.Width, MaxLines, ReserveWidth, IsExpanded, ToggleRowHeight);
 
         // 縮めて置く札は、その幅で測り直す。全部の幅で測ったまま狭く置くと、名前が「…」にならずに右が切れる
         for (var i = 0; i < sizes.Length; i++)
@@ -134,7 +141,7 @@ public sealed class ChipWrapPanel : Panel
             }
         }
 
-        var layout = Lay(sizes, finalSize.Width, MaxLines, ReserveWidth, IsExpanded);
+        var layout = Lay(sizes, finalSize.Width, MaxLines, ReserveWidth, IsExpanded, ToggleRowHeight);
         _layout = layout;
         var shownChanged = false;
         for (var i = 0; i < sizes.Length; i++)
@@ -192,7 +199,7 @@ public sealed class ChipWrapPanel : Panel
     }
 
     /// <summary>並べ方を決める（試験は大きさを渡して確かめる）。置かない子の場所は null。</summary>
-    internal static Layout Lay(IReadOnlyList<Size> sizes, double width, int maxLines, double reserve, bool expanded)
+    internal static Layout Lay(IReadOnlyList<Size> sizes, double width, int maxLines, double reserve, bool expanded, double toggleRowHeight = 22)
     {
         var places = new Rect?[sizes.Count];
         if (sizes.Count == 0)
@@ -230,10 +237,10 @@ public sealed class ChipWrapPanel : Panel
                 y += lastRowHeight;
             }
 
-            // 広げたときは最後の行の右に「折りたたむ」を置く。入らなければ1行足す
+            // 広げたときは最後の行の右に「折りたたむ」を置く。入らなければボタンの高さの行を足す（札の行の高さを足すと、ボタンの上に隙間が空く）
             if (overflows && lastRowWidth + reserve > width)
             {
-                y += lastRowHeight;
+                y += toggleRowHeight;
             }
         }
         else
