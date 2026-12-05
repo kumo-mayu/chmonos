@@ -180,6 +180,24 @@ public class SearchExtensionModuleTests
     });
 
     [Fact]
+    public Task すべての設定を既定に戻すと_メニューもソフトの段を挟む形に作り直す() => TestApp.Run(async app =>
+    {
+        await app.ChangeSettingsAsync(settings => settings with { FlatPluginConditionMenu = true });
+        var search = await StartLoadedAsync(app);
+        Assert.All(search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries, entry => Assert.IsType<SearchModuleMenuEntry>(entry));
+        var settings = new SettingsViewModel(app.Services, app.Main);
+        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        app.AnswerResetSettings = _ => true;
+
+        settings.ResetAllSettingsCommand.Execute(null);
+        await UiThread.Until(() => settings.ResetNote.Length > 0, "既定に戻し終わる");
+        await app.SettleAsync();
+
+        Assert.False(app.Services.Settings.FlatPluginConditionMenu);
+        Assert.IsType<SearchModuleMenuSubmenu>(search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.Single());
+    });
+
+    [Fact]
     public void 前の設定ファイルには並べ方の欄が無く_段を挟む既定で読む()
     {
         Assert.False(JsonSerializer.Deserialize<AppSettings>("""{ "cardWidth": 228 }""", JsonStore.Options)!.FlatPluginConditionMenu);

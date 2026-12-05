@@ -86,6 +86,9 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(string.Empty);
         ResetNote = "設定を既定に戻しました。";
         await _main.ReloadLibraryAsync();
+
+        // 条件を追加のプラグインの並べ方も既定（ソフトの段）に戻るが、メニューは先に作って持つので作り直す
+        _main.Search.RebuildModuleMenu();
     }
 
     /// <summary>設定の値をこの画面の持つ欄へ写す。起動時と、既定に戻した後で同じ物を使う（写し忘れの食い違いを作らない）。</summary>
