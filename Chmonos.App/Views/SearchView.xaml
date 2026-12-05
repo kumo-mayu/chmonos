@@ -1049,11 +1049,46 @@
                                                                     AutomationProperties.Name="{Binding SpokenName, StringFormat={}{0}を消す}"
                                                                     AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}.Remove}"
                                                                     Visibility="{Binding ShowsRemove, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                            <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=400}"
-                                                                     Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
-                                                                     ToolTip="{Binding DataContext.ContainsHint, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                                     AutomationProperties.Name="{Binding SpokenName}"
-                                                                     AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                                            <!--
+                                                                URL の欄は編集画面の URL の欄と同じ候補付き（ユーザ判断 2026-12-05 案A）。文字の欄は今のまま。
+                                                                型で片方だけ作る（両方を置いて隠すと、同じ AutomationId が2つ並ぶ）。
+                                                                先頭を選んでおかないので、Enter で打った字は候補に置き換わらない。候補を選んでも条件は「を含む」のまま
+                                                            -->
+                                                            <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                                                                <ContentControl.Style>
+                                                                    <Style TargetType="ContentControl">
+                                                                        <Setter Property="ContentTemplate">
+                                                                            <Setter.Value>
+                                                                                <DataTemplate DataType="{x:Type vm:ExtensionContainsField}">
+                                                                                    <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=400}"
+                                                                                             Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
+                                                                                             ToolTip="{Binding DataContext.ContainsHint, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                             AutomationProperties.Name="{Binding SpokenName}"
+                                                                                             AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                                                                </DataTemplate>
+                                                                            </Setter.Value>
+                                                                        </Setter>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsUrl}" Value="True">
+                                                                                <Setter Property="ContentTemplate">
+                                                                                    <Setter.Value>
+                                                                                        <DataTemplate DataType="{x:Type vm:ExtensionContainsField}">
+                                                                                            <controls:SuggestBox Text="{Binding Text, Mode=TwoWay, Delay=400}" Source="{Binding UrlEntries}"
+                                                                                                                 Matcher="{Binding UrlMatcher}" InfoSelector="{Binding UrlInfo}"
+                                                                                                                 GroupHeadings="{Binding UrlHeadings}" MaxRowsPerGroup="{Binding UrlRowLimits}"
+                                                                                                                 KeepsOrder="True" SelectsFirst="False" KeepsCommittedText="True" AllowNew="False" TrimMiddle="True"
+                                                                                                                 FontSize="12"
+                                                                                                                 ToolTip="{Binding DataContext.ContainsHint, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                                                                 AutomationProperties.Name="{Binding SpokenName}"
+                                                                                                                 AutomationProperties.AutomationId="{Binding AutomationId}" />
+                                                                                        </DataTemplate>
+                                                                                    </Setter.Value>
+                                                                                </Setter>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </ContentControl.Style>
+                                                            </ContentControl>
                                                         </DockPanel>
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>

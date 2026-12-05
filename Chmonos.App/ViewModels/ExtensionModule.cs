@@ -91,6 +91,11 @@ public sealed class ExtensionModule : SearchModule
     private List<string> _items = [];
     private bool _matchAll;
 
+    // URL の欄の「含む」の欄の候補と、作った時の材料（索引の Urls は値が変わらなければ同じ物なので、同じなら作り直さない。
+    // RefreshSource は値を書くたびに全部の部品へ来る）
+    private ExtensionUrlSuggestions? _urlSuggestions;
+    private IReadOnlyDictionary<string, ExtensionUrlUse>? _urlSource;
+
     // avatarList の件数を数える時の、札ごとの当たるアバター（照らす度に共通素体の仲間を引かない。対応の索引が替われば作り直す）
     private AvatarCompatibilityIndex? _targetsIndex;
     private readonly Dictionary<string, IReadOnlySet<string>> _targets = new(StringComparer.Ordinal);
@@ -532,6 +537,10 @@ public sealed class ExtensionModule : SearchModule
                 }
             }
 
+            // URL の欄の「含む」の欄の候補（編集画面の URL の欄と同じ並び。開いている商品は無いので、どの商品の値も数える）。
+            // 欄ごとに同じ候補を渡し、欄は作り直さない
+            RefreshUrlSuggestions();
+
             // 「含む」の欄も、前の型で積んだ札などと字が食い違う時だけ入れ直す（空の欄は比べない。足したばかりの空の欄を残す）
             if (!NonBlank(ContainsFields.Select(field => field.Text)).SequenceEqual(NonBlank(_items), StringComparer.Ordinal))
             {
@@ -799,7 +808,27 @@ public sealed class ExtensionModule : SearchModule
         PlaceContainsFields();
     }
 
-    private ExtensionContainsField NewContainsField(string text) => new(text, _ => OnContainsEdited(), RemoveContainsField);
+    private ExtensionContainsField NewContainsField(string text) => new(text, _ => OnContainsEdited(), RemoveContainsField, _urlSuggestions);
+
+    /// <summary>URL の欄なら索引の値から候補を作り（材料が前と同じなら作らない）、今ある「含む」の欄へ渡す。文字の欄は候補なし。</summary>
+    private void RefreshUrlSuggestions()
+    {
+        if (FieldType != ExtensionFieldTypes.Url)
+        {
+            _urlSuggestions = null;
+            _urlSource = null;
+        }
+        else if (_urlSuggestions is null || !ReferenceEquals(_urlSource, _field?.Urls))
+        {
+            _urlSource = _field?.Urls;
+            _urlSuggestions = ExtensionUrlSuggestions.Build(_urlSource);
+        }
+
+        foreach (var field in ContainsFields)
+        {
+            field.SetUrlSuggestions(_urlSuggestions);
+        }
+    }
 
     /// <summary>欄の数で×の意味が変わり、ID と読み上げは並びの番号で決まるので、並びが変わるたびに入れ直す。</summary>
     private void PlaceContainsFields()
