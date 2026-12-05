@@ -945,6 +945,27 @@
             </Border>
 
             <!--
+                取り込み・未確定からの登録で、非表示の商品にファイルが付いた知らせ（ユーザ判断 2026-12-04・12-05）。
+                自動では外さず、戻せる操作なので窓でも聞かない。非表示にした直後の帯と同じ形で、解除をその場に出す。押すか閉じるまで残す
+            -->
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
+                    BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="18,0"
+                    Visibility="{Binding HasHiddenAttachNotice, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                <DockPanel Height="32">
+                    <Button DockPanel.Dock="Right" Content="×" ContentTemplate="{StaticResource CrossGlyph}" Style="{StaticResource SmallButton}" Margin="6,0,0,0" VerticalAlignment="Center"
+                            Command="{Binding DismissHiddenAttachCommand}" AutomationProperties.Name="非表示の商品の知らせを閉じる"
+                            AutomationProperties.AutomationId="HiddenAttachNoticeClose"
+                            ToolTip="この知らせを閉じます。商品は非表示のままです。" />
+                    <Button DockPanel.Dock="Right" Content="非表示を解除" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
+                            Command="{Binding UnhideAttachedCommand}" AutomationProperties.AutomationId="HiddenAttachNoticeUndo"
+                            ToolTip="ファイルを紐付けた商品の非表示を解除します。" />
+                    <TextBlock Text="{Binding HiddenAttachNoticeText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="HiddenAttachNoticeText"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip="{Binding HiddenAttachNoticeText}" />
+                </DockPanel>
+            </Border>
+
+            <!--
                 保存していない入力を持って編集画面を離れた知らせ（ユーザ判断 2026-11-18）。離れるたびに窓で聞くと、行き来しながら埋める使い方で
                 毎回窓が出るので、窓は足さずに控えた事だけをここで言う（非表示の帯と同じ場所・同じ見た目）。編集へ入るか閉じるまで残す
             -->

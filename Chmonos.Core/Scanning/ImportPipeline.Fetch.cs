@@ -34,6 +34,7 @@ public sealed partial class ImportPipeline
     {
         var added = 0;
         var alreadyKnown = 0;
+        var hiddenAttached = new List<HiddenItemAttached>();
         var notFound = 0;
         var notFoundFiles = new List<UnresolvedFile>();
         var temporaryFailures = 0;
@@ -76,13 +77,32 @@ public sealed partial class ImportPipeline
             //
             // 足すのは商品の錠の中で今の一覧に（2026-10-05・file-lifecycle.md「気になった所」3）。上で読んだ写しに足して
             // 書くと、読んでから書くまでの間に人が付けた種類・外す／戻す・見つからなくなった日時が古い値に戻る
+            //
+            // 非表示の商品に新しいファイルが付いたかも、同じ錠の中で見る（ユーザ判断 2026-12-04：非表示を解除するか帯で聞く）。
+            // 取り込み直しは持っているファイルもここへ来る（数は「既にある商品」に入る）ので、数や読んだ写しでは決めない。
+            // 今の一覧に無いハッシュが入ったときだけ数える。外した印のあるファイルは NotDetachedIn が落とすので、数えない
+            var addedToHidden = false;
             await _store.Items.ChangeLocalAsync(
                 itemId,
-                current => NotDetachedIn(current, discovered) is { Count: > 0 } files
-                    ? current with { LocalFiles = LocalFileMerger.Merge(current.LocalFiles, files, presence) }
-                    : null,
+                current =>
+                {
+                    if (NotDetachedIn(current, discovered) is not { Count: > 0 } files)
+                    {
+                        addedToHidden = false;
+                        return null;
+                    }
+
+                    addedToHidden = current.IsHidden && files.Any(file => current.LocalFiles.All(
+                        owned => !string.Equals(owned.Hash, file.Hash, StringComparison.OrdinalIgnoreCase)));
+                    return current with { LocalFiles = LocalFileMerger.Merge(current.LocalFiles, files, presence) };
+                },
                 [LocalField.LocalFiles],
                 cancellationToken);
+
+            if (addedToHidden)
+            {
+                hiddenAttached.Add(new HiddenItemAttached(itemId, existing.DisplayName));
+            }
 
             alreadyKnown++;
             NoteBroken(itemId, discovered);
@@ -380,6 +400,7 @@ public sealed partial class ImportPipeline
         {
             Added = added,
             AlreadyKnown = alreadyKnown,
+            HiddenAttached = hiddenAttached,
             NotFound = notFound,
             NotFoundFiles = notFoundFiles,
             TemporaryFailures = temporaryFailures,
@@ -605,6 +626,9 @@ public sealed partial class ImportPipeline
         public int Added { get; init; }
 
         public int AlreadyKnown { get; init; }
+
+        /// <summary>既にある商品のうち、非表示のままで新しいファイルが付いた物（<see cref="ImportSummary.HiddenItemsAttached"/>）。</summary>
+        public IReadOnlyList<HiddenItemAttached> HiddenAttached { get; init; } = [];
 
         public int NotFound { get; init; }
 

@@ -36,6 +36,12 @@ public sealed partial class MainViewModel
         if (await _services.Store.Items.LoadAsync(itemId) is { } item)
         {
             Search.NoteItemSaved(item);
+
+            // 非表示の商品へ登録した（未確定の画面に URL を落として商品IDにした時も、ここを通る）。解除するかを帯で聞く
+            if (item.Local.IsHidden)
+            {
+                NoteHiddenAttached([new Core.Scanning.HiddenItemAttached(item.Id, item.DisplayName)]);
+            }
         }
 
         RefreshBadges();

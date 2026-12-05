@@ -1975,6 +1975,12 @@ public sealed partial class ImportViewModel : ViewModelBase
             PhaseText = "完了";
             DetailText = string.Empty;
             await _main.ReloadLibraryAsync();
+
+            // 非表示の商品に付いた分は、どの画面にいても見える主画面の帯で聞く（取り込み画面の帯は、この画面にいる間は出ない）
+            if (imported.Summary.HiddenItemsAttached.Count > 0)
+            {
+                _main.NoteHiddenAttached(imported.Summary.HiddenItemsAttached);
+            }
         }
         else if (outcome is ImportOutcome.Failed failed)
         {
