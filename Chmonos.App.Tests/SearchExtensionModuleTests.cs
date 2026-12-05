@@ -159,14 +159,33 @@ public class SearchExtensionModuleTests
         module.MaxText = "5000";
         await UiThread.Until(() => search.ResultSummary == "1 件", "範囲で絞る");
         Assert.Equal("作り物の道具：ポリゴン数：2000〜5000枚", module.SummaryText);
-        Assert.Equal("記録のある商品（1）", module.RecordedLabel);
-        Assert.Equal("記録の無い商品（2）", module.UnrecordedLabel);
+        // 表示するものは、お気に入りと同じ三択（ユーザ指摘 2026-12-05）。足した時は先頭の「記録のある商品のみ」。「両方」の数は2つの和
+        Assert.Equal(["記録のある商品のみ（1）", "記録の無い商品のみ（2）", "両方（3）"], module.RecordOptions.Select(option => option.Display));
+        Assert.Same(module.RecordOptions[0], module.SelectedRecord);
 
+        module.SelectedRecord = module.RecordOptions[2];
+        await UiThread.Until(() => search.ResultSummary == "3 件", "両方");
+        Assert.True(module.ShowMatched);
+        Assert.True(module.ShowUnspecified);
+        Assert.Equal("作り物の道具：ポリゴン数：2000〜5000枚（記録の無い商品も含める）", module.SummaryText);
+
+        module.SelectedRecord = module.RecordOptions[1];
+        await UiThread.Until(() => search.ResultSummary == "2 件", "記録の無い商品のみ");
+        Assert.False(module.ShowMatched);
+        Assert.True(module.ShowUnspecified);
+        Assert.Equal("作り物の道具：ポリゴン数：記録の無い商品だけ", module.SummaryText);
+
+        module.SelectedRecord = module.RecordOptions[0];
+        await UiThread.Until(() => search.ResultSummary == "1 件", "記録のある商品のみ");
+        Assert.Equal((true, false), (module.ShowMatched, module.ShowUnspecified));
+
+        // 前の形（チェック2つ）の真偽の書き方からも、同じ選択肢に当たる（状態の形は変えていない）
         module.ShowUnspecified = true;
-        await UiThread.Until(() => search.ResultSummary == "3 件", "記録の無い商品も出す");
-
-        // 最後の1つは外せない
+        Assert.Same(module.RecordOptions[2], module.SelectedRecord);
         module.ShowMatched = false;
+        Assert.Same(module.RecordOptions[1], module.SelectedRecord);
+
+        // 最後の1つは外せない（真偽の口でも、両方外した組は作らない）
         module.ShowUnspecified = false;
         Assert.True(module.ShowUnspecified);
         Assert.Equal("作り物の道具：ポリゴン数：記録の無い商品だけ", module.SummaryText);
@@ -332,7 +351,7 @@ public class SearchExtensionModuleTests
         await app.Services.Store.Extensions.ChangeValuesAsync(
             Ns, ExtensionTarget.Item("3000004")!, (_, _) => new ExtensionValueFile { Values = values }, changedBy: ExtensionWriters.User);
         await UiThread.Until(() => search.ResultSummary == "3 件", "書いた値で数え直す");
-        Assert.Equal("記録の無い商品（1）", module.UnrecordedLabel);
+        Assert.Equal("記録の無い商品のみ（1）", module.RecordOptions[1].Display);
     });
 
     [Fact]
@@ -461,6 +480,26 @@ public class SearchExtensionModuleTests
         Assert.Equal(ExtensionFieldStatus.Failed, module.Status);
         Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
         Assert.False(module.ShowsRecordToggles);
+    });
+
+    [Theory]
+    [InlineData(true, false, 0)]
+    [InlineData(false, true, 1)]
+    [InlineData(true, true, 2)]
+    [InlineData(false, false, 0)] // 両方外した組は作らない。記録のある商品のみに戻す（Core の読み方と同じ）
+    public Task チェック2つの形で保存した表示するものは_三択の同じ物に読み替え_書き戻しても形を変えない(bool matched, bool unspecified, int expected) => UiThread.Run(() =>
+    {
+        // 表示するものはチェック2つから三択にした（ユーザ指摘 2026-12-05）。状態の形（ShowMatched・ShowUnspecified）は前のまま
+        var module = new ExtensionModule(() => ExtensionSearchView.Empty with { IsReady = true });
+        var group = new ExtensionGroupModule(() => ExtensionSearchView.Empty with { IsReady = true });
+        module.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = ["fitting/size"], ShowMatched = matched, ShowUnspecified = unspecified });
+        group.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.ExtensionGroup), Choice = "fitting/規約", ShowMatched = matched, ShowUnspecified = unspecified });
+
+        Assert.Same(module.RecordOptions[expected], module.SelectedRecord);
+        Assert.Same(group.RecordOptions[expected], group.SelectedRecord);
+        var flags = (matched || !unspecified, unspecified);
+        Assert.Equal(flags, (module.Save().ShowMatched, module.Save().ShowUnspecified));
+        Assert.Equal(flags, (group.Save().ShowMatched, group.Save().ShowUnspecified));
     });
 
     [Fact]

@@ -79,6 +79,7 @@ public sealed class ExtensionGroupModule : SearchModule
     private List<(string Reference, string Value)> _rows = [];
     private bool _showMatched = true;
     private bool _showUnspecified;
+    private readonly ExtensionRecordChoice _records = new();
     private int _matchedCount = -1;
     private int _unspecifiedCount = -1;
     private ExtensionFieldStatus _status = ExtensionFieldStatus.Loading;
@@ -147,9 +148,35 @@ public sealed class ExtensionGroupModule : SearchModule
         set => SetShown(ref _showUnspecified, value, _showMatched, nameof(ShowUnspecified));
     }
 
-    public string RecordedLabel => _matchedCount < 0 ? "記録のある商品" : $"記録のある商品（{_matchedCount}）";
+    /// <summary>「表示するもの」の三択（記録のある商品のみ・記録の無い商品のみ・両方。件数付き）。</summary>
+    public IReadOnlyList<ChoiceOption> RecordOptions => _records.Options;
 
-    public string UnrecordedLabel => _unspecifiedCount < 0 ? "記録の無い商品" : $"記録の無い商品（{_unspecifiedCount}）";
+    /// <summary>選んだ「表示するもの」。正本は2つの真偽（状態の形のまま）。ComboBox は ItemsSource を替える時に null を書き戻すので、null は無視する。</summary>
+    public ChoiceOption SelectedRecord
+    {
+        get => _records.OptionOf(_showMatched, _showUnspecified);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            var (matched, unspecified) = ExtensionRecordChoice.FlagsOf(value);
+            if (matched == _showMatched && unspecified == _showUnspecified)
+            {
+                return;
+            }
+
+            _showMatched = matched;
+            _showUnspecified = unspecified;
+            OnPropertyChanged(nameof(ShowMatched));
+            OnPropertyChanged(nameof(ShowUnspecified));
+            OnPropertyChanged(nameof(SelectedRecord));
+            OnPropertyChanged(nameof(SummaryText));
+            NotifyChanged();
+        }
+    }
 
     /// <summary>
     /// まとまりの今の姿を読み直す（起動の読み込みを読み終えた・宣言や値が変わった）。値の書き込みのたびにも来るので、
@@ -209,7 +236,7 @@ public sealed class ExtensionGroupModule : SearchModule
         _showMatched = true;
         _showUnspecified = true;
         SelectRowsQuietly();
-        foreach (var name in new[] { nameof(ShowMatched), nameof(ShowUnspecified), nameof(SummaryText) })
+        foreach (var name in new[] { nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord), nameof(SummaryText) })
         {
             OnPropertyChanged(name);
         }
@@ -252,8 +279,7 @@ public sealed class ExtensionGroupModule : SearchModule
             }
         }
 
-        OnPropertyChanged(nameof(RecordedLabel));
-        OnPropertyChanged(nameof(UnrecordedLabel));
+        _records.SetCounts(_matchedCount, _unspecifiedCount);
     }
 
     /// <summary>読んだ行はそのまま全部書く（無くなった欄の行も、保存し直しで落とさない）。ほかの欄は既定のまま（API の道と指紋を揃える）。</summary>
@@ -290,6 +316,7 @@ public sealed class ExtensionGroupModule : SearchModule
         OnPropertyChanged(nameof(Reference));
         OnPropertyChanged(nameof(ShowMatched));
         OnPropertyChanged(nameof(ShowUnspecified));
+        OnPropertyChanged(nameof(SelectedRecord));
         RefreshSource();
     }
 
@@ -404,6 +431,7 @@ public sealed class ExtensionGroupModule : SearchModule
 
         target = value;
         OnPropertyChanged(name);
+        OnPropertyChanged(nameof(SelectedRecord));
         OnPropertyChanged(nameof(SummaryText));
         NotifyChanged();
     }
