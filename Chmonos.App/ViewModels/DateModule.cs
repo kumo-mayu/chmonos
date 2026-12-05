@@ -90,7 +90,7 @@ public sealed class DateModule : SearchModule
 
     /// <summary>
     /// 足した時・クリアした時に、手元の端の日付を欄へ入れるか（既定は入れる）。
-    /// 条件「ほかのソフトの情報」の日付の節は切る：状態の Min・Max は数の欄と共用で、型の分からない間も読んだまま書き戻す決まりなので、
+    /// 条件「プラグインの情報」の日付の節は切る：状態の Min・Max は数の欄と共用で、型の分からない間も読んだまま書き戻す決まりなので、
     /// 開いただけで字や Enabled を書き換えると、API で保存した条件が保存し直しで変わる。空欄は「制限しない」（Core の読み方）
     /// </summary>
     public bool FillsDefaults { get; init; } = true;

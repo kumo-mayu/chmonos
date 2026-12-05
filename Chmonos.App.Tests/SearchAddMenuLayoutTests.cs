@@ -67,7 +67,7 @@ public class SearchAddMenuLayoutTests
     {
         var shown = SearchModuleCatalog.Menu.SelectMany(layout => layout.Groups).SelectMany(group => group).ToHashSet();
 
-        // 保存した検索・ほかのソフトの情報は種類ではなく名前が並ぶ見出し（中身が変わるたびに作る。SavedSearchConditionTests・SearchExtensionModuleTests）
+        // 保存した検索・プラグインの情報は種類ではなく名前が並ぶ見出し（中身が変わるたびに作る。SavedSearchConditionTests・SearchExtensionModuleTests）
         Assert.All(SearchModuleCatalog.All.Where(info => info.Kind is not (SearchModuleKind.SavedSearch or SearchModuleKind.Extension or SearchModuleKind.ExtensionGroup)), info => Assert.Contains(info.Kind, shown));
     }
 

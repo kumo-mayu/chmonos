@@ -2,7 +2,7 @@ using Chmonos.Core.Storage;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>改変の画面の「ほかのソフトの情報」の節（読むだけ。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。</summary>
+/// <summary>改変の画面の「プラグインの情報」の節（読むだけ。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。</summary>
 public sealed partial class ModificationViewModel
 {
     public ExtensionSectionsState Extensions { get; } = new();

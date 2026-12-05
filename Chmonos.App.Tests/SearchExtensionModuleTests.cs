@@ -9,7 +9,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）：メニューの並び・欄の型ごとの絞り込み・
+/// 条件「プラグインの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）：メニューの並び・欄の型ごとの絞り込み・
 /// 照らせない時の文・読み終えた時の数え直し・保存と読み戻し
 /// </summary>
 public class SearchExtensionModuleTests
@@ -91,9 +91,9 @@ public class SearchExtensionModuleTests
         return search;
     }
 
-    private static List<SearchModuleMenuEntry> ExtensionEntries(SearchViewModel search)
-        => search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
-            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>().ToList();
+    /// <summary>見出し「プラグイン」の下の押せる行（ソフトの段の下は「ソフトの名前：欄の名前」で引く。Support の SearchModules.Lines）。</summary>
+    private static List<(string Label, SearchModuleMenuEntry Entry)> ExtensionEntries(SearchViewModel search)
+        => SearchModules.Lines(search, SearchModuleCatalog.OtherSoftware);
 
     /// <summary>状態を検索の履歴と同じ道で開く（保存した検索を開くのと同じ入口）。</summary>
     private static ExtensionModule Open(SearchViewModel search, SearchModuleState state)
@@ -105,7 +105,7 @@ public class SearchExtensionModuleTests
     private static ExtensionModule Add(SearchViewModel search, string label)
     {
         var before = search.Modules.ToList();
-        ExtensionEntries(search).Single(entry => entry.Label == label).AddCommand.Execute(null);
+        ExtensionEntries(search).Single(entry => entry.Label == label).Entry.AddCommand.Execute(null);
         return (ExtensionModule)search.Modules.Except(before).Single();
     }
 
@@ -126,6 +126,83 @@ public class SearchExtensionModuleTests
         var titles = search.ModuleMenu.Select(heading => heading.Title).ToList();
         Assert.Equal(titles.IndexOf(SearchModuleCatalog.SavedSearch) - 1, titles.IndexOf(SearchModuleCatalog.OtherSoftware));
     });
+
+    [Fact]
+    public Task 既定のメニューは_プラグインの下にソフトの名前の段を挟み_欄の名前だけを並べる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        var heading = search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware);
+        Assert.Equal("プラグイン", heading.Title);
+        var software = Assert.IsType<SearchModuleMenuSubmenu>(Assert.Single(heading.Entries));
+        Assert.Equal("作り物の道具", software.Label);
+        Assert.Equal(
+            new[] { "ポリゴン数", "試着できた", "大きさ", "作った日", "札", "試したアバター", "メモ", "ページ" },
+            software.Entries.OfType<SearchModuleMenuEntry>().Select(entry => entry.Label));
+
+        // ソフトの段は押して足す行ではない（灰色にならず、下の段が開く）。部品の見出しは前と同じ「ソフトの名前：欄の名前」
+        Assert.Null(software.AddCommand);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        Assert.Equal("作り物の道具：ポリゴン数", module.Label);
+    });
+
+    [Fact]
+    public Task 平らに並べる設定では_前と同じく_ソフトの名前と欄の名前で1段に並ぶ() => TestApp.Run(async app =>
+    {
+        await app.ChangeSettingsAsync(settings => settings with { FlatPluginConditionMenu = true });
+        var search = await StartLoadedAsync(app);
+
+        var heading = search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware);
+        Assert.All(heading.Entries, entry => Assert.IsType<SearchModuleMenuEntry>(entry));
+        Assert.Equal("作り物の道具：ポリゴン数", ((SearchModuleMenuEntry)heading.Entries[0]).Label);
+    });
+
+    [Fact]
+    public Task 設定の画面で切り替えると_保存して_起動し直さずにメニューの形が変わる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var settings = new SettingsViewModel(app.Services, app.Main);
+        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        Assert.False(settings.FlatPluginConditionMenu);
+
+        settings.FlatPluginConditionMenu = true;
+        await UiThread.Until(
+            () => search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.All(entry => entry is SearchModuleMenuEntry),
+            "平らに作り直す");
+        Assert.True(app.Services.Settings.FlatPluginConditionMenu);
+        Assert.Contains("\"flatPluginConditionMenu\": true", System.IO.File.ReadAllText(app.Services.Paths.SettingsFile));
+
+        settings.FlatPluginConditionMenu = false;
+        await UiThread.Until(
+            () => search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.Single() is SearchModuleMenuSubmenu,
+            "段を挟んで作り直す");
+        Assert.False(app.Services.Settings.FlatPluginConditionMenu);
+    });
+
+    [Fact]
+    public Task すべての設定を既定に戻すと_メニューもソフトの段を挟む形に作り直す() => TestApp.Run(async app =>
+    {
+        await app.ChangeSettingsAsync(settings => settings with { FlatPluginConditionMenu = true });
+        var search = await StartLoadedAsync(app);
+        Assert.All(search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries, entry => Assert.IsType<SearchModuleMenuEntry>(entry));
+        var settings = new SettingsViewModel(app.Services, app.Main);
+        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        app.AnswerResetSettings = _ => true;
+
+        settings.ResetAllSettingsCommand.Execute(null);
+        await UiThread.Until(() => settings.ResetNote.Length > 0, "既定に戻し終わる");
+        await app.SettleAsync();
+
+        Assert.False(app.Services.Settings.FlatPluginConditionMenu);
+        Assert.IsType<SearchModuleMenuSubmenu>(search.ModuleMenu.Single(one => one.Title == SearchModuleCatalog.OtherSoftware).Entries.Single());
+    });
+
+    [Fact]
+    public void 前の設定ファイルには並べ方の欄が無く_段を挟む既定で読む()
+    {
+        Assert.False(JsonSerializer.Deserialize<AppSettings>("""{ "cardWidth": 228 }""", JsonStore.Options)!.FlatPluginConditionMenu);
+        Assert.True(JsonSerializer.Deserialize<AppSettings>("""{ "flatPluginConditionMenu": true }""", JsonStore.Options)!.FlatPluginConditionMenu);
+    }
 
     [Fact]
     public Task 使える欄が無ければ_見出しごと出さない() => TestApp.Run(async app =>
@@ -216,7 +293,7 @@ public class SearchExtensionModuleTests
 
         // 公開日の条件と違い、手元の端を欄に入れない（Min・Max は数の欄と共用の値なので、足しただけで書き換えない）
         Assert.True(module.IsDate);
-        Assert.Equal("ほかのソフトが記録した日付で絞ります。", module.Hint);
+        Assert.Equal("プラグインが記録した日付で絞ります。", module.Hint);
         Assert.Equal((string.Empty, string.Empty, true, true), (module.Dates.SinceText, module.Dates.TillText, module.Dates.SinceEnabled, module.Dates.TillEnabled));
         var added = module.Save();
         Assert.Equal(((string?)null, (string?)null, true, true), (added.Min, added.Max, added.MinEnabled, added.MaxEnabled));
@@ -303,7 +380,7 @@ public class SearchExtensionModuleTests
 
         var page = Add(search, "作り物の道具：ページ");
         Assert.True(page.IsText);
-        Assert.Equal("ほかのソフトが記録したURLで絞ります。", page.Hint);
+        Assert.Equal("プラグインが記録したURLで絞ります。", page.Hint);
         page.ContainsFields[0].Text = "/b";
         await UiThread.Until(() => search.ResultSummary == "1 件", "URLで絞る");
     });
@@ -398,7 +475,7 @@ public class SearchExtensionModuleTests
 
         // 読み込む前は、欄が無いとは言えないので「読み込んでいます」。どれにも当たらない
         Assert.Equal(ExtensionFieldStatus.Loading, module.Status);
-        Assert.Equal("ほかのソフトの情報を読み込んでいます", module.ProblemText);
+        Assert.Equal("プラグインの情報を読み込んでいます", module.ProblemText);
         Assert.Equal("0 件", search.ResultSummary);
 
         await app.Services.Store.Extensions.LoadSearchIndexAsync();
@@ -480,7 +557,7 @@ public class SearchExtensionModuleTests
         repo.AfterSearchIndexRead = _ => throw new InvalidOperationException("試験で落とす");
         await Assert.ThrowsAsync<InvalidOperationException>(() => repo.LoadSearchIndexAsync());
         await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読み終えていない欄は失敗と出す");
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
 
         // 宣言に無い欄は、宣言を読めているので「欄はありません」
         search.ApplySaved(new SearchHistoryEntry { Modules = [new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] }] });
@@ -504,7 +581,7 @@ public class SearchExtensionModuleTests
         Assert.False(repo.SearchIndex.Current.HasFailed);
         Assert.True(repo.SearchIndex.Current.Field(Ns, "polygons")!.IsFailed);
         await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読めなかった欄は失敗と出す");
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
     });
 
     [Fact]
@@ -547,7 +624,7 @@ public class SearchExtensionModuleTests
         module.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = ["fitting/polygons"] });
 
         Assert.Equal(ExtensionFieldStatus.Failed, module.Status);
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
         Assert.False(module.ShowsRecordToggles);
     });
 

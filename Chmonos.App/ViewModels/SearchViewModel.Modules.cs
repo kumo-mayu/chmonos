@@ -277,9 +277,10 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 「条件を追加」の見出しを作り直す：種類の見出しの後に「保存した検索」（ユーザ判断 2026-11-27）。
-    /// 一覧と同じ並び（フォルダの外 → フォルダごと）で、フォルダの間に区切り線を引く。メニューは2段までなので、フォルダは名前の頭に付けて分かるようにする
+    /// 一覧と同じ並び（フォルダの外 → フォルダごと）で、フォルダの間に区切り線を引く。保存した検索はフォルダを段にせず、名前の頭に付けて分かるようにする。
+    /// 設定の画面がプラグインの並べ方を変えた時にも呼ぶ（メニューは先に作って持つため）
     /// </summary>
-    private void RebuildModuleMenu()
+    internal void RebuildModuleMenu()
     {
         var entries = new List<object>();
         string? folder = null;
@@ -309,12 +310,15 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を「ソフトの名前：欄の名前」で宣言の順に並べる。
-    /// まとまりの間に区切り線を引く。使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
+    /// 見出し「プラグイン」：ソフトごと（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を宣言の順に並べる。
+    /// 既定はソフトの名前の段を1つ挟み、その下に欄の名前だけを並べる（右クリックの「プラグイン ▸ ソフト ▸ …」と同じ形。ユーザ判断 2026-12-05）。
+    /// 設定 <see cref="AppSettings.FlatPluginConditionMenu"/> を入れると前の形：段を挟まず「ソフトの名前：欄の名前」で並べ、ソフトの間に区切り線を引く。
+    /// 使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
     /// </summary>
     private IEnumerable<SearchModuleMenuHeading> ExtensionMenu()
     {
         var view = _services.Store.Extensions.SearchIndex.Current;
+        var flat = _services.Settings.FlatPluginConditionMenu;
         var entries = new List<object>();
         var groups = view.Namespaces
             .Select(pair => (Namespace: pair.Key, Software: view.Labels.GetValueOrDefault(pair.Key) ?? pair.Key, Fields: pair.Value.Values
@@ -326,10 +330,14 @@ public sealed partial class SearchViewModel
             .OrderBy(group => group.Software, StringComparer.CurrentCulture);
         foreach (var group in groups)
         {
-            if (entries.Count > 0)
+            if (flat && entries.Count > 0)
             {
                 entries.Add(new SearchModuleMenuSeparator());
             }
+
+            // 段を挟む時は、欄の名前の前のソフトの名前を外す（段の名前で分かる）
+            var prefix = flat ? $"{group.Software}：" : string.Empty;
+            List<object> lines = flat ? entries : [];
 
             // group にまとめた欄は、まとまりの最初の欄の位置に1つだけ並べ、単独の欄の並びからは外す（spec「欄をまとめる（group）」）
             var groupsShown = new HashSet<string>(StringComparer.Ordinal);
@@ -340,8 +348,8 @@ public sealed partial class SearchViewModel
                     if (groupsShown.Add(groupName))
                     {
                         var groupReference = ExtensionCondition.Reference(group.Namespace, groupName);
-                        entries.Add(new SearchModuleMenuEntry(
-                            $"{group.Software}：{groupName}",
+                        lines.Add(new SearchModuleMenuEntry(
+                            prefix + groupName,
                             "このソフトが記録した値をまとめて絞ります。",
                             () => AddExtensionGroupModule(groupReference),
                             SearchModuleKind.ExtensionGroup));
@@ -351,11 +359,16 @@ public sealed partial class SearchViewModel
                 }
 
                 var reference = ExtensionCondition.Reference(group.Namespace, field.Key);
-                entries.Add(new SearchModuleMenuEntry(
-                    $"{group.Software}：{field.Label}",
+                lines.Add(new SearchModuleMenuEntry(
+                    prefix + field.Label,
                     "このソフトが記録した値で絞ります。",
                     () => AddExtensionModule(reference),
                     SearchModuleKind.Extension));
+            }
+
+            if (!flat)
+            {
+                entries.Add(new SearchModuleMenuSubmenu(group.Software, lines));
             }
         }
 

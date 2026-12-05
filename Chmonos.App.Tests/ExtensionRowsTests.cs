@@ -7,7 +7,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 「ほかのソフトの情報」の行（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）：型ごとの書き方・group のまとめ・
+/// 「プラグインの情報」の行（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）：型ごとの書き方・group のまとめ・
 /// 出さない物（メモ欄・隠した欄・消している途中の欄・宣言の無い名前空間）・値が無ければ節を出さない事。名前空間・欄・値は作り物
 /// </summary>
 public sealed class ExtensionRowsTests : IDisposable

@@ -752,6 +752,28 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         set { if (SetField(ref _smoothScrolling, value)) { Save(); } }
     }
 
+    private bool _flatPluginConditionMenu;
+
+    /// <summary>
+    /// 条件を追加のプラグインの欄を、ソフトごとの段に分けず1段に並べるか。検索はメニューを先に作って持つので、保存した後に作り直させる
+    /// （画面は1つずつなので、検索へ戻った時には新しい形になっている）
+    /// </summary>
+    public bool FlatPluginConditionMenu
+    {
+        get => _flatPluginConditionMenu;
+        set
+        {
+            if (SetField(ref _flatPluginConditionMenu, value))
+            {
+                Save(() =>
+                {
+                    _main.Search.RebuildModuleMenu();
+                    return Task.CompletedTask;
+                });
+            }
+        }
+    }
+
     private bool _placeNewConditionNearSameKind;
 
     /// <summary>検索で追加する条件を、同じ種類の条件のすぐ下に置くか。検索は足すたびに今の値を読むので、知らせは要らない。</summary>
@@ -1800,6 +1822,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             ShowVariationTargetsForUnpurchased = ShowVariationTargetsForUnpurchased,
             ShowHiddenCountInSearch = ShowHiddenCountInSearch,
             PlaceNewConditionNearSameKind = PlaceNewConditionNearSameKind,
+            FlatPluginConditionMenu = FlatPluginConditionMenu,
             SmoothScrolling = SmoothScrolling,
             ShowSortDividers = ShowSortDividers,
             ShortYenInKanji = ShortYenInKanji,

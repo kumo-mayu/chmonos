@@ -8,7 +8,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 編集画面の「ほかのソフトの情報」（docs/spec/local-api-extensions.md「画面」）：ソフトが editable を付けた欄だけ人が直せ、
+/// 編集画面の「プラグインの情報」（docs/spec/local-api-extensions.md「画面」）：ソフトが editable を付けた欄だけ人が直せ、
 /// 「保存して次へ」で直した欄だけを書く。開いた後にソフトが同じ欄を変えたら窓で聞く。名前空間・欄・値は作り物
 /// </summary>
 public class EditExtensionsTests
@@ -45,7 +45,7 @@ public class EditExtensionsTests
         main.ShowEditCommand.Execute(null);
         await app.SettleAsync();
         var edit = Assert.IsType<EditViewModel>(main.CurrentViewModel);
-        await UiThread.Until(() => edit.HasExtensionSections, "ほかのソフトの情報を読む");
+        await UiThread.Until(() => edit.HasExtensionSections, "プラグインの情報を読む");
         return edit;
     }
 
@@ -197,7 +197,7 @@ public class EditExtensionsTests
         edit.Memo = "作り物のメモ";
         await SaveAsync(app, edit);
 
-        Assert.Equal("ほかのソフトの情報が大きすぎるので、保存できません。入れた文を短くしてください。", edit.StatusText);
+        Assert.Equal("プラグインの情報が大きすぎるので、保存できません。入れた文を短くしてください。", edit.StatusText);
         Assert.Null(ValueOf(app, "note"));
         Assert.Equal(string.Empty, (await app.Store.Items.LoadAsync("1000001"))!.Local.Memo ?? string.Empty);
         Assert.Equal("1000001", edit.CurrentItemId);
@@ -237,7 +237,7 @@ public class EditExtensionsTests
     }
 
     [Fact]
-    public Task スキップして戻ると_ほかのソフトの情報の入力も戻る() => TestApp.Run(async app =>
+    public Task スキップして戻ると_プラグインの情報の入力も戻る() => TestApp.Run(async app =>
     {
         await DeclareAsync(app);
         await SetAsync(app, """{"note":"前の字","score":3}""");
@@ -281,7 +281,7 @@ public class EditExtensionsTests
     });
 
     [Fact]
-    public Task ほかのソフトの情報を触っていなければ_書きかけにならない() => TestApp.Run(async app =>
+    public Task プラグインの情報を触っていなければ_書きかけにならない() => TestApp.Run(async app =>
     {
         await DeclareAsync(app);
         await SetAsync(app, """{"note":"前の字","score":3}""");

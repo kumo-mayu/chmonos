@@ -1076,7 +1076,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- ほかのソフトの情報（読むだけ。値が無ければ節ごと出さない。後から読むので一番下に置く。ユーザ判断 2026-11-29） -->
+                    <!-- プラグインの情報（読むだけ。値が無ければ節ごと出さない。後から読むので一番下に置く。ユーザ判断 2026-11-29） -->
                     <Grid Margin="0,14,0,0" Visibility="{Binding Extensions.HasSections, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <views:ExtensionSectionsPanel DataContext="{Binding Extensions.Sections}" />
                     </Grid>

@@ -238,7 +238,7 @@ public class SearchModuleConditionParityTests
     }
 
     /// <summary>
-    /// 条件「ほかのソフトの情報」はメニューに欄が並んで初めて足せるので、数・真偽・選択肢の欄を1つずつ宣言し、半分の商品に値を書いて読み込む
+    /// 条件「プラグインの情報」はメニューに欄が並んで初めて足せるので、数・真偽・選択肢の欄を1つずつ宣言し、半分の商品に値を書いて読み込む
     /// </summary>
     private static async Task DeclareExtensionAsync(TestApp app, SearchViewModel search, IReadOnlyList<ItemRecord> items)
     {

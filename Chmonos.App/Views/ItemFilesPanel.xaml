@@ -515,15 +515,15 @@
                                                         </Button.ContextMenu>
                                                     </Button>
                                                     <!--
-                                                        ほかのソフトが付けた値があるファイルだけの印（docs/spec/local-api-extensions.md「ローカルファイルの欄の行」）。
+                                                        プラグインが付けた値があるファイルだけの印（docs/spec/local-api-extensions.md「ローカルファイルの欄の行」）。
                                                         押すと値を吹き出しの窓で出す：行の中に並べると欄が縦に伸びるので、行は印だけにする。
                                                         開いている間にもう一度押すと、外を押した扱いで閉じてすぐ開き直すので、開いている間は押しを素通りさせる
                                                     -->
                                                     <ToggleButton x:Name="ExtensionMark" Margin="8,0,0,0" Padding="7,1" Cursor="Hand" VerticalAlignment="Center"
                                                             Visibility="{Binding HasExtensions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             AutomationProperties.AutomationId="ItemFileExtensions"
-                                                            AutomationProperties.Name="{Binding FileName, StringFormat={}{0}のほかのソフトの情報}"
-                                                            ToolTip="ほかのソフトが付けた情報を見ます。">
+                                                            AutomationProperties.Name="{Binding FileName, StringFormat={}{0}のプラグインの情報}"
+                                                            ToolTip="プラグインが付けた情報を見ます。">
                                                         <ToggleButton.Style>
                                                             <Style TargetType="ToggleButton">
                                                                 <Setter Property="Template">

@@ -147,6 +147,7 @@ flowchart LR
 | 非表示にしている件数を検索結果に表示 | 一覧と検索 | 切替 | | いつも | （ID 無し）・:275 |
 | 並べ替えたとき、まとまりごとに区切りを表示 | 一覧と検索 | 切替 | 検索の余白・札の右クリック、表示順のメニューの一番下（入手日順以外のとき）でも切り替わる | いつも | Settings.ShowSortDividers・:278 |
 | 追加する条件を同じ種類の条件のすぐ下に置く | 一覧と検索 | 切替 | 切ると一番下に足す | いつも | Settings.PlaceNewConditionNearSameKind・:293 |
+| 条件を追加のプラグインを、ソフトごとに分けずに並べる | 一覧と検索 | 切替 | 既定は切（ソフトの名前の段を挟む）。保存の後に検索のメニューを作り直す | いつも | Settings.FlatPluginConditionMenu |
 | 検索の一覧を滑らかに流す | 一覧と検索 | 切替 | 既定は入。回すたびに読む | いつも | Settings.SmoothScrolling |
 | 検索の履歴に残す件数 | 一覧と検索 | 打つ | 欄から出ると保存 | いつも | Settings.SearchHistoryCount・:304 |
 | 履歴を削除 | 一覧と検索 | クリック | 窓「検索の履歴を削除」→ OK で全部消す | いつも | Settings.ClearSearchHistory・:310・ViewModels/SettingsViewModel.cs:1213 |

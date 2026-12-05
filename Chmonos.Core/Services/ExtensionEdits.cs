@@ -71,7 +71,7 @@ public static class ExtensionEdits
 
         if (!repository.TargetExists(target))
         {
-            problems.Add((string.Empty, new ExtensionProblem(404, "targetNotFound", "商品が見つからないので、ほかのソフトの情報は保存できませんでした。")));
+            problems.Add((string.Empty, new ExtensionProblem(404, "targetNotFound", "商品が見つからないので、プラグインの情報は保存できませんでした。")));
         }
 
         if (problems.Count > 0 || (choice == ExtensionConflictChoice.Ask && conflicts.Count > 0))
@@ -90,7 +90,7 @@ public static class ExtensionEdits
                 // 1回目の後に商品を外した物は書かない（外した後の値を残さない。API の書き込みと同じ）
                 if (!repository.TargetExists(target))
                 {
-                    refused = new ExtensionProblem(404, "targetNotFound", "商品が見つからないので、ほかのソフトの情報は保存できませんでした。");
+                    refused = new ExtensionProblem(404, "targetNotFound", "商品が見つからないので、プラグインの情報は保存できませんでした。");
                     return null;
                 }
 

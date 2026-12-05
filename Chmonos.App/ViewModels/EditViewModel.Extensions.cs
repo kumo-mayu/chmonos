@@ -7,7 +7,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 編集画面の「ほかのソフトの情報」（docs/spec/local-api-extensions.md「画面」）。外のソフトが <c>editable: true</c> を付けた欄だけ人が直せ、
+/// 編集画面の「プラグインの情報」（docs/spec/local-api-extensions.md「画面」）。外のソフトが <c>editable: true</c> を付けた欄だけ人が直せ、
 /// ほかの欄は商品ページと同じく見るだけ。値は「保存して次へ」でほかの欄と一緒に <see cref="UiCommand.SaveExtensionEdits"/> で書く。
 /// 開いている間もソフトの書き込みは止めないので、保存の時に開いた時の値と比べ、ソフトが変えた欄はどちらを残すかを窓で聞く
 /// </summary>
@@ -197,7 +197,7 @@ public sealed partial class EditViewModel
     }
 
     /// <summary>
-    /// 商品を書いた後に、ほかのソフトの情報を書く。錠を待つ間にソフトが新しく変えた欄は、その欄だけでもう一度聞いて呼び直す。
+    /// 商品を書いた後に、プラグインの情報を書く。錠を待つ間にソフトが新しく変えた欄は、その欄だけでもう一度聞いて呼び直す。
     /// 書けなかったら false（次へ進まない。商品はもう保存してある）
     /// </summary>
     private async Task<bool> WriteExtensionEditsAsync(ExtensionSavePlan plan)
@@ -234,7 +234,7 @@ public sealed partial class EditViewModel
             if (AskExtensionConflicts(outcome.Conflicts) is not { } chosen)
             {
                 StatusIsProblem = true;
-                StatusText = "商品は保存しました。ほかのソフトの情報は保存していません。";
+                StatusText = "商品は保存しました。プラグインの情報は保存していません。";
                 return false;
             }
 
@@ -266,19 +266,19 @@ public sealed partial class EditViewModel
 
         StatusIsProblem = true;
         StatusText = found.Count > 0
-            ? "商品は保存しました。ほかのソフトの情報に、保存できない値があります。"
+            ? "商品は保存しました。プラグインの情報に、保存できない値があります。"
             : $"商品は保存しました。{ProblemLine(problems[0].Problem)}";
     }
 
     /// <summary>欄に当たらない理由を保存の行に出す文。大きすぎる時の Core の文は API 向け（バイト数・宣言の言葉）なので、人には言い直す。</summary>
     private static string ProblemLine(ExtensionProblem problem) => problem.Code == "extensionTooLarge"
-        ? "ほかのソフトの情報が大きすぎるので、保存できません。入れた文を短くしてください。"
+        ? "プラグインの情報が大きすぎるので、保存できません。入れた文を短くしてください。"
         : problem.Message;
 
     private ExtensionSavePlan? StopForInput()
     {
         StatusIsProblem = true;
-        StatusText = "ほかのソフトの情報に、保存できない値があります。欄の下を確かめてください。";
+        StatusText = "プラグインの情報に、保存できない値があります。欄の下を確かめてください。";
         return null;
     }
 
@@ -332,7 +332,7 @@ public sealed partial class EditViewModel
         var more = conflicts.Count > ConflictsShown ? $"\n\nほか {conflicts.Count - ConflictsShown} 欄" : string.Empty;
 
         return new ChoiceRequest(
-            "ほかのソフトの情報",
+            "プラグインの情報",
             "開いている間に、ソフトが値を変えました。",
             string.Join("\n\n", lines) + more
                 + "\n\n「自分の値で保存」\nソフトの値を、あなたの値で上書きします。上書きしたソフトの値は戻せません。"

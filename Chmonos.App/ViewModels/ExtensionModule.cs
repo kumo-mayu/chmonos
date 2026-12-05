@@ -22,7 +22,7 @@ public enum ExtensionFieldStatus
 }
 
 /// <summary>
-/// 条件「ほかのソフトの情報」の欄1つ（docs/spec/local-api-extensions-search.md「検索の条件」）。照らす中身は Core の <see cref="ExtensionCondition"/>（API と同じ）。
+/// 条件「プラグインの情報」の欄1つ（docs/spec/local-api-extensions-search.md「検索の条件」）。照らす中身は Core の <see cref="ExtensionCondition"/>（API と同じ）。
 ///
 /// **部品は1つで、中に型ごとの節（数・日付・真偽・選択肢・文字の一覧・avatarList・文字と URL）を持つ**。保存した状態は欄の名前（<c>名前空間/欄</c>）しか持たず、
 /// 読み込み前や欄が無くなった時は型が分からないため、型ごとに部品を分けると、開いた時にどの部品を作るか決められない。
@@ -157,8 +157,8 @@ public sealed class ExtensionModule : SearchModule
     /// <summary>照らせない時の文（欄に出す）。照らせる時は null。</summary>
     public string? ProblemText => _status switch
     {
-        ExtensionFieldStatus.Loading => "ほかのソフトの情報を読み込んでいます",
-        ExtensionFieldStatus.Failed => "ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます",
+        ExtensionFieldStatus.Loading => "プラグインの情報を読み込んでいます",
+        ExtensionFieldStatus.Failed => "プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます",
         ExtensionFieldStatus.Missing => "この条件の欄はありません",
         _ => null,
     };
@@ -223,14 +223,14 @@ public sealed class ExtensionModule : SearchModule
 
     public override string Hint => _field?.Field.Type switch
     {
-        ExtensionFieldTypes.Number => "ほかのソフトが記録した数で絞ります。",
-        ExtensionFieldTypes.Bool => "ほかのソフトが記録した「はい・いいえ」で絞ります。",
-        ExtensionFieldTypes.Choice => "ほかのソフトが記録した選択肢で絞ります。",
-        ExtensionFieldTypes.Date => "ほかのソフトが記録した日付で絞ります。",
-        ExtensionFieldTypes.TextList => "ほかのソフトが記録した値で絞ります。",
-        ExtensionFieldTypes.AvatarList => "ほかのソフトが記録したアバターで絞ります。",
-        ExtensionFieldTypes.Text => "ほかのソフトが記録した文字で絞ります。",
-        ExtensionFieldTypes.Url => "ほかのソフトが記録したURLで絞ります。",
+        ExtensionFieldTypes.Number => "プラグインが記録した数で絞ります。",
+        ExtensionFieldTypes.Bool => "プラグインが記録した「はい・いいえ」で絞ります。",
+        ExtensionFieldTypes.Choice => "プラグインが記録した選択肢で絞ります。",
+        ExtensionFieldTypes.Date => "プラグインが記録した日付で絞ります。",
+        ExtensionFieldTypes.TextList => "プラグインが記録した値で絞ります。",
+        ExtensionFieldTypes.AvatarList => "プラグインが記録したアバターで絞ります。",
+        ExtensionFieldTypes.Text => "プラグインが記録した文字で絞ります。",
+        ExtensionFieldTypes.Url => "プラグインが記録したURLで絞ります。",
         _ => base.Hint,
     };
 

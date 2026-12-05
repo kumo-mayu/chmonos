@@ -1074,7 +1074,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 ? LocalOwners.EditScreen
                 : LocalFields.Changed(_baseline, local, LocalOwners.EditScreen);
 
-            // ほかのソフトの情報は商品より先に確かめる。入れられない値・やめたぶつかりで止める時に、商品だけ保存した形にしない
+            // プラグインの情報は商品より先に確かめる。入れられない値・やめたぶつかりで止める時に、商品だけ保存した形にしない
             var (go, extensionPlan) = await PrepareExtensionEditsAsync(_item.Id);
             if (!go)
             {

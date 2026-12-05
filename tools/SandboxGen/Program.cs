@@ -43,7 +43,7 @@ using SixLabors.ImageSharp.Processing;
 //                                      画面で確かめる例外の状態（無いドライブ・見つからない・壊れた zip・外した・古い版・非公開など）を、
 //                                      今ある写しに足すだけで作る（ExceptionFixtures.cs。ファイルは exception-fixtures.ps1 が先に置く）
 //   allnotices <作り物のフォルダ>     通知の全種類（未読・既読・解消済み・強い・保管した月2つ）を、状況ごと作る（AllNoticesFixtures.cs。changes の後に。2回目は何もしない）
-//   extsearch                          ほかのソフトの情報の検索の条件（Extension・ExtensionGroup）を確かめる写し：作り物のソフト3つの宣言と値・
+//   extsearch                          プラグインの情報の検索の条件（Extension・ExtensionGroup）を確かめる写し：作り物のソフト3つの宣言と値・
 //                                      保存した検索を入れ、選び方ごとの当たる／当たらない件数の表を出す（ExtensionSearchFixtures.cs。items 40 の後に）
 //   showcase <一覧の JSON> <画像のフォルダ>
 //                                      BOOTH のページ用の画面に写す、架空の商品の写しを組む（tools/SandboxGen/showcase.json）。
@@ -105,7 +105,7 @@ var handler = new CommandHandler(
     // アプリの組み立て（AppServiceContainer）と同じく、やりかけの記録を渡す。渡さないと続きの手順（ResumePendingOperations）が何もしない
     PendingOperations = store.PendingOperations,
 
-    // ほかのソフトの情報（拡張データ）の宣言と値を書く口（手順 extsearch）。渡さないと拡張の命令が投げる
+    // プラグインの情報（拡張データ）の宣言と値を書く口（手順 extsearch）。渡さないと拡張の命令が投げる
     Extensions = store.Extensions,
 };
 

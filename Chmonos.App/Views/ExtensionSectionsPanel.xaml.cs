@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 
 namespace Chmonos.App.Views;
 
-/// <summary>「ほかのソフトの情報」の節。DataContext は <see cref="ExtensionSection"/> の並び（読むだけ）。</summary>
+/// <summary>「プラグインの情報」の節。DataContext は <see cref="ExtensionSection"/> の並び（読むだけ）。</summary>
 public partial class ExtensionSectionsPanel : UserControl
 {
     public ExtensionSectionsPanel()

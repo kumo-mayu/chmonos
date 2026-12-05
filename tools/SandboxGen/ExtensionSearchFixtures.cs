@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 
 /// <summary>
-/// ほかのソフトの情報（拡張データ）の検索の条件（Extension・ExtensionGroup）を、人が目で確かめるための写し（台本 search-modules。手順 `extsearch`）。
+/// プラグインの情報（拡張データ）の検索の条件（Extension・ExtensionGroup）を、人が目で確かめるための写し（台本 search-modules。手順 `extsearch`）。
 ///
 /// なぜ要るか：拡張の条件は、欄の型（数・日付・真偽・選択肢・文字の一覧・avatarList・文字・URL）ごとに部品が変わり、
 /// 「記録のある／無い商品」・外れ値・隠した欄・group の行の組み方で当たり方が変わる。実際のソフトはまだ無いので、

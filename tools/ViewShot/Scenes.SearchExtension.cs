@@ -8,7 +8,7 @@ using Chmonos.Core.Storage;
 namespace ViewShot;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）。欄の型ごとの節（数・真偽・選択肢と、日付・文字の一覧・avatarList・文字）と、
+/// 条件「プラグインの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）。欄の型ごとの節（数・真偽・選択肢と、日付・文字の一覧・avatarList・文字）と、
 /// 照らせない時の文（欄が無い）を撮る。メニューの並びと文言は試験（SearchExtensionModuleTests）で見る
 /// </summary>
 internal static partial class Scenes
@@ -17,7 +17,7 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> SearchExtensionScenes =>
     [
-        new("search-extension-types", "ほかのソフトの情報：数（範囲を入れた）・真偽（はい）・選択肢（1つ積んだ）の3つの条件", async context =>
+        new("search-extension-types", "プラグインの情報：数（範囲を入れた）・真偽（はい）・選択肢（1つ積んだ）の3つの条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var number = AddExtension(search, "作り物の試着ツール：ポリゴン数");
@@ -30,7 +30,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-more-types", "ほかのソフトの情報：日付（始まりを入れた）・文字の一覧（1つ積んだ）・アバター（1人積んだ）・文字（含む字を入れた）の4つの条件", async context =>
+        new("search-extension-more-types", "プラグインの情報：日付（始まりを入れた）・文字の一覧（1つ積んだ）・アバター（1人積んだ）・文字（含む字を入れた）の4つの条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var made = AddExtension(search, "作り物の試着ツール：試した日");
@@ -45,7 +45,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-contains", "ほかのソフトの情報：文字の「含む」の欄が1つの条件（AND／OR は出ない）と、欄を3つにして1つを空のまま AND にした条件", async context =>
+        new("search-extension-contains", "プラグインの情報：文字の「含む」の欄が1つの条件（AND／OR は出ない）と、欄を3つにして1つを空のまま AND にした条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var single = AddExtension(search, "作り物の試着ツール：メモ");
@@ -59,7 +59,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-chips-fold", "ほかのソフトの情報：文字の一覧に札を多く積み「ほか n 件」で畳んだ条件と、広げて「折りたたむ」が出た条件（札の下の隙間を見る）", async context =>
+        new("search-extension-chips-fold", "プラグインの情報：文字の一覧に札を多く積み「ほか n 件」で畳んだ条件と、広げて「折りたたむ」が出た条件（札の下の隙間を見る）", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var folded = AddExtension(search, "作り物の試着ツール：気になった所");
@@ -83,7 +83,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-scale","ほかのソフトの情報：対数の目盛り（左の1目盛に 0〜50g を畳む）と「外れ値を無視」の数の条件（下限を入れた）", async context =>
+        new("search-extension-scale","プラグインの情報：対数の目盛り（左の1目盛に 0〜50g を畳む）と「外れ値を無視」の数の条件（下限を入れた）", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var weight = AddExtension(search, "作り物の試着ツール：重さ");
@@ -91,7 +91,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-problem", "ほかのソフトの情報：欄が無くなった条件（保存した時の名前と「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
+        new("search-extension-problem", "プラグインの情報：欄が無くなった条件（保存した時の名前と「この条件の欄はありません」）と、記録の無い商品も出す数の条件", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             var number = AddExtension(search, "作り物の試着ツール：ポリゴン数");
@@ -107,7 +107,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return FiltersShot(root);
         }),
-        new("search-extension-group", "ほかのソフトの情報：group にまとめた欄の部品（配信を選んだ・商用は指定なし・欄が無くなった行）と、記録の無い商品も出す", async context =>
+        new("search-extension-group", "プラグインの情報：group にまとめた欄の部品（配信を選んだ・商用は指定なし・欄が無くなった行）と、記録の無い商品も出す", async context =>
         {
             var (search, root) = await StartExtensionFiltersAsync(context);
             search.ApplySaved(new SearchHistoryEntry
@@ -231,9 +231,26 @@ internal static partial class Scenes
     private static ExtensionModule AddExtension(SearchViewModel search, string label)
     {
         var before = search.Modules.ToList();
+        // 既定のメニューはソフトの段を挟むので、段の名前を前に付けた「ソフトの名前：欄の名前」で引く
         search.ModuleMenu.Where(heading => heading.Title == SearchModuleCatalog.OtherSoftware)
-            .SelectMany(heading => heading.Entries).OfType<SearchModuleMenuEntry>()
-            .First(entry => entry.Label == label).AddCommand.Execute(null);
+            .SelectMany(heading => heading.Entries)
+            .SelectMany(MenuLines)
+            .First(line => line.Label == label).Entry.AddCommand.Execute(null);
         return (ExtensionModule)search.Modules.Except(before).Single();
+    }
+
+    private static IEnumerable<(string Label, SearchModuleMenuEntry Entry)> MenuLines(object entry)
+    {
+        if (entry is SearchModuleMenuSubmenu submenu)
+        {
+            foreach (var line in submenu.Entries.OfType<SearchModuleMenuEntry>())
+            {
+                yield return ($"{submenu.Label}：{line.Label}", line);
+            }
+        }
+        else if (entry is SearchModuleMenuEntry one)
+        {
+            yield return (one.Label, one);
+        }
     }
 }

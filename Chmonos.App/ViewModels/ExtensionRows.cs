@@ -7,7 +7,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「ほかのソフトの情報」の節（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。ソフト（名前空間）1つ分。
+/// 「プラグインの情報」の節（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。ソフト（名前空間）1つ分。
 /// 商品ページのほか、改変の画面・ショップの画面・編集画面でも同じ形で使う（付け先は <see cref="ExtensionTarget"/> で受ける）
 /// </summary>
 public sealed class ExtensionSection : ViewModelBase

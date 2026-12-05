@@ -3,7 +3,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 改変の画面・ショップの画面が持つ「ほかのソフトの情報」の節の状態（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
+/// 改変の画面・ショップの画面が持つ「プラグインの情報」の節の状態（docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
 /// 商品ページの <c>LoadExtensionsAsync</c> と同じ形：ファイルを読むので画面のスレッドでは読まず、読む間に対象が替わったら入れない。
 /// 開いている間に書かれた値には追従しない（開き直せば出る）
 /// </summary>

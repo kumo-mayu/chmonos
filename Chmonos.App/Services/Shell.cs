@@ -160,7 +160,7 @@ public static class Shell
     }
 
     /// <summary>
-    /// ほかのソフトの情報の URL の値を押した時（docs/spec/local-api-extensions-api.md「URL の型」）。http・https はブラウザ、
+    /// プラグインの情報の URL の値を押した時（docs/spec/local-api-extensions-api.md「URL の型」）。http・https はブラウザ、
     /// <c>file:///</c> はフォルダを開くだけ（<see cref="RevealLocalLinkAsync"/>）。値は外のソフトが書くので、押しただけで手元の物を起動させない。
     /// 開く直前に書かれた字から判定し直す（画面に出した後にファイルが書き換わっても、古い判定で開かない）
     /// </summary>

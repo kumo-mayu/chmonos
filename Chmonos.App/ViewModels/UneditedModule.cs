@@ -45,7 +45,7 @@ public sealed class UneditedModule : SearchModule
     }
 
     /// <param name="isAwaiting">取り込みの③を待っているか。</param>
-    /// <param name="view">ほかのソフトの情報のうちメモリに持つ物（項目に並べる editable の欄）。省くと組み込みの項目だけ。</param>
+    /// <param name="view">プラグインの情報のうちメモリに持つ物（項目に並べる editable の欄）。省くと組み込みの項目だけ。</param>
     public UneditedModule(Func<ItemRecord, bool> isAwaiting, Func<ExtensionSearchView>? view = null)
         : base(SearchModuleKind.Unedited)
     {

@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:Chmonos.App.Controls"
              xmlns:views="clr-namespace:Chmonos.App.Views">
     <!--
-        ほかのソフトの情報（外のソフトが API で書いた値。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
+        プラグインの情報（外のソフトが API で書いた値。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
         DataContext は ExtensionSection の並び（ExtensionRows.Load）。商品ページのほか、改変・ショップ・編集の画面でも同じ部品を使う。
         値が無い時は呼ぶ側で部品ごと隠す（節ごと出さない）。
         編集画面では、ソフトが直せる欄にした物（editable）だけ入力の部品になる（ExtensionFieldInput。値が無くても出す）
@@ -107,7 +107,7 @@
     </UserControl.Resources>
     <Border Style="{StaticResource Card}" Padding="18,14">
         <StackPanel>
-            <TextBlock Text="ほかのソフトの情報" FontWeight="Bold" Margin="0,0,0,6" />
+            <TextBlock Text="プラグインの情報" FontWeight="Bold" Margin="0,0,0,6" />
             <controls:ContentItemsControl ItemsSource="{Binding}" AutomationProperties.AutomationId="ExtensionSections">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:ExtensionSection}">
