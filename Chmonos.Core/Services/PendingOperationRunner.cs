@@ -731,7 +731,7 @@ public sealed class PendingOperationRunner
             ? $"タグ「{operation.Top}」の名前の変更（→「{operation.NewName}」）"
             : $"タグ「{operation.Top}／{operation.Sub}」の名前の変更（→「{operation.NewName}」）",
         PendingOperationKind.RenameAttribute => $"属性「{operation.OldName}」の名前の変更（→「{operation.NewName}」）",
-        PendingOperationKind.DeleteExtensionField => $"ほかのソフトの情報の欄「{operation.FieldKey}」の削除（{operation.Namespace}）",
+        PendingOperationKind.DeleteExtensionField => $"プラグインの情報の欄「{operation.FieldKey}」の削除（{operation.Namespace}）",
         PendingOperationKind.LinkLocalShop => $"BOOTHのショップ {operation.ShopTo} への紐付け",
         _ => "途中で止まった操作",
     };

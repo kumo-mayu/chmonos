@@ -909,7 +909,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    ほかのソフトの情報（docs/spec/local-api-extensions-search.md「検索の条件」）。部品は1つで、欄の型の節だけを出す。
+                                    プラグインの情報（docs/spec/local-api-extensions-search.md「検索の条件」）。部品は1つで、欄の型の節だけを出す。
                                     数は範囲と同じ形（目盛りは直線だけ）・真偽は三項・選択肢と文字の一覧と avatarList は候補から積む部品を、
                                     日付は日付の部品をそのまま中に置く。文字・URL は「含む」の欄1つ。
                                     照らせない時（読み込み中・失敗・欄が無い）は、0件の理由が読めるように欄に書く。
@@ -1076,7 +1076,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    ほかのソフトの情報の group（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。1欄1行で、
+                                    プラグインの情報の group（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。1欄1行で、
                                     行の名前を上に、選ぶ欄を下に置く（幅285では横に並べると欄の名前も選択肢も切れる）。
                                     欄が無くなった行は選ばせず「この欄はありません」と書く。「表示するもの」は単独の欄と同じ作りで部品に1つ
                                 -->

@@ -128,11 +128,11 @@ public class LocalShopLinkFlowTests
     });
 
     [Fact]
-    public void 知らせの文は_ほかのソフトの情報を残した時だけ言い_名前空間の名前を出さない()
+    public void 知らせの文は_プラグインの情報を残した時だけ言い_名前空間の名前を出さない()
     {
         var kept = new Chmonos.Core.Services.LocalShopLinkOutcome(To, [], false, ["secret-ns"], []);
         var text = ShopViewModel.KeptNoticeText(kept);
-        Assert.Contains("ほかのソフトの情報", text);
+        Assert.Contains("プラグインの情報", text);
         Assert.DoesNotContain("secret-ns", text);
         Assert.DoesNotContain("メモ", text);
 

@@ -67,7 +67,7 @@ internal static partial class Scenes
     /// （値を入れた姿は改変の画面の場面で見る）。編集状況は値を入れた姿の場面が別にある（search-edit-status）。
     /// 保存した検索は足す時に名前を選ぶので、足した直後が値を入れた姿になる
     /// </summary>
-    /// <summary>足すのに下ごしらえの要る種類（ほかのソフトの情報は欄の宣言と読み込みが要る）。自分の場面で撮る（search-extension-*）</summary>
+    /// <summary>足すのに下ごしらえの要る種類（プラグインの情報は欄の宣言と読み込みが要る）。自分の場面で撮る（search-extension-*）</summary>
     private static readonly HashSet<SearchModuleKind> OwnScenes = [SearchModuleKind.Extension, SearchModuleKind.ExtensionGroup];
 
     private static readonly HashSet<SearchModuleKind> NoSetState =

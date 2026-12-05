@@ -4,7 +4,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// ほかのソフトの情報で、宣言の <c>group</c> にまとめた欄（選択肢と真偽）を1つの部品で絞る条件
+/// プラグインの情報で、宣言の <c>group</c> にまとめた欄（選択肢と真偽）を1つの部品で絞る条件
 /// （docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。行は1欄1つで、行どうしは AND。値を選んだ行だけが絞る（「指定なし」の行は状態に書かない）。
 ///
 /// 状態の持ち方：<see cref="SearchModuleState.Choice"/> に <c>名前空間/group</c>（全部の行が「指定なし」でも、どのまとまりかが残るように）、

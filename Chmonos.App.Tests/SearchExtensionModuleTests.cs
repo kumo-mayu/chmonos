@@ -9,7 +9,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）：メニューの並び・欄の型ごとの絞り込み・
+/// 条件「プラグインの情報」（docs/spec/local-api-extensions-search.md「検索の条件」）：メニューの並び・欄の型ごとの絞り込み・
 /// 照らせない時の文・読み終えた時の数え直し・保存と読み戻し
 /// </summary>
 public class SearchExtensionModuleTests
@@ -216,7 +216,7 @@ public class SearchExtensionModuleTests
 
         // 公開日の条件と違い、手元の端を欄に入れない（Min・Max は数の欄と共用の値なので、足しただけで書き換えない）
         Assert.True(module.IsDate);
-        Assert.Equal("ほかのソフトが記録した日付で絞ります。", module.Hint);
+        Assert.Equal("プラグインが記録した日付で絞ります。", module.Hint);
         Assert.Equal((string.Empty, string.Empty, true, true), (module.Dates.SinceText, module.Dates.TillText, module.Dates.SinceEnabled, module.Dates.TillEnabled));
         var added = module.Save();
         Assert.Equal(((string?)null, (string?)null, true, true), (added.Min, added.Max, added.MinEnabled, added.MaxEnabled));
@@ -303,7 +303,7 @@ public class SearchExtensionModuleTests
 
         var page = Add(search, "作り物の道具：ページ");
         Assert.True(page.IsText);
-        Assert.Equal("ほかのソフトが記録したURLで絞ります。", page.Hint);
+        Assert.Equal("プラグインが記録したURLで絞ります。", page.Hint);
         page.ContainsFields[0].Text = "/b";
         await UiThread.Until(() => search.ResultSummary == "1 件", "URLで絞る");
     });
@@ -398,7 +398,7 @@ public class SearchExtensionModuleTests
 
         // 読み込む前は、欄が無いとは言えないので「読み込んでいます」。どれにも当たらない
         Assert.Equal(ExtensionFieldStatus.Loading, module.Status);
-        Assert.Equal("ほかのソフトの情報を読み込んでいます", module.ProblemText);
+        Assert.Equal("プラグインの情報を読み込んでいます", module.ProblemText);
         Assert.Equal("0 件", search.ResultSummary);
 
         await app.Services.Store.Extensions.LoadSearchIndexAsync();
@@ -480,7 +480,7 @@ public class SearchExtensionModuleTests
         repo.AfterSearchIndexRead = _ => throw new InvalidOperationException("試験で落とす");
         await Assert.ThrowsAsync<InvalidOperationException>(() => repo.LoadSearchIndexAsync());
         await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読み終えていない欄は失敗と出す");
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
 
         // 宣言に無い欄は、宣言を読めているので「欄はありません」
         search.ApplySaved(new SearchHistoryEntry { Modules = [new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = [ExtensionCondition.Reference("gone", "polygons")] }] });
@@ -504,7 +504,7 @@ public class SearchExtensionModuleTests
         Assert.False(repo.SearchIndex.Current.HasFailed);
         Assert.True(repo.SearchIndex.Current.Field(Ns, "polygons")!.IsFailed);
         await UiThread.Until(() => failing.Status == ExtensionFieldStatus.Failed, "読めなかった欄は失敗と出す");
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", failing.ProblemText);
     });
 
     [Fact]
@@ -547,7 +547,7 @@ public class SearchExtensionModuleTests
         module.Load(new SearchModuleState { Kind = nameof(SearchModuleKind.Extension), Fields = ["fitting/polygons"] });
 
         Assert.Equal(ExtensionFieldStatus.Failed, module.Status);
-        Assert.Equal("ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
+        Assert.Equal("プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます", module.ProblemText);
         Assert.False(module.ShowsRecordToggles);
     });
 

@@ -196,7 +196,7 @@ public sealed class SearchModuleContext
     public IReadOnlyList<ConversionPair> ConversionPairs { get; init; } = [];
 
     /// <summary>
-    /// ほかのソフトの情報のうちメモリに持つ物（<see cref="Storage.ExtensionRepository.SearchIndex"/> のその時の姿）。
+    /// プラグインの情報のうちメモリに持つ物（<see cref="Storage.ExtensionRepository.SearchIndex"/> のその時の姿）。
     /// 既定は何も読んでいない姿で、拡張の条件はどの商品にも当たらない
     /// </summary>
     public Storage.ExtensionSearchView Extensions { get; init; } = Storage.ExtensionSearchView.Empty;

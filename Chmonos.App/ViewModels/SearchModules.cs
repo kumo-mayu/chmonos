@@ -140,7 +140,7 @@ public static class SearchModuleCatalog
     public const string SavedSearch = "保存した検索";
 
     /// <summary>ほかのソフトの欄（宣言で search を付けた欄）を条件にする見出し（docs/spec/local-api-extensions-search.md「検索の条件」）。中身は欄の読み込み・宣言の変更のたびに作り直す</summary>
-    public const string OtherSoftware = "ほかのソフトの情報";
+    public const string OtherSoftware = "プラグイン";
 
     /// <summary>
     /// 保存された並びが無いときに出しておく条件（ユーザ指示 2026-09-29。前は 所持・ユーザータグ・対応アバター＝2026-09-16 Q9）。
@@ -189,12 +189,12 @@ public static class SearchModuleCatalog
         // メニューには種類ではなく保存した検索の名前が並ぶ（見出し「保存した検索」）。ここの説明は欄の名前と読み上げに使う
         new(SearchModuleKind.SavedSearch, "保存した検索", "保存した検索に当てはまる商品で絞ります。", AllowsMany: true),
 
-        // メニューには種類ではなく欄が「ソフトの名前：欄の名前」で並ぶ（見出し「ほかのソフトの情報」）。ここの名前は欄が無い時の見出しに使う。
+        // メニューには種類ではなく欄が「ソフトの名前：欄の名前」で並ぶ（見出し「プラグイン」）。ここの名前は欄が無い時の見出しに使う。
         // 同じ欄の数の範囲どうしは和集合だが、鍵が種類と欄なので OrSameKind（種類だけで束ねる）は立てない（SearchModuleConditions.OrGroupKey）
-        new(SearchModuleKind.Extension, OtherSoftware, "ほかのソフトが記録した値で絞ります。", AllowsMany: true),
+        new(SearchModuleKind.Extension, OtherSoftware, "プラグインが記録した値で絞ります。", AllowsMany: true),
 
         // 宣言の group にまとめた欄を1つで絞る部品（ExtensionGroupModule）。メニューには「ソフトの名前：まとまりの名前」で、単独の欄と同じ見出しに並ぶ
-        new(SearchModuleKind.ExtensionGroup, OtherSoftware, "ほかのソフトが記録した値をまとめて絞ります。", AllowsMany: true),
+        new(SearchModuleKind.ExtensionGroup, OtherSoftware, "プラグインが記録した値をまとめて絞ります。", AllowsMany: true),
     ];
 
     /// <summary>
@@ -296,7 +296,7 @@ public abstract class SearchModule : ReorderableRow
 
     public SearchModuleInfo Info => SearchModuleCatalog.Of(Kind);
 
-    /// <summary>見出し。ほかのソフトの情報の条件は欄ごとに名前が違うので、部品が替える（<see cref="ExtensionModule"/>）。</summary>
+    /// <summary>見出し。プラグインの情報の条件は欄ごとに名前が違うので、部品が替える（<see cref="ExtensionModule"/>）。</summary>
     public virtual string Label => Info.Label;
 
     public virtual string Hint => Info.Hint;

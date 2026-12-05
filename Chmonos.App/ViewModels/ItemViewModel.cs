@@ -156,7 +156,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         // 改変はファイルを読むので待たない。空で描いてから埋まる
         LoadModificationsAsync().Forget();
 
-        // ほかのソフトの情報もファイルを読むので待たない。一番下の節なので、後から出ても上の欄を押し下げない。
+        // プラグインの情報もファイルを読むので待たない。一番下の節なので、後から出ても上の欄を押し下げない。
         // 編集画面の中では読まない（編集画面には次の段で直せる欄の節を別に作るので、二重になる）
         LoadExtensionsAsync().Forget();
 

@@ -1476,7 +1476,7 @@
                                                                    AutomationProperties.AutomationId="Settings.ApiClientAiNote" />
                                                     </StackPanel>
                                                     <!--
-                                                        このソフトが書いた情報（ほかのソフトの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
+                                                        このソフトが書いた情報（プラグインの情報。docs/spec/local-api-extensions.md「画面」）。情報が残っている間だけ出す。
                                                         取り消しても値は残るので、消すのは別のボタン
                                                     -->
                                                     <StackPanel DataContext="{Binding Extension}" Orientation="Horizontal" Margin="0,6,0,0"

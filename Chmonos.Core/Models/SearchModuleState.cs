@@ -194,13 +194,13 @@ public sealed record SearchModuleState
     }
 
     /// <summary>
-    /// 指紋に入れる選んだ物。条件「ほかのソフトの情報」は yes・no 以外を「両方」と読む（<c>ExtensionCondition.From</c>）が、
+    /// 指紋に入れる選んだ物。条件「プラグインの情報」は yes・no 以外を「両方」と読む（<c>ExtensionCondition.From</c>）が、
     /// API の道（<c>ConditionRequest</c>・保存した検索の書き出し）は「両方」を null で書き、画面の部品は "both" で書き戻す。
     /// そのままだと、API で保存した条件を画面で開いて保存し直しただけで指紋が変わり、履歴に同じ条件が2件並ぶ。
     /// ほかの種類は今の指紋（前に書いた履歴の重なりの判定）を変えないよう、そのまま入れる
     /// </summary>
     /// <summary>
-    /// 指紋に入れる積んだ値。条件「ほかのソフトの情報」の group の部品は、Fields と Items が行ごとの対（<c>ExtensionGroupCondition</c>）なので、
+    /// 指紋に入れる積んだ値。条件「プラグインの情報」の group の部品は、Fields と Items が行ごとの対（<c>ExtensionGroupCondition</c>）なので、
     /// 値を選んだ行だけを <c>欄=値</c> にして並べ替える（別々に並べ替えると「a=はい・b=いいえ」と「a=いいえ・b=はい」が同じ指紋になる。
     /// 値の空の行は「指定なし」で、書かない行と同じに読む）。ほかの種類は今の指紋を変えないよう、そのまま並べ替える
     /// </summary>
@@ -217,7 +217,7 @@ public sealed record SearchModuleState
         => Kind == nameof(SearchModuleKind.Extension) && Choice is not ("yes" or "no") ? "both" : Choice;
 
     /// <summary>
-    /// 指紋に入れる境。条件「ほかのソフトの情報」は、字の無い側や切った側を制限しないと読む（<c>ExtensionCondition.From</c>）が、
+    /// 指紋に入れる境。条件「プラグインの情報」は、字の無い側や切った側を制限しないと読む（<c>ExtensionCondition.From</c>）が、
     /// 画面の部品は字の無い側も Enabled を true で書き、API の道（<c>ConditionRequest</c>）は境を書いた側だけ true で書く。
     /// そのままだと、画面で足した条件と API で作った同じ条件の指紋が違い、履歴に同じ条件が2件並ぶ。効いている境（Enabled で字のある側）だけを入れる。
     /// ほかの種類は、空の境が手元の端を指すなど字の無い時も意味があり、前に書いた指紋も変えないよう、そのまま入れる

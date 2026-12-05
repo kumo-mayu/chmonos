@@ -5,7 +5,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」で、宣言の <c>group</c> にまとめた欄の1行（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。
+/// 条件「プラグインの情報」で、宣言の <c>group</c> にまとめた欄の1行（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。
 /// 選択肢の欄は「指定なし・各選択肢」、真偽の欄は「指定なし・はい・いいえ」を選ぶ。欄が無くなった行は選べず「この欄はありません」と出す
 /// </summary>
 public sealed class ExtensionGroupRow : ViewModelBase
@@ -66,7 +66,7 @@ public sealed class ExtensionGroupRow : ViewModelBase
 }
 
 /// <summary>
-/// 条件「ほかのソフトの情報」で、宣言の <c>group</c> にまとめた欄を1つで絞る部品（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。
+/// 条件「プラグインの情報」で、宣言の <c>group</c> にまとめた欄を1つで絞る部品（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）。
 /// 照らすのは Core の <see cref="ExtensionGroupCondition"/>（保存した検索・API と同じ判定）。
 ///
 /// **正本は読んだままの行の対**（<see cref="_rows"/>）。画面の行からは書かない：読み込み中・失敗・group が無い間は行が無く、
@@ -106,8 +106,8 @@ public sealed class ExtensionGroupModule : SearchModule
 
     public string? ProblemText => _status switch
     {
-        ExtensionFieldStatus.Loading => "ほかのソフトの情報を読み込んでいます",
-        ExtensionFieldStatus.Failed => "ほかのソフトの情報を読み込めませんでした。アプリを再起動すると読み込みます",
+        ExtensionFieldStatus.Loading => "プラグインの情報を読み込んでいます",
+        ExtensionFieldStatus.Failed => "プラグインの情報を読み込めませんでした。アプリを再起動すると読み込みます",
         ExtensionFieldStatus.Missing => "この条件の欄はありません",
         _ => null,
     };
@@ -130,7 +130,7 @@ public sealed class ExtensionGroupModule : SearchModule
 
     public bool HasDescription => Description.Length > 0;
 
-    public override string Hint => "ほかのソフトが記録した値をまとめて絞ります。";
+    public override string Hint => "プラグインが記録した値をまとめて絞ります。";
 
     public override bool SupportsExclude => true;
 

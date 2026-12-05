@@ -71,7 +71,7 @@ public sealed class SavedSearchMatcher
             };
         }
 
-        // 画面の絞り込みの1回（App の SearchFilterPass）と同じ単位：範囲・日付の同じ種類（ほかのソフトの情報は同じ欄の範囲。OrGroupKey）は1つのまとまりにし、除かない物のどれかに当たり、除く物を全部通る物
+        // 画面の絞り込みの1回（App の SearchFilterPass）と同じ単位：範囲・日付の同じ種類（プラグインの情報は同じ欄の範囲。OrGroupKey）は1つのまとまりにし、除かない物のどれかに当たり、除く物を全部通る物
         var byKind = new Dictionary<string, List<(ItemCondition, bool)>>(StringComparer.Ordinal);
         foreach (var state in entry.Modules)
         {

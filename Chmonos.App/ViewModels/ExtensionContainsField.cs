@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」の文字・URL の「含む」の欄1つ（<see cref="ExtensionModule.ContainsFields"/>）。
+/// 条件「プラグインの情報」の文字・URL の「含む」の欄1つ（<see cref="ExtensionModule.ContainsFields"/>）。
 /// 字の正本は部品の Items で、この欄は見せるためだけに置く（空の欄は Items に入らないので、欄の並びは Items とは別に持つ）。
 /// 打った字は部品へ知らせ、部品が空でない字を全部 Items へ写す
 /// </summary>

@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.Core.Tests;
 
 /// <summary>
-/// ほかのソフトの情報の URL の型（docs/spec/local-api-extensions-api.md「URL の型」）：受ける形・断る形と、既定のアプリに渡さない拡張子。
+/// プラグインの情報の URL の型（docs/spec/local-api-extensions-api.md「URL の型」）：受ける形・断る形と、既定のアプリに渡さない拡張子。
 /// 値は外のソフトが書くので、断る形が通ると押しただけで手元の物やサーバへ触れる（守りの試験）
 /// </summary>
 public sealed class ExtensionLinksTests

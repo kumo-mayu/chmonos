@@ -531,7 +531,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// アバターの札から開く。手元に持っていればその商品ページ（戻ると元の画面へ）、持っていなければアバター画面でそのアバターを選んだ状態。
-    /// 商品ページの対応アバターの札・「ほかのソフトの情報」の札・改変とショップの画面の同じ札で共有する
+    /// 商品ページの対応アバターの札・「プラグインの情報」の札・改変とショップの画面の同じ札で共有する
     /// </summary>
     public async Task OpenAvatarPageAsync(string avatarItemId)
     {

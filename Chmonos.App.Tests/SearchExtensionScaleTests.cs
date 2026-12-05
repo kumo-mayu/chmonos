@@ -8,7 +8,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」の数の節の目盛り（docs/spec/local-api-extensions-search.md「検索の条件」の目盛りの表）：
+/// 条件「プラグインの情報」の数の節の目盛り（docs/spec/local-api-extensions-search.md「検索の条件」の目盛りの表）：
 /// 宣言の scale・foldBelow・ignoreOutliers・step で、つまみと分布の帯を今の検索のスライダと同じ配り方にする
 /// </summary>
 public class SearchExtensionScaleTests

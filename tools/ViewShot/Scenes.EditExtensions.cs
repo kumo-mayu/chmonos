@@ -10,14 +10,14 @@ using Chmonos.Core.Storage;
 namespace ViewShot;
 
 /// <summary>
-/// 編集画面の「ほかのソフトの情報」（docs/spec/local-api-extensions.md「画面」）。直せる欄の部品（型ごと）・見るだけの行・
+/// 編集画面の「プラグインの情報」（docs/spec/local-api-extensions.md「画面」）。直せる欄の部品（型ごと）・見るだけの行・
 /// 入れられない値の知らせ・ぶつかりの窓。名前空間・欄・値は作り物
 /// </summary>
 internal static partial class Scenes
 {
     private static IEnumerable<Scene> EditExtensionScenes =>
     [
-        new Scene("edit-extensions", "編集画面：ほかのソフトの情報（直せる欄を型ごとの部品で・値の無い欄も・見るだけの行・ソフト2つ）", async context =>
+        new Scene("edit-extensions", "編集画面：プラグインの情報（直せる欄を型ごとの部品で・値の無い欄も・見るだけの行・ソフト2つ）", async context =>
         {
             var (edit, root) = await OpenEditExtensionsAsync(context, "9900711");
             return new Shot(root) { Focus = () => Look.View<EditView>(root)?.FindName("ExtensionsAnchor") as FrameworkElement, FocusMargin = 8 };
@@ -26,7 +26,7 @@ internal static partial class Scenes
             Height = 2600,
         },
 
-        new Scene("edit-extensions-refused", "編集画面：ほかのソフトの情報（範囲の外の数と読めない日付で「保存して次へ」を押し、欄の下に出した所）", async context =>
+        new Scene("edit-extensions-refused", "編集画面：プラグインの情報（範囲の外の数と読めない日付で「保存して次へ」を押し、欄の下に出した所）", async context =>
         {
             var (edit, root) = await OpenEditExtensionsAsync(context, "9900712");
             edit.ExtensionInputs.Single(input => input.Key == "score").Text = "12";
@@ -70,7 +70,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        DialogScene("edit-extensions-conflict", "窓：ほかのソフトの情報のぶつかり（2つの欄。自分の値で保存・ソフトの値を残す・キャンセル）", _ =>
+        DialogScene("edit-extensions-conflict", "窓：プラグインの情報のぶつかり（2つの欄。自分の値で保存・ソフトの値を残す・キャンセル）", _ =>
         {
             var labels = AvatarSuggestionText.Labels([("9800701", "アオイ")], showIds: false);
             var note = new ExtensionFieldInput("fitting-checker", new ExtensionField { Key = "memo", Label = "ひとこと", Type = ExtensionFieldTypes.Text, Editable = true }, null, labels, []);
@@ -92,7 +92,7 @@ internal static partial class Scenes
     private static async Task<(EditViewModel Edit, FrameworkElement Root)> OpenEditExtensionsAsync(SceneContext context, string id)
     {
         await SeedExtensionAvatarsAsync(context);
-        var item = await context.Fake.ItemAsync(id, "作り物の衣装（ほかのソフトの情報の確かめ）", images: 1);
+        var item = await context.Fake.ItemAsync(id, "作り物の衣装（プラグインの情報の確かめ）", images: 1);
         var target = ExtensionTarget.Item(id)!;
         var repo = context.Seed.Extensions;
 
@@ -143,7 +143,7 @@ internal static partial class Scenes
         var main = await context.StartAsync();
         await main.ShowEditAsync([item.Id]);
         var edit = context.Screen<EditViewModel>();
-        await SceneContext.UntilAsync(() => edit.HasExtensionSections, "ほかのソフトの情報を読む");
+        await SceneContext.UntilAsync(() => edit.HasExtensionSections, "プラグインの情報を読む");
         var root = context.MainWindow();
         await context.PresentAsync(root);
         return (edit, root);

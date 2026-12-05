@@ -4,7 +4,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「ほかのソフトの情報」の節（外のソフトが API で書いた値。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
+/// 「プラグインの情報」の節（外のソフトが API で書いた値。docs/spec/local-api-extensions.md「名前空間の決まり・画面・上限」）。
 /// 読むだけなので UiCommand を通さずに置き場を直に読む。開いている間にソフトが書いた値には追従しない（開き直せば出る）
 /// </summary>
 public sealed partial class ItemViewModel

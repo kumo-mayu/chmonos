@@ -13,7 +13,7 @@ public sealed class LocalShopLinkDialogViewModel(string shopName) : ViewModelBas
     public string Message => $"「{shopName}」の商品をすべて、貼ったURLのBOOTHのショップへ移します。";
 
     /// <summary>移す物と、元へ戻せるか（押す前に言う。ui-dialogs.md「取り返しがつくか」）。</summary>
-    public string Detail => "ショップの星・メモ・ほかのソフトの情報も一緒に移します。まとめて元の手元のショップへ戻す操作はありません。";
+    public string Detail => "ショップの星・メモ・プラグインの情報も一緒に移します。まとめて元の手元のショップへ戻す操作はありません。";
 
     public string Url
     {

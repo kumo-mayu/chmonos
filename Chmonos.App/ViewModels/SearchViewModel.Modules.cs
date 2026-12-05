@@ -309,7 +309,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 見出し「ほかのソフトの情報」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を「ソフトの名前：欄の名前」で宣言の順に並べる。
+    /// 見出し「プラグイン」：ソフトごとのまとまり（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を「ソフトの名前：欄の名前」で宣言の順に並べる。
     /// まとまりの間に区切り線を引く。使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
     /// </summary>
     private IEnumerable<SearchModuleMenuHeading> ExtensionMenu()

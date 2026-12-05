@@ -8,7 +8,7 @@ using Chmonos.Core.Storage;
 namespace ViewShot;
 
 /// <summary>
-/// 商品ページの「ほかのソフトの情報」（docs/spec/local-api-extensions.md）。2つのソフトの値・group の見出し・表（「ほか n 行」）・
+/// 商品ページの「プラグインの情報」（docs/spec/local-api-extensions.md）。2つのソフトの値・group の見出し・表（「ほか n 行」）・
 /// アバターの名前の札（登録簿にある物と、無いので ID の物）・URL のドメイン。名前空間・欄・値は作り物
 /// </summary>
 internal static partial class Scenes
@@ -40,18 +40,18 @@ internal static partial class Scenes
             panel.DataContext = data;
             return new Shot(SceneContext.OnSurface(panel));
         }),
-        new Scene("item-page-extensions","商品ページ：ほかのソフトの情報（2つのソフト・group・表・アバターの札・URL）", async context =>
+        new Scene("item-page-extensions","商品ページ：プラグインの情報（2つのソフト・group・表・アバターの札・URL）", async context =>
         {
             var item = await SeedExtensionsAsync(context, "9900701");
             var root = await OpenItemAsync(context, item);
-            await SceneContext.UntilAsync(() => context.Screen<Chmonos.App.ViewModels.ItemViewModel>().HasExtensionSections, "ほかのソフトの情報を読む");
+            await SceneContext.UntilAsync(() => context.Screen<Chmonos.App.ViewModels.ItemViewModel>().HasExtensionSections, "プラグインの情報を読む");
             await context.SettleAsync();
             return new Shot(root) { Focus = () => Look.View<ItemView>(root)?.FindName("ExtensionsAnchor") as FrameworkElement, FocusMargin = 8 };
         })
         {
             Height = 2400,
         },
-        new Scene("modification-extensions", "改変の画面：ほかのソフトの情報（一番下。2つのソフト・表・アバターの札）", async context =>
+        new Scene("modification-extensions", "改変の画面：プラグインの情報（一番下。2つのソフト・表・アバターの札）", async context =>
         {
             var selected = await SeedMemberOrderAsync(context);
             // アバターの札は、登録簿にあるアバター（アオイ）と無いアバターの両方を出す
@@ -67,7 +67,7 @@ internal static partial class Scenes
 
             await UntilModificationShownAsync(context, root);
             var detail = (ModificationViewModel)Look.View<ModificationView>(root)!.DataContext;
-            await SceneContext.UntilAsync(() => detail.Members.Count == 3 && detail.Extensions.HasSections, "ほかのソフトの情報を読む");
+            await SceneContext.UntilAsync(() => detail.Members.Count == 3 && detail.Extensions.HasSections, "プラグインの情報を読む");
             await context.SettleAsync();
             return new Shot(root);
         })
@@ -76,14 +76,14 @@ internal static partial class Scenes
             Height = 2400,
         },
 
-        new Scene("shop-extensions", "ショップの画面：ほかのソフトの情報（商品の一覧の後の一番下）", async context =>
+        new Scene("shop-extensions", "ショップの画面：プラグインの情報（商品の一覧の後の一番下）", async context =>
         {
             var (shop, root) = await OpenShopAsync(context, count: 4, seed: async () =>
             {
                 await SeedExtensionAvatarsAsync(context);
                 await SeedExtensionValuesAsync(context, ExtensionTarget.Shop(FakeShopSubdomain)!);
             });
-            await SceneContext.UntilAsync(() => shop.Extensions.HasSections, "ほかのソフトの情報を読む");
+            await SceneContext.UntilAsync(() => shop.Extensions.HasSections, "プラグインの情報を読む");
             await context.SettleAsync();
             await ScrollShopAsync(context, shop, root, ShopScrollPlace.Bottom, list: false);
             return new Shot(root);
@@ -93,12 +93,12 @@ internal static partial class Scenes
             Height = 1100,
         },
 
-        new Scene("item-page-extensions-expanded", "商品ページ：ほかのソフトの情報（「ほか n 行」を押して表の全部の行を出した後）", async context =>
+        new Scene("item-page-extensions-expanded", "商品ページ：プラグインの情報（「ほか n 行」を押して表の全部の行を出した後）", async context =>
         {
             var item = await SeedExtensionsAsync(context, "9900702");
             var root = await OpenItemAsync(context, item);
             var screen = context.Screen<Chmonos.App.ViewModels.ItemViewModel>();
-            await SceneContext.UntilAsync(() => screen.HasExtensionSections, "ほかのソフトの情報を読む");
+            await SceneContext.UntilAsync(() => screen.HasExtensionSections, "プラグインの情報を読む");
             foreach (var table in screen.ExtensionSections.SelectMany(section => section.Groups).SelectMany(group => group.Rows).Select(row => row.Table))
             {
                 table?.ToggleCommand.Execute(null);

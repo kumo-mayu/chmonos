@@ -120,7 +120,7 @@ public sealed partial class ShopViewModel
 
         if (outcome.KeptNamespaces.Count > 0)
         {
-            lines.Add("移す先のショップに既にあったので、ほかのソフトの情報の一部は移さず、元の手元のショップに残しました。");
+            lines.Add("移す先のショップに既にあったので、プラグインの情報の一部は移さず、元の手元のショップに残しました。");
         }
 
         return string.Join("\n\n", lines);

@@ -406,7 +406,7 @@ public static class SearchModuleConditions
 
     /// <summary>
     /// 和集合でつなぐまとまりの鍵（null は1つで単位にする）。範囲・日付の種類は種類ごと（<see cref="OrSameKind"/>）。
-    /// ほかのソフトの情報は、同じ名前空間・同じ欄の数（範囲）どうしだけ（spec local-api-extensions-search.md「検索の条件」の「今の決まりにそのまま乗る」。
+    /// プラグインの情報は、同じ名前空間・同じ欄の数（範囲）どうしだけ（spec local-api-extensions-search.md「検索の条件」の「今の決まりにそのまま乗る」。
     /// 種類だけで束ねると別の欄の範囲まで OR になり、欄で分けないと同じ欄の2つの帯が AND で何も当たらない）。
     /// 照らす前（<see cref="ItemCondition.Prepare"/> の後）に呼ぶ（欄の型は宣言で決まる。<see cref="ExtensionCondition.IsRange"/>）
     /// </summary>

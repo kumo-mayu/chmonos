@@ -7,7 +7,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の画面とショップの画面の「ほかのソフトの情報」の節（ユーザ判断 2026-11-29）：値があれば出て、無ければ節ごと出ない。
+/// 改変の画面とショップの画面の「プラグインの情報」の節（ユーザ判断 2026-11-29）：値があれば出て、無ければ節ごと出ない。
 /// 名前空間・欄・値は作り物
 /// </summary>
 public class ExtensionScreensTests

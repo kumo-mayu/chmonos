@@ -9,7 +9,7 @@ using Chmonos.Query.Search;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 条件「ほかのソフトの情報」の group の部品（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）：
+/// 条件「プラグインの情報」の group の部品（docs/spec/local-api-extensions-search.md「欄をまとめる（group）」）：
 /// メニューの並び・行の選択肢と件数・行どうしの AND・記録のある／無い・無くなった行とまとまり・保存と読み戻し・API の道との指紋
 /// </summary>
 public class SearchExtensionGroupModuleTests
