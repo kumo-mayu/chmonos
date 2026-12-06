@@ -41,6 +41,20 @@ public sealed class ExtensionUrlSuggestionsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void 区切りの多い長いURLでも_頭は浅い所の決まった数だけ作る()
+    {
+        // 値の上限 16KB に収まる、/ を数千含む URL（Codex の点検 2026-12-06 の2件目。全部の段を頭にすると長さの二乗の字を作る）
+        var url = "https://example.com/" + string.Concat(Enumerable.Repeat("a/", 4000)) + "x";
+        var heads = ExtensionUrlSuggestions.HeadsOf(url).ToList();
+        Assert.Equal(ExtensionUrlSuggestions.MaxHeadsPerUrl, heads.Count);
+        Assert.All(heads, head => Assert.True(head.Length <= ExtensionUrlSuggestions.MaxHeadLength));
+
+        // 区切りが遠い長い URL は、上限より先の頭を作らない
+        var far = "https://example.com/" + new string('b', 600) + "/c/d";
+        Assert.Equal(["https://example.com/"], ExtensionUrlSuggestions.HeadsOf(far));
+    }
+
+    [Fact]
     public void 始まりは件数の多い順_URLは最近の順_同じ字は1回()
     {
         var suggestions = Build(

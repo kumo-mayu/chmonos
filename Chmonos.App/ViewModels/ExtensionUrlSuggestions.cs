@@ -22,6 +22,12 @@ public sealed class ExtensionUrlSuggestions
     /// <summary>候補の窓に出す URL の数（窓は流せるが、何千件も並べても選べない）。</summary>
     public const int ShownUrls = 30;
 
+    /// <summary>1つの URL から作る頭の数の上限。ドメイン・言語・種類・置き場の数段で足りる（file:/// はドライブとフォルダの数段）。深い段は候補に出しても選ばれない</summary>
+    public const int MaxHeadsPerUrl = 12;
+
+    /// <summary>頭にする部分の長さの上限（字）。窓の幅 360 に入るのは 60 字ほどで、これより長い頭は始まりとして選べない</summary>
+    public const int MaxHeadLength = 512;
+
     /// <summary>群の見出し（<see cref="SuggestInfo.Group"/> の番号で引く）。</summary>
     public static IReadOnlyList<string> Headings { get; } = ["よく使う始まり", "使ったURL"];
 
@@ -92,12 +98,18 @@ public sealed class ExtensionUrlSuggestions
         }
 
         var end = url.IndexOfAny(['?', '#']);
-        var limit = end < 0 ? url.Length : end;
-        for (var slash = url.IndexOf('/', start + 3); slash >= 0 && slash < limit; slash = url.IndexOf('/', slash + 1))
+
+        // 頭は浅い所だけ作る。区切りの多い長い URL（値の上限 16KB の中に / を数千）だと、頭ごとに部分の文字列を作る分が
+        // 長さのおよそ二乗に膨らみ、数百件で画面が固まりメモリが膨らむ（Codex の点検 2026-12-06 の2件目）。
+        // 手で選ぶ始まりは、ドメインとその下の数段で足りる（候補の窓に出すのも ShownHeads の 8 個）
+        var limit = Math.Min(end < 0 ? url.Length : end, MaxHeadLength);
+        var made = 0;
+        for (var slash = url.IndexOf('/', start + 3); slash >= 0 && slash < limit && made < MaxHeadsPerUrl; slash = url.IndexOf('/', slash + 1))
         {
             // 最後の / の後に字が無ければ、それは URL 全体（頭ではない）
             if (slash > start + 3 && slash + 1 < url.Length)
             {
+                made++;
                 yield return url[..(slash + 1)];
             }
         }
