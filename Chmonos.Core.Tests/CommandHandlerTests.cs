@@ -265,6 +265,15 @@ public class CommandHandlerTests
             return Task.FromResult(7);
         }
 
+        /// <summary>統合しない改名で、改名先が既にあったことにする名前。</summary>
+        public string? TakenName { get; set; }
+
+        public Task<int?> RenameBaseWithoutMergeAsync(string oldName, string newName, CancellationToken cancellationToken = default)
+        {
+            Calls.Add($"rename-nomerge {oldName} {newName}");
+            return Task.FromResult<int?>(newName.Trim() == TakenName ? null : 5);
+        }
+
         public Task<int> DeleteBaseAsync(string name, CancellationToken cancellationToken = default) => Task.FromResult(3);
 
         public Task<AvatarBaseAddOutcome> AddBaseAsync(string name, CancellationToken cancellationToken = default)
@@ -302,6 +311,24 @@ public class CommandHandlerTests
 
         Assert.Equal(7, renamed.Count);
         Assert.Equal(["base 111 素体A", "base- 222 素体A", "rename 素体A 素体B"], editor.Calls);
+    }
+
+    /// <summary>
+    /// 統合しない改名（API の道）は別の入口へ振り分け、改名先が既にあれば BaseNameTaken（Failed の仲間）で返す（Codex の点検 2026-12-06・1件目）。
+    /// 印の無い命令は今まで通り統合してよい入口へ行く。
+    /// </summary>
+    [Fact]
+    public async Task RenameWithoutMergeGoesToItsOwnPathAndReportsATakenName()
+    {
+        var editor = new FakeAvatarEditor { TakenName = "素体B" };
+        var handler = new CommandHandler(new FakeImportPipeline(), new FakeItemService(), avatarEditor: editor);
+
+        var taken = Assert.IsType<CommandResult.BaseNameTaken>(await handler.ExecuteAsync(new UiCommand.RenameBase("素体A", " 素体B ", NoMerge: true)));
+        Assert.Equal("素体B", taken.Name);
+        Assert.Equal(5, Assert.IsType<CommandResult.Counted>(await handler.ExecuteAsync(new UiCommand.RenameBase("素体A", "素体C", NoMerge: true))).Count);
+        Assert.Equal(7, Assert.IsType<CommandResult.Counted>(await handler.ExecuteAsync(new UiCommand.RenameBase("素体A", "素体B"))).Count);
+
+        Assert.Equal(["rename-nomerge 素体A  素体B ", "rename-nomerge 素体A 素体C", "rename 素体A 素体B"], editor.Calls);
     }
 
     /// <summary>共通素体の画像を付ける・外すも UiCommand から通り、付けられなかった訳を言い分ける（2026-11-20・152）。</summary>

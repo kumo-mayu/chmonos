@@ -109,7 +109,11 @@ public abstract record UiCommand
     public record RemoveBaseImage(string Name) : UiCommand;
 
     /// <summary>共通素体の名前を変える。商品の宣言も書き換える（結果は書き換えた商品の数）。</summary>
-    public record RenameBase(string OldName, string NewName) : UiCommand;
+    /// <param name="NoMerge">
+    /// 新しい名前の素体が既にあっても統合しない（ローカル API の道。統合は取り消せないので画面に残す）。
+    /// そのときは何も変えずに <see cref="CommandResult.BaseNameTaken"/> を返す。確かめは登録簿の錠の中で行う（Codex の点検 2026-12-06）
+    /// </param>
+    public record RenameBase(string OldName, string NewName, bool NoMerge = false) : UiCommand;
 
     /// <summary>共通素体を消す。取り消せない（結果は書き換えた商品の数）。</summary>
     public record DeleteBase(string Name) : UiCommand;
@@ -960,6 +964,12 @@ public abstract record CommandResult
     public record AvatarsDetected(Services.AvatarDetectResult Result) : CommandResult;
 
     public record Failed(string Message) : CommandResult;
+
+    /// <summary>
+    /// 統合しない改名（<see cref="UiCommand.RenameBase.NoMerge"/>）で、新しい名前の素体が既にあった。何も書き換えていない。
+    /// <see cref="Failed"/> として扱える。API は 409 baseNameTaken に読み替える
+    /// </summary>
+    public record BaseNameTaken(string Name) : Failed("その名前の共通素体が既にあります。");
 
     /// <summary>
     /// <see cref="UiCommand.RegisterItem"/> が登録できなかった。<see cref="Failed"/> として扱える（1件の登録はそのまま文を出す）。

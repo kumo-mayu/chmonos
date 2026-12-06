@@ -1691,6 +1691,11 @@ public sealed class CommandHandler
             case UiCommand.RemoveBaseImage removeImage:
                 await editor.RemoveBaseImageAsync(removeImage.Name, cancellationToken);
                 break;
+            case UiCommand.RenameBase { NoMerge: true } rename:
+                // 止めたときは Failed の仲間で返すので、保存した検索の「base:名前」も書き換えない
+                return await editor.RenameBaseWithoutMergeAsync(rename.OldName, rename.NewName, cancellationToken) is { } count
+                    ? new CommandResult.Counted(count)
+                    : new CommandResult.BaseNameTaken(rename.NewName.Trim());
             case UiCommand.RenameBase rename:
                 return new CommandResult.Counted(await editor.RenameBaseAsync(rename.OldName, rename.NewName, cancellationToken));
             case UiCommand.DeleteBase delete:

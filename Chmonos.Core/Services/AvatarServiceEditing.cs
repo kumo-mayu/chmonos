@@ -514,13 +514,34 @@ public sealed partial class AvatarService
 
     /// <summary>
     /// 素体グループを改名する。名前で参照しているので、
-    /// レジストリのアバターと、全itemの宣言を一括で書き換える。
+    /// レジストリのアバターと、全itemの宣言を一括で書き換える。新しい名前の素体が既にあれば統合する（画面の道。確認は画面が出す）。
     /// </summary>
     /// <returns>書き換えたitem数。</returns>
     public async Task<int> RenameBaseAsync(
         string oldName,
         string newName,
         CancellationToken cancellationToken = default)
+        => await RenameBaseCoreAsync(oldName, newName, allowMerge: true, cancellationToken) ?? 0;
+
+    /// <summary>
+    /// 統合しない改名（ローカル API の道）。新しい名前の素体が既にあれば（消した印の付いた行も）何も書き換えずに null を返す。
+    ///
+    /// 統合は取り消せないので API からはさせない決まりだが、前は改名先があるかを登録簿の錠の外で確かめていた。
+    /// 別の素体 A・B を同じまだ無い名前へ同時に改名すると両方が確かめを通り、後の方が統合になって画像が消えた
+    /// （Codex の点検 2026-12-06・1件目）。確かめを錠の中へ移し、書き換えと同じ時点の登録簿で判断する。
+    /// </summary>
+    /// <returns>書き換えたitem数。改名先が既にあって止めたら null。</returns>
+    public Task<int?> RenameBaseWithoutMergeAsync(
+        string oldName,
+        string newName,
+        CancellationToken cancellationToken = default)
+        => RenameBaseCoreAsync(oldName, newName, allowMerge: false, cancellationToken);
+
+    private async Task<int?> RenameBaseCoreAsync(
+        string oldName,
+        string newName,
+        bool allowMerge,
+        CancellationToken cancellationToken)
     {
         var trimmed = newName.Trim();
         if (trimmed.Length == 0 || string.Equals(oldName, trimmed, StringComparison.CurrentCulture))
@@ -531,10 +552,20 @@ public sealed partial class AvatarService
         // 改名・統合で行き場の無くなった画像（統合元の画像を統合先が持たなかった分・片付けた消した行の画像）
         var released = new List<string?>();
 
-        await _store.Avatars.UpdateAsync(
+        var written = await _store.Avatars.TryUpdateAsync(
             registry =>
             {
                 released.Clear();
+
+                // 統合しない道は、改名先が既にあれば何も変えずに止める。消した印の付いた同名の行も「既にある」に数える：
+                // 画面の道はその行を片付けて名前を引き継ぐが、API の入口の確かめは前から消した行も断っていたので、錠の中でも同じ答えにする。
+                // 大文字小文字だけを変えるのは同じ素体なので通す
+                if (!allowMerge && registry.BaseGroups.Any(group =>
+                    !AvatarBaseNames.Same(group.Name, oldName) && AvatarBaseNames.Same(group.Name, trimmed)))
+                {
+                    return null;
+                }
+
                 var entries = registry.Entries
                     .Select(entry => string.Equals(entry.BaseName, oldName, StringComparison.CurrentCultureIgnoreCase)
                         ? entry with { BaseName = trimmed }
@@ -590,6 +621,12 @@ public sealed partial class AvatarService
                 return Sorted(registry, entries, groups);
             },
             cancellationToken);
+
+        // 止めたときは画像・商品の記録・変換の組のどれにも触らない
+        if (!written)
+        {
+            return null;
+        }
 
         await ReleaseBaseImagesAsync(released, cancellationToken);
         return await RewriteBaseNameInItemsAsync(oldName, trimmed, cancellationToken);
