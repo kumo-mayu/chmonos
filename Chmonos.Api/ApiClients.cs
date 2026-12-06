@@ -1570,8 +1570,21 @@ internal sealed partial class ApiClientRequests
                 }
 
                 // 元に戻せない書き込みの確かめも同じ1本の流れ（許しの窓の上に確かめの窓を重ねない。ApiConfirms.cs）
-                if (queued is ConfirmEntry confirm)
+                // 列には ID の札だけを積む。取り消した物は控えから外れているので、窓を出さずに読み捨てる
+                if (queued is ConfirmTicket ticket)
                 {
+                    ConfirmEntry? confirm;
+                    lock (_lock)
+                    {
+                        _confirmTickets--;
+                        confirm = _confirmsById.GetValueOrDefault(ticket.Id);
+                    }
+
+                    if (confirm is null)
+                    {
+                        continue;
+                    }
+
                     if (!await AskConfirmAsync(confirm))
                     {
                         return;
