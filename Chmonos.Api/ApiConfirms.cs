@@ -49,6 +49,24 @@ internal sealed partial class ApiClientRequests
     /// <summary>列に入っている・出している確かめの数（<see cref="MaxPending"/> に数える。許して行っている物・終わった物は数えない）。</summary>
     private int _confirms;
 
+    /// <summary>
+    /// 列に積んで、まだ流れが取り出していない札の数（取り消した物の札も数える）。取り消しは札を列から抜けないので、
+    /// <see cref="_confirms"/> だけで断ると、先頭の窓を開いたまま送っては取り消す繰り返しで列が限りなく伸びる（Codex の点検 2026-12-06 の3件目）
+    /// </summary>
+    private int _confirmTickets;
+
+    /// <summary>
+    /// 列に積める確かめの札の上限（取り消した札を含む）。生きている物は <see cref="MaxPending"/>（8）までなので、その4倍の 32 にして、
+    /// 窓を開いている間にソフトが数回取り消して送り直すくらいは断らない。札は ID だけで小さいが、数を区切らないと読み捨てる量が限り無くなる
+    /// </summary>
+    internal const int MaxQueuedConfirms = MaxPending * 4;
+
+    /// <summary>
+    /// 列に積む確かめの札。中身（行う事・照らし直し・窓の行）は控え（<see cref="_confirmsById"/>）にだけ持ち、取り出す時に引く。
+    /// 取り消すと控えから外すので、列に残った札は重い中身を掴まない
+    /// </summary>
+    private sealed record ConfirmTicket(string Id);
+
     /// <summary>確かめの控え。終わった物は <see cref="KeepDecided"/> だけ残す（許しの結果と同じ長さ。ソフトが問い合わせ直す間隔は数秒〜数十秒の見込み）。</summary>
     private readonly Dictionary<string, ConfirmEntry> _confirmsById = new(StringComparer.Ordinal);
 
@@ -137,11 +155,20 @@ internal sealed partial class ApiClientRequests
                 throw new QueryException(429, "tooManyRequests", "確かめを待っている変更が多すぎます。前の確かめに答えてから、もう一度送ってください。");
             }
 
+            // 取り消した札が列に溜まっている（先頭の窓に人が答えるまで流れが読まない）。窓を閉じれば読み捨てて空く
+            if (_confirmTickets >= MaxQueuedConfirms)
+            {
+                throw new QueryException(429, "tooManyRequests", "確かめを待っている変更が多すぎます。前の確かめに答えてから、もう一度送ってください。");
+            }
+
             // ID は URL に入れる（トークンを付けた問い合わせで、持ち主にしか見せないので、合言葉にしなくてよい）
             var entry = new ConfirmEntry(Guid.NewGuid().ToString("N"), OwnerOf(caller), scope, info, row?.Id, check, work, _clock());
             _confirms++;
             _confirmsById[entry.Id] = entry;
-            _queue.Writer.TryWrite(entry);
+            if (_queue.Writer.TryWrite(new ConfirmTicket(entry.Id)))
+            {
+                _confirmTickets++;
+            }
             return entry.Status();
         }
     }

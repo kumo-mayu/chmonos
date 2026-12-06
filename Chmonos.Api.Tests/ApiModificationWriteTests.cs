@@ -9,6 +9,7 @@ using Chmonos.Core.Models;
 using Chmonos.Core.Services;
 using Chmonos.Core.Storage;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Chmonos.Api.Tests;
 
@@ -388,6 +389,80 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0002"))), "done", null);
         Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
+    }
+
+    [Fact]
+    public async Task 先頭の窓を開いたまま送っては取り消しても_列は上限で止まり_取り消した物の中身を手放し_窓を閉じれば残りが流れる()
+    {
+        // Codex の点検 2026-12-06 の3件目：取り消した物が列に残り、行う事を掴んだまま限りなく伸びた
+        var requests = _app!.Services.GetRequiredService<ApiClientRequests>();
+        _approvals.Hold = new TaskCompletionSource();
+        var head = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+
+        // 取り消さずに残す1件（窓を閉じた後に、これだけが窓に出て行われる）
+        var ran = false;
+        var kept = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Modifications, "残す", ["行"], () => Task.CompletedTask, () =>
+        {
+            ran = true;
+            return Task.FromResult<string?>(null);
+        })!;
+
+        // 送っては取り消す。生きている数は 2 のままなので、列の長さの上限だけが止める
+        var released = new List<WeakReference>();
+        var refused = false;
+        for (var i = 0; i < ApiClientRequests.MaxQueuedConfirms * 2 && !refused; i++)
+        {
+            refused = SendAndCancel(requests, released);
+        }
+
+        Assert.True(refused, "列の長さの上限で断りませんでした");
+        Assert.Equal(ApiClientRequests.MaxQueuedConfirms - 1, released.Count);
+        Assert.Equal((HttpStatusCode)429, (await DeleteAsync("mod-0002")).StatusCode);
+
+        // 取り消した物の行う事は、列に札が残っていても掴まれていない
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.All(released, weak => Assert.False(weak.IsAlive, "取り消した物の行う事が手放されていません"));
+
+        // 窓を閉じる（先頭を取り消す）と、取り消した札は窓を出さずに読み捨て、残した1件だけを聞く
+        _approvals.Hold = null;
+        _approvals.Next = new ApiConfirmDecision(true);
+        Assert.Equal(HttpStatusCode.OK, (await CancelAsync(head)).StatusCode);
+        Use(Legacy);
+        AssertFinished(await ResultAsync(kept.ConfirmId), "done", null);
+        Assert.True(ran);
+        Assert.Equal(["残す"], _approvals.Asked.Skip(1).Select(asked => asked.Heading));
+
+        // 列は空いて、次を受け付けて行う
+        Use(Granted);
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0002"))), "done", null);
+        Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
+    }
+
+    /// <summary>
+    /// 重い中身を掴む確かめを1つ送ってすぐ取り消す。断られたら true。
+    /// 中身を作るのを別の関数にして、試験の関数の中の変数が掴み続けないようにする（弱い参照で手放したかを見るため）
+    /// </summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static bool SendAndCancel(ApiClientRequests requests, List<WeakReference> released)
+    {
+        var payload = new byte[1024];
+        ApiConfirmedWork work = () => Task.FromResult<string?>(payload.Length.ToString());
+        try
+        {
+            var status = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Modifications, "取り消す", ["行"], () => Task.CompletedTask, work)!;
+            Assert.NotNull(requests.CancelConfirm(status.ConfirmId, ApiCallerInfo.Legacy));
+        }
+        catch (Chmonos.Query.QueryException problem) when (problem.Status == 429)
+        {
+            return true;
+        }
+
+        released.Add(new WeakReference(payload));
+        return false;
     }
 
     [Fact]
