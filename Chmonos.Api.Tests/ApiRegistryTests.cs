@@ -33,6 +33,8 @@ public sealed class ApiRegistryTests : IAsyncLifetime
     private WebApplication? _app;
     private DataStore _store = null!;
     private HttpClient _client = null!;
+    private AvatarService _avatars = null!;
+    private Func<UiCommand, Task>? _beforeExecute;
 
     private static ApiClientRecord Client(string id, string token, IReadOnlyList<string> scopes) => new()
     {
@@ -79,8 +81,18 @@ public sealed class ApiRegistryTests : IAsyncLifetime
         var items = new ItemService(_store, booth, images);
         var avatars = new AvatarService(_store, settings, client: null, images: images);
         var handler = new CommandHandler(null!, items, new EditService(_store), avatarEditor: avatars, shopNotes: _store.ShopNotes);
+        _avatars = avatars;
         var hooks = new ApiWriteHooks(
-            (command, token) => handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api),
+            async (command, token) =>
+            {
+                // 入口の確かめを通った後・命令が錠を取る前に、別の書き手を割り込ませる（同時の改名の再現）
+                if (_beforeExecute is { } before)
+                {
+                    await before(command);
+                }
+
+                return await handler.ExecuteAsync(command, cancellationToken: token, origin: CommandOrigin.Api);
+            },
             ClaimItem: _ => new CancellationTokenSource());
         (_app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(_root, 0, "legacy-token-registry-0123456789", [], Watch: false, Store: _store, Writes: hooks));
         await _app.StartAsync();
@@ -241,6 +253,45 @@ public sealed class ApiRegistryTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(JsonValueKind.Null, answer.GetProperty("baseName").ValueKind);
         Assert.Null(Avatar().BaseName);
+    }
+
+    /// <summary>
+    /// 入口の確かめを通った後に、別の要求が同じ名前へ先に改名しても、統合にはならずに 409 baseNameTaken になり何も書き換えない
+    /// （Codex の点検 2026-12-06・1件目。前は後の方が統合になり、統合元の画像が消えた）
+    /// </summary>
+    [Fact]
+    public async Task 入口の後に改名先ができても統合せずに断り_画像も記録も残す()
+    {
+        Assert.Equal(BaseImageOutcome.Set, await _avatars.SetBaseImageAsync("作り物の素体", Png));
+        Assert.Equal(BaseImageOutcome.Set, await _avatars.SetBaseImageAsync("別の素体", Png));
+        await _store.Items.SaveAsync(new ItemRecord
+        {
+            Id = "9620003",
+            Booth = new BoothBlock { Name = "作り物の服" },
+            Local = new LocalBlock { AvatarBases = [new AvatarBaseLink { BaseName = "作り物の素体", Confirmed = true }] },
+        });
+        var image = _store.Avatars.Load().BaseGroups.Single(group => group.Name == "作り物の素体").Image!;
+        var itemBefore = File.ReadAllText(_store.Paths.ItemFile("9620003"));
+
+        // 別の要求（別の素体 → 改めた素体）が、この要求の入口の確かめの後・錠の前に済んだ形
+        _beforeExecute = async command =>
+        {
+            if (command is UiCommand.RenameBase { NewName: "改めた素体" })
+            {
+                _beforeExecute = null;
+                await _avatars.RenameBaseAsync("別の素体", "改めた素体");
+            }
+        };
+
+        var (status, answer) = await SendAsync(HttpMethod.Post, "/v1/avatar-bases/rename", """{"name":"作り物の素体","newName":"改めた素体"}""");
+        Assert.Equal((HttpStatusCode)409, status);
+        Assert.Equal("baseNameTaken", Code(answer));
+
+        var groups = _store.Avatars.Load().BaseGroups;
+        Assert.Equal(image, groups.Single(group => group.Name == "作り物の素体").Image);
+        Assert.NotNull(groups.Single(group => group.Name == "改めた素体").Image);
+        Assert.True(File.Exists(Path.Combine(_store.Paths.BaseImagesDir, image)));
+        Assert.Equal(itemBefore, File.ReadAllText(_store.Paths.ItemFile("9620003")));
     }
 
     [Fact]

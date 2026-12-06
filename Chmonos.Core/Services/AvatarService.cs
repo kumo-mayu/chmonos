@@ -183,6 +183,10 @@ public interface IAvatarRegistryEditor
     /// <returns>書き換えた商品の数。</returns>
     Task<int> RenameBaseAsync(string oldName, string newName, CancellationToken cancellationToken = default);
 
+    /// <summary>統合しない改名。改名先が既にあるかは登録簿の錠の中で確かめる。</summary>
+    /// <returns>書き換えた商品の数。改名先が既にあって何も変えなかったら null。</returns>
+    Task<int?> RenameBaseWithoutMergeAsync(string oldName, string newName, CancellationToken cancellationToken = default);
+
     /// <returns>書き換えた商品の数。</returns>
     Task<int> DeleteBaseAsync(string name, CancellationToken cancellationToken = default);
 

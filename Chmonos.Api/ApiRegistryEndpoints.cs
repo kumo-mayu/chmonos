@@ -174,8 +174,10 @@ internal static partial class ApiEndpoints
                 throw QueryException.Invalid("invalidName", "newName に新しい名前を書いてください。");
             }
 
-            // 変えた先の名前が既にある（消した素体も）なら断る。命令は1つにまとめる（統合）が、統合は取り消せないので画面に残す。
-            // 大文字小文字だけを変えるのは同じ素体なので通す
+            // 変えた先の名前が既にある（消した素体も）なら断る。統合は取り消せないので画面に残す。
+            // 大文字小文字だけを変えるのは同じ素体なので通す。
+            // ここは早く断るための確かめで、決め手は命令（NoMerge）が登録簿の錠の中で行う確かめ。ここを通った後に別の要求が
+            // 同じ名前へ改名しても、統合にはならずに 409 になる（Codex の点検 2026-12-06・1件目）
             if (!AvatarBaseNames.Same(oldName, newName)
                 && state.Store.Avatars.Load().BaseGroups.Any(group => AvatarBaseNames.Same(group.Name, newName)))
             {
@@ -189,10 +191,13 @@ internal static partial class ApiEndpoints
                 .Select(item => item.Id)
                 .ToList();
             var (busy, result) = await writer.RunWithResultAsync(
-                new UiCommand.RenameBase(oldName, newName),
+                new UiCommand.RenameBase(oldName, newName, NoMerge: true),
                 "avatarBases",
                 _ => (declaring, [state.Paths.AvatarRegistryFile, state.Paths.SavedSearchesFile, .. declaring.Select(state.Paths.ItemFile)]),
-                context.RequestAborted);
+                context.RequestAborted,
+                failure: failed => failed is CommandResult.BaseNameTaken
+                    ? new QueryException(409, "baseNameTaken", "その名前の共通素体が既にあります。1つにまとめるのは Chmonos の画面で行ってください。")
+                    : null);
             if (busy is not null)
             {
                 return Results.Json(new AcceptedAnswer(busy), json.AcceptedAnswer, statusCode: StatusCodes.Status202Accepted);

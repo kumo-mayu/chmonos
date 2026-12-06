@@ -169,6 +169,43 @@ public class AvatarBaseRenameTests : IDisposable
         Assert.Empty(local.VariationTargets);
     }
 
+    /// <summary>
+    /// 統合しない改名（API の道）は、改名先が既にあれば登録簿・商品の記録を何も書き換えずに null で止める（Codex の点検 2026-12-06・1件目）。
+    /// 消した印の付いた同名の行も「既にある」に数える（API の入口の確かめと同じ答え）。大文字小文字だけの改名とまだ無い名前は通す
+    /// </summary>
+    [Fact]
+    public async Task RenamingWithoutMergeStopsWithoutWritingWhenTheNameIsTaken()
+    {
+        await _store.Avatars.SaveAsync(new AvatarRegistry
+        {
+            Entries =
+            [
+                new AvatarRegistryEntry { ItemId = "1", BoothName = "アバター1", BaseName = "素体A" },
+                new AvatarRegistryEntry { ItemId = "2", BoothName = "アバター2", BaseName = "素体B" },
+            ],
+            BaseGroups =
+            [
+                new AvatarBaseGroup { Name = "素体A" },
+                new AvatarBaseGroup { Name = "素体B" },
+                new AvatarBaseGroup { Name = "消した素体", Rejected = true },
+            ],
+        });
+        await SaveItemAsync("10", "素体A");
+        var registryBefore = File.ReadAllText(_store.Paths.AvatarRegistryFile);
+        var itemBefore = File.ReadAllText(_store.Paths.ItemFile("10"));
+
+        Assert.Null(await _service.RenameBaseWithoutMergeAsync("素体A", " 素体b "));
+        Assert.Null(await _service.RenameBaseWithoutMergeAsync("素体A", "消した素体"));
+        Assert.Equal(registryBefore, File.ReadAllText(_store.Paths.AvatarRegistryFile));
+        Assert.Equal(itemBefore, File.ReadAllText(_store.Paths.ItemFile("10")));
+
+        Assert.Equal(1, await _service.RenameBaseWithoutMergeAsync("素体A", "素体a"));
+        Assert.Equal(1, await _service.RenameBaseWithoutMergeAsync("素体a", "素体C"));
+        var registry = _store.Avatars.Load();
+        Assert.Equal(["消した素体", "素体B", "素体C"], registry.BaseGroups.Select(group => group.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("素体C", registry.Entries.Single(entry => entry.ItemId == "1").BaseName);
+    }
+
     private static LocalBlock ReferencingEverywhere(string baseName) => new()
     {
         VariationTargets = [new VariationTarget { VariationId = 1, Bases = [baseName], RejectedBases = [baseName] }],
