@@ -28,5 +28,6 @@ UI Automation と撮影では確かめきれない物（2026-09-15：「aで良�
 | 件 | 中身 | 出典 |
 |---|---|---|
 | Unity へ送る：メニューから Project タブを出してもらう道を実機で通していない | 「試して」（2026-11-27）の時に止まった物を記録のみに（2026-11-27）。Project タブが見えない時に Window > General > Project を送り、出たのを見てから探す道（`UnityProjectTab`）。確かめ用の Unity のレイアウトに Project タブが2つあり、隠すにはこの PC の Unity 全体のレイアウト（`AppDataRoamingUnity…default-2022.dwlt`）を変える必要があるので通していない。通すなら、そのファイルを控えて戻す承認を取ってから （2026-12-05 ユーザ判断「含みます」：記録のみの見直しで、おすすめの通りUnity は「試して」と言われた時だけ動かすので、確かめていない事としてここへ移した） | `docs/plan.md` の58・`docs/spec/unity-select.md` |
+| Unity へ送る：同じパスで GUID の違う unitypackage を続けて送り［Import］を押すと、「Cancel された」と数える | Unity は既にあるファイルを新しい GUID で上書きし（ログは `Overriding existing asset with new GUID from package`）、`Start importing` の行もファイルの増えも無いので、`UnityImportWatch` と `Reconsider` が Cancel と判断した。作り物（どれも同じパス）を Unity 6（6000.0.67f1）で送って起きた。2022.3 でも同じかは確かめていない（[推測] 同じ）。案：上書きの行も「動いた」に数える | 2026-12-07 の Unity 6 の確かめ |
 
 新しく足すときの表の形：`| 件 | 中身 | 出典 |`

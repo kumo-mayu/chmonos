@@ -253,7 +253,8 @@ public static class UnityProjectTab
             return new("Unityのウィンドウが見つかりませんでした。", string.Empty);
         }
 
-        if (UnityImportQueue.FindMenuCommand(main, UnityHandoff.FindMenuPath) is not { } findCommand)
+        // 版で場所が違う（2022.3 は Edit > Find・Unity 6 は Edit > Search > Find）ので、見つかった方を使う
+        if (UnityHandoff.FindMenuPaths.Select(path => UnityImportQueue.FindMenuCommand(main, path)).FirstOrDefault(command => command is not null) is not { } findCommand)
         {
             return new("Unityのメニューに「Edit > Find」が見つかりませんでした。", string.Empty);
         }

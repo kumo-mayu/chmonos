@@ -801,11 +801,23 @@ public static class UnityHandoff
         ["Project", "プロジェクト"],
     ];
 
-    /// <summary>「Edit &gt; Find」（Ctrl+F と同じ）。フォーカスのあるタブの検索欄にフォーカスを移す。</summary>
-    public static readonly IReadOnlyList<IReadOnlyList<string>> FindMenuPath =
+    /// <summary>
+    /// 「Edit &gt; Find」（Ctrl+F と同じ）。フォーカスのあるタブの検索欄にフォーカスを移す。
+    /// **版で場所が違うので、前から順に探す**：Unity 2022.3 は「Edit &gt; Find」、Unity 6（6000.0.67f1。VRChat の移る先）は
+    /// 「Edit &gt; Search &gt; Find」（2026-12-07 に実機のメニューで確かめた。2022.3 の道のままだと見つからず「Unityで選択」が止まった）。
+    /// Unity 6 の日本語表示の「Search」の名前は確かめていない（[推測] で「検索」を入れた）
+    /// </summary>
+    public static readonly IReadOnlyList<IReadOnlyList<IReadOnlyList<string>>> FindMenuPaths =
     [
-        ["Edit", "編集"],
-        ["Find", "検索"],
+        [
+            ["Edit", "編集"],
+            ["Find", "検索"],
+        ],
+        [
+            ["Edit", "編集"],
+            ["Search", "検索"],
+            ["Find", "検索"],
+        ],
     ];
 
     /// <summary>
