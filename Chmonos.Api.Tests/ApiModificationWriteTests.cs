@@ -442,6 +442,37 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         Assert.NotNull(await _store.Modifications.LoadAsync("mod-0001"));
     }
 
+    [Fact]
+    public async Task 列で待つ間に許しの記録が読めなくなっても_その確かめだけを失敗で終え_列は止まらない()
+    {
+        // Codex の点検 2026-12-06 の5件目：番が来た時の許しの読み直しの例外で、ただ1本の列の流れが終わっていた
+        Use(Granted);
+        _approvals.Hold = new TaskCompletionSource();
+        var head = await AcceptedIdAsync(await DeleteAsync("mod-0001"));
+        await WindowShownAsync();
+        var waiting = await AcceptedIdAsync(await DeleteAsync("mod-0002"));
+
+        // 手で書き換えて壊した形
+        var good = File.ReadAllText(_store.Paths.ApiClientsFile);
+        File.WriteAllText(_store.Paths.ApiClientsFile, "{ 壊れた");
+        _approvals.Hold = null;
+        _approvals.Next = new ApiConfirmDecision(true);
+        var requests = _app!.Services.GetRequiredService<ApiClientRequests>();
+        var granted = new ApiCallerInfo(Client("granted", Granted, ApiScopes.Modifications));
+        Assert.NotNull(requests.CancelConfirm(head, granted));
+
+        // 記録が壊れたままの間に番が来て終わる（HTTP は鍵の確かめで記録を読むので、列の部品へ直に聞く）
+        var ended = await requests.FindConfirmAsync(waiting, granted, TimeSpan.FromSeconds(15), CancellationToken.None);
+        Assert.Equal("failed", ended?.State);
+        Assert.Equal("commandFailed", ended?.Code);
+        File.WriteAllText(_store.Paths.ApiClientsFile, good);
+        Assert.NotNull(await _store.Modifications.LoadAsync("mod-0002"));
+
+        // 記録を戻せば、次の確かめは窓に出て行われる（列の流れが生きている）
+        AssertFinished(await ResultAsync(await AcceptedIdAsync(await DeleteAsync("mod-0002"))), "done", null);
+        Assert.Null(await _store.Modifications.LoadAsync("mod-0002"));
+    }
+
     /// <summary>
     /// 重い中身を掴む確かめを1つ送ってすぐ取り消す。断られたら true。
     /// 中身を作るのを別の関数にして、試験の関数の中の変数が掴み続けないようにする（弱い参照で手放したかを見るため）

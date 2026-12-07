@@ -309,7 +309,21 @@ internal sealed partial class ApiClientRequests
             var trustedNow = false;
             if (entry.ClientId is { } owner)
             {
-                var row = _book.LoadRow(owner);
+                ApiClientRecord? row;
+                try
+                {
+                    row = _book.LoadRow(owner);
+                }
+                catch (Exception exception)
+                {
+                    // 許したソフトの記録（api-clients.json）を読めない（手で書き換えて壊した、など）。例外を抜けさせると、ただ1本の
+                    // 列の流れ（AskLoopAsync）が終わり、後の確かめ・許しの求め・メニューが全部止まる（Codex の点検 2026-12-06 の5件目）。
+                    // 許しを確かめられないので行わず、この確かめだけを終える
+                    Core.Diagnostics.AppLog.Error("外から使う API の、確かめの前にソフトの許しを読み直す", exception);
+                    Finish(entry, ConfirmStates.Failed, "commandFailed", "このソフトの許しを確かめられなかったので、何も変えていません。Chmonos のログを見てください。");
+                    return true;
+                }
+
                 if (row is null || !row.Scopes.Contains(entry.Scope, StringComparer.Ordinal))
                 {
                     Finish(entry, ConfirmStates.Failed, "scopeNotGranted", "確かめを待つ間に、このソフトの許しが取り消された・変わったので、何も変えていません。");
