@@ -229,6 +229,30 @@ public sealed class PluginMenuTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 控えに空の行が混ざっていても_許したメニューを書き_後の求めも聞く()
+    {
+        // Codex の点検 2026-12-06 の6件目：手で書き換えて clients に null の行が混ざると、許した後の書き込みが例外になり、
+        // ただ1本の列の流れが終わって、後の確かめ・許しの求め・メニューが全部止まった
+        var file = _store.Paths.ApiClientsFile;
+        var text = File.ReadAllText(file);
+        var mixed = System.Text.RegularExpressions.Regex.Replace(text, "(\"clients\"\\s*:\\s*\\[)", "$1 null,");
+        Assert.NotEqual(text, mixed);
+        File.WriteAllText(file, mixed);
+
+        var put = PutMenuAsync(new { items = new[] { Preview } });
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        Assert.Equal(HttpStatusCode.Accepted, (await put).StatusCode);
+        await WaitUntilAsync(() => _hub.MenusFor(PluginMenus.WhereItem, []).Count == 1);
+        Assert.Equal(["preview"], _store.ApiClients.Load().Clients.Where(client => client?.Id == "tool").Single().Menu!.Select(item => item.Id));
+
+        // 列の流れが生きている：別のソフトの宣言も窓に出る
+        var other = PutMenuAsync(new { items = new[] { Preview } }, OtherToken);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
+        Assert.Equal(HttpStatusCode.Accepted, (await other).StatusCode);
+        await WaitUntilAsync(() => _store.ApiClients.Load().Clients.Any(client => client?.Id == "other" && client.Menu is { Count: 1 }));
+    }
+
+    [Fact]
     public async Task 同じ宣言を送り直しても聞かない_順が違うだけでも同じ()
     {
         await ApproveFirstAsync(Preview);

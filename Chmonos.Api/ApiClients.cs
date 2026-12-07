@@ -188,7 +188,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
         await store().ApiClients.UpdateAsync(list => list with
         {
             Clients = (list.Clients ?? [])
-                .Select(client => client.Id != clientId ? client : client with { Menu = items.Count == 0 ? null : PluginMenus.ToRecords(items) })
+                .Select(client => client?.Id != clientId ? client! : client with { Menu = items.Count == 0 ? null : PluginMenus.ToRecords(items) })
                 .ToList(),
         });
         Reload();
@@ -220,7 +220,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
         {
             written = false;
             var clients = list.Clients ?? [];
-            if (clients.FirstOrDefault(client => client.Id == clientId) is not { } row
+            if (clients.FirstOrDefault(client => client?.Id == clientId) is not { } row
                 || !PluginMenus.Diff(PluginMenus.FromRecords(row.Menu), items).OnlyRemoves)
             {
                 return list;
@@ -230,7 +230,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             return list with
             {
                 Clients = clients
-                    .Select(client => client.Id != clientId ? client : client with { Menu = items.Count == 0 ? null : PluginMenus.ToRecords(items) })
+                    .Select(client => client?.Id != clientId ? client! : client with { Menu = items.Count == 0 ? null : PluginMenus.ToRecords(items) })
                     .ToList(),
             };
         });
@@ -694,7 +694,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             await store().ApiClients.UpdateAsync(list => list with
             {
                 Clients = (list.Clients ?? [])
-                    .Select(client => client.Id != clientId ? client : polled ? client with { LastPolledAt = now } : client with { LastUsedAt = now })
+                    .Select(client => client?.Id != clientId ? client! : polled ? client with { LastPolledAt = now } : client with { LastUsedAt = now })
                     .ToList(),
             });
         }
@@ -1558,99 +1558,10 @@ internal sealed partial class ApiClientRequests
         {
             await foreach (var queued in _queue.Reader.ReadAllAsync(_stop.Token))
             {
-                // 項目の宣言の聞き直しも同じ1本の流れで聞く（窓を重ねない・数え方を揃える）
-                if (queued is MenuEntry menu)
-                {
-                    if (!await AskMenuAsync(menu))
-                    {
-                        return;
-                    }
-
-                    continue;
-                }
-
-                // 元に戻せない書き込みの確かめも同じ1本の流れ（許しの窓の上に確かめの窓を重ねない。ApiConfirms.cs）
-                // 列には ID の札だけを積む。取り消した物は控えから外れているので、窓を出さずに読み捨てる
-                if (queued is ConfirmTicket ticket)
-                {
-                    ConfirmEntry? confirm;
-                    lock (_lock)
-                    {
-                        _confirmTickets--;
-                        confirm = _confirmsById.GetValueOrDefault(ticket.Id);
-                    }
-
-                    if (confirm is null)
-                    {
-                        continue;
-                    }
-
-                    if (!await AskConfirmAsync(confirm))
-                    {
-                        return;
-                    }
-
-                    continue;
-                }
-
-                // 送り直しの manifest も同じ流れ（窓を重ねない・拒否の数え方を揃える）
-                if (queued is ManifestEntry manifest)
-                {
-                    if (!await AskManifestAsync(manifest))
-                    {
-                        return;
-                    }
-
-                    continue;
-                }
-
-                var entry = (Entry)queued;
-                var info = entry.Info;
-
-                // 前の窓の拒否で止まったソフトの求めが列に残っていたら、窓を出さずに断る（拒否の書き込みは前の回で済んでいる）。
-                // 窓を出す直前の回数で「あと1回」を言い直す（列に入れた時の数は、前の窓の拒否より古いことがある）
-                var blocked = _book.IsBlocked(info.Name, info.ExePath, info.Origin);
-                info = info with { RefusalsLeft = _book.RefusalsLeft(info.Name, info.ExePath, info.Origin) };
-
-                // 名前空間の持ち主も窓を出す直前に見直し、窓の知らせはこの控えから作る（列で待つ間に持ち主が変わり得る）。
-                // 名前の違うソフトが持つようになっていたら、窓を出さずに断る（入口と同じ。人が決めていないので数えない）
-                NamespaceClaimState? claim = null;
-                var taken = false;
-                if (info.Namespace is { } ns)
-                {
-                    try
-                    {
-                        claim = _book.ClaimOf(ns, info.Name, info.ExePath, info.Origin);
-                        taken = claim.Claim == NamespaceClaim.Held;
-                        info = info with { Claim = claim, NamespaceEntries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0 };
-                    }
-                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-                    {
-                        // 置き場のフォルダをなめる間に消された（設定の「情報を消す」）など。流れを止めると後の求めが全部 pending のまま残るので、
-                        // この求めだけ窓を出さずに断る（人が決めていないので数えない。ソフトは求め直せば今の状態で聞かれる）
-                        Core.Diagnostics.AppLog.Error("外から使う API の、名前空間の持ち主を見る", exception);
-                        taken = true;
-                    }
-                }
-
-                // 窓を出す前の行を控える（答えた後に控えると、答えてすぐの取り消しが答えより先に読まれ、取り消した後の「行なし」を
-                // 置き換えてよい行と取り違える）。窓を出している間に取り消されたら、許しても渡さない（人が後でした取り消しを勝たせる）
-                lock (_lock)
-                {
-                    entry.ReplacesWhenAsked = _book.SameRow(info.Name, info.ExePath, info.Origin);
-                    entry.ClaimWhenAsked = claim;
-                }
-
-                // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
-                // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
-                var approvals = _approvals is { CanAsk: true } open ? open : null;
-                var unavailable = !blocked && !taken && approvals is null;
-                ApiClientDecision decision;
+                bool keepGoing;
                 try
                 {
-                    decision = !blocked && !taken && approvals is not null
-                        ? await approvals.AskAsync(info, _stop.Token)
-                        : ApiClientDecision.Dismissed;
+                    keepGoing = await HandleQueuedAsync(queued);
                 }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested)
                 {
@@ -1658,44 +1569,196 @@ internal sealed partial class ApiClientRequests
                 }
                 catch (Exception exception)
                 {
-                    Core.Diagnostics.AppLog.Error("外から使う API の許しを聞く", exception);
-                    decision = ApiClientDecision.Dismissed;
+                    // 流れは1本だけで、作り直さない。1件の思わぬ例外で終わると、後の確かめ・許しの求め・メニュー・manifest が
+                    // 全部 pending のまま残り、API を止めて起こし直すまで戻らない（Codex の点検 2026-12-06 の5・6件目：壊れた・null の行の
+                    // 混ざった api-clients.json で起きた）。その1件だけを終えて、次へ進む
+                    Core.Diagnostics.AppLog.Error("外から使う API の、列の1件を聞く", exception);
+                    EndQueuedAfterFailure(queued);
+                    keepGoing = true;
                 }
 
-                // 回数を書き終えてから結果を知らせる（先に知らせると、ソフトがすぐ求め直したときに数える前の回数で窓が出る）
-                await RememberAsync(info, decision);
-
-                lock (_lock)
+                if (!keepGoing)
                 {
-                    entry.State = decision.Approved ? Approved : unavailable ? Unavailable : Denied;
-
-                    // 人が選べるのは求められた物の中だけ（窓が求められていない物を足して返しても、許さない）
-                    entry.Scopes = decision.Approved
-                        ? ApiScopes.All.Where(scope => decision.Scopes.Contains(scope) && entry.Info.Scopes.Contains(scope)).ToList()
-                        : [];
-                    entry.DecidedAt = _clock();
-                    if (decision.Approved || decision.Refused)
-                    {
-                        ExpireOlder(entry);
-                    }
+                    return;
                 }
-
-                if (!decision.Approved)
-                {
-                    Core.Diagnostics.AppLog.Note(
-                        "外から使う API",
-                        unavailable ? $"ソフト「{info.Name}」の求めを、画面が開いていないので聞けなかった"
-                            : blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
-                            : taken ? $"ソフト「{info.Name}」の求めを、名前空間「{info.Namespace}」をほかのソフトが使い始めたので断った"
-                            : $"ソフト「{info.Name}」の求めを断った");
-                }
-
-                entry.Decided.TrySetResult();
             }
         }
         catch (OperationCanceledException)
         {
         }
+    }
+
+    /// <summary>
+    /// 思わぬ例外で聞き終えられなかった1件を終える。許しの求めは「聞けなかった」（人が決めていないので拒否に数えない。ソフトは求め直せる）、
+    /// 確かめは「失敗」（何も変えていない）。メニューと manifest は、それぞれの finally が待ちから外す
+    /// </summary>
+    private void EndQueuedAfterFailure(object queued)
+    {
+        if (queued is Entry entry)
+        {
+            lock (_lock)
+            {
+                if (entry.State == Pending)
+                {
+                    entry.State = Unavailable;
+                    entry.DecidedAt = _clock();
+                }
+            }
+
+            entry.Decided.TrySetResult();
+        }
+        else if (queued is ConfirmTicket ticket)
+        {
+            ConfirmEntry? confirm;
+            lock (_lock)
+            {
+                confirm = _confirmsById.GetValueOrDefault(ticket.Id);
+            }
+
+            if (confirm is { State: ConfirmStates.Pending })
+            {
+                Finish(confirm, ConfirmStates.Failed, "commandFailed", "確かめを聞けなかったので、何も変えていません。Chmonos のログを見てください。");
+            }
+        }
+    }
+
+    /// <summary>列の1件を聞く。流れを終える時（API が止まった）は false。</summary>
+    private async Task<bool> HandleQueuedAsync(object queued)
+    {
+        // 項目の宣言の聞き直しも同じ1本の流れで聞く（窓を重ねない・数え方を揃える）
+        if (queued is MenuEntry menu)
+        {
+            if (!await AskMenuAsync(menu))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        // 元に戻せない書き込みの確かめも同じ1本の流れ（許しの窓の上に確かめの窓を重ねない。ApiConfirms.cs）
+        // 列には ID の札だけを積む。取り消した物は控えから外れているので、窓を出さずに読み捨てる
+        if (queued is ConfirmTicket ticket)
+        {
+            ConfirmEntry? confirm;
+            lock (_lock)
+            {
+                _confirmTickets--;
+                confirm = _confirmsById.GetValueOrDefault(ticket.Id);
+            }
+
+            if (confirm is null)
+            {
+                return true;
+            }
+
+            if (!await AskConfirmAsync(confirm))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        // 送り直しの manifest も同じ流れ（窓を重ねない・拒否の数え方を揃える）
+        if (queued is ManifestEntry manifest)
+        {
+            if (!await AskManifestAsync(manifest))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        var entry = (Entry)queued;
+        var info = entry.Info;
+
+        // 前の窓の拒否で止まったソフトの求めが列に残っていたら、窓を出さずに断る（拒否の書き込みは前の回で済んでいる）。
+        // 窓を出す直前の回数で「あと1回」を言い直す（列に入れた時の数は、前の窓の拒否より古いことがある）
+        var blocked = _book.IsBlocked(info.Name, info.ExePath, info.Origin);
+        info = info with { RefusalsLeft = _book.RefusalsLeft(info.Name, info.ExePath, info.Origin) };
+
+        // 名前空間の持ち主も窓を出す直前に見直し、窓の知らせはこの控えから作る（列で待つ間に持ち主が変わり得る）。
+        // 名前の違うソフトが持つようになっていたら、窓を出さずに断る（入口と同じ。人が決めていないので数えない）
+        NamespaceClaimState? claim = null;
+        var taken = false;
+        if (info.Namespace is { } ns)
+        {
+            try
+            {
+                claim = _book.ClaimOf(ns, info.Name, info.ExePath, info.Origin);
+                taken = claim.Claim == NamespaceClaim.Held;
+                info = info with { Claim = claim, NamespaceEntries = claim.Claim == NamespaceClaim.Left ? _book.EntriesOf(ns) : 0 };
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // 置き場のフォルダをなめる間に消された（設定の「情報を消す」）など。流れを止めると後の求めが全部 pending のまま残るので、
+                // この求めだけ窓を出さずに断る（人が決めていないので数えない。ソフトは求め直せば今の状態で聞かれる）
+                Core.Diagnostics.AppLog.Error("外から使う API の、名前空間の持ち主を見る", exception);
+                taken = true;
+            }
+        }
+
+        // 窓を出す前の行を控える（答えた後に控えると、答えてすぐの取り消しが答えより先に読まれ、取り消した後の「行なし」を
+        // 置き換えてよい行と取り違える）。窓を出している間に取り消されたら、許しても渡さない（人が後でした取り消しを勝たせる）
+        lock (_lock)
+        {
+            entry.ReplacesWhenAsked = _book.SameRow(info.Name, info.ExePath, info.Origin);
+            entry.ClaimWhenAsked = claim;
+        }
+
+        // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
+        // 画面の有無は1回だけ読む（2回読むと、間に閉じた・開いた時に「聞けなかった」と「拒否」を取り違える）
+        var approvals = _approvals is { CanAsk: true } open ? open : null;
+        var unavailable = !blocked && !taken && approvals is null;
+        ApiClientDecision decision;
+        try
+        {
+            decision = !blocked && !taken && approvals is not null
+                ? await approvals.AskAsync(info, _stop.Token)
+                : ApiClientDecision.Dismissed;
+        }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception)
+        {
+            Core.Diagnostics.AppLog.Error("外から使う API の許しを聞く", exception);
+            decision = ApiClientDecision.Dismissed;
+        }
+
+        // 回数を書き終えてから結果を知らせる（先に知らせると、ソフトがすぐ求め直したときに数える前の回数で窓が出る）
+        await RememberAsync(info, decision);
+
+        lock (_lock)
+        {
+            entry.State = decision.Approved ? Approved : unavailable ? Unavailable : Denied;
+
+            // 人が選べるのは求められた物の中だけ（窓が求められていない物を足して返しても、許さない）
+            entry.Scopes = decision.Approved
+                ? ApiScopes.All.Where(scope => decision.Scopes.Contains(scope) && entry.Info.Scopes.Contains(scope)).ToList()
+                : [];
+            entry.DecidedAt = _clock();
+            if (decision.Approved || decision.Refused)
+            {
+                ExpireOlder(entry);
+            }
+        }
+
+        if (!decision.Approved)
+        {
+            Core.Diagnostics.AppLog.Note(
+                "外から使う API",
+                unavailable ? $"ソフト「{info.Name}」の求めを、画面が開いていないので聞けなかった"
+                    : blocked ? $"ソフト「{info.Name}」の求めを、止めているので断った"
+                    : taken ? $"ソフト「{info.Name}」の求めを、名前空間「{info.Namespace}」をほかのソフトが使い始めたので断った"
+                    : $"ソフト「{info.Name}」の求めを断った");
+        }
+
+        entry.Decided.TrySetResult();
+        return true;
     }
 
     /// <summary>
