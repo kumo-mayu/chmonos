@@ -419,11 +419,11 @@ internal static partial class Scenes
         DialogScene("catalog-dialog-saved-search-rename", "検索の名前を変える窓（戻せることの1行）", _ => Task.FromResult<Window>(
             new SavedSearchNameDialog(new SavedSearchNameDialogViewModel(SavedSearchNameDialogViewModel.Purpose.Rename, "夏の衣装", [])))),
 
-        DialogScene("catalog-dialog-local-item-name", "BOOTHに無い商品を名前だけで登録する窓（検索の件数の帯から。名前を打った所）", _ => Task.FromResult<Window>(
+        DialogScene("catalog-dialog-local-item-name", "BOOTHに無い商品を登録する窓（検索の件数の帯から。名前を打った所・画像とファイルは空）", _ => Task.FromResult<Window>(
             new LocalItemNameDialog(new LocalItemNameDialogViewModel { Name = "作り物の手作りアクセサリー" }))),
 
         // 画像を2枚添えた所（作り物の1色の絵。置き場は一時フォルダ）
-        DialogScene("catalog-dialog-local-item-name-images", "BOOTHに無い商品を名前だけで登録する窓：画像を2枚添えた所", _ =>
+        DialogScene("catalog-dialog-local-item-name-images", "BOOTHに無い商品を登録する窓：画像を2枚添えた所", _ =>
         {
             var model = new LocalItemNameDialogViewModel { Name = "作り物の手作りアクセサリー" };
             model.AddLocalImages([WriteTempPng(0x7c, 0xb3, 0xe8), WriteTempPng(0xe8, 0x9c, 0xc4)]);

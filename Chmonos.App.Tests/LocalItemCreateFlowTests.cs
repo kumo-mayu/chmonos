@@ -227,12 +227,13 @@ public class LocalItemCreateFlowTests
     public Task 付けられなかったファイルとフォルダがあっても商品は作り_件数を知らせる() => TestApp.Run(async app =>
     {
         var zip = app.NewFile(@"own\手作り.zip");
+        var kept = app.NewFile(@"own\残る.zip", [7, 8, 9]);
         var folder = Path.GetDirectoryName(app.NewFile(@"own\展開済み\a.txt"))!;
         var main = await app.StartAsync();
         app.NameLocalItem = model =>
         {
             model.Name = "手で作った衣装";
-            model.AddDroppedPaths([zip, folder]);
+            model.AddDroppedPaths([zip, kept, folder]);
 
             // 窓を開いている間に消された
             File.Delete(zip);
@@ -243,9 +244,13 @@ public class LocalItemCreateFlowTests
         await main.CreateLocalItemAsync();
 
         var page = Assert.IsType<ItemViewModel>(main.CurrentViewModel);
-        Assert.NotNull(await app.Store.Items.LoadAsync(page.Item.Id));
+        var saved = (await app.Store.Items.LoadAsync(page.Item.Id))!;
+        Assert.Contains(saved.Local.LocalFiles, file => file.Paths.Contains(kept));
+
+        // フォルダの理由は、後のファイルの紐付けで欄の文が上書きされるので、窓の方に残す
         var notice = Assert.Single(app.Notices);
-        Assert.Contains("ファイル・フォルダ 2 件を追加できませんでした。", notice.Text);
+        Assert.Contains("フォルダ 1 件を追加できませんでした。選んだフォルダが見つかりませんでした。", notice.Text);
+        Assert.Contains("ファイル 1 件を追加できませんでした。理由は商品ページのファイルの欄に表示しています。", notice.Text);
     });
 
     // 紐付けはファイルの中身のハッシュで未確定を片付けるので、Make.HashOf（場所の文字のハッシュ）ではなく中身から取る

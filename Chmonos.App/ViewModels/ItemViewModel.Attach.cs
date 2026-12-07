@@ -160,36 +160,52 @@ public sealed partial class ItemViewModel
     /// <summary>
     /// フォルダをこの商品に登録する（「BOOTHに無い商品を登録」の窓で選んだフォルダ。2026-12-07）。未確定の「フォルダを登録」と同じ命令
     /// （<see cref="UiCommand.RegisterFolder"/>）を1つずつ通し、中の未確定はその命令が片付ける。この商品は手元に在るので BOOTH へは問い合わせない。
-    /// 登録したらフォルダの行を組み直す。返すのは登録できなかった数
+    /// 登録したらフォルダの行を組み直す。返すのは登録できなかった理由（続けて付けるファイルの知らせで欄の文が上書きされるので、呼んだ側が窓で言う）
     /// </summary>
-    internal async Task<int> RegisterFoldersAsync(IReadOnlyList<string> folders)
+    internal async Task<IReadOnlyList<string>> RegisterFoldersAsync(IReadOnlyList<string> folders)
     {
         if (folders.Count == 0)
         {
-            return 0;
+            return [];
         }
 
+        // 数えている間（大きなフォルダでは数十秒）に「追加…」を押されると、後のファイルの紐付けが黙って飛ばされるので、紐付けと同じ印で塞ぐ
+        if (_isAttachingFiles)
+        {
+            return [.. folders.Select(_ => "ほかのファイルを読んでいる間だったので、登録しませんでした。")];
+        }
+
+        _isAttachingFiles = true;
+        RelayCommand.RaiseCanExecuteChanged();
         var failures = new List<string>();
         IsFilesExpanded = true;
         FilesNotice.Show(folders.Count == 1 ? "フォルダの中を数えています…" : $"{folders.Count} 件のフォルダの中を数えています…");
-        foreach (var folder in folders)
+        try
         {
-            CommandResult result;
-            try
+            foreach (var folder in folders)
             {
-                result = await _services.Commands.ExecuteAsync(new UiCommand.RegisterFolder(Item.Id, folder));
-            }
-            catch (Exception exception)
-            {
-                // 受けないと「数えています…」のまま残り、止まったように見える
-                Core.Diagnostics.AppLog.Error("BOOTHに無い商品へのフォルダの登録", exception);
-                result = new CommandResult.Failed($"登録できませんでした。{FailureText.Cause(exception)}");
-            }
+                CommandResult result;
+                try
+                {
+                    result = await _services.Commands.ExecuteAsync(new UiCommand.RegisterFolder(Item.Id, folder));
+                }
+                catch (Exception exception)
+                {
+                    // 受けないと「数えています…」のまま残り、止まったように見える
+                    Core.Diagnostics.AppLog.Error("BOOTHに無い商品へのフォルダの登録", exception);
+                    result = new CommandResult.Failed($"登録できませんでした。{FailureText.Cause(exception)}");
+                }
 
-            if (result is CommandResult.Failed failure)
-            {
-                failures.Add(failure.Message);
+                if (result is CommandResult.Failed failure)
+                {
+                    failures.Add(failure.Message);
+                }
             }
+        }
+        finally
+        {
+            _isAttachingFiles = false;
+            RelayCommand.RaiseCanExecuteChanged();
         }
 
         if (failures.Count == 0)
@@ -205,7 +221,7 @@ public sealed partial class ItemViewModel
         await AfterAttachAsync([]);
         BuildLocalFolders();
         OnPropertyChanged(nameof(LocalFolders));
-        return failures.Count;
+        return failures;
     }
 
     private async Task<AttachStep> AttachOneAsync(string path)

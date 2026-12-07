@@ -55,7 +55,9 @@ public sealed partial class MainViewModel
 
             // 自分が押して、作った物を見に行く操作なので、その場で商品ページへ移る（落とした URL の登録と違い、待ち時間が無い）。
             // 全件を読み直さず、検索の写しへ1件だけ足す（未確定の登録・落とした URL と同じ足し方）。画像を入れた後に読むのは、カードに画像を出すため
-            var filesFailed = 0;
+            // 付けられなかった物は黙って落とさない。商品ページを開けなかった時は、付けずに全部を数える
+            var filesFailed = model.FilePaths.Count;
+            IReadOnlyList<string> folderFailures = [.. model.FolderPaths.Select(_ => "商品ページを開けませんでした。")];
             if (result is CommandResult.ItemSaved saved && await _services.Store.Items.LoadAsync(saved.ItemId) is { } added)
             {
                 Search.NoteItemSaved(added);
@@ -67,8 +69,8 @@ public sealed partial class MainViewModel
                 // フォルダを先にする：問いが無く、ファイルの問いで「その商品を開く」を選ぶとページを移るため
                 if (CurrentItemPage is { } page && page.Item.Id == added.Id)
                 {
-                    filesFailed += await page.RegisterFoldersAsync(model.FolderPaths);
-                    filesFailed += (await page.AttachFilesReportAsync(model.FilePaths)).Failed;
+                    folderFailures = await page.RegisterFoldersAsync(model.FolderPaths);
+                    filesFailed = (await page.AttachFilesReportAsync(model.FilePaths)).Failed;
                 }
             }
 
@@ -78,9 +80,15 @@ public sealed partial class MainViewModel
                 failedParts.Add($"画像 {imagesFailed} 枚を追加できませんでした。商品ページの「＋」から追加してください。");
             }
 
+            // フォルダの理由はここで言う（商品ページの欄の文は、続けて付けるファイルの知らせで上書きされる）
+            if (folderFailures.Count > 0)
+            {
+                failedParts.Add($"フォルダ {folderFailures.Count} 件を追加できませんでした。{folderFailures[0]}");
+            }
+
             if (filesFailed > 0)
             {
-                failedParts.Add($"ファイル・フォルダ {filesFailed} 件を追加できませんでした。理由は商品ページのファイルの欄に表示しています。");
+                failedParts.Add($"ファイル {filesFailed} 件を追加できませんでした。理由は商品ページのファイルの欄に表示しています。");
             }
 
             if (failedParts.Count > 0)
