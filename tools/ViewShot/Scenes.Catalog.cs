@@ -430,6 +430,16 @@ internal static partial class Scenes
             return Task.FromResult<Window>(new LocalItemNameDialog(model));
         }),
 
+        // ファイル2件とフォルダ1件を添えた所（2026-12-07）。行は場所を持つだけでディスクを読まないので、作り物の場所で足りる
+        DialogScene("catalog-dialog-local-item-name-files", "BOOTHに無い商品を登録する窓：画像1枚・ファイル2件・フォルダ1件を添えた所", _ =>
+        {
+            var model = new LocalItemNameDialogViewModel { Name = "作り物の手作りアクセサリー" };
+            model.AddLocalImages([WriteTempPng(0x7c, 0xb3, 0xe8)]);
+            model.AddLocalFiles([@"C:\作り物\手作りアクセサリー_v1.2.zip", @"C:\作り物\説明書.pdf"], isFolder: false);
+            model.AddLocalFiles([@"C:\作り物\展開済み_手作りアクセサリー"], isFolder: true);
+            return Task.FromResult<Window>(new LocalItemNameDialog(model));
+        }),
+
         DialogScene("catalog-dialog-local-shop-link", "手元のショップを BOOTH のショップへ紐付ける窓（URL を貼った所）", _ => Task.FromResult<Window>(
             new LocalShopLinkDialog(new LocalShopLinkDialogViewModel("作り物の手元の店") { Url = "https://sampleshop.booth.pm/" }))),
 

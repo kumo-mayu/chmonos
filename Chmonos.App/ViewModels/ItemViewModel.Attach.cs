@@ -69,10 +69,20 @@ public sealed partial class ItemViewModel
     /// </summary>
     /// <returns>紐付いたファイルの場所。断られた・やめた・もう紐付いていた物は入らない。</returns>
     public async Task<IReadOnlyList<string>> AttachFilesAsync(IReadOnlyList<string> paths)
+        => (await AttachFilesReportAsync(paths)).Attached;
+
+    /// <summary>紐付けた結果。<see cref="Failed"/> は紐付けられなかった数（窓で「やめる」を選んだ物は数えない）。</summary>
+    internal readonly record struct AttachReport(IReadOnlyList<string> Attached, int Failed);
+
+    /// <summary>
+    /// <see cref="AttachFilesAsync"/> と同じ道で紐付け、紐付けられなかった数も返す。
+    /// 「BOOTHに無い商品を登録」の窓で選んだファイルを、作った後に付けるときに使う（数を窓の後の知らせに入れるため）
+    /// </summary>
+    internal async Task<AttachReport> AttachFilesReportAsync(IReadOnlyList<string> paths)
     {
         if (_isAttachingFiles || paths.Count == 0)
         {
-            return [];
+            return new AttachReport([], 0);
         }
 
         _isAttachingFiles = true;
@@ -144,7 +154,58 @@ public sealed partial class ItemViewModel
             _main.ShowItem(holder);
         }
 
-        return attached;
+        return new AttachReport(attached, failures.Count);
+    }
+
+    /// <summary>
+    /// フォルダをこの商品に登録する（「BOOTHに無い商品を登録」の窓で選んだフォルダ。2026-12-07）。未確定の「フォルダを登録」と同じ命令
+    /// （<see cref="UiCommand.RegisterFolder"/>）を1つずつ通し、中の未確定はその命令が片付ける。この商品は手元に在るので BOOTH へは問い合わせない。
+    /// 登録したらフォルダの行を組み直す。返すのは登録できなかった数
+    /// </summary>
+    internal async Task<int> RegisterFoldersAsync(IReadOnlyList<string> folders)
+    {
+        if (folders.Count == 0)
+        {
+            return 0;
+        }
+
+        var failures = new List<string>();
+        IsFilesExpanded = true;
+        FilesNotice.Show(folders.Count == 1 ? "フォルダの中を数えています…" : $"{folders.Count} 件のフォルダの中を数えています…");
+        foreach (var folder in folders)
+        {
+            CommandResult result;
+            try
+            {
+                result = await _services.Commands.ExecuteAsync(new UiCommand.RegisterFolder(Item.Id, folder));
+            }
+            catch (Exception exception)
+            {
+                // 受けないと「数えています…」のまま残り、止まったように見える
+                Core.Diagnostics.AppLog.Error("BOOTHに無い商品へのフォルダの登録", exception);
+                result = new CommandResult.Failed($"登録できませんでした。{FailureText.Cause(exception)}");
+            }
+
+            if (result is CommandResult.Failed failure)
+            {
+                failures.Add(failure.Message);
+            }
+        }
+
+        if (failures.Count == 0)
+        {
+            FilesNotice.Clear();
+        }
+        else
+        {
+            FilesNotice.Warn(failures.Count == 1 ? failures[0] : $"{failures[0]}ほか {failures.Count - 1} 件も登録できませんでした。");
+        }
+
+        // 中の未確定が片付いたので、ナビの数を数え直して記録を読み直す（AfterAttachAsync の中）。フォルダの行は別に組み直す
+        await AfterAttachAsync([]);
+        BuildLocalFolders();
+        OnPropertyChanged(nameof(LocalFolders));
+        return failures.Count;
     }
 
     private async Task<AttachStep> AttachOneAsync(string path)

@@ -4,9 +4,9 @@ using Chmonos.Core.Commands;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 主画面：ファイルを持たない「BOOTHに無い商品」を名前だけで作る（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
+/// 主画面：「BOOTHに無い商品」を未確定のファイルを通さずに作る（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
 /// 前は未確定のファイルを選び「BOOTHに無い商品として登録する」を押す道しか無く、ファイルが無いと作れなかった。
-/// 入口は検索の件数の帯。作ったらその商品ページを開く（ファイルの欄の「追加…」でそのまま付けられる）
+/// 入口は検索の件数の帯。窓で名前・画像・ファイルとフォルダ（2026-12-07）を聞き、作ったらその商品ページを開いて、選んだ物を付ける
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -55,16 +55,37 @@ public sealed partial class MainViewModel
 
             // 自分が押して、作った物を見に行く操作なので、その場で商品ページへ移る（落とした URL の登録と違い、待ち時間が無い）。
             // 全件を読み直さず、検索の写しへ1件だけ足す（未確定の登録・落とした URL と同じ足し方）。画像を入れた後に読むのは、カードに画像を出すため
+            var filesFailed = 0;
             if (result is CommandResult.ItemSaved saved && await _services.Store.Items.LoadAsync(saved.ItemId) is { } added)
             {
                 Search.NoteItemSaved(added);
                 RefreshCounts();
                 ShowItem(added);
+
+                // ファイルとフォルダは商品ページを開いてから、商品ページと同じ道で付ける（2026-12-07）。
+                // 除外・ほかの商品が持つ時の問い、未確定にある物の片付け、読んでいる間の表示をそのまま使う。
+                // フォルダを先にする：問いが無く、ファイルの問いで「その商品を開く」を選ぶとページを移るため
+                if (CurrentItemPage is { } page && page.Item.Id == added.Id)
+                {
+                    filesFailed += await page.RegisterFoldersAsync(model.FolderPaths);
+                    filesFailed += (await page.AttachFilesReportAsync(model.FilePaths)).Failed;
+                }
             }
 
+            var failedParts = new List<string>();
             if (imagesFailed > 0)
             {
-                Notice.Show($"画像 {imagesFailed} 枚を追加できませんでした。商品ページの「＋」から追加してください。", "BOOTHに無い商品を登録",
+                failedParts.Add($"画像 {imagesFailed} 枚を追加できませんでした。商品ページの「＋」から追加してください。");
+            }
+
+            if (filesFailed > 0)
+            {
+                failedParts.Add($"ファイル・フォルダ {filesFailed} 件を追加できませんでした。理由は商品ページのファイルの欄に表示しています。");
+            }
+
+            if (failedParts.Count > 0)
+            {
+                Notice.Show(string.Join("\n", failedParts), "BOOTHに無い商品を登録",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             }
         }

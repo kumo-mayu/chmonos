@@ -87,8 +87,43 @@
         <TextBlock Text="{Binding LocalImagesText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
                    Visibility="{Binding HasLocalImages, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <TextBlock Text="ファイルを持たない商品として登録します。ファイルは後から商品ページで追加できます。"
-                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+        <!-- ファイル・フォルダ（ユーザ 2026-12-07）。並びは画像の欄と同じ：足した物・× で外す・足す口・件数の文。
+             行は名前だけを出す（場所は長いのでツールチップ） -->
+        <TextBlock Text="ファイル" Style="{StaticResource SectionLabel}" Margin="0,10,0,5" />
+        <controls:ContentItemsControl ItemsSource="{Binding LocalFiles}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:LocalAttachRow}">
+                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="8,3,4,3" Margin="0,0,0,4"
+                            ToolTip="{Binding Path}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ClearFieldButton}" VerticalAlignment="Center"
+                                    AutomationProperties.AutomationId="LocalItemFileRemove"
+                                    AutomationProperties.Name="{Binding Name, StringFormat={}{0}を外す}"
+                                    ToolTip="この商品に追加しないで外します。"
+                                    Command="{Binding DataContext.RemoveLocalFileCommand,
+                                              RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}" />
+                            <TextBlock DockPanel.Dock="Right" Text="フォルダ" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,6,0"
+                                       Visibility="{Binding IsFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </controls:ContentItemsControl>
+        <StackPanel Orientation="Horizontal">
+            <Button Content="ファイルを追加…" Style="{StaticResource SmallButton}" Command="{Binding ChooseLocalFilesCommand}"
+                    AutomationProperties.AutomationId="LocalItemFileAdd"
+                    ToolTip="ファイルを選びます。ドロップしても追加できます。" />
+            <Button Content="フォルダを追加…" Style="{StaticResource SmallButton}" Command="{Binding ChooseLocalFoldersCommand}" Margin="8,0,0,0"
+                    AutomationProperties.AutomationId="LocalItemFolderAdd"
+                    ToolTip="フォルダを選びます。ドロップしても追加できます。" />
+        </StackPanel>
+        <TextBlock Text="{Binding LocalFilesText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
+                   Visibility="{Binding HasLocalFiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+
+        <TextBlock Text="ファイルは後から商品ページでも追加できます。"
+                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button Content="登録" Style="{StaticResource PrimaryButton}" Click="OnCommit"
