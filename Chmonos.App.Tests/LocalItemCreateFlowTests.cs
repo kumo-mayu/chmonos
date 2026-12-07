@@ -118,7 +118,7 @@ public class LocalItemCreateFlowTests
     });
 
     /// <summary>
-    /// 作った商品へ、未確定の「商品IDで登録」に仮ID（乱数12桁）を入れて、後からファイルを付けられる（フォルダもこの道で付ける）。
+    /// 作った商品へ、未確定の「商品IDで登録」に仮ID（乱数12桁）を入れて、後からファイルを付けられる（作った後にフォルダを付ける道もここ）。
     /// 欄が受けるのは手元に在る商品の仮IDだけなので、作った後に開いた未確定がその商品を知っているかを確かめる。BOOTH へは問い合わせない
     /// </summary>
     [Fact]
@@ -160,6 +160,108 @@ public class LocalItemCreateFlowTests
         Assert.Equal("手で作った衣装", item.Local.DisplayName);
         Assert.Empty(app.Booth.Requests);
     });
+
+    /// <summary>
+    /// 窓に落とした物の振り分け（2026-12-07）：フォルダはフォルダ、画像は画像の欄、ほかはファイルの欄。消えた物は飛ばす。
+    /// 「ファイルを追加…」で選んだ物は、画像でもファイルとして付ける（商品ページの「追加…」と同じ）
+    /// </summary>
+    [Fact]
+    public Task 落とした物は画像とファイルとフォルダに振り分け_選んだ画像はファイルになる() => TestApp.Run(app =>
+    {
+        var image = app.NewFile(@"drop\red.png", Png(200));
+        var zip = app.NewFile(@"drop\衣装.zip");
+        var folder = Path.GetDirectoryName(app.NewFile(@"drop\展開済み\a.txt"))!;
+        var gone = Path.Combine(Path.GetDirectoryName(zip)!, "消えた.zip");
+        var model = new LocalItemNameDialogViewModel();
+
+        model.AddDroppedPaths([image, zip, folder, gone, zip]);
+
+        Assert.Equal([image], model.LocalImages.Select(row => row.Path));
+        Assert.Equal([zip], model.FilePaths);
+        Assert.Equal([folder], model.FolderPaths);
+        Assert.Equal("ファイル 1 件・フォルダ 1 件を一緒に追加します。フォルダの中は、以降の取り込みと未確定の対象から外れます。", model.LocalFilesText);
+        Assert.Equal("展開済み", model.LocalFiles.Single(row => row.IsFolder).Name);
+
+        model.RemoveLocalFileCommand.Execute(model.LocalFiles.Single(row => row.IsFolder));
+        Assert.Equal("ファイル 1 件を一緒に追加します。", model.LocalFilesText);
+
+        model.AddLocalFiles([image], isFolder: false);
+        Assert.Equal([zip, image], model.FilePaths);
+        Assert.Single(model.LocalImages);
+        return Task.CompletedTask;
+    });
+
+    /// <summary>
+    /// 窓で選んだファイルとフォルダは、作った後に商品ページと同じ命令で付く。未確定にもあった物は、その商品に付いて未確定から消える
+    /// （ユーザ判断 2026-12-07「おすすめでOK」）。仮IDの商品なので BOOTH へは問い合わせない
+    /// </summary>
+    [Fact]
+    public Task ファイルとフォルダを添えて作ると_商品に付き_未確定から片付く() => TestApp.Run(async app =>
+    {
+        var zip = app.NewFile(@"own\手作り.zip");
+        var inside = app.NewFile(@"own\展開済み\中身.unitypackage", [4, 5, 6]);
+        var folder = Path.GetDirectoryName(inside)!;
+        await app.Store.Unresolved.SaveAsync([Unresolved(zip), Unresolved(inside)]);
+        var main = await app.StartAsync();
+        app.NameLocalItem = model =>
+        {
+            model.Name = "手で作った衣装";
+            model.AddDroppedPaths([zip, folder]);
+            return true;
+        };
+
+        await main.CreateLocalItemAsync();
+
+        var page = Assert.IsType<ItemViewModel>(main.CurrentViewModel);
+        var saved = (await app.Store.Items.LoadAsync(page.Item.Id))!;
+        Assert.True(saved.IsOwned);
+        Assert.Contains(saved.Local.LocalFiles, file => file.Paths.Contains(zip));
+        Assert.Contains(saved.Local.LocalFolders, record => record.Path == folder);
+        Assert.Empty(await app.Store.Unresolved.LoadAsync());
+        Assert.Single(page.LocalFolders);
+        Assert.Empty(app.Notices);
+        Assert.Empty(app.Booth.Requests);
+    });
+
+    [Fact]
+    public Task 付けられなかったファイルとフォルダがあっても商品は作り_件数を知らせる() => TestApp.Run(async app =>
+    {
+        var zip = app.NewFile(@"own\手作り.zip");
+        var kept = app.NewFile(@"own\残る.zip", [7, 8, 9]);
+        var folder = Path.GetDirectoryName(app.NewFile(@"own\展開済み\a.txt"))!;
+        var main = await app.StartAsync();
+        app.NameLocalItem = model =>
+        {
+            model.Name = "手で作った衣装";
+            model.AddDroppedPaths([zip, kept, folder]);
+
+            // 窓を開いている間に消された
+            File.Delete(zip);
+            Directory.Delete(folder, recursive: true);
+            return true;
+        };
+
+        await main.CreateLocalItemAsync();
+
+        var page = Assert.IsType<ItemViewModel>(main.CurrentViewModel);
+        var saved = (await app.Store.Items.LoadAsync(page.Item.Id))!;
+        Assert.Contains(saved.Local.LocalFiles, file => file.Paths.Contains(kept));
+
+        // フォルダの理由は、後のファイルの紐付けで欄の文が上書きされるので、窓の方に残す
+        var notice = Assert.Single(app.Notices);
+        Assert.Contains("フォルダ 1 件を追加できませんでした。選んだフォルダが見つかりませんでした。", notice.Text);
+        Assert.Contains("ファイル 1 件を追加できませんでした。理由は商品ページのファイルの欄に表示しています。", notice.Text);
+    });
+
+    // 紐付けはファイルの中身のハッシュで未確定を片付けるので、Make.HashOf（場所の文字のハッシュ）ではなく中身から取る
+    private static Core.Models.UnresolvedFile Unresolved(string path) => new()
+    {
+        Hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))),
+        Paths = [path],
+        SizeBytes = new FileInfo(path).Length,
+        ModifiedAtUtc = new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+        FirstSeenAt = new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero),
+    };
 
     /// <summary>空白だけの名前では窓の「登録」を押せない（作ると画面に local-… しか出ない）。</summary>
     [Fact]
