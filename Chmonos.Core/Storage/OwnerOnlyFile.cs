@@ -1,3 +1,4 @@
+using Chmonos.Core.Diagnostics;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -49,6 +50,8 @@ public static class OwnerOnlyFile
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or PlatformNotSupportedException or PrivilegeNotHeldException)
         {
+            // 画面には出さない（直す手が利用者に無い）。後から「なぜ他人に読めたか」を追えるようにログにだけ残す
+            AppLog.Warn("本人だけの権限", $"{Path.GetFileName(path)} に権限を付けられなかった：{exception.GetType().Name}");
             return false;
         }
     }
