@@ -632,11 +632,16 @@ public sealed partial class ImportPipeline : IImportPipeline
         /// </summary>
         public int PendingTotal { get; private set; }
 
+        /// <summary>
+        /// ①で結果が決まった件数。取れた物だけでなく、BOOTH に無かった（404）・一時的に取れなかった・不調で問い合わせを止めた物も数える。
+        /// 取れなかった物は <see cref="Unfetched"/> と未確定に残るので、ここで数えないと①を終えた後の段で閉じた時に
+        /// <see cref="ImportState.WasInterrupted"/> が真になり、起動時に「中断しました」と誤って出る（Gemini レビュー C9）
+        /// </summary>
         public int FetchedTotal { get; private set; }
 
         public void PlanFetch(int count) => PendingTotal += count;
 
-        public void NoteFetched() => FetchedTotal++;
+        public void NoteDone() => FetchedTotal++;
 
         private readonly List<string> _created = [];
 

@@ -27,6 +27,9 @@ public class ImportStateTests : IDisposable
     /// <summary>①で読めない応答を返す商品。BOOTH が不調な状況を作る（#10）。</summary>
     private readonly HashSet<string> _broken = [];
 
+    /// <summary>①で 404 を返す商品。BOOTH から消えた商品の代わり。</summary>
+    private readonly HashSet<string> _gone = [];
+
     public ImportStateTests()
     {
         _root = Path.Combine(Path.GetTempPath(), "bam-state-" + Guid.NewGuid().ToString("N"));
@@ -71,6 +74,11 @@ public class ImportStateTests : IDisposable
             if (url.EndsWith(".json", StringComparison.Ordinal))
             {
                 var id = url.Split('/')[^1].Replace(".json", string.Empty, StringComparison.Ordinal);
+
+                if (owner._gone.Contains(id))
+                {
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+                }
 
                 // BOOTH の不調の代わり：200 でも読めない応答（5xx は間隔を空けて2回試すので、試験が遅くなる）
                 if (owner._broken.Contains(id))
@@ -309,6 +317,30 @@ public class ImportStateTests : IDisposable
     {
         Assert.False(new ImportState { Done = 2, Total = 2 }.HasProgress);
         Assert.True(new ImportState { Done = 1, Total = 2 }.HasProgress);
+    }
+
+    /// <summary>
+    /// ①で BOOTH に無かった（404）・取れなかった商品も済んだ数に入れる（Gemini レビュー C9）。
+    /// 入れないと、①を終えて②で閉じた時に Done &lt; Total が残り、起動時に「中断しました」と誤って出ていた。
+    /// </summary>
+    [Fact]
+    public async Task ClosingAfterStepOneWithItemsBoothCouldNotServeIsNotAnInterruption()
+    {
+        _gone.Add("111");
+        _broken.Add("222");
+
+        // ①の3本（404・読めない応答・取れた）を通し、②の1本目で閉じる
+        _failAfter = 3;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => _pipeline.RunAsync([CreateSource("111", "222", "333")]));
+
+        var state = _store.ImportState.Load();
+        Assert.Equal(3, state.Total);
+        Assert.Equal(3, state.Done);
+        Assert.False(state.WasInterrupted);
+        Assert.Equal(
+            "前回の取り込みで 1 件はBOOTHの不調で取れませんでした。少し待ってから「続きから進む」で取り直せます",
+            state.Text);
     }
 
     /// <summary>

@@ -154,6 +154,7 @@ public sealed partial class ImportPipeline
                     temporaryFailures++;
                     work.PlanRequests(json: -1, pages: -1);
                     totals.NoteUnfetched(itemId, discovered);
+                    totals.NoteDone();
                     continue;
                 }
 
@@ -173,6 +174,10 @@ public sealed partial class ImportPipeline
                     work.PlanRequests(pages: -1); // ②へは進まない
                     notFoundFiles.AddRange(discovered.Select(file => ToUnresolved(file, itemId)));
                     totals.NoteSettled(itemId);
+
+                    // 済んだ数に入れて書く。書かないと、最後の1件が404のとき①を終えた後に閉じても「中断しました」と出る（C9）
+                    totals.NoteDone();
+                    await SaveProgressAsync(totals, work, cancellationToken);
                     continue;
                 }
 
@@ -185,6 +190,7 @@ public sealed partial class ImportPipeline
                     temporaryFailures++;
                     work.PlanRequests(pages: -1); // ②へは進まない
                     totals.NoteUnfetched(itemId, discovered);
+                    totals.NoteDone();
                     await SaveProgressAsync(totals, work, cancellationToken);
                     continue;
                 }
@@ -247,7 +253,7 @@ public sealed partial class ImportPipeline
                 work.NoteAdded(itemId);
 
                 // どこまで進んだかを残す（理由は SaveProgressAsync）
-                totals.NoteFetched();
+                totals.NoteDone();
                 totals.NoteSettled(itemId);
                 await SaveProgressAsync(totals, work, cancellationToken);
 

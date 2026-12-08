@@ -18,7 +18,7 @@ namespace Chmonos.Core.Scanning;
 /// </summary>
 public sealed record ImportState
 {
-    /// <summary>取得できた商品の数。</summary>
+    /// <summary>①で結果が決まった商品の数（取れた・BOOTH に無かった・取れずに <see cref="Unfetched"/> へ回した物）。</summary>
     public int Done { get; init; }
 
     /// <summary>取得しようとしていた商品の数。</summary>
