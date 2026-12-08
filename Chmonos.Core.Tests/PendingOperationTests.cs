@@ -610,6 +610,41 @@ public sealed class PendingOperationTests : IDisposable
         Assert.Equal(["衣装"], _store.UserTags.Load().Tops.Select(top => top.Name));
     }
 
+    /// <summary>
+    /// 命令の層のやりかけの実体は、別々のスレッドから同時に初めて触っても1つだけ（Gemini レビュー B2）。
+    /// 2つ作られると、起動時の続きと初めての操作が別々の守りを見て、同じ記録を二重に当て得た
+    /// </summary>
+    [Fact]
+    public void 命令の層_同時に初めて触っても_やりかけの実体は1つだけ()
+    {
+        const int Threads = 8;
+        for (var round = 0; round < 300; round++)
+        {
+            var handler = new Commands.CommandHandler(null!, _items) { PendingOperations = _store.PendingOperations };
+            var seen = new PendingOperationRunner[Threads];
+            var go = 0;
+            var ready = 0;
+            var workers = Enumerable.Range(0, Threads).Select(index => new Thread(() =>
+            {
+                Interlocked.Increment(ref ready);
+                while (Volatile.Read(ref go) == 0)
+                {
+                }
+
+                seen[index] = handler.Pending;
+            })).ToList();
+            workers.ForEach(worker => worker.Start());
+            while (Volatile.Read(ref ready) < Threads)
+            {
+            }
+
+            Volatile.Write(ref go, 1);
+            workers.ForEach(worker => worker.Join());
+
+            Assert.All(seen, runner => Assert.Same(seen[0], runner));
+        }
+    }
+
     // ---- 属性の名前の変更・統合 ----
 
     [Fact]
