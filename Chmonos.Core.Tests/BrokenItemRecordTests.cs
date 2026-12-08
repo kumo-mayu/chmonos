@@ -248,6 +248,24 @@ public class BrokenItemRecordTests : IDisposable
         Assert.Equal(0, _booth.Requests);
     }
 
+    /// <summary>
+    /// 本体をよけた後に写せなければ、よけた本体を元へ戻す（Gemini レビュー B4）。前は本体が無くなり、商品が一覧から消えていた。
+    /// 写しの途中のファイルの所にフォルダを置いて、写しを失敗させる
+    /// </summary>
+    [Fact]
+    public async Task 一つ前の版を写せなければ_よけた本体を元へ戻す()
+    {
+        await _store.Items.SaveAsync(Item(ItemId, "残したいメモ"));
+        Break(ItemId);
+        var broken = File.ReadAllText(_paths.ItemFile(ItemId));
+        Directory.CreateDirectory(_paths.ItemFile(ItemId) + ".restore.tmp");
+
+        await Assert.ThrowsAnyAsync<Exception>(() => _store.Items.RestoreCopyAsync(ItemId));
+
+        Assert.Equal(broken, File.ReadAllText(_paths.ItemFile(ItemId)));
+        Assert.Empty(BrokenFiles());
+    }
+
     [Fact]
     public async Task 控えが無いと_一つ前の版には戻さず_本体もそのまま()
     {
