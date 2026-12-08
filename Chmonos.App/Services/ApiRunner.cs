@@ -84,6 +84,14 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
                 return;
             }
 
+            // 前の版は api.json を権限を付けずに書いていた。トークンは起動をまたいで使い続けるので、
+            // API をオフにしたままの人の古いファイルも、起動の度に本人だけの権限へ直す（local-api.md「守り」）
+            var apiFile = store.Paths.ApiFile;
+            if (OperatingSystem.IsWindows() && File.Exists(apiFile) && !OwnerOnlyFile.IsRestricted(apiFile))
+            {
+                OwnerOnlyFile.Restrict(apiFile);
+            }
+
             var settings = store.ApiSettings.Load();
             if (!settings.Enabled)
             {
