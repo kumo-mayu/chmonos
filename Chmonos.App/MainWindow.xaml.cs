@@ -523,6 +523,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (TryCloseFindByEscape(e))
+        {
+            return;
+        }
+
         if (DataContext is MainViewModel selecting && TryClearSelection(selecting, e))
         {
             return;
