@@ -398,4 +398,59 @@ public class VariationTargetsTests
             Assert.Null(input.HoverIconSelector!("作り物素体（共通素体）", () => Assert.Fail("絵の無い候補で読みに行った")));
         });
     });
+
+    /// <summary>
+    /// 確認待ちの札の × にもキーボードで届く（Gemini レビュー件5）。商品ページの対応アバターと同じ「札 → → で × → Enter」。
+    /// 外した後は、同じ位置のグレーの札に止まり直す（× は隠れ、札は作り直される）
+    /// </summary>
+    [Fact]
+    public Task 確認待ちの札の外すボタンは並びの止まり先で_外すと同じ位置の札へ止まり直す() => TestApp.Run(async app =>
+    {
+        var edit = await OpenEditAsync(app, Outfit());
+        var sora = edit.Variations.Single(row => row.Name == "ソラ用").Targets!;
+        var presenter = new System.Windows.Controls.ContentPresenter
+        {
+            Content = sora,
+            ContentTemplate = (System.Windows.DataTemplate)new Views.EditView().Resources["VariationTargetsShown"],
+        };
+        using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("VariationTargetsTests")
+        {
+            WindowStyle = 0,
+            ParentWindow = new IntPtr(-3),
+            Width = 800,
+            Height = 200,
+        })
+        {
+            RootVisual = presenter,
+        };
+        presenter.UpdateLayout();
+
+        var list = Descendants(presenter).OfType<System.Windows.Controls.ItemsControl>()
+            .Single(control => ReferenceEquals(control.ItemsSource, sora.Candidates));
+        Controls.ArrowGroup.RefreshNow(list);
+        var members = Controls.ArrowGroup.MembersOf(list);
+        Assert.Equal(["EditVariationTargetCandidate", "EditVariationTargetReject"],
+            members.Select(member => System.Windows.Automation.AutomationProperties.GetAutomationId(member)));
+
+        var reject = (System.Windows.Controls.Button)members[1];
+        Assert.True(reject.Focus(), "× にフォーカスを移せない");
+        reject.Command.Execute(null);
+        await UiThread.Until(
+            () => System.Windows.Input.Keyboard.FocusedElement is System.Windows.FrameworkElement { DataContext: VariationTargetCandidate { IsRejected: true } } focused
+                && System.Windows.Automation.AutomationProperties.GetAutomationId(focused) == "EditVariationTargetCandidate",
+            "外した札へ止まり直す");
+    });
+
+    private static IEnumerable<System.Windows.DependencyObject> Descendants(System.Windows.DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var descendant in Descendants(child))
+            {
+                yield return descendant;
+            }
+        }
+    }
 }

@@ -137,7 +137,7 @@ flowchart LR
 | 購入したバリエーション（n 件） | 右の欄 | 畳む・開く | 行を見せる | いつも | EditPurchasesExpander・EditView.xaml:872 |
 | 行のチェック・¥ の欄・自分用／貰った／贈った・買った日の欄・＋ 追加購入 | 右の欄 | 押す・打つ・選ぶ | 購入の記録 | 行ごと（印が無いと値段の段は灰色） | EditVariationPurchased・EditVariationPrice・EditVariationKind・EditVariationPurchasedAt・EditVariationAddPurchase・EditView.xaml:905〜966 |
 | 追加購入の段（¥・種類・日付・この記録を削除） | 右の欄 | 打つ・押す | 2回目以降の購入の記録・消す | 「＋ 追加購入」の後 | EditExtraPrice・EditExtraKind・EditExtraPurchasedAt・EditExtraRemove・EditView.xaml:987〜1017 |
-| 対応（アバターを追加・札の ✕・名前から見つけた札・✓・×） | 右の欄 | 打つ・押す | バリエーションの対応アバターを決める | 買った行だけ（後から組む） | EditVariationTargetInput・EditVariationTargetRemove・EditVariationTargetCandidate・EditVariationTargetReject・EditView.xaml:46〜152 |
+| 対応（アバターを追加・札の ✕・名前から見つけた札・✓・×） | 右の欄 | 打つ・押す（× は札から → で止まり、Enter で外す） | バリエーションの対応アバターを決める | 買った行だけ（後から組む） | EditVariationTargetInput・EditVariationTargetRemove・EditVariationTargetCandidate・EditVariationTargetReject・EditView.xaml:46〜152 |
 | バリエーション分け | 右の欄 | 畳む・開く | 中を見せる | いつも（買ったのが1つ・ファイル1つ以下なら灰色） | EditFileSortExpander・EditView.xaml:1047 |
 | ファイルごと／バリエーションごと | 右の欄 | 選ぶ | 中の見せ方を替える | 開いた時 | EditView.xaml:1072・1074 |
 | ファイルの行のプルダウン | 右の欄 | 選ぶ | ファイルのバリエーションを決める | 「ファイルごと」 | EditFileSortChoice・EditView.xaml:1092 |
