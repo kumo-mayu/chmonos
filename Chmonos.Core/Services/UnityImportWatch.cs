@@ -31,7 +31,7 @@ public enum UnityImportState
 ///
 /// **決め方（§11-3・実機で確かめた）：**
 /// <list type="number">
-/// <item>送った物のパスが <c>Start importing</c> に出るか、送り先のエディタに新しい窓が出たら「動いた」</item>
+/// <item>送った物のパスが <c>Start importing</c> か上書きの行（<c>Overriding existing asset …</c>）に出るか、送り先のエディタに新しい窓が出たら「動いた」</item>
 /// <item>動かないまま <see cref="CancelQuiet"/> たったら Cancel。Cancel では Unity は1行も書かない</item>
 /// <item>動いた後、完了の行（<c>Asset Pipeline Refresh … ForceSynchronousImport</c>）が出て、
 ///       新しい窓が <see cref="CalmAfterDone"/> 出ていなければ Import</item>
@@ -72,6 +72,7 @@ public sealed class UnityImportWatch
 
     private const string StartImportingPrefix = "Start importing ";
     private const string GuidMarker = " using Guid(";
+    private const string OverridingPrefix = "Overriding existing asset with new GUID from package";
 
     private readonly HashSet<string> _expected;
     private DateTime? _closedAt;
@@ -174,9 +175,20 @@ public sealed class UnityImportWatch
         return !_sawLogLine && now - quiet >= CalmWithoutLog ? UnityImportState.Imported : UnityImportState.Waiting;
     }
 
-    /// <summary><c>Start importing Assets/…/Pen.asset using Guid(…)</c> のパスが、送った物の中身か。</summary>
+    /// <summary>
+    /// <c>Start importing Assets/…/Pen.asset using Guid(…)</c> か <c>Overriding existing asset … (Assets/…/Pen.asset)</c> のパスが、送った物の中身か。
+    /// 同じパスに GUID の違う物を送り直すと、Unity は上書きの行だけを出し、Start importing の行もファイルの増えも無い
+    /// （Unity 6000.0.67f1・2022.3.22f1 のログ）。これを数えないと、取り込んだのに「取り消した」と数える
+    /// </summary>
     private bool IsOwnImportLine(string line)
     {
+        if (line.StartsWith(OverridingPrefix, StringComparison.Ordinal))
+        {
+            var open = line.LastIndexOf('(');
+            var close = line.LastIndexOf(')');
+            return open >= 0 && close > open && _expected.Contains(line[(open + 1)..close].Trim());
+        }
+
         var start = line.IndexOf(StartImportingPrefix, StringComparison.Ordinal);
         if (start < 0)
         {

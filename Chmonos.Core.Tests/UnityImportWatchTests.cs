@@ -101,6 +101,33 @@ public sealed class UnityImportWatchTests
     }
 
     [Fact]
+    public void 同じパスへGUIDの違う物を送り直した上書きの行も取り込んだと数える()
+    {
+        // Unity は上書きの行だけを出し、Start importing の行は出さない（2026-12-07 の Unity 6・2022.3 のログ）。
+        // Cancel と数えていた
+        var watch = Watch();
+        watch.DialogClosed(At(0));
+        watch.Windows(false, At(0));
+        watch.LogLine("Overriding existing asset with new GUID from package, this may break links within your project to package assets (Assets/nHaruka/PenSystem/Pen.asset)", At(0.4));
+        watch.LogLine(Completion, At(0.6));
+
+        Assert.Equal(UnityImportState.Imported, watch.Evaluate(At(1.7)));
+        Assert.True(watch.SawOwnImportLine);
+    }
+
+    [Fact]
+    public void 別の物の上書きの行は動いたと数えない()
+    {
+        var watch = Watch();
+        watch.DialogClosed(At(0));
+        watch.Windows(false, At(0));
+        watch.LogLine("Overriding existing asset with new GUID from package, this may break links within your project to package assets (Assets/FUKA/Addon/Other.asset)", At(0.4));
+
+        Assert.Equal(UnityImportState.Cancelled, watch.Evaluate(At(5)));
+        Assert.False(watch.SawOwnImportLine);
+    }
+
+    [Fact]
     public void 動く前の完了の行は数えない()
     {
         // 別のエディタの取り込みの完了の行が、たまたま混じったとき
