@@ -161,7 +161,8 @@ internal static class ApiFiles
         }
     }
 
-    public static void WriteEndpoint(AppPaths paths, ApiEndpointRecord record) => JsonStore.Write(paths.ApiFile, record);
+    /// <summary>トークンが入るので本人だけが読める ACL で書く（保存先がユーザーのフォルダの外でも別のユーザーに読ませない。local-api.md「守り」）。</summary>
+    public static void WriteEndpoint(AppPaths paths, ApiEndpointRecord record) => JsonStore.WriteOwnerOnly(paths.ApiFile, record);
 
     /// <summary>
     /// 止まったことを残す（トークンは残す。次に起動したときも同じトークンで使えるように）。

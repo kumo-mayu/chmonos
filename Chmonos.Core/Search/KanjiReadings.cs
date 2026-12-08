@@ -163,60 +163,86 @@ public sealed class KanjiReadings
     ///
     /// 送り仮名（<c>な.でる</c>）は、続く文字が送りと一致するときだけ送りごと読む。
     /// これで「撫で」が「なで」になり、「撫でる」でなくても継げる。
+    ///
+    /// 送りを飲む長さは候補ごとに違う（映える：は.える は2字・は.え は1字）ので、
+    /// 部分読みごとに次に読む位置を持つ。区間で1つの位置を共有すると、
+    /// 短く飲んだ候補の後ろに送りの残りが重なり「はえるる」になる。
     /// </summary>
     private void Compose(string span, List<string> results)
     {
-        var partial = new List<string> { string.Empty };
+        var partial = new List<(string Text, int Index)> { (string.Empty, 0) };
 
-        for (var index = 0; index < span.Length;)
+        while (true)
         {
-            var c = span[index];
+            // いちばん手前の位置にいる部分読みだけを1字進める。
+            // 位置が揃っている間は前と同じ並び（候補ごとに全部の頭を継ぐ）になり、上限で落ちる物も変わらない
+            var index = int.MaxValue;
+            foreach (var (_, at) in partial)
+            {
+                if (at < span.Length && at < index)
+                {
+                    index = at;
+                }
+            }
 
+            if (index == int.MaxValue)
+            {
+                break;
+            }
+
+            var c = span[index];
             if (!IsKanji(c))
             {
                 // ひらがなはそのまま読みになる
                 for (var i = 0; i < partial.Count; i++)
                 {
-                    partial[i] += c;
+                    if (partial[i].Index == index)
+                    {
+                        partial[i] = (partial[i].Text + c, index + 1);
+                    }
                 }
 
-                index++;
                 continue;
             }
 
             if (_readings is null || !_readings.TryGetValue(c, out var candidates))
             {
-                // 読みを知らない字が混じったら、その区間は諦める
+                // 読みを知らない字が混じったら、その区間は諦める（送り仮名はひらがななので、この字を飛ばす部分読みは無い）
                 return;
             }
 
             var rest = span.AsSpan(index + 1);
-            var next = new List<string>(Math.Min(partial.Count * ReadingsPerKanji, MaxReadingsPerSpan));
-            var consumed = 1;
+            var next = new List<(string Text, int Index)>(Math.Min(partial.Count * ReadingsPerKanji, MaxReadingsPerSpan));
+
+            // 先へ進んでいる部分読みはそのまま残す
+            foreach (var item in partial)
+            {
+                if (item.Index != index)
+                {
+                    next.Add(item);
+                }
+            }
 
             foreach (var candidate in candidates.Take(ReadingsPerKanji))
             {
                 var (reading, okurigana) = Split(candidate);
 
-                // 送り仮名が続いていれば、そこまで読んだことにして飛ばす
+                // 送り仮名が続いていれば、そこまで読んだことにして飛ばす。
+                // 送りは表記の一部なので、読まずに残すと二重に数えてしまう
                 var take = okurigana.Length > 0 && rest.StartsWith(okurigana) ? okurigana.Length : 0;
                 var text = reading + (take > 0 ? okurigana : string.Empty);
 
-                foreach (var head in partial)
+                foreach (var (head, at) in partial)
                 {
                     if (next.Count >= MaxReadingsPerSpan)
                     {
                         break;
                     }
 
-                    next.Add(head + text);
-                }
-
-                // 送りを消費する読みが1つでもあれば、区間の進み方はそちらに合わせる。
-                // 送りは表記の一部なので、読まずに残すと二重に数えてしまう
-                if (take > 0)
-                {
-                    consumed = 1 + take;
+                    if (at == index)
+                    {
+                        next.Add((head + text, index + 1 + take));
+                    }
                 }
             }
 
@@ -226,10 +252,9 @@ public sealed class KanjiReadings
             }
 
             partial = next;
-            index += consumed;
         }
 
-        foreach (var reading in partial)
+        foreach (var (reading, _) in partial)
         {
             if (reading.Length > 0 && !results.Contains(reading))
             {

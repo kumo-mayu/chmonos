@@ -240,7 +240,13 @@ public static class JsonStore
     /// </summary>
     internal static void WriteOutsideStore<T>(string path, T value) => Write(path, value, throughStoreGate: false);
 
-    private static void Write<T>(string path, T value, bool throughStoreGate)
+    /// <summary>
+    /// トークンを持つファイル（<c>api.json</c>）を、本人と SYSTEM・Administrators だけが読める ACL で書く（<see cref="OwnerOnlyFile"/>）。
+    /// 一時ファイルを作る時から ACL を付けるので、置き換えの前後で他人が読める隙は無い。
+    /// </summary>
+    public static void WriteOwnerOnly<T>(string path, T value) => Write(path, value, throughStoreGate: true, ownerOnly: true);
+
+    private static void Write<T>(string path, T value, bool throughStoreGate, bool ownerOnly = false)
     {
         var gate = GateFor(path);
         gate.Wait();
@@ -251,13 +257,20 @@ public static class JsonStore
             var temporaryPath = PrepareTemporary(path);
             try
             {
-                using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                using (var stream = ownerOnly
+                    ? OwnerOnlyFile.Create(temporaryPath)
+                    : new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
                     stream.Write(Serialize(value));
                     stream.Flush(flushToDisk: FlushToDisk);
                 }
 
                 Replace(temporaryPath, path);
+
+                if (ownerOnly)
+                {
+                    OwnerOnlyFile.Restrict(path);
+                }
             }
             catch (Exception failure)
             {

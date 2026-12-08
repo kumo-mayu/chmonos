@@ -61,4 +61,28 @@ public sealed class ApiServerTests : IDisposable
         again.Start();
         again.Stop();
     }
+
+    /// <summary>
+    /// api.json はトークンを持つので、本人・SYSTEM・Administrators だけが読める ACL で書く（保存先がユーザーのフォルダの外でも別のユーザーに読ませない）。
+    /// 同じユーザーの外の道具は今まで通り読める
+    /// </summary>
+    [Fact]
+    public async Task api_jsonは本人だけが読めるACLで書く()
+    {
+        ApiServer.RenewToken(_paths);
+
+        Assert.True(OwnerOnlyFile.IsRestricted(_paths.ApiFile));
+        Assert.False(string.IsNullOrEmpty(JsonStore.Read<ApiEndpointRecord>(_paths.ApiFile)!.Token));
+
+        // 始めた時の書き直しでも同じ
+        var store = new DataStore(_paths);
+        JsonStore.Write(_paths.ApiSettingsFile, new ApiSettings { Enabled = true, Port = FreePort() });
+        await using (await ApiServer.StartAsync(store))
+        {
+            Assert.True(OwnerOnlyFile.IsRestricted(_paths.ApiFile));
+        }
+
+        // 止まった印を書いた後も
+        Assert.True(OwnerOnlyFile.IsRestricted(_paths.ApiFile));
+    }
 }
