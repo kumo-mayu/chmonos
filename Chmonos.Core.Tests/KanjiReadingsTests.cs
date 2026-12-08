@@ -54,6 +54,28 @@ public class KanjiReadingsTests
         Assert.DoesNotContain("なででおと", readings);
     }
 
+    /// <summary>
+    /// 送りを飲む長さは候補ごとに違う。映は は.える（2字）と は.え（1字）を持ち、
+    /// 進む位置を候補どうしで共有すると、短く飲んだ方の後ろに残りが重なって「はえるる」になっていた。
+    /// </summary>
+    [Fact]
+    public void EachReadingAdvancesByItsOwnOkurigana()
+    {
+        if (!Available)
+        {
+            return;
+        }
+
+        var haeru = Of("映える");
+        Assert.Contains("はえる", haeru);
+        Assert.DoesNotContain("はえるる", haeru);
+
+        // あたた.か（1字）と あたた.かい（2字）。共有すると「い」の欠けた「あたたか」が残っていた
+        var atatakai = Of("温かい");
+        Assert.Contains("あたたかい", atatakai);
+        Assert.DoesNotContain("あたたか", atatakai);
+    }
+
     [Fact]
     public void ReadsOrdinaryWords()
     {
