@@ -479,6 +479,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         // 主画面はアプリと同じ寿命、この画面は開くたびに作り直す。外さないと捨てた画面が知らせを受け続ける
         _main.PropertyChanged -= OnMainChanged;
         _main.Search.PropertyChanged -= OnSearchChanged;
+
+        // 右に重ねた商品ページは主画面からは見えないので、自分が伝える
+        RightItem.OnOwnerLeaving();
     }
 
     /// <summary>

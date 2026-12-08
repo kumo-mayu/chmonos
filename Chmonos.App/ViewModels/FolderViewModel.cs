@@ -818,8 +818,9 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     {
         _leaving.Cancel();
 
-        // 右に組み込んだ画面（未確定など）は主画面からは見えないので、自分が伝える
+        // 右に組み込んだ画面（未確定など）と右に重ねた商品ページは主画面からは見えないので、自分が伝える
         (Detail as ILeavingScreen)?.OnLeaving();
+        RightItem.OnOwnerLeaving();
     }
 
     private async Task LoadAsync()

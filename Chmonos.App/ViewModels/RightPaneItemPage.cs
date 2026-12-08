@@ -39,6 +39,9 @@ public sealed class RightPaneItemPage : ViewModelBase
             {
                 // 閉じるページの待っている書き込み（メモの入力など）は今書く。単独の商品ページを離れる時と同じ
                 leaving?.FlushPendingWritesAsync().Forget();
+
+                // 閉じた・差し替えたページはもう出ないので、見張りの購読などを外させる（外さないとアプリを閉じるまで残る）
+                leaving?.OnLeaving();
                 OnPropertyChanged(nameof(IsOpen));
                 Changed?.Invoke();
             }
@@ -97,6 +100,9 @@ public sealed class RightPaneItemPage : ViewModelBase
         Page = null;
         return true;
     }
+
+    /// <summary>持ち主の画面を離れた（持ち主は開くたびに作り直すので、もう出ない）。重ねたページの後始末だけをし、閉じはしない。</summary>
+    public void OnOwnerLeaving() => _page?.OnLeaving();
 }
 
 /// <summary>右の欄に商品ページを重ねられる画面（<see cref="RightPaneItemPage"/>）。主画面が戻る・画像の宛先で聞く。</summary>

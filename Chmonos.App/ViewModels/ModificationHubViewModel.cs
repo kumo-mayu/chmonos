@@ -312,8 +312,9 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     {
         _leaving.Cancel();
 
-        // 右に組み込んだ改変の画面は主画面からは見えないので、自分が伝える
+        // 右に組み込んだ改変の画面と右に重ねた商品ページは主画面からは見えないので、自分が伝える
         (Detail as ILeavingScreen)?.OnLeaving();
+        RightItem.OnOwnerLeaving();
     }
 
     /// <summary>右側に出しているもの。プロジェクト・アバター・改変・使ったもののどれか。</summary>

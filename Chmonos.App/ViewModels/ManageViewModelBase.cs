@@ -39,7 +39,7 @@ public abstract class ManageMasterRow : ReorderableRow
 /// </summary>
 /// <typeparam name="TRow">左の一覧の行。</typeparam>
 /// <typeparam name="TOrphan">一覧に無いのに商品が参照している名前の行。</typeparam>
-public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendingWrites, IItemCardHost, IItemImagesListener,
+public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendingWrites, ILeavingScreen, IItemCardHost, IItemImagesListener,
     IEmbeddedItemPageHost, IRightPaneItemHost
     where TRow : ManageMasterRow
 {
@@ -686,6 +686,9 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     /// <summary>右の商品の行・カードから開いた商品ページ。左の選びはそのままで、「← 一覧に戻る」（Alt+← も）で一覧へ戻る。</summary>
     public RightPaneItemPage RightItem { get; }
+
+    /// <summary>右に重ねた商品ページは主画面からは見えないので、自分が伝える。</summary>
+    public void OnLeaving() => RightItem.OnOwnerLeaving();
 
     /// <summary>
     /// 重ねた商品ページが求める右の幅。左の一覧はこの幅を残すまで縮む（フォルダ・改変の画面と同じ計算）。
