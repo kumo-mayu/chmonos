@@ -58,6 +58,32 @@ public sealed class RightPaneItemListenTests
     });
 
     [Fact]
+    public Task フォルダの右に組み込んだ商品ページは_左で別の物を選ぶと見張りを聞かない() => TestApp.Run(async app =>
+    {
+        var path = app.NewFile(@"lib\a\dress.zip");
+        await app.AddItemAsync(Make.Item("9900601", "作り物のドレス").WithFiles(Make.File(path)));
+        var main = await app.StartAsync();
+        main.ShowFoldersCommand.Execute(null);
+        var folders = Assert.IsType<FolderViewModel>(main.CurrentViewModel);
+        await UiThread.Until(() => folders.EmptyText != "読み込んでいます…", "フォルダビューの読み込みが済む");
+        while (folders.Rows.FirstOrDefault(row => row.CanExpand && !row.IsExpanded) is { } closed)
+        {
+            folders.ToggleCommand.Execute(closed);
+        }
+
+        folders.Selected = folders.Rows.First(row => row.Name == "dress.zip");
+        await app.SettleAsync();
+        var page = Assert.IsType<ItemViewModel>(folders.Detail);
+        Assert.True(page.ListensToUsedItems);
+
+        folders.Selected = folders.Rows.First(row => row.CanExpand);
+        await app.SettleAsync();
+
+        Assert.NotSame(page, folders.Detail);
+        Assert.False(page.ListensToUsedItems);
+    });
+
+    [Fact]
     public Task タグの管理の画面を離れても重ねたページは見張りを聞かない() => TestApp.Run(async app =>
     {
         await app.AddItemAsync(Make.Item("1000001", "作り物の帽子"));

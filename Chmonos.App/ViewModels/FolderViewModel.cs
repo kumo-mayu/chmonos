@@ -564,6 +564,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         private set
         {
             var leaving = _detail as ResolveViewModel;
+            var leavingItem = _detail as ItemViewModel;
             if (SetField(ref _detail, value))
             {
                 // 左で別の物を選んだら、右に重ねた商品ページは役目を終える（戻る先の一覧が替わった）
@@ -573,6 +574,9 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
                 // （読み込みの取り消しと、登録した商品を検索へ反映する読み直し）。フォルダビューを離れるときの OnLeaving は
                 // 今の右側にしか届かないので、先に差し替えた未確定で登録した商品（仮IDを含む）が検索に出なかった
                 leaving?.OnLeaving();
+
+                // 組み込んだ商品ページも同じ。主画面の今の画面にならないので、外さないと使っている商品の見張りを聞き続ける
+                leavingItem?.OnLeaving();
                 OnPropertyChanged(nameof(HasDetail));
                 OnPropertyChanged(nameof(DetailWidthWanted));
             }
