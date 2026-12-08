@@ -60,9 +60,20 @@ public static class StoreIds
     /// <see cref="IsInside"/> は文字の上で中かを見るだけなので、途中のフォルダがほかの場所へのリンクだと、消す処理がリンクの先の実体を消してしまう
     /// （点検29：<c>images\_avatars</c> を使う人の別のフォルダへのリンクにしていると、画像を片付ける処理がその先の同じ名前のフォルダを丸ごと消し得た）。
     /// 保存先の根そのもの（外付けを指すなど、使い方としてあり得る）は見ない——<paramref name="folder"/> には保存先の中の決まったフォルダを渡す。
-    /// 中でない・確かめられないときも「ある」とみなす（消さない側に倒す）
+    /// 中でない・確かめられないときも「ある」とみなす（消さない側に倒す）。
+    /// リンクの見分けは <see cref="StoreTree.IsLink(FileSystemInfo)"/> と同じ（行き先まで見る）。属性の印だけで見ると、
+    /// 保存先が OneDrive の下のときオンデマンドの物をリンクと誤り、消した商品・改変・足した画像が残っていた（Gemini レビュー B6）
     /// </summary>
     public static bool PassesThroughLink(string path, string folder)
+        => PassesThroughLink(
+            path,
+            folder,
+            File.GetAttributes,
+            current => (Directory.Exists(current) ? (FileSystemInfo)new DirectoryInfo(current) : new FileInfo(current)).LinkTarget);
+
+    /// <summary>試験で属性と行き先を差し替える口（本物の OneDrive やリンクに頼らない）。</summary>
+    internal static bool PassesThroughLink(
+        string path, string folder, Func<string, FileAttributes> attributesOf, Func<string, string?> targetOf)
     {
         try
         {
@@ -75,8 +86,9 @@ public static class StoreIds
 
             for (var current = full; current is not null; current = Path.GetDirectoryName(current))
             {
-                if ((File.Exists(current) || Directory.Exists(current))
-                    && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                var here = current;
+                if ((File.Exists(here) || Directory.Exists(here))
+                    && StoreTree.IsLink(attributesOf(here), () => targetOf(here)))
                 {
                     return true;
                 }

@@ -99,16 +99,22 @@ public static class StoreTree
     /// リンク（行き先を持つ印）か。ほかの数え方もこれで見分ける——数え方が所によって違うと、
     /// 登録の時に数えた値と後で数え直した値が合わなくなる（引越しの候補。2026-10-07）
     /// </summary>
-    public static bool IsLink(FileSystemInfo info)
+    public static bool IsLink(FileSystemInfo info) => IsLink(info.Attributes, () => info.LinkTarget);
+
+    /// <summary>
+    /// <see cref="IsLink(FileSystemInfo)"/> の見分けの本体。属性に印があっても行き先が無い物（OneDrive のオンデマンドのファイル・フォルダなど
+    /// クラウドの印）はリンクではない。試験で属性と行き先を差し替えるために分けている（本物の OneDrive に頼らない）
+    /// </summary>
+    internal static bool IsLink(FileAttributes attributes, Func<string?> readTarget)
     {
-        if ((info.Attributes & FileAttributes.ReparsePoint) == 0)
+        if ((attributes & FileAttributes.ReparsePoint) == 0)
         {
             return false;
         }
 
         try
         {
-            return info.LinkTarget is not null;
+            return readTarget() is not null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {

@@ -211,7 +211,7 @@ public sealed class TemporaryUnpacker
             }
         }
 
-        var total = targets.Where(item => !item.Entry.FullName.EndsWith('/')).Sum(item => item.Entry.Length);
+        var total = targets.Where(item => !IsFolderEntry(item.Entry)).Sum(item => item.Entry.Length);
         long done = 0;
         progress?.Report(new TemporaryUnpackProgress(done, total));
 
@@ -220,7 +220,7 @@ public sealed class TemporaryUnpacker
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (entry.FullName.EndsWith('/'))
+            if (IsFolderEntry(entry))
             {
                 Directory.CreateDirectory(target);
                 continue;
@@ -230,6 +230,13 @@ public sealed class TemporaryUnpacker
             WriteEntry(entry, target, buffer, ref done, total, progress, cancellationToken);
         }
     }
+
+    /// <summary>
+    /// フォルダの項目か。Windows の道具で作った zip には `\` で終わる項目があり、`/` だけで見ると
+    /// フォルダをファイルとして開こうとして展開全体が失敗していた（Gemini レビュー C2。<see cref="Scanning.UnpackedContentCheck"/> と同じ見方）
+    /// </summary>
+    internal static bool IsFolderEntry(ZipArchiveEntry entry)
+        => entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\');
 
     /// <summary>
     /// zip の中の1件を書き出す。一時展開と、Unity へ送る前の取り出し（<see cref="ExtractEntry"/>）で同じ書き方をする。

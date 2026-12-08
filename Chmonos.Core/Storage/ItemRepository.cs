@@ -760,12 +760,32 @@ public sealed partial class ItemRepository
                 return BrokenItemOutcome.CopyUnreadable;
             }
 
-            SetAside(itemId, path);
+            var movedTo = SetAside(itemId, path);
 
             // 控えは残す（据えた本体と同じ中身。次にアプリが書けば書き直される）
             var temporaryPath = path + ".restore.tmp";
-            File.Copy(copy, temporaryPath, overwrite: true);
-            File.Move(temporaryPath, path, overwrite: true);
+            try
+            {
+                File.Copy(copy, temporaryPath, overwrite: true);
+                File.Move(temporaryPath, path, overwrite: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // 写せなければよけた本体を戻す。戻さないと本体が無くなり、商品が一覧から消えていた（Gemini レビュー B4）
+                if (!File.Exists(path))
+                {
+                    File.Move(movedTo, path);
+                }
+
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+
+                Forget(itemId);
+                throw;
+            }
+
             Forget(itemId);
             return BrokenItemOutcome.Done;
         }

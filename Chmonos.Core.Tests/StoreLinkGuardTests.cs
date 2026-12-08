@@ -72,6 +72,23 @@ public sealed class StoreLinkGuardTests : IDisposable
     }
 
     /// <summary>
+    /// 属性に印があっても行き先の無い物（OneDrive のオンデマンドの物）はリンクと見ない（Gemini レビュー B6）。
+    /// 印だけで見ると、保存先が OneDrive の下のとき消した商品・改変・足した画像が残っていた。
+    /// 本物の OneDrive に頼らないよう、属性と行き先を差し替えて確かめる
+    /// </summary>
+    [Fact]
+    public void 印があっても行き先の無い物は_リンクと見ない()
+    {
+        var images = Make("store", "images");
+        var target = Make("store", "images", "1000001");
+
+        Assert.False(StoreIds.PassesThroughLink(
+            target, images, _ => FileAttributes.Directory | FileAttributes.ReparsePoint, _ => null));
+        Assert.True(StoreIds.PassesThroughLink(
+            target, images, _ => FileAttributes.Directory | FileAttributes.ReparsePoint, path => path + "-先"));
+    }
+
+    /// <summary>
     /// 商品を消すとき、画像のフォルダの途中にリンクがあれば、画像には触らず記録だけを消す。リンクの先の実体は残る
     /// </summary>
     [Fact]

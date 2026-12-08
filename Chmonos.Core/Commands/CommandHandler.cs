@@ -63,8 +63,15 @@ public sealed class CommandHandler
 
     private PendingOperationRunner? _pending;
 
-    private PendingOperationRunner Pending
-        => _pending ??= new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications, Extensions, ShopLinker);
+    /// <summary>
+    /// 二重に当てない守り（走っている記録の一覧）は1つの実体が持つので、必ず1つだけ作る。
+    /// 起動時の続きと初めての操作は別のスレッドから同時に来得るので、無同期の <c>??=</c> では2つ作られて守りが効かなかった（Gemini レビュー B2）。
+    /// 作るのは軽く副作用も無いので、競ったときに捨てる方が出来ても構わない（皆が同じ1つを受け取る）
+    /// </summary>
+    internal PendingOperationRunner Pending
+        => LazyInitializer.EnsureInitialized(
+            ref _pending,
+            () => new PendingOperationRunner(PendingOperations, _items, _userTags, _attributes, _settings, _notifications, Extensions, ShopLinker))!;
 
     /// <summary>やりかけの記録を書けなかったので始めなかったときの文。</summary>
     private const string NotRecordedMessage =
