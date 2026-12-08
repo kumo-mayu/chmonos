@@ -52,6 +52,19 @@ public sealed class TemporaryUnpackerTests : IDisposable
         Assert.Equal("説明", File.ReadAllText(Path.Combine(folder, "readme.txt")));
     }
 
+    /// <summary>Windows の道具で作った zip の `\` で終わるフォルダの項目も、フォルダとして扱う（Gemini レビュー C2。前は展開全体が失敗した）。</summary>
+    [Fact]
+    public void バックスラッシュで終わるフォルダの項目も展開できる()
+    {
+        var zip = MakeZip("win.zip", (@"Textures\", ""), (@"Textures\a.png", "png"), ("b.txt", "中"));
+
+        var folder = new TemporaryUnpacker(Root).Unpack(zip);
+
+        Assert.True(Directory.Exists(Path.Combine(folder, "Textures")));
+        Assert.Equal("png", File.ReadAllText(Path.Combine(folder, "Textures", "a.png")));
+        Assert.Equal("中", File.ReadAllText(Path.Combine(folder, "b.txt")));
+    }
+
     [Fact]
     public void 置き場所の外へ出る名前は書き出さない()
     {
