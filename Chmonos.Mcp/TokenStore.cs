@@ -93,8 +93,14 @@ internal sealed class TokenStore(string path)
             var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(file, Options));
+                // 置き場は既定でユーザーのフォルダだが、場所は変えられる。api.json と同じく本人だけが読める ACL で作る
+                using (var stream = Chmonos.Core.Storage.OwnerOnlyFile.Create(temporary))
+                {
+                    stream.Write(JsonSerializer.SerializeToUtf8Bytes(file, Options));
+                }
+
                 File.Move(temporary, path, overwrite: true);
+                Chmonos.Core.Storage.OwnerOnlyFile.Restrict(path);
             }
             finally
             {
