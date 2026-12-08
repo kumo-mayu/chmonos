@@ -48,6 +48,9 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
     /// <summary>状態が変わった。裏のスレッドから来るので、画面は画面のスレッドへ渡す。</summary>
     public event Action? StateChanged;
 
+    /// <summary>試験用：<see cref="StateChanged"/> を聞いている数（閉じるときに購読が外れたかを見る）。</summary>
+    internal int StateChangedListenerCount => StateChanged?.GetInvocationList().Length ?? 0;
+
     /// <summary>許したソフトの一覧が変わったかもしれない（許した・使った日時を書いた）。裏のスレッドから来る。</summary>
     public event Action? ClientsChanged;
 

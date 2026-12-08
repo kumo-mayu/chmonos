@@ -138,6 +138,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// 帯の ↑・↓・× にいる時の Esc も帯を閉じる。窓のキーが帯より先に受けるので、入力欄の外では
+    /// 後ろの画面のまとめた選びの解除へ流れ、帯は閉じずに選びだけが外れていた
+    /// </summary>
+    private bool TryCloseFindByEscape(KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape || !IsInFindBar(Keyboard.FocusedElement as DependencyObject, FindBar))
+        {
+            return false;
+        }
+
+        CloseFind();
+        e.Handled = true;
+        return true;
+    }
+
+    /// <summary>フォーカスが出ている帯の中にあるか。</summary>
+    internal static bool IsInFindBar(DependencyObject? focused, UIElement findBar)
+        => findBar.Visibility == Visibility.Visible
+            && focused is System.Windows.Media.Visual visual
+            && (ReferenceEquals(visual, findBar) || findBar.IsAncestorOf(visual));
+
     private void OnFindPrevious(object sender, RoutedEventArgs e) => StepFind(-1);
 
     private void OnFindNext(object sender, RoutedEventArgs e) => StepFind(1);

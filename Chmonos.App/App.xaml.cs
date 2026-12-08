@@ -292,10 +292,7 @@ public partial class App : Application
         _tray.ExitRequested += ExitFromTray;
 
         // 作業が静かになったら1回片付ける（画面の無い起動では、起動したときの作業のごみが片付かずに残る。IdleCompactor）
-        _compactor = new Services.IdleCompactor();
-        services.Startup.WorkEnded += _compactor.Note;
-        services.Imports.Finished += _compactor.Note;
-        services.Api.StateChanged += _compactor.Note;
+        _compactor = Services.IdleCompactor.Watch(services);
         _compactor.NoteAfter(TimeSpan.FromSeconds(20));
 
         services.SweepStaleTemporaryFilesLater();
@@ -807,7 +804,6 @@ public partial class App : Application
 
         // 通知を出している途中で閉じると、通知領域に持ち主のいないアイコンが残る（乗せるまで消えない）
         Services.WindowsToast.Clear();
-        _compactor?.Dispose();
         _openRequests?.Dispose();
 
         // API を止めて api.json を「止まった」にする。止まるのを待つのは5秒まで（閉じる操作を API の都合で長く止めない）
@@ -815,6 +811,9 @@ public partial class App : Application
         {
             Core.Diagnostics.AppLog.Warn("閉じるときの API の停止", "5秒待っても止まらなかったので諦めた");
         }
+
+        // 片付けの係は API を止めた後に外す（止まる知らせが片付けの予約に届くので、先に破棄すると例外で後の後始末が飛ぶ）
+        _compactor?.Dispose();
 
         // 一覧の札は API を止めた後に消す（先に消すと、止まる知らせで「ポート無し」の札を書き直して残る。消した後は書き直さない作りだが、順も合わせる）
         _running?.Dispose();

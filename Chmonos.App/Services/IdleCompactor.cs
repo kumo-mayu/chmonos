@@ -17,9 +17,33 @@ internal sealed class IdleCompactor : IDisposable
 
     private readonly Timer _timer;
 
+    /// <summary>破棄の後に合図が来ても何もしない（閉じる途中で API の停止などが合図を送ってくる）。合図は裏のスレッドからも来るので錠で守る</summary>
+    private readonly object _gate = new();
+    private bool _disposed;
+    private Action? _unsubscribe;
+
     public IdleCompactor()
     {
         _timer = new Timer(_ => Compact(), null, Timeout.Infinite, Timeout.Infinite);
+    }
+
+    /// <summary>作業の終わりの合図（起動したときの作業・取り込み・API の状態）を聞く。購読は <see cref="Dispose"/> で外す。</summary>
+    public static IdleCompactor Watch(AppServiceContainer services)
+    {
+        var compactor = new IdleCompactor();
+        var startup = services.Startup;
+        var imports = services.Imports;
+        var api = services.Api;
+        startup.WorkEnded += compactor.Note;
+        imports.Finished += compactor.Note;
+        api.StateChanged += compactor.Note;
+        compactor._unsubscribe = () =>
+        {
+            startup.WorkEnded -= compactor.Note;
+            imports.Finished -= compactor.Note;
+            api.StateChanged -= compactor.Note;
+        };
+        return compactor;
     }
 
     /// <summary>
@@ -29,20 +53,19 @@ internal sealed class IdleCompactor : IDisposable
     private volatile bool _paused;
 
     /// <summary>何かが終わった。<see cref="Quiet"/> の後に片付ける（前の予約は延ばす）。窓を開いている間は予約しない。</summary>
-    public void Note()
-    {
-        if (!_paused)
-        {
-            _timer.Change(Quiet, Timeout.InfiniteTimeSpan);
-        }
-    }
+    public void Note() => Schedule(Quiet);
 
     /// <summary>指定の時間の後に片付ける（何も合図が来ないときの保険）。</summary>
-    public void NoteAfter(TimeSpan delay)
+    public void NoteAfter(TimeSpan delay) => Schedule(delay);
+
+    private void Schedule(TimeSpan delay)
     {
-        if (!_paused)
+        lock (_gate)
         {
-            _timer.Change(delay, Timeout.InfiniteTimeSpan);
+            if (!_paused && !_disposed)
+            {
+                _timer.Change(delay, Timeout.InfiniteTimeSpan);
+            }
         }
     }
 
@@ -52,7 +75,13 @@ internal sealed class IdleCompactor : IDisposable
         _paused = shown;
         if (shown)
         {
-            _timer.Change(Timeout.Infinite, Timeout.Infinite);
+            lock (_gate)
+            {
+                if (!_disposed)
+                {
+                    _timer.Change(Timeout.Infinite, Timeout.Infinite);
+                }
+            }
         }
         else
         {
@@ -72,5 +101,19 @@ internal sealed class IdleCompactor : IDisposable
         GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 
-    public void Dispose() => _timer.Dispose();
+    public void Dispose()
+    {
+        _unsubscribe?.Invoke();
+        _unsubscribe = null;
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _timer.Dispose();
+        }
+    }
 }

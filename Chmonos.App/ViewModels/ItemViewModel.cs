@@ -18,7 +18,7 @@ namespace Chmonos.App.ViewModels;
 /// 商品ページ。BOOTHの商品ページを参考にしつつ、ローカルの情報から組み立てる。
 /// 閲覧専用にしているのは決定事項（編集はEdit画面へ一本化し、保存経路を1つに保つ）。
 /// </summary>
-public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, ITextMenuHost, IGalleryHost, IPendingWrites
+public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, ITextMenuHost, IGalleryHost, IPendingWrites, ILeavingScreen
 {
     private readonly AppServiceContainer _services;
     private readonly MainViewModel _main;

@@ -81,6 +81,22 @@ public sealed partial class ItemViewModel
         }
     }
 
+    /// <summary>
+    /// このページはもう出ない。見張りの購読を外す（見張りはアプリが閉じるまで生きる）。
+    /// 組み込んだページは主画面の今の画面にならず、下の見えていない時の取りやめが効かないので、持ち主が差し替え・閉じる・離れる時に呼ぶ
+    /// </summary>
+    public void OnLeaving()
+    {
+        if (_listensToUsedItems)
+        {
+            _main.UsedItems.Changed -= OnUsedItemsChanged;
+            _listensToUsedItems = false;
+        }
+    }
+
+    /// <summary>試験用：見張りを聞いているか。</summary>
+    internal bool ListensToUsedItems => _listensToUsedItems;
+
     private void OnUsedItemsChanged(object? sender, EventArgs e)
         => RunOnUiThread(() =>
         {

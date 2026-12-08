@@ -131,6 +131,14 @@ public partial class SettingsView : UserControl
     /// 欄を選んでキーを押すと、そのキーに割り当てる（#43）。
     /// 修飾キーだけの段階ではまだ決めない。Backspace・Delete で外す。Tab は次の欄へ（奪うと抜けられない）。
     /// </summary>
+    /// <summary>
+    /// ショートカットの欄で割り当てずに通すキー。Tab・Shift+Tab は欄を移る、Esc はやめる。
+    /// Shift+Tab を割り当てに取ると、キーボードだけでは前の欄へ戻れずに閉じ込められる。Ctrl+Tab などは割り当てられるまま残す
+    /// </summary>
+    internal static bool PassesThrough(Key key, ModifierKeys modifiers)
+        => (modifiers == ModifierKeys.None && key is Key.Tab or Key.Escape)
+            || (modifiers == ModifierKeys.Shift && key == Key.Tab);
+
     private void OnShortcutKeyDown(object sender, KeyEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: ShortcutRow row } || DataContext is not SettingsViewModel settings)
@@ -146,7 +154,7 @@ public partial class SettingsView : UserControl
         }
 
         var modifiers = Keyboard.Modifiers;
-        if (modifiers == ModifierKeys.None && key is Key.Tab or Key.Escape)
+        if (PassesThrough(key, modifiers))
         {
             return;
         }
