@@ -3,13 +3,14 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Chmonos.App.Tests.Support;
 using Chmonos.App.ViewModels;
+using Chmonos.App.Views;
 using Chmonos.Core.Models;
 
 namespace Chmonos.App.Tests;
 
 /// <summary>
 /// 共通素体の見方の、探して足す1本の欄（ユーザ判断 2026-11-20・⑤）。候補は素体に入ったアバターの名前（探すための物で、素体の名前は候補にしない）。
-/// Enter はアバターの候補ならその名前で絞るだけで書かず、ほかの語は素体として足す。「追加」はいつも足す。名前・ID は作り物。
+/// Enter はアバターの候補ならその名前で絞るだけで書かず、ほかの語も足さない（A1）。「追加」と Ctrl+Enter はいつも足す。名前・ID は作り物。
 /// </summary>
 public class AvatarBaseSearchAddTests
 {
@@ -68,17 +69,55 @@ public class AvatarBaseSearchAddTests
     });
 
     [Fact]
-    public Task Enterで候補に無い語を決めると_素体として足し_欄を空ける() => TestApp.Run(async app =>
+    public Task Enterで候補に無い語を決めても_足さずに語を残す() => TestApp.Run(async app =>
     {
+        // 探すつもりで部分的な名前のまま Enter を押すと足されていた（ユーザ判断 2026-12-11・A1）。足すのは「追加」か Ctrl+Enter
         var avatars = await OpenAsync(app);
+        var writes = app.Store.Avatars.WriteCount;
 
         avatars.BaseQuery = "新しい素体";
         avatars.BaseSearchCommitCommand.Execute("新しい素体");
         await app.SettleAsync();
+
+        Assert.Equal(2, avatars.Bases.Count);
+        Assert.Equal("新しい素体", avatars.BaseQuery);
+        Assert.Equal(string.Empty, avatars.AddBaseNote.Text);
+        Assert.Equal(writes, app.Store.Avatars.WriteCount);
+    });
+
+    [Fact]
+    public Task CtrlEnterは打った語を素体として足し_欄を空ける_素のEnterは欄に任せる() => TestApp.Run(async app =>
+    {
+        var avatars = await OpenAsync(app);
+        var view = new AvatarsView { DataContext = avatars };
+        avatars.BaseQuery = "新しい素体";
+
+        // 素の Enter は受けない（SuggestBox が探す・候補を決める）
+        Assert.False(view.HandleBaseSearchEnter(System.Windows.Input.ModifierKeys.None));
+        await app.SettleAsync();
+        Assert.Equal(2, avatars.Bases.Count);
+
+        Assert.True(view.HandleBaseSearchEnter(System.Windows.Input.ModifierKeys.Control));
         await UiThread.Until(() => avatars.Bases.Count == 3, "足した素体が並ぶ");
 
         Assert.Equal("新しい素体", avatars.SelectedBase?.Name);
         Assert.Equal(string.Empty, avatars.BaseQuery);
+    });
+
+    [Fact]
+    public Task CtrlEnterで今ある素体の名前は_書かずに選んで既にありますと言う() => TestApp.Run(async app =>
+    {
+        var avatars = await OpenAsync(app);
+        var view = new AvatarsView { DataContext = avatars };
+        var writes = app.Store.Avatars.WriteCount;
+        avatars.BaseQuery = "別の素体";
+
+        Assert.True(view.HandleBaseSearchEnter(System.Windows.Input.ModifierKeys.Control));
+        await app.SettleAsync();
+
+        Assert.Equal("共通素体「別の素体」は既にあります。", avatars.AddBaseNote.Text);
+        Assert.Equal("別の素体", avatars.SelectedBase?.Name);
+        Assert.Equal(writes, app.Store.Avatars.WriteCount);
     });
 
     [Fact]

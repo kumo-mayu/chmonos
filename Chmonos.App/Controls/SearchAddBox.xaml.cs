@@ -7,8 +7,8 @@ namespace Chmonos.App.Controls;
 
 /// <summary>
 /// 検索と追加を1本にした欄（タグの管理・属性の管理の左。ユーザ指示 2026-10-02）。
-/// 打つと一覧が絞られる。欄の右の「追加」を押すと <see cref="AddCommand"/>、欄で Enter を押すと <see cref="SubmitCommand"/> が動く
-/// （Enter は同じ名前があればその行を選び、無ければ足す。画面の側が決める）。
+/// 打つと一覧が絞られる。欄の右の「追加」か Ctrl+Enter で <see cref="AddCommand"/>、欄で Enter を押すと <see cref="SubmitCommand"/> が動く
+/// （探すのと足すのを兼ねる欄では、Enter は探す・選ぶだけで足さない。ユーザ判断 2026-12-11・A1。足すだけの欄は Submit に Add と同じ物を渡す）。
 /// 足せなかった理由は <see cref="NoticeText"/> として欄のすぐ下に出す
 /// </summary>
 public partial class SearchAddBox : UserControl
@@ -34,9 +34,23 @@ public partial class SearchAddBox : UserControl
     public static readonly DependencyProperty AddCommandProperty =
         DependencyProperty.Register(nameof(AddCommand), typeof(ICommand), typeof(SearchAddBox));
 
-    /// <summary>欄で Enter を押したとき（足す・選ぶのどちらかは画面の側が決める）。</summary>
+    /// <summary>欄で素の Enter を押したとき。探すのと足すのを兼ねる欄では足さない（同じ名前を選ぶ・何もしない）。</summary>
     public static readonly DependencyProperty SubmitCommandProperty =
         DependencyProperty.Register(nameof(SubmitCommand), typeof(ICommand), typeof(SearchAddBox));
+
+    /// <summary>
+    /// 「追加」の吹き出し。探すのと足すのを兼ねる欄では Ctrl+Enter を出す（Enter では足さないので、足すキーを見せる）。
+    /// 足すだけの欄（Enter で足す）は付けなくてよい
+    /// </summary>
+    public static readonly DependencyProperty AddToolTipProperty =
+        DependencyProperty.Register(nameof(AddToolTip), typeof(string), typeof(SearchAddBox),
+            new PropertyMetadata(null, (d, e) => ((SearchAddBox)d).AddButton.ToolTip = e.NewValue as string));
+
+    public string? AddToolTip
+    {
+        get => (string?)GetValue(AddToolTipProperty);
+        set => SetValue(AddToolTipProperty, value);
+    }
 
     public SearchAddBox()
     {
@@ -101,20 +115,39 @@ public partial class SearchAddBox : UserControl
 
     private void OnInputKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter)
+        if (e.Key == Key.Enter)
         {
-            return;
+            e.Handled = HandleEnter(Keyboard.Modifiers);
         }
+    }
+
+    /// <summary>
+    /// 欄で Enter を押した。素の Enter は <see cref="SubmitCommand"/>（探す・選ぶ）、Ctrl+Enter は「追加」と同じ <see cref="AddCommand"/>
+    /// （ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた）。ほかの修飾キー付きは受けない。
+    /// 修飾キーは引数で受ける（実キーボードの状態を読むと試験が左右される・docs/dev/app-tests.md）
+    /// </summary>
+    internal bool HandleEnter(ModifierKeys modifiers)
+    {
+        if (modifiers is not (ModifierKeys.None or ModifierKeys.Control))
+        {
+            return false;
+        }
+
+        // Ctrl+Enter は「追加」を押したのと同じ。空白だけで「追加」が押せない間は足さない
+        var command = modifiers == ModifierKeys.None ? SubmitCommand
+            : AddButton.IsEnabled ? AddCommand
+            : null;
 
         // 打ってすぐ Enter を押すと、結び付けの待ち（Delay=200）で画面の側の文字がまだ前の物のまま。先に流し込む
         Input.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 
-        if (SubmitCommand?.CanExecute(null) == true)
+        if (command?.CanExecute(null) == true)
         {
-            SubmitCommand.Execute(null);
+            command.Execute(null);
         }
 
-        e.Handled = true;
+        // 窓の Ctrl+Enter（変換の「確認済みにして次へ」など）へ抜けさせない
+        return true;
     }
 
     private void OnAddClick(object sender, RoutedEventArgs e)

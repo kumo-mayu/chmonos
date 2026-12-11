@@ -187,12 +187,13 @@
                         <TextBlock Text="大分類を検索・追加" Style="{StaticResource Caption}" Margin="2,0,0,4" />
                         <!--
                             検索と追加は1本の欄（ユーザ指示 2026-10-02。「入力欄には候補を付ける」の例外・ui-input.md）。
-                            打つと一覧が絞られ、欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない
+                            打つと一覧が絞られ、欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない。
+                            Enter は同じ名前の行を選ぶだけで足さない。足すのは「追加」か Ctrl+Enter（ユーザ判断 2026-12-11・A1）
                         -->
                         <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" controls:ScreenSearchBox.IsTarget="True"
                                                Placeholder="検索、または追加（例：衣装）"
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddTopCommand}"
-                                               SubmitCommand="{Binding SubmitFilterCommand}"
+                                               SubmitCommand="{Binding SubmitFilterCommand}" AddToolTip="打った名前の大分類を追加します（Ctrl + Enter）"
                                                AutomationProperties.Name="大分類を検索・追加"
                                                AutomationProperties.AutomationId="TagFilterInput"
                                                ToolTip="大分類・小分類の名前とメモを探します。" />
@@ -547,7 +548,8 @@
                                 <controls:SplitRowPanel Margin="0,10,0,0" Gap="12" MinLeftWidth="200">
                                     <!--
                                         小分類の探す欄と足す口は1本（ユーザ指示 2026-11-18：左の大分類と同じ「検索欄＋追加」）。
-                                        打つと小分類・商品が絞られ、欄の右の「追加」か Enter で、打った名前の小分類を足す。同じ名前なら欄の下に「既にあります」。
+                                        打つと小分類・商品が絞られ、欄の右の「追加」か Ctrl+Enter で、打った名前の小分類を足す。同じ名前なら欄の下に「既にあります」。
+                                        Enter は絞るだけで足さない（ユーザ判断 2026-12-11・A1。探すつもりの Enter で足されていた）。
                                         欄の下の1行は部品が常に取る（出入りで下が跳ねない）
                                     -->
                                     <!-- 欄の幅は右に残った幅いっぱいで、420 までにする（MaxWidth だけだと Stretch の欄が中央に寄る） -->
@@ -559,7 +561,7 @@
                                         <controls:SearchAddBox MinWidth="200" Text="{Binding ItemFilter, UpdateSourceTrigger=PropertyChanged}"
                                                                Placeholder="小分類・商品を探す、または小分類を追加"
                                                                NoticeText="{Binding AddSubNotice.Text}" NoticeIsWarning="{Binding AddSubNotice.IsWarning}"
-                                                               AddCommand="{Binding AddSubCommand}" SubmitCommand="{Binding AddSubCommand}"
+                                                               AddCommand="{Binding AddSubCommand}" AddToolTip="打った名前の小分類を追加します（Ctrl + Enter）"
                                                                AutomationProperties.Name="この大分類の中を小分類・商品で探す、または小分類を追加"
                                                                AutomationProperties.AutomationId="TagItemFilterInput"
                                                                ToolTip="小分類の名前・メモと、商品名・ショップ名・メモでも探します。" />
