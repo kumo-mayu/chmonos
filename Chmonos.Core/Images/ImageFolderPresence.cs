@@ -5,14 +5,14 @@ namespace Chmonos.Core.Images;
 ///
 /// 読み直しは取り込み中は10秒ごとに走り、2000件で「存在の確認＋日時」を4,000回、
 /// さらに「画像を取得中」の判定で「存在の確認＋列挙」を4,000回していた（温まった状態で 201ms。
-/// <c>docs/research/memory-budget.md</c> 2026-09-29）。日時は1回の問い合わせにし、
+/// <c>docs/research/memory-budget.md</c>）。日時は1回の問い合わせにし、
 /// 絵があるかは、フォルダの日時が前の読み直しから変わった商品だけ調べ直す（40ms）。
 ///
 /// 親の <c>images</c> を1回列挙して子の日時を得る形（<see cref="ListStamps"/>）は、**前の日時が無い最初の読み直しだけ**に使う。
 /// 列挙で返る子フォルダの日時は、子にファイルを足しても消しても古いままで、直接問い合わせるまで新しくならなかった
-/// （測った担当が確かめた。2026-12-04 にも NTFS で再び確かめた）。2回目からは1つずつ問い合わせる（<see cref="Stamp"/>）。
+/// （測った担当が確かめた。も NTFS で再び確かめた）。2回目からは1つずつ問い合わせる（<see cref="Stamp"/>）。
 /// 最初の読み直しで古い日時を取っても、次の読み直しで今の日時との違いとして拾うので、取り逃しは1回の読み直しの間だけ。
-/// 2万件で、1つずつは 1.2〜1.6秒、列挙は 20〜30ms（2026-12-04 に perf20k-ext で測った）。
+/// 2万件で、1つずつは 1.2〜1.6秒、列挙は 20〜30ms（perf20k-ext で測った）。
 /// </summary>
 public static class ImageFolderPresence
 {
@@ -45,14 +45,14 @@ public static class ImageFolderPresence
         }
     }
 
-    /// <summary>フォルダが無いときに <see cref="Directory.GetLastWriteTimeUtc"/> が返す値（1601-01-01）。</summary>
+    /// <summary>フォルダが無いときに <see cref="Directory.GetLastWriteTimeUtc"/> が返す値。</summary>
     private static readonly DateTime NoFolder = DateTime.FromFileTimeUtc(0);
 
     /// <summary>
     /// フォルダの更新時刻（中のファイルを足す・消すと変わる）。無ければ最小値（作られたら変わったと分かる）。
     ///
     /// <see cref="Directory.Exists"/> で先に確かめると問い合わせが2回になる。
-    /// 無いフォルダは例外にならず 1601-01-01 が返るので、それを最小値に読み替える。
+    /// 無いフォルダは例外にならず が返るので、それを最小値に読み替える。
     /// </summary>
     public static DateTime Stamp(string directory)
     {

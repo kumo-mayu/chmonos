@@ -38,11 +38,11 @@ public sealed record StoreRoot(string Path, StoreRootSource Source);
 public static class StoreLocation
 {
     /// <summary>既定の保存先。<c>location.json</c> もここに置く。</summary>
-    // 2026-09-14 に BoothAssetManager から改名（公式の BOOTH Library Manager と取り違えられないよう・docs/research/booth-terms.md）。
+    // に BoothAssetManager から改名（公式の BOOTH Library Manager と取り違えられないよう・docs/research/booth-terms.md）。
     // v1.0.0 より前の名前なので、古い名前のフォルダは読み替えない。持っている人は手でフォルダ名を変える
     //
     // 環境変数 CHMONOS_DEFAULT_HOME があれば、そこを既定の場所として扱う（location.json もそこに置く）。
-    // 引越しの最後の「location.json を書き換えて開き直す」は、置き場が本番に固定だと試験で通せなかった（2026-10-06）。
+    // 引越しの最後の「location.json を書き換えて開き直す」は、置き場が本番に固定だと試験で通せなかった。
     // CHMONOS_HOME では足りない：あれは location.json を読まずに保存先を決める逃げ道で、場所を変える操作も塞ぐ。
     // 既定の保存先ごと差し替えるのは、location.json が無い・読めないときに落ちる先も本番にしないため
     public static string DefaultRoot => DefaultRootOverride ?? System.IO.Path.Combine(
@@ -66,7 +66,7 @@ public static class StoreLocation
     ///
     /// 試験や確かめの道具はアプリの一式（<c>AppServiceContainer</c>・<c>MainViewModel</c>）をそのまま組むので、
     /// 環境変数を入れ忘れる・入れる順番を誤ると、本当の保存先を開いて、起動時の取り込みと BOOTH への取り直しまで走らせてしまう。
-    /// 2026-09-30 に実際に起きた：道具の作りかけの版が友人のデータの写し（本番の location.json が指していた）を開き、
+    /// に実際に起きた：道具の作りかけの版が友人のデータの写し（本番の location.json が指していた）を開き、
     /// 商品19件を BOOTH から取り直した。気を付けるのではなく、指定が無ければ止まるようにする
     /// </summary>
     public static bool AllowsUserStore { get; set; }
@@ -203,7 +203,7 @@ public static class StoreLocation
         }
 
         // 引越し・戻すの途中で止まった写しかけは、管理ファイルがあっても商品の大半が欠けている。
-        // ライブラリと見ると「選んだ場所のデータを使う」で欠けたライブラリへ切り替わった（実機の確かめ 2026-10-07）
+        // ライブラリと見ると「選んだ場所のデータを使う」で欠けたライブラリへ切り替わった
         if (UnfinishedCopy.IsAt(root))
         {
             return false;

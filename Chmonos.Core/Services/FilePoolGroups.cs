@@ -5,7 +5,7 @@ namespace Chmonos.Core.Services;
 /// <summary>重複回数（選んだ商品の中で持つ商品の数）で絞るときの向き（plan 30「以下・以上・のみ」）。</summary>
 public enum HolderCountFilter
 {
-    /// <summary>n 以下（既定。ユーザ判断 2026-11-11「基本は n 以下を表示」）。</summary>
+    /// <summary>n 以下（既定。ユーザ判断「基本は n 以下を表示」）。</summary>
     AtMost,
 
     /// <summary>n 以上。</summary>
@@ -22,13 +22,13 @@ public enum HolderCountFilter
 public sealed record PooledGroup(string Name, IReadOnlyList<PooledFile> Files, IReadOnlyList<string> PackageNames);
 
 /// <summary>
-/// ファイルの割り振り（plan 30）の組分けと絞り。**読むだけ**。
+/// ファイルの割り振りの組分けと絞り。**読むだけ**。
 ///
-/// 組の名前は、ファイル名の頭から区切りの最初の1つまで（ユーザ指示 2026-11-11「頭文字単位で折りたたみ」）。
+/// 組の名前は、ファイル名の頭から区切りの最初の1つまで（ユーザ指示「頭文字単位で折りたたみ」）。
 /// 区切りは <c>_</c>・<c>-</c>・半角と全角の空白・<c>.</c>・括弧（始まりと終わり）と、版の印（v1.0・Ver1.2・ver.）の前。
 /// 英字だけが続く名前は大文字小文字の切れ目で切らない（plan 30。測った結果、切ると別の作者の物どうしが1つの組に寄った）。
 ///
-/// 測った結果（2026-11-11・手元の確かめ用のダウンロードの zip 31 本と中の unitypackage 43 本。名前は記録しない）：
+/// 測った結果（手元の確かめ用のダウンロードの zip 31 本と中の unitypackage 43 本。名前は記録しない）：
 /// どの区切りの候補を入れても組は同じで、効いていたのは <c>_</c> だけだった（下見の名前がほぼ全部「作者や素体の名前_種類_版」の形）。
 /// ほかの区切りは作り物の名前（試験 <c>FilePoolGroupsTests</c>）で決めた。外れても組が細かくなるだけで、付け外しには響かない。
 /// </summary>

@@ -24,7 +24,7 @@ public enum ConversionTreatment
 
 /// <summary>
 /// 実質の扱いを組む所。前は商品ページ（App の <c>ItemConversionEditor</c>）の文の中で組んでいた。外から使う API も同じ答えを返すため、
-/// 画面と API が同じ関数を呼ぶよう Core に置く（ユーザ判断 2026-11-27「Core へ移しましょう」。外で組むとずれる）。
+/// 画面と API が同じ関数を呼ぶよう Core に置く（ユーザ判断「Core へ移しましょう」。外で組むとずれる）。
 /// </summary>
 public static class ConversionTreatments
 {

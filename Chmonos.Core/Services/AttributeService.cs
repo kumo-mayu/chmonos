@@ -11,7 +11,7 @@ public sealed record AttributeUsage
     /// <summary>評価が入っているitem数。未評価は数えない。</summary>
     public required int ItemCount { get; init; }
 
-    /// <summary>付いているが値はまだの item 数（<see cref="ItemCount"/> とは重ならない。ユーザ判断 2026-11-20）。</summary>
+    /// <summary>付いているが値はまだの item 数（<see cref="ItemCount"/> とは重ならない。ユーザ判断）。</summary>
     public int PendingCount { get; init; }
 
     /// <summary>入っている値の平均。1件も無ければ null。</summary>
@@ -203,7 +203,7 @@ public sealed class AttributeService : IAttributeService
         var target = newName.Trim();
 
         // 表記まで同じときだけ何もしない。大文字と小文字だけの変更（vrchat → VRChat）は改名として通す
-        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった。点検 2026-09-28）
+        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった）
         if (target.Length == 0 || string.Equals(oldName, target, StringComparison.Ordinal))
         {
             return new AttributeEditResult { Master = _store.Attributes.Load(), ItemsUpdated = 0 };

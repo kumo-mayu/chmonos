@@ -78,13 +78,13 @@ public sealed class ImportSummary
     public int FilesSkippedAsUnpacked { get; init; }
 
     /// <summary>
-    /// 権限などで読めず、取り込めなかったファイル数（E4）。**0 でないときだけ画面に出す。**
+    /// 権限などで読めず、取り込めなかったファイル数。**0 でないときだけ画面に出す。**
     /// 黙って飛ばしていたので、取り込んだつもりの物が入っていないことに気付けなかった。
     /// </summary>
     public int FilesUnreadable { get; init; }
 
     /// <summary>
-    /// 権限などで中を読めず、取り込めなかったフォルダの数（大容量の確かめ #5・2026-09-30）。**0 でないときだけ画面に出す。**
+    /// 権限などで中を読めず、取り込めなかったフォルダの数。**0 でないときだけ画面に出す。**
     /// 前は黙って空として飛ばしていた。中に何件あったかは読めないので、ファイルの数には足さず別に数える。
     /// </summary>
     public int FoldersUnreadable { get; init; }
@@ -92,19 +92,19 @@ public sealed class ImportSummary
     /// <summary>
     /// 中身が手元に無いクラウドのファイル（OneDrive の「オンラインのみ」）で、読まなかった数。
     /// 読むとダウンロードが始まるので取り込まないが、黙って飛ばすと取り込んだつもりの物が入っていないことに
-    /// 気付けない。数と次の手（「常にこのデバイスに保持する」）を結果に出す（ユーザ判断 2026-09-23）。
+    /// 気付けない。数と次の手（「常にこのデバイスに保持する」）を結果に出す（ユーザ判断）。
     /// 読めなかった物（<see cref="FilesUnreadable"/>）とは直し方が違うので別に数える。
     /// </summary>
     public int FilesOnlineOnly { get; init; }
 
     /// <summary>
-    /// 取り込み元の中で、たどらなかったジャンクション・シンボリックリンクの数（見つからない・移動の点検 15）。
+    /// 取り込み元の中で、たどらなかったジャンクション・シンボリックリンクの数。
     /// 中の物は取り込んでいない。リンク先を取り込み元に足せば取り込める。
     /// </summary>
     public int LinksSkipped { get; init; }
 
     /// <summary>
-    /// zip として開けず、未確定に「壊れたzip」の印を付けて置いた数（大容量の確かめ 問題4・ユーザ判断 2026-09-30）。**0 でないときだけ画面に出す。**
+    /// zip として開けず、未確定に「壊れたzip」の印を付けて置いた数（ユーザ判断）。**0 でないときだけ画面に出す。**
     /// 読めなかった物（<see cref="FilesUnreadable"/>）とは別に数える——あちらは取り込めていない物で、直し方は「閉じて取り込み直す」。
     /// こちらは取り込めていて（未確定にある）、直し方は「ダウンロードし直す」。
     /// 数えるのは未確定に置いた物だけ。商品に結び付いた物は次の手の案内が違う（未確定の画面には無い）ので、
@@ -113,7 +113,7 @@ public sealed class ImportSummary
     public int FilesBrokenArchive { get; init; }
 
     /// <summary>
-    /// zip として開けず、商品のファイルの記録に印を付けた数（ユーザ判断 2026-09-30）。**0 でないときだけ画面に出す。**
+    /// zip として開けず、商品のファイルの記録に印を付けた数（ユーザ判断）。**0 でないときだけ画面に出す。**
     /// この取り込みで開いてみた物だけを数える（走査していない取り込み元の物は見ていない）。
     /// 新しく結び付いた物も、前から商品が持っていた物も入る——壊れた zip は中身の一覧が空なので、取り込むたびに開き直している。
     /// </summary>
@@ -133,7 +133,7 @@ public sealed class ImportSummary
     public int ItemsAlreadyKnown { get; init; }
 
     /// <summary>
-    /// 非表示の商品のうち、この取り込みで新しいファイルが付いた物（見つけた順・同じ商品は1回。ユーザ判断 2026-12-04）。
+    /// 非表示の商品のうち、この取り込みで新しいファイルが付いた物（見つけた順・同じ商品は1回。ユーザ判断）。
     /// 黙って非表示のままにすると、付いたことにも戻し方にも気付けない。主画面の帯で非表示を解除するかを聞くために持つ。
     /// 外すのは人が押したときだけ（推定を自動で確定しないのと同じ）。外へ出す件数（API の知らせ）には載せない
     /// </summary>
@@ -146,7 +146,7 @@ public sealed class ImportSummary
     public int TemporaryFailures { get; init; }
 
     /// <summary>
-    /// 応答の無い失敗か 5xx が続いたので、問い合わせを打ち切ったか。打ち切ったならその理由（ユーザ判断 2026-09-29）。
+    /// 応答の無い失敗か 5xx が続いたので、問い合わせを打ち切ったか。打ち切ったならその理由（ユーザ判断）。
     /// 打ち切っていれば、<see cref="TemporaryFailures"/> には打ち切って問い合わせなかった商品も入る。
     /// </summary>
     public BoothOutageKind Stopped { get; init; }
@@ -230,7 +230,7 @@ public sealed partial class ImportPipeline : IImportPipeline
     private readonly Services.VolumeTable? _volumes;
 
     /// <summary>
-    /// 見つからなくなった日時の見回り。アプリでは起動時の見回りと同じ1つを渡し、重ならないようにする（ユーザ判断 2026-10-05）。
+    /// 見つからなくなった日時の見回り。アプリでは起動時の見回りと同じ1つを渡し、重ならないようにする（ユーザ判断）。
     /// </summary>
     private readonly Services.MissingMarksSweep _missingMarks;
 
@@ -288,7 +288,7 @@ public sealed partial class ImportPipeline : IImportPipeline
     /// 「1回の取り込み」なので、途中で足したぶんも同じ数字に入っていてほしい。
     /// </summary>
     /// <remarks>
-    /// **全体を画面のスレッドの外で回す**（2026-09-24）。Core は続きを元の文脈へ戻すので、画面から始めた取り込みは
+    /// **全体を画面のスレッドの外で回す**。Core は続きを元の文脈へ戻すので、画面から始めた取り込みは
     /// 走査以外（全件の読み込み・登録したフォルダの測り直し・zip の後の組み立て・商品の書き込み・③の検出）を画面のスレッドで回していた
     /// （作り物の 300 本の取り込み直しで、1回 2.5秒のうち 2.0秒が画面のスレッド）。
     /// 画面への知らせは、進み具合（画面の <c>Progress</c>）・通信の様子・画像の保存とも画面のスレッドへ運んで受けている。
@@ -313,13 +313,13 @@ public sealed partial class ImportPipeline : IImportPipeline
         // その結果、起動時に出る「前回は N / M 件まで進んで中断しました」が、
         // 前回ではなくもっと前の回の数字のことがあった（走査は最も長い段なので、そこで止めるのは珍しくない）
         //
-        // ただし**前の回に BOOTH の不調で取れなかった商品は引き継ぐ**（ユーザ判断 2026-09-23・#10）。
+        // ただし**前の回に BOOTH の不調で取れなかった商品は引き継ぐ**（ユーザ判断）。
         // 別のフォルダを取り込んだだけで消すと、取り直す手が無くなる。取り直せたところで外す
         var totals = new ImportTotals();
         totals.CarryUnfetched(_store.ImportState.Load().UnfetchedItems);
         await _store.ImportState.SaveAsync(new ImportState { Unfetched = totals.Unfetched }, cancellationToken);
 
-        // 走査の控えは、控えたのと別のディスクの上なら使い回さない（点検の16）。今のディスクは周回の頭の見方の写しで見る（周回ごとに読み直す）
+        // 走査の控えは、控えたのと別のディスクの上なら使い回さない。今のディスクは周回の頭の見方の写しで見る（周回ごとに読み直す）
         var cacheVolumes = Services.VolumeSnapshot.Empty;
         var scanCache = new ScanCacheIndex(_store.ScanCache.Load(), path => cacheVolumes.SerialAt(path));
         var exclusions = new ExclusionFilter(_store.Excluded.Load());
@@ -335,7 +335,7 @@ public sealed partial class ImportPipeline : IImportPipeline
         // この取り込みで中身を見たファイルの場所。終わりに、同じ中身の移した元（もう無い場所）を走査の控えから落とす
         var seenPaths = new List<string>();
 
-        // unitypackage の中身を裏で読む（2026-09-13 ユーザ判断）。問い合わせは1本ずつ1.5秒空けるので、その間 CPU とディスクは空いている。
+        // unitypackage の中身を裏で読む（ユーザ判断）。問い合わせは1本ずつ1.5秒空けるので、その間 CPU とディスクは空いている。
         // 前の取り込みで読み残した物（中断など）も、最初の周回で一緒に拾う
         var unityPending = _unityPackages is null ? null : await _unityPackages.FindPendingAsync(cancellationToken);
         var unityWork = new List<Task>();
@@ -360,7 +360,7 @@ public sealed partial class ImportPipeline : IImportPipeline
                 }
 
                 // 画像は1件ずつ取り、そのたびに積まれたフォルダが無いかを見る。
-                // 積まれていれば、その場で次の周回（走査〜①②③）へ移る（U5）
+                // 積まれていれば、その場で次の周回（走査〜①②③）へ移る
                 totals.AddImages(await DrainImagesAsync(images, work, progress, cancellationToken));
                 continue;
             }
@@ -374,18 +374,18 @@ public sealed partial class ImportPipeline : IImportPipeline
             measuredFolders = true;
             cacheVolumes = probe.Volumes;
 
-            // この周回で記録するパスは今のドライブ文字で書かれるので、文字と通し番号の組はここで確か（ユーザ判断 2026-09-14）
+            // この周回で記録するパスは今のドライブ文字で書かれるので、文字と通し番号の組はここで確か（ユーザ判断）
             await RecordVolumesAsync(folders, cancellationToken);
             unseenPlaces.AddRange(folders.Where(UnresolvedMerge.IsOnMissingVolume));
             scannedTargets.AddRange(folders);
 
-            // **走査に入る前に、対象と「走査の途中」を書く**（2026-09-30・大容量の確かめ #2）。
+            // **走査に入る前に、対象と「走査の途中」を書く**。
             // 前は記録を書くのが①で1件取れたときだけだったので、走査・ID の特定の途中（大きなライブラリでは最も長い段）で
             // 閉じるか中止すると、始めに書いた空の記録のまま残り、次の起動で帯も起動時の続きも出なかった。
             // 走査の控えは10秒ごとに書くので、続きから走査し直してもハッシュを取り直すのは閉じる直前の分だけ
             await SaveProgressAsync(totals, work, cancellationToken, scanning: true);
 
-            // **走査は画面のスレッドの外で回す**（ユーザ判断 2026-09-21・C4）。
+            // **走査は画面のスレッドの外で回す**（ユーザ判断）。
             // `ScanFolders` には `await` が1つも無いので、押した側のスレッドで
             // 全再帰列挙と展開先の実測が丸ごと走り、その間ずっと画面が固まっていた
             //
@@ -400,7 +400,7 @@ public sealed partial class ImportPipeline : IImportPipeline
             perFile.Flush();
             await SaveScanCacheAsync(scanCache, cancellationToken);
 
-            // 在るのに今回見ていない場所の未確定は、片付いたと見ない（見つからない・移動の点検 4・2026-10-05）。
+            // 在るのに今回見ていない場所の未確定は、片付いたと見ない。
             // 前は走査した取り込み元の中というだけで落とし、控えに載っているので監視も拾い直さず、どこにも出なくなっていた
             unseenPlaces.AddRange(scan.Unseen);
             unseenPlaces.AddRange(resolution.Unhashed);
@@ -408,7 +408,7 @@ public sealed partial class ImportPipeline : IImportPipeline
             await DropReplacedPathsAsync(resolution.Replaced, cancellationToken);
             await RelinkMovedFilesAsync(resolution.Relinked, probe, cancellationToken);
 
-            // 記録しているファイルの場所を全部見て、見つからなくなった日時を付け外しする（ユーザ判断 2026-10-04）。
+            // 記録しているファイルの場所を全部見て、見つからなくなった日時を付け外しする（ユーザ判断）。
             // 取り込み1回につき最初の周回だけ（登録したフォルダの測り直しと同じ）。走査で見つけた移し先を結び直した後に見るのは、
             // 移しただけの物に一度「無い」と書いてすぐ消す書き込みを省くため
             if (!sweptFiles)
@@ -464,7 +464,7 @@ public sealed partial class ImportPipeline : IImportPipeline
 
             // この周回の1枚目は、今の列に残っている画像より先に取る。
             // 積んだ物が早く一覧に出ることの方が、前の周回の2枚目より先に要る
-            // 見込み（U1）は②が終わった時点で数えてある（FetchAsync の中）。ここでは列に積むだけ
+            // 見込みは②が終わった時点で数えてある（FetchAsync の中）。ここでは列に積むだけ
             images.Enqueue(fetchResult.WithImages, fetchResult.ShopIcons);
         }
 
@@ -490,7 +490,7 @@ public sealed partial class ImportPipeline : IImportPipeline
         scanCache.RemoveMissingUnder(scannedTargets);
 
         // 監視の新着だけを取り込んだ回は、移した元の場所が取り込み元の下に無い。同じ中身を今回見た、もう無い場所も落とす。
-        // 残すと、元へ戻したときに監視が新着と数えない（見つからない・移動の点検 5・ScanCacheIndex.RemoveMovedAway）
+        // 残すと、元へ戻したときに監視が新着と数えない（ScanCacheIndex.RemoveMovedAway）
         scanCache.RemoveMovedAway(seenPaths);
         await SaveScanCacheAsync(scanCache, cancellationToken);
 
@@ -498,7 +498,7 @@ public sealed partial class ImportPipeline : IImportPipeline
         // BOOTH の不調で取れなかった商品だけは残す——消すと、そのファイルは商品にも未確定にも入らず、
         // 走査の控えに載っているので監視も新しいと数えず、どこにも出てこなくなる（#10）
         //
-        // 応答の無い失敗が続いて打ち切った回は、対象も残す（ユーザ判断 2026-09-29）。②を打ち切った商品は①が済んでいて
+        // 応答の無い失敗が続いて打ち切った回は、対象も残す（ユーザ判断）。②を打ち切った商品は①が済んでいて
         // 取れなかった商品に載らないので、「続きから進む」で対象を走査し直して②へ戻す
         await _store.ImportState.SaveAsync(
             totals.Outage.IsStopped
@@ -624,7 +624,7 @@ public sealed partial class ImportPipeline : IImportPipeline
         public List<UnresolvedFile> Unresolved { get; } = [];
 
         /// <summary>
-        /// 中断の記録に出す件数（ユーザ判断 2026-09-21・C12）。**周回をまたいで足し合わせる。**
+        /// 中断の記録に出す件数（ユーザ判断）。**周回をまたいで足し合わせる。**
         ///
         /// 周回ごとの数を書いていたので、走らせている最中にフォルダを積むと
         /// 次の周回が前の周回の数字を上書きし、「30件中3件」で止めたのに「2 / 2」になっていた。
@@ -715,7 +715,7 @@ public sealed partial class ImportPipeline : IImportPipeline
 
         /// <summary>
         /// ①②の1件ごとの結果（再試行の後）を続けて数える。応答の無い失敗か 5xx が3件続いたら、この回の問い合わせを打ち切る
-        /// （ユーザ判断 2026-09-29）。ネットにつながっていないと1件ごとに再試行で長く待ち
+        /// （ユーザ判断）。ネットにつながっていないと1件ごとに再試行で長く待ち
         /// （つながらないとき約13秒・応答が無いとき最長約100秒）、全件を回るので止まって見えた。
         /// BOOTH が落ちている間に全件を回すと、復旧に時間の掛かる相手へ問い合わせを重ね続ける。
         /// 数え方は画像の段と同じ部品に揃える（どこで止まっても同じ決まりで止まる）
@@ -775,7 +775,7 @@ public sealed partial class ImportPipeline : IImportPipeline
             _avatarDetectRan |= fetch.AvatarDetectRan;
         }
 
-        /// <summary>周回の外で取った画像の数（U5）。</summary>
+        /// <summary>周回の外で取った画像の数。</summary>
         public void AddImages(int downloaded) => _imagesDownloaded += downloaded;
 
         public ImportSummary ToSummary(int brokenOnItems, IReadOnlyList<string> brokenItemNames) => new()

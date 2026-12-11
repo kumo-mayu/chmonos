@@ -7,7 +7,7 @@ namespace Chmonos.Core.Services;
 /// 送り先のプロジェクトで、重なるファイル（同じ GUID の <c>.meta</c> を持つ物）がある場所の共通の頭（<c>Packages/jp.lilxyzw.liltoon</c>）。
 /// 1つだけならそのファイルのあるフォルダ。VPM 1つ分にまとめるので、いつも <c>Packages/&lt;フォルダ&gt;</c> か、その下。
 /// unitypackage の中の置き場（<c>Assets/lilToon</c>）では言わない：Unity の取り込み画面は、重なる物をプロジェクトの今の置き場で並べる
-/// （2026-11-12 に Unity 2022.3.22f1 で確かめた。<c>docs/research/vpm-duplicate-guid.md</c>）。
+/// （Unity 2022.3.22f1 で確かめた。<c>docs/research/vpm-duplicate-guid.md</c>）。
 /// </param>
 public sealed record VpmOverlap(VpmPackage Package, int Count, string Root);
 
@@ -19,7 +19,7 @@ public sealed record VpmOverlapPackage(int Index, UnityPackageEntry Entry, IRead
 }
 
 /// <summary>
-/// 送る unitypackage と、送り先のプロジェクトの <c>Packages/</c> に入っている VPM の GUID の重なりを照らす（plan 40・ユーザ判断 2026-11-11）。
+/// 送る unitypackage と、送り先のプロジェクトの <c>Packages/</c> に入っている VPM の GUID の重なりを照らす（ユーザ判断）。
 ///
 /// 同じ GUID・違う中身の物を取り込むと、Unity は <c>Assets/</c> に作らず、VPM のファイルを黙って上書きする
 /// （<c>docs/research/vpm-duplicate-guid.md</c>）。中身が同じなら何もしないが、それは取り込むまで分からないので、同じ GUID があれば言う。

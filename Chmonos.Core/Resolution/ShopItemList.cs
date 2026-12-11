@@ -26,7 +26,7 @@ public sealed partial class ShopItemList(IBoothClient client)
 
     private readonly ConcurrentDictionary<string, IReadOnlyList<Entry>> _cache = new(StringComparer.OrdinalIgnoreCase);
 
-    // 一覧の各商品は <li class="js-mount-point-shop-item-card" data-item="{…}"> に、id と name を持つ JSON を入れている（2026-10-12 に確かめた）
+    // 一覧の各商品は <li class="js-mount-point-shop-item-card" data-item="{…}"> に、id と name を持つ JSON を入れている（確かめた）
     [GeneratedRegex("data-item=\"([^\"]*)\"")]
     private static partial Regex CardRegex { get; }
 

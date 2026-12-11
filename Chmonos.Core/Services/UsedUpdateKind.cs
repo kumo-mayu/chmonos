@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 取り直して見つけた変化が、使っている人に促す「中身の更新」か（docs/plan.md の 7・ユーザ判断 2026-11-06）。
+/// 取り直して見つけた変化が、使っている人に促す「中身の更新」か（docs/plan.md の 7・ユーザ判断）。
 ///
 /// 手掛かりは強い通知と同じ「更新履歴の見出しの変化」（<see cref="BoothChanges.HasStrongChange"/>）。
 /// そのうち、**足した行が全部「対応アバターの追加」なら促さない**：別のアバター用の Prefab や変換プロファイルの公開は、
@@ -14,7 +14,7 @@ namespace Chmonos.Core.Services;
 ///
 /// 見分けは**迷えば促す側**に倒す（見落とすより、1回余計に促す方が害が小さい）。
 /// 行が1つでも「追加」と言い切れなければ促す。足した行が上限で切れている・行の差を持たない古い形の知らせも促す。
-/// アバターの新しい版への対応（「〇〇 Ver1.3.0 に対応」）は更新に数える（ユーザ判断 2026-11-06：アバターを上げた人には要る）。
+/// アバターの新しい版への対応（「〇〇 Ver1.3.0 に対応」）は更新に数える（ユーザ判断：アバターを上げた人には要る）。
 /// </summary>
 /// <summary>特定のアバター・共通素体向けの更新の、向き先（<see cref="UsedUpdateKind.TargetsOf"/>）。</summary>
 public sealed record UpdateTargets(IReadOnlyList<string> Avatars, IReadOnlyList<string> Bases);
@@ -70,7 +70,7 @@ public static class UsedUpdateKind
     }
 
     /// <summary>
-    /// 更新がどのアバター向けか（ユーザ判断 2026-11-09：「〇〇くんの瞳の縁を再修正」は、そのアバターで使っている人にだけ促す）。
+    /// 更新がどのアバター向けか（ユーザ判断：「〇〇くんの瞳の縁を再修正」は、そのアバターで使っている人にだけ促す）。
     /// 更新の行（追加でも日付だけでもない行）が**全部**どれかの対応アバター・共通素体の名前を含むときだけ、その名前の物を返す。
     /// 名前の無い更新の行が1行でもあれば、全部向けとして null（迷えば促す側）。足した行が切れている・行の差が無いときも null。
     /// </summary>
@@ -236,7 +236,7 @@ public static class UsedUpdateKind
 
     /// <summary>
     /// アバターの新しい版への対応（「〇〇 Ver1.3.0 に対応」「〇〇 Ver 1.2.0 のバージョン検出に対応」「support for 〇〇 v2」）。
-    /// 版の後に対応の語が来る形。ユーザ判断 2026-11-06：アバターを上げた人には要る更新なので促す。
+    /// 版の後に対応の語が来る形。ユーザ判断：アバターを上げた人には要る更新なので促す。
     /// </summary>
     private static readonly Regex AvatarVersionSupport = new(
         @"(?:(?:ver(?:sion)?\.?\s*|\bv)\d+(?:\.\d+)*|\d+(?:\.\d+)+\s*版|バージョン\s*\d+).{0,20}?(?:対応|대응)|support(?:s|ed)?\s+(?:for\s+)?\S+\s+(?:ver(?:sion)?\.?\s*|v)\d",
@@ -256,7 +256,7 @@ public static class UsedUpdateKind
 
     /// <summary>
     /// 対応アバターの追加の書き方（日・英・韓）。登録簿にまだ無いアバターでも型で拾う
-    /// （2026-11-06 の照らし合わせで、プロファイルの公開1件は名前では拾えなかった）。
+    /// （照らし合わせで、プロファイルの公開1件は名前では拾えなかった）。
     /// </summary>
     private static readonly Regex AdditionPattern = new(
         // 「用」と「追加」の間は、足した物の名前（Prefab・プロファイル）と飾りだけを許す。何でも許すと「〇〇用の新しいテクスチャを追加」も拾う

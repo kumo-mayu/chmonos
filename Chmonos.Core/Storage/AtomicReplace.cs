@@ -5,7 +5,7 @@ using Microsoft.Win32.SafeHandles;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 一時ファイルを本体の名前へ、**名前が途切れずに**付け替える（POSIX の意味の改名。2026-10-02）。
+/// 一時ファイルを本体の名前へ、**名前が途切れずに**付け替える（POSIX の意味の改名）。
 ///
 /// <c>File.Replace</c>（ReplaceFile）は本体を退けてから一時ファイルを据えるので、その間、ほかの読み手からは
 /// 本体が「無い」（<c>File.Exists</c> が偽・開くと見つからない）か、共有違反で開けない。
@@ -76,7 +76,7 @@ internal static class AtomicReplace
 
     /// <summary>
     /// 対応する Windows の上で、今までの置き換え（<c>File.Replace</c>。本体が一瞬「無い」に見える）へ移った時に、理由と Win32 のエラー番号を知らせる。
-    /// 試験が、読み手の失敗がこの道を通った物かを切り分けるためだけに使う（2026-11-13 の Codex の点検 F2：まれに落ちた置き換えの試験の原因が、
+    /// 試験が、読み手の失敗がこの道を通った物かを切り分けるためだけに使う（Codex の点検 F2：まれに落ちた置き換えの試験の原因が、
     /// 製品の道か試験の作りかを決めきれなかった）。製品の動きは変えない
     /// </summary>
     internal static event Action<string, int>? FellBack;

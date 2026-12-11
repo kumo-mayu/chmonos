@@ -50,7 +50,7 @@ public sealed class UnpackedFolderRemover
         => async cancellationToken =>
         {
             var loaded = await store.Items.LoadAllAsync(cancellationToken: cancellationToken);
-            // 形の外れた ID で外した商品も、どのフォルダを登録しているか見ていないので、読めない商品と同じ扱い（外部の点検 2026-10-06）
+            // 形の外れた ID で外した商品も、どのフォルダを登録しているか見ていないので、読めない商品と同じ扱い
             return loaded.FailedItemIds.Count > 0 || loaded.SkippedMalformed > 0
                 ? null
                 : loaded.Items.SelectMany(item => item.Local.LocalFolders).Select(folder => folder.Path).ToList();
@@ -92,7 +92,7 @@ public sealed class UnpackedFolderRemover
         }
         catch (NotRecyclableException exception)
         {
-            // ごみ箱へ送れないなら消さない。取り違えたときに戻せない消し方はしない（2026-10-07）
+            // ごみ箱へ送れないなら消さない。取り違えたときに戻せない消し方はしない
             return new UnpackedFolderRemoval { Path = folder.Path, Removed = false, Reason = exception.Message };
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -143,7 +143,7 @@ public sealed class UnpackedFolderRemover
     }
 
     /// <summary>
-    /// 商品に登録したフォルダに重なるなら、消さない理由（2026-10-05・file-lifecycle.md「気になった所」4）。
+    /// 商品に登録したフォルダに重なるなら、消さない理由（file-lifecycle.md「気になった所」4）。
     /// </summary>
     /// <remarks>
     /// 展開先かは名前で見ているだけなので、zip の隣のフォルダを商品として登録していても（zip が後から来た・

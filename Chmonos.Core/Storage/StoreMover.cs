@@ -20,7 +20,7 @@ public sealed record StoreMoveResult
 
     /// <summary>
     /// 元を消しきれなかったが、残ったのは中身の無いフォルダだけ（ファイルは全部移した）。
-    /// 同期のアプリが掴んだフォルダが残った時に「ファイルが残っています」と言うと、移しそこねたように読める（ユーザ判断 2026-11-20）。
+    /// 同期のアプリが掴んだフォルダが残った時に「ファイルが残っています」と言うと、移しそこねたように読める（ユーザ判断）。
     /// </summary>
     public bool OnlyEmptyFoldersLeft { get; init; }
 
@@ -119,7 +119,7 @@ public static class StoreMover
             return Refused(UnfinishedRefusal);
         }
 
-        // 別の Chmonos が開いている場所は退け始める前に断る（外部の点検 2026-10-07）。
+        // 別の Chmonos が開いている場所は退け始める前に断る。
         // 前は1つずつ退けていき、そのアプリが掴む app.lock に当たって失敗し、退けた分を戻さずに返していた
         if (IsInUse(destination))
         {
@@ -203,7 +203,7 @@ public static class StoreMover
     /// <param name="commit">
     /// 突き合わせが済んでから、元を消す前に呼ぶ（呼び手はここで <c>location.json</c> を書き換える）。投げたら、運んだ物を消して失敗で返す。
     /// 元を消した後に書き換えて失敗すると、データは新しい場所にあるのに、開き直すと空になった古い場所が開いた
-    /// （置き場を差し替えて試験で通し、2026-10-06 に見つけた）。消す前なら、失敗しても元のまま続けられる
+    /// （置き場を差し替えて試験で通し、に見つけた）。消す前なら、失敗しても元のまま続けられる
     /// </param>
     public static StoreMoveResult Move(
         string source,
@@ -266,7 +266,7 @@ public static class StoreMover
             CreateFolder(destination, createdFolders);
 
             // 写している途中の印。途中でプロセスごと止まると下の片付けは走らず、写しかけが「既にあるライブラリ」に見えていた
-            // （実機の確かめ 2026-10-07）。印のある場所はライブラリとして扱わない（StoreLocation.LooksLikeStore）
+            //印のある場所はライブラリとして扱わない（StoreLocation.LooksLikeStore）
             UnfinishedCopy.Begin(destination, UnfinishedCopyKind.Move, source, createdDestination, parked);
 
             foreach (var file in files)
@@ -317,7 +317,7 @@ public static class StoreMover
             };
         }
 
-        // 突き合わせ。1件ずつ**中身まで**比べる（外部の点検 2026-10-06）。
+        // 突き合わせ。1件ずつ**中身まで**比べる。
         // 前は在るかと大きさだけで、運んでいる間にほかの書き手が同じ大きさで書き換えた入力を見逃し、その後で元を消していた。
         // 重さは docs/spec/architecture.md「保存先の引越し」に測った数を置く
         string? mismatch;
@@ -410,7 +410,7 @@ public static class StoreMover
     }
 
     /// <summary>
-    /// 止めた・失敗した引越しの途中のコピーを消す（ユーザ判断 2026-10-01）。
+    /// 止めた・失敗した引越しの途中のコピーを消す（ユーザ判断）。
     /// 残すと、次に同じ場所を選んだときに「既にあるライブラリ」に見え、「選んだ場所のデータを使う」で
     /// 半分しか無いライブラリへ切り替えられた（作り物の2GBで確かめた。docs/research/store-transfer-2026-10-01.md）。
     /// 消すのは**ここで作った**ファイルと、ここで作って空になったフォルダだけ。前から在った物・置き換えで退けた物（_置き換え前-…）には触れない。
@@ -648,7 +648,7 @@ public static class StoreMover
         }
 
         // 突き合わせの後で元へ書き足された物は、運んだ一覧に無いので消さずに残る。残っていれば「全部移した」とは言わない
-        // （残ったと知らせる。外部の点検 2026-10-07）。運ばない決まりの物（app.lock・写しかけの印）は数えない
+        //運ばない決まりの物（app.lock・写しかけの印）は数えない
         try
         {
             if (StoreTree.Files(source).Any(file => !Skipped.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase)))
@@ -667,7 +667,7 @@ public static class StoreMover
     }
 
     /// <summary>
-    /// 保存先の中にリンクがあれば、断る文を返す（ユーザ判断「A」2026-10-06）。
+    /// 保存先の中にリンクがあれば、断る文を返す（ユーザ判断「A」）。
     /// 辿って運ぶと、保存先の外のファイルを写したうえで消していた。辿らずに運ぶと、リンクの先の中身は新しい場所に無い。
     /// どちらも黙って進めず、外すか戻すかを使う人に決めてもらう。
     /// 運ぶ先の中のリンクも断る——写した物がリンクを通って選んだ場所の外へ書かれ、失敗の片付けもそこを消す

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// ショップに人が付けた星とメモ（<c>shops.json</c>・ユーザ判断 2026-09-16）。
+/// ショップに人が付けた星とメモ（<c>shops.json</c>・ユーザ判断）。
 ///
 /// **商品の <c>booth.shop</c>・<c>local.shop</c> は動かさない。**あちらは「その商品を取得したときの BOOTH の姿」と
 /// 「人が入れたその商品のショップ」で、商品の記録の一部。ショップの記録を1か所にまとめて商品から鍵で指す形にすると、
@@ -22,7 +22,7 @@ public sealed record ShopNoteRecord
 
     /// <summary>
     /// 書いた時点のショップ名。**見分け用で、表示には使わない**（表示は今どおり商品から出す）。
-    /// <c>local-</c> の鍵だけでは、ファイルを開いても何のショップか読めないため（ユーザ判断 2026-09-16）。
+    /// <c>local-</c> の鍵だけでは、ファイルを開いても何のショップか読めないため（ユーザ判断）。
     /// </summary>
     public string? NameHint { get; init; }
 

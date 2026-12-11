@@ -6,7 +6,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 持っていないアバターの1枚目を取って置く（U18）。
+/// 持っていないアバターの1枚目を取って置く。
 ///
 /// 対応アバターの候補や一覧を名前だけで選ぶと、似た名前のアバターを見分けられない。
 /// 絵が1枚あれば一目で分かる。**保存するのは1枚目だけ**（ユーザ判断）：一覧・候補・ツールチップに
@@ -114,7 +114,7 @@ public sealed class AvatarImageSync
         progress?.Report((0, targets.Count));
 
         // 画像の段と同じく、届かない失敗（応答が無い・5xx）が3件続いたらこの回の残りは取りに行かない
-        // （ユーザ判断 2026-09-29）。何も覚えずに抜けるので、残りは次の起動でまた対象になる
+        // （ユーザ判断）。何も覚えずに抜けるので、残りは次の起動でまた対象になる
         var outage = new BoothOutageWatch();
 
         try
@@ -199,7 +199,7 @@ public sealed class AvatarImageSync
     /// <summary>
     /// 画面に出す絵の場所。持っている（商品として取り込んである）なら商品のサムネイル（★で指名した絵、無ければ1枚目）、
     /// そうでなければ <c>images/_avatars</c> の1枚。どちらも無ければ null。
-    /// ★を見るのは、カードと同じ絵にそろえるため。改変の絵の2段目も「アバターのサムネイルとして指名した絵」（ユーザ 2026-10-05）。
+    /// ★を見るのは、カードと同じ絵にそろえるため。改変の絵の2段目も「アバターのサムネイルとして指名した絵」（ユーザ）。
     /// 設定の「サムネイルに使う役割」は見ない——改変例の役割を選んでいると、アバターの絵が別の改変の姿になってしまう
     /// </summary>
     public static string? IconPath(AppPaths paths, string avatarItemId, ItemRecord? item, bool showRemoved)
@@ -265,7 +265,7 @@ public sealed class AvatarImageSync
         try
         {
             // 消す直前にも、images/_avatars の中かを確かめる（形の検査に続く2枚目の守り）
-            // 途中にリンクがあれば消さない。images から見る（root は images\_avatars。点検29：images\_avatars がリンクだと、その先の同じ名前のフォルダを丸ごと消し得た）
+            // 途中にリンクがあれば消さない。images から見る（root は images\_avatars。images\_avatars がリンクだと、その先の同じ名前のフォルダを丸ごと消し得た）
             if (StoreIds.IsInside(directory, root) && Directory.Exists(directory) && StoreIds.PassesThroughLink(directory, Path.GetDirectoryName(root) ?? root))
             {
                 Diagnostics.AppLog.Warn("アバターの画像の控えを片付ける", $"途中にリンクがあるため、消さずに残しました：{directory}");

@@ -15,7 +15,7 @@ namespace Chmonos.Core.Services;
 public sealed record FolderViewRoot(string Volume, string Path, bool IsLooseBucket, IReadOnlyList<string> LooseFolders);
 
 /// <summary>
-/// フォルダビューの根を決める（<c>docs/history/folder-view.md</c> §2・ユーザ判断 2026-09-13）。
+/// フォルダビューの根を決める（<c>docs/history/folder-view.md</c> §2・ユーザ判断）。
 ///
 /// **同じボリュームにあり、共通の祖先が「境目のフォルダ」より下にあれば1つの根。**
 /// 祖先が境目になるときだけ1段下で分け、分けた先で繰り返す。見出しの数に上限は持たない——
@@ -94,7 +94,7 @@ public static class FolderViewRoots
             .GroupBy(folder => folder[ancestor.Length..].Trim('\\').Split('\\')[0], StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        // 境目の直下で置き場所が1か所しか無いフォルダは、自分の根を作らず「直下など」にまとめる（ユーザ判断 2026-09-13）。
+        // 境目の直下で置き場所が1か所しか無いフォルダは、自分の根を作らず「直下など」にまとめる（ユーザ判断）。
         // ドライブの直下に小さなフォルダを大量に作る置き方で、根が32個に割れた（作り物 E）
         var loose = groups
             .Where(group => group.Count() == 1

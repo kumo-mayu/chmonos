@@ -4,7 +4,7 @@ using System.Text;
 namespace Chmonos.Core.Resolution;
 
 /// <summary>
-/// unitypackage の <c>&lt;GUID&gt;/pathname</c> の中身（Unity 上のパス）を、**長さの上限を置いて**読む（外部の点検 2026-10-06）。
+/// unitypackage の <c>&lt;GUID&gt;/pathname</c> の中身（Unity 上のパス）を、**長さの上限を置いて**読む。
 ///
 /// 前は <see cref="StreamReader.ReadLine"/> で1行丸ごと読んでいたので、改行の無い巨大な pathname
 /// （壊れた物・わざと作った物）を掴むと、その大きさの文字列を作るまで読み続けた。
@@ -12,7 +12,7 @@ namespace Chmonos.Core.Resolution;
 ///
 /// 上限の決め方：
 /// <list type="bullet">
-/// <item>手元の購入物の unitypackage 16個・674件で、pathname の項目は最大122バイト・パスは最大99字（中央57字。2026-10-06 に測った）</item>
+/// <item>手元の購入物の unitypackage 16個・674件で、pathname の項目は最大122バイト・パスは最大99字（中央57字。測った）</item>
 /// <item>Windows のふつうのパスの上限は260字（MAX_PATH）で、プロジェクトの場所の分もそこに入る。
 /// 長いパスを許す設定なら32,767字まで置けるが、そこまで長いアセットのパスは実物に無い</item>
 /// <item>実物の10倍・MAX_PATH の約4倍の 1,024字 をパスの上限にする。項目の大きさは、全部3バイトの字でも入り、

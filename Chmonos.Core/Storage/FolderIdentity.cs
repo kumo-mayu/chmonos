@@ -4,7 +4,7 @@ using Microsoft.Win32.SafeHandles;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 2つの場所が同じ実体か・内側かを見る（外部の点検 2026-10-06）。
+/// 2つの場所が同じ実体か・内側かを見る。
 ///
 /// 文字の比べ（<see cref="Path.GetFullPath(string)"/>）だけだと、ジャンクション・シンボリックリンク・subst のドライブなど、
 /// 別の名前で同じフォルダを指す場所を「別の場所」と見る。保存先の置き換えでそこを選ぶと、選んだ先の中身を退ける所で

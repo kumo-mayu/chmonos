@@ -4,9 +4,9 @@ using System.Text.Json.Serialization;
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// 検索の絞り込みのモジュール1つの状態（ユーザ案 2026-09-15・`docs/history/search-redesign.md`）。
+/// 検索の絞り込みのモジュール1つの状態（ユーザ案・`docs/history/search-redesign.md`）。
 ///
-/// 画面の状態（<c>ui-state.json</c>）と検索の履歴の両方に同じ形で書く。**値まで覚える**（ユーザ判断 2026-09-16。
+/// 画面の状態（<c>ui-state.json</c>）と検索の履歴の両方に同じ形で書く。**値まで覚える**（ユーザ判断。
 /// 前は種類だけ覚えて値は覚えなかった）。種類ごとに使う欄だけを埋め、使わない欄は既定のままにする。
 /// </summary>
 public sealed record SearchModuleState
@@ -29,7 +29,7 @@ public sealed record SearchModuleState
     public string? Choice { get; init; }
 
     /// <summary>
-    /// 最近の帯の範囲（<c>week</c>・<c>month</c>・<c>year</c>・<c>all</c>。ユーザ判断 2026-10-06）。見え方だけで結果を変えないので、指紋に入れない。
+    /// 最近の帯の範囲（<c>week</c>・<c>month</c>・<c>year</c>・<c>all</c>。ユーザ判断）。見え方だけで結果を変えないので、指紋に入れない。
     /// 最近の日数は <see cref="Min"/>（何日前から）と <see cref="Max"/>（何日前まで。空はそれより前もすべて）。
     /// </summary>
     public string? Period { get; init; }
@@ -43,7 +43,7 @@ public sealed record SearchModuleState
     /// <summary>
     /// 下限・上限をそれぞれ効かせるか（既定は両方 効かせる）。
     ///
-    /// 数の範囲（価格・スキ数）の画面は、今は「欄に字があるか」をここへ書く（空欄＝制限なし・ユーザ判断 2026-12-11・Q3）。
+    /// 数の範囲（価格・スキ数）の画面は、今は「欄に字があるか」をここへ書く（空欄＝制限なし・ユーザ判断）。
     /// 前の版は片側を切るチェックの値をそのまま書いていたので、切った側の字が残っている状態もある（画面は <c>RangeModule.ReadBounds</c> で読み替える）。
     /// 本体・API・書き出しは今もここと字から読む。形を変えないのは、保存した検索・URL を前の版と同じ条件で読むため
     /// </summary>
@@ -52,7 +52,7 @@ public sealed record SearchModuleState
     public bool MaxEnabled { get; init; } = true;
 
     /// <summary>
-    /// 数の範囲（価格）で、桁違いに高い数を目盛と照合から外すか（既定は外す・ユーザ判断 2026-09-16）。
+    /// 数の範囲（価格）で、桁違いに高い数を目盛と照合から外すか（既定は外す・ユーザ判断）。
     /// 境は <see cref="Services.Outliers"/>。
     /// </summary>
     public bool IgnoreOutliers { get; init; } = true;
@@ -61,7 +61,7 @@ public sealed record SearchModuleState
     public bool Flag { get; init; }
 
     /// <summary>
-    /// 三択の条件の補助の切り替えを、名前で持つ（所持の「ファイルがすべて見つからない商品は未所持とする」など。2026-10-06）。
+    /// 三択の条件の補助の切り替えを、名前で持つ（所持の「ファイルがすべて見つからない商品は未所持とする」など）。
     /// 使い回しの <see cref="Flag"/> に書くと、前の版が切り替えの無い条件にも書いていた true が、
     /// 後から足した切り替えを入れた状態として読まれた（友人のデータで所持の条件が意味を変えた）。名前で分ければ、知らない名前は読まれない。
     /// 欠けた（null）ときは空として受ける。
@@ -72,10 +72,10 @@ public sealed record SearchModuleState
     /// 対応アバターの「出すもの」：選んだアバターに**対応している商品**を出すか（既定は出す）。
     ///
     /// 商品を「対応が書いてある」と「対応の指定が無い」の2つのかたまりに分け、どちらを出すかを選ぶ
-    /// （ユーザ判断 2026-09-16・案C。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品があり、
+    /// （ユーザ判断。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品があり、
     /// 「含める」も「指定なしだけ見る」も要る）。両方を切ることはできない。
     ///
-    /// 最近も同じ欄を使う（ユーザ判断 2026-11-10・案X）：この欄は**記録のある商品**（日数が範囲に入る物）を出すか。
+    /// 最近も同じ欄を使う（ユーザ判断）：この欄は**記録のある商品**（日数が範囲に入る物）を出すか。
     /// 欄を分けずに借りるのは、既定（出す）が前の版の「記録のある商品だけ」とそのまま同じ意味になり、古い状態を読み替えずに済むため。
     /// </summary>
     public bool ShowMatched { get; init; } = true;
@@ -84,14 +84,14 @@ public sealed record SearchModuleState
     public bool ShowUnspecified { get; init; }
 
     /// <summary>
-    /// ショップの条件で、**お気に入りのショップを全部選んだのと同じに**扱うか（ユーザ指示 2026-09-16。
+    /// ショップの条件で、**お気に入りのショップを全部選んだのと同じに**扱うか（ユーザ指示。
     /// 別の条件にせず、ショップの条件の中に持つ）。
     /// </summary>
     public bool IncludeFavorites { get; init; }
 
     /// <summary>
     /// 配った版（v1.0.0〜）が書いた、条件「Unityプロジェクト」の「今開いているプロジェクト」。**今は読まず、書かない**。
-    /// 2026-11-25（ユーザ判断・案A）にチェックを検索欄の右のスイッチの写しにし、値は ui-state の <c>searchOpenUnityOnly</c> だけが持つ。
+    ///（ユーザ判断）にチェックを検索欄の右のスイッチの写しにし、値は ui-state の <c>searchOpenUnityOnly</c> だけが持つ。
     /// 欄を残すのは、前の版の保存した条件・履歴を読んでも形が合うように。戻しても、スイッチは動かさない
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(
@@ -102,19 +102,19 @@ public sealed record SearchModuleState
     public IReadOnlyList<AttributeRange> Ranges { get; init; } = [];
 
     /// <summary>
-    /// ユーザータグの大分類ごとの条件（ユーザータグだけ・2026-09-28）。大分類どうしの結び方は <see cref="MatchAll"/>。
+    /// ユーザータグの大分類ごとの条件（ユーザータグだけ）。大分類どうしの結び方は <see cref="MatchAll"/>。
     /// 前は <see cref="Items"/> に「大分類」「大分類›小分類」の鍵を積んでいた。その形の状態は読まない（v1.0.0 より前の形なので読み替えを作らない）。
     /// </summary>
     public IReadOnlyList<UserTagCondition> UserTags { get; init; } = [];
 
     /// <summary>
-    /// 改変のアバターごとの条件（改変だけ・ユーザ判断 2026-10-06）。アバターどうしの結び方は <see cref="MatchAll"/>。
+    /// 改変のアバターごとの条件（改変だけ・ユーザ判断）。アバターどうしの結び方は <see cref="MatchAll"/>。
     /// 前は <see cref="Items"/> に「avatar:…」「mod:…」の鍵を積んでいた。その形の状態は読まない（v1.0.0 より前の形なので読み替えを作らない）。
     /// </summary>
     public IReadOnlyList<ModificationCondition> Modifications { get; init; } = [];
 
     /// <summary>
-    /// 当てはまる商品を**除く**か（ユーザ判断 2026-10-01・`docs/research/search-modules-2026-10-01.md`）。
+    /// 当てはまる商品を**除く**か（ユーザ判断・`docs/research/search-modules-2026-10-01.md`）。
     /// 除くを持たない種類（三項・編集状況）では読まない。前の版で書いた状態はこの欄を持たないので、除かない姿で読まれる。
     /// </summary>
     public bool Exclude { get; init; }
@@ -126,7 +126,7 @@ public sealed record SearchModuleState
     public IReadOnlyList<string> Fields { get; init; } = [];
 
     /// <summary>
-    /// 条件「保存した検索」で、元の検索文字列を照らさないか（チェック「検索文字列も使う」を外した・ユーザ判断 2026-11-27 案2）。
+    /// 条件「保存した検索」で、元の検索文字列を照らさないか（チェック「検索文字列も使う」を外した・ユーザ判断 案2）。
     /// 既定（使う）は書かない——使う側を false で持つと、どの条件の状態にも欄が書かれる。v1.2.0 は知らない欄を無視して読み、書き戻すと落とす（文字も使う形に戻る）
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -136,7 +136,7 @@ public sealed record SearchModuleState
     public string? Summary { get; init; }
 
     /// <summary>
-    /// 畳んでいるか（ユーザ指示 2026-09-16）。条件が増えるとパネルが縦に伸びるので、畳んだ姿も覚える。
+    /// 畳んでいるか（ユーザ指示）。条件が増えるとパネルが縦に伸びるので、畳んだ姿も覚える。
     /// 指紋には含めない——見た目の話で、結果は変わらない。
     /// </summary>
     public bool Collapsed { get; init; }

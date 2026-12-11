@@ -19,7 +19,7 @@ public static class FailureText
     // クラウドの同期のアプリ（OneDriveなど）の「オンラインのみ」のファイルを開けなかった番号（winerror.h の ERROR_CLOUD_FILE_*）。
     // 同期のアプリが止まっている・ネットが無いと、ふつうの読み書きの失敗と同じ IOException で来る。見分けないと
     // 「別のアプリが開いているか、ドライブがつながっていない」と言ってしまい、同期のアプリを起こせば直ると分からない
-    // （2026-10-07 に別の PC で OneDrive を止めて確かめた。起動・書き出し・引越しのどれもこの文だった）
+    // （別の PC で OneDrive を止めて確かめた。起動・書き出し・引越しのどれもこの文だった）
     private static readonly HashSet<int> CloudFileErrors =
     [
         358, 362, 363, 364, 365, 366, 374, 375, 377, 378, 379, 380, 381, 382, 383,
@@ -59,7 +59,7 @@ public static class FailureText
     /// <summary>
     /// 問い合わせを打ち切った理由の見当（1文。句点まで含む）。打ち切っていなければ null。
     /// 対応アバターの検出の結果（アバターの管理・取り込みの③）で同じ言い方にするため1か所に置く。
-    /// つながっていないときに「BOOTHの不調」と言うと、待っても直らない物を待たせる（ユーザ判断 2026-09-29）
+    /// つながっていないときに「BOOTHの不調」と言うと、待っても直らない物を待たせる（ユーザ判断）
     /// </summary>
     public static string? Outage(Booth.BoothOutageKind kind) => kind switch
     {

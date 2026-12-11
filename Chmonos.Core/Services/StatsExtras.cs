@@ -80,7 +80,7 @@ public static class StatsExtras
 
     private static long SpentOf(ItemRecord item) => Purchases.SelfSpendOf(item);
 
-    /// <summary>実占有（在る場所だけ。<see cref="ItemRecord.ActualDiskBytes"/>・点検の7）。統計の合計と同じ答え。</summary>
+    /// <summary>実占有（在る場所だけ。<see cref="ItemRecord.ActualDiskBytes"/>）。統計の合計と同じ答え。</summary>
     private static long PhysicalSizeOf(ItemRecord item) => item.ActualDiskBytes;
 
     /// <summary>
@@ -334,7 +334,7 @@ public static class StatsExtras
 
         foreach (var item in owned)
         {
-            // 件数は商品で数える物なので、代表の日付（最も早い購入）の月に1回だけ入れる（メモ45）
+            // 件数は商品で数える物なので、代表の日付（最も早い購入）の月に1回だけ入れる
             var acquired = PurchaseDates.ResolveEarliest(item);
             if (acquired.Value is not { } date)
             {
@@ -411,13 +411,13 @@ public static class StatsExtras
         return result.OrderByDescending(entry => entry.Rated).ToList();
     }
 
-    /// <summary>属性の分布で選べる幅（open.md 112・ユーザ判断 2026-11-19）。20 は前の決め打ちの5区切り。</summary>
+    /// <summary>属性の分布で選べる幅（open.md 112・ユーザ判断）。20 は前の決め打ちの5区切り。</summary>
     public static IReadOnlyList<int> AttributeBarWidths { get; } = [5, 10, 20];
 
     /// <summary>
     /// 属性1つの分布を、幅 <paramref name="width"/> ごとの棒にする（0〜100。100 は最後の棒に入れる）。
     ///
-    /// 付いた値の種類が区切りの数以下なら、値ごとに1本にする（ユーザ判断 2026-11-19）。
+    /// 付いた値の種類が区切りの数以下なら、値ごとに1本にする（ユーザ判断）。
     /// 0・25・50… のように飛び飛びに付ける人では、束ねると別の値が1本に混ざり（25 と 30 が同じ棒）、
     /// 値ごとに出しても棒の数は区切りより増えないので、束ねる理由が無い
     /// </summary>

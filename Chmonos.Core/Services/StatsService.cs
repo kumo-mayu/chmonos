@@ -30,7 +30,7 @@ public sealed record StatsSpendBar
     public required int ItemCount { get; init; }
 
     /// <summary>
-    /// 所持している商品の BOOTH のスキ数の合計（ショップの欄の「スキ数」。ユーザ判断 2026-11-19・open.md 107）。
+    /// 所持している商品の BOOTH のスキ数の合計（ショップの欄の「スキ数」。ユーザ判断・open.md 107）。
     /// ショップそのもののフォロー数ではない。数えるのは統計の対象（所持している商品）だけ
     /// </summary>
     public long WishCount { get; init; }
@@ -222,8 +222,8 @@ public sealed record StatsSnapshot
 
     /// <summary>
     /// うち重複コピーの分（在る記録の、2つ目からの場所）。前は <see cref="PhysicalBytes"/> と <see cref="LogicalBytes"/> の差だったが、
-    /// 実占有が見つからない物を数えなくなった（点検の7）ので、差では見つからない分だけ小さく（負にも）なる。
-    /// 商品をまたいだ別の場所の写しも数える（2026-11-11。前は1商品の中だけ。<see cref="LibrarySizes.DuplicateOnDisk"/>）。
+    /// 実占有が見つからない物を数えなくなったので、差では見つからない分だけ小さく（負にも）なる。
+    /// 商品をまたいだ別の場所の写しも数える（前は1商品の中だけ。<see cref="LibrarySizes.DuplicateOnDisk"/>）。
     /// </summary>
     public long DuplicateBytes { get; init; }
 
@@ -232,7 +232,7 @@ public sealed record StatsSnapshot
     ///
     /// **合計だけでは触る場所が分からない。**<see cref="DuplicateBytes"/> は
     /// 「どれだけ重複しているか」しか言えず、
-    /// しかも前は1商品の中しか見ていないので商品またぎを取り逃していた（2026-11-11 からは数える）。
+    /// しかも前は1商品の中しか見ていないので商品またぎを取り逃していた（からは数える）。
     /// </summary>
     public IReadOnlyList<DuplicateGroup> Duplicates { get; init; } = [];
 
@@ -366,7 +366,7 @@ public sealed record StatsAvatarWearable
 }
 
 /// <summary>
-/// 集計に含める商品の範囲（ユーザ判断 2026-11-20）。既定は全部含める（前と同じ）。
+/// 集計に含める商品の範囲（ユーザ判断）。既定は全部含める（前と同じ）。
 /// 外すのは所持の数・金額・容量などの集計だけ。「手元の状態」の非表示の数・積み残し・贈った数は全商品で数えるので、ここでは外さない
 /// </summary>
 public sealed record StatsScope(bool IncludeHidden = true, bool IncludeAdult = true)
@@ -394,7 +394,7 @@ public sealed record StatsSource(
 /// ・集計対象はファイル（またはフォルダ）を持つitemだけ。持っていないものは資産ではない
 /// ・非表示のitemも含める（既定）。非表示は見せ方の操作であって「持っていないことにする」ではない
 /// ・R-18も金額・容量に含める（既定）。表示設定で総額が変わると資産の把握に使えなくなる
-/// ・ただし統計の画面の切り替えで外せる（<see cref="StatsScope"/>・ユーザ判断 2026-11-20）。検索の「R-18を表示」の設定とは別の値
+/// ・ただし統計の画面の切り替えで外せる（<see cref="StatsScope"/>・ユーザ判断）。検索の「R-18を表示」の設定とは別の値
 /// ・支出はギフトを除いた購入価格の合計。BOOTHから消えたvariationも含める
 /// ・時系列の軸は入手日。手入力が無ければファイルの日付で代え、代えた件数を持ち回る
 ///
@@ -473,9 +473,9 @@ public sealed class StatsService : IStatsService
                 unpricedIds.Add(item.Id);
             }
 
-            // 容量の合計はループの外で LibrarySizes がまとめて出す（1つのファイルを2つの商品に付けられるので、商品ごとの値を足すと二重に数える・2026-11-11）
+            // 容量の合計はループの外で LibrarySizes がまとめて出す（1つのファイルを2つの商品に付けられるので、商品ごとの値を足すと二重に数える）
 
-            // 支出は購入1件ごとに、その購入の日付の月へ入れる（メモ45）。商品の合計を1つの月へ入れると、
+            // 支出は購入1件ごとに、その購入の日付の月へ入れる。商品の合計を1つの月へ入れると、
             // 後から別の種類を買い足した月に支出が出ない。贈った分は自分用の支出に入れないので、置く月も決めない
             // （贈った日が空で入手日も無いだけで、自分用の分まで「日付の分からない商品」に数えてしまう）。
             // 件数は商品で数える：同じ月に2回買っても1件
@@ -645,7 +645,7 @@ public sealed class StatsService : IStatsService
     /// 素体に対応していれば、その素体を使っているアバターにも数える
     /// （素体向けの衣装は、その素体を使うアバターでも着られるため）。
     ///
-    /// 持っていないバリエーションの分（<see cref="AvatarCompatibilityIndex.UnownedVariationAvatars"/>）は数えない（open.md 106・ユーザ指摘 2026-11-18）。
+    /// 持っていないバリエーションの分（<see cref="AvatarCompatibilityIndex.UnownedVariationAvatars"/>）は数えない（open.md 106・ユーザ指摘）。
     /// 検索の「持っているバリエーションの分だけ」・変換・商品ページと同じ式と設定にして、統計だけ別の数を出さないため。
     /// 引いて1体も残らない商品は「対応アバター未設定」に入れない：対応は人が入れてあり、持っている分が無いだけなので、
     /// 未設定に数えると「入れてください」と誤って促す

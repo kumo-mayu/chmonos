@@ -263,7 +263,7 @@ public sealed partial class ExtensionRepository
     /// <summary>
     /// 書き込みの後、控えを書き直す時。書くたびには書き直さない（2万件で約1.4MB を読み・列挙し・書くので、
     /// まとめて書く口の 200件ずつが続くと、1件ごとに書き直す訳にいかない）。書き込みが30秒止まったら書き、続いても最長5分に1回
-    /// （<see cref="CacheRewriteSchedule"/>。商品の控えと同じ決まり。2026-12-04 まで「最初の書き込みから30秒」で、続く書き込みの間は30秒ごとに書いていた）。
+    /// （<see cref="CacheRewriteSchedule"/>。商品の控えと同じ決まり。「最初の書き込みから30秒」で、続く書き込みの間は30秒ごとに書いていた）。
     /// 試験は待ちと時計（<see cref="CacheRewriteSchedule.Delay"/>・<see cref="CacheRewriteSchedule.UtcNow"/>）を差し替える
     /// </summary>
     internal CacheRewriteSchedule SearchCacheSchedule

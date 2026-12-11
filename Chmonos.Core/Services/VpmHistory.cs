@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// VPM 1つの、ある時からの状態（ユーザ判断 2026-11-12「作りましょう」）。
+/// VPM 1つの、ある時からの状態（ユーザ判断「作りましょう」）。
 /// **終わりの時は持たない**：次の行の <see cref="From"/> で分かる（計算で出せる値は控えに書かない）。最後の行が今の状態。
 /// </summary>
 /// <param name="From">

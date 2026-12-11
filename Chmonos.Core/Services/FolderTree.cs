@@ -21,7 +21,7 @@ public sealed record FolderNode
 
     /// <summary>
     /// この下の物を記録したときのドライブ文字（外付けの文字が変わって、今の文字に読み替えた物だけ）。
-    /// 読み替えた結果だと画面で分かるようにするため（ユーザ指示 2026-09-14）。
+    /// 読み替えた結果だと画面で分かるようにするため（ユーザ指示）。
     /// </summary>
     public IReadOnlyList<string> RecordedLetters { get; init; } = [];
 }

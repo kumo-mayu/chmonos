@@ -237,7 +237,7 @@ public static class BoothItemMapper
     }
 
     /// <summary>
-    /// <c>downloadable</c> の <c>musics</c>・<c>no_musics</c> の行の <c>url</c> から、ダウンロードの ID を読む（2026-12-02 に実物1件で形を確かめた）。
+    /// <c>downloadable</c> の <c>musics</c>・<c>no_musics</c> の行の <c>url</c> から、ダウンロードの ID を読む（実物1件で形を確かめた）。
     /// 有料（<c>downloadable: null</c>）と、ID の読めない行は落とす。読める行が無ければ null（書かない）
     /// </summary>
     private static IReadOnlyList<long>? ReadDownloadableIds(JsonElement variation)

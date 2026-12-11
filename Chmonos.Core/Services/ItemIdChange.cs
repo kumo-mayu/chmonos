@@ -91,7 +91,7 @@ public sealed record ItemIdChangePlan
 
 /// <summary>
 /// 移し先がBOOTHにあるか。「見つからない」と「確かめられなかった」を分ける。
-/// 一緒くたにすると、届かなかっただけのIDを「BOOTHにある」と読んで、窓が「移すときに取得します」と言い切っていた（点検 2026-09-29・19）。
+/// 一緒くたにすると、届かなかっただけのIDを「BOOTHにある」と読んで、窓が「移すときに取得します」と言い切っていた。
 /// </summary>
 public enum ItemIdTargetStatus
 {
@@ -152,7 +152,7 @@ public sealed record ItemIdChangeFingerprints(
     ItemIdReferences? References = null);
 
 /// <summary>
-/// IDの変更を始めた時に、元のIDを指していた参照（やりかけの記録の <c>references</c>。外部の点検 2026-10-06・L110）。
+/// IDの変更を始めた時に、元のIDを指していた参照（やりかけの記録の <c>references</c>）。
 ///
 /// 続きは参照を「古いIDを新しいIDへ」書き換える。今の様子だけで当てると、止まった後に元のIDで登録し直した
 /// 持っていないアバターや、その後に作った改変まで移す先へ書き換えてしまう。続きで書き換えるのは、ここに載せた物だけにする。
@@ -359,7 +359,7 @@ public static class ItemIdChange
             target.LocalFiles,
             source.LocalFiles.Select(file => file with { VariationId = null }).ToList());
 
-        // 外した印は、移した先が持っている行なら移した先の答えのまま（2026-10-05・file-lifecycle.md「気になった所」12）。
+        // 外した印は、移した先が持っている行なら移した先の答えのまま（file-lifecycle.md「気になった所」12）。
         // 突き合わせの決まり（両方が外していた時だけ残す）は「未確定から選び直した」ための物で、ここに当てると
         // 移す元の外していない行が勝ち、移した先で「この商品のものではない」と決めたファイルが黙って持ち物に戻っていた。
         // 移す元だけが持つ行は、移す元の印をそのまま運ぶ
@@ -442,7 +442,7 @@ public static class ItemIdChange
             UserImages = images,
             ImageRoles = roles,
 
-            // 変換扱いは合わせる（洗い出し 2026-11-10・D3）。前は黙って捨てていた。
+            // 変換扱いは合わせる。前は黙って捨てていた。
             // バリエーションの対応（VariationTargets）は元の商品のバリエーションIDを指すので持って行かない（下見で名指しする）。
             // 新しい版の控え（ContentUpdate）は移した先の物のまま（元の商品の更新履歴から取った物で、移した先には当たらない）
             Conversion = MergeConversion(source.Conversion, target.Conversion, fromId, toId),
@@ -452,7 +452,7 @@ public static class ItemIdChange
     /// <summary>
     /// 変換扱いを合わせる。扱い（自動・プロファイル・扱わない）は、移した先が決めていればそちら、自動のままなら移す元の物。
     /// つなぎ先は移した先の行を先に、移す元の行のうち同じ行（<see cref="ConversionTarget.SameRow"/>）が無い物を足す。同じ行は <see cref="ConversionTarget.Fold"/> で畳む（選んだ行＞外した行＞推した行、同じ順位なら移した先の行。
-    /// 前は移した先の行がいつも勝ち、移した先の推した行が、移す元で人が選んだ行を消していた。Codex の点検 2026-11-13 件1）。
+    /// 前は移した先の行がいつも勝ち、移した先の推した行が、移す元で人が選んだ行を消していた）。
     /// 移す元が自分自身をつなぎ先にしていた行（カテゴリが「3Dキャラクター」の商品の推し方）は、移した先を指すように直す
     /// </summary>
     private static ConversionSetting? MergeConversion(ConversionSetting? source, ConversionSetting? target, string fromId, string toId)

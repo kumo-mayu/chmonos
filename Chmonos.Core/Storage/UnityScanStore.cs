@@ -17,13 +17,13 @@ public sealed class UnityScanFile
     public IReadOnlyDictionary<string, IReadOnlyList<UnityImageMatch>>? Images { get; init; }
 
     /// <summary>
-    /// <c>Packages/</c> に入っているパッケージ（plan 40）。**欠けていれば読んでいない**（この欄を足す前の控え）。
+    /// <c>Packages/</c> に入っているパッケージ。**欠けていれば読んでいない**（この欄を足す前の控え）。
     /// 足しただけで形式の版は上げない：控えは消しても調べ直すだけの写しで、欠けた欄は「まだ読んでいない」と読めば足りる。
     /// </summary>
     public IReadOnlyList<VpmPackage>? Vpm { get; init; }
 
     /// <summary>
-    /// VPM ごとの履歴（ユーザ判断 2026-11-12）。<see cref="Vpm"/> と違い、調べ直すたびに書き直さず、前の控えから引き継いで足す。
+    /// VPM ごとの履歴（ユーザ判断）。<see cref="Vpm"/> と違い、調べ直すたびに書き直さず、前の控えから引き継いで足す。
     /// **欠けていれば履歴なし**（この欄を足す前の控え）。次に調べた時の姿を最初の1行にする。形式の版は上げない（欠けた欄の読み方が1つに決まる）。
     /// </summary>
     public IReadOnlyList<VpmPackageHistory?>? VpmHistory { get; init; }
@@ -40,13 +40,13 @@ public sealed record UnityScanPackageRow
 }
 
 /// <summary>
-/// プロジェクトの中を調べた結果の控え（ユーザ判断 2026-11-02）。
+/// プロジェクトの中を調べた結果の控え（ユーザ判断）。
 /// 条件「Unityプロジェクト」は保存されて次の起動でも効くが、調べ直すまで結果が無いと、
 /// 手元の測定で 782件 0.6〜4.7秒・2万件 6.6〜9.4秒のあいだ一覧が空になる。その間は前回の結果を見せる。
 ///
 /// **答えの正本にはしない。**プロジェクトの中身はアプリの外で変わるので、見せた後に必ず調べ直して差し替える。
 /// 消しても次に調べ直すだけで壊れない。バックアップにも入れない（<see cref="BackupArchive"/>）。
-/// ただし VPM の履歴（2026-11-12）だけは調べ直しても作れない：消すと、次に調べた時から始め直す。
+/// ただし VPM の履歴だけは調べ直しても作れない：消すと、次に調べた時から始め直す。
 /// </summary>
 /// <param name="clock">VPM の履歴に書く時刻（試験が差し替える。既定は手元の時計）。</param>
 public sealed class UnityScanStore(AppPaths paths, TimeProvider? clock = null)
@@ -91,7 +91,7 @@ public sealed class UnityScanStore(AppPaths paths, TimeProvider? clock = null)
     }
 
     /// <summary>
-    /// 読める控えの全部（外から使う API が並べる。plan 32）。1つずつは <see cref="Load"/> と同じ確かめ（中の場所とファイルの名前が合うか）を通す。
+    /// 読める控えの全部（外から使う API が並べる）。1つずつは <see cref="Load"/> と同じ確かめ（中の場所とファイルの名前が合うか）を通す。
     /// <paramref name="SavedAt"/> はファイルを書いた日時（控えは答えの正本ではないので、いつ調べた物かを添える）。
     /// </summary>
     public IReadOnlyList<(string Project, UnityProjectScan Scan, DateTimeOffset SavedAt)> LoadAll()
@@ -210,7 +210,7 @@ public sealed class UnityScanStore(AppPaths paths, TimeProvider? clock = null)
         => file.VpmHistory is null ? null : VpmHistories.Clean(file.VpmHistory);
 
     /// <summary>
-    /// プロジェクトの場所を付け替えたとき、控えを新しい場所の物にする（ユーザ判断 2026-11-10）。返すのは写したか。
+    /// プロジェクトの場所を付け替えたとき、控えを新しい場所の物にする（ユーザ判断）。返すのは写したか。
     ///
     /// **消さずに写す。**中身は商品 ID・数と、プロジェクトの中の相対パス（<c>Assets/…</c>）だけで、置き場所に依らない。
     /// 移した直後に条件「Unityプロジェクト」や使っている商品の見張りを開いても、調べ終わるまで空にならない。

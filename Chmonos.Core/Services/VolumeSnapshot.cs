@@ -7,7 +7,7 @@ namespace Chmonos.Core.Services;
 /// 在るかを見る所（<see cref="FilePresenceProbe"/>）が、1回の見回り・取り込みの1周回・1回の確かめの間だけ使う。
 /// </summary>
 /// <remarks>
-/// **控えた文字に、控えたのと別のボリュームが来ていたら、その文字の上の記録は「つながっていない」と同じに扱う**（2026-10-05・点検の2）。
+/// **控えた文字に、控えたのと別のボリュームが来ていたら、その文字の上の記録は「つながっていない」と同じに扱う**。
 /// 外付けA（E:）を外して別のディスクBが E: に来ると、根（<c>E:\</c>）はつながっているので、根だけを見ていた頃は
 /// Aの上の全ファイルを「無い」と見て、見回りが日時を付け、取り込みが場所を外していた。Aを挿し直しても場所は戻らない。
 ///
@@ -50,7 +50,7 @@ public sealed class VolumeSnapshot
     /// 別なら、その場所の答えは「つながっていない」（在るとも無いとも言えない）。
     /// </summary>
     /// <param name="recordedVolume">
-    /// 記録がその場所に持つディスクの通し番号（<see cref="PlaceVolumes"/>・点検の3）。あればそれと比べ、無ければ文字の控え（<c>volumes.json</c>）と比べる。
+    /// 記録がその場所に持つディスクの通し番号（<see cref="PlaceVolumes"/>）。あればそれと比べ、無ければ文字の控え（<c>volumes.json</c>）と比べる。
     /// 控えは1つの文字に1台しか覚えないので、2台の外付けが同じ文字を使うと、控えを書き換えた側のディスクしか正しく見分けられなかった。
     /// </param>
     public bool IsForeign(string recordedPath, string lookedPath, string? recordedVolume = null)

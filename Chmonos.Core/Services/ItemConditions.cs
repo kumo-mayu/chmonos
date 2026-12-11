@@ -3,7 +3,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 絞り込みの条件1つの判定（2026-10-12・外から使う API のために画面の条件から分けた。`docs/spec/local-api.md`）。
+/// 絞り込みの条件1つの判定（外から使う API のために画面の条件から分けた。`docs/spec/local-api.md`）。
 ///
 /// 画面の条件（App の <c>SearchModule</c>）は値を持って見せる役、ここは照らす役。画面と API が同じ判定を使うので、
 /// 同じ条件に同じ商品が当たる。値は作るときに決め、作った後は変えない（変わったら作り直す）。
@@ -18,7 +18,7 @@ public abstract class ItemCondition
 
     /// <summary>
     /// 除くときに通すか。既定は「除かないときに当てはまる物、以外」。
-    /// 範囲・日付・属性は**値の分からない商品を、除くときも外す**（ユーザ判断 2026-10-01。
+    /// 範囲・日付・属性は**値の分からない商品を、除くときも外す**（ユーザ判断。
     /// 値の分からない商品は「範囲の外」とは言えない。除かないときも外れているので、除いたら出てくると食い違う）。
     /// </summary>
     public virtual bool MatchesExcluded(ItemRecord item, SearchModuleContext context) => !Matches(item, context);
@@ -183,7 +183,7 @@ public sealed class RangeCondition(
     }
 
     /// <summary>
-    /// 数が分かっていて、除かないときに当たらない商品（ユーザ判断 2026-10-01）。どれか1つで見るときは**どの数も**範囲に入らない商品、
+    /// 数が分かっていて、除かないときに当たらない商品（ユーザ判断）。どれか1つで見るときは**どの数も**範囲に入らない商品、
     /// 「すべての価格が範囲内」のときは**範囲の外の数を1つでも持つ**商品（メモ82-6。表は `docs/spec/search-filters.md`）。
     /// 数の分からない商品（値段を入れていない・外れ値を外したら1つも残らない）は、除くときも外す。
     /// </summary>
@@ -265,7 +265,7 @@ public sealed class DateCondition(
     }
 
     /// <summary>
-    /// 日付が分かっていて、範囲の外の商品。日付の分からない商品は、除くときも外す（ユーザ判断 2026-10-01）。
+    /// 日付が分かっていて、範囲の外の商品。日付の分からない商品は、除くときも外す（ユーザ判断）。
     /// 日付をいくつも持つ商品は、どれも範囲に入らないときだけ残る（当たる＝どれか1つが入る、の裏）。
     /// 最初の購入だけで見るときは、最初の日付が範囲の外の商品（後で買い足した日が範囲に入っていても残る）。
     /// </summary>
@@ -286,7 +286,7 @@ public sealed class AttributeCondition(IReadOnlyList<AttributeRange> ranges, boo
         => ranges.Count == 0 || (matchAll ? ranges.All(range => InRange(item, range)) : ranges.Any(range => InRange(item, range)));
 
     /// <summary>
-    /// 選んだ属性が**全部**評価済みで、当てはまらない商品（D2）。1行のときの「値が分かっていて範囲の外」を、そのまま全部の行に広げた形。
+    /// 選んだ属性が**全部**評価済みで、当てはまらない商品。1行のときの「値が分かっていて範囲の外」を、そのまま全部の行に広げた形。
     /// 評価していない属性が1つでもあれば、除くときも外す。
     /// </summary>
     public override bool MatchesExcluded(ItemRecord item, SearchModuleContext context)
@@ -424,7 +424,7 @@ public sealed class UpdateNoticeCondition(
     public static BoothChangeKind AllMask { get; } = AllKinds.Aggregate(BoothChangeKind.None, (all, kind) => all | kind);
 
     /// <summary>
-    /// アプリの検索の並び：API の5つに「使っている商品の中身の更新」を足す（API には出さない・ユーザ判断 2026-11-09）。
+    /// アプリの検索の並び：API の5つに「使っている商品の中身の更新」を足す（API には出さない・ユーザ判断）。
     /// 中身の更新の隣に置く（同じ更新履歴の変化から来るので）。
     /// </summary>
     public static IReadOnlyList<BoothChangeKind> AppKinds { get; } =
@@ -469,7 +469,7 @@ public sealed class UpdateNoticeCondition(
 
 /// <summary>
 /// 最近（足跡の日が、何日前から何日前までに入るか）。商品を「記録のある商品」と「記録の無い商品」に分け、どちらを出すかを選ぶ
-/// （ユーザ判断 2026-11-10・案X。対応アバターの「表示するもの」と同じ作り）。日数の範囲は記録のある商品だけに効く。
+/// （ユーザ判断。対応アバターの「表示するもの」と同じ作り）。日数の範囲は記録のある商品だけに効く。
 /// </summary>
 /// <param name="high">何日前まで。null はそれより前もすべて。</param>
 /// <param name="showRecorded">記録のある商品（日数が範囲に入る物）を出すか。</param>

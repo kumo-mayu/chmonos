@@ -33,7 +33,7 @@ public sealed record UnfinishedCopyMarker
     public IReadOnlyList<string> Existing { get; init; } = [];
 
     /// <summary>
-    /// 片付けで、退けたフォルダから写し先の直下へ戻している途中の名前。この下は消さない（外部の点検 2026-10-07）。
+    /// 片付けで、退けたフォルダから写し先の直下へ戻している途中の名前。この下は消さない。
     /// 戻している途中で落ちると、戻した物は退けたフォルダの外にあり、写し始める前の控えにも無いので、
     /// 次の片付けで「写しで作った物」に見えて消されていた
     /// </summary>
@@ -52,7 +52,7 @@ public sealed record UnfinishedCopyPlan(
 public sealed record UnfinishedCopyCleanup(int Removed, int Left, bool ParkedRestored);
 
 /// <summary>
-/// 引越し・戻すの「写している途中」の印と、途中で止まった写しかけの片付け（実機の確かめ 2026-10-07）。
+/// 引越し・戻すの「写している途中」の印と、途中で止まった写しかけの片付け。
 ///
 /// 途中で止まる（強制終了・電源）と、写し先に写しかけが残る。止めた・失敗したときの片付け（<see cref="StoreMover"/>・
 /// <see cref="BackupArchive"/>）はプロセスが生きていないと走らない。前は印が無く、写しかけの場所を後で選ぶと
@@ -117,7 +117,7 @@ public static class UnfinishedCopy
 
     /// <summary>
     /// 外して、外す前の中身を返す。場所の記録（<c>location.json</c>）に失敗したら <see cref="PutBack"/> で置き直すため。
-    /// 置き直さずに写しを消し始めると、消し残しや途中で落ちた分が、印の無い欠けたライブラリとして残る（外部の点検 2026-10-07）
+    /// 置き直さずに写しを消し始めると、消し残しや途中で落ちた分が、印の無い欠けたライブラリとして残る
     /// </summary>
     internal static byte[] EndKeeping(string destination)
     {
@@ -128,7 +128,7 @@ public static class UnfinishedCopy
 
     /// <summary>
     /// 外した印を置き直す。置けなければ false（呼び手は写しを消さずに残す。印の無いまま消し始めると、
-    /// 消し残しが欠けたライブラリになる。外部の点検 2026-10-07）
+    /// 消し残しが欠けたライブラリになる）
     /// </summary>
     internal static bool PutBack(string destination, byte[] saved)
     {
@@ -168,7 +168,7 @@ public static class UnfinishedCopy
     /// 全部消せたら印を外し、写すために作ったフォルダは空なら畳む。印が読めなければ何もしない（何が元から在ったか分からない）
     /// </summary>
     /// <param name="discard">
-    /// 写しで作ったとみなした物をまとめて片付ける所。アプリはごみ箱へ送る物を渡す（点検29：「写し始める前から在った物以外」を写しで作った物とみなすので、
+    /// 写しで作ったとみなした物をまとめて片付ける所。アプリはごみ箱へ送る物を渡す（「写し始める前から在った物以外」を写しで作った物とみなすので、
     /// 止まった後に使う人が置いたファイルも入る。完全に消すと取り戻せなかった）。渡さなければ完全に消す（試験）。
     /// 片付けられなかった物は、在るかどうかで数える
     /// </param>

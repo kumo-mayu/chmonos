@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Booth;
 
 /// <summary>
-/// 「BOOTHで開く」で外のアプリ（ブラウザ）へ渡すリンクを決める（2026-10-06 外部の点検・L106）。
+/// 「BOOTHで開く」で外のアプリ（ブラウザ）へ渡すリンクを決める。
 ///
 /// 開く操作は OS の関連付けに渡すので、渡した文字列が実行ファイルの場所や <c>file:</c>・独自の形の URL なら、
 /// それがそのまま起動される。前は商品の記録の <c>booth.url</c>・<c>booth.shop.url</c>（手で直せる JSON）を

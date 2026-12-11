@@ -11,75 +11,75 @@ public sealed record AppSettings
     public bool ShowSubTagsInList { get; init; }
 
     /// <summary>
-    /// 商品カードに属性の札の段を出すか（ユーザ判断 2026-10-06）。**既定は出さない**——既定のカードが縦に長い印象があり、
+    /// 商品カードに属性の札の段を出すか（ユーザ判断）。**既定は出さない**——既定のカードが縦に長い印象があり、
     /// 出さないとその段のぶんカードの縦幅が縮む。リストの「属性」の列と、乗せたときの重ねの属性の棒は、この設定では消さない。
     /// どの属性を出すかの <see cref="CardAttributes"/> はこれと独立に覚える（切っても選んだ属性は消えない）
     /// </summary>
     public bool ShowCardAttributes { get; init; }
 
-    /// <summary>統計の集計に非表示の商品を含めるか（統計の上の帯の切り替え。ユーザ判断 2026-11-20・既定は含める＝前と同じ）。</summary>
+    /// <summary>統計の集計に非表示の商品を含めるか（統計の上の帯の切り替え。ユーザ判断・既定は含める＝前と同じ）。</summary>
     public bool StatsIncludeHidden { get; init; } = true;
 
-    /// <summary>統計の集計にR-18の商品を含めるか。<see cref="ShowAdult"/>（検索の表示）とは別の値（ユーザ判断 2026-11-20）。</summary>
+    /// <summary>統計の集計にR-18の商品を含めるか。<see cref="ShowAdult"/>（検索の表示）とは別の値（ユーザ判断）。</summary>
     public bool StatsIncludeAdult { get; init; } = true;
 
     /// <summary>R-18を表示するか。オフのときは検索・ショップ件数から除くが、統計の金額には含める。</summary>
     public bool ShowAdult { get; init; } = true;
 
     /// <summary>
-    /// BOOTH から消えた画像（手元に残っている物）も見せるか。既定はオフ（ユーザ判断 2026-10-07）：作者が見せたくなくて外した画像のことがある。
+    /// BOOTH から消えた画像（手元に残っている物）も見せるか。既定はオフ（ユーザ判断）：作者が見せたくなくて外した画像のことがある。
     /// 画像のファイルは消さない（入れれば今まで通り「削除済」として並ぶ）
     /// </summary>
     public bool ShowRemovedBoothImages { get; init; }
 
     /// <summary>
-    /// 商品ページの対応アバターに、共通素体経由で対応するアバターも点線の札で並べるか（ユーザ指示 2026-11-04・既定はオン）。
+    /// 商品ページの対応アバターに、共通素体経由で対応するアバターも点線の札で並べるか（ユーザ指示・既定はオン）。
     /// 検索の「素体経由を含める」で当たるのに、商品ページには書かれていない食い違いを埋める。保存はせず表示のたびに計算する
     /// </summary>
     public bool ShowAvatarsViaBase { get; init; } = true;
 
     /// <summary>
-    /// 対応アバターを共通素体ごとにまとめて並べるか（ユーザ指示 2026-11-04・既定はオン）。商品ページの札と、検索の対応アバターの候補に効く。
+    /// 対応アバターを共通素体ごとにまとめて並べるか（ユーザ指示・既定はオン）。商品ページの札と、検索の対応アバターの候補に効く。
     /// 素体の中の順は <see cref="AvatarBaseGroup.MemberOrder"/>
     /// </summary>
     public bool GroupAvatarsByBase { get; init; } = true;
 
     /// <summary>
-    /// アバターの候補と札の字に商品IDを添えるか（「名前（商品ID）」。ユーザ判断 2026-11-27・既定は切）。
+    /// アバターの候補と札の字に商品IDを添えるか（「名前（商品ID）」。ユーザ判断・既定は切）。
     /// アバターの商品IDは基本的に重要では無いので、既定は名前だけ。切でも候補の欄にIDを打てば当たる。
     /// 欠けたJSON（前の版の設定）は切で読む
     /// </summary>
     public bool ShowAvatarItemIds { get; init; }
 
     /// <summary>
-    /// 商品ページの対応アバターに、変換経由で使えるアバターも並べるか（<c>docs/spec/conversion.md</c>「設定」・既定は入・ユーザ判断 2026-11-06）。
+    /// 商品ページの対応アバターに、変換経由で使えるアバターも並べるか（<c>docs/spec/conversion.md</c>「設定」・既定は入・ユーザ判断）。
     /// 素体経由と同じ作りで、保存はせず表示のたびに計算する（<see cref="Services.ConversionIndex"/>）
     /// </summary>
     public bool ShowAvatarsViaConversion { get; init; } = true;
 
     /// <summary>
-    /// 変換経由の計算に、確認していない（自動で推した）プロファイルのつなぎ先も使うか（既定は切・ユーザ判断 2026-11-06「基本不要」）。
+    /// 変換経由の計算に、確認していない（自動で推した）プロファイルのつなぎ先も使うか（既定は切・ユーザ判断「基本不要」）。
     /// 推定を勝手に入れない決まりのため、既定では人が決めたつなぎ先だけを使う
     /// </summary>
     public bool IncludeUnconfirmedConversion { get; init; }
 
     /// <summary>
-    /// 読み上げソフト・自動操作（UI Automation）に、主の窓の中身を伝えるか（ユーザ判断 2026-11-08・既定はオン）。
+    /// 読み上げソフト・自動操作（UI Automation）に、主の窓の中身を伝えるか（ユーザ判断・既定はオン）。
     /// 伝えている間は、画面を組むたびに読み上げ用の木も組み直す。読み取るソフトが常駐しているだけで乗り、
-    /// 商品ページを開くのに 約178ms → 切ると約133ms（実入力だけで操作して測った。2026-11-08）。
+    /// 商品ページを開くのに 約178ms → 切ると約133ms（実入力だけで操作して測った）。
     /// 切ると読み上げソフト・音声での操作・画面の中身を読むほかのソフトからは、窓の中が見えなくなる。効くのはアプリを開き直してから
     /// </summary>
     public bool ExposeScreenToAutomation { get; init; } = true;
 
     /// <summary>
     /// 持っているバリエーションの分を見分けるとき、検出したバリエーションの向き先（名前にアバター名が入っている物）も使うか
-    /// （ユーザ判断 2026-11-07・既定はオン）。オフなら、人が編集の画面で決めた向き先だけを使う。
+    /// （ユーザ判断・既定はオン）。オフなら、人が編集の画面で決めた向き先だけを使う。
     /// 商品ページの薄い札と、検索の「持っているバリエーションの分だけ」の両方に効く（<c>docs/spec/conversion.md</c>）
     /// </summary>
     public bool UseDetectedVariationTargets { get; init; } = true;
 
     /// <summary>
-    /// 編集の画面で、買っていないバリエーションの行にも対応の欄を見せるか（ユーザ指示 2026-11-07・既定はオフ：画面がうるさい）。
+    /// 編集の画面で、買っていないバリエーションの行にも対応の欄を見せるか（ユーザ指示・既定はオフ：画面がうるさい）。
     /// 見せないときも場所は残し、買った印を付けたときに下の行が縦にずれないようにする
     /// </summary>
     public bool ShowVariationTargetsForUnpurchased { get; init; }
@@ -88,39 +88,39 @@ public sealed record AppSettings
     public bool ShowHiddenCountInSearch { get; init; }
 
     /// <summary>
-    /// 検索の絞り込みで、追加する条件を同じ種類の条件のすぐ下に置くか（ユーザ判断 2026-10-01）。既定はオフ（いちばん下に追加）。
+    /// 検索の絞り込みで、追加する条件を同じ種類の条件のすぐ下に置くか（ユーザ判断）。既定はオフ（いちばん下に追加）。
     /// 入れると、同じ種類の一番上の塊の最後の直後に入る（「同じ種類の条件を隣に並べる」で集まる位置と同じ）。
     /// </summary>
     public bool PlaceNewConditionNearSameKind { get; init; }
 
     /// <summary>
-    /// 検索の「＋ 条件を追加」で、プラグインの欄をソフトごとの段に分けず「ソフトの名前：欄の名前」で1段に並べるか（ユーザ判断 2026-12-05）。
+    /// 検索の「＋ 条件を追加」で、プラグインの欄をソフトごとの段に分けず「ソフトの名前：欄の名前」で1段に並べるか（ユーザ判断）。
     /// 既定はオフ（「プラグイン ▸ ソフトの名前 ▸ 欄」の入れ子。右クリックの「プラグイン ▸」と同じ形）。
     /// 偽を既定にしたので、この欄の無い前の settings.json は入れ子で読む（版を上げる読み替えは要らない）
     /// </summary>
     public bool FlatPluginConditionMenu { get; init; }
 
     /// <summary>
-    /// 検索の一覧（カード・リスト）を、ホイールで滑らかに流すか（ユーザ指示 2026-11-15：飛んだように見えて集中が切れる。
-    /// ユーザ判断 2026-11-20：設定の項目にし、試しに入れて触ってから決める）。**既定は入** ［要確認］——試すには入っていないと触れないため。
+    /// 検索の一覧（カード・リスト）を、ホイールで滑らかに流すか（ユーザ指示：飛んだように見えて集中が切れる。
+    /// ユーザ判断：設定の項目にし、試しに入れて触ってから決める）。**既定は入** ［要確認］——試すには入っていないと触れないため。
     /// 切ると WPF の既定のまま、1回ごとに決まった量が飛ぶ
     /// </summary>
     public bool SmoothScrolling { get; init; } = true;
 
     /// <summary>
-    /// 検索をカテゴリ・ショップ・公開日・入手日で並べたとき、まとまりの境目に区切りの札を入れるか（ユーザ判断 2026-10-01：図書館やビデオショップの分類の札）。
+    /// 検索をカテゴリ・ショップ・公開日・入手日で並べたとき、まとまりの境目に区切りの札を入れるか（ユーザ判断：図書館やビデオショップの分類の札）。
     /// 既定は入れる。札は商品ではないので、件数・選ぶ・まとめて操作には入らない
     /// </summary>
     public bool ShowSortDividers { get; init; } = true;
 
     /// <summary>
-    /// 統計のグラフの軸などの金額の短い表記を「千・万・億」にするか（ユーザ判断 2026-11-20）。既定は切で、k・M・B（前からの表記）。
+    /// 統計のグラフの軸などの金額の短い表記を「千・万・億」にするか（ユーザ判断）。既定は切で、k・M・B（前からの表記）。
     /// 日本語の桁は万（10の4乗）で区切るので、1.2万・350万・1.5億の形になる
     /// </summary>
     public bool ShortYenInKanji { get; init; }
 
     /// <summary>
-    /// 商品カードの札とリストの「属性」の列に出す属性の名前（ユーザ判断 2026-10-04：出す属性は設定で選ぶ）。並べた順に出す。
+    /// 商品カードの札とリストの「属性」の列に出す属性の名前（ユーザ判断：出す属性は設定で選ぶ）。並べた順に出す。
     /// **空なら属性の管理の並びの上から**——属性を作っただけの人にも、何も選ばずに出るようにする。
     /// 選んでいない状態と「何も出さない」を分けないのは、カードの札の高さはどちらでも同じで、
     /// 出したくない人は評価しなければ札は出ないため。手で書いた JSON の null も空と同じに読む（使う側が <c>?? []</c>）
@@ -128,7 +128,7 @@ public sealed record AppSettings
     public IReadOnlyList<string> CardAttributes { get; init; } = [];
 
     /// <summary>
-    /// 属性の管理で名前を変えた・統合したときの、<see cref="CardAttributes"/> の書き換え（ユーザ判断 2026-10-04）。
+    /// 属性の管理で名前を変えた・統合したときの、<see cref="CardAttributes"/> の書き換え（ユーザ判断）。
     /// 名前が付いてこないと、設定で選んだ属性が黙って札から消える。統合先がもう選ばれていれば1つにする。
     /// 属性の名前は大文字小文字を区別せずに同じ物と見る（属性の管理と同じ）。
     /// </summary>
@@ -155,7 +155,7 @@ public sealed record AppSettings
         };
 
     /// <summary>
-    /// 商品カードの幅（DIP）。一覧の右下のスライダーで変え、カードを並べる画面すべてで共有する（ユーザ判断 2026-09-29）。
+    /// 商品カードの幅（DIP）。一覧の右下のスライダーで変え、カードを並べる画面すべてで共有する（ユーザ判断）。
     /// 前の設定の「サムネイルの大きさ（小・中・大）」を置き換えた。228 はその「中」で、ずっと使ってきた大きさ。
     /// 範囲の外の値（手で書き換えた JSON）は、使う側（<c>CardMetrics</c>）が範囲に収めて読む
     /// </summary>
@@ -163,13 +163,13 @@ public sealed record AppSettings
 
     /// <summary>
     /// 商品のリストの1行の高さ（DIP）。行の頭の絵はこの高さに合わせて大きさが変わる。カードと同じスライダーで、
-    /// リストで出しているときに変える（ユーザ判断 2026-09-29）。52 は前の既定（絵40＋上下の余白）
+    /// リストで出しているときに変える（ユーザ判断）。52 は前の既定（絵40＋上下の余白）
     /// </summary>
     public int ListRowHeight { get; init; } = 52;
 
     /// <summary>
-    /// カードの大きさ・リストの行の高さを画面ごとに覚えるか（ユーザ指示 2026-11-18「デフォは独立」）。
-    /// 切ると <see cref="CardWidth"/>・<see cref="ListRowHeight"/> の1つの値をすべての画面で使う（2026-09-29 からの形）。
+    /// カードの大きさ・リストの行の高さを画面ごとに覚えるか（ユーザ指示「デフォは独立」）。
+    /// 切ると <see cref="CardWidth"/>・<see cref="ListRowHeight"/> の1つの値をすべての画面で使う（からの形）。
     /// 欠けていれば入（既定）。古い版がこのファイルを書くと欄は消えるが、既定に戻るだけで大きさは失わない
     /// </summary>
     public bool ItemViewSizePerScreen { get; init; } = true;
@@ -177,41 +177,41 @@ public sealed record AppSettings
     /// <summary>
     /// 画面ごとの大きさ（<see cref="ItemViewSizePerScreen"/> が入のとき）。鍵は画面の名前（<c>"search"</c>・<c>"folder"</c> など。
     /// カードかリストかを覚える鍵と同じ・App の <c>ItemViewSize.ScreenKeyOf</c>）。**無い画面は <see cref="CardWidth"/>・<see cref="ListRowHeight"/> で開く**——
-    /// 画面ごとに切り替えた時は、ここを空にして今の1つの値を全部の画面の最初の値にする（ユーザ判断 2026-11-19。消すのは
+    /// 画面ごとに切り替えた時は、ここを空にして今の1つの値を全部の画面の最初の値にする（ユーザ判断。消すのは
     /// 切り替えた時だけ）。<c>null</c> は空。設定の画面の「すべて元の幅に戻す」では消さない（大きさは幅ではない）
     /// </summary>
     public IReadOnlyDictionary<string, ItemViewSizeEntry>? ItemViewSizes { get; init; }
 
     /// <summary>
-    /// 表示の大きさ（%）。アプリ全体（主の窓・小窓・メニュー・吹き出し）を大きく・小さくする（ユーザ指示 2026-09-29）。
+    /// 表示の大きさ（%）。アプリ全体（主の窓・小窓・メニュー・吹き出し）を大きく・小さくする（ユーザ指示）。
     /// 設定画面と Ctrl＋＋／Ctrl＋－／Ctrl＋0 で変える。段は <see cref="DisplayZoom.Steps"/>。
     /// 段にない値（手で書き換えた JSON）は、使う側が <see cref="DisplayZoom.Normalize"/> で近い段に丸めて読む
     /// </summary>
     public int DisplayZoomPercent { get; init; } = DisplayZoom.DefaultPercent;
 
     /// <summary>
-    /// 流した時に上へ重ねる1行の見出しの大きさ（%。ユーザ判断 2026-11-20）。高さと字の大きさを同じ倍率で変える。
+    /// 流した時に上へ重ねる1行の見出しの大きさ（%。ユーザ判断）。高さと字の大きさを同じ倍率で変える。
     /// 段は <see cref="CompactHeaderSize.Steps"/>。段にない値は使う側が <see cref="CompactHeaderSize.Normalize"/> で丸めて読む
     /// </summary>
     public int CompactHeaderPercent { get; init; } = CompactHeaderSize.DefaultPercent;
 
     /// <summary>
-    /// 表示の色（明るい／暗い／Windows に合わせる。ユーザ指示 2026-09-29）。変えるとその場で全体の色が変わる。
+    /// 表示の色（明るい／暗い／Windows に合わせる。ユーザ指示）。変えるとその場で全体の色が変わる。
     /// 既定を Windows に合わせるにしたのは、暗い色で使っている人は Windows の側で既に選んでいるため
     /// </summary>
     public ColorThemeMode ColorTheme { get; init; } = ColorThemeMode.System;
 
-    /// <summary>VCC と ALCOM の両方があるとき、改変の画面から開く方（ユーザ指示 2026-09-29）。</summary>
+    /// <summary>VCC と ALCOM の両方があるとき、改変の画面から開く方（ユーザ指示）。</summary>
     public ProjectManagerChoice ProjectManager { get; init; } = ProjectManagerChoice.VccLink;
 
     /// <summary>
-    /// 改変の画面の着替えで、VRChat の OSC へ送るポート（ユーザ指示 2026-10-06）。既定は VRChat が受ける 9000 番。
+    /// 改変の画面の着替えで、VRChat の OSC へ送るポート（ユーザ指示）。既定は VRChat が受ける 9000 番。
     /// VRChat の起動の引数で受け口を変えている人や、ほかの道具が 9000 番を先に取っている人のため。「すべて既定に戻す」で戻る
     /// </summary>
     public int OscPort { get; init; } = Services.VrcOsc.DefaultPort;
 
     /// <summary>
-    /// 改変の「使ったものを順にUnityへ送る」を、記録の通りの順で送るか（ユーザ判断 2026-11-20・open.md「1商品1欄」）。
+    /// 改変の「使ったものを順にUnityへ送る」を、記録の通りの順で送るか（ユーザ判断・open.md「1商品1欄」）。
     /// 偽（既定）は**商品ごと**：商品はその商品が記録に初めて出る順、同じ商品の中は記録の順（<see cref="Services.ModificationSendPlan.InSendOrder{T}"/>）。
     /// 画面で同じ商品の行を1つの欄にまとめたので、見える順と送る順を揃えるのが既定。依存物を別の商品の間に挟んだ記録をそのまま再現したい人のために、記録の順も残す。
     /// 列挙にしないのは、保存する列挙に値を足すと前の版がファイルごと読めなくなるため（data-format.md「形式を上げる変更」）
@@ -219,18 +219,18 @@ public sealed record AppSettings
     public bool SendModificationInRecordOrder { get; init; }
 
     /// <summary>
-    /// Unity へ送るとき、送る前の確認と送った結果を窓で出さず、結果を Windows の通知で知らせるか（ユーザ判断 2026-11-03）。
+    /// Unity へ送るとき、送る前の確認と送った結果を窓で出さず、結果を Windows の通知で知らせるか（ユーザ判断）。
     /// 何度も送る人には、毎回の確認と、Unity の手前へ主の窓が戻ってくる結果の窓が邪魔になる。
     /// 送れなかったときと、別のプロジェクトへ送る・飛ばす物があるときの確認は、オンでも窓で出す（読まずに進むと困る物）。
     /// 既定は今までどおり窓
-    /// **2026-11-19 から書かない古い欄**：1つのチェックが「確認しない」と「結果は Windows の通知」の2つを決めていたのを、下の3つに分けた（open.md 167）。
+    /// ** から書かない古い欄**：1つのチェックが「確認しない」と「結果は Windows の通知」の2つを決めていたのを、下の3つに分けた（open.md 167）。
     /// 下の欄が無い（null）間だけ、ここから読み替える（入れていた人は「確認しない」「Windowsの通知」のまま。使う人の今の動きを変えない）。
     /// 消さないのは、前の版の settings.json を読むためと、前の版に戻したときに前の動きのまま残すため（欄を足すだけなので形式の版は上げない。data-format.md）
     /// </summary>
     public bool QuietUnitySend { get; init; }
 
     /// <summary>
-    /// Unity へ送った結果（送れた・止めた）を知らせるか（親。ユーザ判断 2026-11-19・open.md 167）。null は前の版の設定で、知らせる。
+    /// Unity へ送った結果（送れた・止めた）を知らせるか（親。ユーザ判断・open.md 167）。null は前の版の設定で、知らせる。
     /// 切っても、送れなかった・別のプロジェクトへ送る・飛ばす物があるときはウィンドウで言う（読まずに進むと困る物）。
     /// 読むときは <see cref="NotifiesUnitySendResult"/>
     /// </summary>
@@ -244,14 +244,14 @@ public sealed record AppSettings
     public bool? UnitySendResultToast { get; init; }
 
     /// <summary>
-    /// Unity へ送る前に「送ります」の確認を出すか（ユーザ判断 2026-11-19「送る前に確認するを別のチェックに分ける」）。
+    /// Unity へ送る前に「送ります」の確認を出すか（ユーザ判断「送る前に確認するを別のチェックに分ける」）。
     /// null は前の版の設定で、<see cref="QuietUnitySend"/> の逆。読むときは <see cref="ConfirmsUnitySend"/>
     /// </summary>
     public bool? ConfirmUnitySend { get; init; }
 
     /// <summary>
     /// 1件だけ Unity へ送った時、入った物（中身が枝分かれする最初のフォルダ。<see cref="Services.UnityImportedFolder"/>）を Unity のプロジェクトタブで選ぶか
-    /// （ユーザ判断 2026-11-25）。既定は切：Unity の検索欄と選択をこちらが書き換えるので、望む人だけが入れる。新しい欄なので前の版からの読み替えは無い
+    /// （ユーザ判断）。既定は切：Unity の検索欄と選択をこちらが書き換えるので、望む人だけが入れる。新しい欄なので前の版からの読み替えは無い
     /// </summary>
     public bool SelectAfterUnitySend { get; init; }
 
@@ -289,14 +289,14 @@ public sealed record AppSettings
     public int GalleryHoverDelayMs { get; init; } = 150;
 
     /// <summary>
-    /// 商品ページと編集画面の「手元のファイル」の表示順（ユーザ指示 2026-11-11）。既定は記録の順（前からの並び）。
+    /// 商品ページと編集画面の「手元のファイル」の表示順（ユーザ指示）。既定は記録の順（前からの並び）。
     /// 古い settings.json には欄が無く、そのとき既定になる（形式の版は上げない）。読めない値も既定（<see cref="FileOrderJsonConverter"/>）
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(FileOrderJsonConverter))]
     public FileOrder FileOrder { get; init; } = FileOrder.Added;
 
     /// <summary>
-    /// <see cref="FileOrder"/> の向き（ユーザ判断 2026-11-11）。false は追加した順なら古い物が上・名前なら昇順・大きさなら小さい物が上。
+    /// <see cref="FileOrder"/> の向き（ユーザ判断）。false は追加した順なら古い物が上・名前なら昇順・大きさなら小さい物が上。
     /// 並べる物と別の欄にする（並べる物ごとに選択肢を倍に増やさない。検索の表示順と同じ分け方）
     /// </summary>
     public bool FileOrderDescending { get; init; }
@@ -314,13 +314,13 @@ public sealed record AppSettings
     public int ReturnToSearchDelaySeconds { get; init; } = 3;
 
     /// <summary>
-    /// 編集画面の上に、続く商品を小さな絵で並べるか（ユーザ指示 2026-09-12）。
+    /// 編集画面の上に、続く商品を小さな絵で並べるか（ユーザ指示）。
     /// 何が続くかを見ながら進めたい人向けで、要らない人もいるので消せる。既定は出す。
     /// </summary>
     public bool ShowEditQueueStrip { get; init; } = true;
 
     /// <summary>
-    /// 編集の流れ（未編集の順番）を、所持している商品だけにするか（ユーザ判断 2026-11-27）。
+    /// 編集の流れ（未編集の順番）を、所持している商品だけにするか（ユーザ判断）。
     /// 所持はファイルかフォルダを1つ以上持つこと。URL や文だけで登録した商品（情報だけ）は順番に入れず、ナビの「未:」の数からも外す。
     /// 既定は入れる。古い設定ファイルには無い項目なので、欠けていれば既定（入）で読まれる
     /// </summary>
@@ -330,7 +330,7 @@ public sealed record AppSettings
 
     /// <summary>
     /// 取り込み元の履歴（フォルダとファイル）。**何を読んだかを確かめるための記録で、取り込みの対象ではない**
-    /// （ユーザ判断 2026-09-21・G3/G4）。取り込み画面の一覧から1件ずつ対象に積む。
+    /// （ユーザ判断3/G4）。取り込み画面の一覧から1件ずつ対象に積む。
     /// 監視の対象とは別（履歴にファイルが入っても監視はしない）。
     /// </summary>
     public IReadOnlyList<string> ImportFolders { get; init; } = [];
@@ -364,12 +364,12 @@ public sealed record AppSettings
     /// <summary>
     /// 起動したとき、監視フォルダに新しいファイルがあれば取り込みを始めるか。**既定は切**（ユーザ判断）。
     /// 起動しただけで BOOTH への通信が走るのを嫌う人がいる。対象は監視フォルダの新着と、前回途中で止まった取り込みの続き
-    /// （続きはユーザ判断 2026-09-29。起動時に勝手に走査してよいのは、監視フォルダと前回頼まれた対象だけ。履歴は積まない）。
+    /// （続きはユーザ判断。起動時に勝手に走査してよいのは、監視フォルダと前回頼まれた対象だけ。履歴は積まない）。
     /// </summary>
     public bool StartImportOnLaunch { get; init; }
 
     /// <summary>
-    /// アプリを開いている間も監視フォルダを見張り、新しいファイルが置かれたら下の帯で知らせるか（plan 49・ユーザ判断 2026-11-13
+    /// アプリを開いている間も監視フォルダを見張り、新しいファイルが置かれたら下の帯で知らせるか（ユーザ判断
     /// 「常時監視自体にオンオフをつけて、そのうえでオンの時は既定で帯を出し、設定から自動取り込みを許可できるようにしよう」）。
     /// **既定は切**：切なら前と全く同じ（新着を見るのは起動時と「新しいファイルを取り込む」を押したときだけ）。<c>docs/spec/folder-watch.md</c>
     /// </summary>
@@ -402,14 +402,14 @@ public sealed record AppSettings
     public bool ResumeFetchInBackground { get; init; } = true;
 
     /// <summary>
-    /// 未確定の自動検索を、通信の門が空いているときに先回りして走らせ、結果を控えるか（ユーザ判断 2026-11-10・plan 21）。
+    /// 未確定の自動検索を、通信の門が空いているときに先回りして走らせ、結果を控えるか（ユーザ判断）。
     /// **既定はオフ**：未確定が数百件あると、1件あたり数本で数十分ほど門を使う。量の多い通信を黙って始めないため、使う人が選んで入れる。
     /// 「起動したとき、裏で取得を始める」がオフなら起動したときは始めない（その設定が止める裏の取得の1つ）
     /// </summary>
     public bool PrefetchCandidateSearch { get; init; }
 
     /// <summary>
-    /// 新しい版を確かめるか（ユーザ判断 2026-10-08）。1日1回まで GitHub の Releases に問い合わせる。
+    /// 新しい版を確かめるか（ユーザ判断）。1日1回まで GitHub の Releases に問い合わせる。
     /// BOOTH 以外への通信なので、勝手に通信していると見えるものには止める手段を付ける
     /// </summary>
     public bool CheckForUpdates { get; init; } = true;
@@ -432,7 +432,7 @@ public sealed record AppSettings
     public int NotificationRetentionCount { get; init; } = 200;
 
     /// <summary>
-    /// 通知の保管に使う容量（MB。ユーザ判断 2026-11-10：既定 50・上限なし・0 なら保管しない）。
+    /// 通知の保管に使う容量（MB。ユーザ判断：既定 50・上限なし・0 なら保管しない）。
     /// 消すのはアプリを閉じるときだけで、超えていれば古い月から丸ごと消す。最後の1つの月は消さずに新しい側の半分を残す（<see cref="Storage.NotificationArchive.TrimAsync"/>）。
     /// </summary>
     public int NotificationArchiveMegabytes { get; init; } = 50;
@@ -458,7 +458,7 @@ public sealed record AppSettings
     public int FetchIntervalMs { get; init; } = MinFetchIntervalMs;
 
     /// <summary>
-    /// 間隔の下限。**1.5秒より詰めない**（CLAUDE.md の絶対に破らないこと・ユーザ判断 2026-09-11）。
+    /// 間隔の下限。**1.5秒より詰めない**（CLAUDE.md の絶対に破らないこと・ユーザ判断）。
     /// 設定画面は以前500msまで下げられ、約束と食い違っていた。広げるのは自由。
     /// 試験では通信を待たせないため0を使うので、下限は <c>BoothClient</c> ではなく設定の入口で守る。
     /// </summary>
@@ -485,11 +485,11 @@ public sealed record AppSettings
     }
 
     /// <summary>
-    /// 「すべての設定を既定に戻す」（メモ29・ユーザ判断 2026-10-04）。**使う人の環境に特有の物だけ残し、それ以外は既定に戻す。**
+    /// 「すべての設定を既定に戻す」（ユーザ判断）。**使う人の環境に特有の物だけ残し、それ以外は既定に戻す。**
     /// 残すのは取り込み元（<see cref="ImportFolders"/>）と監視するフォルダ（<see cref="WatchedFolders"/>）、フォルダの置き方（<see cref="FolderLayouts"/>）。
-    /// アバター検出の見出し語（<see cref="AvatarSupportHeadings"/>・<see cref="AvatarIgnoredHeadings"/>）も残す（ユーザ判断 2026-10-04「ユーザの環境特有の調整です」）。
+    /// アバター検出の見出し語（<see cref="AvatarSupportHeadings"/>・<see cref="AvatarIgnoredHeadings"/>）も残す（ユーザ判断「ユーザの環境特有の調整です」）。
     /// 画面からは変えられず、手で書き足した語は使う人が調べて決めた物。画面のボタンで黙って消すと、何が消えたか気付けない。
-    /// **画面に出していない欄は、どれも同じ理由で残す**（settings.json を手で書いて調整する値。担当AUD の点検 2026-10-04）。
+    /// **画面に出していない欄は、どれも同じ理由で残す**（settings.json を手で書いて調整する値）。
     /// 画面に出していない欄を足したら、ここにも足す（試験 <c>AppSettingsResetTests</c> が、画面の欄と残す欄の一覧を固定している）。
     /// 非表示・除外・外した記録は別のファイル、保存先は location.json にあり、ここには無い（なので触れない）。
     /// **既定の側から組む**（<c>new AppSettings()</c> に残す物だけ写す）。欄を足したら黙って既定に戻る側に倒れる。
@@ -498,13 +498,13 @@ public sealed record AppSettings
     public AppSettings ResetToDefaults(bool keepNotificationArchiveCapacity = false) => new()
     {
         // 通知の保管の容量は、大きくしていた人が既定の 50MB に戻すと閉じるときに保管庫が削られる。
-        // 窓のチェックで今の値を残せる（ユーザ判断 2026-11-10）。呼び方の既定は戻す側
+        // 窓のチェックで今の値を残せる（ユーザ判断）。呼び方の既定は戻す側
         NotificationArchiveMegabytes = keepNotificationArchiveCapacity ? NotificationArchiveMegabytes : new AppSettings().NotificationArchiveMegabytes,
         ImportFolders = ImportFolders,
         WatchedFolders = WatchedFolders,
         FolderLayouts = FolderLayouts,
         // 画面ごとに覚えたカードの大きさ・行の高さは、使う人がその画面で手で合わせた調整なので、一括の既定に戻すでは消さない。
-        // 戻すのは全部の画面で使う1つの値（CardWidth・ListRowHeight）だけ（open.md 84・ユーザ判断 2026-11-20）
+        // 戻すのは全部の画面で使う1つの値（CardWidth・ListRowHeight）だけ（open.md 84・ユーザ判断）
         ItemViewSizes = ItemViewSizes,
         AvatarSupportHeadings = AvatarSupportHeadings,
         AvatarIgnoredHeadings = AvatarIgnoredHeadings,
@@ -598,13 +598,13 @@ public sealed record AppSettings
     /// 保持しているのは圧縮前の生ピクセルで、ディスク上の30倍以上になる点に注意。
     ///
     /// 既定は132MB（下の <see cref="DefaultThumbnailCacheBudgetMb"/>）。192MBでは2000件を最後までスクロールすると
-    /// それだけで作業セットが600MBを超え（#71）、32MBでは速く流して戻ったときに読み直しでカクついた（U12）。
+    /// それだけで作業セットが600MBを超え（#71）、32MBでは速く流して戻ったときに読み直しでカクついた。
     /// 設定画面には出していない。settings.json に書いた値をそのまま使う
     /// </summary>
     public int ThumbnailCacheBudgetMb { get; init; } = DefaultThumbnailCacheBudgetMb;
 
     /// <remarks>
-    /// U12（ユーザ判断 2026-09-11）：一覧として不便なので、あと100MB使ってよい。32MBでは
+    /// U12（ユーザ判断）：一覧として不便なので、あと100MB使ってよい。32MBでは
     /// 速く流して戻ったときに読み直しが起き、カクついた。作業セットの目標は300〜400MB。
     /// </remarks>
     public const int DefaultThumbnailCacheBudgetMb = 132;
@@ -623,7 +623,7 @@ public sealed record AppSettings
     /// （<see cref="AvatarSupportHeadings"/> は settings.json に丸ごと保存されるので、
     /// 既定に語を足しても今の利用者には届かない）。
     ///
-    /// 検索用〜セットアップ済は 2026-09-11 に足した。所持207件の実データで、
+    /// 検索用〜セットアップ済は に足した。所持207件の実データで、
     /// 「🔍検索用🔍」（アバターの商品IDで探す人向けに対応アバターのURLを並べる）や
     /// 「プリセットについて」「位置設定済アバター」の下に対応の一覧が置かれていた。
     /// </summary>
@@ -654,36 +654,36 @@ public sealed record AppSettings
 public sealed record ShortcutSettings
 {
     /// <summary>
-    /// 編集画面の「保存して次へ」と、未確定の画面の「このIDで確定する」（ユーザ判断 2026-10-01）。
+    /// 編集画面の「保存して次へ」と、未確定の画面の「このIDで確定する」（ユーザ判断）。
     /// どちらも「この1件を決めて次へ」なので1つのキーにする（設定は1つのキーを1つの操作にしか付けない）。
     /// </summary>
     public string SaveAndNext { get; init; } = "Ctrl+Enter";
 
     /// <summary>
-    /// 編集画面の「スキップ」。Ctrl+N＝次（ユーザ判断 2026-10-02）。**文字の欄の中でも働く**——編集画面はほぼ常に欄の中にいる（B11）。
+    /// 編集画面の「スキップ」。Ctrl+N＝次（ユーザ判断）。**文字の欄の中でも働く**——編集画面はほぼ常に欄の中にいる。
     /// 前の Ctrl+Shift+→ は欄の「1語ずつ選ぶ」を取り上げ、前へと Shift の要る・要らないが揃わなかった。
     /// Ctrl+N は文字の欄で使う操作が無く、このアプリには「新規」も無いのでぶつからない
     /// </summary>
     public string Skip { get; init; } = "Ctrl+N";
 
     /// <summary>
-    /// 編集画面の「← 前へ」。Ctrl+P＝前（ユーザ判断 2026-10-02）。スキップと同じく**文字の欄の中でも働く**。
-    /// 前の Ctrl+Shift+← は欄の「1語ずつ選ぶ」に譲って欄の外だけで効かせていた（2026-09-28）が、文字の操作とぶつからないキーに移したので譲る物が無い。
+    /// 編集画面の「← 前へ」。Ctrl+P＝前（ユーザ判断）。スキップと同じく**文字の欄の中でも働く**。
+    /// 前の Ctrl+Shift+← は欄の「1語ずつ選ぶ」に譲って欄の外だけで効かせていたが、文字の操作とぶつからないキーに移したので譲る物が無い。
     /// このアプリに「印刷」は無い。Microsoft IME の変換中の Ctrl+P（全角英数）は IME が先に受ける
     /// </summary>
     public string Previous { get; init; } = "Ctrl+P";
 
-    /// <summary>画面の中の文字を探す帯を出す（どの画面でも同じ・B2）。</summary>
+    /// <summary>画面の中の文字を探す帯を出す（どの画面でも同じ）。</summary>
     public string FindInPage { get; init; } = "Ctrl+F";
 
     /// <summary>直前の画面へ戻る（どの画面でも。編集画面の「前の1件へ」は「← 前へ」ボタンと <see cref="Previous"/>）。</summary>
     public string Back { get; init; } = "Alt+Left";
 
-    /// <summary>戻った先からまた進む（ユーザ指示 2026-09-20・M7。ブラウザと同じ形）。</summary>
+    /// <summary>戻った先からまた進む（ユーザ指示7。ブラウザと同じ形）。</summary>
     public string Forward { get; init; } = "Alt+Right";
 
     /// <summary>
-    /// 表示を1段大きくする（ユーザ指示 2026-09-29）。ブラウザや多くのアプリと同じ Ctrl＋＋。
+    /// 表示を1段大きくする（ユーザ指示）。ブラウザや多くのアプリと同じ Ctrl＋＋。
     /// OemPlus は US 配列の「=」、JIS 配列の「;」のキーで、Shift を足した「＋」とテンキーの＋でも働く
     /// （<c>Shortcuts.Matches</c>）。**文字の欄の中でも働く**——欄でこのキーに割り当てのある操作は無い。
     /// 前の版の settings.json にはこの項目が無い。読むと既定が入る
@@ -697,7 +697,7 @@ public sealed record ShortcutSettings
     public string ZoomReset { get; init; } = "Ctrl+D0";
 
     /// <summary>
-    /// 未確定の「除外する」（2026-12-11・ユーザ判断 G）。登録の Ctrl+Enter と対の「この1件を片付けて次へ」。
+    /// 未確定の「除外する」（ユーザ判断）。登録の Ctrl+Enter と対の「この1件を片付けて次へ」。
     /// **入力欄の中では効かない**（欄の Ctrl+Delete は「後ろの1語を消す」。Delete は欄に譲るキー：<c>Shortcuts.YieldsToText</c>）。欄から出るのは Esc。
     /// 前の版の設定には無いので、無ければこの既定で読む
     /// </summary>
@@ -705,7 +705,7 @@ public sealed record ShortcutSettings
 }
 
 /// <summary>
-/// ウィンドウの位置・大きさ・最大化。**位置と大きさは画面の画素（物理ピクセル）**で持つ（2026-09-29）。
+/// ウィンドウの位置・大きさ・最大化。**位置と大きさは画面の画素（物理ピクセル）**で持つ。
 /// 前は WPF の DIP で持っていたが、モニターごとの拡大率（Per-Monitor V2）では DIP の座標がモニターの間で重なり、
 /// 拡大率の違うモニターで閉じると別の場所・別の大きさで開いた。
 /// </summary>

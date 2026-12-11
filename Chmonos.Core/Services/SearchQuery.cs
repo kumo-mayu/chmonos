@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 文字列で探す対象（ユーザ案 2026-09-15・`docs/history/search-redesign.md`）。
+/// 文字列で探す対象（ユーザ案・`docs/history/search-redesign.md`）。
 /// 前置き（<c>name:</c> など）の名前は <see cref="SearchQuery.FieldNames"/>。
 /// </summary>
 public enum SearchField
@@ -41,7 +41,7 @@ public enum SearchField
     /// <summary>BOOTHタグ。</summary>
     Tag,
 
-    // ここから下は検索欄の記法で指す物（ユーザ判断 2026-10-08）。「対象」の切り替えには出さない
+    // ここから下は検索欄の記法で指す物（ユーザ判断）。「対象」の切り替えには出さない
 
     /// <summary>ユーザータグ（完全一致・<c>*</c>・<c>大分類/小分類</c>。<see cref="SearchConditions"/>）。</summary>
     UserTag,
@@ -69,7 +69,7 @@ public enum SearchField
 }
 
 /// <summary>
-/// 文字列で探すときの切り替え（ユーザ案 2026-09-15）。既定は「商品名・ショップ名・メモ」を、
+/// 文字列で探すときの切り替え（ユーザ案）。既定は「商品名・ショップ名・メモ」を、
 /// 大文字と小文字・全角と半角を区別せず、ひらがなとカタカナは区別して探す。
 /// </summary>
 public sealed record SearchOptions
@@ -79,7 +79,7 @@ public sealed record SearchOptions
 
     public static SearchOptions Default { get; } = new();
 
-    /// <summary>前置きの無い語を探す対象。前置きのある語は、ここに無い対象でも探す（ユーザ判断 2026-09-16）。</summary>
+    /// <summary>前置きの無い語を探す対象。前置きのある語は、ここに無い対象でも探す（ユーザ判断）。</summary>
     public IReadOnlySet<SearchField> Targets { get; init; } = DefaultTargets;
 
     public bool CaseSensitive { get; init; }
@@ -204,7 +204,7 @@ public sealed class SearchHaystack
 
     /// <summary>
     /// 元の文字列。区別する切り替えのときに見る。**初めて見たときに控える**——前は照らすたびに商品の記録から
-    /// 並びを作り直していて、全角半角を区別してファイル・パスを対象にすると2000件で1回 15ms・割り当て 2.3MB だった（2026-09-24 実測）。
+    /// 並びを作り直していて、全角半角を区別してファイル・パスを対象にすると2000件で1回 15ms・割り当て 2.3MB だった（実測）。
     /// 控えるのは並びだけで、中の文字列は商品の記録と同じ物（ファイル名だけはパスから切り出した物）。
     /// </summary>
     public IReadOnlyList<string> Raw(SearchField field) => _rawValues[(int)field] ??= _raw(field);
@@ -266,13 +266,13 @@ public abstract record SearchNode
     /// <param name="Field">前置きで絞った対象。無ければ「対象」の切り替えに従う。</param>
     /// <param name="WholeWord">
     /// 英単語の区切りで当てる。日英変換で作った英語にだけ付ける——部分一致だと短い英語が別の単語の途中に当たり
-    /// （top が stop に当たる）、増えた当たりのうち関係のある目安は 32%。区切りで当てると 64% に上がった（2026-09-16・試験データで測定・
+    /// （top が stop に当たる）、増えた当たりのうち関係のある目安は 32%。区切りで当てると 64% に上がった（試験データで測定・
     /// `experiments/KatakanaEnglishProbe`）。
     /// </param>
     public sealed record Term(string Text, string Raw, SearchField? Field = null, bool WholeWord = false) : SearchNode
     {
         /// <summary>
-        /// 引用符で囲んで打った語か。**囲んだ語は別表記で広げない**（ユーザ判断 2026-10-08）——「その並びのまま含むものだけを探す」と説明していて、
+        /// 引用符で囲んで打った語か。**囲んだ語は別表記で広げない**（ユーザ判断）——「その並びのまま含むものだけを探す」と説明していて、
         /// 多くの検索でも引用符は「打ったとおりに探す」。別表記を入れたままでも、この語だけは広げないと1語ずつ指せる
         /// </summary>
         public bool Quoted { get; init; }
@@ -295,14 +295,14 @@ public abstract record SearchNode
 /// <summary>
 /// 検索文字列の解釈。
 ///
-/// **構文の記号は1字ずつ NFKC で畳んでから読む**（ユーザ判断 2026-09-16「記号も畳みましょう」）。
+/// **構文の記号は1字ずつ NFKC で畳んでから読む**（ユーザ判断「記号も畳みましょう」）。
 /// 日本語入力では全角の括弧・引用符・ハイフン・空白・コロンのまま打たれるのが普通なので、畳まないと構文が動かない。
 /// 語の中身は打ったままも持ち、区別する切り替えのときはそちらで比べる。
 /// </summary>
 public static class SearchQuery
 {
     /// <summary>
-    /// 前置きの名前（ユーザ案 2026-09-15）。**ここに無い語は前置きとして読まない**（ユーザ判断 2026-09-16）——
+    /// 前置きの名前（ユーザ案）。**ここに無い語は前置きとして読まない**（ユーザ判断）——
     /// 「Re:Zero」や URL の「https:」を対象の指定と取り違えない。
     /// </summary>
     public static IReadOnlyDictionary<string, SearchField> FieldNames { get; } = new Dictionary<string, SearchField>(StringComparer.Ordinal)
@@ -344,7 +344,7 @@ public static class SearchQuery
         => string.IsNullOrEmpty(text) ? string.Empty : Nfkc.Fold(text).ToLowerInvariant();
 
     /// <summary>
-    /// 読む語の長さの上限。括弧と「-」は1つごとに1段深く読み進めるので、括弧を数千個貼るとスタックが溢れて落ちた（点検 2026-09-28）。
+    /// 読む語の長さの上限。括弧と「-」は1つごとに1段深く読み進めるので、括弧を数千個貼るとスタックが溢れて落ちた。
     /// 人が打つ検索の語は長くても数十字で、500字あれば足りる。深さもこの字数までに収まる
     /// </summary>
     public const int MaxQueryLength = 500;
@@ -369,7 +369,7 @@ public static class SearchQuery
 
     /// <summary>
     /// 対になる開き括弧の無い閉じ括弧を読み飛ばす。前は余った「)」でそこから後ろを黙って捨てていたので、
-    /// 「夏) 冬」が「夏」だけで探され、打った語が効いていないことに気付けなかった（点検 2026-09-23）。
+    /// 「夏) 冬」が「夏」だけで探され、打った語が効いていないことに気付けなかった。
     /// 閉じていない「(」は文の終わりで閉じたとみなす（打ちかけの入力でも結果が出続ける方がよい）。
     /// </summary>
     private static List<Token> DropUnmatchedClose(List<Token> tokens)
@@ -403,7 +403,7 @@ public static class SearchQuery
     ///
     /// **同じ式と切り替えの組の答えは、商品ごとに覚えて使い回す。**検索画面は1回の絞り込みで、結果を出すのに1度、
     /// 選択肢の件数を数えるのに条件ごとに1度ずつ、同じ式で全商品を照らし直す（条件が3つなら4回）。
-    /// 大文字小文字・全角半角を区別して本文を対象にすると1回の照合が2000件で約170ms かかり、それが（条件数＋1）倍になっていた（2026-09-24 実測）。
+    /// 大文字小文字・全角半角を区別して本文を対象にすると1回の照合が2000件で約170ms かかり、それが（条件数＋1）倍になっていた（実測）。
     /// 打ち直すと式が作り直されるので、覚えた答えは使われない（式と切り替えは参照が同じ時だけ同じ組とみなす）。
     /// </summary>
     /// <param name="facts">商品の記録の外の事実（対応アバターの名前・未読の更新）。無ければ <c>avatar:</c>・<c>has:</c> の一部が当たらない。</param>
@@ -614,7 +614,7 @@ public static class SearchQuery
     }
 
     /// <summary>読みはひらがなで組んであるので、畳んだ語で見る（区別の切り替えは効かせない）。</summary>
-    /// <remarks>引用符で囲んだ語は読みでも当てない（打ったとおりに探す。辞書で広げないのと同じ。点検27）</remarks>
+    /// <remarks>引用符で囲んだ語は読みでも当てない（打ったとおりに探す。辞書で広げないのと同じ）</remarks>
     private static bool InReadings(SearchNode.Term term, SearchHaystack haystack, SearchOptions options)
         => options.IncludeReadings
             && !term.Quoted
@@ -822,7 +822,7 @@ public static class SearchQuery
             }
 
             // 読み進めたのに何も無かった物（空の「()」・打ちかけの「-」「name:」）は無いものとして次へ進む。
-            // 前はここで止めていたので「() 冬」の「冬」が捨てられ、全件に当たっていた（点検 2026-09-23）
+            // 前はここで止めていたので「() 冬」の「冬」が捨てられ、全件に当たっていた
         }
 
         return parts.Count switch
@@ -853,7 +853,7 @@ public static class SearchQuery
         {
             index++;
 
-            // 範囲の「-400」を読み替えるのは括弧の中だけ（前置きの後に空白を入れた paid: -400 は、今までどおり除く。ユーザ判断 2026-10-08）
+            // 範囲の「-400」を読み替えるのは括弧の中だけ（前置きの後に空白を入れた paid: -400 は、今までどおり除く。ユーザ判断）
             var grouped = index < tokens.Count && tokens[index].Kind == TokenKind.Open;
             var inner = ParseUnary(tokens, ref index);
 
@@ -889,7 +889,7 @@ public static class SearchQuery
     {
         SearchNode.Term { Field: null } term => term with { Field = field },
 
-        // 範囲の前置きの括弧の中の「-400」は、除くではなく「400以下」（ユーザ判断 2026-10-08）。括弧の中では「-」が語の先頭に来るので
+        // 範囲の前置きの括弧の中の「-400」は、除くではなく「400以下」（ユーザ判断）。括弧の中では「-」が語の先頭に来るので
         // 除くの印として読まれ、paid:(-400 OR 1000-2000) が「400ちょうどを除く」になっていた。範囲として読めるときだけ付け替える。
         // 範囲を除きたいときは、前置きの外に書く（-paid:-400）
         SearchNode.Not { Inner: SearchNode.Term { Field: null } inner }
@@ -904,7 +904,7 @@ public static class SearchQuery
 
 /// <summary>
 /// ショップの一覧の検索欄。検索画面と同じ書き方（除く <c>-</c>・ひとまとまり <c>"…"</c>・<c>OR</c>・括弧・前置き）を受け付ける
-/// （ユーザ判断 2026-09-28）。前は打った文字をそのまま含むかだけを見ていて、同じアプリの中で検索欄ごとに書き方が違っていた。
+/// （ユーザ判断）。前は打った文字をそのまま含むかだけを見ていて、同じアプリの中で検索欄ごとに書き方が違っていた。
 /// 読み方と照らし方は検索画面の物をそのまま使い、探す材料だけをショップの物にする。
 /// </summary>
 public static class ShopSearch

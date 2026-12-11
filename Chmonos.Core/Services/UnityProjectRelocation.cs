@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// Unity プロジェクトの場所を付け替えた結果（<see cref="Commands.UiCommand.RelocateUnityProject"/>。ユーザ判断 2026-11-10）。
+/// Unity プロジェクトの場所を付け替えた結果（<see cref="Commands.UiCommand.RelocateUnityProject"/>。ユーザ判断）。
 /// 書く物は改変ごとのファイル・保存した検索・控えと別々で、1回では書けない。途中で書けなかった物があっても書けた分は戻さず、
 /// どこまで書けたかを返す（もう一度押せば、まだ古い場所を指している物だけを書く）
 /// </summary>

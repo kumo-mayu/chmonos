@@ -79,7 +79,7 @@ public sealed record MissingFolder
 public readonly record struct MeasuredFolder(string Path, int? FileCount, long? TotalBytes);
 
 /// <summary>
-/// 登録したフォルダを移したときの候補を決める（見つからない・移動の点検 10-A・ユーザ判断 2026-10-05）。
+/// 登録したフォルダを移したときの候補を決める（ユーザ判断）。
 /// </summary>
 /// <remarks>
 /// フォルダはハッシュを持たない（中の1ファイルで別物になる。<see cref="LocalFolderRecord"/>）ので、ファイルのように中身で同じ物とは言えない。

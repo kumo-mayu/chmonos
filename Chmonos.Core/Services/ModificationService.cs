@@ -28,7 +28,7 @@ public interface IModificationService
     Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, string? avatarItemId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 今ある改変のアバターを変える（U9）。ID・写真は変えない。元のアバターの商品の行と、行の「確認した」を外す（複製と同じ）。
+    /// 今ある改変のアバターを変える。ID・写真は変えない。元のアバターの商品の行と、行の「確認した」を外す（複製と同じ）。
     /// <paramref name="clearBlueprint"/> なら blueprint ID も外す。改変が無ければ null
     /// </summary>
     Task<ModificationAvatarChange?> ChangeAvatarAsync(string id, string avatarItemId, bool clearBlueprint, CancellationToken cancellationToken = default);
@@ -76,14 +76,14 @@ public interface IModificationService
 
     /// <summary>
     /// 使ったものをいくつか、1回の保存で足す（並べた順に末尾へ）。1行ずつ足すと、途中で保存に失敗したとき一部だけ残り、
-    /// やり直すと先の分が2重になった（Codex の点検 2026-11-03）。全部入るか、どれも入らないか
+    /// やり直すと先の分が2重になった。全部入るか、どれも入らないか
     /// </summary>
     Task<bool> AddMembersAsync(
         string id,
         IReadOnlyList<ModificationMember> members,
         CancellationToken cancellationToken = default);
 
-    /// <summary>完全に消す。**指すのは位置ではなく行そのもの**（J5）。</summary>
+    /// <summary>完全に消す。**指すのは位置ではなく行そのもの**。</summary>
     Task<bool> RemoveMemberAsync(string id, ModificationMember member, CancellationToken cancellationToken = default);
 
     /// <summary>外す・戻す。行と記録は残し、印だけを付け外しする（完全に消すのは <see cref="RemoveMemberAsync"/>）。</summary>
@@ -97,7 +97,7 @@ public interface IModificationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 商品の欄ごと動かす（送る順が商品ごとのとき。ユーザ判断 2026-11-20「まとめた欄を動かすと中のファイルも一緒に動く」）。
+    /// 商品の欄ごと動かす（送る順が商品ごとのとき。ユーザ判断「まとめた欄を動かすと中のファイルも一緒に動く」）。
     /// 欄の順は商品が記録に初めて出る順（<see cref="ModificationSendPlan.InSendOrder{T}"/>）。<paramref name="delta"/> は欄の数で数える
     /// </summary>
     Task<bool> MoveItemAsync(string id, string itemId, int delta, CancellationToken cancellationToken = default);
@@ -117,7 +117,7 @@ public interface IModificationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 記録した使ったファイルを、人が選び直す（ユーザ指示 2026-11-11：版を人が変えられない）。
+    /// 記録した使ったファイルを、人が選び直す（ユーザ指示：版を人が変えられない）。
     /// 0件なら記録を空に戻し、2件以上ならその行の場所に並べる。<see cref="ReplaceMemberAsync"/> と違い、記録のある行・外した行も書き換える
     /// （選び直すのが目的。外した印は保つ）。替えるのはファイルの欄（ハッシュ・unitypackage・種類）だけ。
     /// </summary>
@@ -212,11 +212,11 @@ public sealed class ModificationService : IModificationService
     }
 
     /// <summary>
-    /// 改変を複製する（メモ44・ユーザ決定 2026-10-05）。
+    /// 改変を複製する（ユーザ決定）。
     /// 写す：アバター・使ったもの（順・ファイル・unitypackage・種類）・メモ・Unityプロジェクトとの紐付け。
     /// 写さない：外した行（元の改変での判断なので、持ち越すと意味が薄れる）・blueprint ID
     /// （写すと2つの改変から同じアップロードへ着替えることになる）・写真（組み合わせた結果の姿なので、新しい改変には合わない）。
-    /// <paramref name="avatarItemId"/> で別のアバターの改変にできる（U9・ユーザ判断 2026-12-01「複製範囲は、普通の複製と同じ」）。
+    /// <paramref name="avatarItemId"/> で別のアバターの改変にできる（ユーザ判断「複製範囲は、普通の複製と同じ」）。
     /// そのときだけ、元のアバターに結び付いた2つを使ったものから外す（<see cref="MembersForOtherAvatar"/>）。
     /// 元が無ければ null。
     /// </summary>
@@ -271,12 +271,12 @@ public sealed class ModificationService : IModificationService
     }
 
     /// <summary>
-    /// 今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01「右側ビューのアバターの箇所に変更ボタン」「写真はそのままで良い」）。
+    /// 今ある改変のアバターを変える（ユーザ判断「右側ビューのアバターの箇所に変更ボタン」「写真はそのままで良い」）。
     /// ・ID（<c>mod-…</c>）と写真の置き場（<c>images/_mods/&lt;id&gt;</c>）は変えない。ID を作り直すと写真のフォルダ・保存した検索・外のソフトの値が全部迷子になる。
     /// ・使ったものは、別のアバターへの複製と同じく元のアバターに結び付いた2つを外す（<see cref="MembersForOtherAvatar"/>）。
     ///   外した行は残す（複製と違い、同じ改変の中での判断なので持ち越してよい）。
     /// ・blueprint ID は、外すかを窓で聞いた答え（<paramref name="clearBlueprint"/>）に従う。前のアバターでアップロードした物なので、
-    ///   残すと「VRChatで着替える」は前のアバターへ着替える（ユーザ判断 同日「blueprint IDは聞き」）。
+    ///   残すと「VRChatで着替える」は前のアバターへ着替える（ユーザ判断「blueprint IDは聞き」）。
     /// ・Unity プロジェクトの紐付けと VPM の控えは残す（プロジェクトの姿でアバターに依らない。複製と同じ）。
     /// どのアバターから変えたかは錠の中の今の値で決める（保存した検索の書き換えに使う）。同じアバターなら書かない
     /// </summary>
@@ -478,7 +478,7 @@ public sealed class ModificationService : IModificationService
     }
 
     /// <summary>
-    /// 行の身元（ユーザ判断 2026-09-21・J5）。**位置では指さない**——
+    /// 行の身元（ユーザ判断5）。**位置では指さない**——
     /// 画面は読み込んだ時点の位置を送るので、その間に並び替え・外す・足すが入ると別の行に当たる。
     /// 同じ商品を2回足せるので、商品IDだけでも足りない。足した日時と使ったファイルまで見て1行に決める。
     /// </summary>
@@ -507,7 +507,7 @@ public sealed class ModificationService : IModificationService
             cancellationToken);
 
     /// <summary>
-    /// 外す・戻す（ユーザ指示 2026-09-19）。行も記録（どのファイル・どの unitypackage）も残し、印だけを付け外しする。
+    /// 外す・戻す（ユーザ指示）。行も記録（どのファイル・どの unitypackage）も残し、印だけを付け外しする。
     /// 並びの位置も変えない（戻したときに導入の順が崩れない）
     /// </summary>
     public Task<bool> SetMemberDetachedAsync(string id, ModificationMember member, bool detached, CancellationToken cancellationToken = default)
@@ -630,7 +630,7 @@ public sealed class ModificationService : IModificationService
 
                 var current = record.Members[index];
 
-                // 決めた後に外された行は置き換えない。置き換えると外した印の無い行になり、外した物が戻った（点検40：外す操作と送る準備が重なったとき）
+                // 決めた後に外された行は置き換えない。置き換えると外した印の無い行になり、外した物が戻った（外す操作と送る準備が重なったとき）
                 if (current.HasFile || current.Detached
                     || members.Any(member => !string.Equals(member.ItemId, current.ItemId, StringComparison.Ordinal)))
                 {
@@ -741,7 +741,7 @@ public sealed class ModificationService : IModificationService
         string fileName,
         CancellationToken cancellationToken = default)
     {
-        // **記録に無いファイル名を渡されたら消さない**（ユーザ判断 2026-09-21・X7）。
+        // **記録に無いファイル名を渡されたら消さない**（ユーザ判断7）。
         // 「対象が無い」と「変えなかった」を区別しない作りが消す操作にも効いていて、
         // 記録に無い名前でも「消した」と答えてディスクのファイルを消していた
         var name = Path.GetFileName(fileName);
@@ -859,7 +859,7 @@ public sealed class ModificationService : IModificationService
 
     /// <summary>
     /// 使ったものを記録する書き込み（足す・送る時の記録・選び直す）。使ったものが変わったら、紐付けたプロジェクトの VPM をその改変に控える
-    /// （ユーザ判断 2026-11-12。<c>docs/spec/unity-vpm.md</c>「改変に控える」）。
+    /// （ユーザ判断。<c>docs/spec/unity-vpm.md</c>「改変に控える」）。
     ///
     /// VPM は**錠の外で先に読む**：外れたドライブのプロジェクトを読む間、同じ改変のほかの書き込みを待たせないため。
     /// 錠の中では、紐付け先が読んだ場所のままのときだけ控える（読んでいる間に紐付け直されたら、別のプロジェクトの姿になる）。
@@ -941,7 +941,7 @@ public sealed class ModificationService : IModificationService
 
         var item = await _store.Items.LoadAsync(avatarItemId, cancellationToken);
 
-        // 検出や名前の保存と同じファイルを書くので、錠を掛けて最新に足す（U15）
+        // 検出や名前の保存と同じファイルを書くので、錠を掛けて最新に足す
         await _store.Avatars.UpdateAsync(
             registry => registry.Entries.Any(entry =>
                     string.Equals(entry.ItemId, avatarItemId, StringComparison.Ordinal))

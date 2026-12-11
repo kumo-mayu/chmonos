@@ -36,7 +36,7 @@ public sealed class ImageBacklog
         => (await FindPendingItemsAsync(cancellationToken)).Select(item => item.Id).ToList();
 
     /// <summary>
-    /// 対象の商品そのもの。**読んだ物をそのまま返す**（ユーザ判断 2026-09-21・G18）。
+    /// 対象の商品そのもの。**読んだ物をそのまま返す**（ユーザ判断18）。
     /// IDだけ返して呼ぶ側がもう一度読み直していたので、起動直後にディスクが二重に回っていた。
     /// </summary>
     private async Task<IReadOnlyList<Models.ItemRecord>> FindPendingItemsAsync(CancellationToken cancellationToken)
@@ -53,7 +53,7 @@ public sealed class ImageBacklog
     }
 
     /// <summary>
-    /// まだ手元に無い画像があるか。**1枚ずつ見る**（ユーザ判断 2026-09-21・G7）。
+    /// まだ手元に無い画像があるか。**1枚ずつ見る**（ユーザ判断7）。
     ///
     /// 前は「BOOTHの枚数 > 手元の .webp の数 + 取れなかった印」で決めていた。
     /// **自分で足した絵も、BOOTHの一覧から消えたので残している絵も、同じ場所に同じ拡張子である**ため
@@ -73,7 +73,7 @@ public sealed class ImageBacklog
         IProgress<(int Done, int Total)>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        // 対象を決めるときに読んだ商品をそのまま使う（読み直さない・G18）
+        // 対象を決めるときに読んだ商品をそのまま使う（読み直さない）
         var items = await FindPendingItemsAsync(cancellationToken);
         if (items.Count == 0)
         {
@@ -83,7 +83,7 @@ public sealed class ImageBacklog
         var downloaded = 0;
         var done = 0;
 
-        // **1周目は全件の1枚目だけ**（ユーザ判断 2026-09-21・Q3）。
+        // **1周目は全件の1枚目だけ**（ユーザ判断）。
         // 1商品ずつ最後まで取っていたので、先頭の商品が20枚取り終えるまで
         // 後ろの商品は1枚も出てこなかった。梯子でも④（1枚目）は⑤（残り）より先。
         //
@@ -91,7 +91,7 @@ public sealed class ImageBacklog
         var total = items.Count * 2;
         progress?.Report((0, total));
 
-        // 届かない失敗（応答が無い・5xx）が3件続いたら、この回の残りは取りに行かない（ユーザ判断 2026-09-29）。
+        // 届かない失敗（応答が無い・5xx）が3件続いたら、この回の残りは取りに行かない（ユーザ判断）。
         // つながっていないと1枚ごとに再試行で長く待ち、全件を回るので、起動のたびにゲートを長く占めていた。
         // 取らなかった絵は印を置かないので、手元の JSON とディスクの差でまた対象になり、次の起動で取る
         var outage = new BoothOutageWatch();

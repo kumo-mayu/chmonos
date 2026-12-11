@@ -34,7 +34,7 @@ public readonly record struct JsonFileStamp(bool Exists, long Length, DateTime L
 /// <param name="UnresolvedRead">
 /// この回に読んだ未確定の記録。印が前と同じで読まなかった回は null。
 /// 札は登録する回数で数え直すので、呼び手（主画面）も記録の中身が要る。読み手が読んだ物を渡して、同じ記録を2回読まない
-/// （未確定 8万件で1回 190〜270ms・68MB。2026-09-30 に測った）。呼び手は使い終えたら持ち続けない。
+/// （未確定 8万件で1回 190〜270ms・68MB。測った）。呼び手は使い終えたら持ち続けない。
 /// </param>
 public sealed record NavReading(NavCounts Counts, JsonFileStamp UnresolvedStamp, List<UnresolvedFile>? UnresolvedRead);
 
@@ -108,8 +108,8 @@ public sealed class NavCountReader
 
     /// <summary>
     /// 知らせから数える。解消済みは一覧（未読のみ）に出ないので、未読にも数えない
-    /// （数えると「バッジは残っているのに画面に出ない」状態になる。ユーザ指摘 2026-09-18）。
-    /// BOOTH側の作りが変わった疑いは、商品1件ごとの話と並べずにナビの帯で出す（ユーザ判断 2026-09-18）。
+    /// （数えると「バッジは残っているのに画面に出ない」状態になる。ユーザ指摘）。
+    /// BOOTH側の作りが変わった疑いは、商品1件ごとの話と並べずにナビの帯で出す（ユーザ判断）。
     /// </summary>
     public static NavCounts Count(int unresolved, IEnumerable<NotificationRecord> notifications)
     {

@@ -24,7 +24,7 @@ public sealed record ApiEndpointRecord
 }
 
 /// <summary>
-/// 外から使う API の設定（保存先の <c>api-settings.json</c>）。Chmonos の設定画面からも、ファイルを手で書いても変えられる（ユーザ判断 2026-10-12）。
+/// 外から使う API の設定（保存先の <c>api-settings.json</c>）。Chmonos の設定画面からも、ファイルを手で書いても変えられる（ユーザ判断）。
 /// </summary>
 public sealed record ApiSettings
 {
@@ -32,14 +32,14 @@ public sealed record ApiSettings
     public const int DefaultPort = 39847;
 
     /// <summary>
-    /// API を使うか。オンならアプリ（画面あり・画面無しのどちらでも）と一緒に待ち受ける。既定はオフ（ユーザ判断 2026-10-13：
+    /// API を使うか。オンならアプリ（画面あり・画面無しのどちらでも）と一緒に待ち受ける。既定はオフ（ユーザ判断：
     /// ポートを開けてトークンを持つ道具に読ませるかは使う人が選ぶ。画面無しで起動しても、オフなら立ち上げない）
     /// </summary>
     public bool Enabled { get; init; }
 
     /// <summary>
     /// 外から書き込みを許すか（タグ・属性・お気に入り・Unity へ送る など。docs/history/headless-core-2026-10-13.md 段3）。既定はオフ。
-    /// トークンは読むのと同じ1本（同じ Windows ユーザーの道具なら api.json を読めれば2本目も読めるので、分ける効き目が小さい。ユーザ判断 2026-10-13）。
+    /// トークンは読むのと同じ1本（同じ Windows ユーザーの道具なら api.json を読めれば2本目も読めるので、分ける効き目が小さい。ユーザ判断）。
     /// 変えたらその場で効く（API は api-settings.json の変化を見て読み直す）
     /// </summary>
     public bool AllowWrites { get; init; }
@@ -54,7 +54,7 @@ public sealed record ApiSettings
 
     /// <summary>
     /// 画面を出さずに起動したとき（<c>--headless</c>）、監視フォルダの新しいファイルと前回の続きを取り込む。既定はオフ。
-    /// 画面ありの起動の設定（<see cref="AppSettings.StartImportOnLaunch"/>）とは別に持つ（ユーザ判断 2026-10-13：経路は1本、設定は画面無し用を別に立てる）。
+    /// 画面ありの起動の設定（<see cref="AppSettings.StartImportOnLaunch"/>）とは別に持つ（ユーザ判断：経路は1本、設定は画面無し用を別に立てる）。
     /// 画面無しの起動は API を使う人の物なので、API の設定に置く
     /// </summary>
     public bool ImportOnHeadlessLaunch { get; init; }

@@ -27,7 +27,7 @@ public sealed record LocalFolderRecord
     public DateTimeOffset? LastSeenAt { get; init; }
 
     /// <summary>
-    /// 取り込みがこのフォルダを「無い」と見た日時（ユーザ判断 2026-10-04）。また見つかったら消す。無い間は最初に見た日時のまま。
+    /// 取り込みがこのフォルダを「無い」と見た日時（ユーザ判断）。また見つかったら消す。無い間は最初に見た日時のまま。
     /// </summary>
     /// <remarks>
     /// 前は無いフォルダを取り込みが黙って飛ばすだけで、フォルダが消えても所持のまま、カードの印も検索の条件「見つからないファイル」も数えなかった。
@@ -39,7 +39,7 @@ public sealed record LocalFolderRecord
     public DateTimeOffset? MissingSince { get; init; }
 
     /// <summary>
-    /// 中の <c>.unitypackage</c> のフォルダからの場所（区切りは <c>/</c>。zip の中の場所と同じ書き方）。<see cref="FileCount"/> と同じく、数えるたびに書き直す（ユーザ判断 2026-10-05・メモ65-③）。
+    /// 中の <c>.unitypackage</c> のフォルダからの場所（区切りは <c>/</c>。zip の中の場所と同じ書き方）。<see cref="FileCount"/> と同じく、数えるたびに書き直す（ユーザ判断）。
     /// </summary>
     /// <remarks>
     /// 展開してあるので、Unity へ送る・Unityで選択はフォルダの中のファイルをそのまま使える。前は送る候補を zip の中からしか集めず、フォルダだけの商品は送れなかった。
@@ -50,7 +50,7 @@ public sealed record LocalFolderRecord
     public IReadOnlyList<string> UnityPackages { get; init; } = [];
 
     /// <summary>
-    /// フォルダが載っているディスクの通し番号（2026-10-05・点検の3。ファイルの <see cref="LocalFileRecord.Volumes"/> と同じ考え）。
+    /// フォルダが載っているディスクの通し番号（ファイルの <see cref="LocalFileRecord.Volumes"/> と同じ考え）。
     /// 在ると見たときに書き足す。分からなければ書き出さない。
     /// </summary>
     public string? Volume { get; init; }

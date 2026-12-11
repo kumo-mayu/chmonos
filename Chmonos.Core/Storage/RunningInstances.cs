@@ -42,7 +42,7 @@ public sealed record RunningInstanceRecord
 /// 動いている Chmonos の一覧の置き場（保存先によらない決まった場所）。1本ごとに1ファイル。
 ///
 /// 置き場は <c>%LOCALAPPDATA%\Chmonos.Shared\running</c>。BOOTH の門（<c>Booth.BoothMachineGate</c>）と同じ「保存先によらない、PC で1つ」の置き場に揃える
-/// （ユーザ判断 2026-11-11。前は隣に <c>Chmonos-running</c> を作っていたが、同じ役目のフォルダが2つになるだけだった）。
+/// （ユーザ判断。前は隣に <c>Chmonos-running</c> を作っていたが、同じ役目のフォルダが2つになるだけだった）。
 /// <c>%LOCALAPPDATA%\Chmonos</c>（<c>location.json</c> の置き場）の下にしないのは、
 /// location.json の無い人ではそこが保存先そのものだから：引越しは元の中身を全部運んでから消し、置き換え・戻すは中身を退け、
 /// 戻す先は空であることを求める（<see cref="StoreMover"/>・<see cref="BackupArchive"/>・<see cref="StoreLocation.IsEmpty"/>）。

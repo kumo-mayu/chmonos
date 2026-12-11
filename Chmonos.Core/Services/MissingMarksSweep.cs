@@ -5,15 +5,15 @@ namespace Chmonos.Core.Services;
 
 /// <summary>
 /// 記録しているファイルとフォルダの場所を全部見て、「見つからなくなった日時」（<c>missingSince</c>）を付け外しする見回り。
-/// 取り込みのたびの見回りと、起動したときの裏の見回り（ユーザ判断 2026-10-05）が、同じここを通る。
+/// 取り込みのたびの見回りと、起動したときの裏の見回り（ユーザ判断）が、同じここを通る。
 /// </summary>
 /// <remarks>
 /// 取り込みでしか見ていなかった頃は、手で zip を消しても次に取り込むまで印・検索の条件「見つからないファイル」・統計に出ず、
-/// 取り込まない人には記録が古いままだった（2026-10-05 の確認で、友人の写しの条件に1件も当たらなかった）。
+/// 取り込まない人には記録が古いままだった（確認で、友人の写しの条件に1件も当たらなかった）。
 ///
 /// - 決まりは取り込みと同じ：在るかはドライブごとにまとめて見る（<see cref="FilePresenceProbe"/>。つながっていないドライブの上は見に行かず書かない・
 ///   届かない共有の根は打ち切る）。書くのは変わった商品だけ、商品ごとの錠の中で今の値に当てる（<see cref="FileMissingMarks"/>）。
-///   場所は外さない。ただし同じ中身のほかの場所に在ると確かめたときは、無いと確かめた場所だけ外す（2026-10-05・点検の6）。
+///   場所は外さない。ただし同じ中身のほかの場所に在ると確かめたときは、無いと確かめた場所だけ外す。
 /// - **見回りは1本ずつ**（<see cref="EnterAsync"/>）。起動時の見回りと取り込みの見回り（取り込みの最初の周回のフォルダの数え直しを含む）が重なると、
 ///   同じ商品を同じ答えで二度書き、ディスクも二度見る。後から来た方は先の方が済むのを待ち、錠の中で今の値と同じなら書かない。
 /// - BOOTH には問い合わせない。
@@ -27,7 +27,7 @@ public sealed class MissingMarksSweep
     /// <param name="newProbe">1回の見回りごとに作る見方（ドライブは後でつながることがあるので、覚えたまま持ち越さない）。試験が差し替える。</param>
     /// <param name="volumes">
     /// ドライブ文字と通し番号の控え。渡すと、控えた文字に別のディスクが来ている間、その上の物を「つながっていない」と同じに扱う
-    /// （外付けを外した文字に別のディスクが来ると、外付けの上の全部に日時が付いていた。2026-10-05・点検の2）。見方を差し替えたときは使わない。
+    /// （外付けを外した文字に別のディスクが来ると、外付けの上の全部に日時が付いていた）。見方を差し替えたときは使わない。
     /// </param>
     public MissingMarksSweep(DataStore store, Func<FilePresenceProbe>? newProbe = null, VolumeTable? volumes = null)
     {
@@ -86,7 +86,7 @@ public sealed class MissingMarksSweep
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            // 外したファイルも見る（記録は事実なので。印と条件は外したファイルを数えない・ユーザ判断 2026-10-05 もこのまま）
+            // 外したファイルも見る（記録は事実なので。印と条件は外したファイルを数えない・ユーザ判断 もこのまま）
             var fileSightings = item.Local.LocalFiles
                 .Select(probe.Sight)
                 .ToList();
@@ -96,7 +96,7 @@ public sealed class MissingMarksSweep
                     .ToDictionary(group => group.Key, group => probe.OfFolder(group.Key, group.First().Volume), StringComparer.OrdinalIgnoreCase)
                 : new Dictionary<string, FilePresence>(StringComparer.OrdinalIgnoreCase);
 
-            // 在ると見た登録に、今そこに来ているディスクの通し番号を書き足す（番号の無い登録だけ。点検の3）
+            // 在ると見た登録に、今そこに来ているディスクの通し番号を書き足す（番号の無い登録だけ）
             var folderVolumes = folderSightings
                 .Where(pair => pair.Value == FilePresence.Present && probe.Volumes.SerialAt(pair.Key) is not null)
                 .ToDictionary(pair => pair.Key, pair => probe.Volumes.SerialAt(pair.Key)!, StringComparer.OrdinalIgnoreCase);

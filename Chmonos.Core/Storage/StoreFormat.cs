@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 保存データの形式の版（ユーザ判断 2026-10-08・`docs/spec/data-format.md`）。
+/// 保存データの形式の版（ユーザ判断・`docs/spec/data-format.md`）。
 ///
 /// アプリの版ごとに「読める形式の範囲」（<see cref="OldestReadable"/>〜<see cref="Current"/>）と「書く形式」（<see cref="Current"/>）を持つ。
 /// 範囲内なら読み、書くときは最新の形式で書く。範囲より新しい形式は書き込まずに止める
@@ -16,10 +16,10 @@ public static class StoreFormat
     /// <summary>
     /// 書く形式の版。**欄の名前・意味・型を変える、欄を消す、保存する列挙に値を足す、配列を包む**ときに1つ上げ、
     /// <see cref="Migrations"/> に1つ前の版から直す関数を足す。省略できる欄を足すだけなら上げない。
-    /// 2 は v1.3.0（ユーザ判断 2026-11-10・洗い出し D1）：知らせに新しい種類（<c>ProfileFilesUnreadable</c>）を足し、商品に
+    /// 2 は v1.3.0（ユーザ判断）：知らせに新しい種類（<c>ProfileFilesUnreadable</c>）を足し、商品に
     /// 変換扱い・バリエーションの対応・新しい版の控えを足した。1 のままだと v1.2.0 で開けてしまい、知らせのファイルが丸ごと読めず、
     /// 商品を保存するたびに新しい欄が消える。
-    /// 3（ユーザ判断 2026-11-20）：商品に「付いているが値はまだ」の属性（<c>local.pendingAttributes</c>）を足した。
+    /// 3（ユーザ判断）：商品に「付いているが値はまだ」の属性（<c>local.pendingAttributes</c>）を足した。
     /// 2 のままだと、版 2 だけを知るバージョンが商品を保存するたびに、その欄（人が足した属性）を黙って消す
     /// </summary>
     public const int Current = 3;
@@ -28,7 +28,7 @@ public static class StoreFormat
     public const int OldestReadable = 1;
 
     /// <summary>
-    /// 版の欄・印の無いデータの版。v1.0.0 の形で、**いつまでも 1**（点検28：読める下限と同じ定数で表していたので、
+    /// 版の欄・印の無いデータの版。v1.0.0 の形で、**いつまでも 1**（読める下限と同じ定数で表していたので、
     /// 下限を 2 に上げると、版の無い v1.0.0 のデータを版 2 と見なして、拒みも移し替えもせずに読み書きしてしまう）
     /// </summary>
     public const int Unversioned = 1;
@@ -65,7 +65,7 @@ public static class StoreFormat
     internal static bool LeavesAsIs(int from) => LeavesAsIs(from, Migrations);
 
     /// <summary>
-    /// 段の表を渡せる方。今の表は段が全部 null で、中身を変える段の通り道を試験で通せないため、試験から作り物の表を渡す（2026-11-28 の点検）
+    /// 段の表を渡せる方。今の表は段が全部 null で、中身を変える段の通り道を試験で通せないため、試験から作り物の表を渡す
     /// </summary>
     internal static bool LeavesAsIs(int from, IReadOnlyDictionary<int, Func<JsonNode, Type, JsonNode>?> steps)
         => from >= OldestReadable && Enumerable.Range(from + 1, Math.Max(0, Current - from)).All(version => steps[version] is null);
@@ -154,7 +154,7 @@ public static class StoreFormat
 
     /// <summary>
     /// UTF-8 の印（BOM）を除く。メモ帳で直して保存すると付く。ストリームから読むときは読み手が飛ばすが、
-    /// バイト列で渡すと JSON の字ではないとして落ちる（点検26：版を読むためにバイト列で読むようにして、BOM 付きの記録が読めなくなっていた）
+    /// バイト列で渡すと JSON の字ではないとして落ちる（版を読むためにバイト列で読むようにして、BOM 付きの記録が読めなくなっていた）
     /// </summary>
     internal static ReadOnlySpan<byte> WithoutBom(ReadOnlySpan<byte> json)
         => json.StartsWith((ReadOnlySpan<byte>)[0xEF, 0xBB, 0xBF]) ? json[3..] : json;
@@ -210,7 +210,7 @@ public static class StoreFormat
     public static int StoreVersion(string root) => ReadMarker(root) ?? Unversioned;
 
     /// <summary>
-    /// 保存先の印の版。印が無ければ null。**在るのに版を決められなければ <see cref="StoreFormatUnreadableException"/>**（点検26）——
+    /// 保存先の印の版。印が無ければ null。**在るのに版を決められなければ <see cref="StoreFormatUnreadableException"/>**——
     /// ふつうのファイルは壊れていれば本読みで分かるが、印は版しか持たないので、読めない印を 1 とみなすと、新しいバージョンの保存先を止められない
     /// </summary>
     public static int? ReadMarker(string root)
@@ -279,8 +279,8 @@ public static class StoreFormat
             yield return file;
         }
 
-        // unityscans は VPM の履歴を持ち、作り直せない（書き出しにも入れる。ユーザ判断 2026-11-12）。
-        // 控えから漏れていると、古い版へ戻した時に新しい形のまま残って読めない（2026-11-27 の点検で見つけ、ユーザ判断「Aでお願いします」）
+        // unityscans は VPM の履歴を持ち、作り直せない（書き出しにも入れる。ユーザ判断）。
+        // 控えから漏れていると、古い版へ戻した時に新しい形のまま残って読めない（点検で見つけ、ユーザ判断「Aでお願いします」）
         foreach (var folder in new[] { "items", "modifications", "unitypackages", "zipimages", AppPaths.UnityScansDirName })
         {
             var directory = Path.Combine(root, folder);
@@ -330,7 +330,7 @@ public static class StoreFormat
 }
 
 /// <summary>
-/// このアプリより新しい形式のファイル（ユーザ判断 2026-10-08）。読まずに止め、上書きしない。
+/// このアプリより新しい形式のファイル（ユーザ判断）。読まずに止め、上書きしない。
 /// 読めないファイルとして扱われるよう、壊れた JSON（<see cref="JsonException"/>）ではなく読み書きの失敗の側に置く
 /// </summary>
 public sealed class FormatTooNewException(string path, int version)
@@ -339,7 +339,7 @@ public sealed class FormatTooNewException(string path, int version)
     public int Version { get; } = version;
 }
 
-/// <summary>保存先の印（<c>format.json</c>）が在るのに、版を読めない（点検26）。</summary>
+/// <summary>保存先の印（<c>format.json</c>）が在るのに、版を読めない。</summary>
 public sealed class StoreFormatUnreadableException(string path)
     : IOException($"「{Path.GetFileName(path)}」から形式の版を読めません。");
 

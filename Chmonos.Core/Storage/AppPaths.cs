@@ -10,7 +10,7 @@ public sealed class AppPaths
         Root = root;
     }
 
-    /// <summary>保存先を差し替える環境変数（2026-09-14 にアプリの名前と一緒に BOOTH_ASSET_MANAGER_HOME から改名）。</summary>
+    /// <summary>保存先を差し替える環境変数（アプリの名前と一緒に BOOTH_ASSET_MANAGER_HOME から改名）。</summary>
     public const string RootVariable = "CHMONOS_HOME";
 
     /// <summary>
@@ -88,7 +88,7 @@ public sealed class AppPaths
     public string ModificationImagesDir(string id) => Path.Combine(ImagesDir, "_mods", StoreIds.RequireModificationId(id));
 
     /// <summary>
-    /// 持っていないアバターの1枚目（U18）。持っているアバターは商品の画像を使うので、ここには置かない。
+    /// 持っていないアバターの1枚目。持っているアバターは商品の画像を使うので、ここには置かない。
     /// <c>images/</c> 直下は商品IDのフォルダが並ぶ場所なので、<c>_shops</c>・<c>_mods</c> と同じ避け方にする
     /// </summary>
     public string AvatarImagesDir(string avatarItemId) => Path.Combine(AvatarImagesRoot, StoreIds.RequireItemId(avatarItemId));
@@ -144,7 +144,7 @@ public sealed class AppPaths
     public string RegistrationQueueFile => Path.Combine(Root, "registration-queue.json");
 
     /// <summary>
-    /// 未確定の自動検索の控え（<see cref="Resolution.CandidateSearchCache"/>・ユーザ判断 2026-11-11）。保存先の直下の .json なので、
+    /// 未確定の自動検索の控え（<see cref="Resolution.CandidateSearchCache"/>・ユーザ判断）。保存先の直下の .json なので、
     /// 引越し・書き出し・形式を上げる前の控えにそのまま付いていく
     /// </summary>
     public string UnresolvedSearchesFile => Path.Combine(Root, "unresolved-searches.json");
@@ -199,7 +199,7 @@ public sealed class AppPaths
     public string ItemFile(string itemId) => Path.Combine(ItemsDir, $"{StoreIds.RequireItemId(itemId)}.json");
 
     /// <summary>
-    /// アプリが最後に書いた商品の記録の控え（<c>items/.prev/{id}.json</c>。ユーザ判断 2026-10-05）。
+    /// アプリが最後に書いた商品の記録の控え（<c>items/.prev/{id}.json</c>。ユーザ判断）。
     /// 本体が手で直して壊れたとき・ディスクや同期ソフトの事故で読めなくなったときに、通知の画面から戻す元。
     /// 全件の読み込みは <c>items</c> の直下だけを列挙するので、ここの物は商品に数えない
     /// </summary>

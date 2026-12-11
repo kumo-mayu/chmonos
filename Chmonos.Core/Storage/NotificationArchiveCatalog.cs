@@ -8,7 +8,7 @@ namespace Chmonos.Core.Storage;
 public sealed record NotificationArchiveCatalogEntry(string Month, NotificationArchiveEntry Entry);
 
 /// <summary>
-/// 保管した全部の月をまたぐ目録（保管した通知を商品・変更の種類で切り替えて見る。open 146・ユーザ判断 2026-11-19）。
+/// 保管した全部の月をまたぐ目録（保管した通知を商品・変更の種類で切り替えて見る。open 146・ユーザ判断）。
 /// 月の目録（位置・題・日時・種類・商品）を全部の月ぶん束ね、最後に変わった日時の新しい順に並べる。中身は持たない（月の目録と同じ理由）。
 /// ディスクには書かない：目録は月のファイルから毎回作れる値で、書くと月のファイルとずれる物が1つ増える
 /// </summary>

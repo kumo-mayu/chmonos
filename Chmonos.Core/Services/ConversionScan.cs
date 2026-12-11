@@ -9,7 +9,7 @@ public sealed record ProfileSource(string Slug, string PackageName, string FileN
 /// <summary>
 /// 手元の商品の中から変換ツールのプロファイルを見つけ、つなぎ先を推して、変換扱いに**確認待ち**として書く（<c>docs/spec/conversion.md</c>「判定」）。
 ///
-/// **対象はプロファイルのファイルを持っている商品だけ**（ユーザ判断 2026-11-06：手元に無いと意味を成さない）。「持っている」は unitypackage の控えがあること
+/// **対象はプロファイルのファイルを持っている商品だけ**（ユーザ判断：手元に無いと意味を成さない）。「持っている」は unitypackage の控えがあること
 /// （zip を後で動かした・消した物も、控えがあれば数える）。BOOTH のタグ・商品名だけでは判定しない。
 /// 中のパスは取り込みの裏で控え（<c>unitypackages/&lt;ハッシュ&gt;.json</c>）に書いてあるので、zip は開かない。
 /// 入る先の一番上（<see cref="UnityPackageSummary.Roots"/>）にプロファイルの場所がある物だけ控えを読む（ライブラリ全体の控えは読まない）。
@@ -46,7 +46,7 @@ public sealed class ConversionScan(DataStore store, UnityPackagePathStore packag
 
     /// <summary>
     /// プロファイルの <c>avatar_data</c> の欄を、まだ控えていなければ zip から読んで控える（docs/spec/conversion.md「データの形」）。
-    /// 前の版で取り込んだプロファイルにも、見回りのときに1回だけ読む（ユーザ判断 2026-11-06：裏で1回読み直す）。読んで何も無ければ空を控えて、もう読まない。
+    /// 前の版で取り込んだプロファイルにも、見回りのときに1回だけ読む（ユーザ判断：裏で1回読み直す）。読んで何も無ければ空を控えて、もう読まない。
     /// zip が手元に無い物・開けない物は控えない（次の見回りでまた試す）。
     /// </summary>
     public async Task EnsureProfileDataAsync(ItemRecord item, CancellationToken cancellationToken = default)
@@ -82,7 +82,7 @@ public sealed class ConversionScan(DataStore store, UnityPackagePathStore packag
     /// </summary>
     /// <remarks>
     /// アバターの管理の「変換」で商品を選ぶたびに画面のスレッドで呼ばれる（推した理由の (b)）。重いのは控えを読む所だけ
-    /// （作り物で測って、アバター100体・1つに2000個で1回約100ms、5000個で250〜500ms。2026-11-13 の Codex の点検の件3）なので、
+    /// （作り物で測って、アバター100体・1つに2000個で1回約100ms、5000個で250〜500ms）なので、
     /// 控えから抜いた FBX の場所だけを zip のハッシュごとに覚えて使い回す（<see cref="FbxPathsOf"/>）。
     /// 登録簿と商品の手元のファイルは、毎回渡された物を歩き直す（メモリの上で軽い）。こうすると、アバターとして扱う行・
     /// 付けた・外したファイルが変わっても、知らせを待たずに次の呼び出しで必ず効く
@@ -193,7 +193,7 @@ public sealed class ConversionScan(DataStore store, UnityPackagePathStore packag
     }
 
     /// <summary>
-    /// プロファイル（slug）ごとに、入っている unitypackage と、それを含む手元のファイルの名前（ユーザ指示 2026-11-09：
+    /// プロファイル（slug）ごとに、入っている unitypackage と、それを含む手元のファイルの名前（ユーザ指示：
     /// アバターとプロファイルのセット商品では、アバター扱いと変換扱いのどちらの話か分かりにくいので、どのファイルの物かを添える）。
     /// 同じ slug が複数の unitypackage に入っていれば（FBX の場所だけ違えて配る物）全部返す。
     /// </summary>
@@ -285,7 +285,7 @@ public sealed class ConversionScan(DataStore store, UnityPackagePathStore packag
     }
 
     /// <summary>
-    /// 帯の知らせを出すのは、置き場を含む商品が <see cref="UnreadableMinimum"/> 件以上で、その半分以上でプロファイルが見つからないとき（ユーザ判断 2026-11-09）。
+    /// 帯の知らせを出すのは、置き場を含む商品が <see cref="UnreadableMinimum"/> 件以上で、その半分以上でプロファイルが見つからないとき（ユーザ判断）。
     /// 変換ツールの本体のように、置き場はあってもプロファイルを含まない商品が少しはあるので、1件だけでは鳴らさない。
     /// 前の件数を覚えておかずに済み、初めて取り込んだときにも気付ける
     /// </summary>

@@ -3,7 +3,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 共通素体の中のアバターの並び（ユーザ指示 2026-11-04）。商品ページの対応アバター・検索の候補・素体の詳細は、どれもここだけで並べる
+/// 共通素体の中のアバターの並び（ユーザ指示）。商品ページの対応アバター・検索の候補・素体の詳細は、どれもここだけで並べる
 /// （場所ごとに並べ方を持つと、並べ替えた順が場所によって食い違う）。
 /// </summary>
 public static class AvatarBaseOrder

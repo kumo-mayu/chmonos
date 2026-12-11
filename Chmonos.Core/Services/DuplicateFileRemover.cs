@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 public sealed record DuplicateRemoval(string Path, bool Removed, string? Reason, long FreedBytes, IReadOnlyList<string>? ChangedItemIds = null);
 
 /// <summary>
-/// 統計の「空けられる場所」で、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断 2026-11-20）。
+/// 統計の「空けられる場所」で、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断）。
 ///
 /// **統計の集計は古い写しなので、消す直前に今の記録とディスクで確かめ直す。**
 /// 同じ中身のほかのファイルが、記録に在って・今ディスクに在って・中身も同じ（ハッシュを取り直す）と分かるまでは送らない。
@@ -121,7 +121,7 @@ public sealed class DuplicateFileRemover
 
     /// <summary>
     /// zip と、それを展開したフォルダの組（<see cref="DuplicateKind.ArchiveAndUnpacked"/>）で、**zip だけ**をごみ箱へ送る
-    /// （ユーザ判断 2026-11-20。展開したフォルダには触らない）。
+    /// （ユーザ判断。展開したフォルダには触らない）。
     /// 集計は古い写しなので、送る直前に今の記録とディスクで確かめ直す：同じ商品に、zip と名前が合う展開先のフォルダが
     /// 記録に在り・今ディスクに在り・中身が空でないと分かるまでは送らない（展開先を手で消した後に zip を送ると、最後の1つを送る）。
     /// zip の中身が記録と同じかは、ハッシュを取り直して照らす

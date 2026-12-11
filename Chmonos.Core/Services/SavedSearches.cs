@@ -54,7 +54,7 @@ public static class SavedSearches
     }
 
     /// <summary>
-    /// 保存の小窓・上書きの窓で選んだ物だけを残す（ユーザ判断 2026-11-27・案1）。条件と探す対象と区別は、いつも含める（保存した検索の中心）。
+    /// 保存の小窓・上書きの窓で選んだ物だけを残す（ユーザ判断・案1）。条件と探す対象と区別は、いつも含める（保存した検索の中心）。
     /// 文字を含めないときは空で持つ（呼び出すと文字を消す）。表示順・カードかリストかを含めないときは、呼び出しても今のままにする印を立てる
     /// </summary>
     public static SearchHistoryEntry WithParts(SearchHistoryEntry entry, bool text, bool sort, bool view) => entry with
@@ -89,7 +89,7 @@ public static class SavedSearches
             return list;
         }
 
-        // 条件「保存した検索」で指していれば、その名前も書き換える（名前の変更に付いていく・2026-11-27）。消したときは書き換えない（当たらない理由が見える）
+        // 条件「保存した検索」で指していれば、その名前も書き換える（名前の変更に付いていく）。消したときは書き換えない（当たらない理由が見える）
         return list
             .Select(other => SameName(other.Name, name) ? other with { Name = trimmed } : other)
             .Select(other => other.Modules.Any(module => module is not null && module.Kind == SavedSearchReferences.Kind)
@@ -102,7 +102,7 @@ public static class SavedSearches
         => entries.Where(other => !SameName(other.Name, name)).ToList();
 
     /// <summary>
-    /// 名前の順に並べる（外から使う API の並べ替え・2026-12-04）。書いた名前を先頭から書いた順に置き、書かなかった行（名前の無い行も）は後ろに今の順で残す
+    /// 名前の順に並べる（外から使う API の並べ替え）。書いた名前を先頭から書いた順に置き、書かなかった行（名前の無い行も）は後ろに今の順で残す
     /// （ユーザータグ・属性の並べ替えと同じ）。並びに無い名前は飛ばす。フォルダは触らない（一覧のフォルダの順は並びに初めて出てきた順なので、並べ替えで変わり得る）
     /// </summary>
     public static IReadOnlyList<SearchHistoryEntry> Reorder(IEnumerable<SearchHistoryEntry> entries, IReadOnlyList<string> names)
@@ -153,7 +153,7 @@ public static class SavedSearches
     }
 
     /// <summary>
-    /// フォルダを1つ上（<paramref name="delta"/> = -1）か下（+1）の隣のフォルダと入れ替える（ユーザ判断 2026-12-01。フォルダの順は
+    /// フォルダを1つ上（<paramref name="delta"/> = -1）か下（+1）の隣のフォルダと入れ替える（ユーザ判断。フォルダの順は
     /// <see cref="Folders"/>＝並びに初めて出てきた順）。**並びの配列の中で、そのフォルダの行の塊を動かす**だけで、保存の形は変えない
     /// （古い版で読んでも、行の順が替わるだけで壊れない）。フォルダの外の物は先頭に固定で、外の塊とは入れ替えない。端・名前の無いフォルダは何もしない。
     /// 下へは「下の隣のフォルダを上へ」と同じに作る：塊を末尾へ運ぶと、間のフォルダの初出より後ろになって2つ飛び越えてしまう
@@ -178,7 +178,7 @@ public static class SavedSearches
         return list;
     }
 
-    // ---- フォルダ（1階層・ユーザ判断 2026-11-27） ----
+    // ---- フォルダ（1階層・ユーザ判断） ----
     // フォルダの一覧は持たず、1件ごとの欄（SearchHistoryEntry.Folder）だけで表す。中身の無いフォルダは残らない。
     // 一覧はフォルダの外の物を先に、フォルダは並びに初めて出てきた順で出す（並びは人が決めた順のまま、まとめて見せる）
 
@@ -269,7 +269,7 @@ public static class SavedSearches
     public static IReadOnlyList<SearchHistoryEntry> RemoveFolder(IEnumerable<SearchHistoryEntry> entries, string folder)
         => entries.Select(entry => SameFolder(FolderOf(entry), folder.Trim()) ? entry with { Folder = null } : entry).ToList();
 
-    // ---- 名前の変更・統合に付いていく（ユーザ判断 2026-10-04） ----
+    // ---- 名前の変更・統合に付いていく（ユーザ判断） ----
     // 保存した検索の条件はタグ・属性・共通素体を名前の文字で指す。名前を変えても条件が古い名前のままだと、呼び出したとき0件になる。
     // **消したときは何もしない**（残した古い名前が条件の欄に見え、0件の理由が読める。「今は無い値はそのまま条件に入れる」と同じ）。
     // 並びと名前は触らず、条件の中の名前だけを書き換える。モジュールの要約（Summary）は見るだけの控えで、呼び出すと作り直されるので触らない
@@ -507,7 +507,7 @@ public static class SavedSearches
             Items = module.Items.Select(key => RenamedBaseKey(key, string.Empty, oldName, target)).Distinct(StringComparer.Ordinal).ToList(),
         });
 
-        // 条件「プロファイル」も、変換元（from:）・変換先（to:）の欄の素体名を付いていかせる（2026-11-09。前は対応アバターの条件だけだった）
+        // 条件「プロファイル」も、変換元（from:）・変換先（to:）の欄の素体名を付いていかせる（前は対応アバターの条件だけだった）
         return RewriteModules(avatars, ProfileKind, module => module with
         {
             Items = module.Items
@@ -519,7 +519,7 @@ public static class SavedSearches
 
     private const string ProfileKind = "Profile";
 
-    // ---- Unity プロジェクトの場所の付け替えに付いていく（ユーザ判断 2026-11-10） ----
+    // ---- Unity プロジェクトの場所の付け替えに付いていく（ユーザ判断） ----
     // 条件「改変プロジェクト」（UnityProject）と「Unityプロジェクト」（UnityProjectContents）は、プロジェクトを場所の文字で指す。
     // フォルダを移した後も古い場所のままだと、呼び出したとき黙って0件になる
 
@@ -571,7 +571,7 @@ public static class SavedSearches
         return result;
     }
 
-    // ---- 改変のアバターの変更に付いていく（U9・ユーザ判断 2026-12-01） ----
+    // ---- 改変のアバターの変更に付いていく（ユーザ判断） ----
     // 条件「改変」は「アバター＋改変 ID」で持つ。画面の札はアバターの改変の一覧に無い改変を外し（ModificationAvatarRow.SetSources）、
     // 改変が1つも無くなったアバターの枠も外す。古いアバターの下に残すと、呼び出したとき黙って札が外れ、
     // 「そのアバターの改変のどれか」へ広がるか、条件ごと消える

@@ -12,7 +12,7 @@ public sealed record ArchiveOrigin(string ArchiveName, string ArchivePath);
 ///
 /// エクスプローラーの「すべて展開」は、中のファイル1つずつの Zone.Identifier に
 /// **元のzipの絶対パス**を ReferrerUrl として書く。zipを消した後も、展開先を別のドライブへ
-/// 移した後も残る（docs/research/id-resolution.md、2026-09-11 に実物のバイト列で確認）。
+/// 移した後も残る（docs/research/id-resolution.md、に実物のバイト列で確認）。
 /// フォルダで束ねると、展開の仕方次第で1つのzipが何か所にも割れる——友人のデータでは
 /// 元zip 12 本のうち 6 本が複数のフォルダに割れていた。zipは配布された単位そのものなので、
 /// こちらで束ねる。
@@ -24,7 +24,7 @@ public static class UnresolvedOrigin
     /// <summary>
     /// 元zipを割り出す。分からなければ null（呼び出し側はフォルダで束ねる）。
     ///
-    /// **保存した値だけで決める。ファイルは読まない**（ユーザ判断 2026-09-30）。前は、今あるファイルの Zone.Identifier を
+    /// **保存した値だけで決める。ファイルは読まない**（ユーザ判断）。前は、今あるファイルの Zone.Identifier を
     /// 先に読み直していた——9月前半の版が CP932 の ReferrerUrl を UTF-8 として読み、日本語が U+FFFD に化けたまま
     /// 保存していたための救済だった。だが未確定の画面を開くたび・ナビの札が数え直すたびに、未確定の件数ぶん
     /// ディスクを読むことになる（印の無い6万件で約0.8秒・印のある2万件で約3.2秒。docs/research/large-files-2026-09-30.md）。

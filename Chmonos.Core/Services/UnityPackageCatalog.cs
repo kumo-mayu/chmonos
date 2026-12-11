@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 public sealed record UnityPackagePending(IReadOnlyList<LocalFileRecord> Files, IReadOnlyList<string> ItemIds);
 
 /// <summary>
-/// 手元の zip の中の unitypackage を1度だけ読み、Unity のどこに入るかを記録する（2026-09-13 ユーザ判断）。
+/// 手元の zip の中の unitypackage を1度だけ読み、Unity のどこに入るかを記録する（ユーザ判断）。
 ///
 /// 前は商品ページ・改変の画面・「Unityで選択」・プロジェクトの中を調べる・連続送りの前と、使うたびに zip を最後まで解いていた
 /// （手元の13件で合計2.1秒、1GB の物で約3秒）。中身はハッシュが同じなら変わらないので、取り込みの裏で読んで残す。

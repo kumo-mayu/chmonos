@@ -4,7 +4,7 @@ namespace Chmonos.Core.Models;
 
 /// <summary>
 /// 人が足した変換の組の一覧（<c>conversion-pairs.json</c>。<c>docs/spec/conversion.md</c>「人が足す組」）。
-/// プロファイルの商品を持っていない・プロファイルの無いツールで変換できる組を、人が自分で書く（ユーザ判断 2026-11-20）。
+/// プロファイルの商品を持っていない・プロファイルの無いツールで変換できる組を、人が自分で書く（ユーザ判断）。
 /// </summary>
 public sealed record ConversionPairFile
 {
@@ -19,7 +19,7 @@ public sealed record ConversionPairFile
 }
 
 /// <summary>
-/// 「元の衣装を、先に着せられる」の組1つ。向きは元→先の1方向（逆向きはもう1つの組として足す。「逆も」は作らない・ユーザ判断 2026-11-20）。
+/// 「元の衣装を、先に着せられる」の組1つ。向きは元→先の1方向（逆向きはもう1つの組として足す。「逆も」は作らない・ユーザ判断）。
 /// 人が書いた物なので確認は要らず、変換経由の計算にそのまま使う（推定ではない）。
 /// </summary>
 public sealed record ConversionPair

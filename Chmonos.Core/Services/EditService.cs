@@ -85,7 +85,7 @@ public sealed class EditService : IEditService
         => _store.Items.ChangeLocalAsync(itemId, change, owns, cancellationToken);
 
     /// <summary>
-    /// 確認待ちの対応アバターを確認済みにする（ユーザ判断 2026-10-06・メモ83）。**錠の中で今の一覧に当てる**——
+    /// 確認待ちの対応アバターを確認済みにする（ユーザ判断）。**錠の中で今の一覧に当てる**——
     /// 画面の写しの一覧を書き戻すと、開いている間に裏の検出が足した・人が別の札で外した行が古い一覧に戻る。
     /// itemが消えていれば false。変える行が無ければ書かずに true。
     /// </summary>
@@ -112,7 +112,7 @@ public sealed class EditService : IEditService
 
     /// <summary>
     /// 対応アバター・共通素体の行を足す・消す・戻す。<see cref="ConfirmAvatarsAsync"/> と同じく、**錠の中で今の一覧に当てる**
-    /// （点検22。画面の写しの一覧を書き戻すと、開いている間に検出が足した行・確認済みにした行が古い一覧に戻った）。
+    /// （画面の写しの一覧を書き戻すと、開いている間に検出が足した行・確認済みにした行が古い一覧に戻った）。
     /// 名乗る持ち主は、変える方だけ。itemが消えていれば false。変わらなければ書かずに true。
     /// </summary>
     public async Task<bool> ChangeAvatarLinksAsync(
@@ -155,7 +155,7 @@ public sealed class EditService : IEditService
     /// 順番を積み直す。今の記録は使わない（保存した印も空に戻す）が、**書くのは錠の中**にする。
     ///
     /// 丸ごと書くので錠は要らないように見えるが、錠の外で書くと、位置・保存した印・IDの付け替えが
-    /// 古い記録を読んだ後に割り込み、その書き手が後から古い順番を書き戻して、積み直した順番が消える（2026-10-04 に試験で再現）。
+    /// 古い記録を読んだ後に割り込み、その書き手が後から古い順番を書き戻して、積み直した順番が消える（試験で再現）。
     /// 入り直して順番を詰めたときは <paramref name="index"/> も一緒に渡す。順番と位置を2回に分けて書くと、間で落ちたときに位置が先頭に戻る。
     /// </summary>
     public Task<EditSession> StartSessionAsync(

@@ -15,7 +15,7 @@ public sealed record PooledFile(
     IReadOnlyList<string> Paths,
     IReadOnlyList<string> HolderIds)
 {
-    /// <summary>重複回数：選んだ商品の中で、このファイルを持つ商品の数（ユーザ判断 2026-11-11 plan 30「選んだ商品の中で数える」）。</summary>
+    /// <summary>重複回数：選んだ商品の中で、このファイルを持つ商品の数（ユーザ判断「選んだ商品の中で数える」）。</summary>
     public int HolderCount => HolderIds.Count;
 
     /// <summary>zip の中のファイル名の一覧（最初に見つかった持ち主の記録の物）。組の見出しに中の unitypackage の名前を添えるのに使う。</summary>
@@ -23,7 +23,7 @@ public sealed record PooledFile(
 }
 
 /// <summary>
-/// 選んだ商品の間でファイルを割り振る画面（plan 30）の材料：選んだ商品が持つファイルを1つの溜まりにし、
+/// 選んだ商品の間でファイルを割り振る画面の材料：選んだ商品が持つファイルを1つの溜まりにし、
 /// 中身ごとに持ち主と重複回数を返す。**読むだけ**で、付ける・外すは命令（<c>UiCommand.AttachFile</c> の
 /// <see cref="OtherHolders.Share"/>・<c>UiCommand.DetachFile</c>）で行う。
 /// 名前の頭での組分けと重複回数の絞りは <see cref="FilePoolGroups"/>。

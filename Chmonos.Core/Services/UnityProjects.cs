@@ -163,7 +163,7 @@ public static class UnityProjects
 
             // 版の形でなければ版の分からないプロジェクトと同じに扱う。版はエディタの場所の名前
             // （Hub の置き場所\{版}\Editor\Unity.exe）と Hub へのリンクになるので、区切りや .. を含む値を通すと
-            // 指定外の実行ファイルを選べた（2026-10-06 外部の点検・L106）
+            // 指定外の実行ファイルを選べた
             var value = trimmed[key.Length..].Trim();
             return IsEditorVersion(value) ? value : null;
         }
@@ -222,7 +222,7 @@ public static class UnityProjects
     /// <summary>
     /// 印（<c>Temp/UnityLockfile</c>）があり、**Unity が1つでも起動しているときだけ**開いているとみる。
     /// 落ちて残った印だけで「開いています」と出し、開いてもいないのに開けなくしていた
-    /// （ユーザ指摘 2026-09-14。Unity が1つも起動していないのに kip01 に印が残っていた）。
+    /// （ユーザ指摘。Unity が1つも起動していないのに kip01 に印が残っていた）。
     /// 別のプロジェクトの Unity が起動していて印も残っている場合は見分けられないが、それは稀
     /// </summary>
     public static bool IsProjectOpen(string projectPath, bool anyEditorRunning)

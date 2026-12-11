@@ -20,7 +20,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     public string Root => paths.ExtensionsDir;
 
     /// <summary>
-    /// 値が変わった（書いた・消した・付け先に付いて移した）。API が受けて変化の知らせに流す（spec「誰が読めるか」。ユーザ判断 2026-11-29）。
+    /// 値が変わった（書いた・消した・付け先に付いて移した）。API が受けて変化の知らせに流す（spec「誰が読めるか」。ユーザ判断）。
     /// 知らせを置き場から出すのは、画面からの書き込みと移す処理（止まった操作の続きを含む）を1か所で拾うため。
     /// **錠を放した後に呼ぶが、商品の錠の中からは呼ばれ得る**（商品 ID の付け替えは商品の錠の中で移す）。受け手は重い処理をしない
     /// </summary>
@@ -98,7 +98,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     /// 錠の中で今の宣言に変え方を当てて書く。変え方が null を返したら書かない。書いた宣言（書かなければ null）を返す
     /// </summary>
     /// <param name="replaceUnreadable">
-    /// 今の宣言が読めない時に、無い物として変え方を当てる（宣言の丸ごとの置き換えだけ。ユーザ判断 2026-12-04：
+    /// 今の宣言が読めない時に、無い物として変え方を当てる（宣言の丸ごとの置き換えだけ。ユーザ判断：
     /// 読めない宣言のままだと宣言し直しても直らない）。欄を消す印の付け外しは今の宣言に当てる物なので、読めなければ止める
     /// </param>
     public async Task<ExtensionSchemaFile?> ChangeSchemaAsync(
@@ -309,7 +309,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
     /// 値を移した後・メモ欄を移す前に止まった続きと見て、残ったメモ欄を移す（移す先を残す扱いにしない）
     /// </summary>
     /// <param name="keepSourceOnConflict">
-    /// 真なら、移す先を残した名前空間の元の組を消さずに残す（ショップの鍵の付け替え。ユーザ判断 2026-11-28「A」：
+    /// 真なら、移す先を残した名前空間の元の組を消さずに残す（ショップの鍵の付け替え。ユーザ判断「A」：
     /// 手元のショップの鍵は商品が無くなっても人の入力を消さない）。商品 ID の付け替えは偽のまま（元の商品ごと消えるので残しても届かない）
     /// </param>
     /// <returns>移す先を残した（元を移さなかった）名前空間。</returns>
@@ -344,7 +344,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                         }
 
                         // 値→メモ欄の順に1つずつ移すので、間で止まると「先に値だけ・元にメモ欄だけ」が残る。これを本当の重なりと
-                        // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう（Codex の点検 2026-12-01 の 1）。
+                        // 取り違えると、続きで元のメモ欄（同期の印など。戻せない）を消してしまう。
                         // この形は続きと見て残りを移す。前からこの形だった（元はメモ欄だけ・先は値だけ）時も同じく移るが、
                         // 先にメモ欄が無いので上書きは起きず、失う物が無い。逆の形（先にメモ欄だけ・元に値だけ）は上の順では出来ないので入れない
                         var resumed = File.Exists(pairs[0].Item2) && !File.Exists(pairs[1].Item2)
@@ -370,7 +370,7 @@ public sealed partial class ExtensionRepository(AppPaths paths)
                             }
                         }
 
-                        // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断 2026-11-29：元と先の両方を流す）
+                        // 元の値は、移しても移す先を残して消しても無くなる。移す先が変わるのは移した時だけ（ユーザ判断：元と先の両方を流す）
                         if (File.Exists(pairs[0].Item1))
                         {
                             changed.Add(new ExtensionValueChange(ns, from, ExtensionWriters.Chmonos));

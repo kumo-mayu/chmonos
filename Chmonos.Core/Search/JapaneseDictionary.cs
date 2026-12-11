@@ -30,7 +30,7 @@ public sealed class JapaneseDictionary
     private const int ReadingForms = 4;
 
     /// <summary>
-    /// 読み1つにつき返す英語の数（日英変換・2026-09-16）。1番目の意味の語を先に並べるので、
+    /// 読み1つにつき返す英語の数（日英変換）。1番目の意味の語を先に並べるので、
     /// 浅くても外しにくい。深くすると2番目以降の意味（サメ→「loan shark」）まで探して誤爆が増える
     /// </summary>
     private const int KanaEnglish = 3;
@@ -76,7 +76,7 @@ public sealed class JapaneseDictionary
         => EnsureLoaded(ReadingSection)?.Lookup(reading) ?? [];
 
     /// <summary>
-    /// 読み（ひらがな）から英語を引く（日英変換・2026-09-16）。カタカナで打った外来語から、
+    /// 読み（ひらがな）から英語を引く（日英変換）。カタカナで打った外来語から、
     /// 英語で名付けた商品に届くように。漢字を持たない語（サメ・リボン）も引ける。
     /// </summary>
     public IReadOnlyList<string> ByKana(string reading)
@@ -94,7 +94,7 @@ public sealed class JapaneseDictionary
     /// </summary>
     /// <summary>
     /// このスレッドで、組めている節だけを引き、組みも控えを読みもしない間（<see cref="LoadedOnly{T}"/>）。
-    /// 条件「保存した検索」の別表記は打つたびの数え直しの中で広げるので、ここで初めて組むと数秒止まる（ユーザ判断 2026-11-27 ①a）
+    /// 条件「保存した検索」の別表記は打つたびの数え直しの中で広げるので、ここで初めて組むと数秒止まる（ユーザ判断）
     /// </summary>
     [ThreadStatic]
     private static bool t_loadedOnly;
@@ -144,7 +144,7 @@ public sealed class JapaneseDictionary
                 Build();
             }
             // 壊れた gz は InvalidDataException で来る。受けないと _failed が立たず、
-            // 検索のたびに63MBを読み直しては投げていた（点検 2026-09-23）
+            // 検索のたびに63MBを読み直しては投げていた
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
             {
                 // 引けなくても検索そのものは動く。橋が架からないだけ。
@@ -539,7 +539,7 @@ public sealed class JapaneseDictionary
                 return false;
             }
 
-            // 1行はおよそ52バイト（2026-09-24 の控え：25.2MB・48.5万行）。節は3つでほぼ同じ行数
+            // 1行はおよそ52バイト（控え：25.2MB・48.5万行）。節は3つでほぼ同じ行数
             var builder = new PackedIndex.Builder((int)(stream.Length / 52 / SectionCount));
             var chars = ArrayPool<char>.Shared.Rent(256);
             try

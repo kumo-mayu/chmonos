@@ -15,10 +15,10 @@ public enum SavedSearchProblem
 }
 
 /// <summary>
-/// 条件「保存した検索」（ユーザ判断 2026-11-27・`docs/spec/search-saved.md`「条件にする・フォルダ」）：その保存した検索に当たる商品。
+/// 条件「保存した検索」（ユーザ判断・`docs/spec/search-saved.md`「条件にする・フォルダ」）：その保存した検索に当たる商品。
 ///
 /// **今の中身で当てる**（足した時の中身で固めない）。使うのは打った文字・条件・探す対象と区別・別表記だけで、表示順・カードかリストかは絞り込みではないので使わない。
-/// 元が無い・輪になっているときは何にも当たらない（除くと全部が通る。消したタグを条件に残したときと同じ・ユーザ判断 2026-11-27 ②a）。
+/// 元が無い・輪になっているときは何にも当たらない（除くと全部が通る。消したタグを条件に残したときと同じ・ユーザ判断）。
 /// 中身を組むのは材料（<see cref="SearchModuleContext"/>）1つにつき名前ごとに1回で、同じ数え直しの中の入れ子・複数の条件で使い回す
 /// </summary>
 public sealed class SavedSearchCondition(string name, bool useText) : ItemCondition
@@ -56,7 +56,7 @@ public sealed class SavedSearchMatcher
         {
             var node = SearchQuery.Parse(entry.Text);
 
-            // 別表記は、索引が組めていれば広げる（組むのは画面の裏の作業に任せ、ここでは組まない・ユーザ判断 2026-11-27 ①a）
+            // 別表記は、索引が組めていれば広げる（組むのは画面の裏の作業に任せ、ここでは組まない・ユーザ判断）
             _text = entry.SearchAlternates && context.WidenText is { } widen ? widen(node) : node;
             var targets = entry.Targets
                 .Select(target => SearchQuery.FieldNames.TryGetValue(target, out var field) ? field : (SearchField?)null)

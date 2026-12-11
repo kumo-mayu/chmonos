@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 商品の全件読み込みの控え（<see cref="AppPaths.ItemLoadCacheFile"/>・保存先の直下の <c>items.cache</c>。2026-12-04 の洗い出し「速さ・起動」の1）。
+/// 商品の全件読み込みの控え（<see cref="AppPaths.ItemLoadCacheFile"/>・保存先の直下の <c>items.cache</c>）。
 /// 中身は <see cref="ItemRepository"/> がメモリに持つ写しと同じ「商品ごとのファイルの大きさ・更新日時と、読んだ中身」。
 ///
 /// **照らして使う**（拡張の控え <see cref="ExtensionSearchCache"/> と同じ考え）：起動の初めの全件の読みで控えをメモリの写しへ入れ、

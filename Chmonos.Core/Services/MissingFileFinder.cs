@@ -32,7 +32,7 @@ public sealed record MissingFileSearchResult
     public int MarkedItems { get; init; }
 
     /// <summary>
-    /// 監視フォルダの中で、読めずに中身を確かめられなかったファイルの数（ほかのアプリが開いている・権限が無い。点検の13）。
+    /// 監視フォルダの中で、読めずに中身を確かめられなかったファイルの数（ほかのアプリが開いている・権限が無い）。
     /// 前は黙って飛ばしていて、探す物がそこにあったのかが分からなかった。
     /// </summary>
     public int UnreadableFiles { get; init; }
@@ -41,7 +41,7 @@ public sealed record MissingFileSearchResult
     public int UnreadableFolders { get; init; }
 
     /// <summary>
-    /// どこにも無い登録フォルダと、探した中で合ったフォルダ（見つからない・移動の点検 10-A）。
+    /// どこにも無い登録フォルダと、探した中で合ったフォルダ。
     /// **候補を返すだけで記録は変えない**——フォルダはハッシュを持たないので同じ物と言い切れず、人が選んで差し替える（<c>UiCommand.RelocateFolder</c>）。
     /// </summary>
     public IReadOnlyList<MissingFolder> MissingFolders { get; init; } = [];
@@ -49,7 +49,7 @@ public sealed record MissingFileSearchResult
     /// <summary>
     /// 紐付け直したファイル（商品ごと。同じ中身を2つの商品が持てば2行）。書いた物だけ入る（その間に外したファイルは入らない）。
     /// 前は数だけを返していて、画面が「何件」としか言えず、どの商品のどのファイルがどこへ移ったのかが分からなかった
-    /// （手触りの確認 2026-10-06・メモ73。結び直っていたのに、見つからなかったように見えた）。
+    /// （手触りの確認。結び直っていたのに、見つからなかったように見えた）。
     /// </summary>
     public IReadOnlyList<MissingFileOutcome> RelinkedFiles { get; init; } = [];
 
@@ -72,7 +72,7 @@ public sealed record MissingFileOutcome
 }
 
 /// <summary>
-/// **動かしたファイルを、中身で見つけて結び直す**（ユーザ判断 2026-09-21・G17）。
+/// **動かしたファイルを、中身で見つけて結び直す**（ユーザ判断17）。
 ///
 /// 手元のファイルの同一性はハッシュで持っている（パスは入れ物）。
 /// だからファイルを別のフォルダへ移した・名前を変えただけなら、
@@ -88,7 +88,7 @@ public sealed class MissingFileFinder
     private readonly VolumeTable? _volumes;
 
     /// <param name="volumes">
-    /// ドライブ文字と通し番号の控え。控えた文字に別のディスクが来ている間、その上の場所は外さず日時も付けない（見回りと同じ。2026-10-05・点検の2）。
+    /// ドライブ文字と通し番号の控え。控えた文字に別のディスクが来ている間、その上の場所は外さず日時も付けない（見回りと同じ）。
     /// </param>
     public MissingFileFinder(DataStore store, VolumeTable? volumes = null)
     {
@@ -97,7 +97,7 @@ public sealed class MissingFileFinder
     }
 
     /// <remarks>
-    /// **全体を呼んだスレッドの外で回す**（ユーザ判断 2026-09-30）。取り込みと同じ形（<c>ImportPipeline.RunAsync</c>）。
+    /// **全体を呼んだスレッドの外で回す**（ユーザ判断）。取り込みと同じ形（<c>ImportPipeline.RunAsync</c>）。
     ///
     /// 命令の入口から <c>await</c> でつながっているだけだったので、続きは毎回画面のスレッドへ戻り、
     /// 走査の控えの読みと錠の中の読み直し（8万件・21MB で 1回 0.19〜0.27秒）・監視フォルダの列挙・
@@ -110,7 +110,7 @@ public sealed class MissingFileFinder
     /// </remarks>
     /// <param name="progress">今どこを見ているか（見たファイル数・全体は分からないので数だけ）。**裏のスレッドから呼ばれる。**</param>
     /// <param name="itemIds">
-    /// 探す商品（商品ページ・検索の選択の帯から。ユーザ判断 2026-11-20）。null なら全商品、空なら何も探さない。
+    /// 探す商品（商品ページ・検索の選択の帯から。ユーザ判断）。null なら全商品、空なら何も探さない。
     /// 同じ中身を名指ししていない商品も持っていても、その商品の記録には触らない（場所の差し替えも、見つからなかった日時も）。
     /// 名指しした商品のためだけに押した操作で、ほかの商品が黙って変わると、どこで何が起きたかを人が追えない
     /// </param>
@@ -136,12 +136,12 @@ public sealed class MissingFileFinder
 
         // 中身（ハッシュ）→ その中身を持っているはずの商品と、今そこに無いパス
         //
-        // **場所が空の物も探す**（ユーザ判断 2026-10-04）。取り込みはディスクに無いと見た場所を記録から外すので
+        // **場所が空の物も探す**（ユーザ判断）。取り込みはディスクに無いと見た場所を記録から外すので
         // （LocalFileMerger）、全部外れたファイルは「無い場所」を持たない。前は無い場所を持つ物だけを探していたので、
         // 検索の条件「見つからないファイル」とカードの印（ItemRecord.HasMissingFile）が数える物が、ここでは探されなかった。
         // 空の物は差し替える古い場所が無いので、見つけた場所を足す（gone が空の Replace）
         //
-        // **つながっていないドライブの上の場所は「無い」と見ない**（2026-10-05・file-lifecycle.md「気になった所」1）。
+        // **つながっていないドライブの上の場所は「無い」と見ない**（file-lifecycle.md「気になった所」1）。
         // 前はファイルが在るかだけで決めていたので、外付けを外したまま同じ中身が監視フォルダにあると、外付けの上の場所を
         // 監視フォルダの場所に差し替えて外していた（取り込みの LocalFileMerger はそこを残すのに）。外しただけの物を
         // 「見つかりませんでした」とも数えていた。見回りと同じ部品（FilePresenceProbe）で、根をドライブごとに1回・打ち切り付きで見る。
@@ -150,7 +150,7 @@ public sealed class MissingFileFinder
         var missing = new Dictionary<string, MissingEntry>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in targets)
         {
-            // 古い版（同じ場所で新しい中身に置き換わった物）は探さない（2026-10-05・点検の8）。毎回「見つかりませんでした」と数えていた
+            // 古い版（同じ場所で新しい中身に置き換わった物）は探さない。毎回「見つかりませんでした」と数えていた
             foreach (var file in item.Local.LocalFiles.Where(file => !file.Detached && !file.IsOldVersion))
             {
                 if (probe.Of(file) != FilePresence.Missing)
@@ -170,7 +170,7 @@ public sealed class MissingFileFinder
             }
         }
 
-        // 見つからない登録フォルダも、同じ範囲で候補を探す（見つからない・移動の点検 10-A）。差し替えは人が選んだときだけ
+        // 見つからない登録フォルダも、同じ範囲で候補を探す。差し替えは人が選んだときだけ
         var missingFolders = MissingFoldersOf(targets, probe);
         var registeredFolders = new RegisteredFolderSet(
             loaded.Items.SelectMany(item => item.Local.LocalFolders).Select(folder => folder.Path));
@@ -206,7 +206,7 @@ public sealed class MissingFileFinder
             {
                 // 外付けを外している間は「無い」ではなく「見られなかった」。
                 // ドライブは在ってフォルダだけが無い（名前を変えた・移した）なら、つないでも直らないので分けて言う
-                // （見つからない・移動の点検 9・2026-10-05。前はどちらも「つながっていないため」と言っていた）
+                // （。前はどちらも「つながっていないため」と言っていた）
                 (presence == FilePresence.Missing ? notFoundFolders : unreachable).Add(folder);
                 continue;
             }
@@ -246,7 +246,7 @@ public sealed class MissingFileFinder
                     }
                     catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                     {
-                        // 黙って飛ばすと、探したのに見つからなかったのか、読めずに確かめられなかったのかが分からない（点検の13）。
+                        // 黙って飛ばすと、探したのに見つからなかったのか、読めずに確かめられなかったのかが分からない。
                         // 取り込みと同じく数に入れて結果に出し、どれかはログに残す
                         Diagnostics.AppLog.Warn("見つからないファイルを探す", $"{file.Path}：{exception.Message}");
                         unreadableFiles++;
@@ -267,7 +267,7 @@ public sealed class MissingFileFinder
             }
         }
 
-        // 見つけた場所へ差し替える無い場所は、控えからも落とす（見つからない・移動の点検 5・2026-10-05）。
+        // 見つけた場所へ差し替える無い場所は、控えからも落とす。
         // 残すと、元の場所へ戻したときに控えと大きさ・日時が合って監視が新着と数えず、記録は差し替えた先のままになる
         var replacedPaths = missing
             .Where(pair => found.ContainsKey(pair.Key))
@@ -280,7 +280,7 @@ public sealed class MissingFileFinder
             await _store.ScanCache.UpdateAsync(
                 current =>
                 {
-                    // 取ったハッシュの控えに、取ったディスクの通し番号を書く（点検の16）
+                    // 取ったハッシュの控えに、取ったディスクの通し番号を書く
                     var index = new ScanCacheIndex(current, probe.Volumes.SerialAt);
                     foreach (var (file, hash) in computed)
                     {
@@ -387,7 +387,7 @@ public sealed class MissingFileFinder
             return null;
         }
 
-        // 見つけた場所に在るのだから、見つからなくなった日時は消す（ユーザ判断 2026-10-04）。
+        // 見つけた場所に在るのだから、見つからなくなった日時は消す（ユーザ判断）。
         // その間に取り込みが同じ場所を足していても、日時が残っていれば消す
         LocalFileRecord next;
         if (file.Paths.Contains(path, StringComparer.OrdinalIgnoreCase))
@@ -401,7 +401,7 @@ public sealed class MissingFileFinder
         }
         else
         {
-            // 外すのは、探し始めたときに無かった場所のうち、今も無い物だけ（外部の点検 2026-10-07）。
+            // 外すのは、探し始めたときに無かった場所のうち、今も無い物だけ。
             // 探している間に元の場所へ戻され、取り込みが確かめた場所まで外していた
             var paths = file.Paths
                 .Where(entry => !gone.Contains(entry, StringComparer.OrdinalIgnoreCase) || File.Exists(entry))
@@ -417,7 +417,7 @@ public sealed class MissingFileFinder
     }
 
     /// <summary>
-    /// 探しても見つからなかった物に、見つからなくなった日時を付ける（ユーザ判断 2026-10-05）。
+    /// 探しても見つからなかった物に、見つからなくなった日時を付ける（ユーザ判断）。
     /// </summary>
     /// <remarks>
     /// 前は結び直した物の日時を消すだけで、見つからなかった物は記録が変わらず、取り込むか使おうとするまで印・検索の条件に出なかった。

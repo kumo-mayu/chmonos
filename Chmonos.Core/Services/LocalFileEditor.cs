@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 /// 手元のファイル・フォルダの記録の操作（フォルダの外し・付け替え、ファイルの付け外し・除外と戻す、見つからない印、
 /// バリエーションの対応、古い版を忘れる）と、行き先の決まった未確定の片付け。
 ///
-/// ItemService から分けた（点検24・ユーザ判断 2026-10-08「クラス分けは進めてくれ」）。どれも商品の記録と未確定・除外の一覧だけを使い、
+/// ItemService から分けた（ユーザ判断「クラス分けは進めてくれ」）。どれも商品の記録と未確定・除外の一覧だけを使い、
 /// BOOTH へは問い合わせない（BOOTH から取ってくる登録は ItemService に残す）。外した／除外した／見つからない／取り外しているドライブの区別は、
 /// 移す前と同じ式のまま。公開の口は ItemService に残して1行で渡す
 /// </summary>
@@ -25,7 +25,7 @@ internal sealed class LocalFileEditor(DataStore store)
         string folderPath,
         CancellationToken cancellationToken = default)
     {
-        // 商品の錠の中で今の一覧から外す（2026-10-05・file-lifecycle.md「気になった所」3）。前は錠の外で読んだ写しを
+        // 商品の錠の中で今の一覧から外す（file-lifecycle.md「気になった所」3）。前は錠の外で読んだ写しを
         // 取り込みの持ち物（localFiles も入る）として書いていたので、読んでから書くまでに取り込みが足したファイルが消え得た
         var normalized = Path.TrimEndingDirectorySeparator(folderPath);
         return await store.Items.ChangeLocalAsync(
@@ -38,7 +38,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 見つからない登録フォルダの場所を、人が「この場所にする」で選んだ場所に差し替える（見つからない・移動の点検 10-A・ユーザ判断 2026-10-05）。
+    /// 見つからない登録フォルダの場所を、人が「この場所にする」で選んだ場所に差し替える（ユーザ判断）。
     /// </summary>
     /// <remarks>
     /// フォルダは場所が同一性なので、前は移すと「見つかりません」のままで、登録を外して登録し直すしかなかった（登録した日時も失う）。
@@ -204,7 +204,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 展開フォルダで登録していた商品を、隣に現れたzipの方で登録し直す（ユーザ指示 2026-09-18）。
+    /// 展開フォルダで登録していた商品を、隣に現れたzipの方で登録し直す（ユーザ指示）。
     ///
     /// フォルダ登録はzipが手元に無いときの受け皿で、zipが手に入ったら役目を終える。
     /// 以前は「フォルダの登録を外す」だけで、zipは人が取り込み直すしかなかった——
@@ -234,9 +234,9 @@ internal sealed class LocalFileEditor(DataStore store)
         }
 
         var name = Path.GetFileName(archivePath);
-        // 外した行は「付いている」に数えない（2026-10-05・file-lifecycle.md「気になった所」7）。前は外した zip を「登録済み」と読んで
+        // 外した行は「付いている」に数えない（file-lifecycle.md「気になった所」7）。前は外した zip を「登録済み」と読んで
         // フォルダの登録だけ外し、商品の手元の物が無くなっていた。外していた zip なら下へ進み、突き合わせで印を下ろして付け直す
-        // （押した方が新しい判断。ユーザ判断 2026-10-05）
+        // （押した方が新しい判断。ユーザ判断）
         var already = item.Local.OwnedFiles.Any(file => file.Paths.Any(
             path => string.Equals(path, archivePath, StringComparison.OrdinalIgnoreCase)));
 
@@ -273,7 +273,7 @@ internal sealed class LocalFileEditor(DataStore store)
         var members = await RelinkFolderMembersAsync(itemId, folderPackages, otherFolderPackages, record, cancellationToken);
 
         // ファイルとフォルダを1回で、商品の錠の中で今の値に当てて書く。2回に分けると、間に人が触った入力が消える。
-        // 上で読んだ写しは使わない（2026-10-05・file-lifecycle.md「気になった所」3）：zip のハッシュに数秒〜かかる間に
+        // 上で読んだ写しは使わない（file-lifecycle.md「気になった所」3）：zip のハッシュに数秒〜かかる間に
         // 取り込みが足したファイル・付けた種類・外す／戻す・見つからなくなった日時が、写しで書くと古い値に戻っていた。
         // 重いハッシュは錠の外で済ませ、錠の中では足し合わせるだけ
         var written = await store.Items.ChangeLocalAsync(
@@ -318,7 +318,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 改変の使ったもののうち、外したフォルダの包みを指す行を zip の中の包みへ付け替える（ユーザ判断 2026-11-19・open 144・150）。
+    /// 改変の使ったもののうち、外したフォルダの包みを指す行を zip の中の包みへ付け替える（ユーザ判断・open 144・150）。
     /// 全件を読んでから1件ずつ、**改変の錠の中で読み直した今の値に当てる**（読んでから書くまでに、改変の画面が名前やメモを書き、
     /// Unity から構成物が届く。読んだ写しで書くとそれが消える。<see cref="ItemIdChanger"/> と同じ作法）。
     /// 付け替える行が無い改変は書かない。
@@ -362,7 +362,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 商品ページから、選んだ・落としたファイルをこの商品に結ぶ（ユーザ指示 2026-10-06）。
+    /// 商品ページから、選んだ・落としたファイルをこの商品に結ぶ（ユーザ指示）。
     ///
     /// 作者が前の商品を消して同じ物を新しいIDで出し直すと、ファイルの手掛かり（Zone.Identifier・ファイル名・zip の中の URL）は
     /// 古いIDを指したままなので、取り込みでは古い商品の方へ行くか未確定に出る。人が「これはこの商品の物」と言える道が要る。
@@ -381,7 +381,7 @@ internal sealed class LocalFileEditor(DataStore store)
     {
         var name = Path.GetFileName(path);
 
-        // 拡張子では絞らない（ユーザ判断 2026-10-07）。取り込みの拡張子の線（FolderScanner.TargetExtensions）は、フォルダごと落としたときに
+        // 拡張子では絞らない（ユーザ判断）。取り込みの拡張子の線（FolderScanner.TargetExtensions）は、フォルダごと落としたときに
         // 関係の無い物を拾わないためで、人が商品を指して足す物には要らない。走査に映らない拡張子でも、取り込みは場所ごとに在るかで見るので
         // 場所を外さない（LocalFileMerger）
         if (!store.Items.Exists(itemId))
@@ -439,7 +439,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// ほかの商品の記録にあるファイルを、その記録を写してこの商品に結ぶ（選んだ商品の間でファイルを割り振るサブ画面・plan 30）。
+    /// ほかの商品の記録にあるファイルを、その記録を写してこの商品に結ぶ（選んだ商品の間でファイルを割り振るサブ画面）。
     ///
     /// <see cref="AttachFileAsync"/> は場所を受けてハッシュを取り直すので、見つからないファイルは付けられず、何 GB の zip を
     /// 付けるたびに読み直す。割り振る画面は記録にある物を商品の間で付け外しするだけで、中身は記録が知っている。
@@ -589,10 +589,10 @@ internal sealed class LocalFileEditor(DataStore store)
     private readonly record struct HandAttachBlock(bool Excluded, IReadOnlyList<ArchiveHolder> Holders);
 
     /// <summary>
-    /// 除外とほかの持ち主は、人が決めたこと。黙って上書きせず、何も書かずに返して画面に聞かせる（ユーザ判断 2026-10-05・
+    /// 除外とほかの持ち主は、人が決めたこと。黙って上書きせず、何も書かずに返して画面に聞かせる（ユーザ判断・
     /// file-lifecycle.md「気になった所」7）。前は見ずに付けていたので、除外した zip が除外のまま持ち物になり、
     /// ほかの商品が持つ zip は聞かれないまま2つの商品の持ち物になっていた（容量の合計も二重に数えていた。今は <see cref="LibrarySizes"/> が1回にする）。
-    /// 2つの商品に持たせるのは、人が「両方に付ける」（<see cref="OtherHolders.Share"/>）を選んだときだけ（ユーザ判断 2026-11-11）
+    /// 2つの商品に持たせるのは、人が「両方に付ける」（<see cref="OtherHolders.Share"/>）を選んだときだけ（ユーザ判断）
     /// </summary>
     private async Task<HandAttachBlock> HandAttachBlockAsync(
         string itemId, string hash, bool liftExclusion, OtherHolders otherHolders, CancellationToken cancellationToken)
@@ -684,7 +684,7 @@ internal sealed class LocalFileEditor(DataStore store)
     /// **商品の錠の中で、今の一覧の種類だけを書き換える。**LocalFiles は取り込みも書くので、
     /// 画面が開いた時点の写しを渡すと、その間に足されたファイルやパスが消える。
     /// 前は錠の外で読み直して一覧ごと書いていて、読んでから書くまでの間に取り込みが足したファイルが消えていた
-    /// （2026-10-04 に試験で再現）。変え方を渡して錠の中で当てれば、その一瞬も無くなる。
+    /// （試験で再現）。変え方を渡して錠の中で当てれば、その一瞬も無くなる。
     /// </summary>
     public async Task<bool> SetFileVariationsAsync(
         string itemId,
@@ -724,7 +724,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 使おうとして見た在る・無い（商品ページ・開く・Unityへ送る）を、ファイルの「見つからなくなった日時」に当てる（ユーザ判断 2026-10-04）。
+    /// 使おうとして見た在る・無い（商品ページ・開く・Unityへ送る）を、ファイルの「見つからなくなった日時」に当てる（ユーザ判断）。
     ///
     /// 前は商品ページだけがその場でディスクを見て「見つかりません」を出し、記録は書かなかったので、
     /// 同じ商品がカードの印・検索の条件・統計には出ず、画面どうしで食い違っていた。
@@ -747,7 +747,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 古い版の記録を片付ける（商品ページの「古い版の記録を片付ける」・2026-10-05・点検の8）。
+    /// 古い版の記録を片付ける（商品ページの「古い版の記録を片付ける」）。
     ///
     /// **外した印（<see cref="LocalFileRecord.Detached"/>）ではなく、行ごと消す。**外した印は「手掛かりが同じ商品へ戻すのを止める」ための物で、
     /// 古い版はどこにも無いので止める相手がいない。印にすると灰色の行が残り、片付けたことにならない。
@@ -774,7 +774,7 @@ internal sealed class LocalFileEditor(DataStore store)
     /// 他の商品からも名前で参照されているので、書き換えると参照が全部迷子になる。
     /// やりたいことは「このファイルの行き先が違う」なので、ファイルの側を動かす。
     ///
-    /// **行は消さずに外した印（<see cref="LocalFileRecord.Detached"/>）を付ける**（ユーザ判断 2026-09-12）。
+    /// **行は消さずに外した印（<see cref="LocalFileRecord.Detached"/>）を付ける**（ユーザ判断）。
     /// 手掛かりでこの商品に紐付いていたこと自体は確かなので、消すと何を外したのかが見えなくなる。
     /// 印は、手掛かりから商品IDが決まるファイルが**次の取り込みで同じ商品へ戻ってしまう**のも止める
     /// （外す操作が要るのはまさに手掛かりが間違っている場合）。
@@ -800,7 +800,7 @@ internal sealed class LocalFileEditor(DataStore store)
 
         // 実体が残っているものだけ未確定へ戻す。
         // 既に消えているファイルを並べても、紐付け直す相手がいない。
-        // ほかの商品がまだ持つ（両方に付けていた）ファイルも戻さない（2026-11-11・plan 27）：外したのはこの商品の記録だけで、
+        // ほかの商品がまだ持つ（両方に付けていた）ファイルも戻さない：外したのはこの商品の記録だけで、
         // ファイルの行き先は決まっている。未確定に出すと、そこから除外・別の商品への登録ができてしまい、持っている商品の手元の物まで変わる
         // （出しても未確定を開いたときの均し ReconcileUnresolvedAsync が消すので、一瞬だけ見える物にもなっていた）
         var alive = target.Paths.Where(File.Exists).ToList();
@@ -880,7 +880,7 @@ internal sealed class LocalFileEditor(DataStore store)
             // 日時が読めなくても未確定には出したいので、今の時刻で通す
         }
 
-        // ダウンロード元の記録（Zone.Identifier）は、未確定の記録を作るここで読む（ユーザ判断 2026-09-30）。
+        // ダウンロード元の記録（Zone.Identifier）は、未確定の記録を作るここで読む（ユーザ判断）。
         // 商品の記録は持っておらず、未確定の画面は開くたびには読み直さない（UnresolvedOrigin）。
         // 入れないと、展開した中身は次に取り込み直すまで元zipの束に入らず、フォルダで束ねられる。
         // 人の操作1回につき1ファイルか、中断で消した商品の分だけで、読めなければ無いものとして返る
@@ -935,10 +935,10 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 外したファイルをこの商品に戻す（商品ページの灰色の行の「この商品に戻す」・ユーザ判断 2026-09-12）。
+    /// 外したファイルをこの商品に戻す（商品ページの灰色の行の「この商品に戻す」・ユーザ判断）。
     /// 未確定からは取り除く。**外した後で別の商品へ紐付け直していたら戻さない**——戻すと同じファイルが
     /// 2つの商品の持ち物になる。持ち主を増やすのは、人が窓で「両方に付ける」（<see cref="OtherHolders.Share"/>）を選んだときだけにする
-    /// （この操作は窓を出さないので、黙って共有にしない。2026-11-11。前の理由だった容量の二重の数えは <see cref="LibrarySizes"/> で無くなった）。
+    /// （この操作は窓を出さないので、黙って共有にしない。前の理由だった容量の二重の数えは <see cref="LibrarySizes"/> で無くなった）。
     /// </summary>
     public async Task<ReattachOutcome> ReattachFileAsync(
         string itemId,
@@ -1006,7 +1006,7 @@ internal sealed class LocalFileEditor(DataStore store)
             return [];
         }
 
-        // 足した物を覚えて返す。戻すときに前からの除外まで消さないため（2026-10-05・file-lifecycle.md「気になった所」18）
+        // 足した物を覚えて返す。戻すときに前からの除外まで消さないため（file-lifecycle.md「気になった所」18）
         List<string> added = [];
         await store.Excluded.TryUpdateAsync(
             excluded =>
@@ -1045,7 +1045,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 未確定の画面で外した直後に戻す（ユーザ判断 2026-09-17：戻す場所が設定の「隠したもの」だけだった）。
+    /// 未確定の画面で外した直後に戻す（ユーザ判断：戻す場所が設定の「隠したもの」だけだった）。
     /// 設定の「解除」はファイルから未確定の記録を作り直す（候補は控えの手掛かりだけ）。ここでは外す前の未確定の記録（候補・元zipの記録を含む）をそのまま戻す。
     /// </summary>
     public async Task UndoExcludeAsync(
@@ -1053,7 +1053,7 @@ internal sealed class LocalFileEditor(DataStore store)
         IReadOnlyCollection<string> excludedHashes,
         CancellationToken cancellationToken = default)
     {
-        // 消すのは今回足した除外だけ（2026-10-05・file-lifecycle.md「気になった所」18）。除外は既にあるハッシュを足さないので、
+        // 消すのは今回足した除外だけ（file-lifecycle.md「気になった所」18）。除外は既にあるハッシュを足さないので、
         // 一覧のハッシュで全部消すと、前から除外していた物の記録（日時・理由）まで消えていた
         var hashes = excludedHashes.ToHashSet(StringComparer.OrdinalIgnoreCase);
         await store.Excluded.TryUpdateAsync(

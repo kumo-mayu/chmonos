@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 新しい版の確認（ユーザ判断 2026-10-08・`docs/spec/data-format.md`「新しい版の確認」）。
+/// 新しい版の確認（ユーザ判断・`docs/spec/data-format.md`「新しい版の確認」）。
 /// GitHub の Releases の最新を聞き、自分の版より新しければ知らせる。自動で入れ替えはしない
 /// （署名が無く、落とした物が本物かを確かめる手段と、止められたときに戻す道が無い）。
 /// </summary>
@@ -94,7 +94,7 @@ public static class UpdateCheck
         using var response = await http.SendAsync(request, timeout.Token);
         if (!response.IsSuccessStatusCode)
         {
-            // 画面には出さないが、理由は残す（点検26：403・429・5xx が黙って null になり、なぜ知らせが出ないのか追えなかった）
+            // 画面には出さないが、理由は残す（403・429・5xx が黙って null になり、なぜ知らせが出ないのか追えなかった）
             Diagnostics.AppLog.Warn("新しいバージョンの確認", $"GitHub が {(int)response.StatusCode} を返しました。");
             return null;
         }

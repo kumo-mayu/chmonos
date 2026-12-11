@@ -106,7 +106,7 @@ public sealed class ImagePipeline
     public static string MissingMarkerFor(string originalUrl) => $"{Storage.ShortHash.Of(originalUrl)}.missing";
 
     /// <summary>
-    /// 「404ではないが取れなかった」印の名前（ユーザ判断 2026-09-21・G6）。
+    /// 「404ではないが取れなかった」印の名前（ユーザ判断6）。
     ///
     /// 403・接続失敗・画像として読めなかった物には印が無く、**起動のたびに同じ物を取り直していた**
     /// （読めない画像は受信までやり直すので、毎回まるまる通信が無駄になる）。
@@ -118,7 +118,7 @@ public sealed class ImagePipeline
     /// <summary>
     /// 取れなかった画像を、次に取りに行くまで休む日数。
     ///
-    /// **7日に固定する**（設定の取り直しの間隔には連動させない。洗い出し Q7・2026-11-10）。値は商品の取り直しの既定（7日）にそろえた：
+    /// **7日に固定する**（設定の取り直しの間隔には連動させない）。値は商品の取り直しの既定（7日）にそろえた：
     /// 取れなかった理由（相手の不調・権限・壊れた画像）が消えたかは、その頻度で確かめれば足りる。
     /// 設定で取り直しの間隔を変えても、ここは変わらない。
     /// </summary>
@@ -128,7 +128,7 @@ public sealed class ImagePipeline
         => Path.Combine(_paths.ItemImagesDir(itemId), FileNameFor(originalUrl));
 
     /// <summary>
-    /// この1枚は決着しているか（ユーザ判断 2026-09-21・G7）。
+    /// この1枚は決着しているか（ユーザ判断7）。
     ///
     /// 手元にある・404だった・しばらく休んでいる のどれかなら、取りに行く必要が無い。
     /// **枚数では数えない**——自分で足した絵も、BOOTHの一覧から消えたので残している絵も
@@ -155,8 +155,8 @@ public sealed class ImagePipeline
     /// 商品の絵のうち、決着していない物が1枚でもあるか。決まりは <see cref="IsSettled"/> と同じ。
     ///
     /// 起動の画像の作業（<see cref="Services.ImageBacklog"/>）は全商品の全部の絵を見る。<see cref="IsSettled"/> を1枚ずつ呼ぶと
-    /// 1枚ごとに在るかを2〜3回問い合わせる。絵の多い商品ほど効く（1商品に平均約7.6枚の2,000件で 407ms→164ms と 2026-09-29 に測った担当の数字。
-    /// 1商品に絵2枚の perf20k-ext では差がぶれに埋もれた。docs/research/memory-budget.md 2026-12-04）。
+    /// 1枚ごとに在るかを2〜3回問い合わせる。絵の多い商品ほど効く（1商品に平均約7.6枚の2,000件で 407ms→164ms と に測った担当の数字。
+    /// 1商品に絵2枚の perf20k-ext では差がぶれに埋もれた。docs/research/memory-budget.md）。
     /// **商品ごとにフォルダを1回列挙して、名前は手元で見る。**休みの印は在る時だけ日時を問う（列挙の日時は古いことがある）。
     /// フォルダが無ければどの絵も手元に無い。列挙できない時（読めないなど）は1枚ずつの問い合わせに戻す（扱いを変えない）。
     /// </summary>
@@ -211,7 +211,7 @@ public sealed class ImagePipeline
 
     /// <summary>
     /// ショップのアイコンを、これから問い合わせる必要があるか（手元に無く、取る設定のとき）。
-    /// 未確定で登録するときの残りの問い合わせの数（メモ34）を数えるのに使う。
+    /// 未確定で登録するときの残りの問い合わせの数を数えるのに使う。
     /// </summary>
     public bool NeedsShopIcon(string subdomain, string? thumbnailUrl)
         => _settings.SaveImages
@@ -236,7 +236,7 @@ public sealed class ImagePipeline
         => SyncShopIconAsync(subdomain, thumbnailUrl, outage: null, cancellationToken);
 
     /// <param name="outage">
-    /// 取り込み・裏の作業・ショップ一覧で、届かない失敗を続けて数える物（ユーザ判断 2026-09-29）。
+    /// 取り込み・裏の作業・ショップ一覧で、届かない失敗を続けて数える物（ユーザ判断）。
     /// 打ち切った後は問い合わせずに false を返す（まだ取っていない扱いのまま残り、次の機会に取る）。
     /// </param>
     public async Task<bool> SyncShopIconAsync(
@@ -249,7 +249,7 @@ public sealed class ImagePipeline
     /// <summary>
     /// ショップのアイコンを落とし、どうなったかを状態で返す。
     /// 「取れなかった」を1つにまとめると、ショップ一覧が「確かめた」と控えてよい失敗（404・読めない絵）と、
-    /// 控えてはいけない失敗（届かない・一時的な不調）を分けられない（点検 2026-09-29・8）。
+    /// 控えてはいけない失敗（届かない・一時的な不調）を分けられない。
     /// </summary>
     public async Task<ShopIconFetch> FetchShopIconAsync(
         string subdomain,
@@ -402,7 +402,7 @@ public sealed class ImagePipeline
     }
 
     /// <summary>
-    /// 1枚だけを指定の場所へ落とす。商品ではないもの（持っていないアバターの1枚目・U18）に使う。
+    /// 1枚だけを指定の場所へ落とす。商品ではないもの（持っていないアバターの1枚目）に使う。
     /// 保存の形（長辺・WebP・URLのハッシュの名前・404の印）は商品の画像と同じ。
     /// </summary>
     /// <returns>手元にあるか（元から持っていた場合も true）。</returns>
@@ -488,7 +488,7 @@ public sealed class ImagePipeline
         // 印を置けなくても取得は成立している。次回もう一度取りに行くだけ
         => TouchStoreAsync(() => File.WriteAllBytes(Path.Combine(directory, MissingMarkerFor(originalUrl)), []), cancellationToken);
 
-    /// <summary>404 ではない失敗の印を置き直す（日時はファイルの更新日時。G6）。</summary>
+    /// <summary>404 ではない失敗の印を置き直す（日時はファイルの更新日時）。</summary>
     private static Task MarkRetryLaterAsync(string directory, string originalUrl, CancellationToken cancellationToken)
         => TouchStoreAsync(
             () =>
@@ -590,7 +590,7 @@ public sealed class ImagePipeline
 
         try
         {
-            // 「しばらく休む」印も数える（数えないと、休んでいる間ずっと裏の取得の対象に戻り続ける・G6）
+            // 「しばらく休む」印も数える（数えないと、休んでいる間ずっと裏の取得の対象に戻り続ける）
             return Directory.Exists(directory)
                 ? Directory.EnumerateFiles(directory, "*.missing").Count()
                     + Directory.EnumerateFiles(directory, "*.retry").Count()
@@ -609,12 +609,12 @@ public sealed class ImagePipeline
         => SyncAsync(itemId, images, outage: null, cancellationToken);
 
     /// <param name="outage">
-    /// 画像の段で届かない失敗を続けて数える物（ユーザ判断 2026-09-29）。打ち切ったら、この商品の残りも問い合わせない。
+    /// 画像の段で届かない失敗を続けて数える物（ユーザ判断）。打ち切ったら、この商品の残りも問い合わせない。
     /// 残りには「しばらく休む」の印も置かない——休ませると、つながった後の次の機会にも取りに行かなくなる。
     /// </param>
     /// <param name="requestsLeft">
     /// これから BOOTH へ問い合わせる枚数を始めに、1枚問い合わせるごとに残りを流す。
-    /// 未確定で登録した新しい商品は、ここで十数枚を1.5秒ずつ空けて取るので、画面が残りと目安の時間を出すのに使う（メモ34）。
+    /// 未確定で登録した新しい商品は、ここで十数枚を1.5秒ずつ空けて取るので、画面が残りと目安の時間を出すのに使う。
     /// 数えるのは下の「取りに行く」の条件と同じ物だけ（手元にある絵・404の印・休み中は数えない）。
     /// </param>
     public async Task<ImageSyncResult> SyncAsync(
@@ -684,7 +684,7 @@ public sealed class ImagePipeline
                     continue;
                 }
 
-                // 404以外で取れなかった物は、しばらく休んでから取り直す（G6）
+                // 404以外で取れなかった物は、しばらく休んでから取り直す
                 if (IsRestingAfterFailure(directory, image.OriginalUrl))
                 {
                     failed++;
@@ -711,7 +711,7 @@ public sealed class ImagePipeline
 
                 if (!result.IsSuccess || result.Value is null)
                 {
-                    // 404ではないので「もう無い」とは言えない。日時つきの印を置いてしばらく休む（G6）。
+                    // 404ではないので「もう無い」とは言えない。日時つきの印を置いてしばらく休む。
                     // 印が無かったので、403・接続失敗・読めない画像を起動のたびに取り直していた
                     await MarkRetryLaterAsync(directory, image.OriginalUrl, cancellationToken);
                     failed++;
@@ -728,7 +728,7 @@ public sealed class ImagePipeline
                 }
                 catch (Exception exception) when (exception is UnknownImageFormatException or InvalidImageContentException or IOException)
                 {
-                    // 落とせたが画像として読めなかった。受信までやり直しても同じなので、ここも休む（G6）
+                    // 落とせたが画像として読めなかった。受信までやり直しても同じなので、ここも休む
                     await MarkRetryLaterAsync(directory, image.OriginalUrl, cancellationToken);
                     failed++;
                 }
@@ -910,7 +910,7 @@ public sealed class ImagePipeline
 
         var path = Path.Combine(directory, Path.GetFileName(fileName));
 
-        // 途中にリンクがあれば消さない（点検29：リンクの先の実体を消してしまう）。記録からは外れ、ファイルは残る
+        // 途中にリンクがあれば消さない（リンクの先の実体を消してしまう）。記録からは外れ、ファイルは残る
         if (File.Exists(path) && StoreIds.PassesThroughLink(path, imagesRoot))
         {
             Diagnostics.AppLog.Warn("自分で足した画像を消す", $"途中にリンクがあるため、消さずに残しました：{path}");
@@ -937,7 +937,7 @@ public sealed class ImagePipeline
         var maxEdge = maxEdgeOverride ?? _settings.ImageMaxEdgePixels;
         var quality = _settings.ImageQuality;
 
-        // **復号・縮小・圧縮は裏のスレッドで回す**（2026-10-06 外部の点検）。Core は続きを元の文脈へ戻すので、
+        // **復号・縮小・圧縮は裏のスレッドで回す**。Core は続きを元の文脈へ戻すので、
         // 画面の「画像を追加」・ドロップ・貼り付けから来ると、最初の await の前の復号と縮小が画面のスレッドで走り、
         // 大きな写真では1枚ごとに画面が止まっていた。BOOTH から取る画像も、画面から始めた取得は通信の続きが
         // 画面のスレッドへ戻るので同じ道に乗る。ここ1か所で裏へ出せば、どの呼び方でも止めない。
@@ -971,7 +971,7 @@ public sealed class ImagePipeline
         EncodingStarted?.Invoke();
         cancellationToken.ThrowIfCancellationRequested();
 
-        // **縮めながら復号する**（2026-09-24）。前は元の大きさで復号してから縮めていたので、BOOTH の 3000px 級の JPEG は
+        // **縮めながら復号する**。前は元の大きさで復号してから縮めていたので、BOOTH の 3000px 級の JPEG は
         // 1枚ごとに元の大きさの画素（3000×3000 で約36MB）を作っていた。JPEG は復号の段で 1/2・1/4・1/8 に縮められるので、
         // 長辺の設定より大きい範囲で一番小さく復号し、残りを下の縮小で合わせる。縮め方（Bicubic）と、長辺・画質の設定は前と同じ。
         // 復号の側の縮小は、片方の辺が既に目標と同じだと縮めないので、合わせるのは必ず下で行う。

@@ -68,7 +68,7 @@ public sealed class JsonFileStore<T> where T : class, new()
     ///
     /// 錠が空いていると、待ちは同期で抜け、続く読み直し（<see cref="LoadForUpdate"/>）は呼んだスレッドでそのまま走る。
     /// 画面のスレッドから来た命令だと、そこで JSON を丸ごと読む間、画面が止まる
-    /// （未確定 8万件・37.7MB で、1件登録するたびに 330〜540ms 止まっていた。2026-09-30 に測った）。
+    /// （未確定 8万件・37.7MB で、1件登録するたびに 330〜540ms 止まっていた。測った）。
     /// 順番（錠 → 今の値を読む → 変える → 書く）は変わらない。変え方の関数が裏のスレッドで呼ばれるようになるだけなので、
     /// 関数の中で画面の物に触る窓口（設定など、書いた値を画面が持つ物）には付けない。
     /// </summary>
@@ -152,7 +152,7 @@ public sealed class JsonFileStore<T> where T : class, new()
     ///
     /// 読んでから書くまでの間に別の書き手が入ると、後から書いた方が先の変更を消す。
     /// 対応アバターの検出は始めに読んで数十分後に書くので、その間にアバター画面で保存した名前が
-    /// 検出の終わりに消えていた（U15、友人データの初回で約37分）。
+    /// 検出の終わりに消えていた（友人データの初回で約37分）。
     /// 錠はこの窓口1つにつき1本。アプリは <see cref="DataStore"/> を1つだけ持つので、書き手どうしは重ならない。
     /// </summary>
     /// <returns>書いた値。</returns>
@@ -267,10 +267,10 @@ public sealed class DataStore
         Avatars = new JsonFileStore<AvatarRegistry>(paths.AvatarRegistryFile, shareLoaded: true);
         Settings = new JsonFileStore<AppSettings>(paths.SettingsFile);
         // 未確定の記録は件数に比例して大きくなる（8万件で 37.7MB）。読み直して書き換える所を、呼んだスレッド（画面）の外で走らせる。
-        // 読んだ物の写しは持たない：8万件で約 50〜60MB を持ち続けることになる（2026-09-30 に試作で測った）
+        // 読んだ物の写しは持たない：8万件で約 50〜60MB を持ち続けることになる（試作で測った）
         Unresolved = new JsonFileStore<List<UnresolvedFile>>(paths.UnresolvedFile) { UpdatesOffCallerThread = true };
         // 除外の記録も溜まる一方（上限が無い）。印が無いと、錠が空いているときは読み直しから書き切りまでが画面のスレッドで走り、
-        // 1個外すたびに 2万件で 54〜74ms・5万件で 144〜184ms 止まっていた（2026-09-30 に測った）。
+        // 1個外すたびに 2万件で 54〜74ms・5万件で 144〜184ms 止まっていた（測った）。
         // 変え方の関数は3か所（外す・戻す・設定の解除）とも一覧を足し引きするだけで、画面の物に触らない
         Excluded = new JsonFileStore<List<ExcludedEntry>>(paths.ExcludedFile) { UpdatesOffCallerThread = true };
         // 知らせは要確認を開くたび・既読にするたびのナビの数え直しで読まれる（上限2000件で約1MB）。
@@ -310,13 +310,13 @@ public sealed class DataStore
         PendingOperations = new JsonFileStore<List<PendingOperation>>(paths.PendingOperationsFile);
     }
 
-    /// <summary>始めて、まだ終わっていない操作。次の起動で続きを当てる（ユーザ判断 2026-10-06「A」）。</summary>
+    /// <summary>始めて、まだ終わっていない操作。次の起動で続きを当てる（ユーザ判断「A」）。</summary>
     public JsonFileStore<List<PendingOperation>> PendingOperations { get; }
 
-    /// <summary>まだ終わっていない登録の列。次の起動で同じ順に続ける（ユーザ判断 2026-10-05 メモ60）。</summary>
+    /// <summary>まだ終わっていない登録の列。次の起動で同じ順に続ける（ユーザ判断）。</summary>
     public JsonFileStore<List<QueuedRegistration>> RegistrationQueue { get; }
 
-    /// <summary>未確定の自動検索の控え（先回り・再検索。ユーザ判断 2026-11-11）。読み書きは <see cref="Resolution.CandidateSearchCache"/> を通す</summary>
+    /// <summary>未確定の自動検索の控え（先回り・再検索。ユーザ判断）。読み書きは <see cref="Resolution.CandidateSearchCache"/> を通す</summary>
     public JsonFileStore<Resolution.CandidateSearchFile> UnresolvedSearches { get; }
 
     public AppPaths Paths { get; }

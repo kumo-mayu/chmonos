@@ -7,7 +7,7 @@ namespace Chmonos.Core.Scanning;
 
 // 取り込みの梯子の取得（①②③④⑤⑥）：BOOTH から商品を取り、画像の待ち列を流す。途中の記録と、次に取り直す日も決める。
 //
-// ImportPipeline（約2,200行）を段ごとのファイルに分けた（点検24・ユーザ判断 2026-10-08）。クラスの説明は ImportPipeline.cs にある
+// ImportPipeline（約2,200行）を段ごとのファイルに分けた（ユーザ判断）。クラスの説明は ImportPipeline.cs にある
 public sealed partial class ImportPipeline
 {
     /// <summary>
@@ -55,10 +55,10 @@ public sealed partial class ImportPipeline
         // 手元にある商品は通信が要らない。ファイルを足すだけなので、段に入る前に片付ける
         var pending = new List<(string ItemId, List<LocalFileRecord> Files)>();
 
-        // 取得済みなのに説明が無い商品。①の後・②の前で閉じた取り込みの続き（U9）
+        // 取得済みなのに説明が無い商品。①の後・②の前で閉じた取り込みの続き
         var withoutPage = new List<ItemRecord>();
 
-        // 無い場所を外すかは見回りと同じ部品で見る（根はドライブごとに1回・3秒で打ち切り。点検の12）。
+        // 無い場所を外すかは見回りと同じ部品で見る（根はドライブごとに1回・3秒で打ち切り）。
         // 根の覚えはこの段の間だけ（周回の頭からここまでに外付けを外していたら、頭の「つながっている」は古い）
         var presence = probe.Renewed();
 
@@ -75,10 +75,10 @@ public sealed partial class ImportPipeline
 
             // 取得済みのitemは触らない。中断して再実行した時に、ここが「続きから」を成立させる。
             //
-            // 足すのは商品の錠の中で今の一覧に（2026-10-05・file-lifecycle.md「気になった所」3）。上で読んだ写しに足して
+            // 足すのは商品の錠の中で今の一覧に（file-lifecycle.md「気になった所」3）。上で読んだ写しに足して
             // 書くと、読んでから書くまでの間に人が付けた種類・外す／戻す・見つからなくなった日時が古い値に戻る
             //
-            // 非表示の商品に新しいファイルが付いたかも、同じ錠の中で見る（ユーザ判断 2026-12-04：非表示を解除するか帯で聞く）。
+            // 非表示の商品に新しいファイルが付いたかも、同じ錠の中で見る（ユーザ判断：非表示を解除するか帯で聞く）。
             // 取り込み直しは持っているファイルもここへ来る（数は「既にある商品」に入る）ので、数や読んだ写しでは決めない。
             // 今の一覧に無いハッシュが入ったときだけ数える。外した印のあるファイルは NotDetachedIn が落とすので、数えない
             var addedToHidden = false;
@@ -117,10 +117,10 @@ public sealed partial class ImportPipeline
             }
         }
 
-        // 残り時間の見込み（U1）。①は新しい商品の数、②はそれに説明の無い取得済みを足した数
+        // 残り時間の見込み。①は新しい商品の数、②はそれに説明の無い取得済みを足した数
         work.PlanRequests(json: pending.Count, pages: pending.Count + withoutPage.Count);
 
-        // 中断の記録は周回をまたいで足し合わせる（C12）
+        // 中断の記録は周回をまたいで足し合わせる
         totals.PlanFetch(pending.Count);
 
         // 走査が済んだことをここで書く。①で取る物が無い周回は①の中で書かないので、
@@ -147,7 +147,7 @@ public sealed partial class ImportPipeline
                 cancellationToken.ThrowIfCancellationRequested();
                 Report(progress, ImportPhase.FetchingJson, ++done, pending.Count, itemId);
 
-                // 応答の無い失敗が続いたら、残りは問い合わせずに「続きから」へ残す（ユーザ判断 2026-09-29）。
+                // 応答の無い失敗が続いたら、残りは問い合わせずに「続きから」へ残す（ユーザ判断）。
                 // 取れなかった商品と同じ扱いなので、下の帯の「続きから進む」で取り直せる
                 if (totals.Outage.IsStopped)
                 {
@@ -175,7 +175,7 @@ public sealed partial class ImportPipeline
                     notFoundFiles.AddRange(discovered.Select(file => ToUnresolved(file, itemId)));
                     totals.NoteSettled(itemId);
 
-                    // 済んだ数に入れて書く。書かないと、最後の1件が404のとき①を終えた後に閉じても「中断しました」と出る（C9）
+                    // 済んだ数に入れて書く。書かないと、最後の1件が404のとき①を終えた後に閉じても「中断しました」と出る
                     totals.NoteDone();
                     await SaveProgressAsync(totals, work, cancellationToken);
                     continue;
@@ -202,7 +202,7 @@ public sealed partial class ImportPipeline
                     Local = Services.FetchRecord.Fetched(
                         new LocalBlock
                         {
-                            // 見方を渡すのは、見つけた場所にディスクの通し番号を書くため（点検の3）
+                            // 見方を渡すのは、見つけた場所にディスクの通し番号を書くため
                             LocalFiles = LocalFileMerger.Merge([], discovered, presence),
                             NotifyOnUpdate = _settings.NotifyOnUpdateByDefault,
                         },
@@ -213,12 +213,12 @@ public sealed partial class ImportPipeline
 
                 // 1件ずつ保存する。ここで中断しても、取れたぶんはそのまま残る。
                 //
-                // **「新しい」と判断した時点と書く時点がずれている**（ユーザ判断 2026-09-21・L13）。
+                // **「新しい」と判断した時点と書く時点がずれている**（ユーザ判断13）。
                 // BOOTH から取る数秒〜数分の間に、未確定の「このIDで登録」が同じ商品を作ることがあり、
                 // 丸ごと書くと人が入れた名前・購入記録が消えていた。
                 // **在るかを商品の錠の中で見て**、あれば取ってきた `booth` と見つけたファイルだけを今の値に重ねる。
                 // 前は錠の外で読み直し、無ければ丸ごと保存していたので、見てから書くまでの間に人の保存が同じ商品を作ると、
-                // 人が入れた名前・メモ・購入記録を消していた（2026-10-02。CreateWhileSomeoneSavesTests）
+                // 人が入れた名前・メモ・購入記録を消していた（CreateWhileSomeoneSavesTests）
                 var created = false;
                 await _store.Items.CreateOrChangeLocalAsync(
                     itemId,
@@ -249,7 +249,7 @@ public sealed partial class ImportPipeline
                 added++;
                 NoteBroken(itemId, discovered);
 
-                // 検索と件数にはもう出してよい。編集は③が済むまで待たせる（U8・U10）
+                // 検索と件数にはもう出してよい。編集は③が済むまで待たせる
                 work.NoteAdded(itemId);
 
                 // どこまで進んだかを残す（理由は SaveProgressAsync）
@@ -273,7 +273,7 @@ public sealed partial class ImportPipeline
         // ── ② 商品ページHTML（全商品）。対応アバターの節と説明文 ──
         //
         // 取得済みでも説明が無い商品はここへ戻す。②③の途中で閉じてから押し直すと、
-        // ①が済んだ商品は「取得済み」で飛ばされ、説明が⑦の取り直しの日まで埋まらなかった（U9）
+        // ①が済んだ商品は「取得済み」で飛ばされ、説明が⑦の取り直しの日まで埋まらなかった
         var pages = fetched.Concat(withoutPage).ToList();
         done = 0;
 
@@ -282,7 +282,7 @@ public sealed partial class ImportPipeline
             cancellationToken.ThrowIfCancellationRequested();
 
             // ①と同じく、応答の無い失敗が続いたら残りは問い合わせない。説明の無い商品は、
-            // 「続きから進む」で対象を走査し直したときに②へ戻る（取得済みで説明が無い商品は②の対象・U9）
+            // 「続きから進む」で対象を走査し直したときに②へ戻る（取得済みで説明が無い商品は②の対象）
             if (totals.Outage.IsStopped)
             {
                 work.PlanRequests(pages: -(pages.Count - index));
@@ -340,7 +340,7 @@ public sealed partial class ImportPipeline
 
         // 画像の問い合わせの見込みは、**②が終わった時点で**数えておく（手元にある絵は取りに行かないので多めに出る）。
         // 以前は周回の最後（③の後）に足していたので、①②③の間ずっと画像の残りが 0 のままで、
-        // 「画像を取り終わるまで」が「編集できるまで」と同じ数字になっていた（ユーザ指摘 2026-09-21）。
+        // 「画像を取り終わるまで」が「編集できるまで」と同じ数字になっていた（ユーザ指摘）。
         // 画像の枚数は②まで済めば分かるので、そこで数える
         //
         // 応答の無い失敗が続いて打ち切ったなら、この回は画像も取りに行かない（取れない物を1件ずつ再試行で待つだけになる）。
@@ -391,11 +391,11 @@ public sealed partial class ImportPipeline
         // ③の段は終わった（失敗しても、検出を使わない設定でも）。この周回の商品を編集に出す
         work.NoteDetectionDone(fetched.Select(item => item.Id));
 
-        // ④1枚目 ⑤残りの画像 ⑥ショップのアイコン は、周回の外の画像の列で取る（U5・DrainImagesAsync）。
+        // ④1枚目 ⑤残りの画像 ⑥ショップのアイコン は、周回の外の画像の列で取る（DrainImagesAsync）。
         // 周回の中で取り切ると、その間に積まれたフォルダは⑥が終わるまで何も始まらない。
         // 画像を取らない設定なら何も積まない（梯子は①②③で終わり。検索・絞り込み・統計は JSON だけで成立する）
         //
-        // **並びは検索・編集の待ち行列と同じ規則にそろえる**（ItemOrder.ByAcquired。2026-09-21 ユーザ判断）。
+        // **並びは検索・編集の待ち行列と同じ規則にそろえる**（ItemOrder.ByAcquired。ユーザ判断）。
         // 走査した順のままだと、絵が埋まっていく順と、人が上から片付けていく順が無関係になり、
         // 待ち行列の先頭の商品の絵だけがいつまでも来ない、という見え方になっていた
         var withImages = takesImages
@@ -489,16 +489,16 @@ public sealed partial class ImportPipeline
             // 開けなかった印は記録ごと引き継ぐ（前は商品の記録が印を持たず、戻すときに付け直していた）
             ArchiveBroken = file.ArchiveBroken,
 
-            // BOOTH の答えを残す（ユーザ判断 2026-10-06）。未確定の画面が、選んだときからそのIDのまま登録する形を出せるように
+            // BOOTH の答えを残す（ユーザ判断）。未確定の画面が、選んだときからそのIDのまま登録する形を出せるように
             NotOnBooth = new BoothNotFoundNote { ItemId = itemId, CheckedAt = DateTimeOffset.Now },
         };
     }
 
     /// <summary>
-    /// 画像の列を1件ずつ取る（U5）。④1枚目 → ⑤残り → ⑥ショップのアイコン の順。
+    /// 画像の列を1件ずつ取る。④1枚目 → ⑤残り → ⑥ショップのアイコン の順。
     ///
     /// 1件ごとに <paramref name="work"/> を見て、積まれたフォルダがあればその場で戻る。
-    /// 残りの問い合わせの見込み（U1）もここで減らす。
+    /// 残りの問い合わせの見込みもここで減らす。
     /// 周回の中で取り切っていた頃は、積んだ分は⑥が終わるまで何も始まらなかった
     /// （設計では「積まれたら①②が最優先」と決めてあったのに、実装が合っていなかった）。
     /// 優先度は段ごとに切り替える。人が押した通信はどの段よりも上なので待たされない。
@@ -512,7 +512,7 @@ public sealed partial class ImportPipeline
     {
         var downloaded = 0;
 
-        // 画像の段でも、届かない失敗が3件続いたらこの回の残りは取りに行かない（ユーザ判断 2026-09-29）。
+        // 画像の段でも、届かない失敗が3件続いたらこの回の残りは取りに行かない（ユーザ判断）。
         // 取らなかった絵は印も置かないので、起動時の⑤か「足りない情報を取得」で取れる（ImageBacklog は手元の JSON とディスクの差で対象を決める）
         while (!queue.IsEmpty && !work.HasPending && !queue.Outage.IsStopped)
         {
@@ -574,7 +574,7 @@ public sealed partial class ImportPipeline
     }
 
     /// <summary>
-    /// 周回の外で取る画像の列（U5）。
+    /// 周回の外で取る画像の列。
     ///
     /// 新しい周回の1枚目は**先頭**へ入れる。積んだ物が早く一覧に出ることの方が、
     /// 前の周回の2枚目より先に要る。件数は周回をまたいで数える（画面には1本の進み具合として出す）。

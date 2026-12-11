@@ -15,7 +15,7 @@ public static class ModificationSendPlan
     /// <param name="Packages">送る物（選ぶ必要があるときは、その候補）。空なら送れない。</param>
     /// <param name="NeedsChoice">
     /// どのファイルを使ったかの記録が無く、送れる物が2つ以上ある。黙って全部は送らず、人に選ばせる
-    /// （ユーザ判断 2026-09-13。前は全部送っていて、古い版や別の種類まで入った）
+    /// （ユーザ判断。前は全部送っていて、古い版や別の種類まで入った）
     /// </param>
     public sealed record Row(int Index, ModificationMember Member, ItemRecord? Item, IReadOnlyList<UnityPackageEntry> Packages, bool NeedsChoice)
     {
@@ -30,7 +30,7 @@ public static class ModificationSendPlan
 
     /// <summary>
     /// 送る順に並べ替える（設定の <see cref="AppSettings.SendModificationInRecordOrder"/>）。<paramref name="rows"/> は記録の順で渡す。
-    /// **商品ごと**（<paramref name="byItem"/>）：商品はその商品が記録に初めて出る順、同じ商品の中は記録の順（ユーザ判断 2026-11-20）。
+    /// **商品ごと**（<paramref name="byItem"/>）：商品はその商品が記録に初めて出る順、同じ商品の中は記録の順（ユーザ判断）。
     /// 初めて出る順にするのは、記録を書き換えずに決まる順で、依存物（先に入れた物）が先に来るのを崩さないため。
     /// 記録の順なら、渡した順のまま。
     /// **外した行も入れて並べ、送らない行は並べた後に落とす**：画面の欄は外した行も自分の商品の欄に入れるので、外した行を先に除くと
@@ -76,7 +76,7 @@ public static class ModificationSendPlan
             return [new UnityPackagePlace(new UnityPackageEntry(zip, package, 0) { ZipHash = hash }, roots)];
         }
 
-        // 使ったファイルを記録してある物は、そのファイルが手元に無ければ送らない（外部の点検 2026-10-07）。
+        // 使ったファイルを記録してある物は、そのファイルが手元に無ければ送らない。
         // 前は商品の送れる物全部に落ちて、別の版・別の種類のファイルを黙って送っていた（版まで同じにするための記録なのに）。
         // 包みの名前が無い記録（手で足すときに使ったファイルを選んだ物）は、その zip の中の物だけを送る
         if (member.FileHash is { } recorded)
@@ -87,7 +87,7 @@ public static class ModificationSendPlan
                 : [];
         }
 
-        // 登録したフォルダの中の物を送った記録（ハッシュ無しで場所だけ。メモ65-③）。今もフォルダに在れば、その1つを送る
+        // 登録したフォルダの中の物を送った記録（ハッシュ無しで場所だけ）。今もフォルダに在れば、その1つを送る
         if (member.Package is { } folderPackage
             && item.Local.LocalFolders
                 .SelectMany(UnityHandoff.PlacesOf)

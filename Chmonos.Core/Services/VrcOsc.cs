@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// VRChat の OSC へ「このアバターに着替える」を送る（ユーザ指示 2026-09-19：改変に blueprint ID を持たせ、着替えに使う）。
+/// VRChat の OSC へ「このアバターに着替える」を送る（ユーザ指示：改変に blueprint ID を持たせ、着替えに使う）。
 ///
 /// VRChat は OSC を有効にすると、手元の UDP 9000 番で受ける。<c>/avatar/change</c> に blueprint ID（<c>avtr_…</c>）の文字列を送ると、
 /// そのアバターに着替える（自分がアップロードしたか、お気に入りなど着られるアバターに限る。着られなければ VRChat 側で何も起きない）。

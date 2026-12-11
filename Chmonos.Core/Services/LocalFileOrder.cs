@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 「手元のファイル」の行の並べ方（設定の <see cref="AppSettings.FileSort"/>・ユーザ指示 2026-11-11）。
+/// 「手元のファイル」の行の並べ方（設定の <see cref="AppSettings.FileSort"/>・ユーザ指示）。
 /// 商品ページと編集画面は同じ部品（ItemFilesPanel）で、行はどちらもここで並べる。Unity へ送る物を選ぶ窓も同じ。
 ///
 /// **名前は行に出しているファイル名**（記録に表示名は無い）：記録の1つ目の場所のファイル名、古い版は置き換わった場所のファイル名。
@@ -20,7 +20,7 @@ namespace Chmonos.Core.Services;
 /// </list>
 /// 拡張子は後で比べる（A_v1.2.zip と A_v1.2.1.zip を、拡張子の「z」と数字の「1」の比べで決めないため）。
 ///
-/// **同じ値の物は、向きによらず毎回同じ順**（ユーザ判断 2026-11-11）：向きを当てるのは並べる値（寄せた名前・大きさ）だけで、
+/// **同じ値の物は、向きによらず毎回同じ順**（ユーザ判断）：向きを当てるのは並べる値（寄せた名前・大きさ）だけで、
 /// 寄せた名前が同じなら元の名前の符号の順、それも同じ・大きさが同じなら記録の順（どちらも昇りのまま）。
 /// 逆向きにしたとき同じ値の物まで逆になると、向きを切り替えるたびに同じ大きさの2つが入れ替わって見える。
 /// </summary>
@@ -36,7 +36,7 @@ public static class LocalFileOrder
             : null;
 
     /// <summary>
-    /// 行の順に並べる。外したファイルはどの順・どの向きでも後ろ（ユーザ判断 2026-09-12）。
+    /// 行の順に並べる。外したファイルはどの順・どの向きでも後ろ（ユーザ判断）。
     /// 追加した順の逆向きは記録の順を逆にするだけ（<c>registeredAt</c> は v1.3.0 より前の記録に無く、混ざると並べられないので使わない）。
     /// </summary>
     public static IReadOnlyList<LocalFileRecord> Sort(IEnumerable<LocalFileRecord> files, FileSort sort)

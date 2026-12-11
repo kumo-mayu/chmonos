@@ -32,7 +32,7 @@ public interface INotificationService
     /// <param name="rewriteCancellationToken">最後の月を半分に書き直す間だけの取り消し（<see cref="NotificationArchive.TrimAsync"/>）。</param>
     Task<NotificationArchiveTrim> TrimArchiveAsync(CancellationToken cancellationToken = default, CancellationToken? rewriteCancellationToken = null);
 
-    /// <summary>手で直した JSON の食い違いを要確認に出す（J2・L6）。</summary>
+    /// <summary>手で直した JSON の食い違いを要確認に出す。</summary>
     Task<int> DetectHandEditIssuesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>読めない商品の記録を1商品1件の知らせにする。読めるようになった物は解消済みにする。</summary>
@@ -190,7 +190,7 @@ public sealed class NotificationService : INotificationService
                 parts.Add($"属性：{string.Join("・", missingAttributes)}");
             }
 
-            // 「どの分類か」だけを書く。何が起きているかの説明は束の見出しに出る（ユーザ指示 2026-09-18）
+            // 「どの分類か」だけを書く。何が起きているかの説明は束の見出しに出る（ユーザ指示）
             var detail = string.Join(" / ", parts);
 
             // itemごとに1件だけ持つ。既読でも作り直さないのは、
@@ -233,7 +233,7 @@ public sealed class NotificationService : INotificationService
                     added++;
                 }
 
-                // 用が済んだ物に「解消済み」を付ける（ユーザ判断 2026-09-18）。
+                // 用が済んだ物に「解消済み」を付ける（ユーザ判断）。
                 // 消さないのは、何が起きていたかを後から辿れるようにするため
                 var resolved = 0;
                 for (var index = 0; index < records.Count; index++)
@@ -284,7 +284,7 @@ public sealed class NotificationService : INotificationService
     ///
     /// BOOTH側のHTMLの作りが変わると、読み取りが静かに全滅する（対応アバターの検出も痩せる）。
     /// **1商品の話ではなくアプリの話**なので、要確認の束には出さず、ナビの「設定」の上の帯で知らせる
-    /// （ユーザ判断 2026-09-18）。人が打てる手はアプリの更新を待つことなので、そう読める文にする。
+    /// （ユーザ判断）。人が打てる手はアプリの更新を待つことなので、そう読める文にする。
     /// </summary>
     public async Task<bool> DetectPageStructureAsync(CancellationToken cancellationToken = default)
     {
@@ -293,7 +293,7 @@ public sealed class NotificationService : INotificationService
 
         var recent = loaded.Items
             .Where(item => item.Booth.FetchedAt is { } at && at >= since)
-            // **②（商品ページ）をまだ取っていない商品は数えない**（ユーザ指摘 2026-09-22）。
+            // **②（商品ページ）をまだ取っていない商品は数えない**（ユーザ指摘）。
             // 説明文は商品JSON（①）から入るが、見出しはHTML（②）からしか入らない。
             // だから①だけ済んだ商品は必ず「説明文はあるのに見出しが0件」に見え、
             // **HTMLを1件も取っていないのに「形式が変わったかもしれません」が出ていた**
@@ -383,7 +383,7 @@ public sealed class NotificationService : INotificationService
     /// 上限を超えた分を保管庫へ移す（保管の容量が 0 なら捨てる）。
     ///
     /// 足すときは上限を見ていない（足す側は `SaveAsync` を直に呼ぶ）ので、
-    /// 放っておくと上限を超えたまま増える。起動時に1回ここを通す（ユーザ判断 2026-09-18）
+    /// 放っておくと上限を超えたまま増える。起動時に1回ここを通す（ユーザ判断）
     /// </summary>
     public async Task<int> PruneAsync(CancellationToken cancellationToken = default)
     {
@@ -402,7 +402,7 @@ public sealed class NotificationService : INotificationService
     /// <summary>
     /// 保管庫が容量を超えていたら、古い月から丸ごと消す（最後の1つは消さずに新しい側の半分を残す）。
     /// **アプリを閉じるときに1回だけ呼ぶ**（`UiCommand.TrimNotificationArchive`）。
-    /// 設定で容量を小さくしてから戻しても、閉じるまでは消えないようにするため（ユーザ判断 2026-11-10）。
+    /// 設定で容量を小さくしてから戻しても、閉じるまでは消えないようにするため（ユーザ判断）。
     /// </summary>
     /// <remarks>手で負の数を書かれた設定では消さない（<see cref="AppSettings.NotificationArchiveBytes"/>）。</remarks>
     public Task<NotificationArchiveTrim> TrimArchiveAsync(CancellationToken cancellationToken = default, CancellationToken? rewriteCancellationToken = null)
@@ -411,7 +411,7 @@ public sealed class NotificationService : INotificationService
             : Task.FromResult(NotificationArchiveTrim.None);
 
     /// <summary>
-    /// 手で直した JSON の食い違いを要確認に出す（ユーザ判断 2026-09-21・J2/L6）。
+    /// 手で直した JSON の食い違いを要確認に出す（ユーザ判断2/L6）。
     ///
     /// **こちらから直さない。**合っていないデータの方を問題にして直し方を聞く決まり
     /// （`docs/spec/data-writing.md`）。ここは「どこの何がどう食い違っているか」を伝えるだけ。
@@ -480,7 +480,7 @@ public sealed class NotificationService : INotificationService
     public const string UnreadableItemPrefix = "unreadable-item:";
 
     /// <summary>
-    /// 読めない商品の記録を1商品1件の知らせにする（ユーザ判断 2026-10-05）。読めるようになった・無くなった物は解消済みにする。
+    /// 読めない商品の記録を1商品1件の知らせにする（ユーザ判断）。読めるようになった・無くなった物は解消済みにする。
     ///
     /// 読めない記録は全件の読み込みが飛ばすので、検索・統計・ショップのどこにも出ず、黙って消えたことになっていた。
     /// 通信しないので、起動したときに設定に関わらず見る。通知の画面を開いたときにも見直す（起動の後に壊れた物も出す）。
@@ -585,7 +585,7 @@ public sealed class NotificationService : INotificationService
             cancellationToken);
 
     /// <summary>
-    /// 上限を超えた分を保管庫へ移す（保管の容量が 0 なら捨てる。ユーザ判断 2026-11-10）。
+    /// 上限を超えた分を保管庫へ移す（保管の容量が 0 なら捨てる。ユーザ判断）。
     /// 外すのは既読か解消済みの古い方だけ。未読の宿題を外すと、気付かないまま消えたことにも気付けない（保管庫へも入れない）。
     /// 保管庫に書けなかったら（ディスクが一杯・開かれている）、この回は外さない：既読にするなどの操作は失敗させず、次の回にまた試す。
     /// </summary>

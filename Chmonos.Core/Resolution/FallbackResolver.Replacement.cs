@@ -35,7 +35,7 @@ public sealed record ReplacementProposal(IReadOnlyList<ReplacementCandidate> Can
 public sealed partial class FallbackResolver
 {
     /// <summary>
-    /// 検索を引く回数の上限。前の商品名で1回、足りなければ手元のファイルの名前で3本まで（ユーザ判断 2026-10-06）。
+    /// 検索を引く回数の上限。前の商品名で1回、足りなければ手元のファイルの名前で3本まで（ユーザ判断）。
     /// 未確定の自動検索は1ファイルで引き直しを重ねるが、こちらは手掛かりが複数あるので、引き直しの代わりに別のファイルで引く。
     /// </summary>
     public const int MaxReplacementSearches = 4;

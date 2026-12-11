@@ -6,7 +6,7 @@ namespace Chmonos.Core.Services;
 /// <summary>
 /// BOOTH から取り直した商品の、変わった所を通知に書く（変わった欄・消えた／戻ったバリエーション・BOOTH に現れた）。
 ///
-/// ItemService から分けた（点検24・ユーザ判断 2026-10-08「クラス分けは進めてくれ」）。取り直し（<c>ItemService.RefreshAsync</c>）が、
+/// ItemService から分けた（ユーザ判断「クラス分けは進めてくれ」）。取り直し（<c>ItemService.RefreshAsync</c>）が、
 /// 商品を書いた後に古い記録と新しい BOOTH の情報を渡して呼ぶ。通知と商品の記録しか触らない
 /// </summary>
 internal sealed class BoothChangeNotes(DataStore store)
@@ -30,7 +30,7 @@ internal sealed class BoothChangeNotes(DataStore store)
             return;
         }
 
-        // 同じ商品の未読が既にあれば、そこへ重ねる（ユーザ判断 2026-10-02「重ねましょう」）。
+        // 同じ商品の未読が既にあれば、そこへ重ねる（ユーザ判断「重ねましょう」）。
         // 前は差し替えていて、既読にする前に2回変わると1回目の差が消えていた。
         // 別の知らせとして溜めず1件にするのは、要確認の行・商品ページの印・ナビの数・「既読にする」が
         // どれも「商品1件に未読1件」で数えているから。読む方も、最初の前と最後の後が分かれば足りる。
@@ -92,7 +92,7 @@ internal sealed class BoothChangeNotes(DataStore store)
 
     /// <summary>
     /// 手元のファイル・購入の記録が指す種類が、BOOTH側から消えた／戻ったことを要確認に出す
-    /// （ユーザ判断 2026-09-18：どちらも一度きりの出来事で、商品ごとに結び直しの手当てができる）。
+    /// （ユーザ判断：どちらも一度きりの出来事で、商品ごとに結び直しの手当てができる）。
     ///
     /// 種類ごとの販売終了は普通の商品でも起こるので、消えたままだと
     /// 「買ったのに記録を入れる行が無い」状態に気付けない。
@@ -132,7 +132,7 @@ internal sealed class BoothChangeNotes(DataStore store)
                         Id = goneId,
                         Kind = NotificationKind.OrphanVariationLink,
                         ItemId = existing.Id,
-                        // 説明は束の見出しに出るので、行にはこの行だけの事実を書く（ユーザ指示 2026-09-18）
+                        // 説明は束の見出しに出るので、行にはこの行だけの事実を書く（ユーザ指示）
                         Title = name,
                         Detail = $"消えたバリエーション：{NameVariations(missing, existing)}",
                         CreatedAt = DateTimeOffset.Now,
@@ -163,12 +163,12 @@ internal sealed class BoothChangeNotes(DataStore store)
             cancellationToken);
     }
 
-    /// <summary>行に出すバリエーションの名前を並べる（ユーザ要望 2026-09-18：件数だけでは何が消えたか分からない）。</summary>
+    /// <summary>行に出すバリエーションの名前を並べる（ユーザ要望：件数だけでは何が消えたか分からない）。</summary>
     /// <remarks>
     /// 消えたバリエーションの名前は**BOOTHにはもう無い**。
     /// 取り直す前の <c>booth</c> ブロックと、購入時に写し取った名前（<see cref="Purchase.NameSnapshot"/>）から引く。
     /// BOOTH が名前を持たせていなかったもの（種類が1つだけの商品に多い）は、ほかの画面と同じく <see cref="DisplayText.NoVariationName"/> と呼ぶ
-    /// （ユーザ判断 2026-09-29。「ID 12345」では何のことか分からない）。
+    /// （ユーザ判断。「ID 12345」では何のことか分からない）。
     /// どちらでもない（在ったかも分からない）ものだけIDで言う（黙って落とすと、どれのことか辿れなくなる）。
     /// </remarks>
     private static string NameVariations(IReadOnlyList<long> ids, ItemRecord existing, BoothBlock? booth = null)

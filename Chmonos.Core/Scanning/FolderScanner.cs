@@ -27,9 +27,9 @@ public sealed class FolderScanner
     /// <summary>
     /// フォルダ・ファイルを落としたとき・監視で取り込む拡張子。zip以外もリストに含めるのは、ユーザに紐付けを問い合わせるため。
     ///
-    /// **線は「BOOTH のダウンロード商品にアップロードできる形式」**（ダウンロード商品の登録画面の「対応形式」。2026-10-07 にユーザが写した物と同じ）。
+    /// **線は「BOOTH のダウンロード商品にアップロードできる形式」**（ダウンロード商品の登録画面の「対応形式」。ユーザが写した物と同じ）。
     /// BOOTH で買った物はこのどれかで届くので、フォルダごと落としても関係の無いファイル（インストーラ・文書・Windows の作るファイル）を拾わない。
-    /// それに、展開した中身や包み直した物を持っている人のために、単体の unitypackage・7z と、3Dモデルの blend・fbx を足す（ユーザ判断 2026-10-07）。
+    /// それに、展開した中身や包み直した物を持っている人のために、単体の unitypackage・7z と、3Dモデルの blend・fbx を足す（ユーザ判断）。
     /// **人が商品を指して足すとき（商品ページ・編集画面の「追加…」・商品ページへ落とす）は、この線で絞らない**（<see cref="Services.ItemService.AttachFileAsync"/>）。
     /// </summary>
     public static readonly IReadOnlySet<string> TargetExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -66,7 +66,7 @@ public sealed class FolderScanner
     /// <summary>
     /// ジャンクション・シンボリックリンクか（クラウドの再解析点は違う）。走査はこれだけを飛ばす。
     ///
-    /// 再解析点は**種類を見て**飛ばす（点検 2026-09-23）。前は再解析点を全部飛ばしていたが、
+    /// 再解析点は**種類を見て**飛ばす。前は再解析点を全部飛ばしていたが、
     /// OneDrive（ファイル オンデマンド）は同期フォルダの中のフォルダもファイルも全部が再解析点なので、
     /// OneDrive に置いたアセットが1件も取り込まれていなかった（この機械の OneDrive で、フォルダも手元にあるファイルも
     /// ReparsePoint を持つことを確かめた）。
@@ -105,7 +105,7 @@ public sealed class FolderScanner
 
     /// <summary>
     /// <paramref name="excludedFolder"/> の中へは降りずに走査する。監視フォルダの新着（<see cref="FolderWatch"/>）が保存先を除くのに使う：
-    /// 保存先が監視フォルダの中にあると、アプリが保存した商品の画像まで新着に並び、自動の取り込みに渡っていた（W2）
+    /// 保存先が監視フォルダの中にあると、アプリが保存した商品の画像まで新着に並び、自動の取り込みに渡っていた
     /// </summary>
     public ScanResult ScanExcluding(string rootFolder, string? excludedFolder, CancellationToken cancellationToken = default)
         => Scan(rootFolder, Services.TemporaryUnpacker.TemporaryArea, excludedFolder, cancellationToken);
@@ -171,7 +171,7 @@ public sealed class FolderScanner
     }
 
     /// <summary>
-    /// **木を1回だけたどる**（2026-09-24）。前は ①フォルダを全部並べる ②フォルダごとに親のファイルを全部並べ直す
+    /// **木を1回だけたどる**。前は ①フォルダを全部並べる ②フォルダごとに親のファイルを全部並べ直す
     /// ③展開先ごとに中を並べ直して測る ④ファイルを全部並べる、と同じ所を何度もたどり、
     /// 見つけたファイルごとに大きさと日時をファイルシステムへ問い直していた（作り物の1万ファイル・400フォルダで1回 0.3〜0.4秒・148MB）。
     ///
@@ -215,7 +215,7 @@ public sealed class FolderScanner
                     continue;
                 }
 
-                // リンクも降りない（ループの元）。ただし黙っては飛ばさず、場所を返す（見つからない・移動の点検 15）
+                // リンクも降りない（ループの元）。ただし黙っては飛ばさず、場所を返す
                 if (entry.IsLink)
                 {
                     links.Add(entry.Path);
@@ -301,7 +301,7 @@ public sealed class FolderScanner
     /// 1つのフォルダの中を、ファイルシステムの返す順で1回だけ並べる。読めないフォルダ（権限・途中で消えた）は空として飛ばす
     /// （1つの権限エラーで全体を止めない）。
     ///
-    /// **読めなかったフォルダは <paramref name="unreadable"/> に足す**（大容量の確かめ #5・2026-09-30）。
+    /// **読めなかったフォルダは <paramref name="unreadable"/> に足す**。
     /// 前は IgnoreInaccessible で権限の無いフォルダを黙って空にしていたので、取り込みの結果の「読めなかった」にも数えられず、
     /// ログにも残らなかった（読めないファイルは数えていたのに、フォルダごと読めないと何も言わない）。
     /// 途中で消えたフォルダは数えない——中の物は無くなっていて、取り込めていない物が無い。
@@ -384,7 +384,7 @@ public sealed class ScanResult
     public int SkippedInsideUnpackedFolders { get; init; }
 
     /// <summary>
-    /// 権限などで**読めなかった**ファイルの数（E4・ユーザ判断 2026-09-20）。
+    /// 権限などで**読めなかった**ファイルの数（ユーザ判断）。
     /// 黙って飛ばすと、取り込んだつもりの物が入っていないのに気付けない。
     /// 1件ずつ言うと何千件も出るので、数だけを取り込みの結果に足す
     /// （`SkippedInsideUnpackedFolders` と同じ道）。
@@ -392,7 +392,7 @@ public sealed class ScanResult
     public int Unreadable { get; init; }
 
     /// <summary>
-    /// 権限などで中を並べられなかったフォルダ（大容量の確かめ #5）。ファイルと違って数件で済むので、パスを持ってログに残す。
+    /// 権限などで中を並べられなかったフォルダ。ファイルと違って数件で済むので、パスを持ってログに残す。
     /// 中にいくつファイルがあったかは読めないので分からない——ファイルの数（<see cref="Unreadable"/>）とは別に数える。
     /// </summary>
     public IReadOnlyList<string> UnreadableFolders { get; init; } = [];
@@ -405,13 +405,12 @@ public sealed class ScanResult
 
     /// <summary>
     /// 在るのに中身を読まなかったファイルの場所（オンラインのみ・読めなかった1ファイル）。
-    /// 取り込みは、ここと <see cref="UnreadableFolders"/> の下を「今回見ていない」として、前の未確定を片付いたと見ない
-    /// （見つからない・移動の点検 4・2026-10-05）。
+    /// 取り込みは、ここと <see cref="UnreadableFolders"/> の下を「今回見ていない」として、前の未確定を片付いたと見ない。
     /// </summary>
     public IReadOnlyList<string> NotRead { get; init; } = [];
 
     /// <summary>
-    /// たどらなかったジャンクション・シンボリックリンク（見つからない・移動の点検 15・2026-10-05）。
+    /// たどらなかったジャンクション・シンボリックリンク。
     /// 自分の親を指せばループになり、別の場所を指せば同じファイルを二度読むので、勝手にはたどらない。
     /// 黙って飛ばすと中の物が入っていないことに気付けないので、取り込みが数えて「リンク先を取り込み元に足す」と案内する。
     /// システムの属性の物（ユーザのフォルダの「My Music」など古い名前の置き換え）は前どおり数えない。

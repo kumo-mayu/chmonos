@@ -20,12 +20,12 @@ public enum BridgeRoute
     /// <summary>英語から辞書で日本語を引いた。</summary>
     English,
 
-    /// <summary>カタカナの語から辞書で英語を引いた（日英変換・2026-09-16）。</summary>
+    /// <summary>カタカナの語から辞書で英語を引いた（日英変換）。</summary>
     Japanese,
 }
 
 /// <summary>
-/// どの道で別表記を作るか（ユーザ案 2026-09-15：別表記の中身をそれぞれ切り替える）。
+/// どの道で別表記を作るか（ユーザ案：別表記の中身をそれぞれ切り替える）。
 /// 造語変換は語を作らず商品名の読みで照らすので、ここではなく <see cref="Services.SearchOptions.IncludeReadings"/>。
 /// </summary>
 /// <param name="Romaji">ローマ字をひらがな・カタカナに直す。</param>

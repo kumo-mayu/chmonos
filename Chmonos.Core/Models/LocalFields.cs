@@ -104,7 +104,7 @@ public static class LocalFields
     /// 持ち主として名指しした項目は、名指しした側の値で必ず上書きされる。
     /// だから**変えていない項目まで名指しすると、開いている間に別の画面が書いた値を古い写しで戻す。**
     /// 編集画面が一式を名指ししていたため、商品ページで打ったメモが
-    /// 編集画面を保存した時点で打つ前の字に戻っていた（2026-09-20）。
+    /// 編集画面を保存した時点で打つ前の字に戻っていた。
     ///
     /// 比べ方は「その項目だけを入れた <c>local</c> を書き出して見比べる」。
     /// 項目ごとに比べ方を書き分けると、項目が増えたときに書き忘れる
@@ -177,7 +177,7 @@ public static class LocalOwners
     /// <summary>非表示の切り替え。検索の右クリックと設定画面の両方から。</summary>
     public static readonly IReadOnlyCollection<LocalField> Visibility = [LocalField.IsHidden];
 
-    /// <summary>更新通知の切り替え。編集画面の保存と、商品ページの「記録していること」のチェック（メモ27-④）から。</summary>
+    /// <summary>更新通知の切り替え。編集画面の保存と、商品ページの「記録していること」のチェックから。</summary>
     public static readonly IReadOnlyCollection<LocalField> UpdateNotice = [LocalField.NotifyOnUpdate];
 
     /// <summary>userTagの一括書き換え（名前を変えた・消したとき）。</summary>
@@ -189,7 +189,7 @@ public static class LocalOwners
     /// <summary>
     /// 自分で足した画像の一覧（足す・並べ替え）。
     ///
-    /// **3項目をまとめて名乗らない**（2026-09-20）。どれも「読む→組み直す→書く」で、
+    /// **3項目をまとめて名乗らない**。どれも「読む→組み直す→書く」で、
     /// 指名だけを変えたいときにも古い画像一覧ごと書き戻していたため、
     /// 続けて押すと片方の結果が消えていた。
     /// </summary>
@@ -224,7 +224,7 @@ public static class LocalOwners
     public static readonly IReadOnlyCollection<LocalField> FileVariations = [LocalField.LocalFiles];
 
     /// <summary>
-    /// 商品ページのメモ（ユーザ判断 2026-09-20・I9：メモはどこでも自動保存にし、商品ページでも書けるようにする）。
+    /// 商品ページのメモ（ユーザ判断9：メモはどこでも自動保存にし、商品ページでも書けるようにする）。
     ///
     /// **メモ1項目だけ**を持つ。編集画面の一式（<see cref="EditScreen"/>）で書くと、
     /// 開いた時点の写しで分類や購入記録まで戻してしまう。

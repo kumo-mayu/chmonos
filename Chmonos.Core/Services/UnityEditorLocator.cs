@@ -8,7 +8,7 @@ public sealed record UnityEditorEntry(string Version, string ExePath);
 /// <summary>
 /// Unity エディタや関連のアプリの場所を、Windows と Unity Hub の記録から読み解く。
 ///
-/// **利用者の PC の置き場所に頼らない**（ユーザ指示 2026-09-13：配布するので）。エディタは Hub の既定の場所
+/// **利用者の PC の置き場所に頼らない**（ユーザ指示：配布するので）。エディタは Hub の既定の場所
 /// （<c>%PROGRAMFILES%\Unity\Hub\Editor</c>）に入っているとは限らない——Hub で置き場所を変えた人、
 /// Hub を使わずに入れた人、Hub の「場所を指定」で足した人がいる。どれも Windows か Hub のどこかに場所が残るので、
 /// それらを読む。ここは文字の読み解きだけで、登録やファイルを読むのは呼ぶ側（Windows の登録はアプリの側）。
