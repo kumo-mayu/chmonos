@@ -369,6 +369,9 @@ public sealed class PluginMenuService : ViewModelBase
         PluginMenuBlock.HasAvatar => "対応アバターが無い商品で使えます。",
         PluginMenuBlock.OtherCategory => $"カテゴリが「{reason.Category}」の商品で使えます。",
         PluginMenuBlock.LaunchWaiting => $"{name}の起動を待っています。",
+        PluginMenuBlock.OneItemOnly => "1件を選んだ時に使えます。",
+        PluginMenuBlock.NoImage => "画像がある商品で使えます。",
+        PluginMenuBlock.AskChanged => "選んだ物が見つかりません。もう一度お試しください。",
         _ => string.Empty,
     };
 }

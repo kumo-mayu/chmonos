@@ -36,6 +36,9 @@ public sealed record PluginLaunchHoldResult(bool Held, string Name, PluginMenuRe
     internal static PluginLaunchHoldResult Refused(string name, PluginMenuReason reason) => new(false, name, reason, Task.FromResult<long?>(null));
 }
 
+/// <summary>押した時に聞く物の段取りと、押せない理由（押せれば Ok）。</summary>
+public sealed record PluginAskPlanResult(PluginMenuReason Reason, PluginAskPlan Plan);
+
 /// <summary>ソフトが返した結果（帯の文を差し替える）。<see cref="Message"/> は切った後の文。</summary>
 public sealed record PluginMenuResult(string ClientId, string Name, long Seq, bool Ok, string Message);
 
@@ -499,7 +502,8 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     /// 起動待ちの間の2つ目の押しは <see cref="PluginMenuBlock.LaunchWaiting"/> で断る（起動の後にまとめて走ると、人が思った数と違う）。
     /// 起動してよいか（<see cref="VerifyLaunch"/>）と起動そのものは App の仕事で、ここは確かめない。応答しているかも見ない（応答していれば App は <see cref="SendMenuAsync(string, string, PluginMenuSpot)"/> を呼ぶ）
     /// </summary>
-    public async Task<PluginLaunchHoldResult> HoldForLaunchAsync(string clientId, string menuId, PluginMenuSpot spot)
+    /// <param name="picks">押した時に人が答えた物（ask の id → 鍵・文字。<see cref="AskPlanFor"/> の聞かずに決まった物も含める）。ask の無い項目は null。</param>
+    public async Task<PluginLaunchHoldResult> HoldForLaunchAsync(string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null)
     {
         var where = spot.Where;
         if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is not { } client)
@@ -517,19 +521,25 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
         }
 
-        var reason = PluginMenus.Check(item.When, spot, snapshot);
+        var reason = PluginMenus.CheckItem(item, spot, snapshot);
         if (!reason.IsOk)
         {
             return PluginLaunchHoldResult.Refused(client.Name, reason);
         }
 
-        var pressed = await Task.Run(() => PluginMenus.Pressed(item.Id, spot, snapshot, item.Needs));
+        var answers = await Task.Run(() => PluginMenuAsks.Answers(item.Ask, spot, snapshot, picks));
+        if (item.Ask is not null && answers is null)
+        {
+            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.AskChanged));
+        }
+
+        var pressed = await Task.Run(() => PluginMenus.Pressed(item, spot, snapshot, answers));
         AfterPressedForTest?.Invoke();
         var delivered = new TaskCompletionSource<long?>(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_lock)
         {
-            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）
-            if (_book is not { } now || DeclaredItem(now, clientId, menuId, where) is null)
+            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）。聞いた項目は、聞いた時と同じ宣言の時だけ
+            if (_book is not { } now || !StillDeclared(now, clientId, menuId, where, item))
             {
                 return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
             }
@@ -562,6 +572,34 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
         return PluginMenus.Leaves(book.MenuOf(clientId)).Select(leaf => leaf.Item)
             .FirstOrDefault(leaf => leaf.Id == menuId && leaf.Where.Contains(where, StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// 錠の中の見直し：まだ宣言に在るか。聞く物のある項目は、聞いた時と同じ宣言か（窓を開いている間に ask が変わった宣言へ、前の聞き方の答えを送らない）
+    /// </summary>
+    private static bool StillDeclared(ApiClientBook book, string clientId, string menuId, string where, PluginMenuItemRef pressed)
+        => DeclaredItem(book, clientId, menuId, where) is { } now
+            && (pressed.Ask is null && now.Ask is null || PluginMenus.Same([now], [pressed]));
+
+    /// <summary>
+    /// 押した時に聞く物（<c>ask</c>）の段取り。押せない（応答・条件・宣言）なら <see cref="PluginAskPlanResult.Reason"/> に理由。
+    /// App は押せる時だけ窓を出し、答えを <see cref="SendMenuAsync(string, string, PluginMenuSpot, IReadOnlyDictionary{string, string}?)"/>・
+    /// <see cref="HoldForLaunchAsync"/> へ渡す。窓を開いている間に変わった物は、送る時に確かめ直す
+    /// </summary>
+    public PluginAskPlanResult AskPlanFor(string clientId, string menuId, PluginMenuSpot spot)
+    {
+        if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is null)
+        {
+            return new PluginAskPlanResult(new PluginMenuReason(PluginMenuBlock.NotResponding), PluginAskPlan.None);
+        }
+
+        if (DeclaredItem(book, clientId, menuId, spot.Where) is not { } item)
+        {
+            return new PluginAskPlanResult(new PluginMenuReason(PluginMenuBlock.Gone), PluginAskPlan.None);
+        }
+
+        var reason = PluginMenus.CheckItem(item, spot, snapshot);
+        return new PluginAskPlanResult(reason, reason.IsOk ? PluginMenuAsks.Plan(item.Ask, spot, snapshot) : PluginAskPlan.None);
     }
 
     /// <summary>押した物を詰め終えてから錠を取る前に呼ぶ（試験が、詰める間に取り消し・止め・宣言の変更を差し込むため）。</summary>
@@ -725,7 +763,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 continue;
             }
 
-            var reason = responding ? PluginMenus.Check(item.When, spot, snapshot) : new PluginMenuReason(PluginMenuBlock.NotResponding);
+            var reason = responding ? PluginMenus.CheckItem(item, spot, snapshot) : new PluginMenuReason(PluginMenuBlock.NotResponding);
             result.Add(new PluginMenuEntry(item.Id, item.Label, reason, []));
         }
 
@@ -744,7 +782,8 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         => SendMenuAsync(clientId, menuId, PluginMenuSpot.Items(where, itemIds));
 
     /// <summary>項目が押された（右クリックした物 <paramref name="spot"/> を、押した場所の needs のとおりに詰める）。</summary>
-    public async Task<PluginMenuSendResult> SendMenuAsync(string clientId, string menuId, PluginMenuSpot spot)
+    /// <param name="picks">押した時に人が答えた物（<see cref="HoldForLaunchAsync"/> と同じ）。</param>
+    public async Task<PluginMenuSendResult> SendMenuAsync(string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null)
     {
         var where = spot.Where;
         if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is not { } client)
@@ -762,21 +801,28 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
-        var reason = PluginMenus.Check(item.When, spot, snapshot);
+        var reason = PluginMenus.CheckItem(item, spot, snapshot);
         if (!reason.IsOk)
         {
             return new PluginMenuSendResult(false, 0, client.Name, reason);
         }
 
+        // 答えの無い・合わない押しは積まない（ソフトは ask を書いたなら答えが来ると当てにしている）
+        var answers = await Task.Run(() => PluginMenuAsks.Answers(item.Ask, spot, snapshot, picks));
+        if (item.Ask is not null && answers is null)
+        {
+            return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.AskChanged));
+        }
+
         // 千件の詳細を作ると数十ms かかり得るので、画面のスレッドの外で詰める
-        var pressed = await Task.Run(() => PluginMenus.Pressed(item.Id, spot, snapshot, item.Needs));
+        var pressed = await Task.Run(() => PluginMenus.Pressed(item, spot, snapshot, answers));
         var at = _clock();
         AfterPressedForTest?.Invoke();
         long seq;
         lock (_lock)
         {
             // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す。review-2026-12-04 の残りの3か所の6）
-            if (_book is not { } now || DeclaredItem(now, clientId, menuId, where) is null)
+            if (_book is not { } now || !StillDeclared(now, clientId, menuId, where, item))
             {
                 return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
             }

@@ -25,7 +25,7 @@
 | `namespace` | `request` の `namespace`（`invalidNamespace`。`extensions` を求めて無ければ `namespaceRequired`） | 名乗らない |
 | `scopes` | `request` の `scopes`（`unknownScope`・`read` は落とす・重なりを除き決まった順） | 読み取りだけ |
 | `schema` | `PUT …/schema` の体（`ExtensionSchemas.Check`。`invalidSchema`・`invalidField`・`duplicateField` など同じ code）。`namespace` と `extensions` が要る（無ければ `extensionsRequired`） | 触らない |
-| `menu` | `PUT /v1/plugin/menu` の体（`PluginMenus.Parse`。`invalidLabel`・`unknownWhere` など同じ code） | 触らない |
+| `menu` | `PUT /v1/plugin/menu` の体（`PluginMenus.Parse`。`invalidLabel`・`unknownWhere` など同じ code。押した時に聞く `ask` は [plugin-menu-ask.md](plugin-menu-ask.md)） | 触らない |
 | `launch` | 下の「launch」 | 起動しない |
 
 - [決定] **全部を先に確かめ、1つでも誤りがあれば何も受けない**（`batch` と同じ。半分だけ許すと、ソフトが思う状態と食い違う）。

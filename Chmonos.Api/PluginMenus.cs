@@ -142,9 +142,9 @@ public static class PluginMenus
                 }
 
                 // 子を持つ項目は下の段を開くだけ。条件や詰める物を書いても使われないので、書き間違いとして断る
-                if (Has(element, "where") || Has(element, "when") || Has(element, "needs"))
+                if (Has(element, "where") || Has(element, "when") || Has(element, "needs") || Has(element, "ask"))
                 {
-                    throw QueryException.Invalid("invalidItem", $"children を持つ項目「{id}」には where・when・needs を書けません。下の段の項目に書いてください。");
+                    throw QueryException.Invalid("invalidItem", $"children を持つ項目「{id}」には where・when・needs・ask を書けません。下の段の項目に書いてください。");
                 }
 
                 result.Add(new PluginMenuItemRef(id, label, [], null, [], ParseList(list, depth + 1, ids)));
@@ -166,7 +166,8 @@ public static class PluginMenus
                 throw QueryException.Invalid("invalidWhen", $"項目「{id}」の when は、modification・shop と一緒には書けません（商品に当てる条件のため）。");
             }
 
-            result.Add(new PluginMenuItemRef(id, label, where, when, needs, []));
+            var ask = PluginMenuAsks.Parse(element, id, where);
+            result.Add(new PluginMenuItemRef(id, label, where, when, needs, [], ask));
         }
 
         return result;
@@ -311,6 +312,7 @@ public static class PluginMenus
                 : null,
             Needs = item.Needs,
             Children = ToRecords(item.Children),
+            Ask = PluginMenuAsks.ToRecords(item.Ask),
         }).ToList();
 
     /// <summary>子を持たない項目を、親の名前と並べて平らにする（許しの窓の行・押した項目を ID から引く）。</summary>
@@ -439,6 +441,10 @@ public static class PluginMenus
     /// 押せない理由（場所ごと）。押した物が API の写しに無ければ読み込みの途中とする（取り込み・作った直後は写しが少し遅れる）。
     /// when は持ち主の商品に当てる（ファイル・unitypackage はその商品、アバターはアバターの商品）
     /// </summary>
+    /// <summary>項目の押せる条件：when と、聞く物から決まる条件（<see cref="PluginMenuAsks.Check"/>）。</summary>
+    public static PluginMenuReason CheckItem(PluginMenuItemRef item, PluginMenuSpot spot, QuerySnapshot snapshot)
+        => Check(item.When, spot, snapshot) is { IsOk: false } reason ? reason : PluginMenuAsks.Check(item.Ask, spot, snapshot);
+
     public static PluginMenuReason Check(PluginMenuWhenRef? when, PluginMenuSpot spot, QuerySnapshot snapshot)
     {
         switch (spot.Where)
@@ -476,6 +482,13 @@ public static class PluginMenus
 
     /// <summary>押した物を、押した場所の needs の欄だけ詰める（形はほかの読み取りと同じ写し方を通す）。</summary>
     public static PluginMenuPressed Pressed(string id, PluginMenuSpot spot, QuerySnapshot snapshot, IReadOnlyList<string> needs)
+        => PressedCore(id, spot, snapshot, needs);
+
+    /// <summary>押した物に、人の答え（無ければ null）を添える。</summary>
+    public static PluginMenuPressed Pressed(PluginMenuItemRef item, PluginMenuSpot spot, QuerySnapshot snapshot, IReadOnlyDictionary<string, JsonElement>? answers)
+        => PressedCore(item.Id, spot, snapshot, item.Needs) with { Answers = answers };
+
+    private static PluginMenuPressed PressedCore(string id, PluginMenuSpot spot, QuerySnapshot snapshot, IReadOnlyList<string> needs)
     {
         bool Wants(string name) => needs.Contains(name, StringComparer.Ordinal);
         switch (spot.Where)
@@ -630,6 +643,15 @@ public enum PluginMenuBlock
 
     /// <summary>起動を待っている間の2つ目の押し（<see cref="PluginEventHub.HoldForLaunchAsync"/>。積まない）。</summary>
     LaunchWaiting,
+
+    /// <summary>商品から選ぶ物を聞く項目を、2件以上で押した（docs/spec/plugin-menu-ask.md）。</summary>
+    OneItemOnly,
+
+    /// <summary>画像を聞く項目で、商品に画像が無い。</summary>
+    NoImage,
+
+    /// <summary>聞いた答えが今の商品・宣言に合わない（窓を開いている間に選んだ物が消えた・答えが無い）。</summary>
+    AskChanged,
 }
 
 /// <summary>押せない理由と、カテゴリの条件のときの求めたカテゴリ。</summary>

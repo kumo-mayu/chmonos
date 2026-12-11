@@ -328,6 +328,43 @@ public sealed record PluginMenuItemRecord
 
     /// <summary>下の段（2段まで）。</summary>
     public IReadOnlyList<PluginMenuItemRecord> Children { get; init; } = [];
+
+    /// <summary>押した時に人に聞く物（docs/spec/plugin-menu-ask.md）。聞かない項目は書かない（前の控えに無い欄なので、形式の版は上げない）。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PluginMenuAskRecord>? Ask { get; init; }
+}
+
+/// <summary>押した時に聞く物1つ（控えの形。中身の決まりは API の検証 <c>PluginMenus.Parse</c> が持つ）。</summary>
+public sealed record PluginMenuAskRecord
+{
+    public string Id { get; init; } = string.Empty;
+
+    public string Type { get; init; } = string.Empty;
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Label { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? MaxLength { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? Min { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? Max { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.JsonElement? Default { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Options { get; init; }
+
+    /// <summary>
+    /// この版が知らない欄（手で書いた・新しい版が足した物）。捨てると聞き方が黙って変わる。残せば読み直しの検証が断り、その宣言を出さない
+    /// （<see cref="PluginMenuWhen.Unknown"/> と同じ考え）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement>? Unknown { get; init; }
 }
 
 /// <summary>項目を押せる条件。書いた物が全部合うときだけ押せる（書いていない物は見ない）。</summary>

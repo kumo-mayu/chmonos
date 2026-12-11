@@ -47,6 +47,7 @@ public abstract class LocalApiFixture : IAsyncLifetime
         JsonStore.Write(Store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowedOrigins = [AllowedOrigin] });
         JsonStore.Write(Store.Paths.ApiClientsFile, new ApiClientList { Clients = [Record("a", TokenA), Record("b", TokenB)] });
         await Store.Items.SaveAsync(new ItemRecord { Id = "9600901", Booth = new BoothBlock { Name = "作り物の試験商品" } });
+        await SeedAsync();
         Hub = new PluginEventHub(() => Now);
         (_app, State, _) = await ApiHost.BuildAsync(new ApiHostOptions(
             Root, 0, LegacyToken, [AllowedOrigin],
@@ -57,6 +58,9 @@ public abstract class LocalApiFixture : IAsyncLifetime
         Requests = (ApiClientRequests)_app.Services.GetService(typeof(ApiClientRequests))!;
         Client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{new Uri(_app.Urls.Single()).Port}"), Timeout = TimeSpan.FromSeconds(10) };
     }
+
+    /// <summary>API を始める前に足す商品（写しは始めた時に読むので、後から足すと見えない）。</summary>
+    protected virtual Task SeedAsync() => Task.CompletedTask;
 
     protected HttpRequestMessage Request(HttpMethod method, string path, string? body = null, string? token = TokenA)
     {

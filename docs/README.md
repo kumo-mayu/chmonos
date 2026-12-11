@@ -68,6 +68,7 @@
 | [plugin-manifest.md](spec/plugin-manifest.md) | [実装中] 外のソフトの manifest（名前・名前空間・権限・欄の宣言・メニュー・起動を1つにまとめて送り、窓1回で許す）：形・確かめる順・`launch`・行の `askedScopes`。済んだのは型と検証・初回の口・窓・送り直しの口 |
 | [plugin-launch.md](spec/plugin-launch.md) | [実装中] オンデマンド起動：押した時に止まっているソフトを Chmonos が起動する。守り・起動できない行（`unavailable`）・行の `launch`（exe と指紋）・押した時の確かめ・送り直しでの比べと黙った更新・`POST /v1/plugin/bye`・古い出来事を捨てる・起動待ち。済んだのは API と控えの側 |
 | [plugins-menu.md](spec/plugins-menu.md) | プラグインの②：項目の宣言（`PUT /v1/plugin/menu` の検証・控え・変わったら聞き直す窓）・画面の「ほかのソフト」（出す所・押せない理由・応答していない）・押したときの `menu` の出来事・結果を返す口・決めた数 |
+| [plugin-menu-ask.md](spec/plugin-menu-ask.md) | メニューの項目を押した時に聞く `ask`：種類と検証・押せる条件（1件だけ・候補が無い）・候補1つは聞かない・知らせの `answers` |
 | [mcp.md](spec/mcp.md) | AI から使う：`Chmonos.exe --mcp` が MCP のサーバ（stdio）として API に通訳する。起動の分かれ方・探す・許し・トークンの控え・表示の設定・読む道具と改変を変える道具・確かめの待ち方・答えの上限・退けた案 |
 | [mcp-registry.md](spec/mcp-registry.md) | MCP の道具：統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション |
 | [mcp-saved-searches.md](spec/mcp-saved-searches.md) | MCP の道具：保存した検索を読む・変える。条件の中の隠す物を印 `withheld` に替える決まり |
