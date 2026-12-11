@@ -40,7 +40,7 @@ public readonly record struct OrderedImage(string Path, ImageOrigin Origin)
 public static class ItemImageOrder
 {
     /// <param name="showRemoved">
-    /// BOOTH から消えた画像も並べるか（設定 <see cref="AppSettings.ShowRemovedBoothImages"/>。既定は並べない・ユーザ判断 2026-10-07）。
+    /// BOOTH から消えた画像も並べるか（設定 <see cref="AppSettings.ShowRemovedBoothImages"/>。既定は並べない・ユーザ判断）。
     /// 作者が見せたくなくて外した画像のことがあるので、既定では手元に残っていても見せない。**省けない引数にしている**：
     /// 呼ぶ所（カード・商品ページ・フォルダ・改変・アバターの絵）のどれかで渡し忘れると、そこだけ消えた画像が出る
     /// </param>
@@ -66,7 +66,7 @@ public static class ItemImageOrder
         }
 
         // ② 自分で足した分。**消えたものより前**に置く（観測 → 入力 → 消えたもの）。
-        // 記録の順（足した順・手で並べ替えた順）なので、**新しく足した絵は必ず末尾に付く**（ユーザ判断 2026-09-12）。
+        // 記録の順（足した順・手で並べ替えた順）なので、**新しく足した絵は必ず末尾に付く**（ユーザ判断）。
         // 記録に無い自分の画像（古いデータ）を時刻順で先に並べる補正は外した（v1.0.0 より前の形のデータには合わせない・ユーザ判断）
         foreach (var userImage in userImages ?? [])
         {

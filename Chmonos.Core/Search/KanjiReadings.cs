@@ -45,7 +45,7 @@ public sealed class KanjiReadings
     /// <param name="path">同梱の KANJIDIC2（gz の XML）。</param>
     /// <param name="cachePath">
     /// 字の表の控え（表記の橋渡しの索引と同じく手元で組む物）。XML から組むと起動のたびに 0.3秒・割り当て19MB かかっていた
-    /// （2026-09-24 実測）。渡さなければ毎回 XML から組む（試験・実験用）。
+    /// （実測）。渡さなければ毎回 XML から組む（試験・実験用）。
     /// </param>
     public KanjiReadings(string path, string? cachePath = null)
     {
@@ -301,7 +301,7 @@ public sealed class KanjiReadings
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or InvalidDataException)
             {
                 // 読めなくても検索は動く。造語の読みが作れないだけ。
-                // 壊れた gz（InvalidDataException）も受ける——受けないと引くたびに読み直しては投げる（点検 2026-09-23）
+                // 壊れた gz（InvalidDataException）も受ける——受けないと引くたびに読み直しては投げる
                 _failed = true;
                 return;
             }

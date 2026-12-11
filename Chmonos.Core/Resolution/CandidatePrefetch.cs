@@ -25,7 +25,7 @@ public enum PrefetchEnd
 public sealed record PrefetchRun(PrefetchEnd End, int Searched);
 
 /// <summary>
-/// 未確定の自動検索を、通信の門が空いているときに先回りして走らせ、結果を控える（ユーザ判断 2026-11-10・2026-11-11・plan 21）。
+/// 未確定の自動検索を、通信の門が空いているときに先回りして走らせ、結果を控える（ユーザ判断）。
 /// 友人たちは未確定のほとんど全部で自動検索を押していて、毎回1件ずつ分単位で待っていた。
 ///
 /// <list type="bullet">

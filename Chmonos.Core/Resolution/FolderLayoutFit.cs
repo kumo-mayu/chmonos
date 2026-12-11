@@ -32,7 +32,7 @@ public sealed record FolderLayoutFit(int Files, int ItemNameMatches, int ShopNam
                     continue;
                 }
 
-                // 段の足りない浅い所のファイルも数える（数えないと、置き方に合わないファイルが隠れて、実際より合って見えた。点検33）
+                // 段の足りない浅い所のファイルも数える（数えないと、置き方に合わないファイルが隠れて、実際より合って見えた）
                 files++;
                 if (FolderLayoutHint.For(path, [enabled]) is not { } hint)
                 {

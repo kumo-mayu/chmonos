@@ -36,7 +36,7 @@ public sealed class ResolutionCandidate
 
     /// <summary>
     /// 点数付けで取った商品の JSON から残す、カテゴリ（「親 / 子」）・最安の価格・公開日。
-    /// 未確定の候補の行に出し、行の「登録」で下見（<c>PreviewItem</c>）の問い合わせを省くため（ユーザ判断 2026-12-11「自動で取ってくる時にどうせ取得している情報」）。
+    /// 未確定の候補の行に出し、行の「登録」で下見（<c>PreviewItem</c>）の問い合わせを省くため（ユーザ判断「自動で取ってくる時にどうせ取得している情報」）。
     /// **新しく問い合わせて足さない**：点数付けで取った応答から写すだけ。前の版の控えには無いので null のことがある（行は名前とショップだけ出す）
     /// </summary>
     public string? CategoryText { get; init; }
@@ -87,7 +87,7 @@ public sealed class ResolutionCandidate
 /// 発見（検索）は多少雑でよく、精度は検証側で担保する。
 /// </summary>
 /// <summary>
-/// 候補と、**BOOTH に届いたかどうか**（ユーザ判断 2026-09-20・E3）。
+/// 候補と、**BOOTH に届いたかどうか**（ユーザ判断3）。
 /// 届かなかったのを「候補がありません」と同じ文で出すと、次の一手（商品IDを直接入れる）が
 /// 誤った前提に立つ——実際は待ってもう一度押せばよい。
 /// </summary>
@@ -159,7 +159,7 @@ public sealed partial class FallbackResolver
     ///
     /// 名前はカードの見出しから取る。<c>data-product-name</c> は25字前後で「…」に切られていて、
     /// 長い商品名の後ろの語（「〇〇 - Long Na...」の Name）が並べ直しに効いていなかった
-    /// （正解の分かる318本で測って見付けた。2026-09-29）。見出しが無ければ属性の名前を使う。
+    /// （正解の分かる318本で測って見付けた）。見出しが無ければ属性の名前を使う。
     /// </summary>
     public static IReadOnlyList<SearchCard> ExtractSearchCards(string html)
     {
@@ -229,7 +229,7 @@ public sealed partial class FallbackResolver
                 .ToHashSet(StringComparer.Ordinal);
 
         // ファイル名の語が全部アバターの名前なら、そのファイルはアバター本体（「名前_PSD」「名前_PC」）。
-        // このときは向きを逆にして本体の方に足す。同じアバター向けの商品に足すと、本体がその下に沈んだ（2026-09-29）
+        // このときは向きを逆にして本体の方に足す。同じアバター向けの商品に足すと、本体がその下に沈んだ
         var isAvatarItself = avatars is not null && fileAvatars.Count > 0
             && FileNameQuery.Tokens(filePath).All(avatars.IsAvatarName);
 
@@ -278,7 +278,7 @@ public sealed partial class FallbackResolver
         var results = new List<string>();
 
         // アバターの名前を外す前の語では引き直さない。試すと（正解の分かる318本）候補のどこかに正解は2本増えたが、
-        // アバターの名前を持つ別の商品が点を取り、画面の1位の正解が5本減った（2026-09-29）
+        // アバターの名前を持つ別の商品が点を取り、画面の1位の正解が5本減った
         var distinctive = FileNameQuery.MostDistinctiveToken(filePath, SiblingTokens.NotProductName(avatars, varying));
         if (distinctive.Length > 0 && !string.Equals(distinctive, query, StringComparison.OrdinalIgnoreCase))
         {
@@ -300,7 +300,7 @@ public sealed partial class FallbackResolver
     /// <summary>
     /// 数字として含むか。「13」が「113」や「2013」に当たらないように、前後が数字でないことを見る。
     /// 商品名の版番号（「ver2.1.0」）の中の数字にも当てない。検索カードの名前を切らずに読むようにしたら、
-    /// 版番号を名前に書く商品がシリーズの番号の3点を取り、正解の上に来た（2026-09-29）。
+    /// 版番号を名前に書く商品がシリーズの番号の3点を取り、正解の上に来た。
     /// </summary>
     private static bool ContainsNumberOutsideVersion(string text, string number)
         => Regex.IsMatch(text, $@"(?<![0-9]|[0-9]\.){Regex.Escape(number)}(?![0-9]|\.[0-9])");
@@ -353,7 +353,7 @@ public sealed partial class FallbackResolver
         var varying = listed is null ? null : SiblingTokens.Varying(filePath, listed, avatars is null ? null : avatars.IsAvatarName);
         var query = FileNameQuery.ToSearchQuery(filePath, SiblingTokens.NotProductName(avatars, varying));
 
-        // ファイル名から検索語が作れなくても（「v1.0.zip」など）、置き方のフォルダ名では探す。前は置き方を見る前に打ち切っていた（点検33）
+        // ファイル名から検索語が作れなくても（「v1.0.zip」など）、置き方のフォルダ名では探す。前は置き方を見る前に打ち切っていた
         if (query.Length == 0 && layout?.ItemFolder is null)
         {
             return new ResolutionProposal([], false);
@@ -384,7 +384,7 @@ public sealed partial class FallbackResolver
             : await LayoutIdsAsync(layout, filePath, avatars, progress, cancellationToken);
 
         // どれかの検索が BOOTH に届いたか。正常に0件だったのと、届かなかったのを分ける（候補の有無で決めると、
-        // フォルダ名の検索が正常に0件のときに「問い合わせできませんでした」と言った。点検34）
+        // フォルダ名の検索が正常に0件のときに「問い合わせできませんでした」と言った）
         IReadOnlyList<string> searchIds = [];
         var searched = layoutSearched;
         if (query.Length > 0)
@@ -412,7 +412,7 @@ public sealed partial class FallbackResolver
             progress?.Report(new ResolveProgress("候補を1件ずつ確認しています", rank, orderedIds.Count));
 
             // 「検索結果の1位」は**本当の検索の順位**で付ける。orderedIds は同梱の URL を先頭に置くので、
-            // その添字を順位にすると、同梱の URL の商品が検索の1位として点をもらっていた（点検 2026-09-23）
+            // その添字を順位にすると、同梱の URL の商品が検索の1位として点をもらっていた
             var candidate = await ScoreCandidateAsync(
                 itemId, query, filePath, hints, IndexOf(searchIds, itemId), direct, cancellationToken);
 
@@ -447,7 +447,7 @@ public sealed partial class FallbackResolver
                 progress?.Report(new ResolveProgress($"別の語で探しています（{alternate}）", 0, 0));
 
                 // 引き直しが届いたことも数える。最初の検索だけ一時的に失敗し、引き直しが正常に0件だったのを
-                // 「問い合わせできませんでした」と言っていた（点検35）
+                // 「問い合わせできませんでした」と言っていた
                 var (alternateIds, alternateSearched) = await SearchIdsAsync(alternate, filePath, avatars, varying, cancellationToken);
                 searched |= alternateSearched;
                 if (string.Equals(alternate, firstWord, StringComparison.OrdinalIgnoreCase) && alternateIds.Count >= SearchPageSize)
@@ -492,7 +492,7 @@ public sealed partial class FallbackResolver
 
                     // 点は**元の検索語**で付ける。引き直した語で付けると、その語で引いた商品は名前にその語を含むのが当たり前なので
                     // 「商品名と一致」が必ず付き、別表記なら「読みで一致」も重なって4点になる。元の検索の正解（「商品名と一致」の2点）を
-                    // 上回り、正解の分かる318本で「候補に正解はあるが1位でない」77本のうち約40本がこの形だった（2026-09-29）。
+                    // 上回り、正解の分かる318本で「候補に正解はあるが1位でない」77本のうち約40本がこの形だった。
                     // 別表記で引いた正解は、元の語の読み（ReadingMatch）で同じ2点を取る
                     var extra = await ScoreCandidateAsync(
                         extraIds[rank], query, filePath, hints, rankOffset + IndexOf(alternateIds, extraIds[rank]), direct, cancellationToken);
@@ -505,7 +505,7 @@ public sealed partial class FallbackResolver
             }
         }
 
-        // 検索そのものが届かなかったときは、候補が0件でも「無い」と言わせない（E3）
+        // 検索そのものが届かなかったときは、候補が0件でも「無い」と言わせない
         return new ResolutionProposal(
             candidates.OrderByDescending(candidate => candidate.Score).ToList(),
             BoothUnreachable: !searched && direct.Count == 0);

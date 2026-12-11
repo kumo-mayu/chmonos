@@ -11,7 +11,7 @@ using SixLabors.ImageSharp.Processing.Processors.Transforms;
 namespace Chmonos.Core.Images;
 
 /// <summary>
-/// 画像を復号する前の上限（外部の点検 2026-10-06）。
+/// 画像を復号する前の上限。
 /// 圧縮すると小さいのに寸法がとても大きい画像（20,000×20,000 なら画素だけで約1.6GB）を、
 /// 頭だけ読んで断る。動く画像は1コマ目だけ読む（サムネイルにも保存にも1コマ目しか使わない）。
 /// </summary>
@@ -26,7 +26,7 @@ public static class ImageLimits
     public static bool IsTooLarge(ImageInfo info) => (long)info.Width * info.Height > MaxPixels;
 
     /// <summary>
-    /// 読む形式を絞った設定（2026-10-08・ユーザ判断「Aで良いでしょう」）。ImageSharp 3.1.12 に、BigTIFF で復号が止まり続ける脆弱性の知らせが出た
+    /// 読む形式を絞った設定（ユーザ判断「Aで良いでしょう」）。ImageSharp 3.1.12 に、BigTIFF で復号が止まり続ける脆弱性の知らせが出た
     /// （GHSA-wmxv-xphr-5c9g。直ったのは 4.1.2 だけで、4.x は配る物を組むのにライセンスキーが要る）。BOOTH の画像は jpg・png・gif・webp で、
     /// 自分で足す画像もこの範囲で足りるので、TIFF などは受けない（読めない画像として扱う）。
     /// 画像を縮める作業領域は、アプリが起動のときに既定の設定へ入れた物を使う（App.OnStartup。初めて使うときに写す）

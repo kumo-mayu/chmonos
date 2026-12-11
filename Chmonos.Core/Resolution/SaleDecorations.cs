@@ -16,7 +16,7 @@ public static partial class SaleDecorations
     /// <summary>
     /// 名前のどこにあっても落とす飾り：期限・値段が数字や「期間」「時間」と組になった言い回し。商品名の中身には出にくい。
     /// 「無料」「フリー」「記念」などの1語は、括弧の中か名前の頭と尻にあるときだけ落とす（<see cref="WordRegex"/>）。
-    /// どこでも落とすと「フリース帽子」が「ス帽子」、「記念碑セット」が「碑セット」になった（点検33）
+    /// どこでも落とすと「フリース帽子」が「ス帽子」、「記念碑セット」が「碑セット」になった
     /// </summary>
     private static readonly Regex[] Sale =
     [
@@ -51,7 +51,7 @@ public static partial class SaleDecorations
 
     /// <summary>
     /// 飾りの語と区切りだけでできていて、飾りの語を1つ以上含むか（括弧の中身に当てる）。
-    /// 数字だけの括弧（「帽子(1)」）は番号なので残す（落とすと番号違いの商品が同じ名前になった。点検34）
+    /// 数字だけの括弧（「帽子(1)」）は番号なので残す（落とすと番号違いの商品が同じ名前になった）
     /// </summary>
     [GeneratedRegex(@"^(?=.*" + Words + @")(?:" + Separators + @"|\d|" + Words + @")*$", RegexOptions.IgnoreCase)]
     private static partial Regex OnlyWordsRegex { get; }

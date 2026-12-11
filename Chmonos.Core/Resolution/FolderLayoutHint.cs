@@ -16,7 +16,7 @@ public sealed record FolderLayoutHint(string? ItemFolder, string? ShopFolder, st
     public static FolderLayoutHint? For(string filePath, IReadOnlyList<FolderLayoutRule> rules)
     {
         // 先にいちばん深い指定を選び、それから効くかを見る。効かない段の指定を先に除くと、オフにしたつもりの深い指定を
-        // すり抜けて上の指定が働いた（点検33）
+        // すり抜けて上の指定が働いた
         var rule = rules
             .Where(rule => IsUnder(filePath, rule.Root))
             .OrderByDescending(rule => rule.Root.TrimEnd('\\', '/').Length)
@@ -53,7 +53,7 @@ public sealed record FolderLayoutHint(string? ItemFolder, string? ShopFolder, st
 
     /// <summary>
     /// 対象がフォルダ（zip の無い展開物の根・フォルダのまま登録する物）のときの手掛かり。フォルダそのものを「1つ上」と数える
-    /// （中のファイルから見た段と同じにする。フォルダのパスをそのまま渡すと、段が1つずれてショップ名を商品名として読んだ。点検33）
+    /// （中のファイルから見た段と同じにする。フォルダのパスをそのまま渡すと、段が1つずれてショップ名を商品名として読んだ）
     /// </summary>
     public static FolderLayoutHint? ForFolder(string folderPath, IReadOnlyList<FolderLayoutRule> rules, IEnumerable<ItemRecord> items)
         => For(Path.Combine(folderPath.TrimEnd('\\', '/'), "_"), rules, items);
