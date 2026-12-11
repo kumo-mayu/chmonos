@@ -81,7 +81,7 @@ internal static partial class Scenes
             return new Shot(root);
         })
         {
-            // 上のボタン（今の取り込みに追加・中断）・進み具合の欄の終わり・下の1行を1枚に入れる
+            // 上のボタン（今の取り込みに追加）・すぐ下の進み具合の欄（中断はここの1つ）・下の1行を1枚に入れる
             Height = 1000,
         },
 
