@@ -236,6 +236,25 @@ public sealed class UnresolvedRow : ViewModelBase
     /// 取り込みが記録に書いた事実をそのまま見せる——画面を開くたびに開き直すと、未確定の zip の数だけディスクを読む
     /// </summary>
     public bool IsBrokenArchive => File.ArchiveBroken;
+
+    private bool? _groupCheckState = false;
+
+    /// <summary>
+    /// 束の見出しのチェックの印（全部＝入・一部＝中間・無し＝切）。見出しは束（CollectionViewGroup）に結ぶので、束の全行に同じ値を持たせて先頭の行から読む。
+    /// 数えるのは一覧に見えている行だけ（画面が <c>RefreshGroupChecks</c> で入れる）
+    /// </summary>
+    public bool? GroupCheckState
+    {
+        get => _groupCheckState;
+        internal set
+        {
+            if (_groupCheckState != value)
+            {
+                _groupCheckState = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 }
 
 /// <summary>提示する候補1件。どこから来た候補なのかを添える。</summary>

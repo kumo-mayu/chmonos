@@ -105,11 +105,9 @@ flowchart LR
 | （行） | 左の一覧 | クリック・↑↓ | 選ぶ（右の欄が替わる） | 行がある時 | ResolveFileRow・ResolveView.xaml:288 |
 | （行のチェック） | 左の一覧の行 | クリック | まとめて扱う物に入れる | 同上 | ResolveRowSelect・ResolveView.xaml:445 |
 | 右クリック：エクスプローラで開く／ファイル名をコピー／管理対象から除外する／登録をやめる | 左の一覧の行 | 右クリック | 押した行を選んでから、右の欄の同じ操作 | 「登録をやめる」は順番待ちの時押せる | ResolveRowMenu.Reveal・.CopyName・.Exclude・.CancelQueued・ResolveView.xaml:297〜317 |
-| 束の見出し（三角） | 左の一覧 | クリック | 開く・畳む（zipから展開した束の文字の所は、開いて「元zipで登録」か「まとめて扱う」の先に当たる方を効かせる・2026-11-18） | 2件以上の束 | ResolveGroup・ResolveView.xaml:337 |
-| まとめて扱う | 束の見出し | クリック | 束の全部を1つの対象に | zipの中身の束 | ResolveGroupSelect・ResolveView.xaml:377 |
-| 元zipで登録 | 束の見出し | クリック | 元のzipの行を選ぶ | 元のzipが一覧にある束 | ResolveGroupTreatAsOriginZip・ResolveView.xaml:386 |
-| このフォルダを選択 | 束の見出し | クリック | フォルダの束を選ぶ | zipの中身でない束 | ResolveGroupSelectFolder・ResolveView.xaml:396 |
-| 元zipで登録（小） | 1行で出ている中身の行の下 | クリック | 元のzipの行を選ぶ | 元のzipが一覧にある時 | ResolveRowTreatAsOriginZip・ResolveView.xaml:560 |
+| 束の見出し（三角） | 左の一覧 | クリック | 開く・畳む（文字の所は、開いて束を対象にする。zipの中身の束は束を立て、フォルダの束は先頭の行を選ぶ・2026-12-11） | 2件以上の束 | ResolveGroup・ResolveView.xaml |
+| 束の見出しのチェック | 束の見出しの左 | クリック | 束の見えている行を全部入れる（全部入っていれば全部外す）。一部なら中間の印（2026-12-11 から。前の「まとめて扱う」「元zipで登録」「このフォルダを選択」と1行の「元zipで登録」は撤去） | 2件以上の束 | ResolveGroupCheck・ResolveView.xaml |
+| すべて n／候補あり n／非公開 n／壊れたzip n | 左の一覧の検索欄の下 | クリック | 一覧を状態で絞る（文字の検索と重ねて効く） | 0件の物は出さない。「候補あり」は設定「未確定の候補を先に検索しておく」が入の時だけ。どれも出ない時は並びごと出さない（次のバージョンから） | ResolveStatusAll・ResolveStatusCandidates・ResolveStatusNotOnBooth・ResolveStatusBroken・ResolveView.xaml |
 | 境目 | 左の一覧と右の欄の間 | ドラッグ | 一覧の幅を変える | 組み込みでない時 | —・ResolveView.xaml:235 |
 | 左の一覧を畳むつまみ（‹ ›） | 境の線の右上 | クリック | 左の一覧を畳む（縦の見出しの帯だけ）・広げる。畳んだかは次の起動にも残る（次のバージョンから） | 組み込みでない時 | ResolveView.xaml・PaneCollapseToggle |
 | 元zipで登録 | 対象の帯の右端 | クリック | 元のzipの行を選ぶ | 元のzipがディスクと一覧にある中身を選んだ時 | ResolveTargetOriginZip・ResolveView.xaml:614 |

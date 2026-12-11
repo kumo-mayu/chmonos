@@ -77,7 +77,12 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>設定の画面を経ずに変わることもあるので（外から使う API の書き込みなど）、書いたときに出し分けを直す。合図は書いたスレッドから来る</summary>
     private void OnSettingsChanged(Core.Models.AppSettings settings)
-        => RunOnUiThread(() => OnPropertyChanged(nameof(ShowsPrefetchSettingNote)));
+        => RunOnUiThread(() =>
+        {
+            OnPropertyChanged(nameof(ShowsPrefetchSettingNote));
+            // 「候補あり」の絞り込みは先回りの設定と連動して出し入れする（切ったら「すべて」へ戻る）
+            RecountStatusFilters();
+        });
 
     /// <summary>
     /// 登録の後で1件だけ読んで検索の写しに足せなかった商品（読み直しの途中に足した分が上書きされたなど）の保険。
@@ -164,15 +169,13 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         OpenLastSettledCommand = new RelayCommand(() => OpenLastSettledAsync().Forget(), () => _settledItemIds.Count > 0);
         OpenBoothCommand = new RelayCommand(OpenBoothSearch, () => HasSelection);
 
-        SelectFolderCommand = new RelayCommand(SelectFolder, parameter => parameter is string);
-        SelectGroupCommand = new RelayCommand(SelectGroup, parameter => parameter is string);
+        InitializeStatusFilter();
         ActivateGroupCommand = new RelayCommand(ActivateGroup, parameter => parameter is string);
         // 取り込みで未確定が増えたときに読み直す。画面ごと作り直すのが一番確実
         ReloadCommand = new RelayCommand(_main.ShowResolve);
         SelectAllCommand = new RelayCommand(SelectAll);
         RegisterFolderOfCommand = new RelayCommand(parameter => RegisterFolderOfAsync(parameter).Forget(), parameter => parameter is string && !IsBusy);
         UseOriginZipCommand = new RelayCommand(UseOriginZip, () => CanUseOriginZip);
-        TreatAsOriginZipCommand = new RelayCommand(TreatAsOriginZip, parameter => parameter is not null);
         UndoExcludeCommand = new RelayCommand(() => UndoExcludeAsync().Forget(), () => HasUndoExclude && !IsBusy);
         OpenExclusionsCommand = new RelayCommand(() => OpenExclusionsAsync().Forget(), () => HasExcluded && !IsBusy);
         RevealCommand = new RelayCommand(RevealSelected, () => HasSelection);
@@ -183,12 +186,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         ReloadAsync().Forget();
     }
 
-    public RelayCommand SelectFolderCommand { get; }
-
-    /// <summary>元zipの束をまとめて1つの対象にする。</summary>
-    public RelayCommand SelectGroupCommand { get; }
-
-    /// <summary>zipから展開した中身の束の見出しを押したとき。元zipで登録か、まとめて扱うの先に当たる方を効かせる。</summary>
+    /// <summary>束の見出しの文字を押したとき。束を対象にする（右の帯が「zipの中身 n 件」などになる）。</summary>
     public RelayCommand ActivateGroupCommand { get; }
 
     /// <summary>「取り込み中に n 件増えました」を押したときの読み直し。</summary>
@@ -199,8 +197,6 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public RelayCommand RegisterFolderOfCommand { get; }
 
     public RelayCommand UseOriginZipCommand { get; }
-
-    public RelayCommand TreatAsOriginZipCommand { get; }
 
     /// <summary>外した直後だけ出す「外した n 件を戻す」。元の記録のまま戻す（open.md 132）。</summary>
     public RelayCommand UndoExcludeCommand { get; }
@@ -232,16 +228,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         {
             if (SetField(ref _filterText, value))
             {
-                FilesView.Refresh();
                 OnPropertyChanged(nameof(HasFilterText));
-                OnPropertyChanged(nameof(TargetToolTip));
-
-                // 選んでいた行が隠れると一覧の選択が外れ、右側（まとめて操作する枠を含む）が消えて何もできなくなった。
-                // 見えている先頭の行を選ぶ（画面で確かめて見つけた 2026-09-17）
-                if (Selected is null || !MatchesFilter(Selected))
-                {
-                    Selected = FilesView.Cast<UnresolvedRow>().FirstOrDefault();
-                }
+                ApplyListFilter();
             }
         }
     }
@@ -250,8 +238,14 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     public RelayCommand ClearFilterCommand { get; }
 
+    /// <summary>文字で探す語と、状態の絞り込み（<see cref="StatusFilter"/>）の両方に合う行か。</summary>
     private bool MatchesFilter(UnresolvedRow row)
     {
+        if (!MatchesStatus(row))
+        {
+            return false;
+        }
+
         var words = FilterText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         return words.All(word =>
             Compare.IndexOf(row.FileName, word, Loose) >= 0
@@ -284,6 +278,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         OnPropertyChanged(nameof(SettledCount));
         OnPropertyChanged(nameof(HasSettled));
         OnPropertyChanged(nameof(SettledText));
+        RecountStatusFilters();
         OnCheckedChanged();
 
         // 片付けた直後にナビの件数も減らす。次に画面を開き直すまで古い数字が残ると、
@@ -769,6 +764,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         }
 
         Files.ReplaceAll(reloaded.Rows);
+        RefreshStatusFilters();
+        RefreshGroupChecks();
 
         HiddenByRegisteredZipCount = reloaded.HiddenByRegisteredZip;
         OnPropertyChanged(nameof(HasHiddenByRegisteredZip));

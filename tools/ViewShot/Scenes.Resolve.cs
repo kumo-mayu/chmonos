@@ -167,6 +167,36 @@ internal static partial class Scenes
             Height = 560,
         },
 
+        new Scene("resolve-status-filters", "未確定：一覧の状態の絞り込み（すべて・非公開・壊れたzip と件数）と、束の見出しのチェック（一部だけ入った中間の印）", async context =>
+        {
+            var zip = Fake.MissingPath(@"ダウンロード\costume_set_v2.zip");
+            await context.Seed.Unresolved.SaveAsync(
+            [
+                Fake.Unresolved(Fake.PlainFile(@"展開\costume_set_v2\costume.unitypackage"), originZip: zip),
+                Fake.Unresolved(Fake.PlainFile(@"展開\costume_set_v2\readme.txt"), size: 2_400, originZip: zip),
+                Fake.Unresolved(Fake.BrokenZip(@"ダウンロード\途中で切れた衣装セット_v2.1.zip"), broken: true),
+                Fake.Unresolved(Fake.Zip(@"ダウンロード\消えた商品.zip"), contents: ["readme.txt"], candidates: ["1000002"], notOnBooth: "1000002"),
+                Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip"), contents: ["readme.txt"], candidates: ["1000001"]),
+            ]);
+
+            // 「候補あり」は先回りの設定が入のときだけ出るが、入にすると裏で BOOTH へ聞きに行くので、ここでは切のまま撮る
+            var main = await context.StartAsync();
+            main.ShowResolveCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+
+            var screen = context.Screen<ResolveViewModel>();
+            await SceneContext.UntilAsync(() => screen.Files.Count == 5, "未確定の一覧が並ぶ");
+            screen.Files.First(row => row.FileName == "readme.txt").IsSelected = true;
+            await context.SettleAsync();
+
+            var list = Look.Named<ListBox>(root, "FilesList")!;
+            Look.All<Expander>(list).First().IsExpanded = true;
+            await context.SettleAsync();
+
+            return new Shot(root);
+        }),
+
         new Scene("resolve-unpacked-folder", "未確定：元zipの無い展開物（長いフォルダ名）を選んだ右の欄（上の帯・見出しの横のボタン・その他のフォルダのまま登録）", async context =>
         {
             // 展開物の根は、中身がそのフォルダしか無い親まで遡る。取り込み元に別の物も置き、根を展開したフォルダで止める
@@ -215,7 +245,7 @@ internal static partial class Scenes
 
             var screen = context.Screen<ResolveViewModel>();
             await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未確定の一覧が並ぶ");
-            screen.SelectFolderCommand.Execute(screen.Files.First(row => row.FileName == "ribbon_body.psd").GroupKey);
+            screen.ToggleGroupChecksCommand.Execute(screen.Files.First(row => row.FileName == "ribbon_body.psd").GroupKey);
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
