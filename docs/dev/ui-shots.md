@@ -180,7 +180,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 状態 | 場面 |
 |---|---|
 | 空 | `empty-tag-manage`・`empty-attribute-manage`（900） |
-| 選んだ（カード・リスト） | `tag-manage-cards`（900）・`tag-manage-list`・`attribute-manage-cards`（900）・`attribute-manage-list`・値をグラフで `attribute-manage-pie-list`・`attribute-manage-pie-cards` |
+| 選んだ（カード・リスト） | `tag-manage-cards`（900）・`tag-manage-list`・`attribute-manage-cards`（900）・`attribute-manage-list`・値をグラフで `attribute-manage-pie-list`・`attribute-manage-pie-cards`・長い属性名 `attribute-manage-long-name`（900 で商品の帯の折り返し・右上の「削除」と名前の段） |
 | 小分類（列・1列・足す欄） | `tag-manage-cards-subs-columns`・`tag-manage-list-subs-column`・`tag-manage-sub-add-open`・`tag-manage-sub-existing` |
 | 打った（新しい名前・今ある名前・理由・商品の語） | `tag-manage-typed-*`・`tag-manage-match-reason`・`attribute-manage-typed-*`・`attribute-manage-search-items` |
 | 手動の並べ替え・知らせ | `tag-manage-manual`・`tag-manage-notices`・`attribute-manage-notices` |

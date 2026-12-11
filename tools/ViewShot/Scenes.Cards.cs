@@ -74,6 +74,13 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 長い属性名で、右上の「削除」と名前の段・「名前を変更」が重ならないか（UI/UX 改善 2026-12-11 §1-2）。狭い幅は --width で撮る
+        new Scene("attribute-manage-long-name", "属性の管理：長い属性名を選んだ所。名前の段は右上の「削除」を避けて折り返す", async context =>
+        {
+            var root = await OpenAttributeManageAsync(context, cards: false, name: "とても長い属性の名前で右上のボタンと重ならないかを確かめる");
+            return new Shot(root);
+        }),
+
         new Scene("attribute-manage-cards", "属性の管理：属性を選び、その商品をカードで並べた所", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: true);
@@ -202,13 +209,13 @@ internal static partial class Scenes
     /// <summary>8件のうち6件に属性「かわいさ」を付け（段が2つになる数）、属性の管理でその属性を選ぶ。</summary>
     private static int PieValue(int index) => index switch { 0 => 0, 1 => 100, 2 => 25, 3 => 50, 4 => 75, _ => 90 };
 
-    private static async Task<System.Windows.FrameworkElement> OpenAttributeManageAsync(SceneContext context, bool cards, Func<int, int>? valueAt = null)
+    private static async Task<System.Windows.FrameworkElement> OpenAttributeManageAsync(SceneContext context, bool cards, Func<int, int>? valueAt = null, string name = "かわいさ")
     {
         await SeedLibraryAsync(context, count: 8, change: (index, record) => index >= 6 ? record : record with
         {
-            Local = record.Local with { Attributes = new Dictionary<string, int> { ["かわいさ"] = valueAt?.Invoke(index) ?? 40 + (index * 10) } },
+            Local = record.Local with { Attributes = new Dictionary<string, int> { [name] = valueAt?.Invoke(index) ?? 40 + (index * 10) } },
         });
-        await context.Seed.Attributes.SaveAsync(new AttributeMaster { Attributes = [new AttributeDefinition { Name = "かわいさ" }] });
+        await context.Seed.Attributes.SaveAsync(new AttributeMaster { Attributes = [new AttributeDefinition { Name = name }] });
         var main = await context.StartAsync();
         var root = context.MainWindow();
         await context.PresentAsync(root);
@@ -217,7 +224,7 @@ internal static partial class Scenes
         main.ShowAttributeManage();
         var screen = context.Screen<AttributeManageViewModel>();
         await SceneContext.UntilAsync(() => screen.Rows.Count > 0, "属性の一覧が並ぶ");
-        screen.Selected = screen.Rows.First(row => row.Name == "かわいさ");
+        screen.Selected = screen.Rows.First(row => row.Name == name);
         (cards ? screen.ShowCardsCommand : screen.ShowListCommand).Execute(null);
 
         // 商品の欄は畳んで始まる（三角を押したのと同じ）
