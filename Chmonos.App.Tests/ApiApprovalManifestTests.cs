@@ -311,7 +311,7 @@ public sealed class ApiApprovalManifestTests
 
         // どちらも確かめられない時は、確かめられない旨を警告の色で基本に出す
         var unknown = Model(null);
-        Assert.Equal(("実行ファイル", "確かめられませんでした", false), (unknown.IdentityLabel, unknown.IdentityText, unknown.IdentityVerified));
+        Assert.Equal(("実行ファイル", "確認できませんでした", false), (unknown.IdentityLabel, unknown.IdentityText, unknown.IdentityVerified));
     }
 
     [Fact]

@@ -143,8 +143,8 @@ public sealed class DuplicatePlaceViewModel
         : !_hasRecycleBin
             ? "ごみ箱の無いドライブなので移せません。"
             : IsArchiveOfUnpacked
-                ? "展開したフォルダがあるのを確かめて、このzipだけをごみ箱へ移します。フォルダには触りません。"
-                : "同じ中身のファイルがほかにあるのを確かめて、この場所をごみ箱へ移します。";
+                ? "展開したフォルダがあるのを確認して、このzipだけをごみ箱へ移します。フォルダには触りません。"
+                : "同じ中身のファイルがほかにあるのを確認して、この場所をごみ箱へ移します。";
 
     public RelayCommand RemoveCommand { get; }
 

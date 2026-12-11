@@ -49,7 +49,7 @@ public sealed class PluginMenuApprovalViewModel
     {
         Name = request.Name;
         IsFirst = request.IsFirst;
-        ExePathText = request.ExePath ?? "確かめられませんでした";
+        ExePathText = request.ExePath ?? "確認できませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
         Lines = new PluginMenuChangeLines(request.Change);

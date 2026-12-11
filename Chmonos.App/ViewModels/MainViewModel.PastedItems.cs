@@ -233,7 +233,7 @@ public sealed partial class MainViewModel
             lines.Add(string.Empty);
             lines.Add("「取得できなかった商品」");
             lines.Add("商品ID " + string.Join("、", unreachable));
-            lines.Add("通信を確かめて、少し待ってからもう一度お試しください。");
+            lines.Add("通信を確認して、少し待ってからもう一度お試しください。");
         }
 
         if (stopped > 0)

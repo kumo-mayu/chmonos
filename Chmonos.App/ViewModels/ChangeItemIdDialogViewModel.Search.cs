@@ -169,7 +169,7 @@ public sealed partial class ChangeItemIdDialogViewModel
 
     /// <summary>0件のときの文。次にやることを言う。届かなかったときは一手が違う（待ってもう一度押す）。</summary>
     public string NoCandidatesText => _boothUnreachable
-        ? "BOOTHに問い合わせできませんでした。通信を確かめて、少し待ってからもう一度「自動検索」を押してください。"
+        ? "BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度「自動検索」を押してください。"
         : "候補が見つかりませんでした。BOOTHで探して、見つけた商品のIDかURLを上の欄に入れてください。";
 
     public string SearchProgressText => _searchTotal > 0

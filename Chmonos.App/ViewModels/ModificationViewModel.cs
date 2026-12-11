@@ -1520,7 +1520,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
         BlueprintNotice.Set(
             "VRChatに着替えを送りました。着替わらないときは、VRChatでOSCが有効か、"
-            + "このアバターを着られるかを確かめてください。",
+            + "このアバターを着られるかを確認してください。",
             false);
     }
 

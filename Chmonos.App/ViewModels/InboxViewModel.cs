@@ -879,13 +879,13 @@ public sealed class InboxViewModel : ViewModelBase
         ? $"{itemId}.jsonを、アプリが最後に保存した版に戻します。\n"
             + "壊れたファイルはitems\\_brokenフォルダに残します。"
         : $"商品 {itemId} の情報をBOOTHから取り直して、記録を作り直します。\n"
-            + "タグ・メモ・購入記録などは戻りません。手元のファイルは、そのフォルダを取り込み直すと付け直します。\n"
+            + "タグ・メモ・購入記録などは戻りません。手元のファイルは、そのフォルダを取り込み直すと紐付け直します。\n"
             + "壊れたファイルはitems\\_brokenフォルダに残します。";
 
     /// <summary>直し終えた知らせ（行は解消済みになって片付くので、一覧の見出しの近くへ出す）。</summary>
     internal static string UnreadableDoneText(string itemId, UnreadableFix fix) => fix == UnreadableFix.RestoreCopy
         ? $"{itemId}.jsonを1つ前の版に戻しました。壊れたファイルはitems\\_brokenフォルダに残してあります。"
-        : $"商品 {itemId} をBOOTHから作り直しました。手元のファイルは、そのフォルダを取り込み直すと付け直します。";
+        : $"商品 {itemId} をBOOTHから作り直しました。手元のファイルは、そのフォルダを取り込み直すと紐付け直します。";
 
     private async Task FixUnreadableAsync(NotificationRow row)
     {

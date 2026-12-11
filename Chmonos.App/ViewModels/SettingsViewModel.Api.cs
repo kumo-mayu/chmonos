@@ -323,7 +323,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Core.Diagnostics.AppLog.Error($"ソフトの情報を消す（{ns}）", exception);
-            Status = "情報を消せませんでした。保存先のフォルダに書き込めるかを確かめてください。";
+            Status = "情報を消せませんでした。保存先のフォルダに書き込めるかを確認してください。";
         }
 
         // 途中で止まっても残りの量を出す
@@ -562,7 +562,7 @@ public sealed partial class SettingsViewModel
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確かめてください。";
+            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確認してください。";
             return false;
         }
 
@@ -642,7 +642,7 @@ public sealed partial class SettingsViewModel
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確かめてください。";
+            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確認してください。";
             return false;
         }
     }
@@ -674,7 +674,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Core.Diagnostics.AppLog.Error("API のトークンを作り直す", exception);
-            ApiTokenNotice = "トークンを作り直せませんでした。保存先のフォルダに書き込めるかを確かめてください。";
+            ApiTokenNotice = "トークンを作り直せませんでした。保存先のフォルダに書き込めるかを確認してください。";
         }
     }
 
@@ -736,7 +736,7 @@ public sealed class ApiClientRow
     /// <summary>実行ファイル（確かめられなかったときはそう書く）。ブラウザのページならオリジンも添える。</summary>
     public string WhereText => _record.Origin is { } origin
         ? $"{_record.ExePath ?? "実行ファイルは確かめられませんでした"}\n{origin}"
-        : _record.ExePath ?? "実行ファイルは確かめられませんでした";
+        : _record.ExePath ?? "実行ファイルは確認できませんでした";
 
     public string LastUsedText => _record.LastUsedAt is { } used
         ? $"最後に使った日時：{used.ToLocalTime():yyyy/MM/dd HH:mm}"
@@ -926,7 +926,7 @@ public sealed class ApiBlockedRow
     /// <summary>つないでいるソフトの行と同じ書き方。</summary>
     public string WhereText => Record.Origin is { } origin
         ? $"{Record.ExePath ?? "実行ファイルは確かめられませんでした"}\n{origin}"
-        : Record.ExePath ?? "実行ファイルは確かめられませんでした";
+        : Record.ExePath ?? "実行ファイルは確認できませんでした";
 
     public string BlockedText => $"止めた日時：{(Record.BlockedAt ?? Record.LastRefusedAt).ToLocalTime():yyyy/MM/dd HH:mm}";
 

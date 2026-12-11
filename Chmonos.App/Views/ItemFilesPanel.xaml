@@ -476,8 +476,8 @@
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             Visibility="{Binding IsUnverifiable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             AutomationProperties.AutomationId="ItemFileUnverifiable"
-                                                            ToolTip="フォルダを読む権限があるか確かめてください。">
-                                                        <TextBlock Text="確かめられません" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                            ToolTip="フォルダを読む権限があるか確認してください。">
+                                                        <TextBlock Text="確認できません" FontSize="10" Foreground="{DynamicResource Warn}" />
                                                     </Border>
                                                     <!--
                                                         同じ場所で新しい版に置き換わった古い版（2026-10-05・点検の8）。探して見つかる物ではないので「見つかりません」と分け、

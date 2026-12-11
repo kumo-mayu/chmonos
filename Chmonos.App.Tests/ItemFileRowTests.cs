@@ -83,7 +83,7 @@ public class ItemFileRowTests
         Assert.True(row.IsUnverifiable);
         Assert.False(row.IsOnDetachedDrive);
         Assert.False(row.CanReveal);
-        Assert.Equal("D:\\locked\\sample.zip\nファイルを確かめられません。権限を確かめてください。", row.PathToolTip);
+        Assert.Equal("D:\\locked\\sample.zip\nファイルを確認できません。権限を確認してください。", row.PathToolTip);
     }
 
     [Fact]
@@ -350,7 +350,7 @@ public class ItemFileRowTests
     [InlineData(FilePresence.Present, true, "このファイルの開き方を選びます", "開いているUnityへ送るか、Unityのプロジェクトタブで場所を示します。")]
     [InlineData(FilePresence.Missing, false, "ファイルが見つかりません。", "ファイルが見つかりません。")]
     [InlineData(FilePresence.OnDetachedDrive, false, "ドライブをつなぐと開けます。", "ドライブをつなぐと送れます。")]
-    [InlineData(FilePresence.Unverifiable, false, "ファイルを確かめられません。権限を確かめてください。", "ファイルを確かめられません。権限を確かめてください。")]
+    [InlineData(FilePresence.Unverifiable, false, "ファイルを確認できません。権限を確認してください。", "ファイルを確認できません。権限を確認してください。")]
     public void 開くとUnityのボタンは_在るときだけ押せ_押せないときは理由を言う(
         FilePresence presence, bool enabled, string openTip, string unityTip)
     {

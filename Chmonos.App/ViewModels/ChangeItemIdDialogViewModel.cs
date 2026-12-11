@@ -177,7 +177,7 @@ public sealed partial class ChangeItemIdDialogViewModel : ViewModelBase
     /// 「取得できません」と言うと事実と違う（点検 2026-09-29・19）
     /// </summary>
     public string NotOnBoothText => Plan?.TargetOnBooth == ItemIdTargetStatus.Unknown
-        ? "BOOTHにつながらず、確かめられませんでした。このまま移すと、商品情報は後で取得します。"
+        ? "BOOTHにつながらず、確認できませんでした。このまま移すと、商品情報は後で取得します。"
         : "BOOTHでは見つかりませんでした。このIDでも登録できますが、商品情報は取得できません。";
 
     public bool IsEmptySource => Plan is { IsEmpty: true };

@@ -138,7 +138,7 @@
                                         <!-- 取り返しがつかないので、そうと分かる顔にする（V4）。取り返しの話もここに書く -->
                                         <MenuItem Header="この画像を削除" Command="{Binding RemoveImageCommand}"
                                                   Style="{StaticResource DangerMenuItem}"
-                                                  controls:MenuTips.Enabled="ファイルごと消します。元に戻せません（押すと確かめます）。"
+                                                  controls:MenuTips.Enabled="ファイルごと消します。元に戻せません（押すと確認します）。"
                                                   controls:MenuTips.Disabled="自分で追加した画像だけ消せます" />
                                         <Separator />
                                         <MenuItem Header="画像を追加…" Command="{Binding AddImageCommand}" />

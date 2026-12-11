@@ -678,7 +678,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
                 // 商品IDは画面に出さない（内部の言葉）。名前は問い合わせるまで分からないので空で渡す
                 progress?.Report(new AvatarDetectProgress
                 {
-                    Phase = "見つかった商品を確かめています",
+                    Phase = "見つかった商品を確認しています",
                     Done = ++done,
                     Total = unknown.Count,
                 });

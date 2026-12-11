@@ -1386,7 +1386,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         get => _shopBannerRecheckDays;
         set
         {
-            var clamped = Clamped(value, 1, 365, "ショップのバナーを確かめ直す間隔", " 日", nameof(ShopBannerRecheckDays));
+            var clamped = Clamped(value, 1, 365, "ショップのバナーを再確認する間隔", " 日", nameof(ShopBannerRecheckDays));
             if (SetField(ref _shopBannerRecheckDays, clamped)) { Save(); }
             else if (clamped != value) { OnPropertyChanged(); }
         }
@@ -2478,7 +2478,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         RestartIntoNewRoot(
             replace
                 ? $"{result.Copied:N0} ファイルを「{picked}」へ移して置き換えました。\n\n"
-                  + $"元々あったものは「{result.ParkedAt}」に移動しました。不要なら、中身を確かめてから削除してください。\n\n"
+                  + $"元々あったものは「{result.ParkedAt}」に移動しました。不要なら、中身を確認してから削除してください。\n\n"
                   + leftInSource
                   + "新しい場所で開き直します。"
                 : $"{result.Copied:N0} ファイルを「{picked}」へ移しました。\n\n"

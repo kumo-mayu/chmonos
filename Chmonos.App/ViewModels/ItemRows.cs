@@ -450,7 +450,7 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
     // 前はボタンごと消していて、見つからないファイルの行だけ形が変わり、なぜ無いのか分からなかった。
     // 押せる条件は名前のリンクと同じ CanReveal（在る場所が1つ以上ある）
 
-    private const string UnverifiableTip = "ファイルを確かめられません。権限を確かめてください。";
+    private const string UnverifiableTip = "ファイルを確認できません。権限を確認してください。";
     private const string OldVersionTip = "新しい版に置き換わっています。";
 
     /// <summary>「開く ▾」の吹き出し。押せないときはその理由。</summary>

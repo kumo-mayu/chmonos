@@ -668,7 +668,7 @@ public sealed class SettingsApiTests
             "作り物の道具", null, "http://localhost:5173", [ApiScopes.Marks, ApiScopes.Unity], Replaces: true));
 
         Assert.Equal("「作り物の道具」のAPI利用許可", model.Heading);
-        Assert.Equal("確かめられませんでした", model.ExePathText);
+        Assert.Equal("確認できませんでした", model.ExePathText);
         Assert.False(model.HasExePath);
         Assert.True(model.HasOrigin);
         Assert.All(model.Scopes, choice => Assert.True(choice.IsChecked));

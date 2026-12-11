@@ -27,7 +27,7 @@ internal static class UnfinishedCopyPrompt
         {
             Services.Notice.Show(
                 $"選んだ場所は、引越しかバックアップから戻す途中で止まったコピーです。\n\n{folder}\n\n"
-                + "中身を確かめてから、フォルダごと削除してください。",
+                + "中身を確認してから、フォルダごと削除してください。",
                 "この場所は使えません",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);
@@ -52,7 +52,7 @@ internal static class UnfinishedCopyPrompt
         {
             Services.Notice.Show(
                 $"このドライブにはごみ箱が無いため、途中のコピーを削除しませんでした。\n\n{folder}\n\n"
-                + "中身を表示します。要らないファイルを確かめてから、手で削除してください。",
+                + "中身を表示します。要らないファイルを確認してから、手で削除してください。",
                 "削除できませんでした",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);

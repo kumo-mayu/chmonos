@@ -128,7 +128,7 @@ public class InboxArchiveSwapTests
 
         Assert.NotNull(asked);
         Assert.Equal("その商品を開く", asked!.First);
-        Assert.Equal("この商品に付け直す", asked.Second);
+        Assert.Equal("この商品に移す", asked.Second);
         Assert.Contains("「作り物の別商品」に登録されています。", asked.Question);
         Assert.Contains("「作り物の別商品」にはファイルが残りません。", asked.Detail);
         Assert.False(Assert.Single((await LocalOfAsync(app, ItemId)).LocalFiles).Detached);

@@ -16,7 +16,7 @@
 | `rename_saved_search` | `PUT /v1/saved-searches/name` |
 | `move_saved_search_to_folder` | `PUT /v1/saved-searches/folder`（`folder` を省くとフォルダの外へ） |
 | `reorder_saved_searches` | `PUT /v1/saved-searches/order` |
-| `delete_saved_searches` | `POST /v1/saved-searches/delete`（確かめの窓・`destructiveHint`） |
+| `delete_saved_searches` | `POST /v1/saved-searches/delete`（確認の窓・`destructiveHint`） |
 
 - 1件の形：`name`・`folder`・`view`・`sort`・`keepSort`・`keepView`・`search`・`unconverted`・`inCycle`、伏せた時だけ `withheldConditions`（伏せた数）。
   API の要約 `summary` と検索文字列 `text` は渡さない（条件の言い直しなので、伏せた条件が漏れる。検索文字列は `search` の `text` の葉にある）。

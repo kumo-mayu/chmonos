@@ -362,7 +362,7 @@
                                     AutomationProperties.AutomationId="ImportOpenResolve"
                                     Command="{Binding OpenResolveCommand}"
                                     Visibility="{Binding HasUnresolvedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                    ToolTip="商品が決まらなかったファイルを、1件ずつ確かめて決めます。" />
+                                    ToolTip="商品が決まらなかったファイルを、1件ずつ確認して決めます。" />
                             <!-- 商品に結び付いた壊れた zip。上の文が言う商品を、検索の条件「壊れたzip」で並べる（ユーザ判断 2026-09-30） -->
                             <Button Content="壊れたzipがある商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
                                     AutomationProperties.AutomationId="ImportShowBrokenZip"
@@ -416,12 +416,12 @@
                                                AutomationProperties.AutomationId="ImportSummary.FilesScanned" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,10">
-                                    <TextBlock Text="中身を確かめた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="中身を調べた" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding Summary.FilesHashed}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
                                                AutomationProperties.AutomationId="ImportSummary.FilesHashed" />
                                 </StackPanel>
                                 <StackPanel Margin="0,0,12,10">
-                                    <TextBlock Text="確かめを省いた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="中身は調べていない" Style="{StaticResource Caption}" />
                                     <TextBlock Text="{Binding Summary.FilesReusedFromCache}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
                                                AutomationProperties.AutomationId="ImportSummary.FilesReusedFromCache" />
                                 </StackPanel>

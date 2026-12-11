@@ -471,7 +471,7 @@
                         -->
                         <WrapPanel DockPanel.Dock="Top" Margin="14,14,18,-6">
                             <Button Content="{Binding AvatarModeText}" Command="{Binding ShowAvatarModeCommand}" Margin="0,0,6,6"
-                                    ToolTip="アバターを1体ずつ見て、名前・所有・共通素体を設定します。">
+                                    ToolTip="アバターを1体ずつ見て、名前・所持・共通素体を設定します。">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
                                         <Style.Triggers>
@@ -1214,7 +1214,7 @@
                                     <Button Content="{Binding OwnedButtonText}" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                                             Command="{Binding ToggleOwnedCommand}"
                                             Visibility="{Binding ShowsOwnedToggle, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                            ToolTip="取り込んでいないアバターも、所有として扱えます。" />
+                                            ToolTip="取り込んでいないアバターも、所持として扱えます。" />
                                     <TextBlock DataContext="{Binding OwnedNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
                                                Margin="10,0,0,0" VerticalAlignment="Center" MaxWidth="320" />
                                 </WrapPanel>

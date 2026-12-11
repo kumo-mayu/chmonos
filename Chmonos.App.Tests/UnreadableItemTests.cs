@@ -85,7 +85,7 @@ public class UnreadableItemTests
 
         var confirm = Assert.Single(app.Notices);
         Assert.Contains("タグ・メモ・購入記録などは戻りません。", confirm.Text);
-        Assert.Contains("手元のファイルは、そのフォルダを取り込み直すと付け直します。", confirm.Text);
+        Assert.Contains("手元のファイルは、そのフォルダを取り込み直すと紐付け直します。", confirm.Text);
 
         app.Answer = _ => MessageBoxResult.OK;
         row.ActionCommand!.Execute(null);

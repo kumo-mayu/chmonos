@@ -53,6 +53,6 @@ public sealed class FirstRunStoreCheckTests : IDisposable
     {
         WriteMarker("壊れた印");
 
-        Assert.StartsWith("選んだ場所のデータの形式を確かめられませんでした。", FirstRunStoreCheck.RefusalFor(_root), StringComparison.Ordinal);
+        Assert.StartsWith("選んだ場所のデータの形式を確認できませんでした。", FirstRunStoreCheck.RefusalFor(_root), StringComparison.Ordinal);
     }
 }

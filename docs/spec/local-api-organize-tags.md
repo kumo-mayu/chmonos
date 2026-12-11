@@ -1,7 +1,7 @@
 # 外から使う API：ユーザータグと属性の整理
 
 > **要点**：2026-12-04 にユーザ判断「1-7は全部足しても良い」の 1 として足した、ユーザータグと属性の整理の書き込み。種類は `organize`「タグと属性の整理」（api.json のトークンには渡さない）。
-> 名前の変更は今ある名前を指すと 409 で断り、まとめない。まとめるは `into` を書く別の道。まとめる・消す・大分類の入れ子は、改変の削除と同じ確かめの窓を通す（窓・信頼・202 と問い合わせは [local-api-organize.md](local-api-organize.md)）。
+> 名前の変更は今ある名前を指すと 409 で断り、まとめない。まとめるは `into` を書く別の道。まとめる・消す・大分類の入れ子は、改変の削除と同じ確認の窓を通す（窓・信頼・202 と問い合わせは [local-api-organize.md](local-api-organize.md)）。
 > **コード**：`Chmonos.Api/ApiOrganizeWrites.cs`・要求の形 `Chmonos.Query/OrganizeRequests.cs`・画面の受け `App/ViewModels/MainViewModel.ApiWrites.cs`。
 > 試験 `Chmonos.Api.Tests/ApiOrganizeWriteTests.cs`・`Chmonos.App.Tests/ManageApiWriteTests.cs`。
 > **経緯**：[docs/history/api-organize-writes-2026-12-04.md](../history/api-organize-writes-2026-12-04.md)。

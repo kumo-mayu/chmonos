@@ -45,7 +45,7 @@ public sealed partial class ItemViewModel
 
     public string ChangeHistoryTip => _changeHistory switch
     {
-        ChangeHistoryAvailability.Checking => "保管した通知を確かめています。",
+        ChangeHistoryAvailability.Checking => "保管した通知を確認しています。",
         ChangeHistoryAvailability.None => "この商品には、BOOTHでの変化の記録がありません。",
         _ => "BOOTHで商品ページが変わった記録を、新しい順に表示します。",
     };

@@ -9,7 +9,7 @@ namespace Chmonos.App.Tests;
 /// アバターの画面を、検索が商品を読み終える前に開いたとき（2026-10-02。描く台で見つけた。アプリでも起動直後に開くと起き得る）。
 ///
 /// 行は開いた時点の検索の写しで商品を引いていて、引けなかった行は、持っているアバターでも
-/// 「この名前の商品は手元にありません」の札になり、右の欄も「所有していない」と出ていた。
+/// 「この名前の商品は手元にありません」の札になり、右の欄も「所持していない」と出ていた。
 /// ここでは「主画面を作った後に商品を置き、検索の読み直しをまだしていない」状態で開いて、写しが古い場面を作る。
 /// </summary>
 public sealed class AvatarsSearchLoadTests
@@ -46,16 +46,16 @@ public sealed class AvatarsSearchLoadTests
         await main.Search.ReloadAsync();
         await app.SettleAsync();
 
-        // 前は行を作り直さないので、名前だけの札と「所有していない」のまま残った
+        // 前は行を作り直さないので、名前だけの札と「所持していない」のまま残った
         Assert.True(row.HasCard);
         Assert.Equal(AvatarId, Assert.IsType<ItemCardViewModel>(row.Card).Item.Id);
         Assert.True(avatars.IsOwnedByFile);
-        Assert.Equal("所有している（ファイルあり）", avatars.SelectedOwnedText);
+        Assert.Equal("所持している（ファイルあり）", avatars.SelectedOwnedText);
         Assert.False(avatars.ShowsOwnedToggle);
     });
 
     [Fact]
-    public Task 検索が最初の読み込みをしている間は_手元にありませんも所有していないも言い切らない() => TestApp.Run(async app =>
+    public Task 検索が最初の読み込みをしている間は_手元にありませんも所持していないも言い切らない() => TestApp.Run(async app =>
     {
         var (main, avatars, row) = await OpenBeforeSearchKnowsAsync(app);
 
@@ -85,16 +85,16 @@ public sealed class AvatarsSearchLoadTests
             main.Search.PropertyChanged -= onChanged;
         }
 
-        Assert.Equal("所有しているか確かめています…", ownedWhileLoading);
+        Assert.Equal("所持しているか確認しています…", ownedWhileLoading);
         Assert.False(missingNoteWhileLoading);
         Assert.False(toggleWhileLoading);
 
         // 読み終えたら言い切る
-        Assert.Equal("所有している（ファイルあり）", avatars.SelectedOwnedText);
+        Assert.Equal("所持している（ファイルあり）", avatars.SelectedOwnedText);
     });
 
     [Fact]
-    public Task 読み終えても手元に無いアバターには_手元にありませんを添え_所有していないと言う() => TestApp.Run(async app =>
+    public Task 読み終えても手元に無いアバターには_手元にありませんを添え_所持していないと言う() => TestApp.Run(async app =>
     {
         await app.Store.Avatars.SaveAsync(new AvatarRegistry
         {
@@ -109,7 +109,7 @@ public sealed class AvatarsSearchLoadTests
 
         Assert.False(row.HasCard);
         Assert.True(row.ShowsMissingNote);
-        Assert.Equal("所有していない", avatars.SelectedOwnedText);
+        Assert.Equal("所持していない", avatars.SelectedOwnedText);
         Assert.True(avatars.ShowsOwnedToggle);
     });
 }

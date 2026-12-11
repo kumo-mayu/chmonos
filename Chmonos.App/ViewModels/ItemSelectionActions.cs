@@ -321,7 +321,7 @@ internal static class ItemSelectionActions
         }
         catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
         {
-            return "改変のファイルを保存できませんでした。保存先のドライブと空き容量を確かめてください。";
+            return "改変のファイルを保存できませんでした。保存先のドライブと空き容量を確認してください。";
         }
     }
 }

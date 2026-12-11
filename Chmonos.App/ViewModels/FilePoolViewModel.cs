@@ -762,7 +762,7 @@ public sealed class FilePoolViewModel : ViewModelBase
             var answer = Services.Notice.Show(
                 // 未確定に出すのはファイルが手元に在るときだけ（DetachFileAsync）。画面のスレッドでディスクを見ないので言い分けない
                 $"「{file.FileName}」を「{file.ItemName}」から外しますか？\n"
-                + "どの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に付け直せます。",
+                + "どの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に移せます。",
                 "この商品から外す",
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question,

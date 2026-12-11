@@ -125,13 +125,13 @@
 |---|---|
 | `rename_modification` | `PUT /v1/modifications/{id}/name` |
 | `duplicate_modification` | `POST …/{id}/duplicate`（`name`・`avatar_id` は省ける） |
-| `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確かめの窓） |
+| `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確認の窓） |
 | `add_modification_image` | `path`（完全なパス）を**通訳が読み**、`POST …/{id}/images` にバイトで送る（20MB まで。読む前に大きさを見る） |
-| `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確かめの窓） |
+| `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確認の窓） |
 | `move_modification_image` | `POST …/{id}/images/move`（`name`・`delta`） |
 | `get_confirm` | `GET /v1/confirms/{confirm_id}`（読むだけ。種類は要らない） |
 
-- **確かめの窓**：API が 202 と `confirmId` で答えたら、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返し（1回は30秒まで。通訳の問い合わせの時間切れ45秒に収まる）、AI へは1回の呼び出しで結果を返す。
+- **確認の窓**：API が 202 と `confirmId` で答えたら、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返し（1回は30秒まで。通訳の問い合わせの時間切れ45秒に収まる）、AI へは1回の呼び出しで結果を返す。
   待つのは許しの窓と同じ長さ（`McpOptions.ApprovalWait`・25秒）。待ちきれなければ `{state: "pending", confirmId, message}` を返し、送り直さず `get_confirm` で確かめるよう言う（送り直すと窓がもう1つ出る）。
   `done` は成功の答え、［キャンセル］（`denied`）とほかの終わり方は誤りの答え（`code` と `detail` を添える）。信頼したソフトは API がその場で行うので待たない。
 - **表示の設定**：変える前に、対象の改変のアバターが隠す商品なら断る（読むときに改変1件を断るのと同じ。変えた後の答えで名前が出る）。答えは読むときと同じ形（`imageNames` を添え、隠す物を落とす）。
@@ -145,9 +145,9 @@
 | 名前 | API |
 |---|---|
 | `rename_user_tag`・`rename_attribute` | `PUT /v1/user-tags/name`・`PUT /v1/attributes/name`（今ある名前は API の 409 の文を返す） |
-| `merge_user_tags`・`merge_attributes` | `POST …/merge`（確かめの窓・`destructiveHint`） |
-| `delete_user_tags`・`delete_attributes` | `POST …/delete`（確かめの窓・`destructiveHint`） |
-| `nest_user_tags` | `POST /v1/user-tags/nest`（確かめの窓・`destructiveHint`） |
+| `merge_user_tags`・`merge_attributes` | `POST …/merge`（確認の窓・`destructiveHint`） |
+| `delete_user_tags`・`delete_attributes` | `POST …/delete`（確認の窓・`destructiveHint`） |
+| `nest_user_tags` | `POST /v1/user-tags/nest`（確認の窓・`destructiveHint`） |
 | `move_user_tag_sub` | `POST /v1/user-tags/move` |
 | `set_user_tag_memo`・`set_attribute_memo`・`set_attribute_default` | `PUT …/memo`・`PUT /v1/attributes/default` |
 | `reorder_user_tags`・`reorder_attributes` | `PUT …/order` |

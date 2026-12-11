@@ -710,7 +710,7 @@ public sealed class ItemService : IItemService
         {
             // 一時的に届かないときは、残してある答え（無い）を変えない。確かめられていないだけ
             var detail = string.IsNullOrWhiteSpace(jsonResult.Error) ? string.Empty : $"（{jsonResult.Error}）";
-            return (null, $"BOOTHに問い合わせできませんでした{detail}。通信を確かめて、もう一度お試しください。", false);
+            return (null, $"BOOTHに問い合わせできませんでした{detail}。通信を確認して、もう一度お試しください。", false);
         }
 
         if (BoothItemMapper.TryMap(jsonResult.Value, DateTimeOffset.Now, [], itemId) is not { } booth)

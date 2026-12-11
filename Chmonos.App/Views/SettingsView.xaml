@@ -809,7 +809,7 @@
                             <CheckBox controls:SettingDefault.Key="CheckForUpdates" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.CheckForUpdates"
                                       IsChecked="{Binding CheckForUpdates, Mode=TwoWay}">
-                                <TextBlock Text="新しいバージョンを確かめる" />
+                                <TextBlock Text="新しいバージョンを探す" />
                             </CheckBox>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="26,0,0,12"
                                        Text="1日1回、GitHubに新しいバージョンがあるかを問い合わせます。" />
@@ -827,9 +827,9 @@
                                        Text="{Binding Notes[RefreshIntervalDays]}" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
-                                <TextBlock Text="ショップのバナーを確かめ直す間隔" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="ショップのバナーを再確認する間隔" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBox controls:SettingDefault.Key="ShopBannerRecheckDays" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.ShopBannerRecheckDays" AutomationProperties.Name="ショップのバナーを確かめ直す間隔"
+                                         AutomationProperties.AutomationId="Settings.ShopBannerRecheckDays" AutomationProperties.Name="ショップのバナーを再確認する間隔"
                                          Text="{Binding ShopBannerRecheckDays, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock Text="日" Style="{StaticResource RowLabel}" Margin="8,0,0,0" />
                                 <TextBlock Text="（1〜365）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -1333,7 +1333,7 @@
                                        Text="APIの利用を許可したソフトです。データの読み取りはどのソフトもできます。チェックした変更と知らせる操作だけを許可します。" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
                                        AutomationProperties.AutomationId="Settings.ApiClientsEmpty"
-                                       Text="許可したソフトはありません。ソフトが許可を求めると、確かめるウィンドウが開きます。"
+                                       Text="許可したソフトはありません。ソフトが許可を求めると、確認のウィンドウが開きます。"
                                        Visibility="{Binding HasApiClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                             <ItemsControl ItemsSource="{Binding ApiClients}" Margin="0,0,0,6">
                                 <ItemsControl.ItemTemplate>
@@ -1577,7 +1577,7 @@
                                                 <Button Grid.Column="1" Content="止めを外す" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="10,0,0,0"
                                                         AutomationProperties.AutomationId="Settings.ApiUnblock"
                                                         AutomationProperties.Name="{Binding Name, StringFormat={}{0}の止めを外す}"
-                                                        ToolTip="次に求められたとき、また確かめるウィンドウを開きます。"
+                                                        ToolTip="次に求められたとき、また確認のウィンドウを開きます。"
                                                         Command="{Binding UnblockCommand}" />
                                             </Grid>
                                         </Border>

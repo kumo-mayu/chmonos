@@ -913,7 +913,7 @@
                                             AutomationProperties.Name="{Binding ProjectPickerToggleName}" />
                                     <Button Content="外す" AutomationProperties.Name="紐付けを外す" Style="{StaticResource DangerButton}"
                                             Margin="6,0,0,0" Command="{Binding UnlinkProjectCommand}"
-                                            ToolTip="改変の記録は残ります。外す前に、今の紐付け先と付け直し方を表示して確かめます。" />
+                                            ToolTip="改変の記録は残ります。外す前に、今の紐付け先と紐付け直し方を表示して確認します。" />
                                 </WrapPanel>
                             </StackPanel>
 

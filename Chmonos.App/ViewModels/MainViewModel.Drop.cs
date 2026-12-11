@@ -147,7 +147,7 @@ public sealed partial class MainViewModel
                 Services.Notice.Show(
                     fetched is Core.Commands.CommandResult.Failed failure
                         ? failure.Message
-                        : "BOOTHから画像を取れませんでした。通信を確かめて、少し待ってからもう一度お試しください。",
+                        : "BOOTHから画像を取れませんでした。通信を確認して、少し待ってからもう一度お試しください。",
                     "画像を追加",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Warning);

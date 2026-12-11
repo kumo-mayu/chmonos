@@ -22,7 +22,7 @@ public class ImportResultTextTests
     [Fact]
     public void 探して読めなかったファイルとフォルダの数を言う()
     {
-        Assert.Equal("読めなかったファイルが 2 件あり、その中身は確かめられませんでした", ImportViewModel.UnreadableInSearchText(2, 0));
+        Assert.Equal("読めなかったファイルが 2 件あり、その中身は調べられませんでした", ImportViewModel.UnreadableInSearchText(2, 0));
         Assert.Equal("読めなかったフォルダが 1 件あり、その中は探せませんでした", ImportViewModel.UnreadableInSearchText(0, 1));
         Assert.Equal("読めなかったファイルが 2 件、フォルダが 1 件あり、その中は探せませんでした", ImportViewModel.UnreadableInSearchText(2, 1));
     }
@@ -37,7 +37,7 @@ public class ImportResultTextTests
     public void 読めなかったファイルだけなら数と次にやることを言う()
         => Assert.Equal(
             "読めなかったファイルが 3 件あり、取り込めていません。"
-            + "ほかのアプリで開いていないか、エクスプローラで開けるかを確かめてから、もう一度取り込んでください。",
+            + "ほかのアプリで開いていないか、エクスプローラで開けるかを確認してから、もう一度取り込んでください。",
             ImportViewModel.UnreadableFilesText(files: 3, folders: 0));
 
     [Fact]
@@ -47,7 +47,7 @@ public class ImportResultTextTests
 
         // フォルダの中を読めないのは権限かつながりで、「ほかのアプリで開いている」は当たらない
         Assert.Equal(
-            "読めなかったフォルダが 2 件あり、取り込めていません。エクスプローラで開けるかを確かめてから、もう一度取り込んでください。",
+            "読めなかったフォルダが 2 件あり、取り込めていません。エクスプローラで開けるかを確認してから、もう一度取り込んでください。",
             text);
         Assert.DoesNotContain("ほかのアプリ", text);
     }
@@ -82,7 +82,7 @@ public class ImportResultTextTests
     {
         Assert.Equal(string.Empty, ImportViewModel.BrokenArchiveText(0));
         Assert.Equal(
-            "未確定に、壊れていて開けないzipが 2 件あります。下の「未確定を開く」で確かめて、ダウンロードし直してください。",
+            "未確定に、壊れていて開けないzipが 2 件あります。下の「未確定を開く」で確認して、ダウンロードし直してください。",
             ImportViewModel.BrokenArchiveText(2));
     }
 
@@ -90,7 +90,7 @@ public class ImportResultTextTests
     public void 商品の壊れたzipは_商品が1つなら名前を言う()
         => Assert.Equal(
             "「作り物の衣装」に、壊れていて開けないzipが 2 件あります。"
-            + "下の「壊れたzipがある商品を検索で開く」で確かめて、ダウンロードし直してください。",
+            + "下の「壊れたzipがある商品を検索で開く」で確認して、ダウンロードし直してください。",
             ImportViewModel.BrokenArchiveOnItemsText(2, ["作り物の衣装"]));
 
     [Fact]
@@ -100,7 +100,7 @@ public class ImportResultTextTests
 
         Assert.Equal(
             "3 件の商品に、壊れていて開けないzipが 5 件あります。"
-            + "下の「壊れたzipがある商品を検索で開く」で確かめて、ダウンロードし直してください。",
+            + "下の「壊れたzipがある商品を検索で開く」で確認して、ダウンロードし直してください。",
             text);
         Assert.DoesNotContain("作り物", text);
     }
@@ -270,7 +270,7 @@ public class ImportResultTextTests
 
         import.Summary = new ImportSummary { NotFound = 2 };
 
-        Assert.Equal("BOOTHで見つからなかったものが 2 件あります。下の「未確定を開く」から確かめてください。", import.NotFoundText);
+        Assert.Equal("BOOTHで見つからなかったものが 2 件あります。下の「未確定を開く」から確認してください。", import.NotFoundText);
         Assert.True(import.HasNotFound);
         Assert.True(import.HasUnresolvedResult);
     });
@@ -310,7 +310,7 @@ public class ImportResultTextTests
         import.Summary = new ImportSummary { NotFound = 1, TemporaryFailures = 3 };
 
         Assert.Equal(
-            "BOOTHで見つからなかったものが 1 件あります。下の「未確定を開く」から確かめてください。"
+            "BOOTHで見つからなかったものが 1 件あります。下の「未確定を開く」から確認してください。"
             + "3 件はBOOTHの不調で取れませんでした。少し待ってから、下のバーの「続きから進む」で取り直せます。",
             import.NotFoundText);
     });
