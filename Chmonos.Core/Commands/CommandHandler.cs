@@ -28,19 +28,19 @@ public sealed class CommandHandler
     private readonly Storage.JsonFileStore<List<Models.VideoTitleRecord>>? _videoTitles;
     private readonly Storage.JsonFileStore<List<Models.ShopNoteRecord>>? _shopNotes;
 
-    /// <summary>見つからないファイルを中身で探して結び直す（G17）。</summary>
+    /// <summary>見つからないファイルを中身で探して結び直す。</summary>
     private readonly MissingFileFinder? _missingFiles;
 
     /// <summary>ドライブ文字と通し番号の組（フォルダビュー）。</summary>
     private readonly VolumeTable? _volumes;
 
-    /// <summary>まだ終わっていない登録の列（registration-queue.json。メモ60）。組み立ての引数を増やさないよう、作るときに入れる。</summary>
+    /// <summary>まだ終わっていない登録の列（registration-queue.json）。組み立ての引数を増やさないよう、作るときに入れる。</summary>
     public Storage.JsonFileStore<List<Models.QueuedRegistration>>? RegistrationQueue { private get; init; }
 
-    /// <summary>未確定の自動検索の控え（unresolved-searches.json。ユーザ判断 2026-11-11）。無ければ控えを読み書きしない（試験の一部の組み立て）。</summary>
+    /// <summary>未確定の自動検索の控え（unresolved-searches.json。ユーザ判断）。無ければ控えを読み書きしない（試験の一部の組み立て）。</summary>
     public Resolution.CandidateSearchCache? CandidateSearches { private get; init; }
 
-    /// <summary>人が足した変換の組（conversion-pairs.json。ユーザ判断 2026-11-20）。<see cref="UiCommand.ChangeConversionPairs"/> が書く。</summary>
+    /// <summary>人が足した変換の組（conversion-pairs.json。ユーザ判断）。<see cref="UiCommand.ChangeConversionPairs"/> が書く。</summary>
     public Storage.JsonFileStore<Models.ConversionPairFile>? ConversionPairs { private get; init; }
 
     /// <summary>外のソフトの情報（extensions/）。<see cref="UiCommand.ChangeExtensionSchema"/> が書く。</summary>
@@ -102,7 +102,7 @@ public sealed class CommandHandler
 
     /// <summary>
     /// 商品の記録が見つからなかったときの文。**保存先のフォルダそのものが無ければ、ドライブを確かめるよう言う**
-    /// （実機の確かめ 2026-10-07）。USB メモリを抜いた状態でお気に入りを押すと「商品データが手元にありません」と出て、
+    ///USB メモリを抜いた状態でお気に入りを押すと「商品データが手元にありません」と出て、
     /// 記録は無事なのに、使う人からは消えたように見えた
     /// </summary>
     private bool StoreRootMissing() => _storeRoot is { } rootPath && !Directory.Exists(rootPath);
@@ -113,7 +113,7 @@ public sealed class CommandHandler
             : new CommandResult.Failed("対象の商品データが手元にありません。");
 
     /// <summary>
-    /// 選んだ商品へ1件ずつ、錠の中で今の値に当てる（ユーザ判断 2026-11-20）。既にそうなっている商品は書かずに数える。
+    /// 選んだ商品へ1件ずつ、錠の中で今の値に当てる（ユーザ判断）。既にそうなっている商品は書かずに数える。
     /// 書けなかった商品（その間に消えた）があっても止めずに続け、数を返す。
     /// </summary>
     private static async Task<BulkItemChangeOutcome> ChangeItemsAsync(
@@ -208,7 +208,7 @@ public sealed class CommandHandler
     }
 
     /// <summary>
-    /// 組み立てのときに依存を渡し忘れたときだけ来る道（ユーザ判断 2026-09-20・E5）。
+    /// 組み立てのときに依存を渡し忘れたときだけ来る道（ユーザ判断5）。
     ///
     /// **利用者の操作では起こらない。**本番の組み立ては `AppServiceContainer` の1か所だけで、
     /// そこは全部を渡している。渡し忘れは書き間違いなので、
@@ -257,7 +257,7 @@ public sealed class CommandHandler
     };
 
     /// <summary>
-    /// 保存先を運び終えた。**門を閉じたまま返し、ログも止める**（画面はこの後すぐ新しい保存先で開き直す・ユーザ判断 2026-09-23）。
+    /// 保存先を運び終えた。**門を閉じたまま返し、ログも止める**（画面はこの後すぐ新しい保存先で開き直す・ユーザ判断）。
     ///
     /// 開いて返すと、待っていた書き込みが画面が閉じ直すまでの間に古い保存先へ流れていた。
     /// ログは門を通らずに書き足すので、止めないと引越しで消した元の場所に <c>logs/</c> を作り直す。
@@ -269,7 +269,7 @@ public sealed class CommandHandler
     }
 
     /// <param name="origin">
-    /// どこから来た命令か。外から使う API から来た命令には「人が押した」優先度を掛けない（ユーザ判断 2026-10-13。
+    /// どこから来た命令か。外から使う API から来た命令には「人が押した」優先度を掛けない（ユーザ判断。
     /// docs/history/headless-core-2026-10-13.md 段3）
     /// </param>
     public async Task<CommandResult> ExecuteAsync(
@@ -316,8 +316,8 @@ public sealed class CommandHandler
         // 追い越さないように（入れ子の指定は内側が勝つので、外から下げることはできない。ここで掛けないのが唯一の道）
         using var priority = origin == CommandOrigin.App ? Booth.BoothClient.Prioritize(Booth.BoothPriority.User) : null;
 
-        // 保存先を丸ごと運んでいる間（引越し・置き換え・戻す）は、書き込みを待たせる（E8）。
-        // **読むだけの道はここを通らない**ので、その間も画面は見られる（ユーザ判断 2026-09-20）
+        // 保存先を丸ごと運んでいる間（引越し・置き換え・戻す）は、書き込みを待たせる。
+        // **読むだけの道はここを通らない**ので、その間も画面は見られる（ユーザ判断）
         await Storage.StoreWriteGate.WaitAsync(cancellationToken);
 
         switch (command)
@@ -429,7 +429,7 @@ public sealed class CommandHandler
                         return new CommandResult.ImageFetched(bytes);
                     }
 
-                    // 届かなかったのと、BOOTH にもう無いのとで次の一手が違う（E3）
+                    // 届かなかったのと、BOOTH にもう無いのとで次の一手が違う
                     return new CommandResult.Failed(fetched.Status == Booth.BoothFetchStatus.NotFound
                         ? "この画像はBOOTHにありませんでした。商品ページから削除された可能性があります。"
                         : "BOOTHから画像を取れませんでした。通信を確認して、少し待ってからもう一度お試しください。");
@@ -555,9 +555,9 @@ public sealed class CommandHandler
                     await _items.FetchImagesAsync(fetchImages.ItemId, cancellationToken));
 
             case UiCommand.RegisterItem register:
-                // 失敗の種類で文を分ける（E3）。待てば直るのか、待っても無いのかで次の一手が違う。
+                // 失敗の種類で文を分ける。待てば直るのか、待っても無いのかで次の一手が違う。
                 // 1枚目までで登録を終え、残りの画像は⑤の段で裏に取る（未確定の「このIDで登録」と同じ。計画 28）。
-                // 全部取ってから終えていた頃は、画像の多い商品だと1枚ずつ門を通す間ずっと、検索にも帯にも出なかった（ユーザ指摘 2026-11-11）
+                // 全部取ってから終えていた頃は、画像の多い商品だと1枚ずつ門を通す間ずっと、検索にも帯にも出なかった（ユーザ指摘）
                 return await _items.RegisterItemAsync(register.ItemId, cancellationToken, galleryLater: true) switch
                 {
                     Booth.BoothFetchStatus.Success => new CommandResult.ItemSaved(register.ItemId),
@@ -583,7 +583,7 @@ public sealed class CommandHandler
                         if (_registrationHolds > 0)
                         {
                             // 登録の列が動いている間は始めない（HoldAfterRegistration）。検出は知らないアバターを問い合わせるので、
-                            // 始めると次の登録の問い合わせの合間に入り、2件目からの登録が遅くなる（ユーザ判断 2026-10-06）
+                            // 始めると次の登録の問い合わせの合間に入り、2件目からの登録が遅くなる（ユーザ判断）
                             _detectAfterRelease = true;
                             return new CommandResult.ItemSaved(assign.ItemId);
                         }
@@ -713,7 +713,7 @@ public sealed class CommandHandler
                     RefreshOutcome.NotFound => new CommandResult.Failed("BOOTHで見つかりませんでした。"),
                     RefreshOutcome.Delisted => new CommandResult.Failed("非公開または削除済みと判定しました。"),
                     // 押した人には「次回に再試行します」ではなく次の一手を言う。待てば直る不調と、
-                    // つながっていないのとは一手が違う（待つ／つなぐ）ので言い分ける（点検 2026-09-28 の 9）。
+                    // つながっていないのとは一手が違う（待つ／つなぐ）ので言い分ける。
                     // 5xx（ServerError）と 429 などは、押した人の一手はどちらも「待つ」なので同じ文にする
                     RefreshOutcome.ServerError or RefreshOutcome.TemporaryFailure => new CommandResult.Failed(
                         "BOOTHの不調で取得できませんでした。少し待ってからもう一度押してください。"),
@@ -1228,7 +1228,7 @@ public sealed class CommandHandler
                     return await Task.Run(
                         async () =>
                         {
-                            // 書き出している間は、束として食い違わないように書き込みを止める（E8）
+                            // 書き出している間は、束として食い違わないように書き込みを止める
                             using var holdForExport = await Storage.StoreWriteGate.HoldAsync(cancellationToken);
                             return (CommandResult)new CommandResult.BackupExported(Storage.BackupArchive.Export(
                                 export.Root, export.ZipPath, export.IncludeImages, export.Progress, cancellationToken));
@@ -1284,7 +1284,7 @@ public sealed class CommandHandler
 
                     if (trimmed.StillOver)
                     {
-                        // 消すと保管した知らせが全部無くなるので、超えたまま残す（ユーザ判断 2026-11-10）
+                        // 消すと保管した知らせが全部無くなるので、超えたまま残す（ユーザ判断）
                         Diagnostics.AppLog.Note("通知の保管", $"{trimmed.HalvedMonth} は容量を超えたままです（これ以上は削らずに残しました）。");
                     }
 
@@ -1342,7 +1342,7 @@ public sealed class CommandHandler
                 return await Task.Run(
                     async () =>
                     {
-                        // **運んでいる間は書き込みを止める**（E8）。通してしまうと、コピー済みへ書いた分は
+                        // **運んでいる間は書き込みを止める**。通してしまうと、コピー済みへ書いた分は
                         // 元を消すときに消え、列挙の後に生まれたファイルは運ばれず、増えた1件で突き合わせが落ちる
                         using var holdForMove = await Storage.StoreWriteGate.HoldAsync(cancellationToken);
                         // 次の起動で運んだ先を開くよう、元を消す前に場所を書き換える（書けなければ運んだ物を消して元のまま）
@@ -1596,7 +1596,7 @@ public sealed class CommandHandler
                 {
                     var proposal = await _resolver.ProposeAsync(propose.FilePath, cancellationToken, propose.Progress, propose.Listed, propose.Layout);
 
-                    // 控えのある対象なら「再検索」なので、新しい結果で置き換える（ユーザ判断 2026-11-11）。控えの無い対象には書かない。
+                    // 控えのある対象なら「再検索」なので、新しい結果で置き換える（ユーザ判断）。控えの無い対象には書かない。
                     // 届かなかった結果では置き換えない（前の控えの方が役に立つ）
                     if (CandidateSearches is { } searches)
                     {
@@ -1646,7 +1646,7 @@ public sealed class CommandHandler
     private readonly UnityPackageCatalog? _unityPackages;
 
     /// <summary>
-    /// 手でファイルを付けた後、その商品の unitypackage を裏で読む（取り込みの裏で読むのと同じ・ユーザ判断 2026-09-13）。
+    /// 手でファイルを付けた後、その商品の unitypackage を裏で読む（取り込みの裏で読むのと同じ・ユーザ判断）。
     /// **確定の画面は待たせない。**読めなくても、使うときに zip を解くか、次の取り込みで読む
     /// </summary>
     /// <summary>アバターの登録簿の編集。振り分けるだけ（ここに判断を書かない）。</summary>
@@ -1716,7 +1716,7 @@ public sealed class CommandHandler
                 await editor.RemoveAliasAsync(remove.ItemId, remove.Text, cancellationToken);
                 break;
             case UiCommand.RecheckAvatar recheck:
-                // 届かなかったのか、BOOTH に無かったのかで言い分ける（E3）。404 は「非公開になっていた」として書き込むので成功扱い
+                // 届かなかったのか、BOOTH に無かったのかで言い分ける。404 は「非公開になっていた」として書き込むので成功扱い
                 return await editor.RecheckAsync(recheck.ItemId, cancellationToken) switch
                 {
                     Booth.BoothFetchStatus.TemporaryFailure => new CommandResult.Failed(
@@ -1761,7 +1761,7 @@ public sealed class CommandHandler
     private bool _detectAfterRelease;
 
     /// <summary>
-    /// 登録の列が動いている間、登録の後に続く問い合わせ（残りの画像・対応アバターの検出）を待たせる（ユーザ判断 2026-10-06・メモ60 案B の続き）。
+    /// 登録の列が動いている間、登録の後に続く問い合わせ（残りの画像・対応アバターの検出）を待たせる（ユーザ判断 の続き）。
     /// 門は空いた時点で待っている物から選ぶので、続けて始めると次の登録の問い合わせの合間に1本ずつ入り、2件目からの登録が遅くなる。
     /// 返した物を Dispose すると（列が空になったら）、残りの画像はまとめて⑤の段で、検出は1回にまとめて③の段で始める。
     /// 閉じて途中で止まっても、列は次の起動で続きから流れ、終わったときに同じく始まる
@@ -1807,7 +1807,7 @@ public sealed class CommandHandler
         }
     }
 
-    /// <summary>手で紐付けた後の対応アバターの検出を裏で始める（③の段。まとめて確定したときは1回にまとめる・N4）。</summary>
+    /// <summary>手で紐付けた後の対応アバターの検出を裏で始める（③の段。まとめて確定したときは1回にまとめる）。</summary>
     private void StartDetectionAfterRegistration()
     {
         if (_avatars is not { } avatars)
@@ -1822,7 +1822,7 @@ public sealed class CommandHandler
             await avatars.RequestDetectAsync();
 
             // 画面へ知らせる。前は何も知らせず、検索のカードや対応アバターの条件が次に読み直すまで古いまま、
-            // 開いている商品ページも組み直されなかった（2026-10-06 の確認で見つけた穴）
+            // 開いている商品ページも組み直されなかった（確認で見つけた穴）
             AvatarsDetectedAfterRegistration?.Invoke();
         });
     }
@@ -1841,7 +1841,7 @@ public sealed class CommandHandler
     }
 
     /// <summary>
-    /// Unity プロジェクトの場所を付け替える（ユーザ判断 2026-11-10・<c>docs/spec/modifications.md</c>「Unity プロジェクト」）。
+    /// Unity プロジェクトの場所を付け替える（ユーザ判断・<c>docs/spec/modifications.md</c>「Unity プロジェクト」）。
     ///
     /// 新しい場所は頭で1回だけ揃えて、全部に同じ文字列で書く。条件の札は文字で照らし、控えは文字のハッシュを名前にするので、
     /// 綴りが1か所でも違うと黙って外れる。
@@ -1912,12 +1912,12 @@ public sealed class CommandHandler
     /// 改変のアバターの変更を、改変ごとに1本ずつ通す錠（<see cref="ChangeModificationAvatarAsync"/>）。
     /// 改変の錠（置き場）は改変を書く間だけで、保存した検索はその外で別の錠で書く。同じ改変に X→Y・Y→Z が重なると
     /// （API を2本同時など）、X→Y の保存した検索の書き換えが Y→Z の後に走り、改変は Z なのに保存した検索は Y の下に残った
-    /// （Codex の点検 2026-12-01 の 4）。改変の書き込みから保存した検索の書き換えまでをこの錠の中に並べる。
+    ///改変の書き込みから保存した検索の書き換えまでをこの錠の中に並べる。
     /// </summary>
     private readonly Storage.KeyedGate<string> _avatarChangeLocks = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 改変のアバターを変え、保存した検索の条件を付いていかせる（U9）。改変 → 保存した検索の順に書く。
+    /// 改変のアバターを変え、保存した検索の条件を付いていかせる。改変 → 保存した検索の順に書く。
     /// 保存した検索が書けなくても改変は戻さない（書けた分を言う。場所の付け替えと同じ）。
     /// 錠の順は「この改変の変更の錠（外・最後まで持つ）→ 改変の置き場の錠（書く間だけ）→ 保存した検索の錠（書く間だけ）」。
     /// 中の2つは入れ子にせず順に取って放すので、ほかの道と逆順になる組は無い。<see cref="Storage.StoreWriteGate"/> は1ファイルを書く間だけ数えるので、

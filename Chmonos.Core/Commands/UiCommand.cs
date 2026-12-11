@@ -36,7 +36,7 @@ public abstract record UiCommand
     /// <summary>
     /// 未確定ファイルを「BOOTHに無い商品」として登録する。
     /// 仮IDを与えるので、BOOTHへは問い合わせない。
-    /// 複数のファイルを1つの商品にまとめるときも1回の命令で渡す（ユーザ指示 2026-10-02：選んだ物をまとめて仮IDで登録したい）。
+    /// 複数のファイルを1つの商品にまとめるときも1回の命令で渡す（ユーザ指示：選んだ物をまとめて仮IDで登録したい）。
     /// 仮IDは先頭のファイルから決まる。1件ずつ命令を重ねると、途中で失敗したときに半分だけ登録された商品が残る
     /// </summary>
     public record RegisterLocalItem(IReadOnlyList<string> Hashes, string DisplayName) : UiCommand
@@ -48,13 +48,13 @@ public abstract record UiCommand
     }
 
     /// <summary>
-    /// ファイルを持たない「BOOTHに無い商品」を名前だけで作る（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない」）。
+    /// ファイルを持たない「BOOTHに無い商品」を名前だけで作る（メモ「ファイルの無いlocalItemが作成できない」）。
     /// 仮IDは乱数で決める（<see cref="Models.LocalItemId.NewUnique"/>）。BOOTHへは問い合わせない。ファイルは後から商品ページで追加する
     /// </summary>
     public record CreateLocalItem(string DisplayName) : UiCommand;
 
     /// <summary>
-    /// 未確定ファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断 2026-09-29）。
+    /// 未確定ファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断）。
     /// 「BOOTHで公開されていない」商品として持ち、⑦で確かめ直して、公開されたら情報を取る。BOOTHへは問い合わせない。
     /// </summary>
     public record AssignUnpublishedItemId(string Hash, string ItemId, string DisplayName) : UiCommand;
@@ -82,7 +82,7 @@ public abstract record UiCommand
     public record SetAvatarOverride(string ItemId, bool? Value) : UiCommand;
 
     /// <summary>
-    /// 商品を、人がアバターと指定した物として登録簿に載せる（無ければ作る。ユーザ判断 2026-10-07）。
+    /// 商品を、人がアバターと指定した物として登録簿に載せる（無ければ作る。ユーザ判断）。
     /// 作者がカテゴリを3Dキャラクターにしていないと、登録簿に載らず、アバターの管理から扱いを変えられなかった
     /// </summary>
     public record RegisterAvatar(string ItemId) : UiCommand;
@@ -90,7 +90,7 @@ public abstract record UiCommand
     /// <summary>アバターの共通素体を決める。null で所属を外す。</summary>
     public record SetAvatarBase(string ItemId, string? BaseName) : UiCommand;
 
-    /// <summary>アバターをこの素体から外す。名前から推した仲間も外せる（印を立てる。メモ46）。</summary>
+    /// <summary>アバターをこの素体から外す。名前から推した仲間も外せる（印を立てる）。</summary>
     public record RemoveAvatarFromBase(string ItemId, string BaseName) : UiCommand;
 
     /// <summary>共通素体の一致から衣装の互換を広げるか。</summary>
@@ -102,7 +102,7 @@ public abstract record UiCommand
     /// <summary>共通素体に配布商品を結ぶ。null で外す。</summary>
     public record SetBaseItemId(string Name, string? ItemId) : UiCommand;
 
-    /// <summary>共通素体に画像を1枚付ける（前の画像と差し替える）。商品の画像と同じ圧縮を通す（ユーザ判断 2026-11-20・152）</summary>
+    /// <summary>共通素体に画像を1枚付ける（前の画像と差し替える）。商品の画像と同じ圧縮を通す（ユーザ判断・152）</summary>
     public record SetBaseImage(string Name, byte[] Bytes) : UiCommand;
 
     /// <summary>共通素体に付けた画像を外す。表示は素体の商品の1枚目に戻る</summary>
@@ -111,7 +111,7 @@ public abstract record UiCommand
     /// <summary>共通素体の名前を変える。商品の宣言も書き換える（結果は書き換えた商品の数）。</summary>
     /// <param name="NoMerge">
     /// 新しい名前の素体が既にあっても統合しない（ローカル API の道。統合は取り消せないので画面に残す）。
-    /// そのときは何も変えずに <see cref="CommandResult.BaseNameTaken"/> を返す。確かめは登録簿の錠の中で行う（Codex の点検 2026-12-06）
+    /// そのときは何も変えずに <see cref="CommandResult.BaseNameTaken"/> を返す。確かめは登録簿の錠の中で行う
     /// </param>
     public record RenameBase(string OldName, string NewName, bool NoMerge = false) : UiCommand;
 
@@ -146,7 +146,7 @@ public abstract record UiCommand
     public record ClearEditSession() : UiCommand;
 
     /// <summary>
-    /// まだ終わっていない登録の列（registration-queue.json）を変える。列を持つのは主画面1つで、積む・済んだ・やめたを変え方で渡す（メモ60）。
+    /// まだ終わっていない登録の列（registration-queue.json）を変える。列を持つのは主画面1つで、積む・済んだ・やめたを変え方で渡す。
     /// </summary>
     public record ChangeRegistrationQueue(Func<List<Models.QueuedRegistration>, List<Models.QueuedRegistration>> Change) : UiCommand;
 
@@ -189,7 +189,7 @@ public abstract record UiCommand
     public record ChangeSavedSearches(Func<Services.SavedSearchList, Services.SavedSearchList> Change) : UiCommand;
 
     /// <summary>
-    /// ショップの星・メモを変える（shops.json・ユーザ判断 2026-09-16）。変え方を関数で渡し、錠の中で今の値に当てる。
+    /// ショップの星・メモを変える（shops.json・ユーザ判断）。変え方を関数で渡し、錠の中で今の値に当てる。
     /// <paramref name="NameHint"/> は見分け用の名前の控え、<paramref name="Uuid"/> はサブドメインが変わったときの手がかり。
     /// </summary>
     public record ChangeShopNote(
@@ -199,7 +199,7 @@ public abstract record UiCommand
         Func<Models.ShopNoteRecord, Models.ShopNoteRecord> Change) : UiCommand;
 
     /// <summary>
-    /// 人が足した変換の組を変える（conversion-pairs.json・ユーザ判断 2026-11-20）。変え方（<see cref="Services.ConversionPairs"/> の足す・外す）を関数で渡し、
+    /// 人が足した変換の組を変える（conversion-pairs.json・ユーザ判断）。変え方（<see cref="Services.ConversionPairs"/> の足す・外す）を関数で渡し、
     /// 錠の中で今の値に当てる。
     /// </summary>
     public record ChangeConversionPairs(Func<Models.ConversionPairFile, Models.ConversionPairFile> Change) : UiCommand;
@@ -220,7 +220,7 @@ public abstract record UiCommand
     /// <paramref name="ChangedBy"/> は変化の知らせの <c>changedBy</c>（ソフトはその名前空間・人は <see cref="Storage.ExtensionWriters.User"/>）。
     /// 起点（<see cref="CommandOrigin"/>）から推さずに名指しさせるのは、試験の組み立てが API の命令を起点を付けずに流すため。
     /// null なら置き場は知らせない：まとめて書く口（<c>POST /v1/extensions/{ns}/batch</c>）が、書き終えてから付け先の種類ごとに1件にまとめて流す
-    /// （1件ずつ流すと、数千件の同期で知らせの控えからあふれる。ユーザ判断 2026-12-01）
+    /// （1件ずつ流すと、数千件の同期で知らせの控えからあふれる。ユーザ判断）
     /// </summary>
     public record ChangeExtensionValues(
         string Namespace,
@@ -314,7 +314,7 @@ public abstract record UiCommand
 
     /// <summary>
     /// 外した直後に戻す。外す前の未確定の記録を戻し、除外の記録からは <paramref name="ExcludedHashes"/>（今回足した物）だけを消す。
-    /// 前は一覧のハッシュで全部消していて、前から除外していた物の記録（日時・理由）まで消えていた（2026-10-05）。
+    /// 前は一覧のハッシュで全部消していて、前から除外していた物の記録（日時・理由）まで消えていた。
     /// </summary>
     public record UndoExclude(IReadOnlyList<Models.UnresolvedFile> Files, IReadOnlyCollection<string> ExcludedHashes) : UiCommand;
 
@@ -322,13 +322,13 @@ public abstract record UiCommand
     public record RemoveUnpackedFolders(IReadOnlyList<UnpackedFolder> Folders) : UiCommand;
 
     /// <summary>
-    /// 同じ中身のファイルの1か所をごみ箱へ送る（統計の「空けられる場所」。ユーザ判断 2026-11-20）。
+    /// 同じ中身のファイルの1か所をごみ箱へ送る（統計の「空けられる場所」。ユーザ判断）。
     /// 同じ中身のほかのファイルが今も在ると確かめてから送る。<paramref name="Hash"/> は記録のハッシュ
     /// </summary>
     public record RemoveDuplicatePlace(string Hash, string Path) : UiCommand;
 
     /// <summary>
-    /// zip と展開したフォルダの組で、zip だけをごみ箱へ送る（統計の「空けられる場所」。ユーザ判断 2026-11-20。展開したフォルダには触らない）。
+    /// zip と展開したフォルダの組で、zip だけをごみ箱へ送る（統計の「空けられる場所」。ユーザ判断。展開したフォルダには触らない）。
     /// 展開したフォルダが今も在ると確かめてから送る
     /// </summary>
     public record RemoveArchiveOfUnpacked(string ItemId, string Path) : UiCommand;
@@ -359,14 +359,14 @@ public abstract record UiCommand
     public record ConfirmAvatars(string ItemId, IReadOnlyList<string> AvatarItemIds) : UiCommand;
 
     /// <summary>
-    /// 選んだ商品へ同じ変更をまとめて当てる（選択の帯のタグ・属性・お気に入り・非表示・更新の通知。ユーザ判断 2026-11-20）。
+    /// 選んだ商品へ同じ変更をまとめて当てる（選択の帯のタグ・属性・お気に入り・非表示・更新の通知。ユーザ判断）。
     /// 商品ごとに錠の中で今の値に当て、既にそうなっている商品は書かずに数える。結果は <see cref="CommandResult.ItemsChanged"/>
     /// </summary>
     public record ChangeItems(IReadOnlyList<string> ItemIds, Services.BulkItemChange Change) : UiCommand;
 
     /// <summary>
     /// 対応アバター・共通素体の行を足す・消す・戻す（商品ページ・編集画面）。変え方を渡し、**錠の中で今の一覧に当てる**
-    /// （点検22：画面の写しの一覧を丸ごと書き戻すと、開いている間に検出が足した・確認済みにした行を古い一覧に戻した）。
+    /// （画面の写しの一覧を丸ごと書き戻すと、開いている間に検出が足した・確認済みにした行を古い一覧に戻した）。
     /// 変えない方は null。
     /// </summary>
     public record ChangeAvatarLinks(
@@ -445,13 +445,13 @@ public abstract record UiCommand
 
     /// <summary>
     /// 改変を複製する。外した行・blueprint ID・写真は写さない。
-    /// 名前は画面の窓で聞いた物（feedback 2026-11-18）。null なら「〇〇のコピー」を Core が決める（外から使う道と前の呼び方のため）。
-    /// <paramref name="AvatarItemId"/> は複製先のアバター（U9・2026-12-01）。null なら複製元と同じアバター
+    /// 名前は画面の窓で聞いた物。null なら「〇〇のコピー」を Core が決める（外から使う道と前の呼び方のため）。
+    /// <paramref name="AvatarItemId"/> は複製先のアバター。null なら複製元と同じアバター
     /// </summary>
     public record DuplicateModification(string Id, string? Name = null, string? AvatarItemId = null) : UiCommand;
 
     /// <summary>
-    /// 今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01）。ID と写真はそのまま。元のアバターの商品の行と行の「確認した」を外し、
+    /// 今ある改変のアバターを変える（ユーザ判断）。ID と写真はそのまま。元のアバターの商品の行と行の「確認した」を外し、
     /// <paramref name="ClearBlueprint"/> なら blueprint ID も外す。保存した検索の、前のアバターの下のこの改変も新しいアバターの下へ移す。
     /// 結果は <see cref="CommandResult.ModificationAvatarChanged"/>
     /// </summary>
@@ -464,21 +464,21 @@ public abstract record UiCommand
 
     public record SetModificationMemo(string Id, string? Memo) : UiCommand;
 
-    /// <summary>VRChat の blueprint ID（<c>avtr_…</c>）。空で外す（ユーザ指示 2026-09-19）</summary>
+    /// <summary>VRChat の blueprint ID（<c>avtr_…</c>）。空で外す（ユーザ指示）</summary>
     public record SetModificationBlueprintId(string Id, string? BlueprintId) : UiCommand;
 
     /// <summary>Unityプロジェクトを紐付ける。null で外す</summary>
     public record SetModificationProject(string Id, string? Path) : UiCommand;
 
     /// <summary>
-    /// Unity プロジェクトの場所を付け替える（フォルダを移した・名前を変えた。ユーザ判断 2026-11-10）。
+    /// Unity プロジェクトの場所を付け替える（フォルダを移した・名前を変えた。ユーザ判断）。
     /// 改変の紐付け・プロジェクトを調べた控え・保存した検索の条件の、<paramref name="From"/> を <paramref name="To"/> に替える。
     /// 結果は <see cref="CommandResult.UnityProjectRelocated"/>
     /// </summary>
     public record RelocateUnityProject(string From, string To) : UiCommand;
 
     /// <summary>
-    /// 使ったものの更新の促しに、この改変で「確認した」を押す（改変ごと・ユーザ判断 2026-11-09・<c>docs/spec/used-updates.md</c>）。
+    /// 使ったものの更新の促しに、この改変で「確認した」を押す（改変ごと・ユーザ判断・<c>docs/spec/used-updates.md</c>）。
     /// その商品の行（外した行を除く）に今の日時を書く。後でまた更新が来れば、行の札はまた出る。
     /// </summary>
     public record CheckModificationUpdate(string Id, string ItemId) : UiCommand;
@@ -495,11 +495,11 @@ public abstract record UiCommand
     /// <summary>使ったものをいくつか、1回の保存で足す。途中で失敗して一部だけ残ることが無い</summary>
     public record AddModificationMembers(string Id, IReadOnlyList<Models.ModificationMember> Members) : UiCommand;
 
-    // 使ったものを指すのは**位置ではなく行そのもの**（ユーザ判断 2026-09-21・J5）。
+    // 使ったものを指すのは**位置ではなく行そのもの**（ユーザ判断5）。
     // 画面は読み込んだ時点の位置を送るので、その間に並びが変わると別の行に当たっていた。
     // 並びは配列の順のまま（人が並べ替えられる）で、指し方だけを変える
 
-    /// <summary>外す・戻す（行と記録は残す。ユーザ指示 2026-09-19）。</summary>
+    /// <summary>外す・戻す（行と記録は残す。ユーザ指示）。</summary>
     public record SetModificationMemberDetached(string Id, Models.ModificationMember Member, bool Detached) : UiCommand;
 
     /// <summary>完全に消す（外した行の「削除」から。記録も残らない）。</summary>
@@ -507,7 +507,7 @@ public abstract record UiCommand
 
     public record MoveModificationMember(string Id, Models.ModificationMember Member, int Delta) : UiCommand;
 
-    /// <summary>商品の欄ごと動かす（送る順が商品ごとのとき。欄の中の行は一緒に動く。ユーザ判断 2026-11-20）。<c>Delta</c> は欄の数。</summary>
+    /// <summary>商品の欄ごと動かす（送る順が商品ごとのとき。欄の中の行は一緒に動く。ユーザ判断）。<c>Delta</c> は欄の数。</summary>
     public record MoveModificationItem(string Id, string ItemId, int Delta) : UiCommand;
 
     /// <summary>同じ商品の欄の中で行（ファイル）を動かす。ほかの商品の行の位置は変えない。</summary>
@@ -521,7 +521,7 @@ public abstract record UiCommand
         string Id, Models.ModificationMember Member, IReadOnlyList<Models.ModificationMember> Members) : UiCommand;
 
     /// <summary>
-    /// 記録した使ったファイルを人が選び直す（ユーザ指示 2026-11-11）。<c>Files</c> が空なら記録を空に戻し、2つならその行の場所に2行並ぶ。
+    /// 記録した使ったファイルを人が選び直す（ユーザ指示）。<c>Files</c> が空なら記録を空に戻し、2つならその行の場所に2行並ぶ。
     /// 上の <see cref="RecordModificationMemberFiles"/> は「記録の無い行に、送るときに選んだ物を入れる」専用で、記録のある行・外した行は書かない
     /// （送る道の競合の守り）。選び直しはその守りを外すので、命令を分けた
     /// </summary>
@@ -551,7 +551,7 @@ public abstract record UiCommand
     /// 待ち時間が長く、黙って待たせるわけにいかないため。
     /// <c>Listed</c> は未確定の一覧にあるファイルの場所。同じフォルダの兄弟の zip の間で変わる語（アバター名など）を検索語から外すのに使う。
     /// <c>Layout</c> は使う人が指定したフォルダの置き方から読んだフォルダ名（<c>docs/spec/folder-layout.md</c>）。画面が手元の商品と設定から組む（読むだけ）。
-    /// <c>Owners</c> はこの対象で引く未確定のファイルのハッシュ。**控えのある対象なら、結果で控えを置き換える**（「再検索」。ユーザ判断 2026-11-11）。
+    /// <c>Owners</c> はこの対象で引く未確定のファイルのハッシュ。**控えのある対象なら、結果で控えを置き換える**（「再検索」。ユーザ判断）。
     /// 控えの無い対象には書かない。
     /// </summary>
     public record ProposeCandidates(
@@ -570,7 +570,7 @@ public abstract record UiCommand
         IReadOnlySet<string>? Remaining = null) : UiCommand;
 
     /// <summary>
-    /// BOOTH で見つからなくなった商品の、新しいIDの候補を探す（「IDを変える」の自動検索。ユーザ判断 2026-10-06）。
+    /// BOOTH で見つからなくなった商品の、新しいIDの候補を探す（「IDを変える」の自動検索。ユーザ判断）。
     /// **何も書かない。**選んだ候補はIDの欄に入るだけで、移すのは下見を見てから。
     /// 名前と場所は画面が手元の記録から読んで渡す（読むだけの処理は画面から直に呼んでよい）。
     /// </summary>
@@ -606,7 +606,7 @@ public abstract record UiCommand
     public record DetachFile(string ItemId, string Hash, bool DeleteItemWhenEmpty = false) : UiCommand;
 
     /// <summary>
-    /// 同じ場所で新しい中身に置き換わった古い版の記録を、商品から消す（商品ページの「古い版の記録を片付ける」・2026-10-05・点検の8）。
+    /// 同じ場所で新しい中身に置き換わった古い版の記録を、商品から消す（商品ページの「古い版の記録を片付ける」）。
     /// ディスクには触らない。まだ古い版のときだけ消す。
     /// </summary>
     public record ForgetOldVersion(string ItemId, string Hash) : UiCommand;
@@ -639,7 +639,7 @@ public abstract record UiCommand
     public record SetFileVariations(string ItemId, IReadOnlyDictionary<string, long?> VariationByHash) : UiCommand;
 
     /// <summary>
-    /// 使おうとして見たファイルの在る・無いを、記録の「見つからなくなった日時」に当てる（商品ページ・開く・Unityへ送る。ユーザ判断 2026-10-04）。
+    /// 使おうとして見たファイルの在る・無いを、記録の「見つからなくなった日時」に当てる（商品ページ・開く・Unityへ送る。ユーザ判断）。
     /// 書いたら <see cref="CommandResult.ItemSaved"/>、変える物が無ければ <see cref="CommandResult.Done"/>。
     /// </summary>
     public record NoteFilePresence(string ItemId, IReadOnlyList<Services.FileSighting> Sightings) : UiCommand;
@@ -661,7 +661,7 @@ public abstract record UiCommand
         IProgress<Storage.BackupProgress>? Progress = null) : UiCommand;
 
     /// <summary>
-    /// 保存先を引っ越す・置き換える（ユーザ判断 2026-09-20・E8）。
+    /// 保存先を引っ越す・置き換える（ユーザ判断8）。
     /// **ここを通すのは、書き込みを止めてから運ぶため**——前は画面が直に呼んでいて、
     /// 運んでいる間の書き込みが素通りし、コピー済みへ書いた分が元を消すときに失われていた。
     /// 画面のスレッドも塞いでいた（数GBならその間ずっと無反応）。
@@ -686,7 +686,7 @@ public abstract record UiCommand
 
     /// <summary>
     /// 商品ページで選んだ・落としたファイルを、この商品に結ぶ（結果は <see cref="CommandResult.FileAttached"/>）。
-    /// 作者が同じ物を新しいIDで出し直したとき、ファイルの手掛かりは古いIDを指すので、取り込みでは結べない（ユーザ指示 2026-10-06）。
+    /// 作者が同じ物を新しいIDで出し直したとき、ファイルの手掛かりは古いIDを指すので、取り込みでは結べない（ユーザ指示）。
     /// 除外している・ほかの商品が持つときは、何も書かずにそう返る。窓で聞いて頼まれたときだけ、
     /// <paramref name="LiftExclusion"/>・<paramref name="OtherHolders"/> を決めて呼び直す（<see cref="SwapFolderForArchive"/> と同じ）。
     /// </summary>
@@ -698,7 +698,7 @@ public abstract record UiCommand
 
     /// <summary>
     /// <paramref name="SourceItemId"/> の記録にあるファイル（<paramref name="Hash"/>）を、記録を写してこの商品に結ぶ
-    /// （ファイルの割り振りのサブ画面・plan 30。結果は <see cref="CommandResult.FileAttached"/>）。
+    /// （ファイルの割り振りのサブ画面。結果は <see cref="CommandResult.FileAttached"/>）。
     /// <see cref="AttachFile"/> と違ってファイルを読まないので、見つからないファイルも付けられ、大きい zip を読み直さない。
     /// 除外・ほかの持ち主の扱いは <see cref="AttachFile"/> と同じ（割り振る画面は <c>Share</c> で呼ぶ）。
     /// </summary>
@@ -745,13 +745,13 @@ public abstract record UiCommand
     public record DeleteImportedItems : UiCommand;
 
     /// <summary>
-    /// 前の起動で途中で止まった操作（IDの変更・タグや属性の名前の変更）の続きを済ませる（pending-operations.json。ユーザ判断 2026-10-06「A」）。
-    /// 起動したときに主画面が1回送る。通知の「今すぐ続ける」は <paramref name="OperationId"/> でその1件だけを送る（ユーザ判断 2026-11-18・open 145）。
+    /// 前の起動で途中で止まった操作（IDの変更・タグや属性の名前の変更）の続きを済ませる（pending-operations.json。ユーザ判断「A」）。
+    /// 起動したときに主画面が1回送る。通知の「今すぐ続ける」は <paramref name="OperationId"/> でその1件だけを送る（ユーザ判断・open 145）。
     /// BOOTHへは問い合わせない。結果は扱った記録の件数
     /// </summary>
     /// <param name="OperationId">続ける記録の ID。null なら残っている物を全部。</param>
     /// <summary>
-    /// 手元のショップ（<paramref name="FromKey"/> は <c>local-</c> の鍵）を、貼った URL の BOOTH のショップへ紐付ける（ユーザ判断 2026-11-28）。
+    /// 手元のショップ（<paramref name="FromKey"/> は <c>local-</c> の鍵）を、貼った URL の BOOTH のショップへ紐付ける（ユーザ判断）。
     /// その鍵の商品を全部移し、星・メモ・外のソフトの情報も移す。BOOTH へは問い合わせない（<see cref="Services.LocalShopLinker"/>）
     /// </summary>
     public record LinkLocalShop(string FromKey, string Url) : UiCommand;
@@ -777,45 +777,45 @@ public abstract record UiCommand
     public record AddNotification(Models.NotificationRecord Record) : UiCommand;
 
     /// <summary>
-    /// 見つからない手元のファイルを、選んだフォルダの中から**中身で**探して結び直す（G17）。
+    /// 見つからない手元のファイルを、選んだフォルダの中から**中身で**探して結び直す。
     /// 結果は <see cref="CommandResult.MissingFilesSearched"/> で返る。
-    /// <paramref name="Folders"/> は窓で選んだ探す場所（監視フォルダ＋この回だけ足した場所。点検 11-A）。null なら監視フォルダ。
+    /// <paramref name="Folders"/> は窓で選んだ探す場所（監視フォルダ＋この回だけ足した場所）。null なら監視フォルダ。
     /// 足した場所は監視にも設定にも書かない。
     /// </summary>
-    /// <summary>見つからないファイル・フォルダの記録を、数えた控えの範囲でまとめて消す（ユーザ判断 2026-10-07）。</summary>
+    /// <summary>見つからないファイル・フォルダの記録を、数えた控えの範囲でまとめて消す（ユーザ判断）。</summary>
     public record ForgetMissingFiles(Services.MissingRecordPlan Plan) : UiCommand;
 
-    /// <summary>形式を上げる前に取った控え（<c>format-backups</c>）を全部消す（設定の「データ」・ユーザ判断 2026-10-08）。</summary>
+    /// <summary>形式を上げる前に取った控え（<c>format-backups</c>）を全部消す（設定の「データ」・ユーザ判断）。</summary>
     public record DeleteFormatBackups : UiCommand;
 
     /// <summary>
-    /// 通知の保管庫が設定の容量を超えていたら、古い月から丸ごと消す。最後に残った月は消さずに新しい側の半分を残す（ユーザ判断 2026-11-10）。
+    /// 通知の保管庫が設定の容量を超えていたら、古い月から丸ごと消す。最後に残った月は消さずに新しい側の半分を残す（ユーザ判断）。
     /// **アプリを閉じるときに1回だけ送る**（人の操作ではないが、保存先に書く操作なので命令を通す。動画のタイトルの整理と同じ）。
     /// </summary>
     /// <param name="RewriteLimit">
     /// 最後の月を半分に書き直す間の上限。門が開くのを待つ上限（呼び手の取り消し）とは分ける：
-    /// 50MB の月の書き直しは約3秒かかり（2026-11-10 に測った）、門を待つための短い上限に入れるとほぼ毎回打ち切られていた。null なら呼び手の取り消しだけ
+    /// 50MB の月の書き直しは約3秒かかり（測った）、門を待つための短い上限に入れるとほぼ毎回打ち切られていた。null なら呼び手の取り消しだけ
     /// </param>
     public record TrimNotificationArchive(TimeSpan? RewriteLimit = null) : UiCommand;
 
     /// <summary>
-    /// 外から使う API の設定（api-settings.json）を変える（設定の「API」・2026-10-12）。設定と同じく変え方を関数で渡し、
+    /// 外から使う API の設定（api-settings.json）を変える（設定の「API」）。設定と同じく変え方を関数で渡し、
     /// ディスクの今の値に錠の中で当てる（手でファイルを書き換えていても、画面が触っていない項目を古い値で消さない）。
     /// </summary>
     public record ChangeApiSettings(Func<Models.ApiSettings, Models.ApiSettings> Change) : UiCommand;
 
     /// <summary>
-    /// 外から使う API に許したソフトの一覧（api-clients.json）を変える（設定の「つないでいるソフト」：権限を変える・取り消す。plan 31）。
+    /// 外から使う API に許したソフトの一覧（api-clients.json）を変える（設定の「つないでいるソフト」：権限を変える・取り消す）。
     /// 許す・使った日時は API が同じ入れ物の錠の中で書くので、丸ごと書き戻さず、今の値に当てる関数で渡す
     /// </summary>
     public record ChangeApiClients(Func<Models.ApiClientList, Models.ApiClientList> Change) : UiCommand;
 
-    /// <summary>新しい版の確認の記録を変える（新しい版の帯を × で閉じた版を覚える。ユーザ判断 2026-10-08）。</summary>
+    /// <summary>新しい版の確認の記録を変える（新しい版の帯を × で閉じた版を覚える。ユーザ判断）。</summary>
     public record ChangeUpdateCheck(Func<Services.UpdateCheckRecord, Services.UpdateCheckRecord> Change) : UiCommand;
 
     /// <summary>
     /// 見つからないファイル・登録フォルダを、選んだフォルダの中から探して結び直す（取り込み画面・商品ページ・検索の選択の帯）。
-    /// <paramref name="ItemIds"/> を渡すとその商品の分だけを探す（null は全商品。ユーザ判断 2026-11-20）。
+    /// <paramref name="ItemIds"/> を渡すとその商品の分だけを探す（null は全商品。ユーザ判断）。
     /// </summary>
     public record FindMissingFiles(
         IProgress<(int Hashed, string? Detail)>? Progress = null,
@@ -823,7 +823,7 @@ public abstract record UiCommand
         IReadOnlyList<string>? ItemIds = null) : UiCommand;
 
     /// <summary>
-    /// 見つからない登録フォルダの場所を、探した結果の候補から人が選んだ場所に差し替える（見つからない・移動の点検 10-A）。
+    /// 見つからない登録フォルダの場所を、探した結果の候補から人が選んだ場所に差し替える。
     /// 商品ごとの錠の中で今の値に当てる。成功は <see cref="CommandResult.ItemSaved"/>。
     /// </summary>
     public record RelocateFolder(string ItemId, string FromPath, string ToPath) : UiCommand;
@@ -955,7 +955,7 @@ public abstract record CommandResult
     /// </summary>
     public record PreviewNotOnBooth(string ItemId, string Message) : CommandResult;
 
-    /// <param name="BoothUnreachable">BOOTH に届かなかったか（E3）。0件でも「無い」と言い切らないため。</param>
+    /// <param name="BoothUnreachable">BOOTH に届かなかったか。0件でも「無い」と言い切らないため。</param>
     public record CandidatesProposed(
         IReadOnlyList<Resolution.ResolutionCandidate> Candidates, bool BoothUnreachable = false) : CommandResult;
 
@@ -981,7 +981,7 @@ public abstract record CommandResult
     /// <summary>一時フォルダへ展開した。</summary>
     public record Unpacked(string Folder) : CommandResult;
 
-    /// <summary>見つからないファイルを探した結果（G17）。</summary>
+    /// <summary>見つからないファイルを探した結果。</summary>
     public record MissingFilesSearched(Services.MissingFileSearchResult Result) : CommandResult;
 
     public record MissingRecordsForgotten(Services.MissingRecordCleanup Result) : CommandResult;
