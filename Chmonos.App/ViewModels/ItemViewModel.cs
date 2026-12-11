@@ -1343,6 +1343,12 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         : "ファイルなし";
 
     /// <summary>
+    /// 同じ中身が複数箇所にある物があるか。件数と容量の数え方の注釈（「同じ中身のファイルは1件として…」）は、
+    /// 数え方が見た目と食い違う商品でだけ出す（重複の無い商品では常に出ていて、読んでも何も分からなかった。Gemini のレビュー P2・2026-12-11）
+    /// </summary>
+    public bool HasDuplicateFiles => Item.Local.OwnedFiles.Any(file => file.Paths.Count > 1);
+
+    /// <summary>
     /// 入手日。手入力が無ければファイルの日付で代え、代えたことを明記する。
     /// 補った値を手入力と同じ顔で出すと、記録として信用できなくなる。
     /// </summary>

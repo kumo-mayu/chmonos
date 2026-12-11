@@ -181,6 +181,20 @@ public class ItemFileRowTests
     // ---- 商品ページを通して ----
 
     [Fact]
+    public Task 数え方の注釈は_同じ中身が複数の場所にある商品でだけ出す() => TestApp.Run(async app =>
+    {
+        var single = Make.Item("1000011", "作り物の衣装").WithFiles(Make.File(app.NewFile("single.zip")));
+        var twice = Make.Item("1000012", "作り物の帽子").WithFiles(
+            Make.File(app.NewFile("single-b.zip")) with { Paths = [app.NewFile("twice-a.zip"), app.NewFile("twice-b.zip")] });
+        await app.AddItemAsync(single);
+        await app.AddItemAsync(twice);
+        var main = await app.StartAsync();
+
+        Assert.False(new ItemViewModel(single, app.Services, main, main.Thumbnails).HasDuplicateFiles);
+        Assert.True(new ItemViewModel(twice, app.Services, main, main.Thumbnails).HasDuplicateFiles);
+    });
+
+    [Fact]
     public Task 商品ページは_在る物と無い物を確かめて札を付ける() => TestApp.Run(async app =>
     {
         var present = app.NewFile("present.zip");

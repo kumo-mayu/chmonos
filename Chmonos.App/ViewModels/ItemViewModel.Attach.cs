@@ -406,6 +406,7 @@ public sealed partial class ItemViewModel
         LocalFiles.Clear();
         BuildLocalFiles();
         OnPropertyChanged(nameof(FileSummary));
+        OnPropertyChanged(nameof(HasDuplicateFiles));
         if (ShowsUseActions)
         {
             LoadUnityPackagesAsync().Forget();
