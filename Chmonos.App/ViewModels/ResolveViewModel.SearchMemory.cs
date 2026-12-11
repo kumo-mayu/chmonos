@@ -193,6 +193,8 @@ public sealed partial class ResolveViewModel
     /// </summary>
     private void OnCandidateSearchRemembered(string target) => RunOnUiThread(() =>
     {
+        // 「候補あり」の件数は、選んでいない対象の控えでも変わる
+        RefreshStatusFilters();
         if (!string.Equals(SearchTargetPath, target, StringComparison.OrdinalIgnoreCase))
         {
             return;
@@ -237,5 +239,8 @@ public sealed partial class ResolveViewModel
         OnPropertyChanged(nameof(ProposeButtonText));
         OnPropertyChanged(nameof(CandidatesEmptyText));
         OnPropertyChanged(nameof(ProposeHint));
+
+        // 開いている間の覚え（控えに書かない結果も含む）で「候補あり」が増える
+        RecountStatusFilters();
     }
 }

@@ -47,6 +47,7 @@ public sealed partial class ResolveViewModel
 
         OnPropertyChanged(nameof(CheckedCount));
         OnPropertyChanged(nameof(HasChecked));
+        RefreshGroupChecks();
         OnPropertyChanged(nameof(LocalIdPreview));
         OnPropertyChanged(nameof(AssignOutcomeText));
 
@@ -94,31 +95,6 @@ public sealed partial class ResolveViewModel
 
     private static string NameDraftOf(UnresolvedRow row)
         => Chmonos.Core.Resolution.FileNameQuery.ToNameDraft(row.Origin?.ArchiveName ?? row.FileName);
-
-    /// <summary>
-    /// 同じフォルダのものをまとめて選ぶ。
-    /// 1つのアーカイブを展開した中身が並んでいることが多く、
-    /// それらは1件ずつ判断する必要がないため。
-    /// </summary>
-    private void SelectFolder(object? parameter)
-    {
-        if (parameter is not string directory)
-        {
-            return;
-        }
-
-        ChangeChecksTogether(() =>
-        {
-            foreach (var row in Files.Where(row =>
-                string.Equals(row.GroupKey, directory, StringComparison.OrdinalIgnoreCase)))
-            {
-                row.IsSelected = true;
-            }
-        });
-
-        // 右にそのフォルダの話（展開元のzipが無いときの片付け方など）を出すため、フォルダのファイルを1つ選ぶ（ユーザ指示 2026-09-17）
-        FocusFolder(directory);
-    }
 
     private string? _activeGroup;
 
@@ -173,28 +149,28 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// zipから展開した中身の束の見出し（三角の右の文字の所）を押したとき（ユーザ判断 2026-11-18）。
-    /// 元のzipが一覧にあれば「元zipで登録」（zipの行を選ぶ）、無ければ「まとめて扱う」（束を対象にする）の、先に当たる方だけを効かせる。
-    /// 2つを続けて効かせると、後の「まとめて扱う」が中身の行を選び直し、zipの行の選択が消える。束を開くのは画面の側
+    /// 束の見出し（三角の右の文字の所）を押したとき：束を対象にする（2026-12-11・設計 B）。
+    /// zipの中身の束は束を立て、フォルダの束は見えている先頭の行を選ぶ（どちらも右の帯が「zipの中身 n 件」「フォルダの n 件」になる）。
+    /// 前（ユーザ判断 2026-11-18）は、元のzipが一覧にあればzipの行へ選び替えていた。「元zipで登録」は右の帯に1本化したので、ここでは選び替えない。
+    /// 束を開くのは画面の側
     /// </summary>
-    /// <param name="parameter">束の鍵（zipの名前）。</param>
+    /// <param name="parameter">束の鍵（<see cref="UnresolvedRow.GroupKey"/>）。</param>
     private void ActivateGroup(object? parameter)
     {
-        if (parameter is not string key)
+        if (parameter is not string key
+            || Files.FirstOrDefault(row => MatchesFilter(row) && string.Equals(row.GroupKey, key, StringComparison.OrdinalIgnoreCase)) is not { } first)
         {
             return;
         }
 
-        var toOrigin = Files.Any(row => row.CanTreatAsOriginZip
-            && string.Equals(row.GroupKey, key, StringComparison.OrdinalIgnoreCase));
-        if (toOrigin)
-        {
-            TreatAsOriginZip(key);
-        }
-        else
+        if (first.HasOrigin)
         {
             SelectGroup(key);
+            return;
         }
+
+        DropSingleFile();
+        Selected = first;
     }
 
     /// <summary>見えている行だけを選ぶ。探して絞っているときに、見えない行までまとめて外したり確定したりしないため。</summary>
@@ -214,33 +190,9 @@ public sealed partial class ResolveViewModel
         }
     });
 
-    /// <summary>
-    /// 元のzipが残っている中身を「元zipで登録」：元のzipの行を選ぶ。そのままzipで登録すれば、中身は一覧から消える。
-    /// 前は中身を管理対象から除外していたが、外した記録は残り続けるので、後でzipを消しても中身が戻らなかった
-    /// （ユーザ判断 2026-09-17：登録済みのzipの中身は出さないだけにする、と揃えた）。
-    /// </summary>
-    /// <param name="parameter">中身の束の鍵（zipの名前）か、1行で出ている中身の行。</param>
-    private void TreatAsOriginZip(object? parameter)
-    {
-        var content = parameter switch
-        {
-            UnresolvedRow row when row.HasOriginZip => row,
-            string key => Files.FirstOrDefault(row => row.HasOriginZip
-                && string.Equals(row.GroupKey, key, StringComparison.OrdinalIgnoreCase)),
-            _ => null,
-        };
-        if (content is null)
-        {
-            return;
-        }
-
-        Selected = content;
-        UseOriginZip();
-    }
-
     /// <summary>決めた行をまとめて管理対象から除外する。外す前に件数と名前を見せて聞く。外したら true。</summary>
     /// <param name="lead">確認の窓の頭に置く、なぜ外すのかの一文（無ければ出さない）。</param>
-    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null)
+    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null, bool confirm = true)
     {
         if (targets.Count == 0)
         {
@@ -253,7 +205,7 @@ public sealed partial class ResolveViewModel
             sample += $"\n…ほか {targets.Count - 8} 件";
         }
 
-        var answer = Services.Notice.Show(
+        var answer = !confirm ? System.Windows.MessageBoxResult.OK : Services.Notice.Show(
             (lead is null ? string.Empty : lead + "\n\n")
             + $"{targets.Count} 件を管理対象から除外します。\n\n{sample}\n\n"
             + "ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。",

@@ -112,7 +112,7 @@ public class ResolveTargetTests
     });
 
     [Fact]
-    public Task このファイルだけの後に_まとめて扱うを押すと_束に戻る() => TestApp.Run(async app =>
+    public Task このファイルだけの後に_束の見出しを押すと_束に戻る() => TestApp.Run(async app =>
     {
         var (_, resolve) = await OpenBundleAsync(app);
         resolve.Selected = Row(resolve, "costume.psd");
@@ -120,7 +120,7 @@ public class ResolveTargetTests
         var key = Row(resolve, "costume.psd").GroupKey;
 
         // 代表の行が今選んでいる行と同じでも、帯と対象を束に揃える
-        resolve.SelectGroupCommand.Execute(key);
+        resolve.ActivateGroupCommand.Execute(key);
 
         Assert.False(resolve.SingleFileOnly);
         Assert.True(resolve.IsUnitTarget);
@@ -132,7 +132,7 @@ public class ResolveTargetTests
     });
 
     [Fact]
-    public Task 束の見出しを押すと_元のzipが一覧にあればzipの行を選び_無ければ束を対象にする() => TestApp.Run(async app =>
+    public Task 束の見出しを押すと_元のzipが一覧にあっても選び替えず束を対象にし_元zipで登録は右の帯に出る() => TestApp.Run(async app =>
     {
         // 元のzipが一覧にある束（zip もディスクにある）と、zip を消した束
         var listedZip = app.NewFile(@"dl\costume_set.zip");
@@ -144,12 +144,13 @@ public class ResolveTargetTests
             Unresolved(app.NewFile(@"unpacked\hair_set\hair.unitypackage"), goneZip),
             Unresolved(app.NewFile(@"unpacked\hair_set\hair.psd"), goneZip));
 
-        // 元zipで登録が先：zipの行を選ぶ（後のまとめて扱うは効かせない。効かせると中身の行を選び直してzipの選択が消える）
+        // 2026-12-11（設計 B）から、zipの行へは選び替えない。元zipで登録は右の帯の1か所だけ
         resolve.ActivateGroupCommand.Execute(Row(resolve, "costume.psd").GroupKey);
-        Assert.Equal("costume_set.zip", resolve.Selected?.FileName);
-        Assert.Equal("costume_set.zip", resolve.TargetText);
+        Assert.NotEqual("costume_set.zip", resolve.Selected?.FileName);
+        Assert.True(resolve.HasActiveGroup);
+        Assert.True(resolve.HasOriginZipChoice);
 
-        // 元のzipが一覧に無い束は、まとめて扱う（束が対象）
+        // 元のzipが一覧に無い束も、まとめて扱う（束が対象）
         resolve.ActivateGroupCommand.Execute(Row(resolve, "hair.psd").GroupKey);
         Assert.True(resolve.HasActiveGroup);
         Assert.Equal("元zip「hair_set.zip」の中身 2 件", resolve.TargetText);

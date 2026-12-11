@@ -83,6 +83,14 @@ public sealed partial class ResolveViewModel
             : $"{Shortcuts.Display(Shortcuts.GestureOf(_main.Shortcuts, ShortcutAction.SaveAndNext))} でも登録できます。";
 
     /// <summary>
+    /// 上のバーの「除外する」の吹き出し。戻せることを先に言い、除外のキーがあればそれも1文で添える（設定で変えたキーを出す）。
+    /// </summary>
+    public string ExcludeToolTip
+        => Shortcuts.Parse(Shortcuts.GestureOf(_main.Shortcuts, ShortcutAction.ResolveExclude)) is null
+            ? "ファイルは消しません。「除外の解除…」から戻せます。"
+            : $"ファイルは消しません。{Shortcuts.Display(Shortcuts.GestureOf(_main.Shortcuts, ShortcutAction.ResolveExclude))} でも除外できます。";
+
+    /// <summary>
     /// 登録のショートカット。守りは「このIDで登録」のボタンと同じ（確かめた商品がある・取得や登録の最中でない・元zipで止めていない）に、
     /// **欄の文字が確かめた商品と同じであること**を足す。ボタンは下に出ている商品を見て押すが、キーは欄に打った直後に押せるので、
     /// 打ち直して確かめていないIDのまま、前に確かめた商品へ結んでしまう。

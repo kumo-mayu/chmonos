@@ -13,6 +13,18 @@
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
+        <!-- 一覧の状態の絞り込み。数が出入りするので、つないだ切り替えではなく1つずつ角を丸めて離し、狭い幅では折り返す -->
+        <Style x:Key="ResolveStatusChip" TargetType="RadioButton" BasedOn="{StaticResource SegmentButton}">
+            <Setter Property="Margin" Value="0,0,5,5" />
+            <Setter Property="Height" Value="26" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="GroupName" Value="ResolveStatus" />
+            <Setter Property="Tag">
+                <Setter.Value>
+                    <CornerRadius>6</CornerRadius>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!--
             登録している間の帯（ユーザ指示 2026-09-29：押した後に何も出ず、どうなっているのか分からなかった）。
             押したボタンのすぐ下に出すので、置く所ごとに Visibility だけを変えて使い回す。中身は画面の ViewModel に結ぶ
@@ -276,6 +288,27 @@
                                     ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
                                     Visibility="{Binding HasFilterText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                         </Grid>
+                        <!--
+                            状態で絞る（2026-12-11・設計 B）。0件の物は出さず、「候補あり」は先回りの自動検索の設定が入のときだけ（ユーザ判断 §5）。
+                            どれも出ないときは「すべて」だけ並べても選べないので、並びごと出さない
+                        -->
+                        <WrapPanel Margin="0,0,0,3" AutomationProperties.AutomationId="ResolveStatusFilters"
+                                   Visibility="{Binding ShowsStatusFilters, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <RadioButton Style="{StaticResource ResolveStatusChip}" Content="{Binding AllFilterText}"
+                                         IsChecked="{Binding IsStatusAll, Mode=TwoWay}" AutomationProperties.AutomationId="ResolveStatusAll" />
+                            <RadioButton Style="{StaticResource ResolveStatusChip}" Content="{Binding CandidatesFilterText}"
+                                         IsChecked="{Binding IsStatusCandidates, Mode=TwoWay}" AutomationProperties.AutomationId="ResolveStatusCandidates"
+                                         ToolTip="取り込みの手掛かりか自動検索で、候補が見つかったファイルです。"
+                                         Visibility="{Binding ShowsCandidatesFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <RadioButton Style="{StaticResource ResolveStatusChip}" Content="{Binding NotOnBoothFilterText}"
+                                         IsChecked="{Binding IsStatusNotOnBooth, Mode=TwoWay}" AutomationProperties.AutomationId="ResolveStatusNotOnBooth"
+                                         ToolTip="読み取れた商品IDが、BOOTHで見つからなかったファイルです。"
+                                         Visibility="{Binding ShowsNotOnBoothFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <RadioButton Style="{StaticResource ResolveStatusChip}" Content="{Binding BrokenFilterText}"
+                                         IsChecked="{Binding IsStatusBroken, Mode=TwoWay}" AutomationProperties.AutomationId="ResolveStatusBroken"
+                                         ToolTip="zipとして開けなかったファイルです。"
+                                         Visibility="{Binding ShowsBrokenFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        </WrapPanel>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="すべて選択" Style="{StaticResource SmallButton}" Command="{Binding SelectAllCommand}" />
                             <Button Content="選択を解除" Style="{StaticResource SmallButton}" Margin="7,0,0,0"
@@ -353,10 +386,23 @@
                                                         <Expander.Header>
                                                             <!-- 見出しは中身に合わせて縮まないので、束の幅（左の列の幅）から開け閉めの印の分を引いた幅にする。前は270で固定で、列を広げても長いパスが切れたままだった（ユーザ指示 2026-09-17） -->
                                                             <!-- 上下の 7 は、三角の型にする前（既定の型は見出しの押す所に 1px の外の余白を持っていた）と同じ高さにするため（点検 2026-09-30 の D） -->
-                                                            <!-- zipから展開した中身の束は、文字の所を押すと開いて「元zipで登録」か「まとめて扱う」を効かせる。三角は開け閉めだけ（ユーザ判断 2026-11-18・OnGroupHeaderPreviewMouseDown） -->
-                                                            <StackPanel PreviewMouseLeftButtonDown="OnGroupHeaderPreviewMouseDown"
+                                                            <!--
+                                                                文字の所を押すと開いて束を対象にする（右の帯が「zipの中身 n 件」）。三角は開け閉めだけ（OnGroupHeaderPreviewMouseDown）。
+                                                                見出しのボタン（まとめて扱う・元zipで登録・このフォルダを選択）は撤去し、チェック1つで束の見えている行を入れる・外す。
+                                                                一部だけ入っていれば中間の印（2026-12-11・設計 B。2026-11-18 の「元zipが一覧にあればzipの行へ選び替える」は、元zipで登録を右の帯に1本化したのでやめた）
+                                                            -->
+                                                            <DockPanel PreviewMouseLeftButtonDown="OnGroupHeaderPreviewMouseDown"
                                                                         Background="Transparent"
                                                                         Margin="2,7,0,7" Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=GroupItem}, Converter={x:Static vm:SubtractConverter.Instance}, ConverterParameter=40}">
+                                                                <!-- 印は先頭の行から読む（束の全行が同じ値を持つ）。入れ外しは命令がする（押した瞬間の印は命令の後の値で上書きされる） -->
+                                                                <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,1,8,0"
+                                                                          IsChecked="{Binding Items[0].GroupCheckState, Mode=OneWay}"
+                                                                          Command="{Binding DataContext.ToggleGroupChecksCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                          CommandParameter="{Binding Name}"
+                                                                          AutomationProperties.AutomationId="ResolveGroupCheck"
+                                                                          AutomationProperties.Name="{Binding Name, StringFormat={}{0}をまとめて選ぶ}"
+                                                                          ToolTip="この束のファイルをまとめて選びます。" />
+                                                                <StackPanel>
                                                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"
                                                                            ToolTip="{Binding Name}">
                                                                     <TextBlock.Style>
@@ -386,36 +432,9 @@
                                                                     <TextBlock Text="{Binding ItemCount, StringFormat={}{0} 件}"
                                                                                Style="{StaticResource Mono}" FontSize="11"
                                                                                VerticalAlignment="Center" />
-                                                                    <!-- 束の数だけ並ぶので、どの束のボタンかを名前に入れる -->
-                                                                    <Button Content="まとめて扱う" Style="{StaticResource SmallButton}"
-                                                                            Height="23" FontSize="10.5" Margin="8,0,0,0"
-                                                                            AutomationProperties.AutomationId="ResolveGroupSelect"
-                                                                            AutomationProperties.Name="{Binding Name, StringFormat={}{0}をまとめて扱う}"
-                                                                            Command="{Binding DataContext.SelectGroupCommand,
-                                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                            CommandParameter="{Binding Name}"
-                                                                            Visibility="{Binding Items[0].HasOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                                    <!-- 元のzipが残っているなら、中身は外してzipで登録すればよい（ユーザ判断 2026-09-17） -->
-                                                                    <Button Content="元zipで登録" Style="{StaticResource SmallButton}"
-                                                                            Height="23" FontSize="10.5" Margin="6,0,0,0"
-                                                                            AutomationProperties.AutomationId="ResolveGroupTreatAsOriginZip"
-                                                                            AutomationProperties.Name="{Binding Name, StringFormat={}{0}を元zipで登録}"
-                                                                            Command="{Binding DataContext.TreatAsOriginZipCommand,
-                                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                            CommandParameter="{Binding Name}"
-                                                                            ToolTip="元のzipを選びます。zipを登録すると、中身は一覧から消えます。"
-                                                                            Visibility="{Binding Items[0].CanTreatAsOriginZip, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                                    <!-- 展開先の中身が固まって並ぶので、フォルダ単位で選べるようにする -->
-                                                                    <Button Content="このフォルダを選択" Style="{StaticResource SmallButton}"
-                                                                            Height="23" FontSize="10.5" Margin="8,0,0,0"
-                                                                            AutomationProperties.AutomationId="ResolveGroupSelectFolder"
-                                                                            AutomationProperties.Name="{Binding Name, StringFormat={}{0}のフォルダを選択}"
-                                                                            Command="{Binding DataContext.SelectFolderCommand,
-                                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                            CommandParameter="{Binding Name}"
-                                                                            Visibility="{Binding Items[0].HasOrigin, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                                                 </WrapPanel>
-                                                            </StackPanel>
+                                                                </StackPanel>
+                                                            </DockPanel>
                                                         </Expander.Header>
                                                         <!-- 開いた中身は深く字下げし、左に線を引く。束と中身が同じ密度で並ぶと、どこを見ればよいか分からなかった（ユーザ指摘 2026-09-17） -->
                                                         <Border Background="{DynamicResource Surface}">
@@ -575,28 +594,6 @@
                                                            AutomationProperties.AutomationId="ResolveRowExpanded" />
                                             </Border>
                                         </WrapPanel>
-                                        <!-- 1行で出ている中身にも「元zipで登録」（束の見出しと同じ動き） -->
-                                        <Button Content="元zipで登録" HorizontalAlignment="Left" Height="23" FontSize="10.5" Margin="0,4,0,0"
-                                                Command="{Binding DataContext.TreatAsOriginZipCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}"
-                                                AutomationProperties.AutomationId="ResolveRowTreatAsOriginZip"
-                                                AutomationProperties.Name="{Binding FileName, StringFormat={}{0}を元zipで登録}"
-                                                ToolTip="元のzipを選びます。zipを登録すると、中身は一覧から消えます。">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                    <Style.Triggers>
-                                                        <MultiDataTrigger>
-                                                            <MultiDataTrigger.Conditions>
-                                                                <Condition Binding="{Binding CanTreatAsOriginZip}" Value="True" />
-                                                                <Condition Binding="{Binding DataContext.ItemCount, RelativeSource={RelativeSource AncestorType=GroupItem}}" Value="1" />
-                                                            </MultiDataTrigger.Conditions>
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </MultiDataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>
@@ -623,6 +620,15 @@
                         <RowDefinition Height="20" />
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0">
+                        <!--
+                            除外は仕分けでいちばん多い逃げ道なので、流しても動かないこのバーの右上に置く（2026-12-11・設計 C）。
+                            前は右の欄のいちばん下の「その他」の奥にあった。押すと今までどおり窓で聞く
+                        -->
+                        <Button DockPanel.Dock="Right" Content="除外する" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="ResolveExclude"
+                                ToolTip="{Binding ExcludeToolTip}"
+                                Command="{Binding ExcludeCommand}" />
                         <TextBlock Text="対象" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Text="{Binding TargetText}" ToolTip="{Binding TargetToolTip}" FontWeight="Bold" FontSize="15.5"
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"
@@ -1005,10 +1011,12 @@
                                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
                                                 Padding="12,10" Margin="0,0,0,7" Background="Transparent"
                                                 controls:MiddleClick.Command="{Binding OpenBoothCommand}">
-                                            <Grid>
-                                                <!-- 文の列は残りの幅。前はボタンの分を右の余白 200 で空けていたので、狭い幅で商品名が1字ずつ折り返した -->
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                            <!--
+                                                文とボタンは SplitRowPanel で並べ、文の側に 300px 残せない幅ではボタンを下の段の右端へ送る。
+                                                Grid の Auto 列にボタン2つを置いていたときは、幅 900 の窓で文の列が約 60px になり、商品IDや日付が1〜数字ずつ折り返した
+                                            -->
+                                            <controls:SplitRowPanel Gap="10" MinLeftWidth="300" AlignsTop="True">
+                                                <StackPanel>
                                                     <!-- 手元にある商品は登録しても BOOTH へ行かず、ファイルを足すだけ。下見と同じチップで先に言う（2026-12-11・ユーザ判断 F） -->
                                                     <WrapPanel>
                                                         <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,8,0"
@@ -1024,10 +1032,10 @@
                                                                Visibility="{Binding HasInfo, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
                                                                TextWrapping="Wrap" Margin="0,3,0,0" />
-                                                    <TextBlock Text="{Binding Source}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                    <TextBlock Text="{Binding Source}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
                                                                AutomationProperties.AutomationId="ResolveCandidateSource" />
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
                                                     <!-- 候補を出す以上、それが目当てのものか確かめる手段が要る。BOOTHに無い商品（仮のID）には開くページが無いので出さない -->
                                                     <!-- 候補の数だけ並ぶので、どの候補のボタンかを名前に入れる -->
                                                     <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
@@ -1057,7 +1065,7 @@
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
                                                 </StackPanel>
-                                            </Grid>
+                                            </controls:SplitRowPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -1175,19 +1183,6 @@
                                     </DockPanel>
                                     <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
                                                     Visibility="{Binding IsRegisteringFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- 除外。取り返しがつくことを押す前に書く -->
-                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
-                                    BorderThickness="1" CornerRadius="6" Padding="13,11" Margin="0,10,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="管理対象から除外する" FontWeight="Bold" FontSize="12.5" />
-                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0"
-                                               Text="ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。" />
-                                    <Button Content="除外する" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                            AutomationProperties.AutomationId="ResolveExclude"
-                                            Command="{Binding ExcludeCommand}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

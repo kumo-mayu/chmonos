@@ -128,16 +128,15 @@ public partial class ResolveView : UserControl
     }
 
     /// <summary>
-    /// zipから展開した中身の束の見出しの文字の所を押したとき（ユーザ判断 2026-11-18）。束を開き、「元zipで登録」か「まとめて扱う」を効かせる。
-    /// 三角の所は見出しの型の外（この入れ物に入らない）なので、今までどおり開け閉めだけ。見出しの中のボタンはそのボタンに任せる。
+    /// 束の見出しの文字の所を押したとき。束を開き、束を対象にする（2026-12-11・設計 B。前はzipの中身の束だけで、元zipが一覧にあればzipの行へ選び替えていた）。
+    /// 三角の所は見出しの型の外（この入れ物に入らない）なので、今までどおり開け閉めだけ。見出しのチェックはチェックに任せる。
     /// 押し下げで受けて止めるのは、止めないと見出しの開け閉めのボタンが押し上げで束を閉じてしまうため
     /// </summary>
     private void OnGroupHeaderPreviewMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         if (sender is not FrameworkElement header
             || header.DataContext is not System.Windows.Data.CollectionViewGroup group
-            || group.Items.Count == 0
-            || group.Items[0] is not UnresolvedRow { HasOrigin: true })
+            || group.Items.Count == 0)
         {
             return;
         }

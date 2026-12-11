@@ -53,6 +53,14 @@ public sealed class CandidateSearchCache(JsonFileStore<CandidateSearchFile> stor
         => Read().Searches.Select(entry => entry.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// 候補が1件以上ある控えの対象の場所。未確定の一覧の「候補あり」で絞るときに1回読む（行ごとに <see cref="Find"/> すると、行の数だけ控えを読む）。
+    /// 比べ方は <see cref="Find"/> と同じく大文字小文字を区別しない
+    /// </summary>
+    public IReadOnlySet<string> TargetsWithCandidates()
+        => Read().Searches.Where(entry => entry.Candidates.Count > 0)
+            .Select(entry => entry.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// 先回りの結果を控える。**控えが既にあれば書かない**（最初に取った物を使い続ける。先回りの間に人が引いた結果も消さない）。
     /// </summary>
     /// <returns>書いたか。</returns>

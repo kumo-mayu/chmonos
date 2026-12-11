@@ -11,7 +11,7 @@ using Chmonos.Core.Scanning;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 未確定で選んだ物（「このフォルダを選択」・チェック）を、まとめて1つの「BOOTHに無い商品」として登録する（ユーザ指示 2026-10-02：
+/// 未確定で選んだ物（束の見出しのチェック・行のチェック）を、まとめて1つの「BOOTHに無い商品」として登録する（ユーザ指示 2026-10-02：
 /// 「このフォルダを選択で選んでも仮IDをまとめて登録できない」）。あわせて、自動検索のボタンを「商品IDで登録」と「候補」にも置いたこと。
 /// </summary>
 public class ResolveLocalCheckedTests
@@ -40,13 +40,13 @@ public class ResolveLocalCheckedTests
         => resolve.Files.Single(row => row.FileName == fileName);
 
     [Fact]
-    public Task このフォルダを選択で選んだ物は_1つのBOOTHに無い商品にまとめて登録でき_未確定とナビの数から消える() => TestApp.Run(async app =>
+    public Task 束の見出しのチェックで選んだ物は_1つのBOOTHに無い商品にまとめて登録でき_未確定とナビの数から消える() => TestApp.Run(async app =>
     {
         // zip 自身は束に入らないので、フォルダで束ねる psd を使う
         var (main, resolve) = await OpenResolveAsync(app, @"pack\body.psd", @"pack\extra.psd", @"other\shoes.zip");
         var body = RowOf(resolve, "body.psd");
 
-        resolve.SelectFolderCommand.Execute(body.GroupKey);
+        resolve.ToggleGroupChecksCommand.Execute(body.GroupKey);
 
         // 選んだ物が今の対象になり、上の帯が件数を言う（その他の「この名前で登録する」はこの対象に効く。メモ22）
         Assert.Equal(2, resolve.CheckedCount);
@@ -140,7 +140,7 @@ public class ResolveLocalCheckedTests
     });
 
     [Fact]
-    public Task zipが無いフォルダをこのフォルダを選択で選ぶと_名前の下書きはフォルダの名前になり_中身全部を1つに登録する() => TestApp.Run(async app =>
+    public Task zipが無いフォルダを見出しのチェックで選ぶと_名前の下書きはフォルダの名前になり_中身全部を1つに登録する() => TestApp.Run(async app =>
     {
         // 親は6段までたどる。5段掘った中に置けば、置き場より上（実マシンの一時フォルダ）の中身に答えが左右されない
         const string inside = @"1\2\3\4\5";
@@ -158,7 +158,7 @@ public class ResolveLocalCheckedTests
         var row = resolve.Files.First();
         Assert.True(row.IsArchiveContent);
 
-        resolve.SelectFolderCommand.Execute(row.GroupKey);
+        resolve.ToggleGroupChecksCommand.Execute(row.GroupKey);
 
         Assert.Equal(FileNameQuery.ToNameDraft("outfit_v1"), resolve.LocalNameInput);
 
