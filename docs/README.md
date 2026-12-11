@@ -23,7 +23,7 @@
 | `tools/SandboxGen/` | 確かめ用の写しを、作り物のデータで組み立てる道具（アプリと同じ道で書く・BOOTH へ問い合わせない）。ソリューションには入れていない。呼ぶのは `ui-check` の `New-ChmonosSandbox -Recipe` |
 | `tools/ViewShot/` | 窓を出さずに、画面や部品を作り物のデータで組んで PNG に描く台。前後の画像を比べる `diff` も持つ。見た目だけの確かめはアプリを起動せずにこれで行う（使い方と、確かめられない物はスキル `ui-check`「窓を出さずに描く」） |
 | `tools/plugin-sample/` | 外のソフトから右クリックに項目を足すプラグインの最小の見本（PowerShell 7 の台本1本。探す・許可を求める・宣言・待つ・結果を返す）。[plugins.md](spec/plugins.md) |
-| `sdk/` | プラグインを作る人向けの SDK（AI にも渡す1枚 `sdk/README.md`・Python と C# の1ファイルのクライアントと雛形）。ソリューションには入れていない（C# のクライアントは `Chmonos.Api.Tests` が取り込んで試す）。API の仕様を変えたら `sdk/README.md` も直す |
+| `sdk/` | プラグインを作る人向けの SDK（AI にも渡す1枚 `sdk/README.md`・Python と C# の1ファイルのクライアントと雛形）。C# の exe の雛形 `sdk/csharp/console` はソリューションの `sdk` フォルダに入れ、普段の `dotnet build Chmonos.sln` で一緒にビルドする（クライアントを直して雛形が通らなくなったら気づける）。C# のクライアントは `Chmonos.Api.Tests` が取り込んで本物の API に当てる。API の仕様を変えたら `sdk/README.md` も直す |
 | `.claude/skills/`・`.claude/rules/` | 繰り返す手順（`ui-check`・`ui-wording`・`perf-measure`・`feedback-log`・`wrap-up`・`parallel-fix`・`public-docs`）と、App・Core のコードを触るときだけ読み込まれる決め事（`screen-and-wording.md`）。写しの保存先の一覧は `ui-check/sandboxes.md`、確かめの道具の一覧は `ui-check/tools.md` |
 | `docs/history/author-memos/` | 作者の出発点のメモ（`作業方針メモ.md`・`モック用画面メモ.md`・`Re画面として不足しているもの（重要度順）.txt`）。2026-09-24 に直下から移した（中身は変えていない）。書き直さない |
 
