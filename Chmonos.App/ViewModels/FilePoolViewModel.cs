@@ -18,9 +18,10 @@ internal interface ISubWindowHandle
 /// <summary>
 /// 選んだ商品の間でファイルを割り振るサブ画面（plan 30・ユーザ案と判断 2026-11-11「最初からサブ画面で作って良いと思う」）。
 ///
-/// 左は選んだ商品、右は選んだ商品に付いているファイルの溜まり（<see cref="FilePool"/>）。左で付ける先を1つ選び、
-/// 右でチェックを入れて「付ける」。付けても元の商品からは外さない（<see cref="OtherHolders.Share"/>・shared-files.md）。
-/// 外すのは左の商品の下のファイルの行から（<see cref="UiCommand.DetachFile"/>）。
+/// 左は選んだ商品で、付ける先を1つ選ぶだけ。右はその商品について上下2段：上は付いているファイル（「外す」。<see cref="UiCommand.DetachFile"/>）、
+/// 下は選んだ商品のファイルの溜まり（<see cref="FilePool"/>）のうちまだ付いていない物（チェックして「付ける」）。
+/// 外すと付けるを同じ右の欄で済ませる（ユーザ判断 2026-12-11・ui-ux-improvements の9。前は外すが左で即時、付けるが右でチェックと非対称だった）。
+/// 付けても元の商品からは外さない（<see cref="OtherHolders.Share"/>・shared-files.md）。
 ///
 /// **主の窓を塞がない別の窓**（決め事は docs/spec/ui-subwindows.md）。開いている間にほかの画面・取り込み・API が
 /// 選んだ商品を書き換えたら、置き場の知らせ（<c>ItemRepository.Written</c>）で読み直す。
@@ -72,8 +73,6 @@ public sealed class FilePoolViewModel : ViewModelBase
         DetachCommand = new RelayCommand(parameter => DetachAsync(parameter as FilePoolHeldFile).Forget());
         SelectItemCommand = new RelayCommand(parameter => SelectItem(parameter as FilePoolItemRow));
         OpenItemPageCommand = new RelayCommand(parameter => OpenItemPageAsync(parameter as FilePoolItemRow).Forget());
-        ExpandAllItemsCommand = new RelayCommand(() => SetAllItemsExpanded(true));
-        CollapseAllItemsCommand = new RelayCommand(() => SetAllItemsExpanded(false));
         ExpandAllCommand = new RelayCommand(() => SetAllExpanded(true));
         CollapseAllCommand = new RelayCommand(() => SetAllExpanded(false));
         ClearChecksCommand = new RelayCommand(ClearChecks);
@@ -214,7 +213,25 @@ public sealed class FilePoolViewModel : ViewModelBase
 
     public sealed record FilterChoice(HolderCountFilter Value, string Text);
 
-    /// <summary>溜まりの数（絞る前）と出している数。</summary>
+    /// <summary>
+    /// 右の上の段：付ける先に付いているファイル（「外す」の行）。付いている商品の数の絞りと探す欄は効かせない
+    /// （既定の「1 以下」が効くと、2つ以上の商品に付いたファイルを外せなくなる）
+    /// </summary>
+    public IReadOnlyList<FilePoolHeldFile> HeldFiles => SelectedItem?.Files ?? [];
+
+    public bool HasHeldFiles => HeldFiles.Count > 0;
+
+    public string HeldHeading => SelectedItem is null ? "付いているファイル" : $"この商品に付いているファイル（{HeldFiles.Count}）";
+
+    /// <summary>上の段が空のときの1行（付ける先をまだ選んでいない・何も付いていない）。</summary>
+    public string HeldEmptyText => SelectedItem is null
+        ? "左の一覧で商品を選ぶと、付いているファイルをここに表示します。"
+        : HeldFiles.Count == 0 ? "この商品に付いているファイルはありません。" : string.Empty;
+
+    /// <summary>右の下の段の見出し。付ける先を選ぶ前は溜まりの全部なので「まだ付いていない」と言わない。</summary>
+    public string PoolHeading => SelectedItem is null ? "選んだ商品のファイル" : "まだ付いていないファイル";
+
+    /// <summary>下の段の溜まりの数（絞る前）と出している数。</summary>
     public string PoolCountText { get; private set; } = string.Empty;
 
     /// <summary>右が空のときの1行（溜まりが空・絞りで全部隠れた）。</summary>
@@ -278,13 +295,8 @@ public sealed class FilePoolViewModel : ViewModelBase
     /// <summary>左の商品の行を押す：付ける先に選ぶ（メインの画面は動かさない）。</summary>
     public RelayCommand SelectItemCommand { get; }
 
-    /// <summary>左の行の「商品ページを開く」：メインの画面で開く（付ける先は替えない）。</summary>
+    /// <summary>左の行の開くアイコンと右クリックの「商品ページを開く」：メインの画面で開く（付ける先は替えない）。</summary>
     public RelayCommand OpenItemPageCommand { get; }
-
-    /// <summary>左の商品の下のファイルをすべて広げる（右の組の「すべて広げる」とは別の物）。</summary>
-    public RelayCommand ExpandAllItemsCommand { get; }
-
-    public RelayCommand CollapseAllItemsCommand { get; }
 
     public RelayCommand ExpandAllCommand { get; }
 
@@ -406,6 +418,9 @@ public sealed class FilePoolViewModel : ViewModelBase
                 {
                     Picture = ResultThumbnail.ForItem(_services, _main.Thumbnails, item.Id, item.DisplayName),
                 };
+                var opened = row;
+                // 行の開くアイコンと右クリックの「商品ページを開く」が結ぶ（右クリックのメニューは画面の木の外にあるので、行が自分で持つ）
+                row.OpenPageCommand = new RelayCommand(() => OpenItemPageAsync(opened).Forget());
             }
 
             row.Update(item);
@@ -504,13 +519,15 @@ public sealed class FilePoolViewModel : ViewModelBase
 
         var names = _items.ToDictionary(item => item.Id, item => item.DisplayName, StringComparer.Ordinal);
         // 溜まりの並び（名前の順・名前の無い物は後ろ）に、0 で残した物も混ぜて並べ直す
+        // 下の段は付ける先にまだ付いていない物だけ（付いている物は上の段に「外す」と並ぶ。両方に出すと、同じファイルの行が2つになる）
+        var target = SelectedItem?.Id;
+        pool.RemoveAll(file => target is not null && file.HolderIds.Contains(target, StringComparer.Ordinal));
         var shown = pool
             .Where(file => FilePoolGroups.Matches(file.HolderCount, _threshold, _filter))
             .OrderBy(file => file.FileName is null)
             .ThenBy(file => file.FileName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(file => file.Hash, StringComparer.Ordinal)
             .ToList();
-        var target = SelectedItem?.Id;
         var words = ModificationSearchText.Words(_fileFilterText);
         var matched = 0;
 
@@ -527,7 +544,6 @@ public sealed class FilePoolViewModel : ViewModelBase
                         file,
                         file.HolderIds.Count > 0 ? file.HolderIds[0] : _seen.GetValueOrDefault(file.Hash).Source,
                         file.FileName ?? UnnamedFileText,
-                        target is not null && file.HolderIds.Contains(target, StringComparer.Ordinal),
                         string.Join("\n", file.HolderIds.Select(id => names.GetValueOrDefault(id, id))));
                     row.IsChecked = _checked.Contains(file.Hash);
                     row.PropertyChanged += OnFileRowChanged;
@@ -548,14 +564,25 @@ public sealed class FilePoolViewModel : ViewModelBase
         _checkedVisible = Groups.Sum(group => group.Files.Count(file => file.IsChecked));
 
         PoolCountText = matched == pool.Count ? $"{pool.Count} 個" : $"{pool.Count} 個のうち {matched} 個を表示";
-        EmptyText = pool.Count == 0 ? "選んだ商品に付いているファイルはありません。"
+        EmptyText = pool.Count == 0
+                ? target is null ? "選んだ商品に付いているファイルはありません。" : "ほかの商品のファイルは、すべてこの商品に付いています。"
             : shown.Count == 0 ? "条件に合うファイルはありません。付いている商品の数を変えてください。"
             : matched == 0 ? "当たるファイルはありません。探す文字を変えてください。"
             : string.Empty;
         OnPropertyChanged(nameof(PoolCountText));
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(HasEmptyText));
+        OnPropertyChanged(nameof(PoolHeading));
+        RaiseHeldChanged();
         OnCheckedChanged();
+    }
+
+    private void RaiseHeldChanged()
+    {
+        OnPropertyChanged(nameof(HeldFiles));
+        OnPropertyChanged(nameof(HasHeldFiles));
+        OnPropertyChanged(nameof(HeldHeading));
+        OnPropertyChanged(nameof(HeldEmptyText));
     }
 
     private void OnFileRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -586,18 +613,6 @@ public sealed class FilePoolViewModel : ViewModelBase
         OnPropertyChanged(nameof(AttachText));
         OnPropertyChanged(nameof(AttachHint));
         RelayCommand.RaiseCanExecuteChanged();
-    }
-
-    /// <summary>
-    /// 見えている商品だけを開け閉めする（右の組の「すべて広げる」も見えている組だけ）。探す欄で隠した商品まで変えると、
-    /// 文字を消したときに、触っていない商品の開閉が変わっている
-    /// </summary>
-    private void SetAllItemsExpanded(bool expanded)
-    {
-        foreach (var row in ShownItems)
-        {
-            row.IsExpanded = expanded;
-        }
     }
 
     private void SetAllExpanded(bool expanded)
@@ -639,7 +654,7 @@ public sealed class FilePoolViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 行の「商品ページを開く」：メインの画面でその商品ページを開く。付ける先は替えない（上の指摘。見るのと付けるのは別に決める）。
+    /// 行の開くアイコン・右クリックの「商品ページを開く」：メインの画面でその商品ページを開く。付ける先は替えない（上の指摘。見るのと付けるのは別に決める）。
     /// 道は人が開くのと同じ（ユーザ指示 2026-11-11「人間がやったのと同じ経路（ページ遷移の履歴に登録する形）で開く」）。
     /// 開くのは今の記録（検索の写しではなく置き場から読む。付けた直後でも新しい姿で開く）。
     /// フォーカスはサブ画面に残す（続けて割り振る。メインの窓を前に出すと、サブ画面が後ろに隠れることがある）。
@@ -744,7 +759,7 @@ public sealed class FilePoolViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// 左の商品の下のファイルを、その商品から外す（商品は消さない）。ほかの商品にも付いていれば聞かずに外す
+    /// 右の上の段のファイルを、付ける先の商品から外す（商品は消さない）。ほかの商品にも付いていれば聞かずに外す
     /// （この画面でまた付けられる）。どの商品にも付かなくなるときだけ、未確定に表示されることを窓で言う。
     /// </summary>
     internal async Task DetachAsync(FilePoolHeldFile? file)
@@ -778,6 +793,12 @@ public sealed class FilePoolViewModel : ViewModelBase
         try
         {
             var result = await _services.Commands.ExecuteAsync(new UiCommand.DetachFile(file.ItemId, file.Hash, DeleteItemWhenEmpty: false));
+            if (result is CommandResult.FileDetached)
+            {
+                // 外した物は下の段へ移る。前に付けたときのチェックが控えに残っていると、チェックが入ったまま戻る
+                _checked.Remove(file.Hash);
+            }
+
             ResultText = result is CommandResult.FileDetached
                 ? $"「{file.FileName}」を「{file.ItemName}」から外しました。"
                 : result is CommandResult.Failed failed ? failed.Message : $"「{file.FileName}」を外せませんでした。";

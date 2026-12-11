@@ -3,11 +3,10 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>ファイルの割り振り（plan 30）の左の一覧の1行：選んだ商品1件と、その商品に付いているファイル。</summary>
+/// <summary>ファイルの割り振り（plan 30）の左の一覧の1行：選んだ商品1件と、その商品に付いているファイル（付ける先に選ぶと右の上の段に出す）。</summary>
 public sealed class FilePoolItemRow : ViewModelBase
 {
     private bool _isSelected;
-    private bool _isExpanded = true;
     private IReadOnlyList<FilePoolHeldFile> _files = [];
 
     public FilePoolItemRow(string id, string name)
@@ -27,32 +26,12 @@ public sealed class FilePoolItemRow : ViewModelBase
     /// </summary>
     public ResultThumbnail? Picture { get; init; }
 
-    /// <summary>付ける先として選んでいるか。色と札で示すだけで、下のファイルの開閉（<see cref="IsExpanded"/>）とは連動しない。</summary>
+    /// <summary>付ける先として選んでいるか（色と札）。</summary>
     public bool IsSelected
     {
         get => _isSelected;
         set => SetField(ref _isSelected, value);
     }
-
-    /// <summary>
-    /// 付いているファイルを下に並べるか。既定は広げる（ユーザ指摘 2026-11-11「選択したものだけが開くのではなく全て開いたり個別で閉じたり」）。
-    /// 付ける先とは別に持つ：付ける先を選び直すたびに開閉が変わると、見比べていた商品の行が畳まれて見失う。
-    /// 行は読み直しでも使い回すので、開閉はここに持てば残る
-    /// </summary>
-    public bool IsExpanded
-    {
-        get => _isExpanded;
-        set
-        {
-            if (SetField(ref _isExpanded, value))
-            {
-                OnPropertyChanged(nameof(ExpandName));
-            }
-        }
-    }
-
-    /// <summary>三角の読み上げの名前（押すと起きること）。</summary>
-    public string ExpandName => IsExpanded ? $"{Name}のファイルを折りたたむ" : $"{Name}のファイルを広げる";
 
     /// <summary>この商品に付いているファイル（外した・古い版は除く。所持の答えと同じ）。</summary>
     public IReadOnlyList<FilePoolHeldFile> Files
@@ -75,8 +54,14 @@ public sealed class FilePoolItemRow : ViewModelBase
     /// <summary>行を押すと何が起きるか（読み上げの名前）。付ける先に選ぶだけで、メインの画面は動かさない。</summary>
     public string SelectName => $"{Name}を付ける先に選ぶ";
 
-    /// <summary>行の「商品ページを開く」の読み上げの名前（どの商品のボタンかを言う。行ごとに同じ字のボタンが並ぶ）。</summary>
+    /// <summary>行の開くアイコンの読み上げの名前（どの商品のボタンかを言う。行ごとに同じ絵のボタンが並ぶ）。</summary>
     public string OpenPageName => $"{Name}の商品ページを開く";
+
+    /// <summary>
+    /// メインの画面でこの商品ページを開く（行の開くアイコンと右クリック）。付ける先は替えない。
+    /// 右クリックのメニューは画面の木の外にあり窓の命令へ辿れないので、行が持つ
+    /// </summary>
+    public RelayCommand? OpenPageCommand { get; internal set; }
 
     internal void Update(ItemRecord item)
     {
@@ -86,7 +71,6 @@ public sealed class FilePoolItemRow : ViewModelBase
             OnPropertyChanged(nameof(Name));
             OnPropertyChanged(nameof(SelectName));
             OnPropertyChanged(nameof(OpenPageName));
-            OnPropertyChanged(nameof(ExpandName));
         }
 
         Files = item.Local.OwnedFiles
@@ -101,7 +85,7 @@ public sealed class FilePoolItemRow : ViewModelBase
     }
 }
 
-/// <summary>左の一覧で、商品の下に並べる付いているファイル1つ（「外す」の行）。</summary>
+/// <summary>付ける先に付いているファイル1つ（右の上の段の「外す」の行）。</summary>
 public sealed record FilePoolHeldFile(string ItemId, string ItemName, string Hash, string FileName, string SizeText)
 {
     public string DetachName => $"{FileName}を{ItemName}から外す";
@@ -182,7 +166,7 @@ public sealed class FilePoolGroupRow : ViewModelBase
 
     /// <summary>
     /// 組のチェック：チェックできる行が全部入っていれば入、1つも無ければ外、間なら中間（null）。
-    /// 入れると、チェックできる行を全部入れる（この商品に付いている行は入らない）。
+    /// 入れると、チェックできる行を全部入れる（写す元の記録が無い行は入らない）。
     /// </summary>
     public bool? IsChecked
     {
@@ -226,14 +210,13 @@ public sealed class FilePoolFileRow : ViewModelBase
 {
     private bool _isChecked;
 
-    public FilePoolFileRow(PooledFile file, string? sourceItemId, string fileName, bool heldBySelected, string holdersTip)
+    public FilePoolFileRow(PooledFile file, string? sourceItemId, string fileName, string holdersTip)
     {
         Hash = file.Hash;
         SourceItemId = sourceItemId;
         FileName = fileName;
         SizeText = DisplayText.Size(file.SizeBytes);
         HolderCount = file.HolderCount;
-        HeldBySelected = heldBySelected;
         HoldersTip = holdersTip;
     }
 
@@ -249,12 +232,10 @@ public sealed class FilePoolFileRow : ViewModelBase
     /// <summary>重複回数（選んだ商品の中で、このファイルが付いている商品の数）。</summary>
     public int HolderCount { get; }
 
-    /// <summary>付ける先に選んでいる商品に、もう付いているか。付いていればチェックできない。</summary>
-    public bool HeldBySelected { get; }
+    /// <summary>付ける先にもう付いている物は下の段に作らない（上の段に出す）ので、写す元があるかだけで決まる。</summary>
+    public bool CanCheck => SourceItemId is not null;
 
-    public bool CanCheck => !HeldBySelected && SourceItemId is not null;
-
-    public string HolderText => HeldBySelected ? "この商品に付いています" : HolderCount == 0 ? "どの商品にも付いていません" : $"{HolderCount} 件に付いています";
+    public string HolderText => HolderCount == 0 ? "どの商品にも付いていません" : $"{HolderCount} 件に付いています";
 
     /// <summary>付いている商品の名前（吹き出し）。</summary>
     public string HoldersTip { get; }
