@@ -290,7 +290,7 @@ public sealed class HubAvatarGroup(string key, bool openByDefault, bool forceOpe
 
     public required bool IsOwned { get; init; }
 
-    public string OwnedText => IsOwned ? "所有" : "所有していない";
+    public string OwnedText => IsOwned ? "所持" : "所持していない";
 
     public required IReadOnlyList<HubModificationRow> Modifications { get; init; }
 
@@ -459,7 +459,7 @@ public sealed class HubAvatarDetail : ViewModelBase, IHubNoticeTarget
 
     public required bool IsOwned { get; init; }
 
-    public string OwnedText => IsOwned ? "所有しているアバター" : "所有していないアバター";
+    public string OwnedText => IsOwned ? "所持しているアバター" : "所持していないアバター";
 
     public required string BaseText { get; init; }
 

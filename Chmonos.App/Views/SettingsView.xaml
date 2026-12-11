@@ -194,11 +194,11 @@
                             <CheckBox controls:SettingDefault.Key="ShowAvatarsViaBase" Content="共通素体経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAvatarsViaBase, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowAvatarsViaBase"
-                                      ToolTip="同じ共通素体のアバターを、商品ページに点線の札で表示します。" />
+                                      ToolTip="同じ共通素体のアバターを、商品ページに点線のバッジで表示します。" />
                             <CheckBox controls:SettingDefault.Key="GroupAvatarsByBase" Content="対応アバターを共通素体ごとにまとめる" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding GroupAvatarsByBase, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.GroupAvatarsByBase"
-                                      ToolTip="商品ページの札と、検索の対応アバターの候補を、共通素体ごとに並べます。" />
+                                      ToolTip="商品ページのバッジと、検索の対応アバターの候補を、共通素体ごとに並べます。" />
                             <!-- アバターの商品IDは基本的に重要では無いので、既定は出さない（ユーザ判断 2026-11-27）。切でもIDで引けることを吹き出しで言う -->
                             <CheckBox controls:SettingDefault.Key="ShowAvatarItemIds" Content="アバターの商品IDを表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAvatarItemIds, Mode=TwoWay}"
@@ -258,9 +258,9 @@
                                 カードに属性の札の段を出すか（ユーザ判断 2026-10-06）。既定は出さず、切るとカードの縦幅も縮む。
                                 リストの「属性」の列と、乗せたときの重ねは消さない。下の「カードに表示する属性」は、出すときだけ押せる
                             -->
-                            <CheckBox controls:SettingDefault.Key="ShowCardAttributes" Content="一覧のカードに属性の札を表示" Style="{StaticResource SettingCheck}"
+                            <CheckBox controls:SettingDefault.Key="ShowCardAttributes" Content="一覧のカードに属性のバッジを表示" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ShowCardAttributes"
-                                      ToolTip="切ると、カードの高さが札の1段ぶん低くなります。"
+                                      ToolTip="切ると、カードの高さがバッジの1段ぶん低くなります。"
                                       IsChecked="{Binding ShowCardAttributes, Mode=TwoWay}" />
                             <!--
                                 カードの札とリストの「属性」の列に出す属性（ユーザ判断 2026-10-04：設定で選ぶ。既定は属性の管理の並びの上から）。
@@ -597,7 +597,7 @@
                             <!-- 監視フォルダの新着に加え、前回の取り込みの続きも対象（ユーザ判断 2026-09-29）。両方が対象だと名前で分かるようにする -->
                             <CheckBox controls:SettingDefault.Key="StartImportOnLaunch" Content="起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding StartImportOnLaunch, Mode=TwoWay}"
-                                      ToolTip="前回の続きは、下の帯の「続きから進む」と同じものです。" />
+                                      ToolTip="前回の続きは、下のバーの「続きから進む」と同じものです。" />
 
                             <!--
                                 開いている間も監視フォルダを見張る（plan 49・ユーザ判断 2026-11-13「常時監視自体にオンオフをつけて、そのうえでオンの時は既定で帯を出し、
@@ -809,7 +809,7 @@
                             <CheckBox controls:SettingDefault.Key="CheckForUpdates" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.CheckForUpdates"
                                       IsChecked="{Binding CheckForUpdates, Mode=TwoWay}">
-                                <TextBlock Text="新しいバージョンを確かめる" />
+                                <TextBlock Text="新しいバージョンを探す" />
                             </CheckBox>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="26,0,0,12"
                                        Text="1日1回、GitHubに新しいバージョンがあるかを問い合わせます。" />
@@ -827,9 +827,9 @@
                                        Text="{Binding Notes[RefreshIntervalDays]}" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
-                                <TextBlock Text="ショップのバナーを確かめ直す間隔" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="ショップのバナーを再確認する間隔" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBox controls:SettingDefault.Key="ShopBannerRecheckDays" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.ShopBannerRecheckDays" AutomationProperties.Name="ショップのバナーを確かめ直す間隔"
+                                         AutomationProperties.AutomationId="Settings.ShopBannerRecheckDays" AutomationProperties.Name="ショップのバナーを再確認する間隔"
                                          Text="{Binding ShopBannerRecheckDays, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock Text="日" Style="{StaticResource RowLabel}" Margin="8,0,0,0" />
                                 <TextBlock Text="（1〜365）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
@@ -1333,7 +1333,7 @@
                                        Text="APIの利用を許可したソフトです。データの読み取りはどのソフトもできます。チェックした変更と知らせる操作だけを許可します。" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
                                        AutomationProperties.AutomationId="Settings.ApiClientsEmpty"
-                                       Text="許可したソフトはありません。ソフトが許可を求めると、確かめるウィンドウが開きます。"
+                                       Text="許可したソフトはありません。ソフトが許可を求めると、確認のウィンドウが開きます。"
                                        Visibility="{Binding HasApiClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                             <ItemsControl ItemsSource="{Binding ApiClients}" Margin="0,0,0,6">
                                 <ItemsControl.ItemTemplate>
@@ -1577,7 +1577,7 @@
                                                 <Button Grid.Column="1" Content="止めを外す" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="10,0,0,0"
                                                         AutomationProperties.AutomationId="Settings.ApiUnblock"
                                                         AutomationProperties.Name="{Binding Name, StringFormat={}{0}の止めを外す}"
-                                                        ToolTip="次に求められたとき、また確かめるウィンドウを開きます。"
+                                                        ToolTip="次に求められたとき、また確認のウィンドウを開きます。"
                                                         Command="{Binding UnblockCommand}" />
                                             </Grid>
                                         </Border>

@@ -209,7 +209,7 @@ public sealed class FolderLayoutRow : ViewModelBase
                 ? "商品名とショップ名に同じ段は選べません。"
                 : "商品名かショップ名のどちらかを選んでください。")
             : Fit is not { } fit
-                ? "確かめています…"
+                ? "確認しています…"
                 : fit.Files == 0
                     ? "この中に、紐付け済みのファイルはまだありません。"
                     : FitLine(fit);

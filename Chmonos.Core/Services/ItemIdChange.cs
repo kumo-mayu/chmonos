@@ -268,8 +268,8 @@ public static class ItemIdChange
             {
                 Reason = DroppedReason.FetchState,
                 Text = source.Local.ContentUpdate is null
-                    ? "BOOTHから取得した情報と、最終取得・次回予定・販売終了の印"
-                    : "BOOTHから取得した情報と、最終取得・次回予定・販売終了・新しい版の印",
+                    ? "BOOTHから取得した情報と、最終取得・次回予定・販売終了のマーク"
+                    : "BOOTHから取得した情報と、最終取得・次回予定・販売終了・新しい版のマーク",
             });
         }
 

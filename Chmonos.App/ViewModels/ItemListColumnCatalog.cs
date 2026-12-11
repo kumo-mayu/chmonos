@@ -91,7 +91,7 @@ public static class ItemListColumnCatalog
         new("bases", "共通素体", "共通素体", Item, 140, 60, 400, ItemListCell.Text, RowProperty: nameof(ItemListRow.Bases), HasToolTip: true),
         new("profile", "プロファイル", "プロファイル", Item, 160, 80, 500, ItemListCell.Text, RowProperty: nameof(ItemListRow.Profile), HasToolTip: true),
         new("acquired", "入手日", "入手日", Item, 120, 70, 600, ItemListCell.Text, RowProperty: nameof(ItemListRow.Acquired), HasToolTip: true),
-        new("chips", "状態", "状態の札", Item, 220, 100, 420, ItemListCell.Template, "ItemListChipsCell"),
+        new("chips", "状態", "状態のバッジ", Item, 220, 100, 420, ItemListCell.Template, "ItemListChipsCell"),
         new("editStatus", "編集状況", "編集状況", Item, 160, 70, 500, ItemListCell.Text, RowProperty: nameof(ItemListRow.EditStatus), HasToolTip: true),
         new("memo", "メモ", "メモ", Item, 200, 60, 800, ItemListCell.Text, RowProperty: nameof(ItemListRow.Memo), HasToolTip: true),
         new("notify", "更新通知", "更新通知", Item, 80, 56, 160, ItemListCell.Text, RowProperty: nameof(ItemListRow.Notify)),

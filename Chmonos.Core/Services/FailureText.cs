@@ -38,13 +38,13 @@ public static class FailureText
         InvalidDataException =>
             "ファイルが壊れているか、読めない形式です。ダウンロードし直すと直ることがあります。",
         System.Text.Json.JsonException =>
-            "保存先の記録（JSON）が壊れていて読めません。手で直した記録があれば、書き方を確かめてください。",
+            "保存先の記録（JSON）が壊れていて読めません。手で直した記録があれば、書き方を確認してください。",
         System.Net.Http.HttpRequestException =>
-            "BOOTHへ届きませんでした。通信を確かめて、少し待ってからもう一度お試しください。",
+            "BOOTHへ届きませんでした。通信を確認して、少し待ってからもう一度お試しください。",
         IOException io when (io.HResult & 0xFFFF) is SharingViolation or LockViolation =>
             "別のアプリがファイルを開いています。閉じてからもう一度お試しください。",
         IOException io when IsCloudFileError(io) =>
-            "OneDriveなどのクラウドにあるファイルをダウンロードできませんでした。同期のアプリが動いているか、ネットにつながっているかを確かめてください。",
+            "OneDriveなどのクラウドにあるファイルをダウンロードできませんでした。同期のアプリが動いているか、ネットにつながっているかを確認してください。",
         IOException io when (io.HResult & 0xFFFF) is DiskFull or HandleDiskFull =>
             "ディスクの空きが足りません。空きを作ってからもう一度お試しください。",
         IOException =>

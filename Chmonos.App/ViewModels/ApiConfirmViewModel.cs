@@ -15,7 +15,7 @@ public sealed class ApiConfirmViewModel
     {
         Name = request.Name;
         Message = request.Heading;
-        ExePathText = request.ExePath ?? "確かめられませんでした";
+        ExePathText = request.ExePath ?? "確認できませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
         CanTrust = request.CanTrust;

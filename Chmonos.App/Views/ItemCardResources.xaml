@@ -1123,7 +1123,7 @@
                       Visibility="{Binding IsFolder, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}"
                       AutomationProperties.AutomationId="ItemListSelect"
                       AutomationProperties.Name="{Binding Name, StringFormat='{}{0}を選ぶ'}"
-                      ToolTip="選ぶと、下の帯からまとめて操作できます" />
+                      ToolTip="選ぶと、下のバーからまとめて操作できます" />
         </Grid>
     </DataTemplate>
 

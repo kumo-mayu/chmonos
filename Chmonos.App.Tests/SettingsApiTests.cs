@@ -446,8 +446,8 @@ public sealed class SettingsApiTests
         Assert.Equal(
             [
                 ("開く_1", "表示する場所：商品の右クリック　渡す情報：商品ID・ファイルの場所"),
-                ("作り物の親 ▸ 子1", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・名前・タグ"),
-                ("作り物の親 ▸ 子2", "表示する場所：複数選択の帯　渡す情報：商品ID"),
+                ("作り物の親 ▸ 子1", "表示する場所：商品の右クリック・複数選択のバー　渡す情報：商品ID・名前・タグ"),
+                ("作り物の親 ▸ 子2", "表示する場所：複数選択のバー　渡す情報：商品ID"),
             ],
             menu.Lines.Select(line => (line.Label, line.Detail)));
         Assert.False(menu.IsPending);
@@ -668,7 +668,7 @@ public sealed class SettingsApiTests
             "作り物の道具", null, "http://localhost:5173", [ApiScopes.Marks, ApiScopes.Unity], Replaces: true));
 
         Assert.Equal("「作り物の道具」のAPI利用許可", model.Heading);
-        Assert.Equal("確かめられませんでした", model.ExePathText);
+        Assert.Equal("確認できませんでした", model.ExePathText);
         Assert.False(model.HasExePath);
         Assert.True(model.HasOrigin);
         Assert.All(model.Scopes, choice => Assert.True(choice.IsChecked));

@@ -511,7 +511,7 @@ public partial class App : Application
             // 開かないのはそのまま。版を確かめずに印を消して作り直す救済はしない——新しいバージョンの保存先だったら、知らない欄を消してしまう
             Core.Diagnostics.AppLog.Error("保存データの形式の版を読む", exception);
             var answer = Services.Notice.Show(
-                $"保存先の {StoreFormat.MarkerFileName} が壊れていて、データの形式を確かめられないため、開けませんでした。\n\n"
+                $"保存先の {StoreFormat.MarkerFileName} が壊れていて、データの形式を確認できないため、開けませんでした。\n\n"
                 + $"新しいバージョンのChmonosでこのデータを使ったことがなければ、{StoreFormat.MarkerFileName} を削除すると開けます。"
                 + "使ったことがあれば、新しいバージョンで開いてください。\n\n"
                 + "［はい］保存先をエクスプローラで開きます。\n"
@@ -529,7 +529,7 @@ public partial class App : Application
         {
             Core.Diagnostics.AppLog.Error("保存データの形式の版を読む", exception);
             Services.Notice.Show(
-                "データの形式を確かめられなかったため、開けませんでした。\n\n"
+                "データの形式を確認できなかったため、開けませんでした。\n\n"
                 + $"保存先の {StoreFormat.MarkerFileName} が読めません。同期のアプリなどが開いている場合は、少し待ってから開き直してください。",
                 "Chmonos", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
@@ -612,7 +612,7 @@ public partial class App : Application
         {
             Core.Diagnostics.AppLog.Error("形式を上げる前の控え", exception);
             Services.Notice.Show(
-                "前のバージョン用のバックアップを作れなかったため、開けませんでした。ディスクの空きを確かめてから、もう一度開いてください。",
+                "前のバージョン用のバックアップを作れなかったため、開けませんでした。ディスクの空きを確認してから、もう一度開いてください。",
                 "Chmonos", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }

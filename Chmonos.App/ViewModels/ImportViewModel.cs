@@ -183,7 +183,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         try
         {
             var progress = new Progress<(int Hashed, string? Detail)>(report => RunOnUiThread(() =>
-                MissingSearchText = $"中身を確かめています… {report.Hashed} 件（{report.Detail}）"));
+                MissingSearchText = $"中身を調べています… {report.Hashed} 件（{report.Detail}）"));
 
             var result = await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.FindMissingFiles(progress, scope.SelectedFolders));
             MissingSearchText = result switch
@@ -241,7 +241,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     internal static string UnreadableInSearchText(int files, int folders) => (files, folders) switch
     {
         (> 0, > 0) => $"読めなかったファイルが {files} 件、フォルダが {folders} 件あり、その中は探せませんでした",
-        (> 0, _) => $"読めなかったファイルが {files} 件あり、その中身は確かめられませんでした",
+        (> 0, _) => $"読めなかったファイルが {files} 件あり、その中身は調べられませんでした",
         (_, > 0) => $"読めなかったフォルダが {folders} 件あり、その中は探せませんでした",
         _ => string.Empty,
     };
@@ -787,7 +787,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private const int MeasuredWindow = 20;
 
     /// <summary>③の中で問い合わせる小さな段。AvatarService が出す名前と揃える。</summary>
-    private const string DetectionCheckingStep = "見つかった商品を確かめています";
+    private const string DetectionCheckingStep = "見つかった商品を確認しています";
 
     private readonly Queue<double> _requestSeconds = new();
     private DateTime _lastRequestReportAt;
@@ -1051,7 +1051,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         if (!kinds.Any(kind => kind.IsFolder || kind.IsFile))
         {
             _main.NoteImportNotStarted(
-                "取り込みを始められませんでした。ドロップしたファイルやフォルダが見つかりません。場所を確かめて、もう一度ドロップしてください。");
+                "取り込みを始められませんでした。ドロップしたファイルやフォルダが見つかりません。場所を確認して、もう一度ドロップしてください。");
             return;
         }
 
@@ -1298,7 +1298,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            WatchImportText = "監視フォルダを読めませんでした。フォルダのある場所を確かめてください。";
+            WatchImportText = "監視フォルダを読めませんでした。フォルダのある場所を確認してください。";
             return 0;
         }
         finally
@@ -1926,7 +1926,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         // 検出で確かめている商品は、問い合わせるまで名前が分からない。空にすると止まって見える
         DetailText = report.Detail
-            ?? (report.Phase == ImportPhase.Detecting && report.Step is not null ? "名前を確かめています" : string.Empty);
+            ?? (report.Phase == ImportPhase.Detecting && report.Step is not null ? "名前を確認しています" : string.Empty);
 
         // ①で商品ができた時点で一覧へ出す（U8）。以前は1枚目が取れるまで待っていたが、
         // 画像を自動で取るようになり、名前・ショップ・タグで探せる方が先に要る。絵の無いカードは
@@ -2088,16 +2088,16 @@ public sealed partial class ImportViewModel : ViewModelBase
         ? string.Join(
             string.Empty,
             summary.NotFound > 0
-                ? $"BOOTHで見つからなかったものが {summary.NotFound} 件あります。下の「未確定を開く」から確かめてください。"
+                ? $"BOOTHで見つからなかったものが {summary.NotFound} 件あります。下の「未確定を開く」から確認してください。"
                 : string.Empty,
             summary.Stopped switch
             {
                 BoothOutageKind.Offline =>
-                    "途中で止めました。ネットにつながっていないようです。つながってから、下の帯の「続きから進む」を押してください。",
+                    "途中で止めました。ネットにつながっていないようです。つながってから、下のバーの「続きから進む」を押してください。",
                 BoothOutageKind.ServerDown =>
-                    "途中で止めました。BOOTHが不調のようです。時間をおいて、下の帯の「続きから進む」を押してください。",
+                    "途中で止めました。BOOTHが不調のようです。時間をおいて、下のバーの「続きから進む」を押してください。",
                 _ => summary.TemporaryFailures > 0
-                    ? $"{summary.TemporaryFailures} 件はBOOTHの不調で取れませんでした。少し待ってから、下の帯の「続きから進む」で取り直せます。"
+                    ? $"{summary.TemporaryFailures} 件はBOOTHの不調で取れませんでした。少し待ってから、下のバーの「続きから進む」で取り直せます。"
                     : string.Empty,
             })
         : string.Empty;
@@ -2164,7 +2164,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// 2行が並んでも合計と読まれないよう、どこにあるかを文の頭で言う
     /// </summary>
     internal static string BrokenArchiveText(int files) => files > 0
-        ? $"未確定に、壊れていて開けないzipが {files} 件あります。下の「未確定を開く」で確かめて、ダウンロードし直してください。"
+        ? $"未確定に、壊れていて開けないzipが {files} 件あります。下の「未確定を開く」で確認して、ダウンロードし直してください。"
         : string.Empty;
 
     /// <summary>
@@ -2180,7 +2180,7 @@ public sealed partial class ImportViewModel : ViewModelBase
             return string.Empty;
         }
 
-        const string NextStep = "下の「壊れたzipがある商品を検索で開く」で確かめて、ダウンロードし直してください。";
+        const string NextStep = "下の「壊れたzipがある商品を検索で開く」で確認して、ダウンロードし直してください。";
         return itemNames.Count == 1
             ? $"「{ShortItemName(itemNames[0])}」に、壊れていて開けないzipが {files} 件あります。{NextStep}"
             : $"{itemNames.Count} 件の商品に、壊れていて開けないzipが {files} 件あります。{NextStep}";
@@ -2213,12 +2213,12 @@ public sealed partial class ImportViewModel : ViewModelBase
         (> 0, > 0) => $"読めなかったファイルが {files} 件、フォルダが {folders} 件あり、取り込めていません。" + UnreadableFilesNext,
         (> 0, _) => $"読めなかったファイルが {files} 件あり、取り込めていません。" + UnreadableFilesNext,
         (_, > 0) => $"読めなかったフォルダが {folders} 件あり、取り込めていません。"
-            + "エクスプローラで開けるかを確かめてから、もう一度取り込んでください。",
+            + "エクスプローラで開けるかを確認してから、もう一度取り込んでください。",
         _ => string.Empty,
     };
 
     private const string UnreadableFilesNext =
-        "ほかのアプリで開いていないか、エクスプローラで開けるかを確かめてから、もう一度取り込んでください。";
+        "ほかのアプリで開いていないか、エクスプローラで開けるかを確認してから、もう一度取り込んでください。";
 
 }
 

@@ -75,7 +75,7 @@ public sealed class CommandHandler
 
     /// <summary>やりかけの記録を書けなかったので始めなかったときの文。</summary>
     private const string NotRecordedMessage =
-        "保存先に書き込めなかったので、変更していません。保存先の空きと、ほかのアプリで開いていないかを確かめてください。";
+        "保存先に書き込めなかったので、変更していません。保存先の空きと、ほかのアプリで開いていないかを確認してください。";
 
     /// <summary>途中で止まった取り込みの記録（import-state.json）。</summary>
     private readonly Storage.JsonFileStore<ImportState>? _importState;
@@ -109,7 +109,7 @@ public sealed class CommandHandler
 
     private CommandResult.Failed ItemMissing()
         => StoreRootMissing()
-            ?new CommandResult.Failed("保存先のフォルダが見つかりません。ドライブがつながっているか、Googleドライブなどの同期のアプリが動いているかを確かめて、もう一度押してください。")
+            ?new CommandResult.Failed("保存先のフォルダが見つかりません。ドライブがつながっているか、Googleドライブなどの同期のアプリが動いているかを確認して、もう一度押してください。")
             : new CommandResult.Failed("対象の商品データが手元にありません。");
 
     /// <summary>
@@ -253,7 +253,7 @@ public sealed class CommandHandler
         BrokenItemRepairResult.NotFound => new CommandResult.Failed(
             $"商品 {itemId} はBOOTHに見つかりませんでした。記録はそのままなので、JSONを開いて直してください。"),
         _ => new CommandResult.Failed(
-            "BOOTHから取れませんでした。記録はそのままです。通信を確かめて、少し待ってからもう一度お試しください。"),
+            "BOOTHから取れませんでした。記録はそのままです。通信を確認して、少し待ってからもう一度お試しください。"),
     };
 
     /// <summary>
@@ -432,7 +432,7 @@ public sealed class CommandHandler
                     // 届かなかったのと、BOOTH にもう無いのとで次の一手が違う（E3）
                     return new CommandResult.Failed(fetched.Status == Booth.BoothFetchStatus.NotFound
                         ? "この画像はBOOTHにありませんでした。商品ページから削除された可能性があります。"
-                        : "BOOTHから画像を取れませんでした。通信を確かめて、少し待ってからもう一度お試しください。");
+                        : "BOOTHから画像を取れませんでした。通信を確認して、少し待ってからもう一度お試しください。");
                 }
 
             case UiCommand.ChangeSearchHistory history:
@@ -565,7 +565,7 @@ public sealed class CommandHandler
                         $"商品 {register.ItemId} はBOOTHに見つかりませんでした。IDが違うか、販売が終わって非公開になっています。",
                         NotOnBooth: true),
                     _ => new CommandResult.RegisterFailed(
-                        $"商品 {register.ItemId} をBOOTHから取れませんでした。通信を確かめて、少し待ってからもう一度お試しください。",
+                        $"商品 {register.ItemId} をBOOTHから取れませんでした。通信を確認して、少し待ってからもう一度お試しください。",
                         NotOnBooth: false),
                 };
 
@@ -647,7 +647,7 @@ public sealed class CommandHandler
                     ItemIdChangeOutcome.SameId => new CommandResult.Failed("同じIDです。"),
                     ItemIdChangeOutcome.SourceMissing => new CommandResult.Failed("元の商品が見つかりませんでした。"),
                     ItemIdChangeOutcome.ImagesNotMoved => new CommandResult.Failed(
-                        "自分で追加した画像を移せなかったので、商品IDは変えていません。ほかのアプリで画像を開いていないか確かめて、もう一度押してください。"),
+                        "自分で追加した画像を移せなかったので、商品IDは変えていません。ほかのアプリで画像を開いていないか確認して、もう一度押してください。"),
                     ItemIdChangeOutcome.NotRecorded => new CommandResult.Failed(NotRecordedMessage),
                     _ => new CommandResult.Failed("移動先を用意できませんでした。"),
                 };
@@ -1166,7 +1166,7 @@ public sealed class CommandHandler
                 {
                     FolderRegistration.Registered => new CommandResult.ItemSaved(register.ItemId),
                     FolderRegistration.FolderMissing => new CommandResult.Failed("選んだフォルダが見つかりませんでした。"),
-                    FolderRegistration.ItemUnavailable => new CommandResult.Failed($"商品ID {register.ItemId} を取得できませんでした。商品IDを確かめてください。"),
+                    FolderRegistration.ItemUnavailable => new CommandResult.Failed($"商品ID {register.ItemId} を取得できませんでした。商品IDを確認してください。"),
                     FolderRegistration.Unreadable => new CommandResult.Failed("選んだフォルダの中を読めませんでした。"),
                     _ => new CommandResult.Failed("商品が削除されていたので、紐付けませんでした。"),
                 };
@@ -1720,7 +1720,7 @@ public sealed class CommandHandler
                 return await editor.RecheckAsync(recheck.ItemId, cancellationToken) switch
                 {
                     Booth.BoothFetchStatus.TemporaryFailure => new CommandResult.Failed(
-                        "BOOTHに問い合わせできませんでした。通信を確かめて、少し待ってからもう一度押してください。"),
+                        "BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度押してください。"),
                     _ => new CommandResult.Done(),
                 };
         }

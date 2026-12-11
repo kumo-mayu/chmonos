@@ -22,7 +22,7 @@
 
 - 入口は `Program.Main`（`StartupObject`）。`--mcp` があれば **WPF の `App` に触れる前に** `McpProgram.Run` へ分かれる。無ければ App.xaml の入口（`App.Main`）を呼ぶ（今までと同じ）。
 - 通訳では次をどれもしない（画面の起動と取り違えない）：`App` の静的な初期化（`StoreLocation.AllowsUserStore` を立てる）・保存先の確かめ・初回の窓・多重起動の錠（`app.lock`）・
-  ログの書き先（`logs/app.log`）・動いている一覧の札。実測（2026-11-13・Debug の exe をパイプでつないで initialize・tools/list・tools/call）：
+  ログの書き先（`logs/app.log`）・動いている一覧のバッジ。実測（2026-11-13・Debug の exe をパイプでつないで initialize・tools/list・tools/call）：
   WPF のアセンブリ（Presentation*・WindowsBase・System.Xaml）は読まれず、読まれた Chmonos の部品は `Chmonos.exe`・`Chmonos.dll`・`Chmonos.Mcp.dll`・`Chmonos.Core.dll` だけ。専用メモリ約11MB。
   `%LOCALAPPDATA%\Chmonos` は変わらなかった。
 - **stdout は MCP の通信だけ**。始めに `Console.SetOut(Console.Error)` で、ほかの部品が `Console.Out` に書いても stderr へ行くようにする（SDK の stdio の運びは生の stdout の流れを開くので影響しない。実測で stdout の行は全部 JSON-RPC）。
@@ -31,19 +31,19 @@
 
 ## 探す
 
-- 呼び出しのたびに札の置き場（[running-instances.md](running-instances.md)）を読み直す（Chmonos が後から起動した・起動し直した・ポートを変えた、を次の呼び出しで拾う）。
-  置き場は通訳が自分で決める（`CHMONOS_RUNNING_DIR`、無ければ `%LOCALAPPDATA%\Chmonos.Shared\running`）。`RunningInstances.Directory` は App の印を見るので使わない。札を消す・片付けるのは Chmonos 本体の役目（通訳は置き場に書かない）。
-- 生きている札（`RunningInstances.IsAlive` が false でない物）だけ数える。`--store` があればその保存先だけ（場所は完全なパスに揃え、末尾の区切りを落とし、大文字小文字を無視して比べる）。
+- 呼び出しのたびにバッジの置き場（[running-instances.md](running-instances.md)）を読み直す（Chmonos が後から起動した・起動し直した・ポートを変えた、を次の呼び出しで拾う）。
+  置き場は通訳が自分で決める（`CHMONOS_RUNNING_DIR`、無ければ `%LOCALAPPDATA%\Chmonos.Shared\running`）。`RunningInstances.Directory` は App の印を見るので使わない。バッジを消す・片付けるのは Chmonos 本体の役目（通訳は置き場に書かない）。
+- 生きているバッジ（`RunningInstances.IsAlive` が false でない物）だけ数える。`--store` があればその保存先だけ（場所は完全なパスに揃え、末尾の区切りを落とし、大文字小文字を無視して比べる）。
 - 答えられないときは落ちずに、道具の答え（`isError`）で次にやることを言う：
   - 無い：「Chmonos が動いていません。Chmonos を起動して、設定の「API」で「APIを使う」をオンにしてから、もう一度試してください。」
-  - API がオフ（札の `port` が null）・`--store` の保存先が無い・2つ以上（保存先を並べ、「起動の引数に --store <保存先のフォルダ> を足して」）。
+  - API がオフ（バッジの `port` が null）・`--store` の保存先が無い・2つ以上（保存先を並べ、「起動の引数に --store <保存先のフォルダ> を足して」）。
   - つながらない（閉じた直後など）・API が断った（problem+json の `detail` を添える。例：404・503 `formatTooNew`）。
 - `api.json` は読まない（保存先の中にある。トークンは人が許して受け取った物だけ使う）。
-- トークンと許しの求めを送る前に、札のポートで待ち受けているのが札の PID のプロセスかを、Windows の TCP の表（`GetExtendedTcpTable`・`PortOwner`）で確かめる（2026-11-13 の点検 M5）。
-  札の PID と開始時刻が合っていても、札の書き換えや、ポートを変えた時の札の更新の失敗で、古いポートを別のプロセスが使っていることがある。
-  別のプロセスなら札を1度読み直し、それでも違えば送らずに断る。表を読めなければ送らない。誰も待ち受けていなければ「つながらない」と同じ文。
-  相手に名乗らせる案（トークン無しの入口で PID を返す）は、なりすましが札の PID を写して答えられるので採らない。OS に聞けば API を変えずに済む。
-  確かめてからつなぐまでの、ごく短い間にポートが入れ替わる道は残る（[推測] 札の更新の失敗と重なる必要があり、起こりにくい）。
+- トークンと許しの求めを送る前に、バッジのポートで待ち受けているのがバッジの PID のプロセスかを、Windows の TCP の表（`GetExtendedTcpTable`・`PortOwner`）で確かめる（2026-11-13 の点検 M5）。
+  バッジの PID と開始時刻が合っていても、バッジの書き換えや、ポートを変えた時のバッジの更新の失敗で、古いポートを別のプロセスが使っていることがある。
+  別のプロセスならバッジを1度読み直し、それでも違えば送らずに断る。表を読めなければ送らない。誰も待ち受けていなければ「つながらない」と同じ文。
+  相手に名乗らせる案（トークン無しの入口で PID を返す）は、なりすましがバッジの PID を写して答えられるので採らない。OS に聞けば API を変えずに済む。
+  確かめてからつなぐまでの、ごく短い間にポートが入れ替わる道は残る（[推測] バッジの更新の失敗と重なる必要があり、起こりにくい）。
 
 ## 許し
 
@@ -98,7 +98,7 @@
 
 | 名前 | 中身（API） |
 |---|---|
-| `chmonos_status` | つないでいる保存先・ほかの札・名乗る名前（API に問い合わせない。許しを求めない） |
+| `chmonos_status` | つないでいる保存先・ほかのバッジ・名乗る名前（API に問い合わせない。許しを求めない） |
 | `search_items` | 探す（`POST /v1/search`。`query` は検索欄と同じ文字列、`where` は式、`sort`・`has_unity_package`・`limit` 1〜30 既定20。上限は要約が 8,000字に収まる件数。ユーザ判断 2026-11-13・`cursor`） |
 | `get_search_conditions` | 条件の種類（`/v1/search/conditions`）と式の書き方の短い説明 |
 | `get_item` | 商品1件（`include`：avatarLinks・allFiles・contents・meta・variationTargets・contentUpdate・conversionTargets。API が受ける `extensions` は断る：外のソフトの情報は後回し・`avatarList` に隠したアバターの ID が入り得る） |
@@ -125,13 +125,13 @@
 |---|---|
 | `rename_modification` | `PUT /v1/modifications/{id}/name` |
 | `duplicate_modification` | `POST …/{id}/duplicate`（`name`・`avatar_id` は省ける） |
-| `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確かめの窓） |
+| `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確認の窓） |
 | `add_modification_image` | `path`（完全なパス）を**通訳が読み**、`POST …/{id}/images` にバイトで送る（20MB まで。読む前に大きさを見る） |
-| `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確かめの窓） |
+| `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確認の窓） |
 | `move_modification_image` | `POST …/{id}/images/move`（`name`・`delta`） |
 | `get_confirm` | `GET /v1/confirms/{confirm_id}`（読むだけ。種類は要らない） |
 
-- **確かめの窓**：API が 202 と `confirmId` で答えたら、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返し（1回は30秒まで。通訳の問い合わせの時間切れ45秒に収まる）、AI へは1回の呼び出しで結果を返す。
+- **確認の窓**：API が 202 と `confirmId` で答えたら、通訳の中で `GET /v1/confirms/{id}?wait=` を繰り返し（1回は30秒まで。通訳の問い合わせの時間切れ45秒に収まる）、AI へは1回の呼び出しで結果を返す。
   待つのは許しの窓と同じ長さ（`McpOptions.ApprovalWait`・25秒）。待ちきれなければ `{state: "pending", confirmId, message}` を返し、送り直さず `get_confirm` で確かめるよう言う（送り直すと窓がもう1つ出る）。
   `done` は成功の答え、［キャンセル］（`denied`）とほかの終わり方は誤りの答え（`code` と `detail` を添える）。信頼したソフトは API がその場で行うので待たない。
 - **表示の設定**：変える前に、対象の改変のアバターが隠す商品なら断る（読むときに改変1件を断るのと同じ。変えた後の答えで名前が出る）。答えは読むときと同じ形（`imageNames` を添え、隠す物を落とす）。
@@ -145,9 +145,9 @@
 | 名前 | API |
 |---|---|
 | `rename_user_tag`・`rename_attribute` | `PUT /v1/user-tags/name`・`PUT /v1/attributes/name`（今ある名前は API の 409 の文を返す） |
-| `merge_user_tags`・`merge_attributes` | `POST …/merge`（確かめの窓・`destructiveHint`） |
-| `delete_user_tags`・`delete_attributes` | `POST …/delete`（確かめの窓・`destructiveHint`） |
-| `nest_user_tags` | `POST /v1/user-tags/nest`（確かめの窓・`destructiveHint`） |
+| `merge_user_tags`・`merge_attributes` | `POST …/merge`（確認の窓・`destructiveHint`） |
+| `delete_user_tags`・`delete_attributes` | `POST …/delete`（確認の窓・`destructiveHint`） |
+| `nest_user_tags` | `POST /v1/user-tags/nest`（確認の窓・`destructiveHint`） |
 | `move_user_tag_sub` | `POST /v1/user-tags/move` |
 | `set_user_tag_memo`・`set_attribute_memo`・`set_attribute_default` | `PUT …/memo`・`PUT /v1/attributes/default` |
 | `reorder_user_tags`・`reorder_attributes` | `PUT …/order` |
@@ -179,8 +179,8 @@
 
 ## 試験（`Chmonos.Mcp.Tests`）
 
-一時フォルダの保存先で API を `127.0.0.1` に立て（`ApiHost.BuildAsync`）、札の置き場とトークンの控えも一時フォルダに置く（本物の `%LOCALAPPDATA%\Chmonos.Shared` を読まない・書かない）。
-使い手は公式の `McpClient` をメモリの流れでつなぐ。道具の数と印・無い／オフ／落ちた札／2つと `--store`・後から起動・許しの流れ（求める→待つ→控える→次は聞かない→待ちきれない→続き→拒否→窓を出せない→401 で求め直す→2本の通訳）・札のポートを別のプロセスが待ち受けるときに送らない（本物のプロセスと TCP の表で）・
+一時フォルダの保存先で API を `127.0.0.1` に立て（`ApiHost.BuildAsync`）、バッジの置き場とトークンの控えも一時フォルダに置く（本物の `%LOCALAPPDATA%\Chmonos.Shared` を読まない・書かない）。
+使い手は公式の `McpClient` をメモリの流れでつなぐ。道具の数と印・無い／オフ／落ちたバッジ／2つと `--store`・後から起動・許しの流れ（求める→待つ→控える→次は聞かない→待ちきれない→続き→拒否→窓を出せない→401 で求め直す→2本の通訳）・バッジのポートを別のプロセスが待ち受けるときに送らない（本物のプロセスと TCP の表で）・
 表示の設定・引数と API の誤り・切り詰め・名前の整え方・引数の読み方・stdout に JSON-RPC だけが流れること。
 「AIに見せる」の許し（`McpAiShowTests`・`AbnormalApiReplyTests`）：許し無し・非表示だけ・R-18 だけ・両方・外した直後・控えが壊れた・欄が無い／型が違う／API が断った時は伏せる。API の側（`ApiClientManifestUpdateTests`）：求めと manifest の欄では付かず、送り直しで変わらず、求め直すと消える。直しを戻すと落ちる事を確かめた（2026-12-04）。
 変える道具（`McpWriteToolTests`）：許しで種類を求める・確かめを待って1回で done・待ちきれず pending と get_confirm・キャンセル・写真のパスを読んでバイトで送る・読むだけのトークン・隠したアバターの改変。

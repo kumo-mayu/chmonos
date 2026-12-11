@@ -47,7 +47,7 @@ public sealed partial class ItemViewModel
             {
                 if (searching)
                 {
-                    FilesNotice.Show($"中身を確かめています… {report.Hashed} 件");
+                    FilesNotice.Show($"中身を調べています… {report.Hashed} 件");
                 }
             }));
             var result = await MissingSearchFlow.RunAsync(

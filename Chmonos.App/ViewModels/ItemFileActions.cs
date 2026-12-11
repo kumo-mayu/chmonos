@@ -119,7 +119,7 @@ internal static class ItemFileActions
         {
             Services.Notice.Show(
                 $"「{item.DisplayName}」のファイルが、記録にある場所に見つかりません。\n\n"
-                + "移した場合は、移した先のフォルダを取り込むと付け直します。",
+                + "移した場合は、移した先のフォルダを取り込むと紐付け直します。",
                 title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
             return;
         }

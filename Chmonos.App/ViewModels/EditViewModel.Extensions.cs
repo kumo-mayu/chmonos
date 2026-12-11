@@ -278,7 +278,7 @@ public sealed partial class EditViewModel
     private ExtensionSavePlan? StopForInput()
     {
         StatusIsProblem = true;
-        StatusText = "プラグインの情報に、保存できない値があります。欄の下を確かめてください。";
+        StatusText = "プラグインの情報に、保存できない値があります。欄の下を確認してください。";
         return null;
     }
 

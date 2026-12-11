@@ -22,11 +22,11 @@ public static class FirstRunStoreCheck
         }
         catch (StoreFormatUnreadableException)
         {
-            return $"選んだ場所のデータの形式を確かめられませんでした。{StoreFormat.MarkerFileName} が読めません。\n\n別の場所を選んでください。";
+            return $"選んだ場所のデータの形式を確認できませんでした。{StoreFormat.MarkerFileName} が読めません。\n\n別の場所を選んでください。";
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return $"選んだ場所のデータの形式を確かめられませんでした。{Core.Services.FailureText.Cause(exception)}\n\n別の場所を選ぶか、少し待ってから選び直してください。";
+            return $"選んだ場所のデータの形式を確認できませんでした。{Core.Services.FailureText.Cause(exception)}\n\n別の場所を選ぶか、少し待ってから選び直してください。";
         }
 
         return version is { } value && StoreFormat.Check(value) == StoreFormat.Verdict.TooNew

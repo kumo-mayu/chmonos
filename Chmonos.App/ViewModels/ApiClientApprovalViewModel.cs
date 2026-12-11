@@ -88,7 +88,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public ApiClientApprovalViewModel(ApiClientRequestInfo request)
     {
         Name = request.Name;
-        ExePathText = request.ExePath ?? "確かめられませんでした";
+        ExePathText = request.ExePath ?? "確認できませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
 
@@ -160,7 +160,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
                 // どちらかが引けなければ「違う」とも言えない（同じとみなす手掛かりが無いので、知らせて人が決める）
                 MovedText = before is null || after is null
-                    ? "前に許可したソフトと同じか確かめられません。"
+                    ? "前に許可したソフトと同じか確認できません。"
                     : byOrigin ? "前に許可した時とオリジンが違います。" : "前に許可した時と実行ファイルの場所が違います。";
                 break;
             }
@@ -176,7 +176,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         }
     }
 
-    private const string Unknown = "確かめられませんでした";
+    private const string Unknown = "確認できませんでした";
 
     /// <summary>ソフトが名乗った版（manifest の version。無ければ null）。</summary>
     public string? Version { get; }

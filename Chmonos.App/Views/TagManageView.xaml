@@ -279,7 +279,7 @@
                                             <Separator />
                                             <MenuItem AutomationProperties.AutomationId="TagTopMenu.Delete" Header="この大分類を削除" Style="{StaticResource DangerMenuItem}"
                                                       Command="{Binding DeleteTopCommand}"
-                                                      controls:MenuTips.Enabled="確かめてから削除します。小分類も一緒に消えます。" />
+                                                      controls:MenuTips.Enabled="確認してから削除します。小分類も一緒に消えます。" />
                                         </ContextMenu>
                                     </Setter.Value>
                                 </Setter>

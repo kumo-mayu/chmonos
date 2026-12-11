@@ -59,7 +59,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
                 : "このファイル名でBOOTHを検索し、下の「候補」に表示します。";
 
     /// <summary>ユーザの例「ほかの商品の検索を進めています。」を ui-wording で整えた（行はまだ商品ではないのでファイルと言う）。</summary>
-    internal const string OtherSearchHint = "ほかのファイルの候補を検索中です。終わるか、下の帯で中止してからお試しください。";
+    internal const string OtherSearchHint = "ほかのファイルの候補を検索中です。終わるか、下のバーで中止してからお試しください。";
 
     /// <summary>
     /// 候補の欄の「設定」のリンクの後ろに続ける文（ユーザのメモ 2026-11-18：裏で先に自動検索しておく設定があることが画面から分からなかった）。

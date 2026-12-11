@@ -1,7 +1,7 @@
 # 外から使う API：保存した検索の書き込み
 
 > **要点**：2026-12-04 にユーザ判断「1-7は全部足しても良い」の 2 として足した、保存した検索の足す・名前の変更・フォルダへの出し入れ・並べ替え・消す。種類は `savedSearches`「保存した検索」（api.json のトークンには渡さない）。
-> 足す時の条件は読む口 `GET /v1/saved-searches` の `search` と同じ形で、**保存の形に戻すと条件が変わる式は 400 で断る**。同じ名前は 409（画面の「既にあります」と同じ）。消すは改変の削除と同じ確かめの窓を通す（窓・信頼・202 と問い合わせは [local-api-organize.md](local-api-organize.md)）。
+> 足す時の条件は読む口 `GET /v1/saved-searches` の `search` と同じ形で、**保存の形に戻すと条件が変わる式は 400 で断る**。同じ名前は 409（画面の「既にあります」と同じ）。消すは改変の削除と同じ確認の窓を通す（窓・信頼・202 と問い合わせは [local-api-organize.md](local-api-organize.md)）。
 > **コード**：`Chmonos.Api/ApiSavedSearchWrites.cs`・条件を戻す `Chmonos.Query/Search/SavedSearchImport.cs`・要求の形 `Chmonos.Query/SavedSearchRequests.cs`・並べ替え `Core/Services/SavedSearches.Reorder`・画面の受け `App/ViewModels/MainViewModel.ApiWrites.cs`。
 > 試験 `Chmonos.Api.Tests/ApiSavedSearchWriteTests.cs`・`Chmonos.Query.Tests/SavedSearchApiListTests.cs`（戻す）・`Chmonos.App.Tests/SavedSearchApiWriteTests.cs`（画面）。
 > **経緯**：[docs/history/api-organize-writes-2026-12-04.md](../history/api-organize-writes-2026-12-04.md)。

@@ -707,7 +707,7 @@ public class FilePoolWindowTests
         await pool.DetachAsync(skirt);
         var asked = Assert.Single(app.Notices);
         Assert.Equal(
-            "「SampleShop_Skirt.zip」を「作り物のセット」から外しますか？\nどの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に付け直せます。",
+            "「SampleShop_Skirt.zip」を「作り物のセット」から外しますか？\nどの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に移せます。",
             asked.Text);
         Assert.Contains((await LocalOfAsync(app, SetId)).OwnedFiles, file => file.Hash == Skirt.Hash);
 

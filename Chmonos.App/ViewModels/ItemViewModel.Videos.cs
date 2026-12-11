@@ -15,7 +15,7 @@ public sealed class VideoRow : ViewModelBase
 
     public string ThumbnailUrl => Link.ThumbnailUrl;
 
-    public string TitleText => _title ?? (_isLoading ? "タイトルを確かめています…" : "タイトルを取得できませんでした。押すとYouTubeで開きます。");
+    public string TitleText => _title ?? (_isLoading ? "タイトルを確認しています…" : "タイトルを取得できませんでした。押すとYouTubeで開きます。");
 
     public RelayCommand OpenCommand => new(() => Shell.OpenUrl(Url));
 

@@ -44,7 +44,7 @@ public sealed class DuplicateFileRemover
         var loaded = await _store.Items.LoadAllAsync(cancellationToken: cancellationToken);
         if (loaded.FailedItemIds.Count > 0 || loaded.SkippedMalformed > 0)
         {
-            return Refused(path, "読めない商品の記録があり、同じ中身のほかのファイルが在るか確かめられないので削除しません。通知の画面から直せます。");
+            return Refused(path, "読めない商品の記録があり、同じ中身のほかのファイルが在るか確認できないので削除しません。通知の画面から直せます。");
         }
 
         var records = loaded.Items
@@ -131,7 +131,7 @@ public sealed class DuplicateFileRemover
         var loaded = await _store.Items.LoadAllAsync(cancellationToken: cancellationToken);
         if (loaded.FailedItemIds.Count > 0 || loaded.SkippedMalformed > 0)
         {
-            return Refused(path, "読めない商品の記録があり、展開したフォルダが在るか確かめられないので削除しません。通知の画面から直せます。");
+            return Refused(path, "読めない商品の記録があり、展開したフォルダが在るか確認できないので削除しません。通知の画面から直せます。");
         }
 
         var item = loaded.Items.FirstOrDefault(candidate => candidate.Id == itemId);

@@ -150,7 +150,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
 
     public string ImportHint => IsOffline
         ? "取り外しているか見つかりません。つなぎ直すと取り込めます。"
-        : "このフォルダを取り込みます。進み具合は下の帯に表示されます。";
+        : "このフォルダを取り込みます。進み具合は下のバーに表示されます。";
 
     private bool _isWatched;
 

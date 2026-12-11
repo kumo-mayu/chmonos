@@ -176,7 +176,7 @@ public sealed partial class ResolveViewModel
     /// ボタンの名前は控えがあれば「再検索」なので、文の中の名前もそれに合わせる（ユーザ判断 2026-11-11）。
     /// </summary>
     public string CandidatesEmptyText => BoothUnreachable
-        ? $"BOOTHに問い合わせできませんでした。通信を確かめて、少し待ってからもう一度「{ProposeButtonText}」を押してください。商品IDが分かっていれば、「商品IDで登録」に直接入れられます。"
+        ? $"BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度「{ProposeButtonText}」を押してください。商品IDが分かっていれば、「商品IDで登録」に直接入れられます。"
         : HasCachedSearch
             ? "前に検索したときは、候補がありませんでした。上の「再検索」を押すか、「商品IDで登録」に商品IDを直接入れてください。"
             : "候補がありません。上の「自動検索」を押すか、「商品IDで登録」に商品IDを直接入れてください。";

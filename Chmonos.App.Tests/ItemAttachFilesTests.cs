@@ -148,7 +148,7 @@ public class ItemAttachFilesTests
 
         var asked = Assert.Single(app.Choices);
         Assert.Equal("ファイルを紐付ける", asked.Title);
-        Assert.Equal("この商品に付け直す", asked.Second);
+        Assert.Equal("この商品に移す", asked.Second);
         Assert.Contains("「作り物の前の衣装」にはファイルが残りません。", asked.Detail);
         Assert.False(Assert.Single((await LocalOfAsync(app, ItemId)).LocalFiles).Detached);
         Assert.True(Assert.Single((await LocalOfAsync(app, OtherId)).LocalFiles).Detached);

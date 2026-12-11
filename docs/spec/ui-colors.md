@@ -3,7 +3,7 @@
 > **要点**：色は2つの表（`Themes/Light.xaml`・`Themes/Dark.xaml`）に集め、画面は鍵でしか色を指さない。2つの表は同じ鍵を持つ。
 > 設定の「表示の色」（明るい／暗い／Windows に合わせる。既定は Windows に合わせる）で、その場で表を差し替える。
 >
-> **コード**：`App/Themes/Light.xaml`・`Dark.xaml`（色の表）・`Controls.xaml`（標準の部品の見た目）・`App/ViewModels/AppTheme.cs`（切り替え・題の帯）・
+> **コード**：`App/Themes/Light.xaml`・`Dark.xaml`（色の表）・`Controls.xaml`（標準の部品の見た目）・`App/ViewModels/AppTheme.cs`（切り替え・題のバー）・
 > `Core/Models/ColorThemeMode.cs`（設定の値と「Windows に合わせる」の決め方）
 >
 > **試験**：`Core.Tests/ThemeTableTests.cs`（鍵の揃い・直に書かない・DynamicResource で指す・暗い表のコントラスト）・`ColorThemeTests.cs`・`ColorThemePeekTests.cs`（起動の色）
@@ -31,14 +31,14 @@
 
 | まとまり | 鍵 |
 |---|---|
-| 面 | `Bg`（画面の地）・`Surface`（カード・帯・窓）・`SurfaceAlt`（乗せた・押せない・一段下げた箱）・`Border`・`BorderStrong`・`Divider`（カードの中の行の線）・`RowDivider`（通知の商品の行どうしの線。暗い表は `Surface`・`TargetBand` の上で 3:1、明るい表は `Border` と同じ。メモ67）・`BarTrack`（棒と進み具合の空き）・`InputBack` |
+| 面 | `Bg`（画面の地）・`Surface`（カード・バー・窓）・`SurfaceAlt`（乗せた・押せない・一段下げた箱）・`Border`・`BorderStrong`・`Divider`（カードの中の行の線）・`RowDivider`（通知の商品の行どうしの線。暗い表は `Surface`・`TargetBand` の上で 3:1、明るい表は `Border` と同じ。メモ67）・`BarTrack`（棒と進み具合の空き）・`InputBack` |
 | 文字 | `Text`・`TextBody`（説明文・数の列）・`TextMuted`・`TextFaint` |
-| 強調（青） | `Accent`（面の上の青：選んだ枠・線・棒）・`Link`（文の中のリンクと文字リンクのボタン。暗い表は Accent より一段明るい #82b6f7。説明文のリンクはコードで組む文書の中なので `SelectableText` が鍵を当てる。Windows の `HotTrack` も同じ値で置き換える）・`AccentText`（青の文字の小さな札）・`AccentSoft`・`AccentBorder`・`AccentSoftText`（AccentSoft の上の文字）・`AccentFill`・`AccentHover`（白い文字の地と、乗せたとき）・`OnAccent`・`AccentOverlay`（絵の上の青の札）・`TargetBand`（通知の画面で指した商品の行の地。左の縦線は `Accent`。メモ51） |
-| 状態 | `Good`／`GoodSoft`／`GoodBorder`／`GoodFill`、`Warn`／`WarnSoft`／`WarnBorder`、`Bad`／`BadSoft`／`BadBorder`／`BadFill`、`DangerText`／`DangerBorder`（消す・初期化する操作。戻せるかに関わらず）、`PurchasedText`／`PurchasedSoft`／`PurchasedBorder`（購入の札。灰色。緑・赤は BOOTH で変わった所だけに使う。メモ53）、`Unread`／`UnreadSoft`／`UnreadBorder`／`UnreadFill`（通知の未読。カード・リストの札「更新あり」もこの色で、青の「取り込み中」と丸でも見分ける・2026-10-06）、`AdultText`（カード・リストの名前の頭の「R-18」。ピンク。赤は消す操作の色、紫寄りの `Unread` と見分ける。メモ82）、`NeedsWorkFill`（ナビの未確定・未:n）、`DetachedFill`（カードの帯「取り外し中」。灰色の地。無くなったのではないので赤・橙にしない。2026-11-20）、`Star` |
-| 札 | `ChipBack`・`ChipText`・`ChipBorder`・`ChipRemove` |
+| 強調（青） | `Accent`（面の上の青：選んだ枠・線・棒）・`Link`（文の中のリンクと文字リンクのボタン。暗い表は Accent より一段明るい #82b6f7。説明文のリンクはコードで組む文書の中なので `SelectableText` が鍵を当てる。Windows の `HotTrack` も同じ値で置き換える）・`AccentText`（青の文字の小さなバッジ）・`AccentSoft`・`AccentBorder`・`AccentSoftText`（AccentSoft の上の文字）・`AccentFill`・`AccentHover`（白い文字の地と、乗せたとき）・`OnAccent`・`AccentOverlay`（絵の上の青のバッジ）・`TargetBand`（通知の画面で指した商品の行の地。左の縦線は `Accent`。メモ51） |
+| 状態 | `Good`／`GoodSoft`／`GoodBorder`／`GoodFill`、`Warn`／`WarnSoft`／`WarnBorder`、`Bad`／`BadSoft`／`BadBorder`／`BadFill`、`DangerText`／`DangerBorder`（消す・初期化する操作。戻せるかに関わらず）、`PurchasedText`／`PurchasedSoft`／`PurchasedBorder`（購入のバッジ。灰色。緑・赤は BOOTH で変わった所だけに使う。メモ53）、`Unread`／`UnreadSoft`／`UnreadBorder`／`UnreadFill`（通知の未読。カード・リストのバッジ「更新あり」もこの色で、青の「取り込み中」と丸でも見分ける・2026-10-06）、`AdultText`（カード・リストの名前の頭の「R-18」。ピンク。赤は消す操作の色、紫寄りの `Unread` と見分ける。メモ82）、`NeedsWorkFill`（ナビの未確定・未:n）、`DetachedFill`（カードのバー「取り外し中」。灰色の地。無くなったのではないので赤・橙にしない。2026-11-20）、`Star` |
+| バッジ | `ChipBack`・`ChipText`・`ChipBorder`・`ChipRemove` |
 | ナビ | `Rail`・`RailActive`・`RailHover`・`RailText`・`RailTextActive`・`RailLabel`・`RailTitle`・`RailSubtitle`・`RailMuted`・`RailIntro`（初回の窓）・`RailButtonDimBorder`・`RailNoticeBack`／`Frame`／`Edge`／`Text` |
 | 絵の周り | `ImageBack`（絵の枠の地）・`ThumbBack`（小さな絵の枠）・`PlaceholderGlyph`・`FolderIconFill`・`TileText`（ショップの頭文字のタイル）・`OnImage`・`ImageScrim`・`ImageScrimLight`・`ImageHoverShade`・`ImageDotIdle`／`Active`・`ImagePill`（カードの絵の上の選ぶ印）・`GlyphShadowColor`（色） |
-| その他 | `DropZoneBack`／`Border`（取り込みのドロップ先）・`SurfaceFade`（札の並びの右端の消える帯）・`PopupShadowColor`（色）・`FindMatch`／`FindCurrent`（画面内検索の印） |
+| その他 | `DropZoneBack`／`Border`（取り込みのドロップ先）・`SurfaceFade`（バッジの並びの右端の消えるバー）・`PopupShadowColor`（色）・`FindMatch`／`FindCurrent`（画面内検索の印） |
 | 入力欄 | `InputBorder`・`InputBorderHover`・`InputBorderFocus`・`SelectionBack`（選んだ文字の地。40% で重なる）・`Caret` |
 | チェック・ラジオ | `CheckBack`・`CheckBackHover`・`CheckBackPressed`・`CheckBorder`・`CheckBorderHover`・`CheckMark` |
 | プルダウン | `ComboBack`・`ComboBackHover`・`ComboBorder`・`ComboBorderHover`・`ComboArrow` |
@@ -55,17 +55,17 @@
 
 | 前 | 後 | 使っていた所 |
 |---|---|---|
-| `#eecccc` | `BadBorder`（#eec9c9） | 取り込みのエラーの枠・統計の重複の札 |
-| `#eef0f2` | `ThumbBack`（#edeff3） | 商品ページの絵の帯 |
+| `#eecccc` | `BadBorder`（#eec9c9） | 取り込みのエラーの枠・統計の重複のバッジ |
+| `#eef0f2` | `ThumbBack`（#edeff3） | 商品ページの絵のバー |
 | `#edeff3`（進み具合の棒の地） | `BarTrack`（#f0f1f4） | 編集・取り込み・未確定の進み具合 |
 
 ## 暗い表の決め方
 
 - 文字と地は WCAG の AA（本文 4.5:1・大きい文字と部品 3:1）。試験が主な組を計る（下の表）
 - 面は3段で、上の段ほど明るい：`Bg` #15171c → `Surface` #1e2127 → `SurfaceAlt` #272b32。入力欄は一段沈める（`InputBack` #17191e）。ナビは地より沈める（`Rail` #101216）
-- 面の上の色は明るく寄せる：`Accent` #6fa5ee（明るい表の #3767a6 のままだと暗い面で 2.9:1）・`Good` #5cc497・`Warn` #e3b36b・`Bad` #f08d8d・`Unread` #b4a2f2（2026-10-06 に赤みのピンク #e694c3 から紫寄りへ。カードの札を丸にすると「見つからない」の赤・R-18 のピンクと見分けにくかった。明るい表は #5b44a8）
+- 面の上の色は明るく寄せる：`Accent` #6fa5ee（明るい表の #3767a6 のままだと暗い面で 2.9:1）・`Good` #5cc497・`Warn` #e3b36b・`Bad` #f08d8d・`Unread` #b4a2f2（2026-10-06 に赤みのピンク #e694c3 から紫寄りへ。カードのバッジを丸にすると「見つからない」の赤・R-18 のピンクと見分けにくかった。明るい表は #5b44a8）
 - 白い文字の地（`〜Fill`）は濃いまま。`AccentHover` は乗せると明るくなるが、白が 4.5:1 を切らない #3f76b0 で止めた
-- `TextFaint` は暗い表で AA まで上げた（#949ca9。面で 5.8:1、一覧の選んだ行・乗せた行・札の上でも 4.5:1。2026-11-12 に #868e9b から。選んだ行で 3.5:1 だった）。一覧の選んだ行の地 `ListSelectedBack` は #1c3250 に沈め、明るさでなく青みと枠で示す。ナビの見出し `RailLabel` は小さい字なので 4.5:1（#7f8797）
+- `TextFaint` は暗い表で AA まで上げた（#949ca9。面で 5.8:1、一覧の選んだ行・乗せた行・バッジの上でも 4.5:1。2026-11-12 に #868e9b から。選んだ行で 3.5:1 だった）。一覧の選んだ行の地 `ListSelectedBack` は #1c3250 に沈め、明るさでなく青みと枠で示す。ナビの見出し `RailLabel` は小さい字なので 4.5:1（#7f8797）
 - **明るい表も AA に揃えた**（ユーザ判断 2026-09-29）。今の色を移しただけでは10組（`TextFaint`・`TextMuted`・`Good`・`Star`・`InputBorder`・`ScrollThumb`・ナビの見出し）が届かなかったので、
   色味を保ったまま届く所まで最小限だけ濃く（ナビの上は明るく）した。`TextFaint`（#6a6f78）は `TextMuted` とほぼ同じ濃さになるが、
   使う所（入力欄の中の例・つまみ）は大きさと置き場所で見分けられるので、そのままにした（ユーザ確認済み）
@@ -90,14 +90,14 @@
   （カード1枚に約60の参照で、2000枚すべてを作っても +14MB。一覧は見えている分しか作らない）。差し替えは2000枚の上で約0.5秒
 - **Windows に合わせる**は `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize` の `AppsUseLightTheme` が 0 のときだけ暗い。
   読めなければ明るい。Windows の設定を変えたとき（`UserPreferenceChanged`）も追う
-- **窓の題の帯**は Windows が描くので、窓ごとに DWM へ暗い帯を頼む（`DWMWA_USE_IMMERSIVE_DARK_MODE`。20、古い版は19）。
+- **窓の題のバー**は Windows が描くので、窓ごとに DWM へ暗いバーを頼む（`DWMWA_USE_IMMERSIVE_DARK_MODE`。20、古い版は19）。
   主の窓は `App.OnStartup`、小窓は `DialogFit.Prepare` で見張る
 - 設定は `settings.json` の `colorTheme`（`system`／`light`／`dark`）。書くのは `UiCommand.ChangeSettings`。
 - **起動の色**（ユーザ判断 2026-09-30）：窓を1つも出さないうちに、保存先の `settings.json` から `colorTheme` の1欄だけを読んで当てる
   （`Core/Storage/ColorThemePeek`。読むだけで、書かない・フォルダも作らない。`AppTheme.Start`）。サービス一式は保存先のフォルダを作り、
   2つ目の起動かを確かめるので、色のために先には作れない。前はサービス一式ができてから当てていて、その前に出る「既に起動しています」の窓が、
   表示の色を「明るい」にしていても Windows が暗ければ暗く出た。
-  - 読めない場面は今までどおり Windows に合わせる：初回の窓（設定がまだ無い）・保存先の確かめの窓（保存先が見つからない）・壊れた設定。
+  - 読めない場面は今までどおり Windows に合わせる：初回の窓（設定がまだ無い）・保存先の確認の窓（保存先が見つからない）・壊れた設定。
   - 保存先の確かめで既定の場所へ切り替えたら、そこの設定で読み直す（`AppTheme.UseStoredMode`）。
   - サービス一式ができたら今までどおり設定から作り直す（`AppTheme.Initialize`。同じ色なら表は入れ替えない）。
 
@@ -123,12 +123,12 @@ WPF の既定（Aero2）は色を型の中に直に持つので、色の表の�
 
 画面ごとに同じ XAML を写さず、ここから引く。色は上の鍵のまま。
 
-- **状態の札**（所持・未編集・取り込み中・見つからない・未確定など。丸い角の細長い枠）：`BadgeGood`・`BadgeWarn`・`BadgeBad`・`BadgeAccent`（`Border` のスタイル。地・枠・角丸 9・余白 7,1）。
+- **状態のバッジ**（所持・未編集・取り込み中・見つからない・未確定など。丸い角の細長い枠）：`BadgeGood`・`BadgeWarn`・`BadgeBad`・`BadgeAccent`（`Border` のスタイル。地・枠・角丸 9・余白 7,1）。
   文字の色は中の `TextBlock` に付ける。外の余白・縦の置き方は置き場ごとに書く。前は余白が 7,0 と 7,1（と 6,0）に割れていたので 7,1 に寄せた
 - **入力欄の中の案内文**：`InputPlaceholder`（`TextBlock`。字 12・`TextFaint`・当たり判定なし）。左の余白は重ねる先の `TextBox` の `Padding` に合わせる（Padding 7 → 10、8 → 11）ので含めず、置き場ごとに書く
 - **青いボタン**：`PrimaryButton`（土台の `Button` を継ぎ、地・字・太さと、乗せたときの色の口だけ指定する。型は写さない）。乗せたときの地と枠は `Controls/ButtonColors` の `HoverBackground`・`HoverBorderBrush`（土台の既定は地 `SurfaceAlt`・枠はそのボタンの今の枠。青は `AccentHover`）。土台の型を直せば青いボタンにも届く。色だけ違う新しいボタンもこの口を差し替える
 - **欄を消す ×**：`ClearFieldButton`（土台の `Button` を継ぐので、乗せた色はアプリの型の色）
-- **確認待ちの印**：`UnconfirmedDot`・`ConfirmMarkButton`・`RejectMarkButton`（対応アバターの札と変換のつなぎ先の札）
+- **確認待ちの印**：`UnconfirmedDot`・`ConfirmMarkButton`・`RejectMarkButton`（対応アバターのバッジと変換のつなぎ先のバッジ）
 - **文字だけのボタンと畳む三角**：`HubLink`・`HubToggle`（`ManageResources.xaml`）。並べ替えの行の型は `ReorderRowTemplate`
 - **リストの行の見た目**：`ListRowBase`（`Views/ItemCardResources.xaml`）。余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰だけを持つ。
   右クリックのメニューが開いている間も乗せたときの灰を残す（2026-12-03。エクスプローラと同じ。選択は変えない。`Controls/MenuOpenMark`）。あわせて、行には `Accent` の 2px の枠を重ね、商品のカード（`ItemCardFrame`）は地を同じ灰・枠を `Accent` の 2px にする（ユーザ 2026-12-04「複数選択も考慮。もう少し強めよう」。選んだ行の薄い青が並ぶと灰が負け、カードは地の大半が絵なので、枠で示す）。 選んだカードは、リストの選んだ行と同じ `AccentSoft` の地と `Accent` の 1px の枠（ユーザ 2026-12-04。前はチェックだけで分かりにくかった）。カードの中身は枠の内側の丸い角で切る（`ItemCardBorder`。四角い絵が上の角に掛かっていた）。

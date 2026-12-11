@@ -30,7 +30,7 @@ internal static class UnityVpmGuard
     public const string DeclinedMessage = "送るのをやめました。";
 
     /// <summary>照らしている間の帯の文（初めての送りでは、プロジェクトの .meta を数千読むので1〜2秒かかることがある）。</summary>
-    public const string CheckingText = "送る前に、VPMとの重なりを確かめています…";
+    public const string CheckingText = "送る前に、VPMとの重なりを確認しています…";
 
     /// <summary>
     /// 照らして聞く。照らすのは裏のスレッド、聞くのは呼んだスレッド（画面のスレッドから呼ぶ）。

@@ -44,7 +44,7 @@ internal static class ChoiceQuestion
             title,
             $"「{fileName}」は{who}に登録されています。",
             $"「その商品を開く」\n「{first.Name}」の商品ページを開きます。何も変えません。\n\n"
-            + "「この商品に付け直す」\n"
+            + "「この商品に移す」\n"
             + $"{who}から外して、この商品に登録します。\n"
             + emptiedText
             + "戻すときは、この商品から外してから、元の商品で「この商品に戻す」を押します。\n\n"
@@ -52,7 +52,7 @@ internal static class ChoiceQuestion
             + $"{who}にも残したまま、この商品にも登録します。\n"
             + "あとでこの商品から外せます。",
             "その商品を開く",
-            "この商品に付け直す",
+            "この商品に移す",
             share);
     }
 

@@ -690,7 +690,7 @@ public sealed class PendingOperationRunner
     public const string ChangedDetail = "止まった後に内容が変わっていたので、続きは行いませんでした。必要なら、もう一度操作してください。";
 
     /// <summary>操作は済んだが、記録を消せなかった（次の起動でまた見分ける）。</summary>
-    internal const string NotRemovedDetail = "操作は済みましたが、保存先に書き込めませんでした。次に起動したときに、もう一度確かめます。";
+    internal const string NotRemovedDetail = "操作は済みましたが、保存先に書き込めませんでした。次に起動したときに、もう一度確認します。";
 
     private async Task NotifyAsync(PendingOperation operation, string detail, CancellationToken cancellationToken)
     {

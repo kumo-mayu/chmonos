@@ -340,7 +340,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
         NameInput = Name;
     });
 
-    public string MemberText => $"アバター {Summary.MemberCount}（所有 {Summary.OwnedMemberCount}）";
+    public string MemberText => $"アバター {Summary.MemberCount}（所持 {Summary.OwnedMemberCount}）";
 
     public string ItemText => $"この素体向けと書かれた商品 {Summary.ItemCount} 件";
 
@@ -2023,15 +2023,15 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// <summary>所有の表示。取り込んだファイルで所有しているときは固定（ユーザ判断 2026-09-17）、していないときだけ手動で切り替えられる。</summary>
     public string SelectedOwnedText => Selected is null
         ? string.Empty
-        : IsOwnedByFile ? "所有している（ファイルあり）"
-        : Selected.Summary.Entry.IsOwnedManually ? "所有している（手動で指定）"
+        : IsOwnedByFile ? "所持している（ファイルあり）"
+        : Selected.Summary.Entry.IsOwnedManually ? "所持している（手動で指定）"
         // 検索が商品を読み終えるまでは、ファイルで持っているかが分からない。分からないうちに言い切らない
-        : ItemsPending ? "所有しているか確かめています…"
-        : "所有していない";
+        : ItemsPending ? "所持しているか確認しています…"
+        : "所持していない";
 
     public string OwnedButtonText => Selected?.Summary.Entry.IsOwnedManually == true
-        ? "所有の指定を外す"
-        : "所有しているものとして扱う";
+        ? "所持の指定を外す"
+        : "所持しているものとして扱う";
 
     /// <summary>どの文脈で候補に挙がったか。判定の根拠なので隠さない。</summary>
     public string SelectedSeenAsText
@@ -2235,7 +2235,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         return card;
     }
 
-    private const string OwnedGroup = "所有しているアバター";
+    private const string OwnedGroup = "所持しているアバター";
     private const string ExcludedGroup = "アバターとして扱わないもの";
     private const string SeenGroup = "対応商品で名前が挙がったアバター";
 
@@ -2369,8 +2369,8 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             if (Core.Services.FailureText.Outage(result.Outage) is { } outage)
             {
                 parts.Add(result.Outage == Core.Booth.BoothOutageKind.Offline
-                    ? $"{outage}つながってからもう一度押すと、残りを確かめます"
-                    : $"{outage}少し待ってからもう一度押すと、残りを確かめます");
+                    ? $"{outage}つながってからもう一度押すと、残りを確認します"
+                    : $"{outage}少し待ってからもう一度押すと、残りを確認します");
             }
             else if (result.Unresolved > 0)
             {
@@ -2886,7 +2886,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         }
 
         var next = !Selected.Summary.Entry.IsOwnedManually;
-        if (await WriteAsync(new UiCommand.SetAvatarOwned(Selected.ItemId, next), "所有を保存できませんでした。", OwnedNote.Warn) is null)
+        if (await WriteAsync(new UiCommand.SetAvatarOwned(Selected.ItemId, next), "所持を保存できませんでした。", OwnedNote.Warn) is null)
         {
             // 切り替えの見た目は押した時点で動くので、書いた値に戻す
             await LoadAsync();

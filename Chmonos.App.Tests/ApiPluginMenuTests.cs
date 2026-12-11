@@ -367,8 +367,8 @@ public sealed class ApiPluginMenuTests
         var model = new PluginMenuApprovalViewModel(new PluginMenuRequestInfo("作り物の道具", null, null, change, IsFirst: false, RefusalsLeft: 1));
 
         Assert.Equal("「作り物の道具」がメニューの項目を変えようとしています", model.Heading);
-        Assert.Equal("確かめられませんでした", model.ExePathText);
-        Assert.Equal("表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所", model.Added[0].Detail);
+        Assert.Equal("確認できませんでした", model.ExePathText);
+        Assert.Equal("表示する場所：商品の右クリック・複数選択のバー　渡す情報：商品ID・ファイルの場所", model.Added[0].Detail);
         Assert.Equal("書き出す ▸ CSV", model.Changed[0].Label);
         Assert.Equal("表示する場所：商品の右クリック", model.Removed[0].Detail);
         Assert.True(model.LastRefusal);

@@ -103,7 +103,7 @@
                     <TextBlock Text="{Binding PreviousReleasedText}" Style="{StaticResource Caption}" Margin="0,2,0,0"
                                Visibility="{Binding HasPreviousReleased, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 </StackPanel>
-                <TextBlock Text="前のソフトを確かめられません。" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0"
+                <TextBlock Text="前のソフトを確認できません。" Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0"
                            Visibility="{Binding HasPreviousOwner, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                 <TextBlock Text="{Binding LeftEntriesText}" Foreground="{DynamicResource Text}" Margin="0,6,0,0"
                            AutomationProperties.AutomationId="ApiApproval.LeftEntries" />

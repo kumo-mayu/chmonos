@@ -804,7 +804,7 @@
                                 すぐ下の候補の欄にあるので押す口は無くならない）
                             -->
                             <TextBlock Text="商品IDで登録" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" />
-                            <TextBlock Text="商品IDかURLを入れるか、BOOTHの商品ページをドロップしてください。下に表示された商品を確かめてから登録します。"
+                            <TextBlock Text="商品IDかURLを入れるか、BOOTHの商品ページをドロップしてください。下に表示された商品を確認してから登録します。"
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,10" />
 
                             <Grid>

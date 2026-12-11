@@ -40,7 +40,7 @@ public sealed record UnfinishedCopyMarker
     public IReadOnlyList<string> Restoring { get; init; } = [];
 
     public string Note { get; init; } =
-        "Chmonosがデータをコピーしている途中に置く印です。コピーし終えると消えます。"
+        "Chmonosがデータをコピーしている途中に置くマークです。コピーし終えると消えます。"
         + "残っていれば途中で止まったコピーで、ライブラリとしては使えません。設定の「場所を変える」でこの場所を選ぶと削除できます。";
 }
 
