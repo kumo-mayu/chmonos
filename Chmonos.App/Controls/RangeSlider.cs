@@ -170,24 +170,38 @@ public sealed class RangeSlider : FrameworkElement
     internal bool HandleKey(bool lower, Key key)
     {
         var current = lower ? LowerValue : UpperValue;
-        double? next = key switch
+        double? step = key switch
         {
-            Key.Left or Key.Down => current - SmallChange,
-            Key.Right or Key.Up => current + SmallChange,
-            Key.PageDown => current - LargeChange,
-            Key.PageUp => current + LargeChange,
-            Key.Home => lower ? Minimum : LowerValue,
-            Key.End => lower ? UpperValue : Maximum,
+            Key.Left or Key.Down => -SmallChange,
+            Key.Right or Key.Up => SmallChange,
+            Key.PageDown => -LargeChange,
+            Key.PageUp => LargeChange,
             _ => null,
         };
 
-        if (next is not { } value)
+        if (key is Key.Home or Key.End)
+        {
+            Move(lower, key == Key.Home ? (lower ? Minimum : LowerValue) : (lower ? UpperValue : Maximum));
+            return true;
+        }
+
+        if (step is not { } delta || delta == 0)
         {
             return false;
         }
 
-        Move(lower, value);
-        return true;
+        // VM が数へ丸めて同じ位置へ戻すと、1刻みではつまみが動かない（対数の左端では位置 1〜4 が同じ 0 に丸まる）。
+        // 位置が変わるまで刻みを重ねる。端を越えたらそこで止める
+        for (var times = 1; ; times++)
+        {
+            var target = current + (delta * times);
+            Move(lower, target);
+            var now = lower ? LowerValue : UpperValue;
+            if (now != current || target <= Math.Min(Minimum, Maximum) || target >= Math.Max(Minimum, Maximum))
+            {
+                return true;
+            }
+        }
     }
 
     /// <summary>値の動く幅（px）。つまみ2つぶんを除いた所。</summary>

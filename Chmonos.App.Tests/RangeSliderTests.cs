@@ -64,6 +64,32 @@ public class RangeSliderTests
         Assert.Equal(60, slider.UpperValue);
     });
 
+    /// <summary>スキ数（畳まない対数）の左端は、位置の小さな刻みが同じ数に丸まる。キーを続けて押せば数が進む事を、VM に結んだ形で確かめる</summary>
+    [Fact]
+    public Task スキ数に結んだ下のつまみは_右を押し続けると数が進む() => UiThread.Run(() =>
+    {
+        var module = new Chmonos.App.ViewModels.RangeModule(Chmonos.Core.Models.SearchModuleKind.WishList, (item, _) => [item.Booth.WishListsCount], string.Empty)
+        {
+            AllValuesOf = _ => [0, 5000],
+        };
+        module.RefreshBounds();
+
+        var slider = Make(low: 0, high: 100);
+        slider.SetBinding(RangeSlider.LowerValueProperty, new System.Windows.Data.Binding(nameof(module.LowPosition)) { Source = module, Mode = System.Windows.Data.BindingMode.TwoWay });
+        slider.SetBinding(RangeSlider.UpperValueProperty, new System.Windows.Data.Binding(nameof(module.HighPosition)) { Source = module, Mode = System.Windows.Data.BindingMode.TwoWay });
+
+        var seen = new List<string>();
+        for (var i = 0; i < 10; i++)
+        {
+            slider.HandleKey(lower: true, Key.Right);
+            seen.Add(module.MinText);
+        }
+
+        Assert.True(long.Parse(module.MinText) > 0, string.Join(",", seen));
+        Assert.True(slider.LowerValue > 0);
+        Assert.Equal(seen.Count, seen.Distinct().Count());
+    });
+
     [Fact]
     public Task 値を動かさないキーは受けない() => UiThread.Run(() =>
     {

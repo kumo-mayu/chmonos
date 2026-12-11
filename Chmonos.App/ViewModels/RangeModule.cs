@@ -422,7 +422,7 @@ public sealed class RangeModule : SearchModule
     /// </summary>
     public void RefreshBounds()
     {
-        // 右端（空欄の上限が指す数）と外れ値の境が変わりうる
+        // 右端（つまみの位置を数に直す時の端）と外れ値の境が変わりうる
         Unprepare();
         var all = (AllValuesOf?.Invoke(_source?.Key) ?? []).ToList();
 
