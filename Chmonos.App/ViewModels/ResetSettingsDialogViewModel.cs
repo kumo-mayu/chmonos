@@ -26,6 +26,13 @@ public sealed class ResetSettingsDialogViewModel : ViewModelBase
     public const string KeepArchiveCapacityText = "通知の保管に使う容量はそのままにする";
 
     /// <summary>
+    /// チェックの下の補足。外したときの実際の動き（既定の容量に戻る → 閉じるときに超えた古い月から消える。
+    /// docs/spec/notifications.md「消す時期」）を言う。既定の数は設定の既定から引く（既定を変えても食い違わない）
+    /// </summary>
+    public static readonly string KeepArchiveCapacityNote =
+        $"外すと容量が既定の {new Core.Models.AppSettings().NotificationArchiveMegabytes}MB に戻ります。保管した通知がそれを超えていると、アプリを閉じるときに古い月から消えます。";
+
+    /// <summary>
     /// 窓を出す代わりに答える口。**アプリでは null のまま**（窓を出す）。試験と ViewShot が入れる
     /// （窓を出すと答える人がいないので止まる。<see cref="Services.Notice.Intercept"/> と同じ）
     /// </summary>

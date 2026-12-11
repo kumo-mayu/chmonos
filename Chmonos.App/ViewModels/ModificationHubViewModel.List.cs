@@ -61,13 +61,13 @@ public sealed partial class ModificationHubViewModel
     private bool _expandingAll;
 
     /// <summary>
-    /// 「すべて畳む」（ユーザ指示 2026-11-03）：見出しも改変の中身も閉じる。開いたときは見出しが全部開いていて、
+    /// 「閉じる」（旧「すべて畳む」。ユーザ指示 2026-11-03・言い方は 2026-12-11）：見出しも改変の中身も閉じる。開いたときは見出しが全部開いていて、
     /// 改変が多いと目当ての見出しを探すのに流す量が多かった。
     /// </summary>
     public RelayCommand CollapseAllCommand => _collapseAllCommand ??= new RelayCommand(() => SetAllExpanded(Expandables().ToList(), false));
 
     /// <summary>
-    /// 「すべて広げる」：押すたびに1段ずつ広げる（ユーザ指示 2026-11-03）。畳んでいる中で一番浅い段を全部広げるので、
+    /// 「広げる」（旧「すべて広げる」）：押すたびに1段ずつ広げる（ユーザ指示 2026-11-03）。畳んでいる中で一番浅い段を全部広げるので、
     /// 1回目は見出し（改変の見方では改変）、2回目で改変の中身（使ったもの）まで広がる。
     /// 1回で全部広げると一覧が使ったものの数だけ伸びて見出しを追えないが、見出しだけで止めると中身まで見る手段が1つずつ押すしかなかった。
     /// 全部広がっていれば押せない
@@ -83,7 +83,7 @@ public sealed partial class ModificationHubViewModel
         () => NextLevelToExpand() is not null);
 
     /// <summary>押せないときの理由（吹き出し）。</summary>
-    public string ExpandAllDisabledReason => "すべて広がっています。";
+    public string ExpandAllDisabledReason => "広げる所はもうありません。";
 
     /// <summary>
     /// 畳んでいる中で一番浅い段の行。上の段が畳んであれば、その中の段は見えていないので、上の段だけを広げる。
@@ -141,7 +141,7 @@ public sealed partial class ModificationHubViewModel
         {
             CollectionSync.Apply(Lines, _lineBuilder.Build(Groups));
 
-            // 「すべて広げる」を押せるかが変わる（1つずつ押して全部広げたとき）
+            // 「広げる」を押せるかが変わる（1つずつ押して全部広げたとき）
             RelayCommand.RaiseCanExecuteChanged();
             ApplyNotice();
         }

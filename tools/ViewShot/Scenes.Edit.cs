@@ -56,6 +56,39 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<EditView>(root), FocusMargin = 0 };
         }),
 
+        // ローカルファイルの欄の見出し（三角・題・件数と容量・「追加…」）。左の列は最小 300 まで狭まる（窓の最小の幅 900 でナビを開いた形）ので、
+        // 狭い幅で題と右側が重ならないかを見る（Gemini のレビュー E3・2026-12-11）。重複のある商品でも出す（下の注釈の出し分けも見える）
+        new Scene("edit-files-header", "編集画面：左の列のローカルファイルの欄の見出し（題と、件数・容量・「追加…」が狭い幅で重ならないか）", async context =>
+        {
+            var item = await context.Fake.ItemAsync(
+                "9900402",
+                "作り物の衣装（ファイルの欄の見出しの確かめ）",
+                record => record with
+                {
+                    Local = record.Local with
+                    {
+                        LocalFiles =
+                        [
+                            Fake.FileRecord(Fake.Zip(@"ライブラリedit_header_a.zip", "a.unitypackage")),
+                            Fake.FileRecord(Fake.Zip(@"ライブラリedit_header_b.zip")),
+                            new LocalFileRecord
+                            {
+                                Hash = Fake.Hex("header-two-places"),
+                                Paths = [Fake.Zip(@"ライブラリedit_header_c.zip"), Fake.Zip(@"バックアップedit_header_c.zip")],
+                                SizeBytes = 9_400_000,
+                            },
+                        ],
+                    },
+                });
+
+            var main = await context.StartAsync();
+            await main.ShowEditAsync([item.Id]);
+            await context.SettleAsync();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            return new Shot(root) { Focus = () => Look.View<ItemFilesPanel>(root), FocusMargin = 0 };
+        }),
+
         // 設定の「ファイルの表示順」をバージョンを考えた名前順にした形（2026-11-11）。記録の順は v10・v2・Base
         new Scene("edit-file-sort-by-version", "編集画面：バリエーション分けの「ファイルごと」を、表示順「バージョンを考えた名前順」で開いた所", async context =>
         {

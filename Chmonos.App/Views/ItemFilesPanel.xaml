@@ -205,7 +205,11 @@
                         <StackPanel>
                             <!-- 畳める（ユーザ指示 2026-09-19）。件数と容量は畳んでも見出しに出す -->
                             <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11">
-                                <Grid>
+                                <!--
+                                    左（三角・題）と右（件数と容量・ボタン）は SplitRowPanel。前は列の無い Grid に重ねていて、
+                                    編集画面の左の列（最小 300）で題が件数の上に乗った（Gemini のレビュー E3・確かめ 2026-12-11）。入り切らなければ右を次の行の右端へ送る
+                                -->
+                                <controls:SplitRowPanel Gap="12">
                                     <StackPanel Orientation="Horizontal">
                                         <!-- 丸い三角の型（TagToggle）は止まらない物なので、ここで止まるようにする（バリエーションの三角と同じ。点検 2026-10-01） -->
                                         <controls:ExpandToggle Style="{StaticResource TagToggle}" VerticalAlignment="Center" Margin="0,0,8,0"
@@ -241,7 +245,7 @@
                                                 ToolTip="選んだファイルをこの商品に紐付けます。"
                                                 ToolTipService.ShowOnDisabled="True" />
                                     </StackPanel>
-                                </Grid>
+                                </controls:SplitRowPanel>
                             </Border>
                             <StackPanel Visibility="{Binding IsFilesExpanded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <!-- 外したファイルを戻すの失敗。1行ぶんの場所は常に取る（出入りで下の行が動かないように） -->
@@ -654,7 +658,9 @@
                                 </ItemsControl.ItemTemplate>
                             </controls:ContentItemsControl>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="18,10,18,14"
-                                       Text="同じ中身のファイルは1件として数え、容量も1回だけ数えます。" />
+                                       AutomationProperties.AutomationId="ItemFilesDuplicateNote"
+                                       Text="同じ中身のファイルは1件として数え、容量も1回だけ数えます。"
+                                       Visibility="{Binding HasDuplicateFiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <!-- どこへ送るかは押す前に見えていること。開いていないと何も起きない -->
                             <TextBlock Text="{Binding UnityTargetText}" Style="{StaticResource Caption}"
                                        AutomationProperties.AutomationId="ItemUnityTargetText"

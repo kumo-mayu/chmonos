@@ -887,6 +887,11 @@
                                             ToolTip="既に開いていれば、そのUnityを手前に出します。" />
                                     <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}"
                                             Margin="6,0,0,0" Command="{Binding OpenProjectFolderCommand}" />
+                                    <!-- 紐付け済みの間は「紐付ける先」の一覧を畳み、ここから開く（Gemini のレビュー H3・ユーザ判断 2026-12-11。開いたままだと下の VPM・メモが押し下げられる） -->
+                                    <Button Content="{Binding ProjectPickerButtonText}" Style="{StaticResource SmallButton}"
+                                            Margin="6,0,0,0" Command="{Binding ToggleProjectPickerCommand}"
+                                            AutomationProperties.AutomationId="ModificationProjectPickerToggle"
+                                            AutomationProperties.Name="{Binding ProjectPickerToggleName}" />
                                     <Button Content="外す" AutomationProperties.Name="紐付けを外す" Style="{StaticResource DangerButton}"
                                             Margin="6,0,0,0" Command="{Binding UnlinkProjectCommand}"
                                             ToolTip="改変の記録は残ります。外す前に、今の紐付け先と付け直し方を表示して確かめます。" />
@@ -896,6 +901,8 @@
                             <!-- 開く・紐付ける・外すの結果。紐付けを外した直後は上の塊が消えるので、塊の外に置く -->
                             <TextBlock DataContext="{Binding ProjectNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
 
+                            <!-- 紐付けていない間と、「変更…」で開いている間だけ出す -->
+                            <StackPanel Visibility="{Binding ShowProjectPicker, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <Border Height="1" Background="{DynamicResource Border}" Margin="0,10,0,12" />
 
                             <Grid Margin="0,0,0,8">
@@ -998,6 +1005,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </controls:ContentItemsControl>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

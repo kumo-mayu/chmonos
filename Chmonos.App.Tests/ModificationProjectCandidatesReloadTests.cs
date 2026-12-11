@@ -53,4 +53,35 @@ public class ModificationProjectCandidatesReloadTests
         await UiThread.Until(() => Volatile.Read(ref discovered) == 2, "読み直すで候補を読む");
         await UiThread.Until(() => modification.ProjectCandidates.Count == 2 && modification.ProjectCandidates[1].IsCurrent, "読み直した後も目印は今の紐付け先");
     });
+
+    [Fact]
+    public Task 紐付け済みなら紐付ける先の一覧は畳み_変更で開き_外すと出る() => TestApp.Run(async app =>
+    {
+        app.UnityProjects = [Project(app, "ProjectA"), Project(app, "ProjectB")];
+        var main = await app.StartAsync();
+        var created = (CommandResult.ModificationCreated)await app.Services.Commands.ExecuteAsync(new UiCommand.CreateModification("1000001", "夏の改変"));
+        var modification = new ModificationViewModel(created.Record, app.Services, main, main.Thumbnails);
+        await UiThread.Until(() => modification.ProjectCandidates.Count == 2, "開いた時に候補を読む");
+
+        // 紐付けていない間は出す（そのための一覧）
+        Assert.True(modification.ShowProjectPicker);
+
+        modification.LinkProjectCommand.Execute(modification.ProjectCandidates[0]);
+        await UiThread.Until(() => modification.HasProject, "紐付く");
+        Assert.False(modification.ShowProjectPicker);
+        Assert.Equal("変更…", modification.ProjectPickerButtonText);
+
+        modification.ToggleProjectPickerCommand.Execute(null);
+        Assert.True(modification.ShowProjectPicker);
+        Assert.Equal("閉じる", modification.ProjectPickerButtonText);
+
+        modification.ToggleProjectPickerCommand.Execute(null);
+        Assert.False(modification.ShowProjectPicker);
+
+        // 外すと紐付ける先が要るので出る
+        app.Answer = _ => System.Windows.MessageBoxResult.OK;
+        modification.UnlinkProjectCommand.Execute(null);
+        await UiThread.Until(() => !modification.HasProject, "外れる");
+        Assert.True(modification.ShowProjectPicker);
+    });
 }
