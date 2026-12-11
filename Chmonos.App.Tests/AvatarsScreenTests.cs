@@ -220,4 +220,32 @@ public sealed class AvatarsScreenTests
         Assert.True(avatars.IsEditingName);
         Assert.Equal("打ちかけ", avatars.NameInput);
     });
+
+    [Fact]
+    public Task 右の欄のタブは既定で概要_詳細へ替えると出し分け_画面を開き直しても覚えている() => TestApp.Run(async app =>
+    {
+        var avatars = await OpenAsync(app);
+        avatars.Selected = avatars.Rows.Single(row => row.ItemId == AvatarId);
+        Assert.Equal(["概要・改変", "詳細・判定"], avatars.AvatarTabs.Select(tab => tab.Label));
+        Assert.Equal(["AvatarDetailTab.overview", "AvatarDetailTab.judge"], avatars.AvatarTabs.Select(tab => tab.AutomationId));
+        Assert.Equal(AvatarsViewModel.OverviewTab, avatars.AvatarTab);
+        Assert.True(avatars.ShowsAvatarOverview);
+        Assert.False(avatars.ShowsAvatarJudge);
+
+        avatars.AvatarTab = AvatarsViewModel.JudgeTab;
+        Assert.False(avatars.ShowsAvatarOverview);
+        Assert.True(avatars.ShowsAvatarJudge);
+
+        // 知らない鍵（ListBox の選びが外れた時の null 等）は無視して今の側を保つ
+        avatars.AvatarTab = null!;
+        Assert.Equal(AvatarsViewModel.JudgeTab, avatars.AvatarTab);
+
+        // 別のアバターを選んでも、画面を開き直しても同じ側のまま（アプリを閉じるまで覚える）
+        app.Main.ShowSearch();
+        app.Main.ShowAvatarsCommand.Execute(null);
+        var reopened = Assert.IsType<AvatarsViewModel>(app.Main.CurrentViewModel);
+        await UiThread.Until(() => !reopened.IsLoading && reopened.Rows.Count > 0, "アバターの読み込みが済む");
+        Assert.Equal(AvatarsViewModel.JudgeTab, reopened.AvatarTab);
+        Assert.True(reopened.ShowsAvatarJudge);
+    });
 }

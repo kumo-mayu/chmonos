@@ -125,7 +125,8 @@ public class ConversionItemSearchTests
 
         Assert.Equal(["9900874", "9900872"], Shown(avatars));
         Assert.Equal(["決めていない（1/2）", "決めた（1/1）"], Headings(avatars));
-        Assert.Equal("変換（4）", avatars.ConversionModeText);
+        // 数は決めていない・途中の商品（A2）。絞っても変わらない
+        Assert.Equal("変換（3）", avatars.ConversionModeText);
         Assert.False(avatars.ShowsNoMatchingConversionItems);
 
         avatars.ConversionPairs.Query = string.Empty;

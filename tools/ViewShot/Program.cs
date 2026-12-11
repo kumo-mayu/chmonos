@@ -380,6 +380,9 @@ internal static class Program
         // Windows の通知も出さない（描いている人の画面の右下に出てしまう）。知らせと同じく結果に書く
         WindowsToast.Intercept = request => context.Notices.Add($"通知「{request.Title}」{request.Text}");
 
+        // アバターの管理の画面のタブはアプリを閉じるまで覚える（static）。前の場面が選んだタブを持ち越さない
+        AvatarsViewModel.ForgetTabsForTest();
+
         var buildClock = Stopwatch.StartNew();
         var shot = await scene.Build(context);
         BuildMs = buildClock.ElapsedMilliseconds;

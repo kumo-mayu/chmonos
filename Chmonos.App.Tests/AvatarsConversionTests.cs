@@ -76,7 +76,8 @@ public class AvatarsConversionTests
     {
         var avatars = await OpenAsync(app);
 
-        Assert.Equal("変換（4）", avatars.ConversionModeText);
+        // 数は決めていない・途中の商品だけ（ユーザ判断 2026-12-11・A2。前は全部の商品）
+        Assert.Equal("変換（2）", avatars.ConversionModeText);
         Assert.Equal(["9900861", "9900864", "9900862", "9900863"], Rows(avatars).Select(row => row.ItemId));
         Assert.Equal(["決めていない", "決めていない", "決めた", "扱わない"], Rows(avatars).Select(row => row.Group));
         Assert.Equal("確認待ち 1", Row(avatars, "9900861").BadgeText);
@@ -116,6 +117,8 @@ public class AvatarsConversionTests
         Assert.True(Assert.Single(saved.Targets).Confirmed);
         Assert.Equal("決めた", Row(avatars, "9900861").Group);
         Assert.Equal("9900864", avatars.SelectedConversion!.ItemId);
+        // 決めた分だけ最上部の「変換」の数が減る（A2）
+        Assert.Equal("変換（1）", avatars.ConversionModeText);
 
         // 検索の写しにも入る（衣装の商品ページの変換経由に使われる）
         Assert.True(app.Main.Search.FindItem("9900861")!.Local.Conversion!.Targets.Single().Confirmed);

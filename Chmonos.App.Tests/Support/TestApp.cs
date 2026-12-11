@@ -366,6 +366,9 @@ internal sealed class TestApp
     {
         var app = new TestApp(NewRoot());
 
+        // アバターの管理のタブはアプリを閉じるまで覚える（static）。前の試験が選んだタブを持ち越さない
+        Chmonos.App.ViewModels.AvatarsViewModel.ForgetTabsForTest();
+
         // 差し替えと初期設定の保存も、後始末を保証する範囲の中で行う（点検25：初期設定の保存が落ちると
         // StopAsync を通らず、差し替えとサービスが次の試験へ残った）
         var passed = false;

@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using Chmonos.App.Controls;
 using Chmonos.App.ViewModels;
@@ -112,6 +113,33 @@ public partial class AvatarsView : UserControl
     /// 打ちかけのあるアバターを一覧の矢印キーで選んだときにも欄は出るが、そのときは移さない（一覧の矢印キーが効かなくなる）
     /// </summary>
     private void StartRename_Click(object sender, RoutedEventArgs e) => _focusNameEditor = true;
+
+    /// <summary>「＋ 組を追加」で開いたら、そのまま元を打てるよう元の欄へ（開いた欄が見えるのは配置の後なので後回しにする）。</summary>
+    private void PairAdd_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is AvatarsViewModel { IsPairAddOpen: true })
+        {
+            Dispatcher.BeginInvoke(() => PairFromBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
+    /// <summary>タブで Enter は中身の最初の操作できる所へ（設定のカテゴリ・統計のタブと同じ作法）。</summary>
+    private void ConversionTabs_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && ConversionListBox.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>アバターの右の欄のタブで Enter を押すと、タブの中身の最初の操作できる所へ移る（設定・統計のタブと同じ）。</summary>
+    private void AvatarTabs_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && DetailScroll.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))
+        {
+            e.Handled = true;
+        }
+    }
 
     /// <summary>
     /// 素体の詳細の絵を左に置くと右に残る最低の幅。素体の商品の欄（230）・間（8）・「素体の商品を設定」（約120）が1行に収まる幅。

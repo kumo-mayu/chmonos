@@ -121,6 +121,8 @@ public class ConversionPairSearchTests
     public Task 絞ると畳んだまとまりの当たった組を開いて見せるが_畳んだ記録は書き換えず_消すと畳んだ姿に戻る() => TestApp.Run(async app =>
     {
         var pairs = (await OpenAsync(app)).ConversionPairs;
+        // 商品が無く組の側で開くと最初の組が選ばれる。選びの無い所から確かめる
+        pairs.SelectedRow = null;
         var aoi = pairs.Groups.Single(group => group.Name == "アオイ");
         aoi.IsExpanded = false;
         await app.SettleAsync();

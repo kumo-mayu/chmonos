@@ -230,6 +230,8 @@ public class ConversionPairGroupingTests
     public Task キーの上下は見出しと行を1つの並びとして渡り_行に来た時だけ選ぶ_端では止まる() => TestApp.Run(async app =>
     {
         var pairs = (await OpenAsync(app)).ConversionPairs;
+        // 商品が無く組の側で開くと最初の組が選ばれる。選びの無い所から確かめる
+        pairs.SelectedRow = null;
         pairs.Groups.Single(group => group.Name == "アオイ").IsExpanded = false;
 
         // [アオイ（2）] [モモ（2）] モモ → アオイ / モモ → ユキ

@@ -159,22 +159,21 @@ public class ConversionItemGroupTests
     });
 
     [Fact]
-    public Task 左の流れは_先頭に追加した組の節_続けて同じ行を同じ群で並べる() => TestApp.Run(async app =>
+    public Task プロファイルの側の流れは_商品の行を同じ群で並べる() => TestApp.Run(async app =>
     {
-        // 探す欄より下を1つの流れにする（ユーザ判断 2026-11-20・①）。節も群の1つにして、商品の行と同じ一覧で流す
+        // 組は左の上のタブの別の側（ユーザ判断 2026-12-11・A2。前は節と商品を1つの流れにしていた：2026-11-20・①）
         var avatars = await OpenAsync(app);
 
         var items = avatars.ConversionList.Cast<object>().ToList();
-        Assert.Same(avatars.PairsSection, items[0]);
         Assert.Same(avatars.ConversionPairs, avatars.PairsSection.Pairs);
-        Assert.Equal(Rows(avatars), items.Skip(1));
-        Assert.Equal(["追加した組", "決めていない（2）", "途中（1）", "決めた（1）", "扱わない（1）"],
+        Assert.Equal(Rows(avatars), items);
+        Assert.Equal(["決めていない（2）", "途中（1）", "決めた（1）", "扱わない（1）"],
             avatars.ConversionList.Groups.Cast<System.Windows.Data.CollectionViewGroup>().Select(group => group.Name.ToString()));
 
-        // 絞っても節は残り（組の欄は節の中にある）、商品が当たらない時の1行が商品の行の来る所に並ぶ
+        // 商品が当たらない時は、商品の行の来る所に1行
         avatars.ConversionPairs.Query = "当たらない語";
         await UiThread.Until(() => avatars.ShowsNoMatchingConversionItems, "絞って0件になる");
-        Assert.Equal([avatars.PairsSection, ConversionListEnd.Instance], avatars.ConversionList.Cast<object>());
+        Assert.Equal([ConversionListEnd.Instance], avatars.ConversionList.Cast<object>());
     });
 
     [Fact]
