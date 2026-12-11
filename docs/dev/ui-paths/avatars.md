@@ -192,9 +192,9 @@ flowchart LR
 | つなぎ先の札の右クリック「確認済みにする」「外す」 | 右クリック | 押す | ✓ ／ × と同じ | 札がある時 | ItemConversionMenu.*・ItemConversionPanel.xaml:103-107 |
 | つなぎ先のアバターか共通素体 | 右の欄 | 打つ・選ぶ | つなぎ先を決める | つなぎ先の無い行 | ItemConversionChoose・ItemConversionPanel.xaml:131 |
 | 外したつなぎ先の見出し／戻す | 右の欄 | 押す | 広げる／戻す（確認済みになる） | 外した物がある時 | ItemConversionRejectedExpander・ItemConversionRestore・ItemConversionPanel.xaml:159-173 |
-| 確認済みにして次へ（Ctrl+Enter） | 右の欄 | 押す・キー | 確認待ちを確認済みにして次へ | 変換で選んだ時。確認待ちが無いと押せない | AvatarsConversionDecide・AvatarsView.xaml:1215・13 |
-| プロファイルではない | 右の欄 | 押す | 扱わないにして次へ | 変換で選んだ時 | AvatarsConversionNotProfile・AvatarsView.xaml:1230 |
-| 後で | 右の欄 | 押す | 何も変えずに次へ | 変換で選んだ時 | AvatarsConversionLater・AvatarsView.xaml:1234 |
+| 確認済みにして次へ（Ctrl+Enter） | 右の欄の下端（固定） | 押す・キー | 確認待ちを確認済みにして次へ | 変換で選んだ時。確認待ちが無いと押せない | AvatarsConversionDecide・AvatarsView.xaml:1215・13 |
+| プロファイルではない | 右の欄の下端（固定） | 押す | 扱わないにして次へ | 変換で選んだ時 | AvatarsConversionNotProfile・AvatarsView.xaml:1230 |
+| 後で | 右の欄の下端（固定） | 押す | 何も変えずに次へ | 変換で選んだ時 | AvatarsConversionLater・AvatarsView.xaml:1234 |
 | （窓）つなぎ先ごとのチェック／決めるボタン／キャンセル | 窓 | 押す | チェックした物を確認済みに | まとめて決めるを押した時 | ConfirmConversionsRow・ConfirmConversionsCommit・ConfirmConversionsDialog.xaml:33-53 |
 
 ## 気付いた事

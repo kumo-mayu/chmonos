@@ -1010,16 +1010,51 @@
                     右：選んだアバターの詳細と、共通素体の管理。右の「商品ページを開く」で開いた商品ページは上に重ね、こちらは隠すだけ
                     （open.md 95 行。フォルダ・改変の画面と同じ）。Collapsed でなく Hidden にするのは、戻った時に流した位置を切り詰めないため
                 -->
-                <ScrollViewer x:Name="DetailScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
-                    <ScrollViewer.Style>
-                        <Style TargetType="ScrollViewer">
+                <DockPanel Grid.Column="1">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding RightItem.IsOpen}" Value="True">
                                     <Setter Property="Visibility" Value="Hidden" />
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
-                    </ScrollViewer.Style>
+                    </DockPanel.Style>
+                    <!--
+                        変換の決めるボタンは右の欄の下端に固定する（ユーザ判断 2026-12-11・A2：スクロールせず続けて片付けられるように）。
+                        前はカードの最後にあり、プロファイルの多い商品や幅900では流さないと見えなかった。幅はカードと同じ読む幅で中央に寄せる
+                    -->
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
+                            Padding="24,10,24,4" AutomationProperties.AutomationId="AvatarsConversionActions"
+                            Visibility="{Binding ShowsConversionDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+    <WrapPanel MaxWidth="{StaticResource ReadingMaxWidth}" HorizontalAlignment="Stretch">
+                            <!-- 確認待ちが無いと押せない（ユーザ判断 2026-11-09）。押せない理由を吹き出しで言う -->
+                            <Button Content="確認済みにして次へ" Margin="0,0,8,6"
+                                    Command="{Binding DecideSuggestedCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionDecide"
+                                    ToolTipService.ShowOnDisabled="True">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                        <Setter Property="ToolTip" Value="確認待ちを確認済みにして、次の商品へ進みます。" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ConversionEditor.UnconfirmedCount}" Value="0">
+                                                <Setter Property="ToolTip" Value="確認待ちのつなぎ先がありません。" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="プロファイルではない" Margin="0,0,8,6"
+                                    Command="{Binding MarkNotProfileCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionNotProfile"
+                                    ToolTip="プロファイルとして扱わないようにして、次の商品へ進みます。" />
+                            <Button Content="後で" Margin="0,0,8,6"
+                                    Command="{Binding LaterCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionLater"
+                                    ToolTip="何も変えずに、次の商品へ進みます。" />
+                        </WrapPanel>
+                    </Border>
+                <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
                     <!-- 文章と入力が主なので最大幅で止め、中央に寄せる（ユーザ判断 2026-09-23。広い窓で枠だけ横に伸び、中身は左に寄っていた） -->
                     <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
 
@@ -1716,33 +1751,6 @@
                                 </Grid>
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
                                 <Border Margin="0,14,0,0"><views:ItemConversionPanel DataContext="{Binding ConversionEditor}" /></Border>
-                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
-                                <WrapPanel Margin="0,14,0,0">
-                                    <!-- 確認待ちが無いと押せない（ユーザ判断 2026-11-09）。押せない理由を吹き出しで言う -->
-                                    <Button Content="確認済みにして次へ" Margin="0,0,8,6"
-                                            Command="{Binding DecideSuggestedCommand}"
-                                            AutomationProperties.AutomationId="AvatarsConversionDecide"
-                                            ToolTipService.ShowOnDisabled="True">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                                                <Setter Property="ToolTip" Value="確認待ちを確認済みにして、次の商品へ進みます。" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding ConversionEditor.UnconfirmedCount}" Value="0">
-                                                        <Setter Property="ToolTip" Value="確認待ちのつなぎ先がありません。" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                    <Button Content="プロファイルではない" Margin="0,0,8,6"
-                                            Command="{Binding MarkNotProfileCommand}"
-                                            AutomationProperties.AutomationId="AvatarsConversionNotProfile"
-                                            ToolTip="プロファイルとして扱わないようにして、次の商品へ進みます。" />
-                                    <Button Content="後で" Margin="0,0,8,6"
-                                            Command="{Binding LaterCommand}"
-                                            AutomationProperties.AutomationId="AvatarsConversionLater"
-                                            ToolTip="何も変えずに、次の商品へ進みます。" />
-                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
@@ -1826,6 +1834,7 @@
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+                </DockPanel>
                 <!-- 右の欄の中に出す（ユーザ指摘 2026-11-14：画面全体の中央に出ると、左の一覧に切られて読めなかった）。右の欄を出さない間は、右の欄ごと隠れる -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520"
                             Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
