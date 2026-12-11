@@ -14,6 +14,7 @@
    - 2026-12-07：Unity 6000.0.67f1（VRChat の移る先）を入れ、確かめ用 `D:/work/vrchat/VRChatProjects/chmonos-unity6-test`（Hub の一覧に足した。元は `%APPDATA%/UnityHub/projects-v1.json.chmonos-backup`）と写し `unity6` で確かめた。Find のメニューの場所だけ直した（3173b218）。まだ：Unity 6 で連続で送る・改変の「Unityで選択」・画像を選ぶ・日本語表示
    - 2026-12-07：BOOTHに無い商品の窓にファイル・フォルダの欄（d75d3ffb）。ユーザが写し `unity6` で実際のドロップを見る。決めた事（ユーザ判断 2026-12-07「おすすめでOK」）：ドロップした画像は画像の欄・フォルダは確かめの窓を出さない・別の商品に登録済みのフォルダは別の件（`open.md` の記録のみ）
 
+1a. API の許可の種類を16個から5〜6個にまとめる（ユーザ判断 2026-12-11「案1で良いと思います。その進め方で行きましょう。」。Gemini の提案から）：v1.3.0 と SDK（1b）の前に入れる。許可の仕組みは v1.2.0 に無く［実測］、今なら使う人への影響が無い。分け方の案（Gemini）：商品・分類の編集（marks・recent・notifications・tags・avatars・variations・savedSearches）／改変とタグの整理（modifications・organize）／Unity へ送る（unity）／開く（open）／操作の知らせ（watch.* の4つ）。自分の置き場（extensions）はチェック無しで許すか残すか。直す所は API・MCP・見本の台本・仕様書。分け方は始める時にユーザへ最終確認する
 1b. プラグインを作るためのライブラリ（ユーザ 2026-12-08「できる時にやってもらいたい」「プログラミングを知らない人がAIに投げるだけで簡単な機能は完成する形を目指したい」）：v1.3.0 を出す時に作る。決めた事（ユーザ判断 2026-12-08）：言語は C#（Unity 2022.3 で動く形。エディタ拡張と exe）と Python・置き場は `sdk/` の中のファイルを写して使ってもらう形（NuGet・PyPI には出さない）・そのまま動く雛形と動かすまでの手順を作る。AI に渡す1枚は `sdk/README.md` が兼ね、細かい所は `/v1/openapi.json` を指す案を出した（仕様書16本・約35万バイトは作る側の文書で、渡すには多すぎ・動かすまでの手順が無い）。仕様を変えたら README も直すよう `.claude/wrap-up.md` の対応表に足す
 
 2. `SixLabors.ImageSharp` は 3.1.12 のまま（ユーザ判断 2026-11-01）。知らせ6件（GHSA-gwg2-r3hj-4w44・wmxv-xphr-5c9g・j3p4-wp97-rph4・j9gm-c75j-xc9q・jjfr-hcj7-qf5w・v76p-62qx-wwq2）は、TIFF・ICC・ヒストグラム平坦化のどれかで、今の作りでは通らない。3.2.0・4.x は Release で組むのにライセンスキーが要る（3.2.0 で実際に止まった）。新しい知らせが JPEG・PNG・GIF・WebP・BMP の読み取りに当たるなら見直す。
