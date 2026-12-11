@@ -620,6 +620,15 @@
                         <RowDefinition Height="20" />
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0">
+                        <!--
+                            除外は仕分けでいちばん多い逃げ道なので、流しても動かないこのバーの右上に置く（2026-12-11・設計 C）。
+                            前は右の欄のいちばん下の「その他」の奥にあった。押すと今までどおり窓で聞く
+                        -->
+                        <Button DockPanel.Dock="Right" Content="除外する" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="ResolveExclude"
+                                ToolTip="{Binding ExcludeToolTip}"
+                                Command="{Binding ExcludeCommand}" />
                         <TextBlock Text="対象" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <TextBlock Text="{Binding TargetText}" ToolTip="{Binding TargetToolTip}" FontWeight="Bold" FontSize="15.5"
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"
@@ -1174,19 +1183,6 @@
                                     </DockPanel>
                                     <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
                                                     Visibility="{Binding IsRegisteringFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                </StackPanel>
-                            </Border>
-
-                            <!-- 除外。取り返しがつくことを押す前に書く -->
-                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
-                                    BorderThickness="1" CornerRadius="6" Padding="13,11" Margin="0,10,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="管理対象から除外する" FontWeight="Bold" FontSize="12.5" />
-                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0"
-                                               Text="ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。" />
-                                    <Button Content="除外する" Margin="0,10,0,0" HorizontalAlignment="Left"
-                                            AutomationProperties.AutomationId="ResolveExclude"
-                                            Command="{Binding ExcludeCommand}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
