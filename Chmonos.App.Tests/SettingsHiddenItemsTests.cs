@@ -5,18 +5,18 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 設定の「非表示にした商品」は検索と同じカード・リストで出し、右クリックの項目で非表示を戻す（open.md 172・ユーザ判断 2026-11-18）。
+/// 「隠したもの」の「非表示にした商品」は検索と同じカード・リストで出し、右クリックの項目で非表示を戻す（open.md 172・ユーザ判断 2026-11-18）。
 /// </summary>
 public class SettingsHiddenItemsTests
 {
-    private static async Task<(SettingsViewModel Settings, MainViewModel Main)> OpenAsync(TestApp app)
+    private static async Task<(HiddenViewModel Settings, MainViewModel Main)> OpenAsync(TestApp app)
     {
         var hidden = Make.Item("9700001", "作り物の隠した商品", "shop-a");
         await app.Services.Store.Items.SaveAsync(hidden with { Local = hidden.Local with { IsHidden = true } });
         await app.Services.Store.Items.SaveAsync(Make.Item("9700002", "作り物の見える商品", "shop-a"));
         var main = await app.StartAsync();
-        var settings = new SettingsViewModel(app.Services, main);
-        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        var settings = new HiddenViewModel(app.Services, main);
+        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
         return (settings, main);
     }
 
@@ -48,6 +48,24 @@ public class SettingsHiddenItemsTests
         var saved = await app.Services.Store.Items.LoadAsync("9700001");
         Assert.False(saved!.Local.IsHidden);
         settings.OnLeaving();
+    });
+
+    [Fact]
+    public Task ナビから独立した画面として開き_戻るの履歴に乗る() => TestApp.Run(async app =>
+    {
+        // 設定の節から独立した画面にした（ユーザ判断 2026-12-11）。同じ窓の中身の差し替えで、戻るで帰ってこられる
+        var main = await app.StartAsync();
+        main.ShowHiddenCommand.Execute(null);
+        await app.SettleAsync();
+        Assert.IsType<HiddenViewModel>(main.CurrentViewModel);
+        Assert.True(main.IsHiddenActive);
+        Assert.False(main.IsSettingsActive);
+
+        main.ShowSearchCommand.Execute(null);
+        await app.SettleAsync();
+        main.GoBack();
+        await app.SettleAsync();
+        Assert.IsType<HiddenViewModel>(main.CurrentViewModel);
     });
 
     [Fact]

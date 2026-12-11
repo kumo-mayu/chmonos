@@ -17,11 +17,11 @@ public class SettingsExcludedTests
         => new() { Hash = hash, Paths = [path], ExcludedAt = Base.AddHours(hoursAfterBase), Reason = reason };
 
     /// <summary>最後に開いた設定。開閉を閉じた形へ戻すのに使う（試験は並べて走らせない）。</summary>
-    private static SettingsViewModel? s_last;
+    private static HiddenViewModel? s_last;
 
     private static MainViewModel? s_main;
 
-    private static async Task<SettingsViewModel> OpenSettingsAsync(TestApp app, params ExcludedEntry[] entries)
+    private static async Task<HiddenViewModel> OpenSettingsAsync(TestApp app, params ExcludedEntry[] entries)
     {
         await app.Services.Store.Excluded.SaveAsync([.. entries]);
         s_main = await app.StartAsync();
@@ -30,12 +30,12 @@ public class SettingsExcludedTests
         return settings;
     }
 
-    private static async Task<SettingsViewModel> ReopenAsync(TestApp app)
+    private static async Task<HiddenViewModel> ReopenAsync(TestApp app)
     {
-        var settings = new SettingsViewModel(app.Services, s_main!);
+        var settings = new HiddenViewModel(app.Services, s_main!);
         s_last = settings;
         await app.SettleAsync();
-        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
         return settings;
     }
 
@@ -142,7 +142,6 @@ public class SettingsExcludedTests
         await UiThread.Until(() => settings.ExcludedList.Rows.Count == 2, "解除した行が消える");
 
         Assert.Equal("除外を解除しました。元の場所にファイルが見つからないので、未確定には戻していません。", settings.ExcludedList.Note);
-        Assert.False(settings.HasStatus);
         Assert.Equal("2 件", settings.ExcludedList.CountText);
         Assert.Equal(["CCCC", "AAAA"], settings.ExcludedList.Rows.Select(row => row.Key));
 
@@ -180,13 +179,13 @@ public class SettingsExcludedTests
         // 設定を探すと、結び付けを外して三角を開け、部品が見えたところで行を作る印を立てる（開閉の値は畳んだまま）。
         // その後の読み直し（1件戻した後など）で印を畳んだ時の値へ戻すと、残りの行が消えた（Codex 点検 2026-12-01 の 8）
         s_main = await app.StartAsync();
-        var settings = new SettingsViewModel(app.Services, s_main);
+        var settings = new HiddenViewModel(app.Services, s_main);
         s_last = settings;
         Assert.False(settings.IsDetachedExpanded);
         settings.DetachedList.IsActive = true;
 
         await app.SettleAsync();
-        await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
+        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
 
         Assert.True(settings.DetachedList.IsActive);
         Assert.False(settings.IsDetachedExpanded);

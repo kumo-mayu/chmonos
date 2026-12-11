@@ -204,6 +204,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             _exportedZip = notice.ExportedZip;
         }
 
+        // 書き出し・戻す・移動の進み具合と結果は「データ」のボタンの下に出す。下の帯の「設定を開く」から来たときに目当てが見えるよう、データを選んで開く
+        if (!string.IsNullOrEmpty(_dataStatus))
+        {
+            Remember("data");
+        }
+
         // 取り込み元の数は、読み込み・追加・外す・外したのを戻すのどれでも変わる。1か所で見出しの数を合わせる
         Folders.CollectionChanged += (_, _) => OnPropertyChanged(nameof(FoldersCountText));
 
@@ -308,61 +314,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
                 OnPropertyChanged(nameof(IsFoldersExpanded));
             }
         }
-    }
-
-    // 節の開け閉め（ユーザ判断 2026-10-02：案A）。既定は全部開き、設定の画面は開くたびに作り直されるので、
-    // アプリを閉じるまでここに持つ（ファイルには書かない。取り込み元の履歴と同じ）。
-    // 節ごとに名前を付けて持つ（節は画面の側で独立に畳むため）
-    private static readonly Dictionary<string, bool> s_sectionOpen = [];
-
-    private static bool SectionOpen(string key) => !s_sectionOpen.TryGetValue(key, out var open) || open;
-
-    private void SetSectionOpen(string key, bool value, string property)
-    {
-        if (KeepsSectionState && SectionOpen(key) != value)
-        {
-            s_sectionOpen[key] = value;
-            OnPropertyChanged(property);
-        }
-    }
-
-    /// <summary>試験用。アプリを閉じて開き直した状態（全部開く）に戻す。</summary>
-    internal static void ResetSectionsForTest() => s_sectionOpen.Clear();
-
-    public bool SectionDisplayOpen
-    {
-        get => SectionOpen(nameof(SectionDisplayOpen));
-        set => SetSectionOpen(nameof(SectionDisplayOpen), value, nameof(SectionDisplayOpen));
-    }
-
-    public bool SectionOperationOpen
-    {
-        get => SectionOpen(nameof(SectionOperationOpen));
-        set => SetSectionOpen(nameof(SectionOperationOpen), value, nameof(SectionOperationOpen));
-    }
-
-    public bool SectionImportFetchOpen
-    {
-        get => SectionOpen(nameof(SectionImportFetchOpen));
-        set => SetSectionOpen(nameof(SectionImportFetchOpen), value, nameof(SectionImportFetchOpen));
-    }
-
-    public bool SectionHiddenOpen
-    {
-        get => SectionOpen(nameof(SectionHiddenOpen));
-        set => SetSectionOpen(nameof(SectionHiddenOpen), value, nameof(SectionHiddenOpen));
-    }
-
-    public bool SectionDataOpen
-    {
-        get => SectionOpen(nameof(SectionDataOpen));
-        set => SetSectionOpen(nameof(SectionDataOpen), value, nameof(SectionDataOpen));
-    }
-
-    public bool SectionAboutOpen
-    {
-        get => SectionOpen(nameof(SectionAboutOpen));
-        set => SetSectionOpen(nameof(SectionAboutOpen), value, nameof(SectionAboutOpen));
     }
 
     /// <summary>「このアプリについて」の版。不具合を知らせてもらうときに、どの版かを読んでもらう</summary>
@@ -566,15 +517,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>数の欄の範囲を丸めた知らせ（欄の名前で引く。欄のすぐ下に出す）。</summary>
     public FieldNotes Notes { get; } = new();
-
-    // 押した所ごと消える操作の結果は、その一覧の見出しの近くに出す（決まった事2）
-    public string HiddenNote
-    {
-        get => _hiddenNote;
-        private set => SetField(ref _hiddenNote, value);
-    }
-
-    private string _hiddenNote = string.Empty;
 
     private string? _exportedZip;
 
@@ -1580,18 +1522,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
                 ? $"{Core.Models.DisplayText.Size(size)} / {files:N0} ファイル"
                 : "読めませんでした";
 
-    public bool HasHidden => HiddenItems.Count > 0;
-
-    public string HiddenText => $"{HiddenItems.Count} 件";
-
-    private async Task OpenHiddenAsync(string itemId)
-    {
-        if (await _services.Store.Items.LoadAsync(itemId) is { } item)
-        {
-            _main.ShowItem(item);
-        }
-    }
-
     private async Task LoadAsync()
     {
         // 読めなかったときも「読み込み中」を下ろす（成功した道でしか下ろしていなかった）
@@ -1614,9 +1544,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         var usage = await _services.SettingsStore.LoadUsageAsync(_leaving.Token);
         await LoadFormatBackupsAsync();
         await LoadNotificationArchiveAsync();
-        var hidden = await _services.SettingsStore.LoadHiddenAsync();
-        var excluded = await _services.SettingsStore.LoadExcludedAsync();
-        var detached = await _services.SettingsStore.LoadDetachedAsync();
 
         // 在るかは画面のスレッドの外で見る（技術的負債 4-2）。取り込み元・監視は外付けやネットワークにもある
         var folderPaths = _services.Settings.ImportFolders.Concat(_services.Settings.WatchedFolders)
@@ -1658,21 +1585,11 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
             OnPropertyChanged(nameof(HasWatched));
 
-            HiddenItems.Clear();
-            foreach (var item in hidden)
-            {
-                HiddenItems.Add(MakeHiddenRow(item.ItemId, item.Name));
-            }
-
-            ExcludedList.SetEntries(ExcludedEntries(excluded));
-            DetachedList.SetEntries(DetachedEntries(detached));
-
             IsLoading = false;
 
             foreach (var name in new[]
             {
                 nameof(RootPath), nameof(ImageUsageText), nameof(ItemUsageText),
-                nameof(HasHidden), nameof(HiddenText),
             })
             {
                 OnPropertyChanged(name);
@@ -2143,14 +2060,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         _services.PaneWidths.ResetAll();
         PaneWidthNote = "画面の幅をすべて元に戻しました。";
     });
-
-    private async Task UnhideAsync(string itemId)
-    {
-        await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.UnhideItem(itemId));
-        HiddenNote = "非表示を解除しました。検索に戻ります。";
-        await LoadAsync();
-        _main.Search.ReloadAsync().Forget();
-    }
 
     /// <summary>
     /// 保存先を選び直す。

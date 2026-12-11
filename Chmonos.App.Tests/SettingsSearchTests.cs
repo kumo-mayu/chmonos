@@ -6,7 +6,7 @@ using Chmonos.App.Views;
 
 namespace Chmonos.App.Tests;
 
-/// <summary>設定の探す欄（ユーザ判断 2026-12-01・点検 U1）。当て方・開く節・戻したときの開閉。</summary>
+/// <summary>設定の探す欄（ユーザ判断 2026-12-01・点検 U1）。当て方・開く節・戻したときの開閉・カテゴリごとの当たった数（2026-12-11）。</summary>
 public class SettingsSearchTests
 {
     private sealed record Scene(StackPanel Sections, Border Display, Expander DisplayExpander, Border Data, Expander DataExpander,
@@ -140,7 +140,7 @@ public class SettingsSearchTests
     });
 
     [Fact]
-    public Task 結び付けた節の開閉は_探している間に変えても保存されず_戻すと保存した値に戻る() => TestApp.Run(async app =>
+    public Task 結び付けた開発者向けの開閉は_探している間に変えても保存されず_戻すと保存した値に戻る() => TestApp.Run(async app =>
     {
         SettingsViewModel.ResetSectionsForTest();
         var main = await app.StartAsync();
@@ -149,8 +149,8 @@ public class SettingsSearchTests
 
         var expander = new Expander { IsExpanded = false };
         System.Windows.Data.BindingOperations.SetBinding(expander, Expander.IsExpandedProperty,
-            new System.Windows.Data.Binding(nameof(SettingsViewModel.SectionDisplayOpen)) { Source = settings, Mode = System.Windows.Data.BindingMode.TwoWay });
-        settings.SectionDisplayOpen = false;
+            new System.Windows.Data.Binding(nameof(SettingsViewModel.ApiDeveloperOpen)) { Source = settings, Mode = System.Windows.Data.BindingMode.TwoWay });
+        settings.ApiDeveloperOpen = false;
         var sections = new StackPanel();
         sections.Children.Add(new Border { Child = new Expander { Header = "表示", Content = new StackPanel() } });
         var filter = new SettingsSearchFilter(sections, _ => SettingsSearchRole.Row);
@@ -158,17 +158,17 @@ public class SettingsSearchTests
         settings.SearchText = "色";
         Assert.True(settings.IsSearching);
         expander.SetCurrentValue(Expander.IsExpandedProperty, true); // 探すために開く
-        settings.SectionDisplayOpen = true; // 探している間の変更は覚えない
-        Assert.False(settings.SectionDisplayOpen);
+        settings.ApiDeveloperOpen = true; // 探している間の変更は覚えない
+        Assert.False(settings.ApiDeveloperOpen);
 
         settings.SearchText = string.Empty;
         filter.Apply(settings.SearchText);
         expander.InvalidateProperty(Expander.IsExpandedProperty);
         Assert.False(expander.IsExpanded);
-        Assert.False(settings.SectionDisplayOpen);
+        Assert.False(settings.ApiDeveloperOpen);
 
-        settings.SectionDisplayOpen = true; // 探していなければ今までどおり覚える
-        Assert.True(settings.SectionDisplayOpen);
+        settings.ApiDeveloperOpen = true; // 探していなければ今までどおり覚える
+        Assert.True(settings.ApiDeveloperOpen);
     });
 
     private sealed class Fold : System.ComponentModel.INotifyPropertyChanged
@@ -245,5 +245,36 @@ public class SettingsSearchTests
         settings.SearchText = " ";
         settings.SearchMatchCount = null;
         Assert.False(settings.ShowsNoSearchMatch);
+    });
+
+    [Fact]
+    public Task 三角の無い枠も読み上げの名前を見出しにして当て_枠ごとの当たった数を残し_隠れている枠も当てる() => UiThread.Run(() =>
+    {
+        var apiPanel = new StackPanel();
+        apiPanel.Children.Add(new CheckBox { Content = "APIを使う" });
+        apiPanel.Children.Add(new CheckBox { Content = "ポート" });
+        var api = new Border { Child = apiPanel, Tag = "api", Visibility = Visibility.Collapsed };
+        System.Windows.Automation.AutomationProperties.SetName(api, "API");
+        var dataPanel = new StackPanel();
+        dataPanel.Children.Add(new CheckBox { Content = "バックアップを自動で作る" });
+        var data = new Border { Child = dataPanel, Tag = "data" };
+        var sections = new StackPanel();
+        sections.Children.Add(api);
+        sections.Children.Add(data);
+        var filter = new SettingsSearchFilter(sections, _ => SettingsSearchRole.Row);
+
+        Assert.Equal(1, filter.Apply("ポート"));
+        Assert.Equal(1, filter.Hits[api]);
+        Assert.Equal(0, filter.Hits[data]);
+        Assert.Equal(Visibility.Collapsed, data.Visibility);
+
+        // 枠の名前に当たると中を全部出す
+        Assert.True(filter.Apply("api") >= 1);
+
+        Assert.Null(filter.Apply(""));
+        Assert.Empty(filter.Hits);
+        Assert.Equal(Visibility.Visible, data.Visibility);
+        Assert.Equal(Visibility.Collapsed, api.Visibility);
+        return Task.CompletedTask;
     });
 }

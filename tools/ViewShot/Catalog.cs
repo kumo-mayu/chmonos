@@ -43,7 +43,7 @@ internal static class Catalog
         ("12-attributes", "属性の管理", ["attribute-manage-", "empty-attribute-manage"]),
         ("13-inbox", "通知", ["inbox-", "empty-inbox"]),
         ("14-stats", "統計", ["stats", "catalog-stats-", "empty-stats"]),
-        ("15-settings", "設定", ["settings-"]),
+        ("15-settings", "設定", ["settings-", "hidden-"]),
         ("16-nav-bands", "ナビと帯・知らせの帯", ["nav-", "band-", "catalog-nav-", "catalog-notice-"]),
         ("17-dialogs", "小窓・初回の窓", ["notice-", "catalog-dialog-", "first-run-"]),
         ("18-parts", "部品・その他", [""]),

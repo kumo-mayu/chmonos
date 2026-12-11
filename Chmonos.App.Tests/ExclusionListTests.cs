@@ -126,8 +126,8 @@ public class ExclusionListTests
 
         await app.Store.Excluded.SaveAsync(entries);
         var main = await app.StartAsync();
-        var settings = new SettingsViewModel(app.Services, main);
-        await UiThread.Until(() => !settings.IsLoading && settings.ExcludedList.HasAny, "設定を読み終わる");
+        var settings = new HiddenViewModel(app.Services, main);
+        await UiThread.Until(() => !settings.IsLoading && settings.ExcludedList.HasAny, "隠したものを読み終わる");
         settings.IsExcludedExpanded = true;
 
         // 新しい順（最後に除外した物が上）

@@ -281,9 +281,14 @@
                 <!-- なぜ無いのかと戻し方（動線の点検 D8）。空表示には次にやることを書く -->
                 <TextBlock Text="{Binding EmptyReasonText}" Style="{StaticResource Caption}" HorizontalAlignment="Center"
                            TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" Margin="0,6,0,0" />
-                <Button Content="設定を開く" Style="{StaticResource SmallButton}" HorizontalAlignment="Center" Margin="0,10,0,0"
-                        Command="{Binding ShowSettingsCommand}"
-                        Visibility="{Binding HasExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
+                    <Button Content="隠したものを開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
+                            Command="{Binding ShowHiddenCommand}"
+                            Visibility="{Binding HasHiddenExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <Button Content="設定を開く" Style="{StaticResource SmallButton}"
+                            Command="{Binding ShowSettingsCommand}"
+                            Visibility="{Binding HasAdultExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                </StackPanel>
             </StackPanel>
 
             <!--

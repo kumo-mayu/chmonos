@@ -9,23 +9,29 @@ namespace Chmonos.App.ViewModels;
 /// 設定の「API」の節（外から使う API の設定。docs/spec/local-api.md・2026-10-12）。
 /// 書くのは api-settings.json だけ（<see cref="Core.Commands.UiCommand.ChangeApiSettings"/>）。書いたらすぐ API に当てる（<see cref="ApiRunner.ApplyAsync"/>。
 /// ユーザ判断 2026-10-13：オンにしたらすぐ動かし、オフですぐ止める。ポートを変えたらその場で待ち受け直す）。
-/// ポートなどの考えが要る開発者向けの機能なので、節は既定で畳む（ユーザ判断 2026-10-12「少し難しい話だと見てわかるようにした方が良い」）。
+/// ポートなどの考えが要る所は「開発者向け」に畳む（ユーザ判断 2026-12-11。前は節ごと既定で畳んでいた：2026-10-12「少し難しい話だと見てわかるようにした方が良い」）。
 /// </summary>
 public sealed partial class SettingsViewModel
 {
-    /// <summary>この節だけは既定で畳む（ほかの節は既定で開く）。</summary>
-    public bool SectionApiOpen
+    /// <summary>
+    /// 「開発者向け」（ポート・トークン・画面無しの起動・止めているソフト・許可するオリジン）を開いているか。
+    /// 既定は畳む（ユーザ判断 2026-12-11：一般向けを上に、開発者向けを畳んで下に。2026-10-12 の「節ごと既定で畳む」を改めた）。
+    /// 設定の画面は開くたびに作り直されるので、アプリを閉じるまで静的な値に持つ。探している間に開けた分は覚えない
+    /// </summary>
+    public bool ApiDeveloperOpen
     {
-        get => s_sectionOpen.TryGetValue(nameof(SectionApiOpen), out var open) && open;
+        get => s_apiDeveloperOpen;
         set
         {
-            if (KeepsSectionState && SectionApiOpen != value)
+            if (KeepsSectionState && s_apiDeveloperOpen != value)
             {
-                s_sectionOpen[nameof(SectionApiOpen)] = value;
+                s_apiDeveloperOpen = value;
                 OnPropertyChanged();
             }
         }
     }
+
+    private static bool s_apiDeveloperOpen;
 
     private bool _apiEnabled;
 

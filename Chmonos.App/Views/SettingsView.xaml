@@ -13,8 +13,6 @@
         <!-- 畳む三角（TriangleExpander）は商品ページ・編集画面と同じ物を引く（ユーザ判断 2026-09-27：畳む印を三角に揃える） -->
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
-            <!-- 非表示にした商品は検索と同じカードで出す（ユーザ判断 2026-11-18） -->
-            <views:ItemCardResources />
         </ResourceDictionary.MergedDictionaries>
 
         <Style x:Key="GroupTitle" TargetType="TextBlock">
@@ -81,8 +79,8 @@
         </Border>
 
         <!--
-            設定の中を探す欄（ユーザ判断 2026-12-01・点検 U1）。流しても見えるよう、スクロールの外の上に固定する。
-            打つと、当たった項目とそれを含む節だけを開いて出す（Views/SettingsSearchFilter）。候補は付けない（探す欄）
+            設定の中を探す欄（ユーザ判断 2026-12-01・点検 U1）。上に固定する。打つと、当たった項目だけを出し（Views/SettingsSearchFilter）、
+            左の一覧は当たったカテゴリだけにして、今のカテゴリに当たりが無ければ当たった最初のカテゴリへ移る（ユーザ判断 2026-12-11）。候補は付けない（探す欄）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,10">
@@ -98,7 +96,48 @@
             </Grid>
         </Border>
 
-        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+        <!--
+            左に縦のカテゴリ一覧、右に選んだ1つだけ（ユーザ判断 2026-12-11：Windows の設定と同じ形。Gemini の画面のレビュー S1）。
+            前は1本の縦長の画面を三角で畳める節に分けていた（2026-10-02 の案A）。選んだカテゴリはアプリを閉じるまで覚える（SettingsViewModel.Categories）。
+            一覧は Tab で1回止まり、↑↓ でカテゴリを移る。もう1回の Tab・Enter・→ で右の中身へ移る。
+            画面が狭いと（幅 900 の窓など）左に一覧を置くと右の行（ショートカットの欄と「既定に戻す」・API の長いチェック）が切れるので、
+            一覧を上に横並びで置く（SettingsView.ApplyCategoryLayout）
+        -->
+        <Grid SizeChanged="OnCategoryGridSizeChanged">
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="CategoryTopRow" Height="0" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="CategoryColumn" Width="176" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border x:Name="CategoryPane" Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+                <ListBox x:Name="CategoryList" ItemsSource="{Binding Categories}"
+                         SelectedValuePath="Key" SelectedValue="{Binding SelectedCategory, Mode=TwoWay}"
+                         BorderThickness="0" Background="Transparent" Padding="8,12"
+                         HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         PreviewKeyDown="OnCategoryKeyDown"
+                         AutomationProperties.AutomationId="Settings.Categories" AutomationProperties.Name="設定のまとまり">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作） -->
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                            <Setter Property="Visibility" Value="{Binding IsShown, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:SettingsCategoryRow}">
+                            <!-- 探している間の当たった数は出さない（小見出しに当たると説明の行まで数えるので、項目の数と合わない） -->
+                            <TextBlock Margin="6,7" Text="{Binding Label}" FontSize="{StaticResource FontSizeBody}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
             <StackPanel x:Name="SectionsPanel" MaxWidth="{StaticResource ReadingMaxWidth}">
 
                 <!-- 探して0件のとき（ui-empty-and-errors.md の「探して0件」：当てはまらなかったことと、直し方） -->
@@ -107,24 +146,19 @@
                            Text="当てはまる設定がありません。言葉を変えるか、欄を空にしてください。"
                            Visibility="{Binding ShowsNoSearchMatch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
+                <!-- 右に出しているカテゴリの名前 -->
+                <TextBlock Text="{Binding SelectedCategoryLabel}" FontSize="{StaticResource FontSizeHeading}" FontWeight="Bold" Margin="2,0,0,12"
+                           Visibility="{Binding ShowsNoSearchMatch, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+
                 <!--
                     並びは「効く場所ごと」（ユーザ判断 2026-09-16）。前は「表示」に一覧・商品ページ・編集が混ざり、
-                    「更新」に検索の履歴の件数が入り、アプリの説明と辞書の出典が途中に挟まっていた
-                -->
-                <!--
-                    節に分ける（ユーザ判断 2026-10-02：案A）。表示・操作・取り込みと取得・隠したもの・データ・このアプリについて。
-                    各節は三角で畳める。既定は全部開き、開け閉めはアプリを閉じるまで覚える（SettingsViewModel の Section*）。
-                    節の中は「共通」と画面の名前の小見出しで分ける
+                    「更新」に検索の履歴の件数が入り、アプリの説明と辞書の出典が途中に挟まっていた。
+                    カテゴリの中は「共通」と画面の名前の小見出しで分ける。枠の Tag はカテゴリの鍵（SettingsViewModel.Categories）
                 -->
 
-                <Border Style="{StaticResource Card}" Padding="22,18">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionDisplayOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionDisplay"
-                              AutomationProperties.Name="表示">
-                        <Expander.Header>
-                            <TextBlock Text="表示" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="display" Visibility="{Binding ShowsDisplay, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionDisplay" AutomationProperties.Name="表示">
+                    <StackPanel>
                         <TextBlock Text="共通" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
                                 表示の色（ユーザ指示 2026-09-29）。値はアプリに1つ（AppTheme）。変えるとすぐ全体の色が変わり、すぐ保存する。
@@ -397,19 +431,13 @@
                             <CheckBox controls:SettingDefault.Key="ShowEditQueueStrip" Content="編集画面の上に、続く商品を小さな絵で並べる" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowEditQueueStrip, Mode=TwoWay}"
                                       ToolTip="押すとその商品へ移れます。オフでも「1件目へ」「最初の未保存へ」は使えます。" />
-                        </StackPanel>
-                    </Expander>
+                    </StackPanel>
                 </Border>
 
                 <!-- 操作：ショートカット（#43）。割り当ては利用者が変えられる（ユーザ判断） -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionOperationOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionOperation"
-                              AutomationProperties.Name="操作">
-                        <Expander.Header>
-                            <TextBlock Text="操作" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="operation" Visibility="{Binding ShowsOperation, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionOperation" AutomationProperties.Name="操作">
+                    <StackPanel>
                         <TextBlock Text="共通" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <TextBlock Text="ショートカット" Style="{StaticResource SubTitle}" Margin="0,18,0,6" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
@@ -580,20 +608,13 @@
                                                  AutomationProperties.AutomationId="Settings.SendModificationInRecordOrder" />
                                 </Grid>
                             </StackPanel>
-                        </StackPanel>
-                    </Expander>
+                    </StackPanel>
                 </Border>
 
                 <!-- 取り込みと取得 -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionImportFetchOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionImportFetch"
-                              AutomationProperties.Name="取り込みと取得">
-                        <Expander.Header>
-                            <TextBlock Text="取り込みと取得" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
-                        <TextBlock Text="取り込み" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="import" Visibility="{Binding ShowsImport, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionImportFetch" AutomationProperties.Name="取り込み">
+                    <StackPanel>
                             <!-- 監視フォルダの新着に加え、前回の取り込みの続きも対象（ユーザ判断 2026-09-29）。両方が対象だと名前で分かるようにする -->
                             <CheckBox controls:SettingDefault.Key="StartImportOnLaunch" Content="起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding StartImportOnLaunch, Mode=TwoWay}"
@@ -777,7 +798,13 @@
                     <Button Content="置き方を指定するフォルダを選ぶ…" Style="{StaticResource SmallButton}" HorizontalAlignment="Left"
                             AutomationProperties.AutomationId="Settings.AddFolderLayout"
                             Command="{Binding AddFolderLayoutCommand}" />
-                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 取得と通信（ユーザ判断 2026-12-11：前は「取り込みと取得」の1つの節。取り込みと通信は探す所が違う） -->
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="fetch" Visibility="{Binding ShowsFetch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionFetch" AutomationProperties.Name="取得と通信">
+                    <StackPanel>
                         <TextBlock Text="取得と更新" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
                                 通信の様子は常設の1行に出るので、勝手に何かしていると見えるものには
@@ -970,137 +997,13 @@
                                       ToolTip="縮小せずに保存します。4Kの画像は1枚200KB前後になります。" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,2,0,0"
                                        Text="商品画像の長辺とは別の設定です。" />
-                        </StackPanel>
-                    </Expander>
-                </Border>
-
-                <!-- 元に戻せるもの。普段の画面から見えなくなる操作なので、ここに置く -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionHiddenOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionHidden"
-                              AutomationProperties.Name="隠したもの">
-                        <Expander.Header>
-                            <TextBlock Text="隠したもの" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
-                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,14"
-                                       Text="どれも普段の画面には表示されません。ここから元に戻せます。" />
-
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="非表示にした商品" Style="{StaticResource RowLabel}" Width="220" />
-                                <TextBlock Text="{Binding HiddenText}" Style="{StaticResource Mono}" FontSize="12"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Style="{StaticResource FieldNotice}" Margin="16,0,0,0" VerticalAlignment="Center"
-                                           MaxWidth="420"
-                                           AutomationProperties.AutomationId="Settings.HiddenNote"
-                                           Text="{Binding HiddenNote}" />
-                            </StackPanel>
-                            <!--
-                                非表示にした商品は、検索と同じカード・リストで出す（ユーザ判断 2026-11-18・案A）。右クリックの「非表示を解除」で戻す。
-                                カードの右クリック・クリックの宛先はこの画面（Tag に入る。SettingsViewModel の IItemCardHost）。
-                                カードの中身は流れてきたときに作る（DeferredCardHost）ので、多くても開くのは軽い
-                            -->
-                            <StackPanel Visibility="{Binding HasHidden, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" Margin="0,0,0,10">
-                                <DockPanel Margin="0,0,0,8">
-                                    <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False" />
-                                    <TextBlock Text="押すと商品ページを開きます。右クリックの「非表示を解除」で検索に戻します。" Style="{StaticResource Caption}"
-                                               TextWrapping="Wrap" VerticalAlignment="Center" />
-                                </DockPanel>
-                                <controls:ContentItemsControl ItemsSource="{Binding HiddenItems}" controls:ArrowGroup.IsEnabled="True"
-                                              AutomationProperties.AutomationId="Settings.HiddenCards"
-                                              AutomationProperties.Name="非表示にした商品"
-                                              Visibility="{Binding IsCardMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:TagItemRow}">
-                                            <ContentControl Content="{Binding Card}" ContentTemplate="{StaticResource ItemCardTemplate}" Focusable="False" />
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </controls:ContentItemsControl>
-                                <controls:ContentItemsControl ItemsSource="{Binding HiddenItems}" controls:ArrowGroup.IsEnabled="True"
-                                              ItemTemplate="{StaticResource ManageItemTemplate}"
-                                              AutomationProperties.AutomationId="Settings.HiddenList"
-                                              AutomationProperties.Name="非表示にした商品"
-                                              Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                </controls:ContentItemsControl>
-                                <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
-                            </StackPanel>
-
-                            <!--
-                                除外したファイルと商品から外したファイル（open.md 171・ユーザ判断 2026-11-19）。どちらも除外の一覧の共通部品
-                                （Controls/ExclusionList）で、三角で畳み、既定は閉じ、見出しに件数を出す。新しい順・探す欄・行のチェック・行ごとの解除・
-                                下の「選んだ n 件の…」は部品が持つ。
-                                除外は溜まる一方で上限が無い。1件ごとに行を作って並べていた頃は、5,000 件で設定を開くたびに 7 秒余り止まった
-                                （docs/research/large-files-2026-09-30.md）。閉じている間は件数だけ（行は開いたときだけ作る）。
-                                開いた一覧は高さを決めて中だけを流す——外の流す枠の中で高さを決めないと全行を作ってしまい仮想化が効かない。
-                                0 件のときは開く物が無いので、三角を出さずに1行にする
-                            -->
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,8"
-                                        Visibility="{Binding ExcludedList.HasAny, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
-                                <TextBlock Text="管理対象から除外したファイル" Style="{StaticResource RowLabel}" Width="220" />
-                                <TextBlock Text="{Binding ExcludedList.CountText}" Style="{StaticResource Mono}" FontSize="12"
-                                           VerticalAlignment="Center" />
-                            </StackPanel>
-                            <Expander Style="{StaticResource TriangleExpander}" Margin="0,6,0,0"
-                                      IsExpanded="{Binding IsExcludedExpanded, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ExcludedExpander"
-                                      AutomationProperties.Name="管理対象から除外したファイル"
-                                      Visibility="{Binding ExcludedList.HasAny, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                <Expander.Header>
-                                    <!-- 件数の位置を上の「非表示にした商品」と揃える（三角と間の 30 を見出しの幅から引く） -->
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="管理対象から除外したファイル" Style="{StaticResource RowLabel}" Width="190" />
-                                        <TextBlock Text="{Binding ExcludedList.CountText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Expander.Header>
-                                <controls:ExclusionList Margin="0,8,0,0" DataContext="{Binding ExcludedList}" ListMaxHeight="360"
-                                                        ListName="管理対象から除外したファイル"
-                                                        AutomationProperties.AutomationId="Settings.ExcludedList" />
-                            </Expander>
-
-                            <!--
-                                商品ページで「この商品から外す」を押したもの。記録が見えないと、なぜその商品へ紐付かないのかを探す場所が無くなる。
-                                除外と違い、外したのはその商品への紐付けだけで、ファイルは管理下に残る。外した日時は持たないので、商品名の順
-                            -->
-                            <Expander Style="{StaticResource TriangleExpander}" Margin="0,10,0,0"
-                                      IsExpanded="{Binding IsDetachedExpanded, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.DetachedExpander"
-                                      AutomationProperties.Name="商品から外したファイル"
-                                      Visibility="{Binding DetachedList.HasAny, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="商品から外したファイル" Style="{StaticResource RowLabel}" Width="190" />
-                                        <TextBlock Text="{Binding DetachedList.CountText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Expander.Header>
-                                <controls:ExclusionList Margin="0,8,0,0" DataContext="{Binding DetachedList}" ListMaxHeight="360"
-                                                        ListName="商品から外したファイル"
-                                                        AutomationProperties.AutomationId="Settings.DetachedList" />
-                            </Expander>
-                        </StackPanel>
-                    </Expander>
+                    </StackPanel>
                 </Border>
 
                 <!-- 保存先とバックアップ -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionDataOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionData"
-                              AutomationProperties.Name="データ">
-                        <Expander.Header>
-                            <TextBlock Text="データ" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="data" Visibility="{Binding ShowsData, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionData" AutomationProperties.Name="データ">
+                    <StackPanel>
 
                             <Grid Margin="0,0,0,12">
                                 <!-- 長いパスは間を省き、最後のフォルダ名を残す（初回の窓と同じ部品。公開前の点検 2026-10-01） -->
@@ -1242,22 +1145,17 @@
 
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,12,0,0"
                                        Text="中身はすべて普通のJSONです。アプリを介さずに開いて読んだり直したりできます。" />
-                        </StackPanel>
-                    </Expander>
+                    </StackPanel>
                 </Border>
 
                 <!--
                     API（外から使う。docs/spec/local-api.md・2026-10-12）。ポートなどの考えが要る開発者向けの機能なので、
-                    1行目でそう言い、節は既定で畳む（ユーザ判断 2026-10-12「少し難しい話だと見てわかるようにした方が良い」）
+                    1行目でそう言う（ユーザ判断 2026-10-12「少し難しい話だと見てわかるようにした方が良い」）。2026-12-11 から、カテゴリごと畳むのはやめ、
+                    つなぐだけの人が触る項目を上に、ポート・トークンなどを下の「開発者向け」に畳む
                 -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionApiOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionApi"
-                              AutomationProperties.Name="API">
-                        <Expander.Header>
-                            <TextBlock Text="API" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="api" Visibility="{Binding ShowsApi, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionApi" AutomationProperties.Name="API">
+                    <StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
                                        Text="開発者向けの機能です。ほかのアプリや自作のツールから、このアプリのデータを読めるようにします。" />
                             <!-- 使い方の章へ（ユーザ判断 2026-11-18）。先は配った版の印のマニュアル（UpdateCheck.ManualPage）。押して開け、なぞって選べる -->
@@ -1277,52 +1175,11 @@
                             <CheckBox controls:SettingDefault.Key="ApiEnabled" Content="APIを使う" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ApiEnabled"
                                       IsChecked="{Binding ApiEnabled, Mode=TwoWay}" />
-                            <!--
-                                書き込み（タグ・お気に入り・Unity へ送る など）は別に許す。既定はオフ（docs/history/headless-core-2026-10-13.md 段3）。
-                                2026-11-11 からは api.json のトークン（古い1本）にだけ効く。ソフトごとのトークンは下の「つないでいるソフト」で許す（plan 31）
-                            -->
-                            <CheckBox controls:SettingDefault.Key="ApiAllowWrites" Content="api.jsonのトークンからの変更を許す" Style="{StaticResource SettingCheck}" Margin="0,4,0,0"
-                                      AutomationProperties.AutomationId="Settings.ApiAllowWrites"
-                                      IsChecked="{Binding ApiAllowWrites, Mode=TwoWay}"
-                                      ToolTip="ソフトごとの許可は「つないでいるソフト」で選びます。" />
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,10">
                                 <TextBlock Text="状態" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBlock Text="{Binding ApiStatusText}" Style="{StaticResource RowLabel}" TextWrapping="Wrap" MaxWidth="560"
                                            AutomationProperties.AutomationId="Settings.ApiStatus" />
                             </StackPanel>
-
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="ポート" Style="{StaticResource RowLabel}" Width="220" />
-                                <TextBox controls:SettingDefault.Key="ApiPort" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.ApiPort" AutomationProperties.Name="APIのポート"
-                                         Text="{Binding ApiPort, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                                <TextBlock Text="（1024〜65535）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource FieldWarning}" Margin="222,0,0,6"
-                                       AutomationProperties.AutomationId="Settings.Note.ApiPort"
-                                       Text="{Binding Notes[ApiPort]}" />
-
-                            <!-- トークンの作り直し（前の Chmonos.Api.exe の new-token の代わり。ユーザ判断 2026-10-13） -->
-                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                <TextBlock Text="トークン" Style="{StaticResource RowLabel}" Width="220" VerticalAlignment="Center" />
-                                <Button Content="作り直す" Style="{StaticResource SmallButton}"
-                                        AutomationProperties.AutomationId="Settings.RenewApiToken"
-                                        Command="{Binding RenewApiTokenCommand}"
-                                        ToolTip="今のトークンは使えなくなります。" />
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Margin="222,4,0,0" TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="Settings.ApiTokenNotice"
-                                       Text="{Binding ApiTokenNotice}"
-                                       Visibility="{Binding ApiTokenNotice, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
-
-                            <!--
-                                画面を出さない起動（Chmonos.exe headless）の自動の取り込み。画面ありの「起動したとき…取り込む」とは別の設定
-                                （ユーザ判断 2026-10-13：経路は1本、設定は画面無し用を別に立てる。画面無しの起動は API を使う人の物なので、この節に置く）
-                            -->
-                            <CheckBox controls:SettingDefault.Key="ApiImportOnHeadlessLaunch" Content="ウィンドウを表示せずに起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
-                                      Margin="0,6,0,0"
-                                      AutomationProperties.AutomationId="Settings.ApiImportOnHeadlessLaunch"
-                                      IsChecked="{Binding ApiImportOnHeadlessLaunch, Mode=TwoWay}" />
 
                             <!--
                                 つないでいるソフト（plan 31）。許しを求めて人が許したソフトの一覧。ソフトごとに書き込みの種類を変える・取り消す・最後に使った日時を見る。
@@ -1538,83 +1395,138 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!--
-                                止めているソフト（2026-11-11・docs/spec/api-clients.md）。人が［拒否］を続けて押したソフトは、窓を出さずに断る。
-                                ここで止めを外すと回数も0に戻り、次の求めでまた窓が出る。上限に届いていない（1〜2回拒否した）ソフトは出さない
-                            -->
-                            <TextBlock Text="止めているソフト" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
-                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                       Text="拒否が続いたソフトです。止めている間は、ウィンドウを開かずに断ります。" />
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="止めるまでの拒否の回数" Style="{StaticResource RowLabel}" Width="220" />
-                                <TextBox controls:SettingDefault.Key="ApiRefusalLimit" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.ApiRefusalLimit" AutomationProperties.Name="止めるまでの拒否の回数"
-                                         Text="{Binding ApiRefusalLimit, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
-                                <TextBlock Text="（0にすると止めません）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                            </StackPanel>
-                            <TextBlock Style="{StaticResource FieldWarning}" Margin="222,0,0,6"
-                                       AutomationProperties.AutomationId="Settings.Note.ApiRefusalLimit"
-                                       Text="{Binding Notes[ApiRefusalLimit]}" />
-                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,8"
-                                       AutomationProperties.AutomationId="Settings.ApiBlockedEmpty"
-                                       Text="止めているソフトはありません。"
-                                       Visibility="{Binding HasApiBlockedClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                            <ItemsControl ItemsSource="{Binding ApiBlockedClients}" Margin="0,2,0,6">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:ApiBlockedRow}">
-                                        <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
-                                                               Foreground="{DynamicResource Text}" />
-                                                    <TextBlock Text="{Binding WhereText}" Style="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
-                                                    <TextBlock Text="{Binding BlockedText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                                </StackPanel>
-                                                <Button Grid.Column="1" Content="止めを外す" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="10,0,0,0"
-                                                        AutomationProperties.AutomationId="Settings.ApiUnblock"
-                                                        AutomationProperties.Name="{Binding Name, StringFormat={}{0}の止めを外す}"
-                                                        ToolTip="次に求められたとき、また確認のウィンドウを開きます。"
-                                                        Command="{Binding UnblockCommand}" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
 
-                            <TextBlock Text="許可するオリジン" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
-                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                       Text="ブラウザで開いた自作のページから使うときだけ追加します。" />
-                            <controls:SearchAddBox Width="340" HorizontalAlignment="Left"
-                                                   AutomationProperties.AutomationId="Settings.ApiOriginInput"
-                                                   AutomationProperties.Name="許可するオリジン"
-                                                   Placeholder="http://localhost:5173"
-                                                   Text="{Binding NewApiOrigin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                   NoticeText="{Binding ApiOriginNotice}" NoticeIsWarning="True"
-                                                   AddCommand="{Binding AddApiOriginCommand}"
-                                                   SubmitCommand="{Binding AddApiOriginCommand}" />
-                            <ItemsControl ItemsSource="{Binding ApiOrigins}" Margin="0,8,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:ApiOriginRow}">
-                                        <Grid Margin="0,0,0,6">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" FontSize="11.5" VerticalAlignment="Center" />
-                                            <Button Grid.Column="1" Content="削除" Style="{StaticResource DangerButton}"
-                                                    AutomationProperties.AutomationId="Settings.ApiOriginRemove"
-                                                    AutomationProperties.Name="{Binding Origin, StringFormat={}{0}を許可するページから削除}"
-                                                    Command="{Binding RemoveCommand}" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Expander>
+                            <!--
+                                開発者向け（ユーザ判断 2026-12-11：一般向けを上に、開発者向けを畳んで下に）。ポート・トークン・画面無しの起動・
+                                止めているソフト・許可するオリジンは、自作のツールやブラウザからつなぐ人だけが触る。既定は畳み、開閉はアプリを閉じるまで覚える
+                            -->
+                            <Expander Style="{StaticResource TriangleExpander}" Margin="0,18,0,0" IsExpanded="{Binding ApiDeveloperOpen, Mode=TwoWay}"
+                                      Tag="{x:Static views:SettingsSearchFilter.SearchInsideTag}"
+                                      AutomationProperties.AutomationId="Settings.ApiDeveloper" AutomationProperties.Name="開発者向け">
+                                <Expander.Header>
+                                    <TextBlock Text="開発者向け" Style="{StaticResource SubTitle}" VerticalAlignment="Center" />
+                                </Expander.Header>
+                                <StackPanel Margin="0,12,0,0">
+                                    <!--
+                                        書き込み（タグ・お気に入り・Unity へ送る など）は別に許す。既定はオフ（docs/history/headless-core-2026-10-13.md 段3）。
+                                        2026-11-11 からは api.json のトークン（古い1本）にだけ効く。ソフトごとのトークンは下の「つないでいるソフト」で許す（plan 31）
+                                    -->
+                                    <CheckBox controls:SettingDefault.Key="ApiAllowWrites" Content="api.jsonのトークンからの変更を許す" Style="{StaticResource SettingCheck}" Margin="0,0,0,10"
+                                              AutomationProperties.AutomationId="Settings.ApiAllowWrites"
+                                              IsChecked="{Binding ApiAllowWrites, Mode=TwoWay}"
+                                              ToolTip="ソフトごとの許可は「つないでいるソフト」で選びます。" />
+
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="ポート" Style="{StaticResource RowLabel}" Width="220" />
+                                        <TextBox controls:SettingDefault.Key="ApiPort" Style="{StaticResource NumberBox}"
+                                                 AutomationProperties.AutomationId="Settings.ApiPort" AutomationProperties.Name="APIのポート"
+                                                 Text="{Binding ApiPort, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Text="（1024〜65535）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource FieldWarning}" Margin="222,0,0,6"
+                                               AutomationProperties.AutomationId="Settings.Note.ApiPort"
+                                               Text="{Binding Notes[ApiPort]}" />
+
+                                    <!-- トークンの作り直し（前の Chmonos.Api.exe の new-token の代わり。ユーザ判断 2026-10-13） -->
+                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                        <TextBlock Text="トークン" Style="{StaticResource RowLabel}" Width="220" VerticalAlignment="Center" />
+                                        <Button Content="作り直す" Style="{StaticResource SmallButton}"
+                                                AutomationProperties.AutomationId="Settings.RenewApiToken"
+                                                Command="{Binding RenewApiTokenCommand}"
+                                                ToolTip="今のトークンは使えなくなります。" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Margin="222,4,0,0" TextWrapping="Wrap"
+                                               AutomationProperties.AutomationId="Settings.ApiTokenNotice"
+                                               Text="{Binding ApiTokenNotice}"
+                                               Visibility="{Binding ApiTokenNotice, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
+
+                                    <!--
+                                        画面を出さない起動（Chmonos.exe headless）の自動の取り込み。画面ありの「起動したとき…取り込む」とは別の設定
+                                        （ユーザ判断 2026-10-13：経路は1本、設定は画面無し用を別に立てる。画面無しの起動は API を使う人の物なので、この節に置く）
+                                    -->
+                                    <CheckBox controls:SettingDefault.Key="ApiImportOnHeadlessLaunch" Content="ウィンドウを表示せずに起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
+                                              Margin="0,6,0,0"
+                                              AutomationProperties.AutomationId="Settings.ApiImportOnHeadlessLaunch"
+                                              IsChecked="{Binding ApiImportOnHeadlessLaunch, Mode=TwoWay}" />
+
+                                    <!--
+                                        止めているソフト（2026-11-11・docs/spec/api-clients.md）。人が［拒否］を続けて押したソフトは、窓を出さずに断る。
+                                        ここで止めを外すと回数も0に戻り、次の求めでまた窓が出る。上限に届いていない（1〜2回拒否した）ソフトは出さない
+                                    -->
+                                    <TextBlock Text="止めているソフト" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Text="拒否が続いたソフトです。止めている間は、ウィンドウを開かずに断ります。" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="止めるまでの拒否の回数" Style="{StaticResource RowLabel}" Width="220" />
+                                        <TextBox controls:SettingDefault.Key="ApiRefusalLimit" Style="{StaticResource NumberBox}"
+                                                 AutomationProperties.AutomationId="Settings.ApiRefusalLimit" AutomationProperties.Name="止めるまでの拒否の回数"
+                                                 Text="{Binding ApiRefusalLimit, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
+                                        <TextBlock Text="（0にすると止めません）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Style="{StaticResource FieldWarning}" Margin="222,0,0,6"
+                                               AutomationProperties.AutomationId="Settings.Note.ApiRefusalLimit"
+                                               Text="{Binding Notes[ApiRefusalLimit]}" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,8"
+                                               AutomationProperties.AutomationId="Settings.ApiBlockedEmpty"
+                                               Text="止めているソフトはありません。"
+                                               Visibility="{Binding HasApiBlockedClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+                                    <ItemsControl ItemsSource="{Binding ApiBlockedClients}" Margin="0,2,0,6">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ApiBlockedRow}">
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                       Foreground="{DynamicResource Text}" />
+                                                            <TextBlock Text="{Binding WhereText}" Style="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                            <TextBlock Text="{Binding BlockedText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                                        </StackPanel>
+                                                        <Button Grid.Column="1" Content="止めを外す" Style="{StaticResource SmallButton}" VerticalAlignment="Top" Margin="10,0,0,0"
+                                                                AutomationProperties.AutomationId="Settings.ApiUnblock"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat={}{0}の止めを外す}"
+                                                                ToolTip="次に求められたとき、また確認のウィンドウを開きます。"
+                                                                Command="{Binding UnblockCommand}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Text="許可するオリジン" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                               Text="ブラウザで開いた自作のページから使うときだけ追加します。" />
+                                    <controls:SearchAddBox Width="340" HorizontalAlignment="Left"
+                                                           AutomationProperties.AutomationId="Settings.ApiOriginInput"
+                                                           AutomationProperties.Name="許可するオリジン"
+                                                           Placeholder="http://localhost:5173"
+                                                           Text="{Binding NewApiOrigin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                           NoticeText="{Binding ApiOriginNotice}" NoticeIsWarning="True"
+                                                           AddCommand="{Binding AddApiOriginCommand}"
+                                                           SubmitCommand="{Binding AddApiOriginCommand}" />
+                                    <ItemsControl ItemsSource="{Binding ApiOrigins}" Margin="0,8,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:ApiOriginRow}">
+                                                <Grid Margin="0,0,0,6">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" FontSize="11.5" VerticalAlignment="Center" />
+                                                    <Button Grid.Column="1" Content="削除" Style="{StaticResource DangerButton}"
+                                                            AutomationProperties.AutomationId="Settings.ApiOriginRemove"
+                                                            AutomationProperties.Name="{Binding Origin, StringFormat={}{0}を許可するページから削除}"
+                                                            Command="{Binding RemoveCommand}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Expander>
+                    </StackPanel>
                 </Border>
 
                 <!--
@@ -1624,14 +1536,9 @@
                     同梱している辞書の出典は CC BY-SA 4.0 が求めているので必ず出す。「この辞書を使った機能から辿れること」が条件なので、
                     使っている機能（表記をまたぐ検索）の説明と一緒に置く
                 -->
-                <Border Style="{StaticResource Card}" Padding="22,18" Margin="0,16,0,0">
-                    <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding SectionAboutOpen, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="Settings.SectionAbout"
-                              AutomationProperties.Name="Chmonos（クモノス）について">
-                        <Expander.Header>
-                            <TextBlock Text="Chmonos（クモノス）について" Style="{StaticResource GroupTitle}" VerticalAlignment="Center" />
-                        </Expander.Header>
-                        <StackPanel Margin="0,14,0,0">
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="about" Visibility="{Binding ShowsAbout, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionAbout" AutomationProperties.Name="このアプリについて">
+                    <StackPanel>
                             <!-- アイコンと名前・バージョン（2026-10-08）。不具合を知らせてもらうときに、どの版かを読んでもらう（ユーザ判断 2026-10-07） -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                 <Image Source="pack://application:,,,/Chmonos;component/Assets/Chmonos-64.png" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"
@@ -1680,11 +1587,11 @@
                             <TextBlock Text="{Binding LicenseNoteText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0"
                                        Foreground="{DynamicResource Warn}"
                                        Visibility="{Binding LicenseNoteText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
-                        </StackPanel>
-                    </Expander>
+                    </StackPanel>
                 </Border>
 
             </StackPanel>
         </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>

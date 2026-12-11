@@ -128,6 +128,7 @@ public sealed partial class MainViewModel : ViewModelBase
         ShowSettingsCommand = new RelayCommand(Unless<SettingsViewModel>(ShowSettings));
         ShowTagManageCommand = new RelayCommand(Unless<TagManageViewModel>(ShowTagManage));
         ShowAttributeManageCommand = new RelayCommand(Unless<AttributeManageViewModel>(ShowAttributeManage));
+        ShowHiddenCommand = new RelayCommand(Unless<HiddenViewModel>(ShowHidden));
         ToggleNavCommand = new RelayCommand(ToggleNav);
         ApplyPendingCommand = new RelayCommand(() => ReloadLibraryAsync().Forget());
 
@@ -566,6 +567,22 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>設定。保存先の使用量を数え直すので、開くたびに作る。</summary>
     public void ShowSettings() => CurrentViewModel = new SettingsViewModel(_services, this);
 
+    /// <summary>
+    /// 設定を、指したカテゴリを選んで開く（ほかの画面の「設定」の文字から。ユーザ判断 2026-12-11 の左にカテゴリの形で、
+    /// 開いた先に目当ての項目が無いと、どのカテゴリかを探し直すことになる）。選んだカテゴリは左の一覧で選んだのと同じく覚える
+    /// </summary>
+    public void ShowSettingsAt(string category)
+    {
+        SettingsViewModel.Remember(category);
+        if (CurrentViewModel is SettingsViewModel settings)
+        {
+            settings.SelectedCategory = category;
+            return;
+        }
+
+        ShowSettings();
+    }
+
     public RelayCommand ShowTagManageCommand { get; }
 
     public bool IsTagManageActive => CurrentViewModel is TagManageViewModel;
@@ -595,6 +612,13 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool IsAttributeManageActive => CurrentViewModel is AttributeManageViewModel;
 
     public void ShowAttributeManage() => CurrentViewModel = new AttributeManageViewModel(_services, this);
+
+    /// <summary>隠したもの（ユーザ判断 2026-12-11：設定から外し、管理の並びに独立した画面として置く）。</summary>
+    public RelayCommand ShowHiddenCommand { get; }
+
+    public bool IsHiddenActive => CurrentViewModel is HiddenViewModel;
+
+    public void ShowHidden() => CurrentViewModel = new HiddenViewModel(_services, this);
 
     /// <summary>要確認の未読件数。「新しく起きたこと」なので、0のときはバッジ自体を出さない。</summary>
     public int UnreadCount
@@ -796,6 +820,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsSettingsActive));
                 OnPropertyChanged(nameof(IsTagManageActive));
                 OnPropertyChanged(nameof(IsAttributeManageActive));
+                OnPropertyChanged(nameof(IsHiddenActive));
                 OnPropertyChanged(nameof(CanGoBack));
                 OnPropertyChanged(nameof(BackButtonText));
                 OnPropertyChanged(nameof(CanGoForward));

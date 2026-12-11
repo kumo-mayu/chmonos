@@ -399,7 +399,7 @@ while ($true) {
 Chmonos で開いている商品に合わせて表示を変えるツールのための知らせです。`watch.screen` を許されたツールが使えます。
 
 - `screenChanged` は、画面を移った時と、そこで開いている物が変わった時に届きます。例：`{"screen": "folder", "target": {"type": "item", "id": "1234567"}, "embedded": true}`
-  - `screen` は画面の名前です：`search`（検索）・`item`（商品ページ）・`edit`（編集）・`import`（取り込み）・`resolve`（未確定）・`inbox`（通知）・`shops`（ショップの一覧）・`shop`（ショップのページ）・`folder`（フォルダ）・`stats`（統計）・`avatar`（アバター）・`modification`（改変）・`settings`（設定）・`tagManage`（タグの管理）・`attributeManage`（属性の管理）・`other`（そのほか）。
+  - `screen` は画面の名前です：`search`（検索）・`item`（商品ページ）・`edit`（編集）・`import`（取り込み）・`resolve`（未確定）・`inbox`（通知）・`shops`（ショップの一覧）・`shop`（ショップのページ）・`folder`（フォルダ）・`stats`（統計）・`avatar`（アバター）・`modification`（改変）・`settings`（設定）・`hidden`（隠したもの。次のバージョンから）・`tagManage`（タグの管理）・`attributeManage`（属性の管理）・`other`（そのほか）。
   - `target` は開いている物です。`type` は `item`（商品）・`shop`（ショップ。`id` は `/v1/shops/{key}` の key）・`modification`（改変）・`avatar`（アバター）で、無ければ `null` です。
   - `embedded` が `true` のときは、フォルダ・アバター・改変などの画面の右側に出ている物です。続けて選んでいる間は届かず、選び終えてから0.3秒ほど後に、最後の物だけが届きます。
   - 同じ画面で同じ物を開き直しただけでは届きません。

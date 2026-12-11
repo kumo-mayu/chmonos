@@ -120,7 +120,7 @@ public static class FocusWalk
         }
 
         data["Excluded"] = list;
-        return new SettingsView { DataContext = data, Width = 900, Height = 700 };
+        return new HiddenView { DataContext = data, Width = 900, Height = 700 };
     }
 
     private static FrameworkElement? FindById(DependencyObject root, string id)

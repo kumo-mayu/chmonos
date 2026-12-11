@@ -2,7 +2,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 設定の画面の探す欄（ユーザ判断 2026-12-01・点検 U1）。当て方と見せ方は <c>Views/SettingsSearchFilter</c>。
-/// ここは、探している間の節の開閉を保存してある値に混ぜないことを持つ。
+/// ここは、探している間の開閉（API の「開発者向け」）とカテゴリの移りを、保存してある値に混ぜないことを持つ。
 /// </summary>
 public sealed partial class SettingsViewModel
 {
@@ -46,8 +46,8 @@ public sealed partial class SettingsViewModel
     public bool ShowsNoSearchMatch => IsSearching && _searchMatchCount == 0;
 
     /// <summary>
-    /// 探している間は節の開閉を保存しない。探すために開いた節の状態が探し終わった後に残ると、
-    /// 利用者が畳んでいた節が開いたままになる。画面は戻すとき、保存した値から開閉を引き直す。
+    /// 探している間は開閉を保存しない。探すために開いた状態が探し終わった後に残ると、
+    /// 利用者が畳んでいた「開発者向け」が開いたままになる。画面は戻すとき、保存した値から開閉を引き直す。
     /// </summary>
     private bool KeepsSectionState => !IsSearching;
 }

@@ -199,6 +199,7 @@ internal sealed class PluginScreenTracker
         [typeof(SettingsViewModel)] = "settings",
         [typeof(TagManageViewModel)] = "tagManage",
         [typeof(AttributeManageViewModel)] = "attributeManage",
+        [typeof(HiddenViewModel)] = "hidden",
     };
 
     /// <summary>

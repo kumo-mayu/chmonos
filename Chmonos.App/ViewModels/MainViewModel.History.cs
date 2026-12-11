@@ -348,6 +348,7 @@ public sealed partial class MainViewModel
         TagManageViewModel tags => TagManageEntry(tags.RightItem.Page?.Item.Id, tags.ListPosition.Capture()),
         AttributeManageViewModel attributes => AttributeManageEntry(attributes.RightItem.Page?.Item.Id, attributes.ListPosition.Capture()),
         SettingsViewModel => new HistoryEntry("設定", ShowSettings),
+        HiddenViewModel => new HistoryEntry("隠したもの", ShowHidden),
         EditViewModel edit => EditEntry(edit),
         _ => null,
     };
