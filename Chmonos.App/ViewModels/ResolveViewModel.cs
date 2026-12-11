@@ -1303,12 +1303,14 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>
     /// 今の対象を管理対象から除外する。選んだ物は、名前を並べて聞き、選んだ物だけを外す（zipの単位へ広げない。ResolveViewModel.Target.cs）。
+    /// キーで除外したときは窓で聞かない（ユーザ判断 2026-12-11 案A）。続けて片付ける流れを止めず、上のバーの「外した n 件を戻す」で取り消せる。
+    /// ボタンで押したときは今までどおり窓で聞く。
     /// </summary>
     private async Task ExcludeAsync(bool useChecked = true)
     {
         if (useChecked && HasChecked)
         {
-            await ExcludeRowsAsync(CheckedRows, "管理対象から除外する");
+            await ExcludeRowsAsync(CheckedRows, "管理対象から除外する", confirm: !_excludingByKey);
             return;
         }
 
@@ -1319,7 +1321,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         }
 
         var what = targets.Count == 1 ? targets[0].FileName : GroupSubject;
-        var answer = Services.Notice.Show(
+        var askedByKey = _excludingByKey;
+        var answer = askedByKey ? System.Windows.MessageBoxResult.OK : Services.Notice.Show(
             $"{what} を管理対象から除外します。\n\n"
             + "ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。",
             "管理対象から除外する",
@@ -1358,6 +1361,11 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
             // 一覧から外した後に控える（外す側の ForgetExcluded に消されないように）
             RememberExcluded(targets, excluded);
+            if (askedByKey)
+            {
+                // 窓で聞いていないので、何を外したかをバーで言う（隣に「外した n 件を戻す」が出る）
+                ListNoticeText = targets.Count == 1 ? $"「{what}」を除外しました。" : $"{targets.Count} 件を管理対象から除外しました。";
+            }
         }
         finally
         {

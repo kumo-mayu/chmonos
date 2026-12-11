@@ -133,7 +133,7 @@ flowchart LR
 | この名前で登録する | その他の欄 | クリック | 窓で聞いて仮のIDで登録 | 名前がある時押せる | ResolveRegisterLocal・ResolveView.xaml:1047 |
 | 「（フォルダ名）」を商品として登録 | その他の欄 | クリック | 窓で聞いて、確かめたIDの商品にフォルダを登録 | zipの中身・zipが無い束の時 | ResolveRegisterFolder・ResolveView.xaml:1074 |
 | 除外する | 対象のバーの右上（流しても動かない。2026-12-11 から。前はその他の欄の一番下） | クリック | 窓で聞いて管理対象から除外 | 選んだ時 | ResolveExclude・ResolveView.xaml |
-| （キー）Ctrl+Delete・一覧の Delete | 欄の外・一覧 | キー | 今の対象を除外して次の行へ。一覧にフォーカスを置く（2026-12-11） | 選んだ時 | `ShortcutAction.ResolveExclude`・`OnFilesListPreviewKeyDown` |
+| （キー）Ctrl+Delete・一覧の Delete | 欄の外・一覧 | キー | 今の対象を除外して次の行へ。窓で聞かず、上のバーに「外した n 件を戻す」（ユーザ判断 2026-12-11 案A）。一覧にフォーカスを置く（2026-12-11） | 選んだ時 | `ShortcutAction.ResolveExclude`・`OnFilesListPreviewKeyDown` |
 | （キー）Esc | 入力欄 | キー | 一覧の選んだ行へ戻る（2026-12-11） | 選んだ時 | `OnViewKeyDown` |
 | （画面へのドロップ：商品ページのURL） | どこでも | ドラッグ | 選んだファイルの商品IDとして入れて確かめる | ファイルを選んでいる時 | —・DropRouting.cs:115 |
 

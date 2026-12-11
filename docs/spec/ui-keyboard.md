@@ -13,7 +13,7 @@
 - Alt+矢印（戻る・進む）と Ctrl+Shift+矢印の割り当ては**入力欄の中でも効かせる**。代償は欄の「1語ずつ選ぶ」で、Shift+矢印とマウスで足りる。どのキーを欄に譲るかは操作によらず1か所で決める（`Shortcuts.YieldsToText`）。
 - Ctrl+Enter：編集画面の「保存して次へ」と、**未確定の画面の「このIDで登録」**（ユーザ判断 2026-10-01。同じ割り当て `AppSettings.Shortcuts.SaveAndNext`。どちらも「この1件を決めて次へ」）。
   未確定では欄の Enter が「情報を確認」、登録すると次の行の空の欄へ戻る。守りと理由は [id-resolution.md](id-resolution.md)「未確定の画面」。
-- Ctrl+Delete：**未確定の「除外する」**（2026-12-11・ユーザ判断 G・§5。`AppSettings.Shortcuts.ResolveExclude`・設定の行「未確定で除外する」）。**入力欄の外（一覧・ボタン）でだけ効く**——欄の Ctrl+Delete は「後ろの1語を消す」なので欄に譲る（`Shortcuts.YieldsToText`）。
+- Ctrl+Delete：**未確定の「除外する」**（2026-12-11・ユーザ判断 G・§5。`AppSettings.Shortcuts.ResolveExclude`・設定の行「未確定で除外する」）。**確認の窓は出さない**（ユーザ判断 2026-12-11 案A。上のバーの「外した n 件を戻す」で取り消す。ボタンの「除外する」は窓で聞く）。**入力欄の外（一覧・ボタン）でだけ効く**——欄の Ctrl+Delete は「後ろの1語を消す」なので欄に譲る（`Shortcuts.YieldsToText`）。
   一覧にいるときは素の Delete でも除外する（チェックがあればチェックした物。`ResolveView.OnFilesListPreviewKeyDown`）。キーで除外した後は、次の行でも続けられるよう一覧の行にフォーカスを置く（ボタンで除外したときは今までどおり欄へ）。
   **未確定の画面の入力欄では Esc で一覧の選んだ行へ戻る**（`ResolveView.OnViewKeyDown`。浮かぶ方で受けるので、欄の中で Esc を使う物が先に受けたときは動かない）。ほかの画面の欄の Esc は変えていない。直前の除外を Ctrl+Z で戻すのは作っていない（設計の文書で「余裕があれば」）
   **探すのと足すのを兼ねる欄（タグの管理の大分類・小分類、属性、アバターの共通素体）の中の Ctrl+Enter は「追加」**（ユーザ判断 2026-12-11・A1。Enter は探す・選ぶだけ）。

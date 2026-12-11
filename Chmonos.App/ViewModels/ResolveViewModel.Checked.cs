@@ -192,7 +192,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>決めた行をまとめて管理対象から除外する。外す前に件数と名前を見せて聞く。外したら true。</summary>
     /// <param name="lead">確認の窓の頭に置く、なぜ外すのかの一文（無ければ出さない）。</param>
-    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null)
+    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null, bool confirm = true)
     {
         if (targets.Count == 0)
         {
@@ -205,7 +205,7 @@ public sealed partial class ResolveViewModel
             sample += $"\n…ほか {targets.Count - 8} 件";
         }
 
-        var answer = Services.Notice.Show(
+        var answer = !confirm ? System.Windows.MessageBoxResult.OK : Services.Notice.Show(
             (lead is null ? string.Empty : lead + "\n\n")
             + $"{targets.Count} 件を管理対象から除外します。\n\n{sample}\n\n"
             + "ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。",
