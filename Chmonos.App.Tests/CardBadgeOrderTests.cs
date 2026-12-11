@@ -48,7 +48,7 @@ public class CardBadgeOrderTests
         var cell = Resources().Descendants().Single(e => e.Name.LocalName == "DataTemplate" && Attr(e, "Key") == "ItemListChipsCell");
         var wrap = cell.Descendants().First(e => e.Name.LocalName == "WrapPanel");
 
-        Assert.Equal(["所持", "未所持", "未編集", "更新あり", "取り込み中", "見つからない"], Names(wrap));
+        Assert.Equal(["所持", "未所持", "未編集", "更新あり", "取り込み中", "取り外し中", "見つからない"], Names(wrap));
     }
 
     [Fact]
