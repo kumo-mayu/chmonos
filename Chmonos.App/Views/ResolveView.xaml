@@ -317,7 +317,7 @@
                       </StackPanel>
                     </Border>
 
-                    <!-- 束の見出しの中のボタン（まとめて扱う・元zipで登録・このフォルダを選択）は、素の ListBox だと束が開いている間は読み上げ・自動操作に出ない（GroupedListBox） -->
+                    <!-- 束の見出しの中のチェックは、素の ListBox だと束が開いている間は読み上げ・自動操作に出ない（GroupedListBox） -->
                     <controls:GroupedListBox x:Name="FilesList" PreviewKeyDown="OnFilesListPreviewKeyDown" ItemsSource="{Binding FilesView}" SelectedItem="{Binding Selected, Mode=TwoWay}"
                              PreviewMouseRightButtonDown="OnFileRowRightClick"
                              BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"

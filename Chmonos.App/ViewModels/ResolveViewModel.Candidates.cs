@@ -181,10 +181,10 @@ public sealed partial class ResolveViewModel
     /// ボタンの名前は控えがあれば「再検索」なので、文の中の名前もそれに合わせる（ユーザ判断 2026-11-11）。
     /// </summary>
     public string CandidatesEmptyText => BoothUnreachable
-        ? $"BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度「{ProposeButtonText}」を押してください。商品IDが分かっていれば、「商品IDで登録」に直接入れられます。"
+        ? $"BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度「{ProposeButtonText}」を押してください。商品IDが分かっていれば、上の欄に直接入れられます。"
         : HasCachedSearch
-            ? "前に検索したときは、候補がありませんでした。上の「再検索」を押すか、「商品IDで登録」に商品IDを直接入れてください。"
-            : "候補がありません。上の「自動検索」を押すか、「商品IDで登録」に商品IDを直接入れてください。";
+            ? "前に検索したときは、候補がありませんでした。「再検索」を押すか、上の欄に商品IDを直接入れてください。"
+            : "候補がありません。「自動検索」を押すか、上の欄に商品IDを直接入れてください。";
 
     /// <summary>
     /// 設定のフォルダの置き方から、このファイルの手掛かりを組む（<c>docs/spec/folder-layout.md</c>）。指定が無ければ null。
@@ -292,7 +292,7 @@ public sealed partial class ResolveViewModel
             // 中止。もう一度押せばやり直せる（何も書いていない）。選び直した後なら、今のファイルの話ではないので出さない。
             // 前に覚えた結果があれば、それは残しておく（中止したのは探し直しの方）
             StatusText = StillShowing()
-                ? "候補の検索を中止しました。もう一度「候補を検索」を押すとやり直せます。"
+                ? $"候補の検索を中止しました。もう一度「{ProposeButtonText}」を押すとやり直せます。"
                 : StatusText;
         }
         finally
