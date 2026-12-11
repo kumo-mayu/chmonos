@@ -117,7 +117,7 @@ internal sealed partial class ApiClientRequests
         public ConfirmStatus Status() => new(Id, State, Info.Heading, Info.Lines.Count, CreatedAt, FinishedAt, Code, Detail, Trusted, Busy);
     }
 
-    private const string UnavailableMessage = "元に戻せない変更は、Chmonos の画面で確かめてから行います。画面を開いてから、もう一度送ってください。";
+    private const string UnavailableMessage = "元に戻せない変更は、Chmonos の画面で確認してから行います。画面を開いてから、もう一度送ってください。";
 
     private static string OwnerOf(ApiCallerInfo caller) => caller.Client?.Id ?? LegacyOwner;
 
@@ -152,13 +152,13 @@ internal sealed partial class ApiClientRequests
             ForgetConfirms();
             if (_byId.Values.Count(waiting => waiting.State == Pending) + _menus.Count + _manifests.Count + _confirms >= MaxPending)
             {
-                throw new QueryException(429, "tooManyRequests", "確かめを待っている変更が多すぎます。前の確かめに答えてから、もう一度送ってください。");
+                throw new QueryException(429, "tooManyRequests", "確認を待っている変更が多すぎます。前の確認に答えてから、もう一度送ってください。");
             }
 
             // 取り消した札が列に溜まっている（先頭の窓に人が答えるまで流れが読まない）。窓を閉じれば読み捨てて空く
             if (_confirmTickets >= MaxQueuedConfirms)
             {
-                throw new QueryException(429, "tooManyRequests", "確かめを待っている変更が多すぎます。前の確かめに答えてから、もう一度送ってください。");
+                throw new QueryException(429, "tooManyRequests", "確認を待っている変更が多すぎます。前の確認に答えてから、もう一度送ってください。");
             }
 
             // ID は URL に入れる（トークンを付けた問い合わせで、持ち主にしか見せないので、合言葉にしなくてよい）
@@ -320,13 +320,13 @@ internal sealed partial class ApiClientRequests
                     // 列の流れ（AskLoopAsync）が終わり、後の確かめ・許しの求め・メニューが全部止まる（Codex の点検 2026-12-06 の5件目）。
                     // 許しを確かめられないので行わず、この確かめだけを終える
                     Core.Diagnostics.AppLog.Error("外から使う API の、確かめの前にソフトの許しを読み直す", exception);
-                    Finish(entry, ConfirmStates.Failed, "commandFailed", "このソフトの許しを確かめられなかったので、何も変えていません。Chmonos のログを見てください。");
+                    Finish(entry, ConfirmStates.Failed, "commandFailed", "このソフトの許しを確認できなかったので、何も変えていません。Chmonos のログを見てください。");
                     return true;
                 }
 
                 if (row is null || !row.Scopes.Contains(entry.Scope, StringComparer.Ordinal))
                 {
-                    Finish(entry, ConfirmStates.Failed, "scopeNotGranted", "確かめを待つ間に、このソフトの許しが取り消された・変わったので、何も変えていません。");
+                    Finish(entry, ConfirmStates.Failed, "scopeNotGranted", "確認を待つ間に、このソフトの許しが取り消された・変わったので、何も変えていません。");
                     return true;
                 }
 
@@ -398,7 +398,7 @@ internal sealed partial class ApiClientRequests
                 + (trustedNow ? "信頼しているので確かめずに行う" : decision.Approved ? decision.Trust ? "信頼して行う" : "行う" : "行わなかった"));
             if (!decision.Approved)
             {
-                Finish(entry, ConfirmStates.Denied, "confirmationDenied", "Chmonos の確かめの窓で取り消されたので、何も変えていません。");
+                Finish(entry, ConfirmStates.Denied, "confirmationDenied", "Chmonos の確認の窓で取り消されたので、何も変えていません。");
                 return true;
             }
 
@@ -443,7 +443,7 @@ internal sealed partial class ApiClientRequests
         {
             // 例外を抜けさせると列の流れが終わる
             Core.Diagnostics.AppLog.Error("外から使う API の、確かめの前に対象を照らす", exception);
-            Finish(entry, ConfirmStates.Failed, "commandFailed", "対象を確かめられませんでした。Chmonos のログを見てください。");
+            Finish(entry, ConfirmStates.Failed, "commandFailed", "対象を確認できませんでした。Chmonos のログを見てください。");
         }
 
         return false;
@@ -505,19 +505,19 @@ internal static partial class ApiEndpoints
                 ? ApiHost.Json(found, json.ConfirmStatus)
                 : throw ConfirmNotFound();
         })
-            .Answers<ConfirmStatus>("確かめの窓を待つ書き込みの結果（自分が頼んだ物だけ。wait 秒〔30まで〕終わるのを待つ。終わってから10分覚えている）")
+            .Answers<ConfirmStatus>("確認の窓を待つ書き込みの結果（自分が頼んだ物だけ。wait 秒〔30まで〕終わるのを待つ。終わってから10分覚えている）")
             .WithDescription($"state：{states}。誤りの code：confirmNotFound");
 
         app.MapPost("/v1/confirms/{confirmId}/cancel", (ApiClientRequests requests, HttpContext context, string confirmId) =>
             requests.CancelConfirm(confirmId, ApiCallerInfo.Of(context)) is { } cancelled
                 ? ApiHost.Json(cancelled, json.ConfirmStatus)
                 : throw ConfirmNotFound())
-            .Answers<ConfirmStatus>("確かめの窓を待つ書き込みを取り消す（人が答える前だけ。窓を出していれば閉じる。控えはすぐ捨てる）")
+            .Answers<ConfirmStatus>("確認の窓を待つ書き込みを取り消す（人が答える前だけ。窓を出していれば閉じる。控えはすぐ捨てる）")
             .WithDescription("誤りの code：confirmNotFound・confirmEnded（人が許した後・終わった後）");
     }
 
     private static QueryException ConfirmNotFound()
-        => QueryException.NotFound("confirmNotFound", "この確かめは見つかりません（終わってから10分過ぎた・Chmonos を起動し直した・取り消した・ほかのソフトが頼んだ物）。");
+        => QueryException.NotFound("confirmNotFound", "この確認は見つかりません（終わってから10分過ぎた・Chmonos を起動し直した・取り消した・ほかのソフトが頼んだ物）。");
 
     /// <summary>
     /// 元に戻せない書き込みを、確かめの窓を通して行う。信頼したソフトならその場で行い、<paramref name="answer"/> の答え（道ごとの 200・204）か、

@@ -265,12 +265,12 @@ internal static partial class ApiEndpoints
     /// <summary>アバターとして扱っている登録簿の項目（無い・アバターでなければ 400）。保存先の今の登録簿で見る。</summary>
     private static AvatarRegistryEntry RequireAvatar(Core.Storage.DataStore store, string? avatarId)
         => store.Avatars.Load().Entries.FirstOrDefault(entry => entry.ItemId == avatarId && AvatarService.IsAvatar(entry))
-            ?? throw QueryException.Invalid("unknownAvatar", "avatarId はアバターの管理にあるアバターの ID ではありません。/v1/avatars で確かめてください。");
+            ?? throw QueryException.Invalid("unknownAvatar", "avatarId はアバターの管理にあるアバターの ID ではありません。/v1/avatars で確認してください。");
 
     /// <summary>一覧にある共通素体の名前（一覧の綴りに寄せる。無ければ 400）。</summary>
     private static string RequireBase(Core.Storage.DataStore store, string? baseName)
         => store.Avatars.Load().BaseGroups.FirstOrDefault(group => Core.Services.AvatarBaseNames.Same(group.Name, baseName?.Trim()))?.Name
-            ?? throw QueryException.Invalid("unknownBase", "baseName は共通素体の一覧にありません。/v1/avatar-bases で確かめてください。");
+            ?? throw QueryException.Invalid("unknownBase", "baseName は共通素体の一覧にありません。/v1/avatar-bases で確認してください。");
 
     /// <summary>書いてよいかと、改変が在るか（保存先の今の記録で見る。取り込みの途中に作った改変にも書けるように）。</summary>
     private static async Task<ModificationRecord> GuardModificationAsync(ApiWriter writer, ApiState state, HttpContext context, string id)

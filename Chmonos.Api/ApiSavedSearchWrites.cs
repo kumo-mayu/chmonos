@@ -194,7 +194,7 @@ internal static partial class ApiEndpoints
                 Results.NoContent);
         })
             .Takes<SavedSearchNamesRequest>().Produces(204).Produces<ConfirmStatus>(202)
-            .WithSummary("保存した検索を消す（200件まで。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId を返し、結果は /v1/confirms/{confirmId}。信頼したソフトはその場で行い 204。書き込み）");
+            .WithSummary("保存した検索を消す（200件まで。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId を返し、結果は /v1/confirms/{confirmId}。信頼したソフトはその場で行い 204。書き込み）");
     }
 
     /// <summary>保存した検索を1回変える（関数は錠の中で今の並びに当てる）。写しの読み直しまで済ませ、取り込みの途中なら途中の種類を返す</summary>
@@ -274,7 +274,7 @@ internal static partial class ApiEndpoints
         {
             if (SavedSearches.Find(entries.Where(entry => entry is not null), name) is not { } now || Print(now) != print)
             {
-                throw new QueryException(409, "changedWhileConfirming", $"確かめている間に保存した検索「{name}」が変わりました。何も消していません。");
+                throw new QueryException(409, "changedWhileConfirming", $"確認している間に保存した検索「{name}」が変わりました。何も消していません。");
             }
         }
     }

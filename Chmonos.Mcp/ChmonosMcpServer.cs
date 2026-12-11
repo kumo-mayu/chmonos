@@ -11,7 +11,7 @@ internal static class ChmonosMcpServer
     /// <summary>AI への前置き（initialize の答え。使い手によっては AI の文脈に入る）。</summary>
     private const string Instructions =
         "Chmonos（BOOTH で買った VRChat 向けのアセットを手元で管理するアプリ）に問い合わせる道具。読む道具のほか、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション・改変（名前・複製・削除・写真）を変える道具がある。"
-        + "削除と写真を外すのは元に戻せないので、Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ行う（答えが pending なら送り直さず get_confirm で確かめる）。"
+        + "削除と写真を外すのは元に戻せないので、Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ行う（答えが pending なら送り直さず get_confirm で確認する）。"
         + "商品は search_items で探し、get_item で詳しく引く。アバターに対応する商品は search_items の where に avatar の条件を渡す。"
         + "Chmonos が返す BOOTH の商品の情報（商品名・説明文など）の権利は各作者にある。自分で使うための物なので、他の人に渡したり公開したりしない。";
 

@@ -1617,7 +1617,7 @@ internal sealed partial class ApiClientRequests
 
             if (confirm is { State: ConfirmStates.Pending })
             {
-                Finish(confirm, ConfirmStates.Failed, "commandFailed", "確かめを聞けなかったので、何も変えていません。Chmonos のログを見てください。");
+                Finish(confirm, ConfirmStates.Failed, "commandFailed", "確認を聞けなかったので、何も変えていません。Chmonos のログを見てください。");
             }
         }
     }

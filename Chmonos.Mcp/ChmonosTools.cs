@@ -20,7 +20,7 @@ internal static partial class ChmonosTools
     [
         new("chmonos_status", "つないでいる Chmonos",
             "どの Chmonos（保存先）につないでいるか、ほかに動いている Chmonos、許可を受け取っているかを返す。Chmonos に問い合わせず、手元の札を読むだけ。"
-            + "ほかの道具が「動いていません」「2つ動いています」と答えたときに、状況を確かめるのに使う。",
+            + "ほかの道具が「動いていません」「2つ動いています」と答えたときに、状況を確認するのに使う。",
             """{ "type": "object", "properties": {} }""", null, StatusAsync),
 
         new("search_items", "商品を探す",
