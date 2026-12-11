@@ -669,12 +669,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     public ObservableCollection<StatsRowViewModel> HeavyItems { get; } = [];
 
-
-    public ObservableCollection<PriceChangeRowViewModel> PriceChanges { get; } = [];
-
     public ObservableCollection<AttributeDistributionRowViewModel> AttributeDistributions { get; } = [];
-
-    public ObservableCollection<StatsRowViewModel> AttributeCorrelations { get; } = [];
 
     // ---- 見出しのタイル ----
 
@@ -1317,30 +1312,11 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         Fill(CategoryCounts, Period!.CategoryCounts.Select(b => (b.Label, (long)b.ItemCount, $"{b.ItemCount} 件")));
         Fill(HeavyItems, _snapshot.HeavyItems.Select(b => (b.Name, b.Bytes, Core.Models.DisplayText.Size(b.Bytes))));
 
-        PriceChanges.Clear();
-        foreach (var change in _snapshot.PriceChanges.Take(10))
-        {
-            var id = change.ItemId;
-            PriceChanges.Add(new PriceChangeRowViewModel
-            {
-                Name = change.Name,
-                PaidText = $"¥{change.PaidYen:N0}",
-                CurrentText = $"¥{change.CurrentYen:N0}",
-                DiffText = $"{(change.DiffYen > 0 ? "+" : string.Empty)}¥{change.DiffYen:N0}",
-                IsUp = change.DiffYen > 0,
-                OpenCommand = new RelayCommand(() => ShowItem(id)),
-            });
-        }
-
         RebuildAttributeDistributions();
-
-        Fill(AttributeCorrelations, _snapshot.AttributeCorrelations.Select(c =>
-            ($"{c.A} × {c.B}", (long)Math.Abs(Math.Round(c.R * 100)), $"{c.R:+0.00;-0.00;0.00}（{c.Count} 件）")));
 
         foreach (var name in new[]
         {
-            nameof(HasPriceChanges), nameof(HasAttributeDistributions), nameof(HasCorrelations),
-            nameof(CorrelationNote), nameof(GiftText), nameof(FreeText),
+            nameof(HasAttributeDistributions), nameof(GiftText), nameof(FreeText),
             nameof(RepeatText), nameof(EndOfSaleText), nameof(UnsortedText), nameof(HiddenText),
             nameof(HasLocalOnly), nameof(LocalOnlyText),
             nameof(UserTagSpendNote),
@@ -1367,17 +1343,6 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
                 ValueText = row.Text,
                 Ratio = peak == 0 ? 0 : row.Value / (double)peak,
             });
-        }
-    }
-
-    private void ShowItem(string itemId) => ShowItemAsync(itemId).Forget();
-
-    /// <summary>画面のスレッドを塞いで待たない（読み込みが遅いと、押した瞬間に画面が固まる）。</summary>
-    private async Task ShowItemAsync(string itemId)
-    {
-        if (await _services.Store.Items.LoadAsync(itemId) is { } item)
-        {
-            _main.ShowItem(item);
         }
     }
 
@@ -1516,17 +1481,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }
     }
 
-    public bool HasPriceChanges => PriceChanges.Count > 0;
-
     public bool HasAttributeDistributions => AttributeDistributions.Count > 0;
-
-    public bool HasCorrelations => AttributeCorrelations.Count > 0;
-
-
-    /// <summary>相関が出ない理由をその場に書く。空欄のまま置かない。</summary>
-    public string CorrelationNote => _snapshot is null || HasCorrelations
-        ? string.Empty
-        : $"両方を評価した商品が {_snapshot.CorrelationMinimum} 件以上ある組だけを表示します。";
 
     public string GiftText => Period is not { } period
         ? string.Empty
@@ -1651,23 +1606,6 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>金額の短い表記を千・万・億にするか（設定。表記は <see cref="Core.Models.DisplayText.ShortYen"/>）。</summary>
     private bool ShortYenInKanji => _services.Settings.ShortYenInKanji;
 
-}
-
-/// <summary>買った時と今で価格が変わった商品1行。</summary>
-public sealed class PriceChangeRowViewModel
-{
-    public required string Name { get; init; }
-
-    public required string PaidText { get; init; }
-
-    public required string CurrentText { get; init; }
-
-    public required string DiffText { get; init; }
-
-    /// <summary>値上がりしたか。色分けにだけ使う。</summary>
-    public required bool IsUp { get; init; }
-
-    public RelayCommand? OpenCommand { get; init; }
 }
 
 /// <summary>属性の分布の棒1本。</summary>

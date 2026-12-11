@@ -773,65 +773,6 @@
                                 </StackPanel>
                             </Expander>
                         </Border>
-
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[priceChanges], Mode=TwoWay}" AutomationProperties.Name="買った時からの価格の動き">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="買った時からの価格の動き" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <TextBlock Text="BOOTHに残っているものだけ" Style="{StaticResource Caption}"
-                                                   Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-
-                                    <controls:ContentItemsControl ItemsSource="{Binding PriceChanges}" Margin="0,12,0,0"
-                                                  Visibility="{Binding HasPriceChanges, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:PriceChangeRowViewModel}">
-                                                <Button AutomationProperties.AutomationId="StatsPriceChangeRow" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を開く}" Style="{StaticResource RowButton}" Command="{Binding OpenCommand}">
-                                                    <Grid Margin="0,0,0,7">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12"
-                                                                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                                                   Margin="0,0,10,0" />
-                                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding PaidText}" Style="{StaticResource Mono}"
-                                                                       FontSize="11" Foreground="{DynamicResource TextFaint}" />
-                                                            <TextBlock Text="→" Margin="5,0" Foreground="{DynamicResource TextFaint}"
-                                                                       FontSize="11" />
-                                                            <TextBlock Text="{Binding CurrentText}" Style="{StaticResource Mono}"
-                                                                       FontSize="11" />
-                                                            <TextBlock Text="{Binding DiffText}" FontSize="11" Margin="8,0,0,0"
-                                                                       MinWidth="62" TextAlignment="Right"
-                                                                       FontFamily="Consolas, Yu Gothic UI">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Foreground" Value="{DynamicResource Good}" />
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsUp}" Value="True">
-                                                                                <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </controls:ContentItemsControl>
-
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" TextWrapping="Wrap"
-                                               Text="買った時と今で価格が変わった商品はありません。"
-                                               Visibility="{Binding HasPriceChanges, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                                </StackPanel>
-                            </Expander>
-                        </Border>
                     </Grid>
 
                     <!-- 分類ごとの支出と点数 -->
@@ -991,29 +932,6 @@
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
                                            Text="まだ属性を付けた商品がありません。編集画面から付けられます。"
                                            Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-
-                                <!-- 既定は畳む（ユーザ指示 2026-11-18）。属性の分布の下の補足で、見に行く人だけが開く -->
-                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[correlations], Mode=TwoWay}" Margin="0,14,0,0"
-                                          AutomationProperties.AutomationId="StatsCorrelationsExpander" AutomationProperties.Name="軸どうしの関係">
-                                <Expander.Header>
-                                    <TextBlock Text="軸どうしの関係" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-                                </Expander.Header>
-                                <StackPanel Margin="0,4,0,0">
-                                <!--
-                                    数字の意味を見出しの下に書く（点検 2026-09-23：「+0.31（25件）」だけでは何の数か読めなかった）。
-                                    中身はピアソンの相関係数（StatsExtras.Correlations）。読み方だけを言い、強弱の境目の数は決めない
-                                    （目安の数には根拠が要り、件数でも変わる）
-                                -->
-                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                           Text="2つの値が一緒に動くかを −1〜+1 で表します。＋は片方が高いほどもう片方も高く、−はその逆です。（ ）は両方を評価した商品の数です。"
-                                           Visibility="{Binding HasCorrelations, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                <controls:ContentItemsControl ItemsSource="{Binding AttributeCorrelations}" ItemTemplate="{StaticResource BarRow}"
-                                              Visibility="{Binding HasCorrelations, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                <!-- 出せない理由をその場に書く。空欄のまま置かない -->
-                                <TextBlock Text="{Binding CorrelationNote}" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                           Visibility="{Binding HasCorrelations, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                                </StackPanel>
-                                </Expander>
                             </StackPanel>
                         </Expander>
                         </Grid>

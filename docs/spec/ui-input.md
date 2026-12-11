@@ -130,7 +130,7 @@
   WPF は開いている束の子として行だけを渡すので、名前も ID も付いているのに、束を畳んでいる間しか出なかった。開いている束のすぐ後ろに並べて渡す。
 - **取り込みの結果の文は、種類ごとに ID を分ける**：`ImportUnreadableLine`（読めなかった）・`ImportOnlineOnlyLine`（オンラインのみ）・`ImportBrokenZipLine`（未確定の壊れたzip）・`ImportBrokenZipOnItemsLine`（商品の壊れたzip）。
 - **管理の画面の行ごとのボタン**にも「行の物＋操作」の名前と ID を付けた（2026-09-30）：改変の画面（`Modifications〜`）・改変の詳細（`ModificationMember〜`）・アバターの管理（`AvatarBase〜`・`AvatarMod〜`）・
-  タグと属性の管理（`TagSub〜`・`TagOrphan〜`・`AttributeOrphan〜`）・統計（`StatsBacklogRow`・`StatsPriceChangeRow`）・フォルダ（`FolderRow〜`）・ショップ一覧の右クリック（`ShopCardMenu.〜`）・小窓（`PickModificationPick`・`ChangeItemIdDuplicate`・`Choice〜`・`NoticeBody`）。
+  タグと属性の管理（`TagSub〜`・`TagOrphan〜`・`AttributeOrphan〜`）・統計（`StatsBacklogRow`）・フォルダ（`FolderRow〜`）・ショップ一覧の右クリック（`ShopCardMenu.〜`）・小窓（`PickModificationPick`・`ChangeItemIdDuplicate`・`Choice〜`・`NoticeBody`）。
   リスト表示の行は `ItemListRow`、未確定の一覧の行は `ResolveFileRow`、未確定の上の検索欄は `ResolveFilter`。
 - **付け残しを埋めた**（2026-09-30。画面の確かめで見つかった分）：
   - 左の一覧の行（選ぶ一覧）に行の名前と ID：フォルダの木 `FolderTreeRow`・タグの大分類 `TagTopRow`・属性 `AttributeRow`・アバター `AvatarRow`・共通素体 `AvatarBaseRow`・
