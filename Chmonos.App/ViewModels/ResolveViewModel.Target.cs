@@ -171,7 +171,7 @@ public sealed partial class ResolveViewModel
         {
             nameof(TargetText), nameof(TargetToolTip), nameof(HasUnitChoice), nameof(UnitChoiceText), nameof(IsUnitTarget),
             nameof(HasOriginZipChoice), nameof(IsOriginZipUnlisted), nameof(IsCheckedTarget), nameof(IsSingleRowTarget), nameof(IsTargetBlocked),
-            nameof(BandNoticeText), nameof(IsBandNoticeWarning), nameof(AssignOutcomeText),
+            nameof(BandNoticeText), nameof(IsBandNoticeWarning), nameof(AssignOutcomeText), nameof(CandidateRegisterText),
         })
         {
             OnPropertyChanged(name);
