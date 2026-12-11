@@ -7,14 +7,11 @@ namespace Chmonos.App.Services;
 /// 統計の各欄を開いているか（ui-state.json の <c>statsPanelsOpen</c>。ユーザ判断 2026-11-19・open.md 110）。
 ///
 /// 左の一覧のつまみ（<see cref="PaneWidths.IsCollapsed"/>）と同じく次の起動まで覚える。
-/// 畳んだ鍵の一覧ではなく「人が決めた開き方」を鍵ごとに持つ：「軸どうしの関係」だけ既定が畳みなので、畳んだ一覧では「人が開いた」を表せない。
+/// 「人が決めた開き方」を鍵ごとに持ち、決めていない欄は開く（ui-state.json の値の形を変えないため、既定で畳む欄が無くなっても鍵ごとのまま）。
 /// 統計の画面は開くたびに作り直すが、ここは起動の間ずっと居るので手元に持つ（書き込みは裏で済むので、ファイルから読み直すと古い値を読み得る）
 /// </summary>
 public sealed class StatsPanels(SettingsService settings, CommandHandler commands)
 {
-    /// <summary>既定で畳む欄（ユーザ指示 2026-11-18：軸どうしの関係は見に行く人だけが開く）。</summary>
-    public const string Correlations = "correlations";
-
     private readonly object _gate = new();
     private Dictionary<string, bool>? _open;
 
@@ -27,14 +24,20 @@ public sealed class StatsPanels(SettingsService settings, CommandHandler command
     /// <summary>ショップの欄で並べる物（open.md 107）。区切りの幅と同じく、アプリを閉じるまで覚える。既定は前の「よく買っているショップ」と同じ金額</summary>
     public StatsShopOrder ShopOrder { get; set; } = StatsShopOrder.Spent;
 
-    /// <summary>人が決めていなければ既定（「軸どうしの関係」だけ畳み、ほかは開く）。</summary>
-    public static bool DefaultOpen(string key) => key != Correlations;
+    /// <summary>
+    /// 選んでいるタブ（2026-12-11 の3タブ化）。設定の画面のカテゴリと同じく、アプリを閉じるまで覚える（ファイルには書かない）。
+    /// 設定の画面は static に持つが、ここは起動の間ずっと居る入れ物なので、試験のアプリごとに分かれる
+    /// </summary>
+    public string Tab { get; set; } = "spending";
+
+    /// <summary>人が決めていない欄は開く。</summary>
+    private const bool DefaultOpen = true;
 
     public bool IsOpen(string key)
     {
         lock (_gate)
         {
-            return Open().TryGetValue(key, out var open) ? open : DefaultOpen(key);
+            return Open().TryGetValue(key, out var open) ? open : DefaultOpen;
         }
     }
 
@@ -42,7 +45,7 @@ public sealed class StatsPanels(SettingsService settings, CommandHandler command
     {
         lock (_gate)
         {
-            if (Open().TryGetValue(key, out var current) ? current == open : DefaultOpen(key) == open)
+            if (Open().TryGetValue(key, out var current) ? current == open : DefaultOpen == open)
             {
                 return;
             }

@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 属性の管理の「数値｜グラフ」（open.md 164）：値の小さな円グラフの形と、切り替えが行と ui-state に届くこと。
+/// 属性の管理の「数値｜グラフ」（open.md 164）：値の小さな円グラフの形と、切り替えが行と ui-state に届くこと。見出しの「…」の項目（§8）も。
 /// </summary>
 public sealed class AttributeValuePieTests
 {
@@ -56,5 +56,45 @@ public sealed class AttributeValuePieTests
 
         await app.SettleAsync();
         Assert.True(app.Services.UiState.AttributeValuesAsPie);
+    });
+
+    /// <summary>
+    /// 縦横と数値／グラフは見出しの「…」の中（ユーザ判断 2026-12-11・§8）。項目は「その値にする」命令なので、
+    /// 今の値の項目を押し直しても逆へ切り替わらない。選んだ値は ui-state に覚え、開き直した画面も続ける
+    /// </summary>
+    [Fact]
+    public Task 見出しの三点の項目は今の値を押し直しても変わらず_選んだ値を覚える() => TestApp.Run(async app =>
+    {
+        var item = Make.Item("1000001", "作り物の衣装");
+        await app.AddItemAsync(item with { Local = item.Local with { Attributes = new Dictionary<string, int> { ["作り物の質感"] = 40 } } });
+        await app.Store.Attributes.SaveAsync(new AttributeMaster { Attributes = [new AttributeDefinition { Name = "作り物の質感" }] });
+        var main = await app.StartAsync();
+        main.ShowAttributeManageCommand.Execute(null);
+        var attributes = Assert.IsType<AttributeManageViewModel>(main.CurrentViewModel);
+        await UiThread.Until(() => attributes.Rows.Count > 0, "属性の管理の読み込みが済む");
+
+        // 既定は横・数値。今の値の項目を押し直しても変わらない
+        attributes.FlowHorizontalCommand.Execute(null);
+        attributes.ValuesAsTextCommand.Execute(null);
+        Assert.True(attributes.ItemsFlowHorizontal);
+        Assert.True(attributes.ValuesAsText);
+
+        attributes.FlowVerticalCommand.Execute(null);
+        attributes.ValuesAsPieCommand.Execute(null);
+        attributes.FlowVerticalCommand.Execute(null);
+        attributes.ValuesAsPieCommand.Execute(null);
+        Assert.True(attributes.ItemsFlowVertical);
+        Assert.True(attributes.ValuesAsPie);
+
+        await app.SettleAsync();
+        Assert.True(app.Services.UiState.AttributeItemsVertical);
+        Assert.True(app.Services.UiState.AttributeValuesAsPie);
+
+        main.ShowTagManageCommand.Execute(null);
+        main.ShowAttributeManageCommand.Execute(null);
+        var reopened = Assert.IsType<AttributeManageViewModel>(main.CurrentViewModel);
+        Assert.NotSame(attributes, reopened);
+        Assert.True(reopened.ItemsFlowVertical);
+        Assert.True(reopened.ValuesAsPie);
     });
 }

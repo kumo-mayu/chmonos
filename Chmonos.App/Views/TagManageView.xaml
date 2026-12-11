@@ -152,8 +152,6 @@
                     <TextBlock Text="ユーザータグの管理" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
-                    <TextBlock Text="名前の変更と削除は、付いている商品もすべて書き換えます。"
-                               Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -195,9 +193,8 @@
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddTopCommand}"
                                                SubmitCommand="{Binding SubmitFilterCommand}" AddToolTip="打った名前の大分類を追加します（Ctrl + Enter）"
                                                AutomationProperties.Name="大分類を検索・追加"
-                                               AutomationProperties.AutomationId="TagFilterInput"
+                                               ShowsSyntaxHint="True" AutomationProperties.AutomationId="TagFilterInput"
                                                ToolTip="大分類・小分類の名前とメモを探します。" />
-                        <controls:SearchSyntaxHint Margin="2,5,0,0" />
                         <TextBlock Text="{Binding FilterResultText}" Style="{StaticResource Caption}" Margin="2,5,0,0"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -218,10 +215,10 @@
                                          IsChecked="{Binding SortsByName, Mode=TwoWay}" />
                             <RadioButton Grid.Column="1" Content="件数順" GroupName="TagSort" Style="{StaticResource SegmentMiddle}"
                                          IsChecked="{Binding SortsByCount, Mode=TwoWay}" />
-                            <!-- 「手で並べた順」では何の順か・並べ替えられるかが伝わらなかった（ユーザ指示 2026-09-29） -->
-                            <RadioButton Grid.Column="2" Content="候補の並べ替え" GroupName="TagSort" Style="{StaticResource SegmentLast}"
+                            <!-- 3つ目は「手動順」（ユーザ判断 2026-12-11・§8。前の「候補の並べ替え」（2026-09-29）は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
+                            <RadioButton Grid.Column="2" Content="手動順" GroupName="TagSort" Style="{StaticResource SegmentLast}"
                                          IsChecked="{Binding SortsManually, Mode=TwoWay}"
-                                         ToolTip="検索と編集の候補に表示する順です。行をドラッグして並べ替えます。" />
+                                         ToolTip="ドラッグで決める順です。検索と編集の候補もこの順です。" />
                         </Grid>
 
                         <!--
@@ -505,11 +502,10 @@
 
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,16" />
 
+                                <!-- 保存の案内は欄の吹き出しへ（ユーザ判断 2026-12-11・§8：常設の文を減らす。改変の画面のメモの欄と同じ出し方） -->
                                 <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" />
-                                <TextBlock Text="打ち終えると保存されます。"
-                                           Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,7" />
                                 <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
-                                         AutomationProperties.Name="メモ"
+                                         AutomationProperties.Name="メモ" Margin="0,7,0,0" ToolTip="打ち終えると保存されます。"
                                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Padding="10,8"
                                          VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource BorderStrong}" />
                             </StackPanel>
@@ -530,10 +526,10 @@
                                                      IsChecked="{Binding IsListMode, Mode=OneWay}" Command="{Binding ShowListCommand}"
                                                      ToolTip="名前が読める詰まった行で並べます" />
                                     </StackPanel>
-                                    <TextBlock Text="小分類" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                    <!-- 小分類の決まりは見出しの吹き出しへ（ユーザ判断 2026-12-11・§8：右の欄の常設の文を減らす） -->
+                                    <TextBlock Text="小分類" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"
+                                               ToolTip="商品から大分類を外すと、その下の小分類も一緒に外れます。" />
                                 </DockPanel>
-                                <TextBlock Text="大分類の下に入ります。商品から大分類を外すと、その下の小分類も一緒に外れます。"
-                                           Style="{StaticResource Caption}" Margin="0,4,0,0" />
 
                                 <!-- 小分類の削除・統合・名前の変更・移したの結果は見出しの近く。1行分の場所は常に取る -->
                                 <TextBlock DataContext="{Binding SubNotice}" Text="{Binding Text}"
@@ -563,7 +559,7 @@
                                                                NoticeText="{Binding AddSubNotice.Text}" NoticeIsWarning="{Binding AddSubNotice.IsWarning}"
                                                                AddCommand="{Binding AddSubCommand}" AddToolTip="打った名前の小分類を追加します（Ctrl + Enter）"
                                                                AutomationProperties.Name="この大分類の中を小分類・商品で探す、または小分類を追加"
-                                                               AutomationProperties.AutomationId="TagItemFilterInput"
+                                                               ShowsSyntaxHint="True" AutomationProperties.AutomationId="TagItemFilterInput"
                                                                ToolTip="小分類の名前・メモと、商品名・ショップ名・メモでも探します。" />
                                     </Grid>
 
@@ -576,7 +572,6 @@
                                             Command="{Binding ToggleAllCommand}"
                                             ToolTip="中身のある小分類を、まとめて開くか折りたたみます。" />
                                 </controls:SplitRowPanel>
-                                <controls:SearchSyntaxHint Margin="2,2,0,0" />
                                 <TextBlock Text="{Binding ItemFilterResultText}" Style="{StaticResource Caption}" Margin="2,4,0,0"
                                            Visibility="{Binding HasItemFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             </StackPanel>

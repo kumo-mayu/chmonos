@@ -36,8 +36,6 @@
                     <TextBlock Text="属性の管理" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
-                    <TextBlock Text="値は商品ごとに 0〜100 で付けます。名前の変更と削除は、この属性を持つ商品の書き換えを伴います。"
-                               Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0" />
                 </StackPanel>
 
                 <!-- 保存先のファイル名は出さない（内部の名前。タグの管理と揃える。ユーザ指示 2026-09-19） -->
@@ -77,9 +75,8 @@
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddCommand}"
                                                SubmitCommand="{Binding SubmitFilterCommand}" AddToolTip="打った名前の属性を追加します（Ctrl + Enter）"
                                                AutomationProperties.Name="属性を検索・追加"
-                                               AutomationProperties.AutomationId="AttributeFilterInput"
+                                               ShowsSyntaxHint="True" AutomationProperties.AutomationId="AttributeFilterInput"
                                                ToolTip="属性の名前とメモを探します。" />
-                        <controls:SearchSyntaxHint Margin="2,5,0,0" />
                         <TextBlock Text="{Binding FilterResultText}" Style="{StaticResource Caption}" Margin="2,5,0,0"
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -97,10 +94,10 @@
                                          IsChecked="{Binding SortsByName, Mode=TwoWay}" />
                             <RadioButton Grid.Column="1" Content="件数順" GroupName="AttributeSort" Style="{StaticResource SegmentMiddle}"
                                          IsChecked="{Binding SortsByCount, Mode=TwoWay}" />
-                            <!-- 「手で並べた順」では何の順か・並べ替えられるかが伝わらなかった（ユーザ指示 2026-09-29） -->
-                            <RadioButton Grid.Column="2" Content="候補の並べ替え" GroupName="AttributeSort" Style="{StaticResource SegmentLast}"
+                            <!-- 3つ目は「手動順」（ユーザ判断 2026-12-11・§8。前の「候補の並べ替え」（2026-09-29）は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
+                            <RadioButton Grid.Column="2" Content="手動順" GroupName="AttributeSort" Style="{StaticResource SegmentLast}"
                                          IsChecked="{Binding SortsManually, Mode=TwoWay}"
-                                         ToolTip="検索と編集の候補に表示する順です。行をドラッグして並べ替えます。" />
+                                         ToolTip="ドラッグで決める順です。検索と編集の候補もこの順です。" />
                         </Grid>
 
                         <!--
@@ -338,11 +335,10 @@
 
                             <Border Height="1" Background="{DynamicResource Border}" Margin="0,16" />
 
+                            <!-- 保存の案内は欄の吹き出しへ（ユーザ判断 2026-12-11・§8：常設の文を減らす。タグの管理と同じ） -->
                             <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" />
-                            <TextBlock Text="打ち終えると保存されます。"
-                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,7" />
                             <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
-                                     AutomationProperties.Name="メモ"
+                                     AutomationProperties.Name="メモ" Margin="0,7,0,0" ToolTip="打ち終えると保存されます。"
                                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" Padding="10,8"
                                      VerticalScrollBarVisibility="Auto" BorderBrush="{DynamicResource BorderStrong}" />
                         </StackPanel>
@@ -390,49 +386,38 @@
                                                  IsChecked="{Binding ItemsAscending, Mode=TwoWay}" />
                                 </StackPanel>
 
-                                <!-- 並ぶ向き（ユーザ指示 2026-09-19：横固定だと縦に読む人には並びが追いにくい） -->
-                                <StackPanel Orientation="Horizontal" Margin="0,4,10,0" VerticalAlignment="Center"
-                                            IsEnabled="{Binding SelectedIsUsed}">
-                                    <TextBlock Text="並び：" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                    <!--
-                                        縦横はリストの行を並べるときだけ効く（カードは前から横固定）ので、カードの間は押せなくする（ユーザ指示 2026-11-18）。
-                                        押せない間は、押せない理由を吹き出しに出す（ユーザ判断 2026-11-19・open.md 164）。順は依頼の「縦｜横」
-                                    -->
-                                    <StackPanel Orientation="Horizontal" ToolTipService.ShowOnDisabled="True">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Setter Property="ToolTip" Value="リストで見るときの並び方です。" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsCardMode}" Value="True">
-                                                        <Setter Property="IsEnabled" Value="False" />
-                                                        <Setter Property="ToolTip" Value="カードは横に並びます。リストにすると選べます。" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
-                                    <RadioButton Content="縦" GroupName="AttributeItemsFlow" Style="{StaticResource SegmentFirst}"
-                                                 IsChecked="{Binding ItemsFlowVertical, Mode=TwoWay}"
-                                                 AutomationProperties.AutomationId="AttributeItemsFlowVertical"
-                                                 ToolTip="上から下へ並べ、下まで来たら次の列へ。" />
-                                    <RadioButton Content="横" GroupName="AttributeItemsFlow" Style="{StaticResource SegmentLast}"
-                                                 IsChecked="{Binding ItemsFlowHorizontal, Mode=TwoWay}"
-                                                 AutomationProperties.AutomationId="AttributeItemsFlowHorizontal"
-                                                 ToolTip="左から右へ並べ、端まで来たら次の段へ。" />
-                                    </StackPanel>
-                                </StackPanel>
-
-                                <!-- 値の見せ方（ユーザ判断 2026-11-19・open.md 164）：字（「85 %」）か小さな円グラフか。カードとリストの両方に効く -->
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0" VerticalAlignment="Center"
-                                            IsEnabled="{Binding SelectedIsUsed}">
-                                    <RadioButton Content="数値" GroupName="AttributeValueShape" Style="{StaticResource SegmentFirst}"
-                                                 IsChecked="{Binding ValuesAsText, Mode=TwoWay}"
-                                                 AutomationProperties.AutomationId="AttributeValuesAsText"
-                                                 ToolTip="値を「85 %」のように数字で表示します。" />
-                                    <RadioButton Content="グラフ" GroupName="AttributeValueShape" Style="{StaticResource SegmentLast}"
-                                                 IsChecked="{Binding ValuesAsPie, Mode=TwoWay}"
-                                                 AutomationProperties.AutomationId="AttributeValuesAsPie"
-                                                 ToolTip="値を小さな円グラフで表示します。" />
-                                </StackPanel>
+                                <!--
+                                    並ぶ向き（縦｜横。ユーザ指示 2026-09-19）と値の見せ方（数値｜グラフ。ユーザ判断 2026-11-19・open.md 164）は、
+                                    常に並べず見出しの「…」の中に置く（ユーザ判断 2026-12-11・§8。どちらも消さない。選んだ値と覚え方は前のまま）。
+                                    縦横はリストのときだけ効くので、カードの間は押せなくし、理由を吹き出しで言う（ユーザ判断 2026-11-19）
+                                -->
+                                <Button Content="…" Style="{StaticResource SmallButton}" Margin="0,4,0,0" Padding="10,0" VerticalAlignment="Center"
+                                        IsEnabled="{Binding SelectedIsUsed}"
+                                        Click="OnItemsMenuClick" PreviewKeyDown="OnItemsMenuKeyDown"
+                                        AutomationProperties.AutomationId="AttributeItemsMenu" AutomationProperties.Name="並び方と値の見せ方"
+                                        ToolTip="並び方と値の見せ方を切り替えます。">
+                                    <Button.ContextMenu>
+                                        <ContextMenu Opened="OnItemsMenuOpened">
+                                            <MenuItem Header="縦に並べる" AutomationProperties.AutomationId="AttributeItemsFlowVertical"
+                                                      IsChecked="{Binding ItemsFlowVertical, Mode=OneWay}" Command="{Binding FlowVerticalCommand}"
+                                                      IsEnabled="{Binding IsListMode}"
+                                                      controls:MenuTips.Enabled="上から下へ並べ、下まで来たら次の列へ。"
+                                                      controls:MenuTips.Disabled="カードは横に並びます。リストにすると選べます。" />
+                                            <MenuItem Header="横に並べる" AutomationProperties.AutomationId="AttributeItemsFlowHorizontal"
+                                                      IsChecked="{Binding ItemsFlowHorizontal, Mode=OneWay}" Command="{Binding FlowHorizontalCommand}"
+                                                      IsEnabled="{Binding IsListMode}"
+                                                      controls:MenuTips.Enabled="左から右へ並べ、端まで来たら次の段へ。"
+                                                      controls:MenuTips.Disabled="カードは横に並びます。リストにすると選べます。" />
+                                            <Separator />
+                                            <MenuItem Header="値を数値で表示" AutomationProperties.AutomationId="AttributeValuesAsText"
+                                                      IsChecked="{Binding ValuesAsText, Mode=OneWay}" Command="{Binding ValuesAsTextCommand}"
+                                                      controls:MenuTips.Enabled="値を「85 %」のように数字で表示します。" />
+                                            <MenuItem Header="値をグラフで表示" AutomationProperties.AutomationId="AttributeValuesAsPie"
+                                                      IsChecked="{Binding ValuesAsPie, Mode=OneWay}" Command="{Binding ValuesAsPieCommand}"
+                                                      controls:MenuTips.Enabled="値を小さな円グラフで表示します。" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
                             </WrapPanel>
 
                             <!-- 上の並べ方・向き・下の欄がまとめて押せなくなるので、その理由を1行で出す（E11） -->
@@ -440,15 +425,24 @@
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="30,10,0,0"
                                        Visibility="{Binding ShowsUnusedReason, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                            <Grid Width="360" HorizontalAlignment="Left" Margin="30,10,0,0">
+                            <!--
+                                欄は 360 まで、右の札が狭いときはその幅に縮める（幅を決め打ちすると、幅900の窓で欄の右端と「?」が札の外へ切れた）。
+                                MaxWidth だけだと Stretch の欄が中央に寄るので、列の幅で縛る（タグの管理の小分類の欄と同じ）
+                            -->
+                            <Grid Margin="30,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="360" />
+                                    <ColumnDefinition Width="0" />
+                                </Grid.ColumnDefinitions>
                                 <TextBox x:Name="AttributeItemFilterBox" MaxLength="500" Text="{Binding ItemFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                              AutomationProperties.Name="この属性を持つ商品の中を探す"
-                                         Padding="9,6" BorderBrush="{DynamicResource BorderStrong}"
+                                         Padding="9,6,32,6" BorderBrush="{DynamicResource BorderStrong}"
                                          IsEnabled="{Binding SelectedIsUsed}" />
                                 <TextBlock Text="この属性を持つ商品の中を探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                            Visibility="{Binding Text.IsEmpty, ElementName=AttributeItemFilterBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                <!-- 書き方は欄の右端の「?」（ユーザ判断 2026-12-11・§8。検索画面の欄と同じ形。欄の下の常設の案内はやめた） -->
+                                <controls:SearchSyntaxHint IsButton="True" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" />
                             </Grid>
-                            <controls:SearchSyntaxHint Margin="32,6,0,0" />
                             <TextBlock Text="{Binding ItemFilterResultText}" Style="{StaticResource Caption}" Margin="32,4,0,0"
                                        Visibility="{Binding HasItemFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 

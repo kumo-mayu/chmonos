@@ -35,7 +35,7 @@
 - 探す語はひらがな・カタカナ／全角・半角／大文字小文字を区別しない。
 - **打つたびに一覧を絞る検索欄は、打ち終わって 200ms 待ってからまとめて絞る**（結び付けの `Delay=200`。2026-10-02 のメモ7：文字を1つずつ消す間に、その数だけ絞り直しが走って重かった）。
   検索・フォルダの右・改変・ショップの一覧・タグと属性の管理（左の検索と中を探す欄）・アバター・商品ページの対応アバターの絞り込み・未確定の検索欄。フォルダの木だけ 250ms。設定の「設定を探す」欄も 200ms（`ui-rules.md`）。
-- **検索の書き方は、欄の右端の「?」から押して開閉する早見表で示す**（ユーザ判断 2026-12-11・Q1。`Controls/SearchSyntaxHint` の `IsButton`、中身は `SearchSyntaxSheet`）。欄の下に見本の行を常設しない。今は検索画面だけで、タグ・属性の管理の欄は1行の案内（同じ部品の既定の形）のまま。ほかの欄も後で（§4）この形へ寄せる。
+- **検索の書き方は、欄の右端の「?」から押して開閉する早見表で示す**（ユーザ判断 2026-12-11・Q1。`Controls/SearchSyntaxHint` の `IsButton`、中身は `SearchSyntaxSheet`）。欄の下に見本の行を常設しない。検索画面とタグ・属性の管理の欄（§8。`SearchAddBox` は `ShowsSyntaxHint`）で使う。ほかの欄も後で（§4）この形へ寄せる。
   **欄の内側の薄い字の案内は、欄そのものの字で出し分ける**（`ElementName` の `Text.IsEmpty`。ユーザ判断 2026-11-20・①：遅れて入る値が空かで出すと、打ってから 200ms の間は打った字と重なった）。遅らせた探す欄は全部この形（共通素体は `SuggestBox` の中の案内）。新しく足す欄も、試験 `PlaceholderFollowsFieldTests` が全部の画面の元の文を見て確かめる。
 - **既にある名前と同じ綴りを打ったら、候補から選んだのと同じに扱う**（タグ・属性の名前の変更の窓。点検 2026-09-23）。綴りは候補の側に揃える。
   既にある名前は表記の揺れを生まないので、選び直させない。無い名前は打っただけでは決めず、候補の「新規」の行を選ばせる（押せない理由にそう書く）。
@@ -130,7 +130,7 @@
   WPF は開いている束の子として行だけを渡すので、名前も ID も付いているのに、束を畳んでいる間しか出なかった。開いている束のすぐ後ろに並べて渡す。
 - **取り込みの結果の文は、種類ごとに ID を分ける**：`ImportUnreadableLine`（読めなかった）・`ImportOnlineOnlyLine`（オンラインのみ）・`ImportBrokenZipLine`（未確定の壊れたzip）・`ImportBrokenZipOnItemsLine`（商品の壊れたzip）。
 - **管理の画面の行ごとのボタン**にも「行の物＋操作」の名前と ID を付けた（2026-09-30）：改変の画面（`Modifications〜`）・改変の詳細（`ModificationMember〜`）・アバターの管理（`AvatarBase〜`・`AvatarMod〜`）・
-  タグと属性の管理（`TagSub〜`・`TagOrphan〜`・`AttributeOrphan〜`）・統計（`StatsBacklogRow`・`StatsPriceChangeRow`）・フォルダ（`FolderRow〜`）・ショップ一覧の右クリック（`ShopCardMenu.〜`）・小窓（`PickModificationPick`・`ChangeItemIdDuplicate`・`Choice〜`・`NoticeBody`）。
+  タグと属性の管理（`TagSub〜`・`TagOrphan〜`・`AttributeOrphan〜`）・統計（`StatsBacklogRow`）・フォルダ（`FolderRow〜`）・ショップ一覧の右クリック（`ShopCardMenu.〜`）・小窓（`PickModificationPick`・`ChangeItemIdDuplicate`・`Choice〜`・`NoticeBody`）。
   リスト表示の行は `ItemListRow`、未確定の一覧の行は `ResolveFileRow`、未確定の上の検索欄は `ResolveFilter`。
 - **付け残しを埋めた**（2026-09-30。画面の確かめで見つかった分）：
   - 左の一覧の行（選ぶ一覧）に行の名前と ID：フォルダの木 `FolderTreeRow`・タグの大分類 `TagTopRow`・属性 `AttributeRow`・アバター `AvatarRow`・共通素体 `AvatarBaseRow`・
