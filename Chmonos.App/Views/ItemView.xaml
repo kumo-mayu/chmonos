@@ -770,8 +770,9 @@
                     <controls:DeferredSection>
                         <Border x:Name="VariationsAnchor" Style="{StaticResource Card}" Margin="0,14,0,0">
                             <StackPanel>
-                                <!-- 畳める（ユーザ判断 2026-09-27）。件数は畳んでも見出しに出す -->
-                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11">
+                                <!-- 畳める（ユーザ判断 2026-09-27）。件数は畳んでも見出しに出す。見出しの帯のどこを押しても開閉する（ユーザ判断 2026-12-11・P4。地が無いと空いた所が押せない） -->
+                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11"
+                                        Background="Transparent" controls:HeaderClickToggle.IsEnabled="True">
                                     <!-- 価格・バリエーションの数が変わったときの印（メモ7-①）。値段が出ているのはこの欄の行だけなので、価格もここ -->
                                     <Border Style="{StaticResource ChangeEdge}" Tag="{Binding VariationsChange}">
                                     <Grid>
