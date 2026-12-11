@@ -47,14 +47,14 @@ internal static partial class Scenes
             Height = null,
         },
 
-        new Scene("modification-member-repick", "改変の詳細：選び直しは「Unity ▾」の中（字の隣のボタンは無い）・操作は「移動 ▾」「Unity ▾」「更新 ▾」「外す」の1行・外した行にも「Unity ▾」（カード）", async context =>
+        new Scene("modification-member-repick", "改変の詳細：選び直しは行の終わりの「…」の中（2026-12-11・H2）・操作は「移動 ▾」「Unity ▾」「更新 ▾」「外す」「…」の1行・外した行は「戻す」「削除」「…」（カード）", async context =>
             await RepickDetailShotAsync(context, list: false))
         {
             Width = 1280,
             Height = 1500,
         },
 
-        new Scene("modification-member-repick-list", "改変の詳細：選び直しは「Unity ▾」の中・新しい版の札と「更新 ▾」・外した行にも「Unity ▾」（リスト。操作の列の幅に収まるか）", async context =>
+        new Scene("modification-member-repick-list", "改変の詳細：選び直しは行の終わりの「…」の中・新しい版の札と「更新 ▾」・外した行は「戻す」「削除」「…」（リスト。操作の列の幅に収まるか）", async context =>
             await RepickDetailShotAsync(context, list: true))
         {
             Width = 1280,
@@ -289,7 +289,7 @@ internal static partial class Scenes
             },
         });
 
-        // 外した行も選び直せるので「Unity ▾」を出す。「戻す」「削除」と並んで操作の段・列に収まるかを見る
+        // 外した行も選び直せるので「…」を出す。「戻す」「削除」と並んで操作の段・列に収まるかを見る
         var hair = await context.Fake.ItemAsync("9900213", "作り物の髪型", record => record with
         {
             Local = record.Local with { LocalFiles = [Fake.FileRecord(Fake.Zip(@"ライブラリ\hair_v1.zip", "hair.unitypackage"))] },
@@ -347,7 +347,7 @@ internal static partial class Scenes
 
         await context.SettleAsync();
 
-        // 外した行（3つ目）の「Unity ▾」を写すため、カードは下の端まで、リストは操作の列（右の端）まで送る
+        // 外した行（3つ目）の「…」を写すため、カードは下の端まで、リストは操作の列（右の端）まで送る
         var view = Look.View<ModificationView>(root)!;
         if (list)
         {
