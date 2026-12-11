@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- プラグイン向けの SDK のクライアント（sdk/csharp）。利用者が写して使う1ファイルなので、写さずに取り込んで本物の API に当てる（SdkCsharpClientTests） -->
+    <Compile Include="..\sdk\csharp\ChmonosClient.cs" Link="Sdk\ChmonosClient.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Chmonos.Api\Chmonos.Api.csproj" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
