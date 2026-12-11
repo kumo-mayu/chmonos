@@ -92,11 +92,11 @@ public sealed record AvatarBaseLink
 public sealed record VariationTarget
 {
     /// <summary>
-    /// どのバリエーションか。**null は「バリエーションを選ばない購入」**（ユーザ指摘 2026-11-07：種類の分からない購入でも、何のアバター向けに買ったかは言える）。
+    /// どのバリエーションか。**null は「バリエーションを選ばない購入」**（ユーザ指摘：種類の分からない購入でも、何のアバター向けに買ったかは言える）。
     /// 人が決めた行だけが null を持つ（検出はバリエーションの名前から引くので、いつも ID がある）。
     /// <para>
     /// null でも欄を書く（人が JSON を読んだ時に、選ばない購入の行だと分かるように）。必須にはしない：
-    /// 保存は null の欄を書かない設定なので、2026-11-07〜11-27 の開発版は選ばない購入の行を <c>variationId</c> 無しで書いていて、
+    /// 保存は null の欄を書かない設定なので、〜11-27 の開発版は選ばない購入の行を <c>variationId</c> 無しで書いていて、
     /// 必須のままだとその商品の記録が丸ごと読めなかった。欄が無ければ null（選ばない購入）と読む。
     /// </para>
     /// </summary>
@@ -120,7 +120,7 @@ public sealed record VariationTarget
 
     /// <summary>
     /// 人が「違う」と外した、名前から見つけた向き先（アバターの商品 ID）。次に開いたときも候補に戻さず、外したことを見せる
-    /// （ユーザ指摘 2026-11-07：確認してから外した候補が、また確認待ちで出ていた）。人が決めた行だけが持つ。無ければ書き出さない
+    /// （ユーザ指摘：確認してから外した候補が、また確認待ちで出ていた）。人が決めた行だけが持つ。無ければ書き出さない
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(
         Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -189,7 +189,7 @@ public sealed record Purchase
     /// <summary>購入時点のvariation名。BOOTH側に現存しない場合はこちらを表示に使う。</summary>
     public string? NameSnapshot { get; init; }
 
-    /// <summary>購入価格。0 は無料。編集画面の空欄は 0 で記録する（2026-09-29）。null は読めなかった値・手で消した JSON。</summary>
+    /// <summary>購入価格。0 は無料。編集画面の空欄は 0 で記録する。null は読めなかった値・手で消した JSON。</summary>
     public int? Price { get; init; }
 
     public PurchaseKind Kind { get; init; } = PurchaseKind.ForSelf;
@@ -200,7 +200,7 @@ public sealed record Purchase
     /// <summary>
     /// この1回を買った（贈った・貰った）日。**空なら商品の日付（入手日）を使う**（決まりは <see cref="Services.PurchaseDates"/>）。
     ///
-    /// 日付が商品に1つだと、後から別の種類を買い足した月が統計にも検索にも出ない（メモ45・ユーザ判断 2026-10-05）。
+    /// 日付が商品に1つだと、後から別の種類を買い足した月が統計にも検索にも出ない（ユーザ判断）。
     /// 空を推定で埋めない——ファイルの日付や商品の入手日を書き写すと、人が入れた日と見分けが付かなくなる。
     /// </summary>
     public DateOnly? PurchasedAt { get; init; }
@@ -278,7 +278,7 @@ public sealed record LocalFileRecord
     public IReadOnlyList<string> Contents { get; init; } = [];
 
     /// <summary>
-    /// 中の <c>.unitypackage</c> ごとの、Unity のどこに入るか（2026-09-13 ユーザ判断）。**まだ読んでいなければ null**
+    /// 中の <c>.unitypackage</c> ごとの、Unity のどこに入るか（ユーザ判断）。**まだ読んでいなければ null**
     /// （unitypackage の無い zip も null のまま）。取り込みの裏で1度だけ読んで書く——中身はハッシュが同じなら変わらない。
     ///
     /// 全部のパスはここに書かず、別の控え（<c>unitypackages/&lt;ハッシュ&gt;.json</c>）に置く。1つで千本を超える物があり
@@ -290,7 +290,7 @@ public sealed record LocalFileRecord
     public IReadOnlyList<UnityPackageSummary>? UnityPackages { get; init; }
 
     /// <summary>
-    /// 「この商品から外した」印（ユーザ判断 2026-09-12）。**外しても行は消さない。**
+    /// 「この商品から外した」印（ユーザ判断）。**外しても行は消さない。**
     /// 手掛かりでこの商品に紐付いていたこと自体は確かなので、消すと何を外したのかが見えなくなる。
     /// 印の付いたファイルは所持・容量・検索・Unityへ送る対象に数えず（<see cref="LocalBlock.OwnedFiles"/>）、
     /// 取り込みはこの商品へ戻さない。印はファイルの行に持つ（ファイルの行と一緒に移り、商品 ID の付け替え・まとめでも離れない）。
@@ -302,7 +302,7 @@ public sealed record LocalFileRecord
 
     /// <summary>
     /// 取り込みで zip として開けなかったか（途中で切れたダウンロード・中身がでたらめ）。未確定の記録の同じ印
-    /// （<see cref="UnresolvedFile.ArchiveBroken"/>）を、商品に結び付いた後も持つ（ユーザ判断 2026-09-30）。
+    /// （<see cref="UnresolvedFile.ArchiveBroken"/>）を、商品に結び付いた後も持つ（ユーザ判断）。
     ///
     /// ダウンロード元の記録から商品が1つに決まると未確定を通らないので、前は印がどこにも出ず、
     /// 商品ページでは中身の一覧が空なだけだった（「一時的に展開して開く」を押して初めて分かった）。
@@ -315,7 +315,7 @@ public sealed record LocalFileRecord
     public bool ArchiveBroken { get; init; }
 
     /// <summary>
-    /// 記録のどの場所にも無いと見た日時（ユーザ判断 2026-10-04）。また見つかったら消す。無い間は最初に見た日時のまま。
+    /// 記録のどの場所にも無いと見た日時（ユーザ判断）。また見つかったら消す。無い間は最初に見た日時のまま。
     /// フォルダの <see cref="LocalFolderRecord.MissingSince"/> に倣う。
     /// </summary>
     /// <remarks>
@@ -329,31 +329,31 @@ public sealed record LocalFileRecord
     public DateTimeOffset? MissingSince { get; init; }
 
     /// <summary>
-    /// この商品のファイルとして最初に記録した日時（ユーザ判断 2026-11-10・v1.3.0 から）。フォルダの <see cref="LocalFolderRecord.RegisteredAt"/> と同じ名前・意味。
+    /// この商品のファイルとして最初に記録した日時（ユーザ判断・v1.3.0 から）。フォルダの <see cref="LocalFolderRecord.RegisteredAt"/> と同じ名前・意味。
     /// **無ければ分からない**（v1.3.0 より前に記録したファイル）。推して埋めない——ファイルの更新日時や商品の入手日で代えると、記録した日と見分けが付かなくなる。
     /// </summary>
     /// <remarks>
     /// 前は「いつ取り込んだか」が記録に無く、更新の促しは見つけた時に持っていたファイルを控えて代えていた（<see cref="ContentUpdate.FilesBefore"/>）。
-    /// 後で使い道が増えたときに作り直せないので、人の入力の手間が無いこの欄を先に持つ（使い道はまだ決めていない。画面には出さない。API の商品の答えには出す：2026-11-11・plan 32）。
+    /// 後で使い道が増えたときに作り直せないので、人の入力の手間が無いこの欄を先に持つ（使い道はまだ決めていない。画面には出さない。API の商品の答えには出す：）。
     /// 書くのは行が新しくできたとき（取り込み・未確定から選ぶ・手で足す・落とす）だけ。今ある行を書き直す（場所を足す・外す・戻す・測り直す）ときと、
     /// 商品 ID の付け替え・まとめで移すときは元の日時を保つ（<c>LocalFileMerger</c> が今ある行の日時を残す）。
     /// </remarks>
     public DateTimeOffset? RegisteredAt { get; init; }
 
     /// <summary>
-    /// ダウンロード元の記録（Zone.Identifier）から読んだ BOOTH のダウンロードの ID と商品ページ（ユーザ判断 2026-11-10・v1.3.0 から）。
+    /// ダウンロード元の記録（Zone.Identifier）から読んだ BOOTH のダウンロードの ID と商品ページ（ユーザ判断・v1.3.0 から）。
     /// **null はまだ読んでいない**（前からの行。起動時の見回り <see cref="Services.DownloadSourceSweep"/> が1回だけ読む）。
     /// 読んだが BOOTH の物でなかった・印が無かったときは中身の空の物（<c>{}</c>）を書き、もう読まない。
     /// </summary>
     /// <remarks>
     /// 印は USB・クラウド・NTFS でないドライブへ写したり、zip を解いたりすると消えるので、後で「どのバリエーションのファイルか」
     /// 「BOOTH で上げ直された前か後か」を知りたくなっても作り直せない。読んだ時に残す。署名付きの URL は丸ごと残さない（<see cref="Models.DownloadSource"/>）。
-    /// 今ある行を書き直すとき・ID の付け替えでは元の値を保つ（<c>LocalFileMerger</c>）。画面には今は出さない。API の商品の答えには出す（2026-11-11・plan 32）。
+    /// 今ある行を書き直すとき・ID の付け替えでは元の値を保つ（<c>LocalFileMerger</c>）。画面には今は出さない。API の商品の答えには出す。
     /// </remarks>
     public DownloadSource? DownloadSource { get; init; }
 
     /// <summary>
-    /// 同じ場所で新しい中身に置き換わった古い版の印（2026-10-05・file-lifecycle.md 点検の8・ユーザ判断 8-A）。無ければ書き出さない。
+    /// 同じ場所で新しい中身に置き換わった古い版の印（file-lifecycle.md ユーザ判断）。無ければ書き出さない。
     /// 販売者の更新版を同じ名前で上書きすると、取り込みが古い中身の記録から場所を外す（<c>ImportPipeline.DropReplacedPathsAsync</c>）。
     /// 印が無いと場所の空いた記録が「見つかりません」と数えられ続け、「探す」も毎回探して見つからないと言っていた。
     /// 場所はもう無いので、どこで置き換わったか（行の名前に使う）と、いつかだけを持つ。上書きを見た回にしか分からないので記録に書く。
@@ -374,7 +374,7 @@ public sealed record LocalFileRecord
     public bool IsRecordedMissing => Paths.Count == 0 || MissingSince is not null;
 
     /// <summary>
-    /// 場所ごとの、そのファイルが載っているディスク（場所 → ボリュームの通し番号。2026-10-05・点検の3・ユーザ判断 3-A）。
+    /// 場所ごとの、そのファイルが載っているディスク（場所 → ボリュームの通し番号。ユーザ判断）。
     /// 読み方・書き足し方は <see cref="Services.PlaceVolumes"/>。分からない場所（ネットワークの共有など）は載らず、無ければ書き出さない。
     /// </summary>
     /// <remarks>

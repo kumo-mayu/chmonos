@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// 表示の色（設定の <c>colorTheme</c>・ユーザ指示 2026-09-29）。既定は Windows に合わせる。
+/// 表示の色（設定の <c>colorTheme</c>・ユーザ指示）。既定は Windows に合わせる。
 /// 色の表そのものは App の <c>Themes/Light.xaml</c>・<c>Themes/Dark.xaml</c>（docs/spec/ui-colors.md）。
 /// </summary>
 public enum ColorThemeMode

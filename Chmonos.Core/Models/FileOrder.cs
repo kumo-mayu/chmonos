@@ -4,13 +4,13 @@ using System.Text.Json.Serialization;
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// 商品ページと編集画面の「手元のファイル」を何で並べるか（設定の <c>fileOrder</c>・ユーザ指示 2026-11-11）。
+/// 商品ページと編集画面の「手元のファイル」を何で並べるか（設定の <c>fileOrder</c>・ユーザ指示）。
 /// 向きは別の欄（<see cref="AppSettings.FileOrderDescending"/>）。並べ方そのものは <see cref="Services.LocalFileOrder"/>。
 /// どの順・どの向きでも、外したファイルは後ろに置く。
 /// </summary>
 /// <remarks>
 /// 前は「新しい順」「大きい順」を別の選択肢にしていたが、向きを選べるようにして「追加した順」「大きさ順」の向きにまとめた
-/// （ユーザ判断 2026-11-11「それぞれの並び順で向きを選べるようにして、重複するものは統合」）。
+/// （ユーザ判断「それぞれの並び順で向きを選べるようにして、重複するものは統合」）。
 /// その頃の値（newest・largest）や知らない値は、<see cref="FileOrderJsonConverter"/> が既定の <see cref="Added"/> として読む。
 /// </remarks>
 public enum FileOrder

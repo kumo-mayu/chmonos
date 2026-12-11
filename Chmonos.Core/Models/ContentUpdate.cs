@@ -18,7 +18,7 @@ public sealed record ContentUpdate
     public IReadOnlyList<string> FilesBefore { get; init; } = [];
 
     /// <summary>
-    /// 特定のアバター向けの更新なら、その対応アバターの商品ID（更新履歴の行が全部その名前を含むとき・ユーザ判断 2026-11-09）。
+    /// 特定のアバター向けの更新なら、その対応アバターの商品ID（更新履歴の行が全部その名前を含むとき・ユーザ判断）。
     /// 全部向けなら null で、書き出さない。<see cref="ForBases"/> と合わせて見る。
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -2,7 +2,7 @@ namespace Chmonos.Core.Models;
 
 /// <summary>
 /// 商品に付いた属性の3つの状態（付いていない／付いているが値はまだ／値がある）の決まりを1か所に置く
-/// （ユーザ判断 2026-11-20・`docs/spec/data-model.md`「属性」）。
+/// （ユーザ判断・`docs/spec/data-model.md`「属性」）。
 ///
 /// 値は <see cref="LocalBlock.Attributes"/>、値はまだの名前は <see cref="LocalBlock.PendingAttributes"/> に持つ。
 /// 書き手ごとに両方を直すと、片方だけ直して「値を外したのに値はまだが戻る」などが起きるので、書くときはここを通す。

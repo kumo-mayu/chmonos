@@ -82,7 +82,7 @@ public sealed record ShopBannerRecord
     public required DateTimeOffset CheckedAt { get; init; }
 
     /// <summary>
-    /// アイコンを最後に取りに行った日時（ユーザ判断 2026-09-21・G5）。
+    /// アイコンを最後に取りに行った日時（ユーザ判断5）。
     ///
     /// **取れなかった印が無かったので、ショップ一覧を開くたびに同じ店へ何度でも取りに行っていた**
     /// （対象の選び方が「手元にアイコンが無く、URLはある店」だけだった）。
@@ -106,7 +106,7 @@ public sealed class AvatarRegistry
 
     /// <summary>
     /// 最後のライブラリ全体の検出が、どの版の決まりで書いたか（<see cref="Services.AvatarService.DetectionRevision"/>）。
-    /// 検出が新しい物を記録するようになったら版を上げ、起動時に1回だけ検出し直す（v1.3.0 のバリエーションごとの対応・ユーザ判断 2026-11-07）。
+    /// 検出が新しい物を記録するようになったら版を上げ、起動時に1回だけ検出し直す（v1.3.0 のバリエーションごとの対応・ユーザ判断）。
     /// 欄の無い登録簿は 0。**登録簿を書き直す所はこれも引き継ぐ**（<see cref="DetectedAt"/> と同じ）
     /// </summary>
     public int DetectionRevision { get; init; }
@@ -135,7 +135,7 @@ public sealed record AvatarRegistryEntry
     ///
     /// 以前はここに自動で付けた名前も入れていた。計算で出せる値なので、今は書かない。
     /// **null でなければ人が付けた名前。**以前の版が書いた自動の名前が残っている記録は、
-    /// v1.0.0 より前の形なのでコードで見分けず、データの側の問題として直す（ユーザ判断 2026-09-12。配った版の形だけを形式の版と移し替えで読む）。
+    /// v1.0.0 より前の形なのでコードで見分けず、データの側の問題として直す（ユーザ判断。配った版の形だけを形式の版と移し替えで読む）。
     /// </summary>
     public string? DisplayName { get; init; }
 
@@ -144,7 +144,7 @@ public sealed record AvatarRegistryEntry
 
     /// <summary>
     /// BOOTHのショップ名。観測した事実。同じ表示名のアバターが2体以上あるとき、後ろに付けて見分けるのに使う
-    /// （ユーザ判断 2026-09-11。試験データでは「レイ」という名前の別々のアバターが2体あった）。
+    /// （ユーザ判断。試験データでは「レイ」という名前の別々のアバターが2体あった）。
     /// </summary>
     public string? ShopName { get; init; }
 
@@ -173,7 +173,7 @@ public sealed record AvatarRegistryEntry
     public string? BaseName { get; init; }
 
     /// <summary>
-    /// 人が「素体に入れない」と決めた印（メモ46・ユーザ判断 2026-10-05 1-B）。立っていれば名前から素体を推さない
+    /// 人が「素体に入れない」と決めた印（ユーザ判断）。立っていれば名前から素体を推さない
     /// （<see cref="Services.AvatarBaseKeys.InferBaseOf"/>）。
     /// 推した仲間は保存しない値なので、外すには「推すな」という人の決定を残すしかない。印は推定値ではなく人が決めた値。
     /// 素体を選び直すと下ろす。**立っていないときは書き出さない**（全部の行に false が並ぶと読みにくい）。
@@ -194,7 +194,7 @@ public sealed record AvatarRegistryEntry
     public DateTimeOffset? CheckedAt { get; init; }
 
     /// <summary>
-    /// BOOTHでの1枚目の画像のURL（U18）。観測した事実。持っていないアバターの絵を1枚だけ取るのに使う。
+    /// BOOTHでの1枚目の画像のURL。観測した事実。持っていないアバターの絵を1枚だけ取るのに使う。
     /// null は「まだ見ていない」、空文字は「見たが画像が無い（販売終了を含む）」——空文字を置かないと毎回問い合わせに行く
     /// </summary>
     public string? ImageUrl { get; init; }
@@ -228,7 +228,7 @@ public sealed record AvatarBaseGroup
     public string? Memo { get; init; }
 
     /// <summary>
-    /// 消した印（ユーザ判断 2026-09-21・X1）。
+    /// 消した印（ユーザ判断1）。
     ///
     /// **行ごと消すと次の検出で丸ごと戻る**（初期辞書が足し直し、検出が作り直す）。
     /// 消したことを覚えておく場所がここしか無いので、行は残して印を立てる。
@@ -238,7 +238,7 @@ public sealed record AvatarBaseGroup
     public bool Rejected { get; init; }
 
     /// <summary>
-    /// 人が手で足した印（ユーザ判断 2026-09-28）。欄が無ければ手で足していない（検出か初期辞書が作った）。
+    /// 人が手で足した印（ユーザ判断）。欄が無ければ手で足していない（検出か初期辞書が作った）。
     ///
     /// 検出の結果（素体の名前が挙がったか）からは出せない事実なので、保存する。
     /// 手で足した素体は、対応アバターの検出し直しで消さない。消えるのは人が消したときだけ。
@@ -248,7 +248,7 @@ public sealed record AvatarBaseGroup
     public IReadOnlyList<AvatarAlias> Aliases { get; init; } = [];
 
     /// <summary>
-    /// 人が並べた、この素体のアバターの順（商品ID。ユーザ指示 2026-11-04）。null は並べていない（持っている物が先→名前順）。
+    /// 人が並べた、この素体のアバターの順（商品ID。ユーザ指示）。null は並べていない（持っている物が先→名前順）。
     /// 商品ページの対応アバター・検索の候補・素体の詳細が使う（<see cref="Services.AvatarBaseOrder"/>）。
     ///
     /// 人が決めた値なので保存する。名前から推した仲間も並べられる（所属は保存しないが、並びは ID で持つ）。
@@ -259,7 +259,7 @@ public sealed record AvatarBaseGroup
     public IReadOnlyList<string>? MemberOrder { get; init; }
 
     /// <summary>
-    /// 人が付けた、この素体の画像（<c>images/_bases/</c> の中のファイル名だけ。ユーザ判断 2026-11-20・152 の案A）。null は付けていない。
+    /// 人が付けた、この素体の画像（<c>images/_bases/</c> の中のファイル名だけ。ユーザ判断・152 の案A）。null は付けていない。
     ///
     /// 配布されていない素体には商品の絵が無く、一覧で見分けられなかった。付けていなければ素体の商品の1枚目を出す（<see cref="Services.AvatarBaseImage"/>）。
     /// 名前は中身のハッシュ（<see cref="UserImageName"/>）なので、同じ絵を2つの素体に付けると1つのファイルを分け合う。
@@ -298,7 +298,7 @@ public static class AvatarAliasList
 {
     /// <summary>
     /// 人が消していない呼び方の字。**呼び方を照らす所・並べる所はすべてここを通す**
-    /// （ユーザ判断 2026-11-18：消した呼び方は、探す欄・候補・未確定・変換・更新の見分けでも使わない。
+    /// （ユーザ判断：消した呼び方は、探す欄・候補・未確定・変換・更新の見分けでも使わない。
     /// 前は検出と検索の記法だけが印を見ていて、ほかの所では消した呼び方でも当たった）。
     /// </summary>
     public static IEnumerable<string> LiveTexts(this IEnumerable<AvatarAlias> aliases)

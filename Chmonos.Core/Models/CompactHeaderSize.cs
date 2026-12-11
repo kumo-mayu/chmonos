@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集の画面の左）の大きさの段（設定の <c>compactHeaderPercent</c>。ユーザ判断 2026-11-20）。
+/// 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集の画面の左）の大きさの段（設定の <c>compactHeaderPercent</c>。ユーザ判断）。
 /// 画面（WPF）に依らない所だけをここに置き、試験できるようにする。
 /// </summary>
 public static class CompactHeaderSize

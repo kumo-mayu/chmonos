@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// VCC と ALCOM の両方があるとき、改変の画面から開く方（設定の <c>projectManager</c>・ユーザ指示 2026-09-29）。
+/// VCC と ALCOM の両方があるとき、改変の画面から開く方（設定の <c>projectManager</c>・ユーザ指示）。
 /// 片方しか無ければ、この値によらずその方を開く。
 /// </summary>
 public enum ProjectManagerChoice

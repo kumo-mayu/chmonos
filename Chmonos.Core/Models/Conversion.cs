@@ -4,7 +4,7 @@ namespace Chmonos.Core.Models;
 
 /// <summary>
 /// 商品を、衣装の変換ツールのプロファイルとして扱うか（<c>docs/spec/conversion.md</c>「データの形」）。
-/// 「アバター扱い」（アバターかどうか）とは**別に**決める（ユーザ 2026-11-06）。
+/// 「アバター扱い」（アバターかどうか）とは**別に**決める（ユーザ）。
 /// </summary>
 public enum ConversionMode
 {
@@ -38,7 +38,7 @@ public sealed record ConversionSetting
 /// <summary>
 /// プロファイルのつなぎ先1つ。アバター（商品 ID）か共通素体（名前）の**どちらか**を持つ。
 ///
-/// つなぎ先を共通素体にした物は、その素体を使うアバター全員に効く（ユーザ判断 2026-11-06「素体が同じであれば動くことがほとんど」）。
+/// つなぎ先を共通素体にした物は、その素体を使うアバター全員に効く（ユーザ判断「素体が同じであれば動くことがほとんど」）。
 /// アバターにした物は、そのアバターにだけ効き、素体の仲間には広げない。
 /// </summary>
 public sealed record ConversionTarget
@@ -66,7 +66,7 @@ public sealed record ConversionTarget
     public bool Confirmed { get; init; }
 
     /// <summary>
-    /// 人が外した（ユーザ判断 2026-11-09「ユーザが外したんですから次からも外れているべき」）。行は残し、見回りが同じつなぎ先を
+    /// 人が外した（ユーザ判断「ユーザが外したんですから次からも外れているべき」）。行は残し、見回りが同じつなぎ先を
     /// また推さないようにする。変換経由の計算には使わない。対応アバターの <see cref="AvatarLink.Rejected"/> と同じ考え方。
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -86,7 +86,7 @@ public sealed record ConversionTarget
             && SameText(a.Slug, b.Slug);
 
     /// <summary>
-    /// 素体の統合・商品 ID のまとめで同じ行（<see cref="SameRow"/>）が2つ以上になったとき、1行に畳む（Codex の点検 2026-11-13 件1）。
+    /// 素体の統合・商品 ID のまとめで同じ行（<see cref="SameRow"/>）が2つ以上になったとき、1行に畳む。
     /// 前は配列の先頭を残していた。<see cref="Services.ConversionEdits.Choose"/> は外した行を残して選んだ行を末尾へ足すので、
     /// 「A を外す→B を選ぶ→A を B へ統合」で、後から人が選んだ B が消え、外した印だけが残った。
     ///

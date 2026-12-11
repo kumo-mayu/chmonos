@@ -82,7 +82,7 @@ public static class LocalShopKey
         }
 
         // local-1234abcd.booth.pm も形には合うが、返すと手元のショップの鍵になり、BOOTH のショップとして扱えない
-        // （別の手元のショップに混ざるだけ）。呼ぶ所（編集画面・紐付け）はどれも BOOTH のショップの鍵を求めるので、ここで断る（ユーザ判断 2026-11-29）
+        // （別の手元のショップに混ざるだけ）。呼ぶ所（編集画面・紐付け）はどれも BOOTH のショップの鍵を求めるので、ここで断る（ユーザ判断）
         return IsLocal(subdomain) ? null : subdomain;
     }
 

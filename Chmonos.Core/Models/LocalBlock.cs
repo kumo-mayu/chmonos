@@ -75,7 +75,7 @@ public sealed record LocalBlock
     } = AttributeNames.Table(null);
 
     /// <summary>
-    /// 付いているが値はまだの属性（名前。検索の選択の帯で「足した」物。ユーザ判断 2026-11-20・`docs/spec/data-model.md`「属性」）。
+    /// 付いているが値はまだの属性（名前。検索の選択の帯で「足した」物。ユーザ判断・`docs/spec/data-model.md`「属性」）。
     /// 編集の画面では「未評価」の行として並び、値を付けるとここから外れて <see cref="Attributes"/> へ移る。
     /// 値の無い属性（キーが無い＝付いていない）とも、0% とも別の状態。
     /// </summary>
@@ -107,7 +107,7 @@ public sealed record LocalBlock
     public DateTimeOffset? AvatarsDetectedAt { get; init; }
 
     /// <summary>
-    /// 人が決めた、バリエーションごとの向き先（編集の画面の「購入したバリエーション」。ユーザ判断 2026-11-06）。
+    /// 人が決めた、バリエーションごとの向き先（編集の画面の「購入したバリエーション」。ユーザ判断）。
     /// 同じバリエーションに検出の値（<see cref="DetectedVariationTargets"/>）があっても、こちらを使う。
     /// </summary>
     public IReadOnlyList<VariationTarget> VariationTargets { get; init; } = [];
@@ -166,7 +166,7 @@ public sealed record LocalBlock
     /// </summary>
     /// <remarks>
     /// 古い版（<see cref="LocalFileRecord.IsOldVersion"/>）は同じ場所で新しい中身に置き換わり、どこにも無いと分かっている記録なので、
-    /// 持ち物に数えない（ユーザ判断 2026-10-05 ⑤-B）。前は古い版だけが残った商品が「所持」のまま、容量にも古い版の大きさが足されていた。
+    /// 持ち物に数えない（ユーザ判断）。前は古い版だけが残った商品が「所持」のまま、容量にも古い版の大きさが足されていた。
     /// 記録は商品ページの「古い版」の行と「古い版の記録を片付ける」のために残すので、行の一覧は <see cref="LocalFiles"/> を使う。
     /// この中身がどの商品に結ばれているか（取り込みの結び直しなど）は <see cref="AttachedFiles"/>。
     /// </remarks>
@@ -179,7 +179,7 @@ public sealed record LocalBlock
     /// </summary>
     /// <remarks>
     /// 古い版を落とすと、古い版の中身をまた見つけたときに取り込みがこの商品へ結び直さず（印も下りない）、
-    /// 未確定に出たり、同じ中身を2つの商品に結んだりする。所持から外すのとは別の問いなので分けた（2026-10-05 ⑤-B）。
+    /// 未確定に出たり、同じ中身を2つの商品に結んだりする。所持から外すのとは別の問いなので分けた（⑤-B）。
     /// </remarks>
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<LocalFileRecord> AttachedFiles => LocalFiles.Where(file => !file.Detached).ToList();

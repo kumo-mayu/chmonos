@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Models;
 
 /// <summary>
-/// 外から使う API に、人が許したソフトの一覧（保存先の <c>api-clients.json</c>。docs/spec/api-clients.md・plan 31）。
+/// 外から使う API に、人が許したソフトの一覧（保存先の <c>api-clients.json</c>。docs/spec/api-clients.md）。
 /// トークンそのものは持たず、ハッシュだけを控える（ファイルを読まれてもトークンにはならない）。
 /// 新しいファイルなので保存先の形式の版は上げない（古い版は知らないファイルを読まず、消しもしない。data-format.md）
 /// </summary>
@@ -12,7 +12,7 @@ public sealed record ApiClientList
 
     public IReadOnlyList<ApiClientRecord> Clients { get; init; } = [];
 
-    /// <summary>既定の、止めるまでの拒否の回数（ユーザの言葉 2026-11-11「デフォルトで3回拒否したら止める形が良いかも」）。</summary>
+    /// <summary>既定の、止めるまでの拒否の回数（ユーザの言葉「デフォルトで3回拒否したら止める形が良いかも」）。</summary>
     public const int DefaultRefusalLimit = 3;
 
     /// <summary>
@@ -21,11 +21,11 @@ public sealed record ApiClientList
     /// </summary>
     public int RefusalLimit { get; init; } = DefaultRefusalLimit;
 
-    /// <summary>人が［拒否］を押したソフトの記録（2026-11-11）。許可したら、そのソフトの行は消す。今ある控えに無い欄なので、読むときは null を空として受ける。</summary>
+    /// <summary>人が［拒否］を押したソフトの記録。許可したら、そのソフトの行は消す。今ある控えに無い欄なので、読むときは null を空として受ける。</summary>
     public IReadOnlyList<ApiClientRefusal> Refusals { get; init; } = [];
 
     /// <summary>
-    /// 名前空間を名乗って許されたソフトの記録（2026-11-29・docs/spec/local-api-extensions.md「許しを取り消した後の名前空間」）。
+    /// 名前空間を名乗って許されたソフトの記録（docs/spec/local-api-extensions.md「許しを取り消した後の名前空間」）。
     /// 許しの行は取り消すと消えるが、値と宣言は残るので、前の持ち主を覚えておかないと、後から名乗った別のソフトが値を引き継げてしまう。
     /// 宣言（schema.json）ではなくここに置く：exe のパスには Windows のユーザー名が入り、ここは書き出しに入らない（宣言は入る）。
     /// 今ある控えに無い欄なので、読むときは null を空として受け、許しの行にあって記録に無い名前空間は行から埋める（<see cref="ApiNamespaceOwners.Effective"/>）
@@ -204,7 +204,7 @@ public sealed record ApiClientRecord
     /// <summary>
     /// <see cref="AskedScopes"/> を控えた印（許した時・送り直しを書いた時に立てる）。空の <see cref="AskedScopes"/> が
     /// 「何も求めなかった（読むだけ）」か「欄の無い前の行」かを分ける：前の行は許した種類を求めた種類とみなすが、
-    /// 読むだけで許した行にそうすると、人が設定で後から許した種類を、同じ空の送り直しが黙って外す（Codex の点検 2026-12-01 の 5）。
+    /// 読むだけで許した行にそうすると、人が設定で後から許した種類を、同じ空の送り直しが黙って外す。
     /// <see cref="AskedScopes"/> を null のまま持たないのは、欠けた配列は空として読む決まりを崩さないため。
     /// 既定値は書き出さない：今ある控えに無い欄なので、形式の版は上げない（<see cref="LaunchRemoved"/> と同じ）
     /// </summary>
@@ -220,14 +220,14 @@ public sealed record ApiClientRecord
     public DateTimeOffset? LastUsedAt { get; init; }
 
     /// <summary>
-    /// 最後に出来事を取りに来た日時（<c>GET /v1/plugin/events</c>。plan 44。まだなら null）。書くのは使った日時と同じく10分ごとに間引く。
+    /// 最後に出来事を取りに来た日時（<c>GET /v1/plugin/events</c>。まだなら null）。書くのは使った日時と同じく10分ごとに間引く。
     /// 「応答していない」を決めるのは API がメモリに持つ正確な時刻で、これは次に起動するまでの目安
     /// </summary>
     public DateTimeOffset? LastPolledAt { get; init; }
 
     /// <summary>
     /// 人が許した、右クリックなどに足す項目の宣言（plan 44 の②・docs/spec/plugins-menu.md。まだ宣言していなければ null）。
-    /// 控えに書くのは、ソフトが起動していない間も灰色で出し、宣言が変わったら人に聞き直すため（ユーザ判断 2026-11-12）。
+    /// 控えに書くのは、ソフトが起動していない間も灰色で出し、宣言が変わったら人に聞き直すため（ユーザ判断）。
     /// 許しの行に持たせる：取り消すと行ごと消え、求め直して行を置き換えたら宣言も消える（新しいトークンのソフトには、もう一度聞く）
     /// </summary>
     public IReadOnlyList<PluginMenuItemRecord>? Menu { get; init; }
@@ -246,7 +246,7 @@ public sealed record ApiClientRecord
 
     /// <summary>
     /// 人が設定の［起動を外す］で、起動を外した印（docs/spec/plugin-launch.md「起動を外す」）。<see cref="Launch"/> は残す：
-    /// null にすると、次の送り直しの manifest を「起動が増えた」と見て毎回窓が出る（ユーザ判断 2026-11-30）。
+    /// null にすると、次の送り直しの manifest を「起動が増えた」と見て毎回窓が出る（ユーザ判断）。
     /// 印がある間は、押しても起動しない。同じ形の起動が来ても聞き直さず、引数や exe が変わった時は窓で聞き、許されたら印を消す。
     /// 既定値（外していない）は書き出さない：今ある控えに無い欄なので、形式の版は上げない
     /// </summary>
@@ -255,7 +255,7 @@ public sealed record ApiClientRecord
 
     /// <summary>
     /// 人が確かめの窓で［信頼して実行］を押した印（消す・まとめるなど元に戻せない書き込みで、次から窓を出さない。
-    /// ユーザ判断 2026-12-04・docs/spec/local-api-organize.md「確かめの窓」）。設定の「つないでいるソフト」で外せる。
+    /// ユーザ判断・docs/spec/local-api-organize.md「確かめの窓」）。設定の「つないでいるソフト」で外せる。
     /// 行に持たせる：求め直して行を置き換えた（新しいトークンの）ソフトは、もう一度選び直す。
     /// 既定値（信頼していない）は書き出さない：今ある控えに無い欄なので、形式の版は上げない
     /// </summary>
@@ -263,7 +263,7 @@ public sealed record ApiClientRecord
     public bool Trusted { get; init; }
 
     /// <summary>
-    /// 人が設定で「非表示の商品も AI に見せる」にした印（ユーザ判断 2026-12-04・docs/spec/mcp.md「表示の設定」）。読むのは MCP の通訳だけ
+    /// 人が設定で「非表示の商品も AI に見せる」にした印（ユーザ判断・docs/spec/mcp.md「表示の設定」）。読むのは MCP の通訳だけ
     /// （API はどのソフトにも非表示を印付きで返すので、ほかのソフトには効かない）。書くのは設定の画面（<c>UiCommand.ChangeApiClients</c>）だけで、
     /// 求めや manifest の欄からは付かない：AI の側が自分で隠した物を見られるようにしない。求め直して行を置き換えると、<see cref="Trusted"/> と同じく消える。
     /// 既定値は書き出さない（今ある控えに無い欄なので、形式の版は上げない）
@@ -273,7 +273,7 @@ public sealed record ApiClientRecord
 
     /// <summary>
     /// 人が設定で「R-18 も AI に見せる」にした印（<see cref="ShowHiddenToAi"/> と同じ決まり）。設定で R-18 を表示する時は、印が無くても通訳は R-18 を見せる。
-    /// 非表示と分けたのは、非表示は「間違えて登録した」「もう見ない」など人が無い物として扱うことが多く、R-18 とは性質が違うため（ユーザ判断 2026-12-04）
+    /// 非表示と分けたのは、非表示は「間違えて登録した」「もう見ない」など人が無い物として扱うことが多く、R-18 とは性質が違うため（ユーザ判断）
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ShowAdultToAi { get; init; }
@@ -394,7 +394,7 @@ public sealed record PluginMenuWhen
 }
 
 /// <summary>
-/// 許可の種類（ソフトごとに人が選んで許す）。使う人が窓で選び分けられる粒にまとめた5つ（ユーザ判断 2026-12-11。前は16個）。
+/// 許可の種類（ソフトごとに人が選んで許す）。使う人が窓で選び分けられる粒にまとめた5つ（ユーザ判断。前は16個）。
 /// 名前は API と保存のファイルで変えない英字。画面の名前は <see cref="Label"/>。
 /// 自分の置き場（外のソフトの情報。docs/spec/local-api-extensions.md）は種類に入れない：承認したソフトなら、名乗った名前空間にだけ書ける。
 /// 控えに残った知らない名前（まとめる前の名前など）は読む時に捨てる（許しを広げない側に倒れる）
@@ -422,7 +422,7 @@ public static class ApiScopes
 
     /// <summary>
     /// 操作の知らせ：商品ページを開いた・選んだ商品が変わった・取り込みが終わった・開いている画面（GET /v1/plugin/current も）を、ソフトへ知らせる
-    /// （plan 44・docs/spec/plugins.md）。書き込みではないが、使う人の操作を外へ出すので人が選んで許す（ユーザ判断 2026-11-12）
+    /// （docs/spec/plugins.md）。書き込みではないが、使う人の操作を外へ出すので人が選んで許す（ユーザ判断）
     /// </summary>
     public const string Watch = "watch";
 

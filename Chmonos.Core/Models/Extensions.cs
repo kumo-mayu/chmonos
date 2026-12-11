@@ -144,7 +144,7 @@ public sealed record ExtensionMemoFile
 
 /// <summary>
 /// 上限（spec「名前空間の決まり・画面・上限」。数はここ1か所に置く）。作り物の2万件で測り（docs/research/extension-limits-2026-11-30.md）、
-/// 今の持ち方では値の大きさも数も起動とメモリに効かなかったので、仮の数のまま使う（ユーザ判断 2026-12-01）
+/// 今の持ち方では値の大きさも数も起動とメモリに効かなかったので、仮の数のまま使う（ユーザ判断）
 /// </summary>
 public static class ExtensionLimits
 {
@@ -172,7 +172,7 @@ public static class ExtensionLimits
     /// <summary>
     /// まとめて書く（<c>POST /v1/extensions/{ns}/batch</c>）1回の件数。<c>POST /v1/items/batch</c> の200件とそろえた。
     /// 付け先ごとに変化の知らせを1つ流すので、知らせの控え（1,000件）を1回であふれさせない数でもある。
-    /// 200件を1回書くのは1KB で約1.25秒で、重さは1件ずつファイルを書く所で決まる（2026-11-30 の計測。数はユーザ判断 2026-11-28・12-01）
+    /// 200件を1回書くのは1KB で約1.25秒で、重さは1件ずつファイルを書く所で決まる（計測。数はユーザ判断・12-01）
     /// </summary>
     public const int BatchEntries = 200;
 }
