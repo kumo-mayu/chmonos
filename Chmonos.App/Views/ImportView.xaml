@@ -201,12 +201,10 @@
                                 <Button Content="{Binding StartText}" Style="{StaticResource PrimaryButton}"
                                         AutomationProperties.AutomationId="ImportStart"
                                         Command="{Binding StartCommand}" />
-                                <Button Content="中断" Margin="9,0,0,0" Command="{Binding CancelCommand}"
-                                        AutomationProperties.AutomationId="ImportCancel" />
-                                <!-- 起動時の裏の作業を今始める（ユーザ判断 2026-09-28）。取り込みとは別の作業なので少し離す -->
-                                <Button Content="足りない情報を取得" Margin="18,0,0,0" Command="{Binding FetchMissingCommand}"
-                                        AutomationProperties.AutomationId="ImportFetchMissing"
-                                        ToolTip="取り切れなかった画像と、期限の来た商品の情報を取得します。" />
+                                <!--
+                                    中断はここに置かず、すぐ下の進み具合の欄の1つにする（Gemini レビュー I3・ユーザ判断 2026-12-11）。
+                                    2か所あるとどちらを押すか迷わせ、ここのは取り込んでいない間も薄く並んでいた
+                                -->
                             </StackPanel>
                             <TextBlock Text="{Binding StackNotice}" Style="{StaticResource Caption}"
                                        AutomationProperties.AutomationId="ImportStackNotice"
@@ -238,10 +236,216 @@
                 </Border>
 
                 <!--
+                    進捗・エラー・結果は取り込み対象の欄（「開始」）のすぐ下に置く（Gemini レビュー I1・I3・ユーザ判断 2026-12-11）。
+                    監視フォルダ・探した結果・履歴の下に置いていた頃は、「開始」を押しても画面の外で、始まったか分からなかった
+                -->
+                <!-- 進捗 -->
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16"
+                        Visibility="{Binding IsRunning, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <StackPanel>
+                        <!-- 中断はこの1つだけ。進み具合を見ている目の先に置く（ユーザ指摘 2026-09-28・I3） -->
+                        <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="中断" Command="{Binding CancelCommand}" VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="ImportProgressCancel" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PhaseText}" FontWeight="Bold" FontSize="13" AutomationProperties.AutomationId="ImportPhaseText" />
+                            <!-- 何を数えているか。件数だけだと検出の「346 / 599」がアバターの数に見えた -->
+                            <TextBlock Text="{Binding StepText}" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="ImportStepText" />
+                            <TextBlock Text="{Binding ProgressText}" Style="{StaticResource Mono}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       AutomationProperties.AutomationId="ImportProgressText" />
+                        </StackPanel>
+                        </DockPanel>
+                        <!-- ProgressBar.Value は RangeBase 由来で既定が TwoWay。読み取り専用プロパティに繋ぐので明示的に OneWay にする -->
+                        <ProgressBar Height="6" Margin="0,12,0,0" Minimum="0"
+                                     Maximum="{Binding Total, Mode=OneWay}" Value="{Binding Current, Mode=OneWay}"
+                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource BarTrack}" BorderThickness="0"
+                                     Visibility="{Binding HasTotal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        <!--
+                            閉じても大丈夫だと先に書く（U9・ユーザ判断）。中断を知らせるのは閉じた後だけだった。
+                            ②③の途中で閉じると説明が埋まらない穴を塞いでから入れた（嘘にならないように）。
+
+                            2026-09-21：取り込み対象のカードの中（ボタンの下）に置いていたが気付かない人がいる、
+                            というユーザの指摘で**バーの真下**へ移した。進み具合を見ている目の先にある。
+                            走っている間はどの画面からでも見えるよう、常設の1行の横にも短い形で出している（MainWindow.xaml）
+                        -->
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Text="アプリを閉じても、取得した分は残ります。次に「開始」を押すと続きから進みます。" />
+                        <!--
+                            残り時間の見込み（U1）。取り込みの時間のほとんどは問い合わせの間隔を待つ時間なので、
+                            残りの問い合わせの数から出す。今の段／編集できるまで／画像を取り終わるまで、に分ける
+                        -->
+                        <WrapPanel Margin="0,8,0,0"
+                                   Visibility="{Binding HasEstimate, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <TextBlock Text="{Binding EtaPhaseText}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+                            <TextBlock Text="{Binding EtaEditableText}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
+                            <TextBlock Text="{Binding EtaImagesText}" Style="{StaticResource Caption}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding DetailText}" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                   AutomationProperties.AutomationId="ImportDetailText"
+                                   TextTrimming="CharacterEllipsis" />
+
+                        <!-- 黙って遅くなると原因が分からないので、減速中はその旨を出す -->
+                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
+                                Visibility="{Binding IsThrottled, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <TextBlock Text="{Binding ThrottleText}" FontSize="12" Foreground="{DynamicResource Warn}"
+                                       AutomationProperties.AutomationId="ImportThrottleText"
+                                       TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- エラー -->
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,14"
+                        Background="{DynamicResource BadSoft}" BorderBrush="{DynamicResource BadBorder}"
+                        Visibility="{Binding HasError, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <RichTextBox Style="{StaticResource SelectableBody}" FontSize="13" Foreground="{DynamicResource DangerText}" AutomationProperties.AutomationId="ImportErrorText" AutomationProperties.Name="{Binding ErrorText}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding ErrorText}" />
+                </Border>
+
+                <!-- 結果 -->
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16"
+                        Visibility="{Binding HasSummary, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <StackPanel>
+                        <TextBlock Text="結果" FontWeight="Bold" FontSize="13" Margin="0,0,0,12" />
+
+                        <!-- 取り込みの続きに走らせた対応アバターの検出。何をしたか分かるように出す -->
+                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,14"
+                                Visibility="{Binding HasAvatarSummary, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <TextBlock Text="{Binding AvatarSummaryText}" FontSize="12" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="ImportAvatarSummaryText"
+                                       Foreground="{DynamicResource AccentText}" />
+                        </Border>
+                        <!--
+                            BOOTHに無かったもの。タイルを増やさず1行で出す。
+                            普段0の数字が常設で並ぶのを避けるため（ナビのバッジと同じ理由）。
+                        -->
+                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
+                                Visibility="{Binding HasNotFound, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <TextBlock Text="{Binding NotFoundText}" FontSize="12" TextWrapping="Wrap"
+                                       AutomationProperties.AutomationId="ImportNotFoundText"
+                                       Foreground="{DynamicResource Warn}" />
+                        </Border>
+
+                        <!-- 読めずに飛ばしたもの（E4）。同じく1行で、0のときは出さない -->
+                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
+                                Visibility="{Binding HasUnreadable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <!-- 文ごとに分け、間に空きを置く（折り返した行と次の文の切れ目が分かるように） -->
+                            <controls:ContentItemsControl ItemsSource="{Binding UnreadableLines}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <!-- ID は文の種類ごと（読めなかった・オンラインのみ・壊れたzip。ImportResultLine） -->
+                                        <TextBlock x:Name="Line" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap"
+                                                   AutomationProperties.AutomationId="{Binding Id}"
+                                                   Foreground="{DynamicResource Warn}" Margin="0,7,0,0" />
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                <Setter TargetName="Line" Property="Margin" Value="0" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </controls:ContentItemsControl>
+                        </Border>
+
+                        <!--
+                            取り込みの次の一手（動線の点検 D1・ユーザ判断 2026-09-12）。以前は「未確定で確かめて」と
+                            文で言うだけで、そこへ飛ぶボタンが無く、ナビから探し直していた
+                        -->
+                        <!-- 下の余白はボタンの側に持たせる。どちらも出ないときに空の帯が残らないように -->
+                        <!-- 3つ並ぶと狭い幅で右が切れるので、入らない分は次の行へ送る（下の余白が行の間になる） -->
+                        <WrapPanel Margin="0,10,0,0">
+                            <Button Content="未確定を開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
+                                    AutomationProperties.AutomationId="ImportOpenResolve"
+                                    Command="{Binding OpenResolveCommand}"
+                                    Visibility="{Binding HasUnresolvedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                    ToolTip="商品が決まらなかったファイルを、1件ずつ確かめて決めます。" />
+                            <!-- 商品に結び付いた壊れた zip。上の文が言う商品を、検索の条件「壊れたzip」で並べる（ユーザ判断 2026-09-30） -->
+                            <Button Content="壊れたzipがある商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
+                                    AutomationProperties.AutomationId="ImportShowBrokenZip"
+                                    Command="{Binding ShowBrokenZipCommand}"
+                                    Visibility="{Binding HasBrokenOnItemsResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                    ToolTip="壊れたzipがある商品だけを検索で表示します。ほかの条件は外します。" />
+                            <Button Content="取り込んだ商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,0,14"
+                                    AutomationProperties.AutomationId="ImportShowAdded"
+                                    Command="{Binding ShowAddedCommand}"
+                                    Visibility="{Binding HasAddedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                    ToolTip="取り込み日が新しい順に並べて、検索を開きます。ほかの条件は外します。" />
+                        </WrapPanel>
+
+
+                        <!--
+                            いつも出すのは、取り込んで何が増えたかの4つ（Gemini レビュー I2・ユーザ判断 2026-12-11）。
+                            走査の内訳の5つは確かめたい人だけが見るので「詳細」に畳む（既定は畳む。三角は他の画面と同じ TriangleExpander）
+                        -->
+                        <UniformGrid Columns="4">
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock Text="新規に取得" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Summary.ItemsAdded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                           AutomationProperties.AutomationId="ImportSummary.ItemsAdded" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock Text="取得済みだった" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Summary.ItemsAlreadyKnown}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                           AutomationProperties.AutomationId="ImportSummary.ItemsAlreadyKnown" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock Text="未確定" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Summary.UnresolvedFiles}" FontSize="20" FontWeight="Bold"
+                                           AutomationProperties.AutomationId="ImportSummary.UnresolvedFiles"
+                                           FontFamily="Consolas" Foreground="{DynamicResource Warn}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,12,10">
+                                <TextBlock Text="取得した画像" Style="{StaticResource Caption}" />
+                                <TextBlock Text="{Binding Summary.ImagesDownloaded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                           AutomationProperties.AutomationId="ImportSummary.ImagesDownloaded" />
+                            </StackPanel>
+                        </UniformGrid>
+                        <Expander Style="{StaticResource TriangleExpander}" Margin="0,4,0,0"
+                                  AutomationProperties.Name="詳細" AutomationProperties.AutomationId="ImportSummaryDetails">
+                            <Expander.Header>
+                                <TextBlock Text="詳細" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            </Expander.Header>
+                            <UniformGrid Columns="4" Margin="0,8,0,0">
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="スキャンしたファイル" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesScanned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesScanned" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="中身を確かめた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesHashed}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesHashed" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="確かめを省いた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesReusedFromCache}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesReusedFromCache" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="展開先として除外" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesSkippedAsUnpacked}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesSkippedAsUnpacked" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <!-- 手作業で紐付けたファイル。手掛かりからは決まらないので毎回ここへ落ちてくる -->
+                                    <TextBlock Text="管理済みで再掲せず" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesAlreadyOwned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesAlreadyOwned" />
+                                </StackPanel>
+                            </UniformGrid>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+
+                <!--
                     監視フォルダ。取り込み対象（今回積んだもの）とは別物なので、別の枠に出す。
                     こちらは起動をまたいで残り、次に開いたときに見に行く範囲になる。
-                    **空でも枠は出す**（2026-09-21）——隠していたので、中に置いた
-                    「見つからないファイルを探す」（G17）ごと見えなくなっていた。空表示には次の一手を書く
+                    **空でも枠は出す**（2026-09-21）——隠していたので、中に置いたボタン（当時は「見つからないファイルを探す」。
+                    今は「フォルダを追加…」「新しいファイルを取り込む」）ごと見えなくなっていた。空表示には次の一手を書く
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                     <StackPanel>
@@ -268,31 +472,14 @@
                                            Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
                                            Visibility="{Binding ImportsOnLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 <!--
-                                    動かしたファイルを結び直す（ユーザ判断 2026-09-21・G17）。
-                                    ファイルの同一性はハッシュで持っているので、移した・名前を変えただけなら
-                                    同じ中身を探して場所を書き換えれば戻る。手で1件ずつ結び直すのは現実的ではない
-                                -->
-                                <!--
                                     監視フォルダの新しいファイルを今すぐ取り込む（ユーザ指示 2026-11-03）。前は起動のときに見つけた分しか取り込めなかった。
-                                    対象は起動時の自動の取り込みと同じ「まだ取り込んでいないファイル」だけ。結果は隣の1行で言う
+                                    対象は起動時の自動の取り込みと同じ「まだ取り込んでいないファイル」だけ。結果はボタンの下の1行で言い、文があるときだけ出す
                                 -->
-                                <!--
-                                    2つのボタンは横に並べる（ユーザ判断 2026-11-18。前は結果の1行をボタンの右に置くため1つずつ縦に並べていた）。
-                                    結果の文はボタンの下に1行ずつ置き、文があるときだけ出す。狭い窓では2つ目のボタンが次の行へ送られる
-                                -->
-                                <WrapPanel Margin="0,10,0,0">
-                                    <Button Content="新しいファイルを取り込む" Margin="0,0,8,0"
+                                <Button Content="新しいファイルを取り込む" Margin="0,10,0,0" HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ImportWatchedNow"
                                             Style="{StaticResource SmallButton}"
                                             Command="{Binding ImportWatchedCommand}"
                                             ToolTip="監視しているフォルダから、まだ取り込んでいないファイルを探して取り込みます。" />
-                                    <!-- 押すと探す場所を選ぶ窓が開くので「…」を付ける（D10・点検 11-A） -->
-                                    <Button Content="見つからないファイルを探す…"
-                                            AutomationProperties.AutomationId="ImportFindMissingFiles"
-                                            Style="{StaticResource SmallButton}"
-                                            Command="{Binding FindMissingFilesCommand}"
-                                            ToolTip="探すフォルダを選んで紐付け直します。ファイルは動かしません。" />
-                                </WrapPanel>
                                 <TextBlock Text="{Binding WatchImportText}"
                                            AutomationProperties.AutomationId="ImportWatchedNowText"
                                            Margin="0,6,0,0" TextWrapping="Wrap">
@@ -300,19 +487,6 @@
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding WatchImportText}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
-                                <TextBlock Text="{Binding MissingSearchText}"
-                                           AutomationProperties.AutomationId="ImportMissingSearchText"
-                                           Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding MissingSearchText}" Value="">
                                                     <Setter Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -380,11 +554,53 @@
                 </Border>
 
                 <!--
+                    取り込みとは別の作業（足りない情報の取得・見つからないファイルを探す）は1つの欄にまとめる（Gemini レビュー I3・ユーザ判断 2026-12-11）。
+                    前は「開始」の横と監視の欄に分かれていて、取り込みの操作と見分けにくかった。探した結果の欄はこのすぐ下
+                -->
+                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,13"
+                        AutomationProperties.AutomationId="ImportMaintenance">
+                    <StackPanel>
+                        <TextBlock Text="メンテナンス" FontWeight="Bold" FontSize="13" />
+                        <WrapPanel Margin="0,10,0,0">
+                            <!-- 起動時の裏の作業を今始める（ユーザ判断 2026-09-28） -->
+                            <Button Content="足りない情報を取得" Margin="0,0,8,0" Style="{StaticResource SmallButton}"
+                                    Command="{Binding FetchMissingCommand}"
+                                    AutomationProperties.AutomationId="ImportFetchMissing"
+                                    ToolTip="取り切れなかった画像と、期限の来た商品の情報を取得します。" />
+                            <!--
+                                動かしたファイルを結び直す（ユーザ判断 2026-09-21・G17）。
+                                ファイルの同一性はハッシュで持っているので、移した・名前を変えただけなら
+                                同じ中身を探して場所を書き換えれば戻る。手で1件ずつ結び直すのは現実的ではない。
+                                押すと探す場所を選ぶ窓が開くので「…」を付ける（D10・点検 11-A）
+                            -->
+                            <Button Content="見つからないファイルを探す…"
+                                    AutomationProperties.AutomationId="ImportFindMissingFiles"
+                                    Style="{StaticResource SmallButton}"
+                                    Command="{Binding FindMissingFilesCommand}"
+                                    ToolTip="探すフォルダを選んで紐付け直します。ファイルは動かしません。" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding MissingSearchText}"
+                                   AutomationProperties.AutomationId="ImportMissingSearchText"
+                                   Margin="0,6,0,0" TextTrimming="CharacterEllipsis">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding MissingSearchText}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!--
                     見つからないファイルを探した結果（メモ74 で監視フォルダの欄から独立させた）。紐付け直したファイル・見つからなかったファイル・
                     見つからない登録フォルダは数千件になり得るので、見出しと行を1本に並べて見えている行だけを作る（通知の画面と同じ作り）。
                     画面全体は1本のスクロールの中にあり、その中の一覧は仮想化が効かない（中の板が高さの制限なしで測られ、全部の行を作る。
                     docs/dev/wpf.md「一覧と速さ」）。一覧の高さを窓の見えている高さまでにして、中で流す。端まで流したらホイールは画面へ渡す。
-                    置き場所は監視フォルダのすぐ下：押した「探す…」のボタンから近く、監視フォルダが数本なら押した位置のまま結果の頭が見える。
+                    置き場所はメンテナンスの欄のすぐ下：押した「探す…」のボタンから近く、押した位置のまま結果の頭が見える。
                     並べる物も探せなかった場所の文も無ければ、欄ごと出さない
                 -->
                 <Border x:Name="MissingResultCard" Style="{StaticResource Card}" Margin="0,16,0,0"
@@ -587,7 +803,7 @@
                     過去に指したフォルダ全部が走っていた。ここから1件ずつ対象に積む。
                     ファイルも残す（何を読んだかは確かめたい）が、監視の対象にはしない。
                     三角で畳める（ユーザ判断 2026-11-18。既定は閉じる。開閉は設定の画面の同じ一覧と共有する・ImportFolderHistoryFold）。
-                    履歴が長いと、下の進み具合と結果が画面の外になる。畳んでも件数は見出しに残す
+                    履歴が長いと下の欄が画面の外になる。畳んでも件数は見出しに残す
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
                     <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsHistoryExpanded, Mode=TwoWay}"
@@ -677,63 +893,6 @@
                     </Expander>
                 </Border>
 
-                <!-- 進捗 -->
-                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16"
-                        Visibility="{Binding IsRunning, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <StackPanel>
-                        <!-- 進み具合を見ている目の先に中断を置く（ユーザ指摘 2026-09-28。上の「開始」の横だけでは気付きにくい） -->
-                        <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="中断" Command="{Binding CancelCommand}" VerticalAlignment="Center"
-                                AutomationProperties.AutomationId="ImportProgressCancel" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PhaseText}" FontWeight="Bold" FontSize="13" AutomationProperties.AutomationId="ImportPhaseText" />
-                            <!-- 何を数えているか。件数だけだと検出の「346 / 599」がアバターの数に見えた -->
-                            <TextBlock Text="{Binding StepText}" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
-                                       AutomationProperties.AutomationId="ImportStepText" />
-                            <TextBlock Text="{Binding ProgressText}" Style="{StaticResource Mono}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       AutomationProperties.AutomationId="ImportProgressText" />
-                        </StackPanel>
-                        </DockPanel>
-                        <!-- ProgressBar.Value は RangeBase 由来で既定が TwoWay。読み取り専用プロパティに繋ぐので明示的に OneWay にする -->
-                        <ProgressBar Height="6" Margin="0,12,0,0" Minimum="0"
-                                     Maximum="{Binding Total, Mode=OneWay}" Value="{Binding Current, Mode=OneWay}"
-                                     Foreground="{DynamicResource Accent}" Background="{DynamicResource BarTrack}" BorderThickness="0"
-                                     Visibility="{Binding HasTotal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                        <!--
-                            閉じても大丈夫だと先に書く（U9・ユーザ判断）。中断を知らせるのは閉じた後だけだった。
-                            ②③の途中で閉じると説明が埋まらない穴を塞いでから入れた（嘘にならないように）。
-
-                            2026-09-21：取り込み対象のカードの中（ボタンの下）に置いていたが気付かない人がいる、
-                            というユーザの指摘で**バーの真下**へ移した。進み具合を見ている目の先にある。
-                            走っている間はどの画面からでも見えるよう、常設の1行の横にも短い形で出している（MainWindow.xaml）
-                        -->
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
-                                   Text="アプリを閉じても、取得した分は残ります。次に「開始」を押すと続きから進みます。" />
-                        <!--
-                            残り時間の見込み（U1）。取り込みの時間のほとんどは問い合わせの間隔を待つ時間なので、
-                            残りの問い合わせの数から出す。今の段／編集できるまで／画像を取り終わるまで、に分ける
-                        -->
-                        <WrapPanel Margin="0,8,0,0"
-                                   Visibility="{Binding HasEstimate, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBlock Text="{Binding EtaPhaseText}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-                            <TextBlock Text="{Binding EtaEditableText}" Style="{StaticResource Caption}" Margin="0,0,20,0" />
-                            <TextBlock Text="{Binding EtaImagesText}" Style="{StaticResource Caption}" />
-                        </WrapPanel>
-                        <TextBlock Text="{Binding DetailText}" Style="{StaticResource Caption}" Margin="0,10,0,0"
-                                   AutomationProperties.AutomationId="ImportDetailText"
-                                   TextTrimming="CharacterEllipsis" />
-
-                        <!-- 黙って遅くなると原因が分からないので、減速中はその旨を出す -->
-                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
-                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
-                                Visibility="{Binding IsThrottled, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBlock Text="{Binding ThrottleText}" FontSize="12" Foreground="{DynamicResource Warn}"
-                                       AutomationProperties.AutomationId="ImportThrottleText"
-                                       TextWrapping="Wrap" />
-                        </Border>
-                    </StackPanel>
-                </Border>
-
                 <!--
                     使っていない間の取得（⑤の残り・アバターの1枚目・⑦の期限）。取り込みではないが、
                     ユーザからは取り込みの続きに見える（ユーザ判断 2026-09-12）。下の1行を押すとこの画面へ来るので、
@@ -753,139 +912,6 @@
                                      Foreground="{DynamicResource Accent}" Background="{DynamicResource BarTrack}" BorderThickness="0" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
                                    Text="取り込みで取得できなかった画像や、持っていないアバターの1枚目を、BOOTHから少しずつ取得しています。取り込みを始めると、そちらが先に進みます。" />
-                    </StackPanel>
-                </Border>
-
-                <!-- エラー -->
-                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,14"
-                        Background="{DynamicResource BadSoft}" BorderBrush="{DynamicResource BadBorder}"
-                        Visibility="{Binding HasError, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <RichTextBox Style="{StaticResource SelectableBody}" FontSize="13" Foreground="{DynamicResource DangerText}" AutomationProperties.AutomationId="ImportErrorText" AutomationProperties.Name="{Binding ErrorText}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding ErrorText}" />
-                </Border>
-
-                <!-- 結果 -->
-                <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16"
-                        Visibility="{Binding HasSummary, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <StackPanel>
-                        <TextBlock Text="結果" FontWeight="Bold" FontSize="13" Margin="0,0,0,12" />
-
-                        <!-- 取り込みの続きに走らせた対応アバターの検出。何をしたか分かるように出す -->
-                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
-                                BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,14"
-                                Visibility="{Binding HasAvatarSummary, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBlock Text="{Binding AvatarSummaryText}" FontSize="12" TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="ImportAvatarSummaryText"
-                                       Foreground="{DynamicResource AccentText}" />
-                        </Border>
-                        <!--
-                            BOOTHに無かったもの。タイルを増やさず1行で出す。
-                            普段0の数字が常設で並ぶのを避けるため（ナビのバッジと同じ理由）。
-                        -->
-                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
-                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
-                                Visibility="{Binding HasNotFound, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBlock Text="{Binding NotFoundText}" FontSize="12" TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="ImportNotFoundText"
-                                       Foreground="{DynamicResource Warn}" />
-                        </Border>
-
-                        <!-- 読めずに飛ばしたもの（E4）。同じく1行で、0のときは出さない -->
-                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
-                                BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
-                                Visibility="{Binding HasUnreadable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <!-- 文ごとに分け、間に空きを置く（折り返した行と次の文の切れ目が分かるように） -->
-                            <controls:ContentItemsControl ItemsSource="{Binding UnreadableLines}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <!-- ID は文の種類ごと（読めなかった・オンラインのみ・壊れたzip。ImportResultLine） -->
-                                        <TextBlock x:Name="Line" Text="{Binding Text}" FontSize="12" TextWrapping="Wrap"
-                                                   AutomationProperties.AutomationId="{Binding Id}"
-                                                   Foreground="{DynamicResource Warn}" Margin="0,7,0,0" />
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
-                                                <Setter TargetName="Line" Property="Margin" Value="0" />
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </controls:ContentItemsControl>
-                        </Border>
-
-                        <!--
-                            取り込みの次の一手（動線の点検 D1・ユーザ判断 2026-09-12）。以前は「未確定で確かめて」と
-                            文で言うだけで、そこへ飛ぶボタンが無く、ナビから探し直していた
-                        -->
-                        <!-- 下の余白はボタンの側に持たせる。どちらも出ないときに空の帯が残らないように -->
-                        <!-- 3つ並ぶと狭い幅で右が切れるので、入らない分は次の行へ送る（下の余白が行の間になる） -->
-                        <WrapPanel Margin="0,10,0,0">
-                            <Button Content="未確定を開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
-                                    AutomationProperties.AutomationId="ImportOpenResolve"
-                                    Command="{Binding OpenResolveCommand}"
-                                    Visibility="{Binding HasUnresolvedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                    ToolTip="商品が決まらなかったファイルを、1件ずつ確かめて決めます。" />
-                            <!-- 商品に結び付いた壊れた zip。上の文が言う商品を、検索の条件「壊れたzip」で並べる（ユーザ判断 2026-09-30） -->
-                            <Button Content="壊れたzipがある商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
-                                    AutomationProperties.AutomationId="ImportShowBrokenZip"
-                                    Command="{Binding ShowBrokenZipCommand}"
-                                    Visibility="{Binding HasBrokenOnItemsResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                    ToolTip="壊れたzipがある商品だけを検索で表示します。ほかの条件は外します。" />
-                            <Button Content="取り込んだ商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,0,14"
-                                    AutomationProperties.AutomationId="ImportShowAdded"
-                                    Command="{Binding ShowAddedCommand}"
-                                    Visibility="{Binding HasAddedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                    ToolTip="取り込み日が新しい順に並べて、検索を開きます。ほかの条件は外します。" />
-                        </WrapPanel>
-
-
-                        <UniformGrid Columns="4" Rows="3">
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="スキャンしたファイル" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesScanned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesScanned" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="中身を確かめた" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesHashed}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesHashed" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="確かめを省いた" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesReusedFromCache}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesReusedFromCache" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="展開先として除外" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesSkippedAsUnpacked}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesSkippedAsUnpacked" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="新規に取得" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.ItemsAdded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.ItemsAdded" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="取得済みだった" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.ItemsAlreadyKnown}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.ItemsAlreadyKnown" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="未確定" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.UnresolvedFiles}" FontSize="20" FontWeight="Bold"
-                                           AutomationProperties.AutomationId="ImportSummary.UnresolvedFiles"
-                                           FontFamily="Consolas" Foreground="{DynamicResource Warn}" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <TextBlock Text="取得した画像" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.ImagesDownloaded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.ImagesDownloaded" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <!-- 手作業で紐付けたファイル。手掛かりからは決まらないので毎回ここへ落ちてくる -->
-                                <TextBlock Text="管理済みで再掲せず" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesAlreadyOwned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesAlreadyOwned" />
-                            </StackPanel>
-                        </UniformGrid>
                     </StackPanel>
                 </Border>
 

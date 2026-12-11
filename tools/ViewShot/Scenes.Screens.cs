@@ -81,7 +81,7 @@ internal static partial class Scenes
             return new Shot(root);
         })
         {
-            // 上のボタン（今の取り込みに追加・中断）・進み具合の欄の終わり・下の1行を1枚に入れる
+            // 上のボタン（今の取り込みに追加）・すぐ下の進み具合の欄（中断はここの1つ）・下の1行を1枚に入れる
             Height = 1000,
         },
 
@@ -97,6 +97,62 @@ internal static partial class Scenes
             await context.PresentAsync(root);
             await context.SettleAsync();
             return new Shot(root);
+        }),
+
+        // 取り込みが終わった所を窓全体で（Gemini レビュー I1〜I3・2026-12-11）。結果の欄が「開始」のすぐ下に来て、監視・履歴より上にあるか
+        new Scene("import-result-whole", "取り込み画面の全体：取り込み対象2件・監視フォルダ1つ・結果（「開始」のすぐ下）", async context =>
+        {
+            var watched = Fake.Folder(@"作り物\ダウンロード");
+            var main = await context.StartAsync();
+            main.Import.Folders.Add(@"D:\作り物\ダウンロード\作り物の衣装_v1.zip");
+            main.Import.Folders.Add(@"D:\作り物\ダウンロード\作り物の髪型_v2.zip");
+            main.ShowImportCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await main.Import.AddWatchedFoldersAsync([watched]);
+            Backdoor.ShowImportSummary(context.Screen<ImportViewModel>(), new ImportSummary
+            {
+                FilesScanned = 412,
+                FilesHashed = 40,
+                FilesReusedFromCache = 372,
+                FilesSkippedAsUnpacked = 6,
+                FilesAlreadyOwned = 3,
+                ItemsAdded = 38,
+                ItemsAlreadyKnown = 120,
+                UnresolvedFiles = 9,
+                ImagesDownloaded = 152,
+            });
+            await context.SettleAsync();
+            return new Shot(root);
+        })
+        {
+            Height = 1100,
+        },
+
+        // 結果の「詳細」（走査の内訳の5つ。既定は畳む・I2 2026-12-11）を開いた所
+        new Scene("import-result-details-open", "取り込みの結果：「詳細」を開いて走査の内訳の5つを出した所", async context =>
+        {
+            var main = await context.StartAsync();
+            main.ShowImportCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            Backdoor.ShowImportSummary(context.Screen<ImportViewModel>(), new ImportSummary
+            {
+                FilesScanned = 412,
+                FilesHashed = 40,
+                FilesReusedFromCache = 372,
+                FilesSkippedAsUnpacked = 6,
+                FilesAlreadyOwned = 3,
+                ItemsAdded = 38,
+                ItemsAlreadyKnown = 120,
+                UnresolvedFiles = 9,
+                ImagesDownloaded = 152,
+            });
+            await context.SettleAsync();
+            Look.All<Expander>(root).First(e => System.Windows.Automation.AutomationProperties.GetAutomationId(e) == "ImportSummaryDetails").IsExpanded = true;
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "結果")) };
         }),
 
         new Scene("import-watch-added", "取り込み画面：監視の欄の見出しの「フォルダを追加…」で、取り込まずに監視フォルダに足した所（まだ取り込んでいない数の1行）", async context =>

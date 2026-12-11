@@ -333,10 +333,11 @@ function Clear-ChmonosImportTargets {
 #   Trace    … 足跡の結果の行（命令 ScanFolders）
 #   Messages … 結果の文（ID → 文）。読めなかった物（ImportUnreadableLine）・オンラインのみ（ImportOnlineOnlyLine）・壊れた zip（未確定は ImportBrokenZipLine、商品は ImportBrokenZipOnItemsLine）・対応アバター・見つからない・失敗 など。
 #               同じ ID が複数あるときは配列
-#   Summary  … 数（ImportSummary.<名前> → 数。FilesScanned・FilesHashed・UnresolvedFiles・ItemsAdded…）
+#   Summary  … 数（ImportSummary.<名前> → 数。ItemsAdded・UnresolvedFiles・FilesScanned・FilesHashed…）。走査の内訳の5つは「詳細」（ImportSummaryDetails）に畳んであり、畳んだままだと木に出ないので、読む前に開く
 #   Buttons  … 結果の欄に出ているボタンの ID（ImportOpenResolve・ImportShowBrokenZip・ImportShowAdded）
 #   Lines    … 上の文を並べた物（前の呼び方のため）
 function Get-ChmonosImportResult {
+  [void](Set-ChmonosToggleById -Id ImportSummaryDetails -TimeoutSeconds 1 -WaitSeconds 0.3)
   $trace = @(Get-ChmonosTrace -Kind 命令 -Like 'ScanFolders*' -Last 1)
   $root = Get-ChmonosRoot
   $messages = [ordered]@{}; $summary = [ordered]@{}; $buttons = @(); $lines = @()
@@ -358,7 +359,7 @@ function Get-ChmonosImportResult {
 # 「取り込みを開始」を押して、終わるまで待つ。戻りは掛かった秒と結果（Get-ChmonosImportResult の中身）。
 # 終わりは足跡で見る（命令 ScanFolders の結果が1行増える）。足跡を切って起動したときは、「中断」が押せなくなるのを待つ。
 # -During は待っている間に繰り返し呼ぶ処理（取り込み中に別の画面を開く確かめなど。引数は経った秒）。
-# 頼っている ID：ボタン ImportStart・ImportCancel
+# 頼っている ID：ボタン ImportStart・ImportProgressCancel
 function Start-ChmonosImport {
   param([double]$TimeoutSeconds = 600, [scriptblock]$During)
   $count = { $t = @(Get-ChmonosTrace -Kind 命令 -Like 'ScanFolders*' -Last 100000); if ($t.Count -and $t[0] -like '足跡が無い*') { -1 } else { $t.Count } }
@@ -370,16 +371,16 @@ function Start-ChmonosImport {
   while ($sw.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
     if ($During) { & $During $sw.Elapsed.TotalSeconds } else { Start-Sleep -Milliseconds 300 }
     if ($before -ge 0) { if ((& $count) -gt $before) { $done = $true; break } }
-    # 「中断」は走っている間だけ押せる。押した直後はまだ切り替わっていないので、1秒は待つ
+    # 「中断」（進み具合の欄）は走っている間だけ出る。押した直後はまだ切り替わっていないので、1秒は待つ
     elseif ($sw.Elapsed.TotalSeconds -gt 1) {
-      $cancel = Get-ChmonosById -Id ImportCancel -Scope (Get-ChmonosRoot) | Select-Object -First 1
+      $cancel = Get-ChmonosById -Id ImportProgressCancel -Scope (Get-ChmonosRoot) | Select-Object -First 1
       if (-not $cancel -or -not $cancel.Current.IsEnabled) { $done = $true; break }
     }
   }
   $seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
   if (-not $done) { return [pscustomobject]@{ Done = $false; Seconds = $seconds; Trace = $null; Messages = @{}; Summary = @{}; Buttons = @(); Lines = @("時間切れ（$TimeoutSeconds 秒）") } }
   # 結果の欄が描かれるのを待つ（数の欄が出るまで）
-  [void](Wait-ChmonosById -Id 'ImportSummary.FilesScanned' -TimeoutSeconds 5)
+  [void](Wait-ChmonosById -Id 'ImportSummary.ItemsAdded' -TimeoutSeconds 5)
   $result = Get-ChmonosImportResult
   [pscustomobject]@{ Done = $true; Seconds = $seconds; Trace = $result.Trace; Messages = $result.Messages; Summary = $result.Summary; Buttons = $result.Buttons; Lines = $result.Lines }
 }
