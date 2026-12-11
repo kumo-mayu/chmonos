@@ -28,7 +28,26 @@ public partial class UnityPickDialog : Window
         // 開け閉めで行を組み直すと行の部品が作り直され、止まりが一覧の外へ落ちる。選んだ行へ戻さないと、続けて矢印で動かせない
         model.Rows.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(FocusSelected, DispatcherPriority.Loaded);
         Loaded += (_, _) => FocusSelected();
-        Services.DialogFit.Prepare(this);
+        // 一覧は窓の大きさに合わせて伸びるので、中身を送る入れ物で包まない（包むと高さが決まらず伸びない）
+        Services.DialogFit.Prepare(this, scrollsItself: true);
+        ContentRendered += OnFirstRendered;
+    }
+
+    /// <summary>
+    /// 最初に出た大きさ（候補の数で決まる幅・高さ）を、小さくできる限りにして大きさを変えられるようにする。
+    /// 出る前は中身に高さを合わせるので、出た後に固定へ切り替える（深い階層のパスを広げて読めるように）
+    /// </summary>
+    private void OnFirstRendered(object? sender, EventArgs e)
+    {
+        ContentRendered -= OnFirstRendered;
+        var width = ActualWidth;
+        var height = ActualHeight;
+        SizeToContent = SizeToContent.Manual;
+        MinWidth = width;
+        MinHeight = height;
+        Width = width;
+        Height = height;
+        List.ClearValue(MaxHeightProperty);
     }
 
     private void FocusSelected()

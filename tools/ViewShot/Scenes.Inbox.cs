@@ -592,7 +592,38 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 属性の欄と「区切りの幅」。畳んだ状態でも幅の選び方が見出しの横に浮いて残らないかを見る
+        StatsAttributeScene("stats-attribute-width", "統計：属性の欄（開いた状態。「区切りの幅」の置き場）", open: true),
+        StatsAttributeScene("stats-attribute-collapsed", "統計：属性の欄を畳んだ状態（「区切りの幅」が残らないか）", open: false),
+
     ];
+
+    /// <summary>属性を評価した商品が並ぶ統計で、属性の欄を開く・畳む。</summary>
+    private static Scene StatsAttributeScene(string name, string description, bool open) => new(name, description, async context =>
+    {
+        await SeedLibraryAsync(context, count: 8, change: (index, record) => index >= 6 ? record : record with
+        {
+            Local = record.Local with { Attributes = new Dictionary<string, int> { ["かわいさ"] = 15 + (index * 15) } },
+        });
+        await context.Seed.Attributes.SaveAsync(new AttributeMaster { Attributes = [new AttributeDefinition { Name = "かわいさ" }] });
+        var main = await context.StartAsync();
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+        await SceneContext.UntilAsync(() => main.Search.TotalCount == 8, "商品を読み終える");
+        main.ShowStatsCommand.Execute(null);
+        var stats = context.Screen<StatsViewModel>();
+        stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+        await SceneContext.UntilAsync(() => stats.HasAttributeDistributions, "属性の分布が並ぶ");
+        // 欄の開閉は画面を組む時だけ読むので、書いてから検索へ出て統計へ戻し、組み直させる
+        stats.Panels["attributes"] = open;
+        main.ShowSearch();
+        main.ShowStatsCommand.Execute(null);
+        stats = context.Screen<StatsViewModel>();
+        stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+        await SceneContext.UntilAsync(() => stats.HasAttributeDistributions, "属性の分布が並ぶ");
+        await context.SettleAsync();
+        return new Shot(root);
+    });
 
     /// <summary>保管した通知を2つの月に置き、保管した通知の見方（年月）を開く。一番上の切り替えの場面が使う。</summary>
     private static async Task<InboxViewModel> OpenSeededArchiveAsync(SceneContext context)

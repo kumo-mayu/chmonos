@@ -103,6 +103,15 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        new Scene("search-detached-list", "検索（リスト）：手元の物が全部つながっていないドライブの上の商品（1・4番目）の行の札「取り外し中」", async context =>
+        {
+            var (search, root) = await StartFiltersAsync(context, detached: index => index is 1 or 4);
+            await SceneContext.UntilAsync(() => search.IsDetached("9900302") && search.IsDetached("9900305"), "取り外し中の確かめ");
+            search.IsListMode = true;
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         new Scene("search-not-on-booth", "検索の絞り込み：条件「登録のしかた」（仮のIDで登録した商品）と、絞った結果のカード", async context =>
         {
             var (search, root) = await StartFiltersAsync(context, localOnly: index => index is 2 or 5);

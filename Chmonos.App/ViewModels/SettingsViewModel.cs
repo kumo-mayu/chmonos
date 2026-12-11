@@ -1503,7 +1503,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>形式を上げる前の控え（ユーザ判断 2026-10-08）。他の行と同じく、容量とファイル数を最初から出す。</summary>
     public string FormatBackupUsageText
-        => _formatBackupsLoaded && _formatBackups is { Files: 0 } ? "控えはありません" : UsageText(_formatBackupsLoaded, _formatBackups?.Bytes, _formatBackups?.Files);
+        => _formatBackupsLoaded && _formatBackups is { Files: 0 } ? "バックアップはありません" : UsageText(_formatBackupsLoaded, _formatBackups?.Bytes, _formatBackups?.Files);
 
     public bool HasFormatBackups => _formatBackups is { Files: > 0 };
 
@@ -1545,9 +1545,9 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         }
 
         var answer = Services.Notice.Show(
-            $"データの控え {usage.Files:N0} ファイル（{Core.Models.DisplayText.Size(usage.Bytes)}）を削除します。\n\n"
-            + "削除した控えは元に戻せません。前のバージョンのChmonosに戻すときに使うものです。",
-            "控えを削除",
+            $"前のバージョン用のバックアップ {usage.Files:N0} ファイル（{Core.Models.DisplayText.Size(usage.Bytes)}）を削除します。\n\n"
+            + "削除したバックアップは元に戻せません。前のバージョンのChmonosに戻すときに使うものです。",
+            "バックアップを削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
             System.Windows.MessageBoxResult.Cancel);
@@ -1562,7 +1562,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         {
             if (await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.DeleteFormatBackups()) is Core.Commands.CommandResult.Failed failed)
             {
-                Services.Notice.Show(failed.Message, "控えを削除", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Services.Notice.Show(failed.Message, "バックアップを削除", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
         finally

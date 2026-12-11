@@ -1300,7 +1300,7 @@ public sealed class CommandHandler
             case UiCommand.DeleteFormatBackups:
                 if (_storeRoot is null)
                 {
-                    return new CommandResult.Failed("保存先が分からないため、控えを削除できませんでした。");
+                    return new CommandResult.Failed("保存先が分からないため、前のバージョン用のバックアップを削除できませんでした。");
                 }
 
                 try
@@ -1312,7 +1312,7 @@ public sealed class CommandHandler
                 {
                     // 途中まで消えていても、残りは次に押せば消える（控えは戻すときにしか使わない）
                     Diagnostics.AppLog.Error("控えの削除", exception);
-                    return new CommandResult.Failed($"控えを削除できませんでした。{Services.FailureText.Cause(exception)}");
+                    return new CommandResult.Failed($"前のバージョン用のバックアップを削除できませんでした。{Services.FailureText.Cause(exception)}");
                 }
 
             case UiCommand.RestoreBackup restore:
