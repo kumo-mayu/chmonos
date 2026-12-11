@@ -612,7 +612,7 @@ public partial class App : Application
         {
             Core.Diagnostics.AppLog.Error("形式を上げる前の控え", exception);
             Services.Notice.Show(
-                "データの控えを作れなかったため、開けませんでした。ディスクの空きを確かめてから、もう一度開いてください。",
+                "前のバージョン用のバックアップを作れなかったため、開けませんでした。ディスクの空きを確かめてから、もう一度開いてください。",
                 "Chmonos", MessageBoxButton.OK, MessageBoxImage.Error);
             return false;
         }

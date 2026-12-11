@@ -90,7 +90,7 @@ public class StoreFormatStartupTests
 
         Assert.Equal(before, MarkerText(root));
         var notice = Assert.Single(app.Notices);
-        Assert.StartsWith("データの控えを作れなかったため、開けませんでした。", notice.Text, StringComparison.Ordinal);
+        Assert.StartsWith("前のバージョン用のバックアップを作れなかったため、開けませんでした。", notice.Text, StringComparison.Ordinal);
         return Task.CompletedTask;
     });
 

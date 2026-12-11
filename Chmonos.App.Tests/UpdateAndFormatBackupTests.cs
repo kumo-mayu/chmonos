@@ -101,7 +101,7 @@ public class UpdateAndFormatBackupTests
         var settings = new SettingsViewModel(app.Services, main);
         await UiThread.Until(() => !settings.IsLoading, "設定を読み終わる");
 
-        Assert.Equal("控えはありません", settings.FormatBackupUsageText);
+        Assert.Equal("バックアップはありません", settings.FormatBackupUsageText);
         Assert.False(settings.DeleteFormatBackupsCommand.CanExecute(null));
     });
 
@@ -131,7 +131,7 @@ public class UpdateAndFormatBackupTests
 
         app.Answer = _ => MessageBoxResult.OK;
         settings.DeleteFormatBackupsCommand.Execute(null);
-        await UiThread.Until(() => settings.FormatBackupUsageText == "控えはありません", "消える");
+        await UiThread.Until(() => settings.FormatBackupUsageText == "バックアップはありません", "消える");
         Assert.False(Directory.Exists(Path.Combine(root, StoreFormat.BackupsDirName)));
     });
 }
