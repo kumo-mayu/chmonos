@@ -74,7 +74,15 @@ public static class OwnerOnlyFile
         var rules = security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
             .Cast<FileSystemAccessRule>()
             .ToList();
-        return rules.Count > 0 && rules.All(rule => !rule.IsInherited && allowed.Contains((SecurityIdentifier)rule.IdentityReference));
+        // ラムダの中だと解析器が上の IsWindows の確かめを辿れず警告になるので、ループで書く
+        foreach (var rule in rules)
+        {
+            if (rule.IsInherited || !allowed.Contains((SecurityIdentifier)rule.IdentityReference))
+            {
+                return false;
+            }
+        }
+        return rules.Count > 0;
     }
 
     [SupportedOSPlatform("windows")]
