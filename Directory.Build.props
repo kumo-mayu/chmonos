@@ -21,4 +21,19 @@
     <Product>Chmonos</Product>
     <Copyright>Copyright 2026 kumo_mayu</Copyright>
   </PropertyGroup>
+
+  <!--
+    ImageSharp 3.1.12 の脆弱性の知らせのうち、当たらない物だけを黙らせる（ユーザ判断 2026-12-11：案A）。
+    画像は全部 ImageLimits を通して読み、形式は jpg・png・gif・webp・bmp だけ・メタデータは読まない。
+    TIFF の読み書き（5件）と ICC の解析（gwg2）には届かない。直った 3.2 以降はビルドにライセンスキーが要るので上げていない。
+    読む形式に当たる知らせが新しく出たら、ここに足さずに版を上げる
+  -->
+  <ItemGroup>
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-v76p-62qx-wwq2" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+  </ItemGroup>
 </Project>
