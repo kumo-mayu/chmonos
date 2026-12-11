@@ -35,6 +35,11 @@ public sealed class OrderedVariationInput : ViewModelBase
     /// <summary>BOOTH の今の値段があるか。無い行（種類を指さない購入・消えた版）では「現在 -」を出さない。</summary>
     public bool HasListPrice => ListPrice is not null;
 
+    /// <summary>
+    /// 畳んだ（買っていない）行の名前の右に今の価格を出すか（ユーザ判断 2026-12-11・E1）。買った行は下の段の「現在」で出すので2回出さない
+    /// </summary>
+    public bool ShowsFoldedPrice => HasListPrice && !IsPurchased;
+
     /// <summary>BOOTH側に現存しない購入記録か。</summary>
     public bool IsGone { get; init; }
 
@@ -150,6 +155,7 @@ public sealed class OrderedVariationInput : ViewModelBase
         }
 
         OnPropertyChanged(nameof(CanAddPurchase));
+        OnPropertyChanged(nameof(ShowsFoldedPrice));
         RelayCommand.RaiseCanExecuteChanged();
         PurchasedChanged?.Invoke();
     }

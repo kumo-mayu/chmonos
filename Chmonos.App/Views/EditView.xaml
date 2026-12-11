@@ -944,9 +944,9 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,16" />
 
                         <!--
-                            購入記録（案A・ユーザ判断）。**種類の行はお金のことだけ**にし、印を付けても形を変えない：
-                            値段・誰のためか・［＋］（この版をもう1回買った）を常に並べ、印が無いときは灰色にする
-                            （以前は印を付けるたびに行が3段に膨らみ、選び欄や札も出入りして分かりにくかった）。
+                            購入記録（案A・ユーザ判断）。**種類の行はお金のことだけ**にする。
+                            印の無い（買っていない）行はチェック・名前・今の価格の1行に畳み、印を付けた行だけ値段・誰のためか・日付・［＋ 追加購入］を出す
+                            （ユーザ判断 2026-12-11・E1。前は印を付けても形を変えず、印が無い行も灰色で並べていた）。
                             ファイルの結び付けは下の「ファイルの種類分け」だけで行い、ここには数だけ出す。
                             種類の多い商品では膨大になるので、この欄だけ畳める。畳んだかどうかは次の商品へ進んでも保つ
                         -->
@@ -993,11 +993,21 @@
                                                                     Visibility="{Binding IsGone, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                                 <TextBlock Text="BOOTHに現存しない" FontSize="10" Foreground="{DynamicResource TextFaint}" />
                                                             </Border>
+                                                            <!-- 畳んだ（買っていない）行は、チェック・名前・今の価格の1行（ユーザ判断 2026-12-11・E1）。開いた行は下の段に「現在」を出す -->
+                                                            <TextBlock Text="{Binding ListPriceText, StringFormat=現在 {0}}" Style="{StaticResource Caption}"
+                                                                       VerticalAlignment="Center" Margin="10,0,0,0"
+                                                                       AutomationProperties.AutomationId="EditVariationFoldedPrice"
+                                                                       Visibility="{Binding ShowsFoldedPrice, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                         </StackPanel>
                                                     </DockPanel>
 
-                                                    <!-- 値段・誰のためか・日付・［＋］。2段に分ける（日付を足すと右の欄の幅に収まらない）。印が無いときも出して灰色にする（印を付けるたびに行が膨らまないように） -->
-                                                    <StackPanel Margin="22,6,0,0" IsEnabled="{Binding IsPurchased}">
+                                                    <!--
+                                                        値段・誰のためか・日付・［＋］。2段に分ける（日付を足すと右の欄の幅に収まらない）。
+                                                        チェックした行だけ出す（ユーザ判断 2026-12-11・E1。前は印が無いときも灰色で出し、行が膨らまないようにしていたが、
+                                                        買っていない行が多い商品で欄が長くなった）。チェックを外しても入れた値は消さない（畳むだけ）
+                                                    -->
+                                                    <StackPanel Margin="22,6,0,0"
+                                                                Visibility="{Binding IsPurchased, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                         <StackPanel Orientation="Horizontal" Margin="0">
                                                         <TextBlock Text="¥" VerticalAlignment="Center" Style="{StaticResource Caption}" />
                                                         <!-- 空欄は0円として記録する（ユーザ判断 2026-09-29：未入力を無くす）。空欄のときは薄い 0 を出す -->
