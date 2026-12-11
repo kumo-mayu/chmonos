@@ -119,7 +119,7 @@ public sealed class ListCondition(
 /// 数の分からない商品（値段を入れていない・BOOTH に無い）は範囲のどこにも入らない。
 /// </summary>
 /// <param name="values">商品の数（価格なら種類ごと）。</param>
-/// <param name="hasCondition">片側でも効かせているか。効かせた側の境が空でも、数の分かる商品だけに絞る。</param>
+/// <param name="hasCondition">片側でも効かせているか、未設定の商品を外すか。真なら境が空でも、数の分かる商品だけに絞る。</param>
 /// <param name="min">下限。null は制限しない。</param>
 /// <param name="max">上限。null は制限しない。</param>
 /// <param name="includeUnpriced">数の分からない商品も足すか（価格だけ）。除くときも足す。</param>
