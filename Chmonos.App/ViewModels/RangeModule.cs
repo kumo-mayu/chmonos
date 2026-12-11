@@ -475,11 +475,12 @@ public sealed class RangeModule : SearchModule
 
     /// <summary>
     /// どちらかの欄に字があれば条件になっている（空欄の側は制限しない・ユーザ判断 2026-12-11・Q3）。
+    /// スキ数のように「未設定の商品も表示」を持たない条件は、足しただけ（上下とも空）では絞らない。
     ///
-    /// 足しただけ（上下とも空）では絞らない。前は足した時点で両側が効いて、数の分からない商品——値段を入れていない・
-    /// BOOTH に無い——を外していた（ユーザ指示 2026-09-16）。数の分かる商品だけにしたいときは、下限に 0 と打つ。
+    /// 「未設定の商品も表示」を持つ価格は、上下とも空でもチェックを外していれば未設定の商品を外す（同日・案B）。
+    /// 空欄の間だけチェックが効かないと、チェックの文と結果が食い違って見えるため。本体の読み方（<c>SearchModuleConditions.From</c>）と同じ
     /// </summary>
-    protected override bool HasCondition => HasMin || HasMax;
+    protected override bool HasCondition => HasMin || HasMax || (SupportsUnpriced && !_includeUnpriced);
 
     public override bool SupportsExclude => true;
 

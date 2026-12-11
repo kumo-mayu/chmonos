@@ -8,7 +8,7 @@ namespace Chmonos.App.Tests;
 /// <summary>
 /// 数の範囲の「空欄＝制限なし」（ユーザ判断 2026-12-11・Q3）。片側を切るチェックを無くし、欄が空の側は制限しない。
 /// 保存した検索・URL の形（<c>MinEnabled</c>／<c>MaxEnabled</c>）は変えず、前の版で保存した境も同じ当たり方で読む。
-/// 商品は払った額 500円・3,000円・未設定の3件
+/// 商品は払った額 500円・3,000円・未設定の3件。価格は画面と同じく「払った額が未設定の商品も表示」を持つ（既定は切。上下とも空欄でも未設定の商品を外す・案B）
 /// </summary>
 public class SearchRangeNoLimitTests
 {
@@ -50,6 +50,7 @@ public class SearchRangeNoLimitTests
             Floor = 100,
             SupportsOutliers = true,
             NoOutlierSource = SearchModuleConditions.PaidSource,
+            SupportsUnpriced = true,
         };
         module.RefreshBounds();
         return module;
@@ -62,18 +63,24 @@ public class SearchRangeNoLimitTests
     }
 
     [Fact]
-    public void 足しただけでは絞らず_上下とも空欄で_つまみは両端()
+    public void 足しただけでは上下とも空欄で_つまみは両端_境では絞らず未設定の商品だけを外す()
     {
         var module = Price();
 
         Assert.Equal((string.Empty, string.Empty), (module.MinText, module.MaxText));
-        Assert.False(module.IsActive);
         Assert.Equal((0d, 100d), (module.LowPosition, module.HighPosition));
-        Assert.Equal("1,2,3", Passing(module));
+        Assert.True(module.IsActive);
+        Assert.Equal("1,2", Passing(module));
 
         var state = module.Save();
         Assert.False(state.MinEnabled);
         Assert.False(state.MaxEnabled);
+        Assert.False(state.Flag);
+
+        // 「払った額が未設定の商品も表示」を入れると、何も絞らない
+        module.IncludeUnpriced = true;
+        Assert.False(module.IsActive);
+        Assert.Equal("1,2,3", Passing(module));
     }
 
     [Fact]
@@ -113,7 +120,7 @@ public class SearchRangeNoLimitTests
         module.HighPosition = 100;
 
         Assert.Equal((string.Empty, string.Empty), (module.MinText, module.MaxText));
-        Assert.False(module.IsActive);
+        Assert.Equal("1,2", Passing(module));
     }
 
     [Fact]
@@ -146,10 +153,13 @@ public class SearchRangeNoLimitTests
         module.MinText = "100";
         module.MaxText = "900";
 
+        module.IncludeUnpriced = true;
+
         module.Clear();
 
         Assert.Equal((string.Empty, string.Empty), (module.MinText, module.MaxText));
-        Assert.False(module.IsActive);
+        Assert.False(module.IncludeUnpriced);
+        Assert.Equal("1,2", Passing(module));
     }
 
     [Fact]
@@ -168,7 +178,8 @@ public class SearchRangeNoLimitTests
         // 切っていた側の字は使っていなかった
         { false, "1000", true, "5000", "1,2" },
         { true, "1000", false, "2000", "2" },
-        { false, "100", false, "200", "1,2,3" },
+        // 両方切っていた物は、境では絞らない（未設定の商品は「未設定の商品も表示」が切なので外す・案B）
+        { false, "100", false, "200", "1,2" },
 
         // 効いていたのに両方とも空（前の版で「×」を2つ押した物）は、数の分かる商品だけ
         { true, string.Empty, true, string.Empty, "1,2" },
@@ -208,5 +219,22 @@ public class SearchRangeNoLimitTests
         var rewritten = SearchModuleConditions.From(module.Save())!;
         rewritten.Prepare(Context);
         Assert.Equal(expected, string.Join(",", Items.Where(item => rewritten.Matches(item, Context)).Select(item => item.Id[^1..])));
+    }
+
+    [Theory]
+    [InlineData(false, "1,2")]
+    [InlineData(true, "1,2,3")]
+    public void 上下とも空欄でも_未設定の商品も表示が切なら未設定の商品を外し_本体の読み方とも同じ(bool unpriced, string expected)
+    {
+        // チェックの文と結果を合わせる（ユーザ判断 2026-12-11・案B。前は空欄の間はチェックが効かず、切でも未設定の商品が出た）
+        var module = Price();
+        module.IncludeUnpriced = unpriced;
+        Assert.Equal(!unpriced, module.IsActive);
+        Assert.Equal(expected, Passing(module));
+
+        var core = SearchModuleConditions.From(module.Save())!;
+        core.Prepare(Context);
+        Assert.Equal(!unpriced, core.IsActive);
+        Assert.Equal(expected, string.Join(",", Items.Where(item => core.Matches(item, Context)).Select(item => item.Id[^1..])));
     }
 }

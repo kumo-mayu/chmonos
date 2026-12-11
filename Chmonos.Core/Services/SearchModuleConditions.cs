@@ -330,9 +330,11 @@ public static class SearchModuleConditions
         {
             var source = range.Sources.Contains(state.Choice ?? string.Empty) ? state.Choice : range.Sources.FirstOrDefault();
             var outliers = range.SupportsOutliers && state.IgnoreOutliers && source != range.NoOutlierSource;
+            // 「未設定の商品も表示」を持つ条件（価格）は、境が無くてもチェックを外していれば未設定の商品を外す
+            // （チェックの文と結果を合わせる・ユーザ判断 2026-12-11・案B。画面の RangeModule.HasCondition と同じ）
             return new RangeCondition(
                 item => range.Values(item, source),
-                state.MinEnabled || state.MaxEnabled,
+                state.MinEnabled || state.MaxEnabled || (range.SupportsUnpriced && !state.Flag),
                 state.MinEnabled ? ParseAmount(state.Min) : null,
                 state.MaxEnabled ? ParseAmount(state.Max) : null,
                 range.SupportsMatchAll && state.MatchAll,

@@ -121,15 +121,30 @@ public class SearchPriceUnpricedTests
 
         Assert.True(module.SupportsUnpriced);
 
-        // 足しただけ（上下とも空欄）では絞らない（Q3）。下限に 0 と打つと、払った額のある商品だけになる
-        Assert.Equal(2, search.ListItems.Count);
-        module.MinText = "0";
-        await UiThread.Until(() => search.ListItems.Count == 1, "下限 0 で絞り直す");
+        // 上下とも空欄でも、チェック「払った額が未設定の商品も表示」が切なら、その文のとおり未設定の商品は出ない（案B）
+        Assert.Equal((SearchViewModel.UnpricedLabel, false), (module.UnpricedLabel, module.IncludeUnpriced));
+        await UiThread.Until(() => search.ListItems.Count == 1, "足しただけで未設定の商品を外す");
         Assert.Equal(["9900611"], search.ListItems.Select(card => card.Item.Id));
 
         module.IncludeUnpriced = true;
+        await UiThread.Until(() => search.ListItems.Count == 2, "チェックを入れると未設定の商品も出る");
         Assert.Equal(["9900611", "9900612"], search.ListItems.Select(card => card.Item.Id).Order(StringComparer.Ordinal));
+
+        module.IncludeUnpriced = false;
+        await UiThread.Until(() => search.ListItems.Count == 1, "チェックを外すとまた外す");
     });
+
+    [Fact]
+    public void チェックを持たないスキ数は_上下とも空欄なら絞らない()
+    {
+        var likes = new RangeModule(SearchModuleKind.WishList, (item, _) => Prices[item.Id], string.Empty) { AllValuesOf = _ => [10] };
+        likes.RefreshBounds();
+        Assert.False(likes.IsActive);
+        Assert.Equal(7, Passing(likes).Length);
+
+        var core = SearchModuleConditions.From(likes.Save())!;
+        Assert.False(core.IsActive);
+    }
 
     [Fact]
     public Task チェックの文は_払った額の間は払った額_BOOTH価格の間はBOOTH価格と言う() => TestApp.Run(async app =>

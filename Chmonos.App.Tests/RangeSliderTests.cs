@@ -124,12 +124,12 @@ public class RangeSliderTests
     });
 
     [Fact]
-    public void 検索の価格と属性と最近は_つまみ2つの1本で_片側を切るチェックと消すボタンは無い()
+    public void 検索の価格と属性と最近とプラグインの数は_つまみ2つの1本で_片側を切るチェックと消すボタンは無い()
     {
         var view = XDocument.Load(Path.Combine(ViewsFolder(), "SearchView.xaml"));
         var sliders = view.Descendants().Where(e => e.Name.LocalName == "RangeSlider").ToList();
 
-        Assert.Equal(3, sliders.Count);
+        Assert.Equal(4, sliders.Count);
         Assert.Contains(sliders, e => (string?)e.Attribute("LowerAutomationId") == "SearchAttributeMinSlider"
             && (string?)e.Attribute("UpperAutomationId") == "SearchAttributeMaxSlider"
             && (string?)e.Attribute("SmallChange") == "1");
@@ -140,6 +140,11 @@ public class RangeSliderTests
         Assert.DoesNotContain("MinEnabled", range);
         Assert.DoesNotContain("ClearMinCommand", range);
         Assert.Contains("controls:RangeSlider", range);
+
+        // 数の欄の Min・Max を切るチェックと消すボタンは、プラグインの情報の数の欄にも無い（日付の欄は Dates の SinceEnabled を使う）
+        Assert.DoesNotContain("MinEnabled", text);
+        Assert.DoesNotContain("MaxEnabled", text);
+        Assert.DoesNotContain("ClearMaxCommand", text);
     }
 
     private static string ViewsFolder([CallerFilePath] string here = "")

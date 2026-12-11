@@ -117,7 +117,7 @@
 | list | category・boothTag・shop・unityProject・path | `values`・`match`（`any`・`all`。AND を持たない種類は OR）・`includeFavoriteShops`（shop） |
 | avatar | avatar | `avatars`（ID）・`bases`（素体名）・`match`・`viaBase`（既定 true）・`ownedVariationsOnly`（既定 false・持っているバリエーションの分だけ）・`viaConversion`（既定 false・画面の「変換経由を含める」）・`matched`（既定 true）・`unspecified`（既定 false） |
 | profile | profile | `sourceAvatars`・`sourceBases`（変換元・逆方向で当てる）・`destinationAvatars`・`destinationBases`（変換先・順方向）・`viaBase`（既定 true）・`includeUnconfirmed`（既定 true・確認待ちも含める）・`showCounterpart`（既定 false・片方だけのとき、組み合わせられるプロファイルも）・`requireBoth`（既定 false・両方送ったとき、両方を持つ商品のみ）。何も送らなければプロファイルの商品すべて。欄の中は OR だけ（2026-11-09） |
-| range | wishCount・price | `min`・`max`・`source`（`paid`・`booth`）・`allVariations`・`includeUnknown`・`ignoreOutliers`（既定 true） |
+| range | wishCount・price | `min`・`max`・`source`（`paid`・`booth`）・`allVariations`・`includeUnknown`（price で false なら min・max が無くても値の無い商品を外す）・`ignoreOutliers`（既定 true） |
 | date | publishedAt・acquiredAt | `from`・`to`（`YYYY-MM-DD`）・`scope`（`first`・`all`。入手日） |
 | attribute | attribute | `ranges`（`name`・`min`・`max`。省いた側は端まで＝0・100）・`match` |
 | userTag | userTag | `tags`（`top`・`subs`・`match`・`noSub`）・`match` |

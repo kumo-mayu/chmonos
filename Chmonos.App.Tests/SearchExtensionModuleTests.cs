@@ -775,4 +775,64 @@ public class SearchExtensionModuleTests
         Assert.Equal(ExtensionCondition.Reference(Ns, "polygons"), restored.Reference);
         Assert.Equal("2000", restored.MinText);
     });
+
+    [Fact]
+    public Task 数の欄で前の版に切った側は_開くと空欄の制限なしに読み替え_当たり方と指紋は変わらない() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        // 前の版は片側をチェックで切れた。切った下限の字（5000）は効いていなかったので、3000以下の2件（1000・2500.5）が当たる
+        var old = Chmonos.Query.Search.ConditionKinds.ToState(new() { Kind = "extension", Namespace = Ns, Field = "polygons", Max = 3000 })
+            with { Min = "5000", MinEnabled = false, MaxEnabled = true };
+        var module = Open(search, old);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "切った下限は効かない");
+
+        Assert.Equal(((string?)null, "3000", false, true), (module.MinText, module.MaxText, module.HasMin, module.HasMax));
+        Assert.Equal(0, module.LowPosition);
+        Assert.Equal("作り物の道具：ポリゴン数：3000枚以下", module.SummaryText);
+        var saved = module.Save();
+        Assert.Equal(((string?)null, true, true), (saved.Min, saved.MinEnabled, saved.MaxEnabled));
+        Assert.Equal(old.Fingerprint, saved.Fingerprint);
+
+        // 上限を切った状態も同じ（字の残った上限は空欄に）
+        var oldHigh = old with { Min = "2000", MinEnabled = true, Max = "1500", MaxEnabled = false };
+        var high = Open(search, oldHigh);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "2000以上の2件");
+        Assert.Equal(("2000", (string?)null), (high.MinText, high.MaxText));
+        Assert.Equal(oldHigh.Fingerprint, high.Save().Fingerprint);
+    });
+
+    [Fact]
+    public Task 数の欄のつまみを自分の端へ寄せると_その側は空欄の制限なしになる() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+        var module = Add(search, "作り物の道具：ポリゴン数");
+        await app.SettleAsync();
+
+        module.MinText = "2000";
+        module.MaxText = "5000";
+        await UiThread.Until(() => search.ResultSummary == "1 件", "範囲で絞る");
+        Assert.Equal(("2000枚", "5000枚"), (module.MinValueText, module.MaxValueText));
+
+        module.LowPosition = 0;
+        module.HighPosition = 100;
+        await UiThread.Until(() => search.ResultSummary == "3 件", "端へ寄せると制限なし");
+        Assert.Equal(((string?)null, (string?)null), (module.MinText, module.MaxText));
+        Assert.Equal(("下限なし", "上限なし"), (module.MinValueText, module.MaxValueText));
+        Assert.Equal(((string?)null, (string?)null, true, true), (module.Save().Min, module.Save().Max, module.Save().MinEnabled, module.Save().MaxEnabled));
+    });
+
+    [Fact]
+    public Task 日付の欄で切った終わりは_読み替えずに字とチェックを残す() => TestApp.Run(async app =>
+    {
+        var search = await StartLoadedAsync(app);
+
+        // 日付の欄は「始まり」「終わり」のチェックを今も持つ（同じ Min・Max を使うが、数の欄の読み替えを当てない）
+        var state = Chmonos.Query.Search.ConditionKinds.ToState(new() { Kind = "extension", Namespace = Ns, Field = "made", From = new DateOnly(2026, 2, 1) })
+            with { Max = "2026-04-30", MaxEnabled = false };
+        var module = Open(search, state);
+        await UiThread.Until(() => search.ResultSummary == "2 件", "終わりは効かない");
+        Assert.Equal(("2026-04-30", false), (module.Dates.TillText, module.Dates.TillEnabled));
+        Assert.Equal(("2026-04-30", false), (module.Save().Max, module.Save().MaxEnabled));
+    });
 }
