@@ -165,7 +165,7 @@ flowchart LR
 | 「同じ商品をBOOTHで探す」 | 名前の枠 | クリック → 窓 | 自動で探す | BOOTH で見つからない商品 | ItemFindOnBooth・ItemView.xaml:667 |
 | 「ユーザータグ」「BOOTHのタグ」の三角 | 名前の枠 | クリック | 畳む | いつも | ItemUserTagsExpander／ItemBoothTagsExpander・ItemView.xaml:681,715 |
 | 「残り n を表示」 | BOOTHのタグ | クリック | 全部出す・戻す | タグが多い時 | —・App.xaml:629 |
-| 「バリエーション」の三角 | 右の列 | クリック | 畳む | バリエーションがある時 | ItemVariationsToggle・ItemView.xaml:746 |
+| 「バリエーション」の三角・見出しの帯 | 右の列 | クリック | 畳む・開く（帯のどこでも。2026-12-11 から。前は三角だけ） | バリエーションがある時 | ItemVariationsToggle・HeaderClickToggle・ItemView.xaml:784 |
 | 「対応アバター」の三角 | 右の列 | クリック | 畳む | いつも | ItemAvatarsExpander・ItemAvatarsPanel.xaml:79 |
 | 「すべて確認済みにする」 | 対応アバター | クリック | 全部確認済み | 確認待ちがある時 | ItemAvatarConfirmAll・ItemAvatarsPanel.xaml:100 |
 | 「表示する」 | 対応アバター | クリック | 判定した結果を出す | 開いている間に判定が終わった時 | ItemShowDetectedAvatars・ItemAvatarsPanel.xaml:119 |
@@ -178,7 +178,7 @@ flowchart LR
 | 「消したもの n 件」・「戻す」 | 対応アバター | クリック | 外した物を戻す | 外した物がある時 | ItemRejectedAvatarsExpander／ItemRejectedAvatarRestore・ItemAvatarsPanel.xaml:445,462 |
 | 「属性」の三角 | 右の列 | クリック | 畳む | いつも | ItemAttributesExpander・ItemView.xaml:851 |
 | 「メモ」の欄 | 右の列 | 打つ | 自動で保存 | 商品ページの時（編集画面の中では読むだけ） | ItemMemo・ItemView.xaml:904 |
-| 「ローカルファイル」の三角 | 右の列 | クリック | 畳む | いつも | ItemFilesToggle・ItemFilesPanel.xaml:177 |
+| 「ローカルファイル」の三角・見出しの帯 | 右の列 | クリック | 畳む・開く（帯のどこでも。「追加…」などのボタンでは開閉しない。2026-12-11 から） | いつも | ItemFilesToggle・HeaderClickToggle・ItemFilesPanel.xaml:219 |
 | 「Unityで画像を選択…」 | ローカルファイルの見出し | クリック | Unity で画像を選ぶ | 選べる画像がある時 | ItemSelectImageInUnity・ItemFilesPanel.xaml:192 |
 | 「追加…」 | ローカルファイルの見出し | クリック → 窓 | ファイルを紐付ける | いつも | ItemAttachFiles・ItemFilesPanel.xaml:199 |
 | フォルダ名・「開く ▾」（「エクスプローラで開く」「パスをコピー」） | フォルダの行 | クリック | 開く・コピー | フォルダがある時 | ItemFolderName／ItemFolderOpenMenu・ItemFilesPanel.xaml:231,240 |
