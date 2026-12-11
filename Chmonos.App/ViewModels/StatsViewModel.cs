@@ -201,6 +201,17 @@ public sealed class StatsPanelsViewModel(Services.StatsPanels memory)
     }
 }
 
+/// <summary>統計の上のタブの1つ。</summary>
+public sealed class StatsTabRow
+{
+    public required string Key { get; init; }
+
+    public required string Label { get; init; }
+
+    /// <summary>読み上げ・自動操作の ID（表示の字ではなく英字の鍵で引く。設定のカテゴリと同じ）。</summary>
+    public string AutomationId => $"StatsTab.{Key}";
+}
+
 /// <summary>期間の選び方の種類（ユーザ判断 2026-11-18・open.md 104）。</summary>
 public enum StatsRangeKind
 {
@@ -332,6 +343,50 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>欄を開いているか（次の起動まで覚える）。</summary>
     public StatsPanelsViewModel Panels { get; }
+
+    // ---- タブ（2026-12-11・UI/UX 改善 §6：1枚の縦長の画面と、期間の効く欄・効かない欄が混ざっていたのを3つに分けた） ----
+
+    private static readonly (string Key, string Label)[] s_tabs =
+    [
+        ("spending", "支出・所持"),
+        ("storage", "容量・整理"),
+        ("tags", "タグ・属性"),
+    ];
+
+    private IReadOnlyList<StatsTabRow>? _tabRows;
+
+    public IReadOnlyList<StatsTabRow> Tabs => _tabRows ??= [.. s_tabs.Select(tab => new StatsTabRow { Key = tab.Key, Label = tab.Label })];
+
+    /// <summary>選んでいるタブの鍵。アプリを閉じるまで覚える（<see cref="Services.StatsPanels.Tab"/>）。</summary>
+    public string SelectedTab
+    {
+        get => s_tabs.Any(tab => tab.Key == _services.StatsPanels.Tab) ? _services.StatsPanels.Tab : s_tabs[0].Key;
+        set
+        {
+            if (value is null || s_tabs.All(tab => tab.Key != value) || value == SelectedTab)
+            {
+                return;
+            }
+
+            _services.StatsPanels.Tab = value;
+            foreach (var name in new[] { nameof(SelectedTab), nameof(ShowsSpending), nameof(ShowsStorage), nameof(ShowsTags), nameof(ShowsPeriodControls) })
+            {
+                OnPropertyChanged(name);
+            }
+        }
+    }
+
+    public bool ShowsSpending => SelectedTab == "spending";
+
+    public bool ShowsStorage => SelectedTab == "storage";
+
+    public bool ShowsTags => SelectedTab == "tags";
+
+    /// <summary>
+    /// 期間の欄を出すか。「容量・整理」は全部を数える欄だけなので出さない（選んでも何も変わらない欄を出さない）。
+    /// 「タグ・属性」はユーザータグが期間で変わるので出す
+    /// </summary>
+    public bool ShowsPeriodControls => !ShowsStorage;
 
     public void OnLeaving() => _leaving.Cancel();
 
@@ -758,20 +813,6 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
             : $"この期間に、金額の記録が無い商品が {period.UnpricedItemCount:N0} 件あります。その分は期間の支出に入っていません。";
 
     public bool HasUnpricedNote => UnpricedNote.Length > 0;
-
-    /// <summary>
-    /// 帯に出ている数と同じ商品（今の期間のぶん）を、編集の画面の順に積んで開く。
-    /// 検索の選択の帯の「まとめて編集する」と同じ口（<see cref="MainViewModel.ShowEditAsync"/>）。
-    /// 数えている物は、無料・貰った物だけの商品も含む（0円と未入力は編集画面の空欄が 0 で記録されるため見分けられない）
-    /// </summary>
-    public RelayCommand EditUnpricedCommand => new(() =>
-    {
-        var ids = Period?.UnpricedItemIds ?? [];
-        if (ids.Count > 0)
-        {
-            _main.ShowEditAsync(ids).Forget();
-        }
-    });
 
     public string SizeText => Core.Models.DisplayText.Size(_snapshot?.PhysicalBytes ?? 0);
 
@@ -1563,6 +1604,20 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
                 Count = _snapshot.Backlog.MissingFileCount,
                 Severity = "Bad",
                 OpenCommand = new RelayCommand(ShowMissing),
+            });
+        }
+
+        // 金額の記録が無い商品を、編集の画面の順に積んで開く（検索の選択の帯の「まとめて編集する」と同じ口）。
+        // 「容量・整理」のタブは全期間で数えるので、期間に関係なく全部（2026-12-11 に支出の上の帯のボタンからここへ移した）。
+        // 数えている物は、無料・貰った物だけの商品も含む（0円と未入力は編集画面の空欄が 0 で記録されるため見分けられない）
+        if (_snapshot.UnpricedItemIds is { Count: > 0 } unpriced)
+        {
+            Backlog.Add(new BacklogRowViewModel
+            {
+                Label = "金額が未設定",
+                Count = unpriced.Count,
+                Severity = "Plain",
+                OpenCommand = new RelayCommand(() => _main.ShowEditAsync(unpriced).Forget()),
             });
         }
     }

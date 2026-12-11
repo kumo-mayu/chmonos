@@ -538,7 +538,7 @@ internal static partial class Scenes
         }),
 
         // 行の名前と ID を付けたときに、木（peers）と見た目の前後を比べるために足した（2026-09-30）
-        new Scene("stats", "統計：作り物の商品8件（ショップ・ディスク使用量の内訳の行）", async context =>
+        new Scene("stats", "統計：作り物の商品8件・「支出・所持」のタブ（タイル・支出の推移・アバター・ショップ）", async context =>
         {
             var (main, root) = await OpenLibraryAsync(context);
             main.ShowStatsCommand.Execute(null);
@@ -550,8 +550,20 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 3タブ化（2026-12-11）で「容量・整理」に移した欄の並び
+        new Scene("stats-storage", "統計：作り物の商品8件・「容量・整理」のタブ（ディスク使用量の内訳・未処理・容量の大きい商品・手元の状態）", async context =>
+        {
+            var (main, root) = await OpenLibraryAsync(context);
+            main.ShowStatsCommand.Execute(null);
+            var stats = context.Screen<StatsViewModel>();
+            stats.SelectedTab = "storage";
+            await SceneContext.UntilAsync(() => !stats.IsLoading && stats.Categories.Count > 0, "統計の行が並ぶ");
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         // 同じ中身の置き場の行（Controls/PathLine。U5 2026-12-01）。長いパスを細い幅で間を省いて出せるかを見る
-        new Scene("stats-duplicates", "統計：同じ中身のファイルが2か所にある行（長い置き場のパスを PathLine で出す）", async context =>
+        new Scene("stats-duplicates", "統計：「容量・整理」のタブ。同じ中身のファイルが2か所にある行（長い置き場のパスを PathLine で出す・期間の欄は出ない）", async context =>
         {
             var copy = Fake.Zip(@"控え\とても深いフォルダの中の\さらに深い作り物のフォルダ\item3.zip");
             await SeedLibraryAsync(context, count: 8, change: (index, record) => index == 3
@@ -564,6 +576,7 @@ internal static partial class Scenes
             main.ShowStatsCommand.Execute(null);
             var stats = context.Screen<StatsViewModel>();
             stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+            stats.SelectedTab = "storage";
             await SceneContext.UntilAsync(() => stats.HasDuplicates, "同じ中身の行が並ぶ");
             await context.SettleAsync();
             return new Shot(root);
@@ -598,12 +611,12 @@ internal static partial class Scenes
         }),
 
         // 属性の欄と「区切りの幅」。畳んだ状態でも幅の選び方が見出しの横に浮いて残らないかを見る
-        StatsAttributeScene("stats-attribute-width", "統計：属性の欄（開いた状態。「区切りの幅」の置き場）", open: true),
-        StatsAttributeScene("stats-attribute-collapsed", "統計：属性の欄を畳んだ状態（「区切りの幅」が残らないか）", open: false),
+        StatsAttributeScene("stats-attribute-width", "統計：「タグ・属性」のタブ。属性の欄（開いた状態。「区切りの幅」の置き場）", open: true),
+        StatsAttributeScene("stats-attribute-collapsed", "統計：「タグ・属性」のタブ。属性の欄を畳んだ状態（「区切りの幅」が残らないか）", open: false),
 
     ];
 
-    /// <summary>属性を評価した商品が並ぶ統計で、属性の欄を開く・畳む。</summary>
+    /// <summary>属性を評価した商品が並ぶ統計の「タグ・属性」のタブで、属性の欄を開く・畳む。</summary>
     private static Scene StatsAttributeScene(string name, string description, bool open) => new(name, description, async context =>
     {
         await SeedLibraryAsync(context, count: 8, change: (index, record) => index >= 6 ? record : record with
@@ -625,6 +638,7 @@ internal static partial class Scenes
         main.ShowStatsCommand.Execute(null);
         stats = context.Screen<StatsViewModel>();
         stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+        stats.SelectedTab = "tags";
         await SceneContext.UntilAsync(() => stats.HasAttributeDistributions, "属性の分布が並ぶ");
         await context.SettleAsync();
         return new Shot(root);

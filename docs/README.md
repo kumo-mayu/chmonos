@@ -106,6 +106,7 @@
 | [used-updates.md](spec/used-updates.md) | **作っている途中（v1.3.0）**：使っている商品（改変・Unity のプロジェクト）の更新を促す。追加だけの更新の見分け・控え・消える条件 |
 | [notifications.md](spec/notifications.md) | 通知の画面（旧「要確認」）：束8つ・行・既読と解消済み・形式の変化の帯 |
 | [shops.md](spec/shops.md) | ショップの中：バナーの畳み・1本のスクロール・1行の見出しとメモ・一覧の仮想化・戻る進むでの位置の戻し |
+| [stats.md](spec/stats.md) | 統計の画面：3つのタブ（支出・所持／容量・整理／タグ・属性）と期間の欄を出すタブ・選んだタブを覚える・削った欄 |
 | [ui-colors.md](spec/ui-colors.md) | 色の表（明るい・暗い）の鍵と役割、色を直に書かない決まり、表示の色の切り替え、暗い表のコントラスト、標準の部品の見た目 |
 | [ui-writing.md](spec/ui-writing.md) | 画面の文言の書き方（1つの文言に載せるもの・長さ・要素ごとの型・正確さを落とさない） |
 | [ui-terms.md](spec/ui-terms.md) | 画面の用語表の入口（内部の言葉・同じ操作の動詞・決めた呼び方）。`tools/wording.mjs` が読む |

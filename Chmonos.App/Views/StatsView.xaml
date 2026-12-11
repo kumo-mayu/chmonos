@@ -180,46 +180,82 @@
                             VerticalAlignment="Center" Command="{Binding RefreshCommand}"
                             ToolTip="集計し直します。"
                             AutomationProperties.Name="読み直す" AutomationProperties.AutomationId="StatsRefresh" />
-                    <ComboBox VerticalAlignment="Center" Width="150"
-                              AutomationProperties.Name="集計する期間" AutomationProperties.AutomationId="StatsRange"
-                              ItemsSource="{x:Static vm:StatsViewModel.Ranges}"
-                              SelectedItem="{Binding Range, Mode=TwoWay}"
-                              DisplayMemberPath="Label" />
-                    <ComboBox VerticalAlignment="Center" Width="90" Margin="6,0,0,0"
-                              AutomationProperties.Name="集計する年" AutomationProperties.AutomationId="StatsYear"
-                              ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
-                              ItemStringFormat="{}{0}年"
-                              Visibility="{Binding IsPickYear, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <StackPanel Orientation="Horizontal" Margin="6,0,0,0"
-                                Visibility="{Binding IsCustom, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <ToggleButton x:Name="StatsFromButton" Height="26" Padding="8,0" ToolTip="開始の日をカレンダーで選びます。"
-                                      AutomationProperties.AutomationId="StatsCustomFrom" AutomationProperties.Name="開始の日をカレンダーで選ぶ">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
-                                      StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding CustomFromText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </ToggleButton>
-                        <Popup IsOpen="{Binding IsChecked, ElementName=StatsFromButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
-                               PlacementTarget="{Binding ElementName=StatsFromButton}" Placement="Bottom">
-                            <Calendar SelectedDate="{Binding CustomFrom, Mode=TwoWay}" />
-                        </Popup>
-                        <TextBlock Text="〜" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Caption}" />
-                        <ToggleButton x:Name="StatsToButton" Height="26" Padding="8,0" ToolTip="終了の日をカレンダーで選びます。"
-                                      AutomationProperties.AutomationId="StatsCustomTo" AutomationProperties.Name="終了の日をカレンダーで選ぶ">
-                            <StackPanel Orientation="Horizontal">
-                                <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
-                                      StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
-                                <TextBlock Text="{Binding CustomToText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </ToggleButton>
-                        <Popup IsOpen="{Binding IsChecked, ElementName=StatsToButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
-                               PlacementTarget="{Binding ElementName=StatsToButton}" Placement="Bottom">
-                            <Calendar SelectedDate="{Binding CustomTo, Mode=TwoWay}" />
-                        </Popup>
+                    <!-- 期間の欄。全部を数える欄だけの「容量・整理」のタブでは出さない（選んでも何も変わらない） -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding ShowsPeriodControls, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <ComboBox VerticalAlignment="Center" Width="150"
+                                  AutomationProperties.Name="集計する期間" AutomationProperties.AutomationId="StatsRange"
+                                  ItemsSource="{x:Static vm:StatsViewModel.Ranges}"
+                                  SelectedItem="{Binding Range, Mode=TwoWay}"
+                                  DisplayMemberPath="Label" />
+                        <ComboBox VerticalAlignment="Center" Width="90" Margin="6,0,0,0"
+                                  AutomationProperties.Name="集計する年" AutomationProperties.AutomationId="StatsYear"
+                                  ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear, Mode=TwoWay}"
+                                  ItemStringFormat="{}{0}年"
+                                  Visibility="{Binding IsPickYear, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        <StackPanel Orientation="Horizontal" Margin="6,0,0,0"
+                                    Visibility="{Binding IsCustom, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <ToggleButton x:Name="StatsFromButton" Height="26" Padding="8,0" ToolTip="開始の日をカレンダーで選びます。"
+                                          AutomationProperties.AutomationId="StatsCustomFrom" AutomationProperties.Name="開始の日をカレンダーで選ぶ">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
+                                          StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding CustomFromText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=StatsFromButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
+                                   PlacementTarget="{Binding ElementName=StatsFromButton}" Placement="Bottom">
+                                <Calendar SelectedDate="{Binding CustomFrom, Mode=TwoWay}" />
+                            </Popup>
+                            <TextBlock Text="〜" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Caption}" />
+                            <ToggleButton x:Name="StatsToButton" Height="26" Padding="8,0" ToolTip="終了の日をカレンダーで選びます。"
+                                          AutomationProperties.AutomationId="StatsCustomTo" AutomationProperties.Name="終了の日をカレンダーで選ぶ">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
+                                          StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
+                                    <TextBlock Text="{Binding CustomToText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <Popup IsOpen="{Binding IsChecked, ElementName=StatsToButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
+                                   PlacementTarget="{Binding ElementName=StatsToButton}" Placement="Bottom">
+                                <Calendar SelectedDate="{Binding CustomTo, Mode=TwoWay}" />
+                            </Popup>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </controls:SplitRowPanel>
+        </Border>
+
+        <!--
+            タブ（2026-12-11・UI/UX 改善 §6）。画面の中の切り替えなので、設定の画面のカテゴリ一覧（狭い時の横並び）と同じ作り：
+            Tab で1回止まり、←→ でタブを移り、Enter で中身の最初の操作できる所へ移る。選んだタブはアプリを閉じるまで覚える（StatsPanels.Tab）
+        -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
+                Visibility="{Binding IsEmpty, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
+            <ListBox x:Name="TabList" ItemsSource="{Binding Tabs}"
+                     SelectedValuePath="Key" SelectedValue="{Binding SelectedTab, Mode=TwoWay}"
+                     BorderThickness="0" Background="Transparent" Padding="18,4"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     PreviewKeyDown="OnTabKeyDown"
+                     AutomationProperties.AutomationId="StatsTabs" AutomationProperties.Name="統計の表示">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                        <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作） -->
+                        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                        <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:StatsTabRow}">
+                        <TextBlock Margin="8,5" Text="{Binding Label}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" />
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
         </Border>
 
         <Grid>
@@ -234,572 +270,642 @@
                            Style="{StaticResource EmptyNote}" Margin="0,7,0,0" />
             </StackPanel>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,24"
+            <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24"
                           Visibility="{Binding HasData, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                <StackPanel>
-
-                    <!-- 見出しのタイル -->
-                    <UniformGrid Columns="{Binding TileColumns}">
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
-                            <StackPanel>
-                                <TextBlock Text="所持商品" Style="{StaticResource SectionLabel}" />
-                                <!-- 上の欄の数字は、窓が狭い時や桁が多い時に欄の幅を越えて切れる（幅 900 で「368.5 MB」の B が切れた）。縮むだけで大きくはしない DownOnly で、収まらない時だけ小さくする -->
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding OwnedText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <TextBlock Text="{Binding OwnedSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding PeriodOwnedText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
-                                           Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
-                            <StackPanel>
-                                <TextBlock Text="{Binding SpentLabel}" Style="{StaticResource SectionLabel}" />
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding SpentText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <TextBlock Text="{Binding SpentSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding PeriodSpentText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
-                                           Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Border>
-                        <!--
-                            贈答は別のタイルにする。集計対象は「ファイルを持つitem」と決めてあり、
-                            贈った商品はそこから外れるので、同じ数字に混ぜると定義が壊れる。
-                            贈答が無ければ列ごと出さない（TileColumns）。
-                        -->
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15"
-                                Visibility="{Binding HasGiven, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <StackPanel>
-                                <TextBlock Text="ギフトした額" Style="{StaticResource SectionLabel}" />
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding GivenText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <TextBlock Text="{Binding GivenSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding PeriodGivenText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
-                                           Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Border>
-                        <!-- ギフトで貰った額（定価）。自分が払った額ではないので支出に混ぜない。貰った物が無ければ列ごと出さない（TileColumns） -->
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15"
-                                Visibility="{Binding HasGifted, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <StackPanel>
-                                <TextBlock Text="ギフトで貰った額" Style="{StaticResource SectionLabel}" />
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding GiftedText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <TextBlock Text="{Binding GiftedSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding PeriodGiftedText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
-                                           Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
-                            <StackPanel>
-                                <TextBlock Text="ディスク使用量" Style="{StaticResource SectionLabel}" />
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding SizeText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <TextBlock Text="{Binding SizeSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}" Padding="18,15">
-                            <StackPanel>
-                                <TextBlock Text="ショップ数" Style="{StaticResource SectionLabel}" />
-                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
-                                    <TextBlock Text="{Binding ShopCountText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
-                                </Viewbox>
-                                <!-- ほかのタイルの補足の行（空でも1行ぶん）と高さをそろえ、期間の値の行の位置を並べる -->
-                                <TextBlock Text=" " Style="{StaticResource Caption}" Margin="0,3,0,0" />
-                                <TextBlock Text="{Binding PeriodShopCountText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
-                                           Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
-                                           Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Border>
-                    </UniformGrid>
-
-                    <!-- 日付の分からない商品は期間に入らない。期間で変わる欄の全部に効くので、グラフの下ではなくここで断る（open.md 104） -->
-                    <TextBlock Text="{Binding PeriodNote}" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding HasPeriodNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-
-                    <!-- 総額に入っていない分。数字の隣ではなく、独立した断り書きとして出す -->
-                    <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
-                            BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,14,0,0"
-                            Visibility="{Binding HasUnpricedNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="まとめて編集する" Margin="12,0,0,0" Padding="10,2" VerticalAlignment="Center"
-                                    Command="{Binding EditUnpricedCommand}"
-                                    AutomationProperties.AutomationId="StatsUnpricedEdit"
-                                    ToolTip="金額の記録が無い商品を、編集の画面で順に開きます。" />
-                            <TextBlock Text="{Binding UnpricedNote}" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
-                        </DockPanel>
-                    </Border>
-
-                    <!-- 月別の支出 -->
-                    <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18">
-                        <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[chart], Mode=TwoWay}" AutomationProperties.Name="支出の推移">
-                            <Expander.Header>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="支出の推移" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                    <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
-                                    <TextBlock Text="入手日で数えます。ギフトは含みません。" Style="{StaticResource Caption}"
-                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                <!--
+                    3つのタブ（2026-12-11・UI/UX 改善 §6）。選んでいないタブは隠すだけで、中の一覧は見えるまで並べない（WPF は隠した物を配置しない）。
+                    「支出・所持」は期間で変わる欄（見出しに期間の札）と全部を数える欄が混ざる。「容量・整理」は全部を数える欄だけ。「タグ・属性」はユーザータグだけ期間で変わる
+                -->
+                <Grid>
+                    <StackPanel Visibility="{Binding ShowsSpending, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <!-- 見出しのタイル -->
+                        <UniformGrid Columns="{Binding TileColumns}">
+                            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
+                                <StackPanel>
+                                    <TextBlock Text="所持商品" Style="{StaticResource SectionLabel}" />
+                                    <!-- 上の欄の数字は、窓が狭い時や桁が多い時に欄の幅を越えて切れる（幅 900 で「368.5 MB」の B が切れた）。縮むだけで大きくはしない DownOnly で、収まらない時だけ小さくする -->
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding OwnedText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding OwnedSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding PeriodOwnedText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
+                                               Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
-                            </Expander.Header>
-                            <StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SpentLabel}" Style="{StaticResource SectionLabel}" />
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding SpentText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding SpentSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding PeriodSpentText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
+                                               Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
+                            <!--
+                                贈答は別のタイルにする。集計対象は「ファイルを持つitem」と決めてあり、
+                                贈った商品はそこから外れるので、同じ数字に混ぜると定義が壊れる。
+                                贈答が無ければ列ごと出さない（TileColumns）。
+                            -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15"
+                                    Visibility="{Binding HasGiven, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <StackPanel>
+                                    <TextBlock Text="ギフトした額" Style="{StaticResource SectionLabel}" />
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding GivenText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding GivenSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding PeriodGivenText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
+                                               Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
+                            <!-- ギフトで貰った額（定価）。自分が払った額ではないので支出に混ぜない。貰った物が無ければ列ごと出さない（TileColumns） -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15"
+                                    Visibility="{Binding HasGifted, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <StackPanel>
+                                    <TextBlock Text="ギフトで貰った額" Style="{StaticResource SectionLabel}" />
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding GiftedText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding GiftedSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding PeriodGiftedText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
+                                               Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18,15">
+                                <StackPanel>
+                                    <TextBlock Text="ディスク使用量" Style="{StaticResource SectionLabel}" />
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding SizeText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <TextBlock Text="{Binding SizeSubText}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Padding="18,15">
+                                <StackPanel>
+                                    <TextBlock Text="ショップ数" Style="{StaticResource SectionLabel}" />
+                                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,5,0,0">
+                                        <TextBlock Text="{Binding ShopCountText}" Style="{StaticResource Mono}" FontSize="27" FontWeight="Bold" />
+                                    </Viewbox>
+                                    <!-- ほかのタイルの補足の行（空でも1行ぶん）と高さをそろえ、期間の値の行の位置を並べる -->
+                                    <TextBlock Text=" " Style="{StaticResource Caption}" Margin="0,3,0,0" />
+                                    <TextBlock Text="{Binding PeriodShopCountText}" Style="{StaticResource Mono}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Accent}" ToolTip="選んだ期間の値です。"
+                                               Visibility="{Binding ShowsPeriodTiles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
 
-                                <TextBlock Text="{Binding ChartNote}" Style="{StaticResource Caption}"
-                                           TextWrapping="Wrap" Margin="0,6,0,0"
-                                           Visibility="{Binding HasChartNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        <!-- 日付の分からない商品は期間に入らない。期間で変わる欄の全部に効くので、グラフの下ではなくここで断る（open.md 104） -->
+                        <TextBlock Text="{Binding PeriodNote}" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding HasPeriodNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                                <Grid Margin="0,14,0,0"
-                                      Visibility="{Binding HasChart, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
 
-                                    <!-- 縦軸。目盛りは棒の帯（上14px・下32px〔月18＋年14〕を除いた140px）に合わせる -->
-                                    <Grid Grid.Column="0" Width="52" Height="140" Margin="0,14,0,32">
-                                        <TextBlock Text="{Binding AxisTopText}" Style="{StaticResource Mono}" FontSize="10.5"
-                                                   Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
-                                                   VerticalAlignment="Top" Margin="0,-7,8,0" />
-                                        <TextBlock Text="{Binding AxisMidText}" Style="{StaticResource Mono}" FontSize="10.5"
-                                                   Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
-                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
-                                        <TextBlock Text="¥0" Style="{StaticResource Mono}" FontSize="10.5"
-                                                   Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
-                                                   VerticalAlignment="Bottom" Margin="0,0,8,-7" />
-                                    </Grid>
+                        <!-- 総額に入っていない分。数字の隣ではなく、独立した断り書きとして出す。編集の口は「容量・整理」の「未処理」の「金額が未設定」（全期間） -->
+                        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                                BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,14,0,0"
+                                Visibility="{Binding HasUnpricedNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <DockPanel>
+                                <TextBlock Text="{Binding UnpricedNote}" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
+                            </DockPanel>
+                        </Border>
 
-                                    <Grid Grid.Column="1">
-                                        <!-- 目盛り線。棒と同じ帯にだけ重ねる -->
-                                        <Grid Margin="0,14,0,32">
-                                            <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Divider}" />
-                                            <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource Divider}" />
-                                            <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Border}" />
-                                        </Grid>
 
-                                        <controls:ContentItemsControl ItemsSource="{Binding Chart}">
-                                            <ItemsControl.ItemsPanel>
-                                                <ItemsPanelTemplate>
-                                                    <UniformGrid Rows="1" />
-                                                </ItemsPanelTemplate>
-                                            </ItemsControl.ItemsPanel>
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type vm:SpendBarViewModel}">
-                                                    <!-- Background を付けないと WPF は描いた物にしか当たらず、0円の月（棒の高さ0）は月の字にしか吹き出しが出ない。月の幅と高さ全体で当てる -->
-                                                    <DockPanel Background="Transparent" ToolTip="{Binding Tooltip}">
-                                                        <!--
-                                                            月の下に年（左端と1月だけ。点検 2026-09-23：「09」だけでは年が分からなかった）。
-                                                            年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
-                                                        -->
-                                                        <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
-                                                            <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="10"
-                                                                       Foreground="{DynamicResource TextMuted}" Canvas.Left="2" />
-                                                        </Canvas>
-                                                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" Height="18"
-                                                                   Style="{StaticResource Mono}" FontSize="10.5"
-                                                                   Foreground="{DynamicResource TextFaint}"
-                                                                   HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                                        <Grid Height="154">
-                                                            <StackPanel VerticalAlignment="Bottom" Margin="4,0">
-                                                                <TextBlock Text="{Binding ValueLabel}" Height="14"
-                                                                           FontSize="10.5"
-                                                                           HorizontalAlignment="Center">
-                                                                    <TextBlock.Style>
-                                                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Mono}">
-                                                                            <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding IsPeak}" Value="True">
-                                                                                    <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </TextBlock.Style>
-                                                                </TextBlock>
-                                                                <!--
-                                                                    幅が広い画面で、区切りが少ないときに棒が板のように
-                                                                    なってしまうので上限を置く。
-                                                                -->
-                                                                <Border Height="{Binding BarHeight}" CornerRadius="4,4,0,0"
-                                                                        MaxWidth="72"
-                                                                        Background="{DynamicResource Accent}" />
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </DockPanel>
-                                                </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </controls:ContentItemsControl>
-                                    </Grid>
-                                </Grid>
-                            </StackPanel>
-                        </Expander>
-                    </Border>
-
-                    <!-- アバター別 / ショップ別 -->
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[avatars], Mode=TwoWay}" AutomationProperties.Name="アバター別の所持数">
+                        <!-- 月別の支出 -->
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18">
+                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[chart], Mode=TwoWay}" AutomationProperties.Name="支出の推移">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="アバター別の所持数" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <TextBlock Text="素体経由を含む" Style="{StaticResource Caption}"
+                                        <TextBlock Text="支出の推移" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                        <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                                        <TextBlock Text="入手日で数えます。ギフトは含みません。" Style="{StaticResource Caption}"
                                                    Margin="10,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Expander.Header>
-                                <DockPanel>
-                                    <!-- 前の「所有アバターに着られるもの」はこの欄に合わせた（ユーザ判断 2026-11-20）。点の付いた行が持っているアバター -->
-                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,10,0,0">
-                                        <CheckBox Content="持っているアバターだけ" IsChecked="{Binding OwnedAvatarsOnly, Mode=TwoWay}"
-                                                  VerticalAlignment="Center" Foreground="{DynamicResource Text}"
-                                                  AutomationProperties.AutomationId="StatsOwnedAvatarsOnly" />
-                                        <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" Margin="14,0,5,0" VerticalAlignment="Center" />
-                                        <TextBlock Text="持っている" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                <StackPanel>
 
-                                    <!-- 棒と空表示を同じ場所に重ねる。DockPanelに直に並べると横に割れる -->
-                                    <Grid>
-                                        <controls:ContentItemsControl ItemsSource="{Binding Avatars}" Margin="0,14,0,0"
-                                                      VerticalAlignment="Top"
-                                                      Visibility="{Binding HasAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                    <TextBlock Text="{Binding ChartNote}" Style="{StaticResource Caption}"
+                                               TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Visibility="{Binding HasChartNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+
+                                    <Grid Margin="0,14,0,0"
+                                          Visibility="{Binding HasChart, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 縦軸。目盛りは棒の帯（上14px・下32px〔月18＋年14〕を除いた140px）に合わせる -->
+                                        <Grid Grid.Column="0" Width="52" Height="140" Margin="0,14,0,32">
+                                            <TextBlock Text="{Binding AxisTopText}" Style="{StaticResource Mono}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Top" Margin="0,-7,8,0" />
+                                            <TextBlock Text="{Binding AxisMidText}" Style="{StaticResource Mono}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                                            <TextBlock Text="¥0" Style="{StaticResource Mono}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
+                                                       VerticalAlignment="Bottom" Margin="0,0,8,-7" />
+                                        </Grid>
+
+                                        <Grid Grid.Column="1">
+                                            <!-- 目盛り線。棒と同じ帯にだけ重ねる -->
+                                            <Grid Margin="0,14,0,32">
+                                                <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Divider}" />
+                                                <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource Divider}" />
+                                                <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Border}" />
+                                            </Grid>
+
+                                            <controls:ContentItemsControl ItemsSource="{Binding Chart}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="1" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:SpendBarViewModel}">
+                                                        <!-- Background を付けないと WPF は描いた物にしか当たらず、0円の月（棒の高さ0）は月の字にしか吹き出しが出ない。月の幅と高さ全体で当てる -->
+                                                        <DockPanel Background="Transparent" ToolTip="{Binding Tooltip}">
+                                                            <!--
+                                                                月の下に年（左端と1月だけ。点検 2026-09-23：「09」だけでは年が分からなかった）。
+                                                                年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
+                                                            -->
+                                                            <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
+                                                                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="10"
+                                                                           Foreground="{DynamicResource TextMuted}" Canvas.Left="2" />
+                                                            </Canvas>
+                                                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" Height="18"
+                                                                       Style="{StaticResource Mono}" FontSize="10.5"
+                                                                       Foreground="{DynamicResource TextFaint}"
+                                                                       HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                                            <Grid Height="154">
+                                                                <StackPanel VerticalAlignment="Bottom" Margin="4,0">
+                                                                    <TextBlock Text="{Binding ValueLabel}" Height="14"
+                                                                               FontSize="10.5"
+                                                                               HorizontalAlignment="Center">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Mono}">
+                                                                                <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsPeak}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                    <!--
+                                                                        幅が広い画面で、区切りが少ないときに棒が板のように
+                                                                        なってしまうので上限を置く。
+                                                                    -->
+                                                                    <Border Height="{Binding BarHeight}" CornerRadius="4,4,0,0"
+                                                                            MaxWidth="72"
+                                                                            Background="{DynamicResource Accent}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DockPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </controls:ContentItemsControl>
+                                        </Grid>
+                                    </Grid>
+                                </StackPanel>
+                            </Expander>
+                        </Border>
+
+                        <!-- アバター別 / ショップ別 -->
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[avatars], Mode=TwoWay}" AutomationProperties.Name="アバター別の所持数">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="アバター別の所持数" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <TextBlock Text="素体経由を含む" Style="{StaticResource Caption}"
+                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <DockPanel>
+                                        <!-- 前の「所有アバターに着られるもの」はこの欄に合わせた（ユーザ判断 2026-11-20）。点の付いた行が持っているアバター -->
+                                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,10,0,0">
+                                            <CheckBox Content="持っているアバターだけ" IsChecked="{Binding OwnedAvatarsOnly, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" Foreground="{DynamicResource Text}"
+                                                      AutomationProperties.AutomationId="StatsOwnedAvatarsOnly" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" Margin="14,0,5,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="持っている" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        </StackPanel>
+
+                                        <!-- 棒と空表示を同じ場所に重ねる。DockPanelに直に並べると横に割れる -->
+                                        <Grid>
+                                            <controls:ContentItemsControl ItemsSource="{Binding Avatars}" Margin="0,14,0,0"
+                                                          VerticalAlignment="Top"
+                                                          Visibility="{Binding HasAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:StatsRowViewModel}">
+                                                        <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}"
+                                                                AutomationProperties.AutomationId="StatsAvatarRow"
+                                                                AutomationProperties.Name="{Binding Label, StringFormat={}{0}を開く}"
+                                                                ToolTip="{Binding Tooltip}"
+                                                                ContentTemplate="{StaticResource BarRow}"
+                                                                Content="{Binding}">
+                                                            <!-- 押すと検索へ行く行に、アバターの管理へ移る口を右クリックで足す（ユーザ判断 2026-11-25）。
+                                                                 「未設定」の行は移る先が無いので、この項目は押せない -->
+                                                            <Button.ContextMenu>
+                                                                <ContextMenu>
+                                                                    <MenuItem Header="開く" Command="{Binding OpenCommand}"
+                                                                              AutomationProperties.AutomationId="StatsAvatarRowMenu.Open" />
+                                                                    <MenuItem Header="アバターの管理で開く" Command="{Binding OpenInManagerCommand}"
+                                                                              AutomationProperties.AutomationId="StatsAvatarRowMenu.OpenInManager"
+                                                                              controls:MenuTips.Disabled="アバターの管理にある物だけ開けます" />
+                                                                </ContextMenu>
+                                                            </Button.ContextMenu>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </controls:ContentItemsControl>
+
+                                            <!-- 紐付けが無いうちは0の棒を並べても読めないので、次にやることだけ出す -->
+                                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Caption}" MaxWidth="360"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                                       Text="{Binding AvatarsEmptyText}"
+                                                       Visibility="{Binding HasAvatars, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+                                        </Grid>
+                                    </DockPanel>
+                                </Expander>
+                            </Border>
+
+                            <!--
+                                ショップ（open.md 107・ユーザ判断 2026-11-19）。前の「よく買っているショップ」（支出順）と「点数の多いショップ」（商品数順）を1つにし、
+                                並べる物を見出しの右で選ぶ。スキ数は、そのショップの所持している商品のスキ数の合計
+                            -->
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[shops], Mode=TwoWay}" AutomationProperties.Name="ショップ">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="ショップ" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                                            <TextBlock Text="上位10件" Style="{StaticResource Caption}"
+                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <!-- 見出しの右に重ねると、幅の狭い時に期間の札（長いと日付2つ）の上に被るので、中身の頭に置く -->
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                            <RadioButton Content="金額" GroupName="StatsShopOrder" Style="{StaticResource SegmentFirst}"
+                                                         IsChecked="{Binding ShopOrderSpent, Mode=TwoWay}" ToolTip="払った額の多い順に並べます。"
+                                                         AutomationProperties.AutomationId="StatsShopOrderSpent" AutomationProperties.Name="ショップを金額で並べる" />
+                                            <RadioButton Content="商品数" GroupName="StatsShopOrder" Style="{StaticResource SegmentMiddle}"
+                                                         IsChecked="{Binding ShopOrderCount, Mode=TwoWay}" ToolTip="持っている商品の多い順に並べます。"
+                                                         AutomationProperties.AutomationId="StatsShopOrderCount" AutomationProperties.Name="ショップを商品数で並べる" />
+                                            <RadioButton Content="スキ数" GroupName="StatsShopOrder" Style="{StaticResource SegmentLast}"
+                                                         IsChecked="{Binding ShopOrderWish, Mode=TwoWay}" ToolTip="持っている商品のスキ数の合計で並べます。"
+                                                         AutomationProperties.AutomationId="StatsShopOrderWish" AutomationProperties.Name="ショップをスキ数で並べる" />
+                                        </StackPanel>
+
+                                        <controls:ContentItemsControl ItemsSource="{Binding Shops}" Margin="0,10,0,0">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:StatsRowViewModel}">
+                                                    <!-- 中身が行そのもの（絵と文字の並び）なので、名前を付けないと行の型の名前が読まれる -->
                                                     <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}"
-                                                            AutomationProperties.AutomationId="StatsAvatarRow"
+                                                            AutomationProperties.AutomationId="StatsShopRow"
                                                             AutomationProperties.Name="{Binding Label, StringFormat={}{0}を開く}"
                                                             ToolTip="{Binding Tooltip}"
                                                             ContentTemplate="{StaticResource BarRow}"
-                                                            Content="{Binding}">
-                                                        <!-- 押すと検索へ行く行に、アバターの管理へ移る口を右クリックで足す（ユーザ判断 2026-11-25）。
-                                                             「未設定」の行は移る先が無いので、この項目は押せない -->
-                                                        <Button.ContextMenu>
-                                                            <ContextMenu>
-                                                                <MenuItem Header="開く" Command="{Binding OpenCommand}"
-                                                                          AutomationProperties.AutomationId="StatsAvatarRowMenu.Open" />
-                                                                <MenuItem Header="アバターの管理で開く" Command="{Binding OpenInManagerCommand}"
-                                                                          AutomationProperties.AutomationId="StatsAvatarRowMenu.OpenInManager"
-                                                                          controls:MenuTips.Disabled="アバターの管理にある物だけ開けます" />
-                                                            </ContextMenu>
-                                                        </Button.ContextMenu>
+                                                            Content="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </controls:ContentItemsControl>
+                                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />
+                                        <!-- 幅の狭い時に重ならないよう、値を右に取ってから残りに見出しを折り返す -->
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding RepeatText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       Margin="10,0,0,0" />
+                                            <TextBlock Text="全期間でまた買っているか" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+                        </Grid>
+
+                        <!-- カテゴリ / 価格帯 -->
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[categories], Mode=TwoWay}" AutomationProperties.Name="カテゴリ">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="カテゴリ" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="支出" Style="{StaticResource SectionLabel}" Margin="0,12,0,8" />
+                                        <controls:ContentItemsControl ItemsSource="{Binding CategorySpend}" ItemTemplate="{StaticResource BarRow}" />
+                                        <TextBlock Text="商品数" Style="{StaticResource SectionLabel}" Margin="0,10,0,8" />
+                                        <controls:ContentItemsControl ItemsSource="{Binding CategoryCounts}" ItemTemplate="{StaticResource BarRow}" />
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[prices], Mode=TwoWay}" AutomationProperties.Name="価格帯">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="価格帯" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <controls:ContentItemsControl ItemsSource="{Binding PriceBuckets}" Margin="0,14,0,0"
+                                                      ItemTemplate="{StaticResource BarRow}" />
+                                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />
+                                        <Grid Margin="0,0,0,6">
+                                            <TextBlock Text="無料で手に入れたもの" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="{Binding FreeText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid>
+                                            <TextBlock Text="ギフトで貰ったもの" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="{Binding GiftText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       HorizontalAlignment="Right" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding ShowsStorage, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <!-- 容量の内訳 / 積み残し -->
+                        <Grid>
+                            <!-- 内訳の見出しの横の断り（「同じ中身を二重に持っているものはありません」など）が幅 900 で切れていたので、2つの欄を縦に積んで横幅を全部使う（3タブ化 2026-12-11。前は左右に並べていた） -->
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Border Style="{StaticResource Card}" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[disk], Mode=TwoWay}" AutomationProperties.Name="ディスク使用量の内訳">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="ディスク使用量の内訳" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <TextBlock Text="実際にドライブを占有している量" Style="{StaticResource Caption}"
+                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Expander.Header>
+                                    <StackPanel>
+
+                                        <controls:ContentItemsControl ItemsSource="{Binding Categories}" Margin="0,14,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:StatsRowViewModel}">
+                                                    <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}"
+                                                            AutomationProperties.AutomationId="StatsCategoryRow"
+                                                            AutomationProperties.Name="{Binding Label, StringFormat={}{0}を検索で開く}"
+                                                            ToolTip="{Binding Tooltip}"
+                                                            ContentTemplate="{StaticResource BarRow}"
+                                                            Content="{Binding}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </controls:ContentItemsControl>
+
+                                        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}"
+                                                BorderThickness="1" CornerRadius="6" Padding="11,9" Margin="0,6,0,0"
+                                                Visibility="{Binding SizeSubText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}">
+                                            <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap">
+                                                <Run Text="{Binding SizeSubText, Mode=OneWay}" />
+                                                <Run Text="。同じ中身のファイルを2箇所以上に置いている分です。" />
+                                            </TextBlock>
+                                        </Border>
+
+                                        <!--
+                                            空けられる場所
+
+                                            **合計だけでは触る場所が分からない。**上の「うち重複コピー」は
+                                            量しか言えず、しかも1商品の中しか見ていないので
+                                            商品またぎを取り逃していた。組ごとに、場所と空く量を出す。
+
+                                            **無いことも言う。**黙って消すと、調べた結果ゼロなのか
+                                            機能が無いのか分からない
+                                        -->
+                                        <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
+                                                Padding="0,12,0,0" Margin="0,14,0,0">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="空けられる場所" Style="{StaticResource PanelTitle}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding DuplicateSummary}" Style="{StaticResource Caption}"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                                </StackPanel>
+
+                                                <controls:ContentItemsControl ItemsSource="{Binding Duplicates}" Margin="0,10,0,0"
+                                                              Visibility="{Binding HasDuplicates, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:DuplicateRowViewModel}">
+                                                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}"
+                                                                    BorderThickness="1" CornerRadius="6"
+                                                                    Padding="11,9" Margin="0,0,0,7">
+                                                                <StackPanel>
+                                                                    <Grid>
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="*" />
+                                                                            <ColumnDefinition Width="Auto" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12.5"
+                                                                                   TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                                                                        <TextBlock Grid.Column="1" Text="{Binding ReclaimText}"
+                                                                                   Style="{StaticResource Mono}" FontSize="11"
+                                                                                   VerticalAlignment="Center" />
+                                                                    </Grid>
+                                                                    <TextBlock Text="{Binding KindText}" Style="{StaticResource Caption}"
+                                                                               Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                                    <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Caption}"
+                                                                               Margin="0,2,0,0" TextWrapping="Wrap" />
+                                                                    <!-- 消す前に場所が見えていること -->
+                                                                    <controls:ContentItemsControl ItemsSource="{Binding Places}" Margin="0,5,0,0">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate DataType="{x:Type vm:DuplicatePlaceViewModel}">
+                                                                                <DockPanel Margin="0,1,0,0">
+                                                                                    <!-- 同じ中身のファイルの組だけ。確かめの窓を出してから、ごみ箱へ送る -->
+                                                                                    <Button DockPanel.Dock="Right" Content="ごみ箱へ移す…" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
+                                                                                            Command="{Binding RemoveCommand}" IsEnabled="{Binding CanRemove}"
+                                                                                            ToolTipService.ShowOnDisabled="True"
+                                                                                            Visibility="{Binding HasRemove, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                                                            ToolTip="{Binding RemoveTooltip}"
+                                                                                            AutomationProperties.AutomationId="StatsDuplicateRemove"
+                                                                                            AutomationProperties.Name="{Binding Path, StringFormat={}{0}をごみ箱へ移す}" />
+                                                                                    <!-- 押すと、その場所をエクスプローラで選んで開く。外したドライブの上は押せない -->
+                                                                                    <Button Style="{StaticResource RowButton}"
+                                                                                            Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}"
+                                                                                            ToolTipService.ShowOnDisabled="True"
+                                                                                            ToolTip="{Binding Tooltip}"
+                                                                                            AutomationProperties.AutomationId="StatsDuplicatePlace"
+                                                                                            AutomationProperties.Name="{Binding Path, StringFormat={}{0}をエクスプローラで開く}">
+                                                                                        <controls:PathLine Path="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5" />
+                                                                                    </Button>
+                                                                                </DockPanel>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </controls:ContentItemsControl>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </controls:ContentItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                </Expander>
+                            </Border>
+
+                            <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[backlog], Mode=TwoWay}" AutomationProperties.Name="未処理">
+                                    <Expander.Header>
+                                        <TextBlock Text="未処理" Style="{StaticResource PanelTitle}" />
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="所持していないものも含めた、手を付ける必要があるものの数です。"
+                                                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0" />
+
+                                        <controls:ContentItemsControl ItemsSource="{Binding Backlog}" Margin="0,12,0,0"
+                                                      Visibility="{Binding HasBacklog, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:BacklogRowViewModel}">
+                                                    <Button AutomationProperties.AutomationId="StatsBacklogRow" AutomationProperties.Name="{Binding Label, StringFormat={}{0}を開く}" Style="{StaticResource RowButton}" Command="{Binding OpenCommand}" Margin="0,0,0,8">
+                                                        <Border BorderThickness="1" CornerRadius="6" Padding="12,10">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="{DynamicResource Surface}" />
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Severity}" Value="Warn">
+                                                                            <Setter Property="Background" Value="{DynamicResource WarnSoft}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource WarnBorder}" />
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding Severity}" Value="Bad">
+                                                                            <Setter Property="Background" Value="{DynamicResource BadSoft}" />
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource BadBorder}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="52" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <TextBlock Grid.Column="0" Text="{Binding Count}" Style="{StaticResource Mono}"
+                                                                           FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12.5"
+                                                                           Foreground="{DynamicResource TextBody}" VerticalAlignment="Center" />
+                                                                <TextBlock Grid.Column="2" Text="→" Foreground="{DynamicResource TextFaint}"
+                                                                           VerticalAlignment="Center" />
+                                                            </Grid>
+                                                        </Border>
                                                     </Button>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </controls:ContentItemsControl>
 
-                                        <!-- 紐付けが無いうちは0の棒を並べても読めないので、次にやることだけ出す -->
-                                        <TextBlock TextWrapping="Wrap" Style="{StaticResource Caption}" MaxWidth="360"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                                                   Text="{Binding AvatarsEmptyText}"
-                                                   Visibility="{Binding HasAvatars, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                                    </Grid>
-                                </DockPanel>
-                            </Expander>
-                        </Border>
-
-                        <!--
-                            ショップ（open.md 107・ユーザ判断 2026-11-19）。前の「よく買っているショップ」（支出順）と「点数の多いショップ」（商品数順）を1つにし、
-                            並べる物を見出しの右で選ぶ。スキ数は、そのショップの所持している商品のスキ数の合計
-                        -->
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[shops], Mode=TwoWay}" AutomationProperties.Name="ショップ">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="ショップ" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
-                                        <TextBlock Text="上位10件" Style="{StaticResource Caption}"
-                                                   Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="残っている作業はありません。" Style="{StaticResource Caption}" Margin="0,14,0,0"
+                                                   Visibility="{Binding HasBacklog, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                     </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-                                    <!-- 見出しの右に重ねると、幅の狭い時に期間の札（長いと日付2つ）の上に被るので、中身の頭に置く -->
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                                        <RadioButton Content="金額" GroupName="StatsShopOrder" Style="{StaticResource SegmentFirst}"
-                                                     IsChecked="{Binding ShopOrderSpent, Mode=TwoWay}" ToolTip="払った額の多い順に並べます。"
-                                                     AutomationProperties.AutomationId="StatsShopOrderSpent" AutomationProperties.Name="ショップを金額で並べる" />
-                                        <RadioButton Content="商品数" GroupName="StatsShopOrder" Style="{StaticResource SegmentMiddle}"
-                                                     IsChecked="{Binding ShopOrderCount, Mode=TwoWay}" ToolTip="持っている商品の多い順に並べます。"
-                                                     AutomationProperties.AutomationId="StatsShopOrderCount" AutomationProperties.Name="ショップを商品数で並べる" />
-                                        <RadioButton Content="スキ数" GroupName="StatsShopOrder" Style="{StaticResource SegmentLast}"
-                                                     IsChecked="{Binding ShopOrderWish, Mode=TwoWay}" ToolTip="持っている商品のスキ数の合計で並べます。"
-                                                     AutomationProperties.AutomationId="StatsShopOrderWish" AutomationProperties.Name="ショップをスキ数で並べる" />
-                                    </StackPanel>
+                                </Expander>
+                            </Border>
+                        </Grid>
 
-                                    <controls:ContentItemsControl ItemsSource="{Binding Shops}" Margin="0,10,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:StatsRowViewModel}">
-                                                <!-- 中身が行そのもの（絵と文字の並び）なので、名前を付けないと行の型の名前が読まれる -->
-                                                <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}"
-                                                        AutomationProperties.AutomationId="StatsShopRow"
-                                                        AutomationProperties.Name="{Binding Label, StringFormat={}{0}を開く}"
-                                                        ToolTip="{Binding Tooltip}"
-                                                        ContentTemplate="{StaticResource BarRow}"
-                                                        Content="{Binding}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </controls:ContentItemsControl>
-                                    <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />
-                                    <!-- 幅の狭い時に重ならないよう、値を右に取ってから残りに見出しを折り返す -->
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding RepeatText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   Margin="10,0,0,0" />
-                                        <TextBlock Text="全期間でまた買っているか" Style="{StaticResource Caption}" TextWrapping="Wrap" />
-                                    </DockPanel>
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-                    </Grid>
-
-                    <!-- 容量の内訳 / 積み残し -->
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <!-- 右を固定 420 にすると幅 800 で左が字の縦並びになる。左は最低 300、右は等分して上限 420（広い幅では従来どおり 420） -->
-                            <ColumnDefinition Width="*" MinWidth="300" />
-                            <ColumnDefinition Width="*" MaxWidth="420" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,16,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[disk], Mode=TwoWay}" AutomationProperties.Name="ディスク使用量の内訳">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="ディスク使用量の内訳" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <TextBlock Text="実際にドライブを占有している量" Style="{StaticResource Caption}"
-                                                   Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-
-                                    <controls:ContentItemsControl ItemsSource="{Binding Categories}" Margin="0,14,0,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:StatsRowViewModel}">
-                                                <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}"
-                                                        AutomationProperties.AutomationId="StatsCategoryRow"
-                                                        AutomationProperties.Name="{Binding Label, StringFormat={}{0}を検索で開く}"
-                                                        ToolTip="{Binding Tooltip}"
-                                                        ContentTemplate="{StaticResource BarRow}"
-                                                        Content="{Binding}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </controls:ContentItemsControl>
-
-                                    <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}"
-                                            BorderThickness="1" CornerRadius="6" Padding="11,9" Margin="0,6,0,0"
-                                            Visibility="{Binding SizeSubText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}">
-                                        <TextBlock FontSize="11.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap">
-                                            <Run Text="{Binding SizeSubText, Mode=OneWay}" />
-                                            <Run Text="。同じ中身のファイルを2箇所以上に置いている分です。" />
-                                        </TextBlock>
-                                    </Border>
-
-                                    <!--
-                                        空けられる場所
-
-                                        **合計だけでは触る場所が分からない。**上の「うち重複コピー」は
-                                        量しか言えず、しかも1商品の中しか見ていないので
-                                        商品またぎを取り逃していた。組ごとに、場所と空く量を出す。
-
-                                        **無いことも言う。**黙って消すと、調べた結果ゼロなのか
-                                        機能が無いのか分からない
-                                    -->
-                                    <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
-                                            Padding="0,12,0,0" Margin="0,14,0,0">
-                                        <StackPanel>
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="空けられる場所" Style="{StaticResource PanelTitle}"
-                                                           VerticalAlignment="Center" />
-                                                <TextBlock Text="{Binding DuplicateSummary}" Style="{StaticResource Caption}"
-                                                           Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                            </StackPanel>
-
-                                            <controls:ContentItemsControl ItemsSource="{Binding Duplicates}" Margin="0,10,0,0"
-                                                          Visibility="{Binding HasDuplicates, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="{x:Type vm:DuplicateRowViewModel}">
-                                                        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}"
-                                                                BorderThickness="1" CornerRadius="6"
-                                                                Padding="11,9" Margin="0,0,0,7">
-                                                            <StackPanel>
-                                                                <Grid>
-                                                                    <Grid.ColumnDefinitions>
-                                                                        <ColumnDefinition Width="*" />
-                                                                        <ColumnDefinition Width="Auto" />
-                                                                    </Grid.ColumnDefinitions>
-                                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" FontSize="12.5"
-                                                                               TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
-                                                                    <TextBlock Grid.Column="1" Text="{Binding ReclaimText}"
-                                                                               Style="{StaticResource Mono}" FontSize="11"
-                                                                               VerticalAlignment="Center" />
-                                                                </Grid>
-                                                                <TextBlock Text="{Binding KindText}" Style="{StaticResource Caption}"
-                                                                           Margin="0,4,0,0" TextWrapping="Wrap" />
-                                                                <TextBlock Text="{Binding ItemsText}" Style="{StaticResource Caption}"
-                                                                           Margin="0,2,0,0" TextWrapping="Wrap" />
-                                                                <!-- 消す前に場所が見えていること -->
-                                                                <controls:ContentItemsControl ItemsSource="{Binding Places}" Margin="0,5,0,0">
-                                                                    <ItemsControl.ItemTemplate>
-                                                                        <DataTemplate DataType="{x:Type vm:DuplicatePlaceViewModel}">
-                                                                            <DockPanel Margin="0,1,0,0">
-                                                                                <!-- 同じ中身のファイルの組だけ。確かめの窓を出してから、ごみ箱へ送る -->
-                                                                                <Button DockPanel.Dock="Right" Content="ごみ箱へ移す…" Style="{StaticResource DangerButton}" Margin="8,0,0,0"
-                                                                                        Command="{Binding RemoveCommand}" IsEnabled="{Binding CanRemove}"
-                                                                                        ToolTipService.ShowOnDisabled="True"
-                                                                                        Visibility="{Binding HasRemove, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                                                                        ToolTip="{Binding RemoveTooltip}"
-                                                                                        AutomationProperties.AutomationId="StatsDuplicateRemove"
-                                                                                        AutomationProperties.Name="{Binding Path, StringFormat={}{0}をごみ箱へ移す}" />
-                                                                                <!-- 押すと、その場所をエクスプローラで選んで開く。外したドライブの上は押せない -->
-                                                                                <Button Style="{StaticResource RowButton}"
-                                                                                        Command="{Binding OpenCommand}" IsEnabled="{Binding IsAvailable}"
-                                                                                        ToolTipService.ShowOnDisabled="True"
-                                                                                        ToolTip="{Binding Tooltip}"
-                                                                                        AutomationProperties.AutomationId="StatsDuplicatePlace"
-                                                                                        AutomationProperties.Name="{Binding Path, StringFormat={}{0}をエクスプローラで開く}">
-                                                                                    <controls:PathLine Path="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5" />
-                                                                                </Button>
-                                                                            </DockPanel>
-                                                                        </DataTemplate>
-                                                                    </ItemsControl.ItemTemplate>
-                                                                </controls:ContentItemsControl>
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </controls:ContentItemsControl>
+                        <!-- 容量（隣にあった「点数の多いショップ」は上の「ショップ」へまとめた・open.md 107） -->
+                        <Grid Margin="0,16,0,0">
+                            <Border Style="{StaticResource Card}" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[heavyItems], Mode=TwoWay}" AutomationProperties.Name="容量の大きい商品">
+                                    <Expander.Header>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="容量の大きい商品" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                            <TextBlock Text="実際にドライブを占有している量" Style="{StaticResource Caption}"
+                                                       Margin="10,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
-                                    </Border>
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[backlog], Mode=TwoWay}" AutomationProperties.Name="未処理">
-                                <Expander.Header>
-                                    <TextBlock Text="未処理" Style="{StaticResource PanelTitle}" />
-                                </Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="所持していないものも含めた、手を付ける必要があるものの数です。"
-                                               Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0" />
-
-                                    <controls:ContentItemsControl ItemsSource="{Binding Backlog}" Margin="0,12,0,0"
-                                                  Visibility="{Binding HasBacklog, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate DataType="{x:Type vm:BacklogRowViewModel}">
-                                                <Button AutomationProperties.AutomationId="StatsBacklogRow" AutomationProperties.Name="{Binding Label, StringFormat={}{0}を開く}" Style="{StaticResource RowButton}" Command="{Binding OpenCommand}" Margin="0,0,0,8">
-                                                    <Border BorderThickness="1" CornerRadius="6" Padding="12,10">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="{DynamicResource Surface}" />
-                                                                <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding Severity}" Value="Warn">
-                                                                        <Setter Property="Background" Value="{DynamicResource WarnSoft}" />
-                                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarnBorder}" />
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding Severity}" Value="Bad">
-                                                                        <Setter Property="Background" Value="{DynamicResource BadSoft}" />
-                                                                        <Setter Property="BorderBrush" Value="{DynamicResource BadBorder}" />
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="52" />
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-
-                                                            <TextBlock Grid.Column="0" Text="{Binding Count}" Style="{StaticResource Mono}"
-                                                                       FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="1" Text="{Binding Label}" FontSize="12.5"
-                                                                       Foreground="{DynamicResource TextBody}" VerticalAlignment="Center" />
-                                                            <TextBlock Grid.Column="2" Text="→" Foreground="{DynamicResource TextFaint}"
-                                                                       VerticalAlignment="Center" />
-                                                        </Grid>
-                                                    </Border>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </controls:ContentItemsControl>
-
-                                    <TextBlock Text="残っている作業はありません。" Style="{StaticResource Caption}" Margin="0,14,0,0"
-                                               Visibility="{Binding HasBacklog, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-                    </Grid>
-
-                    <!-- ここから下は選んで足した項目。塊ごとにカードを分ける -->
-
-                    <!-- 金額の内訳 -->
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[prices], Mode=TwoWay}" AutomationProperties.Name="価格帯">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="価格帯" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                                    </Expander.Header>
+                                    <StackPanel>
+                                        <controls:ContentItemsControl ItemsSource="{Binding HeavyItems}" Margin="0,12,0,0"
+                                                      ItemTemplate="{StaticResource BarRow}" />
                                     </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-                                    <controls:ContentItemsControl ItemsSource="{Binding PriceBuckets}" Margin="0,14,0,0"
-                                                  ItemTemplate="{StaticResource BarRow}" />
-                                    <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />
-                                    <Grid Margin="0,0,0,6">
-                                        <TextBlock Text="無料で手に入れたもの" Style="{StaticResource Caption}" />
-                                        <TextBlock Text="{Binding FreeText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   HorizontalAlignment="Right" />
-                                    </Grid>
-                                    <Grid>
-                                        <TextBlock Text="ギフトで貰ったもの" Style="{StaticResource Caption}" />
-                                        <TextBlock Text="{Binding GiftText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   HorizontalAlignment="Right" />
-                                    </Grid>
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-                    </Grid>
+                                </Expander>
+                            </Border>
+                        </Grid>
 
-                    <!-- 分類ごとの支出と点数 -->
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                        <!-- アバターと、手元の状態 -->
+                        <Grid Margin="0,16,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,8,0" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[categories], Mode=TwoWay}" AutomationProperties.Name="カテゴリ">
-                                <Expander.Header>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="カテゴリ" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource PeriodPill}"><TextBlock Text="{Binding PeriodText}" Style="{StaticResource PeriodPillText}" /></Border>
+                            <Border Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="20,18">
+                                <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[state], Mode=TwoWay}" AutomationProperties.Name="手元の状態">
+                                    <Expander.Header>
+                                        <TextBlock Text="手元の状態" Style="{StaticResource PanelTitle}" />
+                                    </Expander.Header>
+                                    <StackPanel>
+
+                                        <Grid Margin="0,14,0,8">
+                                            <TextBlock Text="買ったまま仕分けていないもの" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="{Binding UnsortedText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       HorizontalAlignment="Right" />
+                                        </Grid>
+                                        <Grid Margin="0,0,0,8">
+                                            <TextBlock Text="非表示にしているもの" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="{Binding HiddenText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       HorizontalAlignment="Right" />
+                                        </Grid>
+
+                                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,4,0,10" />
+
+                                        <TextBlock Text="もう買えないもの" Style="{StaticResource SectionLabel}" />
+                                        <TextBlock Text="{Binding EndOfSaleText}" Style="{StaticResource Mono}" FontSize="12"
+                                                   Margin="0,6,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                   Text="手元にしか無いものです。" />
+
+                                        <!--
+                                            販売終了とは別の行にする。金額の意味が違う——
+                                            あちらはBOOTHの価格を観測できていた商品で、
+                                            こちらは自分で入れた額しか無い商品。
+                                        -->
+                                        <StackPanel Margin="0,10,0,0"
+                                                    Visibility="{Binding HasLocalOnly, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                            <TextBlock Text="BOOTHに無い商品として登録したもの" Style="{StaticResource SectionLabel}" />
+                                            <TextBlock Text="{Binding LocalOnlyText}" Style="{StaticResource Mono}" FontSize="12"
+                                                       Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                       Text="金額は自分で入れた額です。上の額とは別に数えています。" />
+                                        </StackPanel>
+
+                                        <TextBlock Text="スキ数の分布" Style="{StaticResource SectionLabel}" Margin="0,14,0,8" />
+                                        <controls:ContentItemsControl ItemsSource="{Binding WishBuckets}" ItemTemplate="{StaticResource BarRow}" />
                                     </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="支出" Style="{StaticResource SectionLabel}" Margin="0,12,0,8" />
-                                    <controls:ContentItemsControl ItemsSource="{Binding CategorySpend}" ItemTemplate="{StaticResource BarRow}" />
-                                    <TextBlock Text="商品数" Style="{StaticResource SectionLabel}" Margin="0,10,0,8" />
-                                    <controls:ContentItemsControl ItemsSource="{Binding CategoryCounts}" ItemTemplate="{StaticResource BarRow}" />
-                                </StackPanel>
-                            </Expander>
-                        </Border>
+                                </Expander>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
 
-                        <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
+                    <StackPanel Visibility="{Binding ShowsTags, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <Border Style="{StaticResource Card}" Padding="20,18">
                             <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[userTags], Mode=TwoWay}" AutomationProperties.Name="ユーザータグ">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
@@ -829,168 +935,96 @@
                                 </StackPanel>
                             </Expander>
                         </Border>
-                    </Grid>
 
-                    <!-- 容量（隣にあった「点数の多いショップ」は上の「ショップ」へまとめた・open.md 107） -->
-                    <Grid Margin="0,16,0,0">
-                        <Border Style="{StaticResource Card}" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[heavyItems], Mode=TwoWay}" AutomationProperties.Name="容量の大きい商品">
+                        <!-- 属性 -->
+                        <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18">
+                            <Grid>
+                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[attributes], Mode=TwoWay}" AutomationProperties.Name="属性">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="容量の大きい商品" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                        <TextBlock Text="実際にドライブを占有している量" Style="{StaticResource Caption}"
-                                                   Margin="10,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="属性" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
+                                        <TextBlock Text="評価した商品だけを数え、未評価は除きます。"
+                                                   Style="{StaticResource Caption}" Margin="10,0,0,0" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <controls:ContentItemsControl ItemsSource="{Binding HeavyItems}" Margin="0,12,0,0"
-                                                  ItemTemplate="{StaticResource BarRow}" />
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-                    </Grid>
-
-                    <!-- 属性 -->
-                    <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="20,18">
-                        <Grid>
-                        <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[attributes], Mode=TwoWay}" AutomationProperties.Name="属性">
-                            <Expander.Header>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="属性" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" />
-                                    <TextBlock Text="評価した商品だけを数え、未評価は除きます。"
-                                               Style="{StaticResource Caption}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel>
-                                <!--
-                                    区切りの幅（open.md 112・ユーザ判断 2026-11-19）。見出しは開け閉めのボタンの中なので、
-                                    見出しの横に重ねず欄の中の最初の行に置く（重ねると狭い幅でぶつかり、畳んでも残った）。全部の属性に同じ幅を当てる
-                                -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"
-                                            Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <TextBlock Text="区切りの幅：" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                    <RadioButton Content="5" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentFirst}"
-                                                 IsChecked="{Binding AttributeWidth5, Mode=TwoWay}" ToolTip="値を5ずつ区切って数えます。"
-                                                 AutomationProperties.AutomationId="StatsAttributeWidth5" AutomationProperties.Name="区切りの幅 5" />
-                                    <RadioButton Content="10" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentMiddle}"
-                                                 IsChecked="{Binding AttributeWidth10, Mode=TwoWay}" ToolTip="値を10ずつ区切って数えます。"
-                                                 AutomationProperties.AutomationId="StatsAttributeWidth10" AutomationProperties.Name="区切りの幅 10" />
-                                    <RadioButton Content="20" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentLast}"
-                                                 IsChecked="{Binding AttributeWidth20, Mode=TwoWay}" ToolTip="値を20ずつ区切って数えます。"
-                                                 AutomationProperties.AutomationId="StatsAttributeWidth20" AutomationProperties.Name="区切りの幅 20" />
-                                </StackPanel>
-
-                                <controls:ContentItemsControl ItemsSource="{Binding AttributeDistributions}" Margin="0,14,0,0"
-                                              Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <WrapPanel />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:AttributeDistributionRowViewModel}">
-                                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
-                                                    Padding="14,11" Margin="0,0,12,12" Width="248">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="12.5" />
-                                                    <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Caption}"
-                                                               Margin="0,3,0,8" />
-                                                    <controls:ContentItemsControl ItemsSource="{Binding Bars}">
-                                                        <ItemsControl.ItemsPanel>
-                                                            <ItemsPanelTemplate>
-                                                                <UniformGrid Rows="1" />
-                                                            </ItemsPanelTemplate>
-                                                        </ItemsControl.ItemsPanel>
-                                                        <ItemsControl.ItemTemplate>
-                                                            <DataTemplate DataType="{x:Type vm:AttributeBarViewModel}">
-                                                                <!-- 地を透明で塗り、棒の低い所でも吹き出しが出るようにする -->
-                                                                <StackPanel Background="Transparent" ToolTip="{Binding Tooltip}">
-                                                                    <Grid Height="56">
-                                                                        <Border Height="{Binding Height}" CornerRadius="2,2,0,0" MaxWidth="34"
-                                                                                Margin="1,0" VerticalAlignment="Bottom"
-                                                                                Background="{DynamicResource Accent}" />
-                                                                    </Grid>
-                                                                    <!-- 値ごとに1本のときだけ、棒の下に値を出す -->
-                                                                    <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource Caption}" FontSize="10"
-                                                                               HorizontalAlignment="Center" Margin="0,3,0,0"
-                                                                               Visibility="{Binding ValueLabel, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
-                                                                </StackPanel>
-                                                            </DataTemplate>
-                                                        </ItemsControl.ItemTemplate>
-                                                    </controls:ContentItemsControl>
-                                                    <Grid Margin="0,4,0,0"
-                                                          Visibility="{Binding IsByValue, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="0" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
-                                                        <TextBlock Text="100" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
-                                                    </Grid>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </controls:ContentItemsControl>
-
-                                <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
-                                           Text="まだ属性を付けた商品がありません。編集画面から付けられます。"
-                                           Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                            </StackPanel>
-                        </Expander>
-                        </Grid>
-                    </Border>
-
-                    <!-- アバターと、手元の状態 -->
-                    <Grid Margin="0,16,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource Card}" Padding="20,18">
-                            <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding Panels[state], Mode=TwoWay}" AutomationProperties.Name="手元の状態">
-                                <Expander.Header>
-                                    <TextBlock Text="手元の状態" Style="{StaticResource PanelTitle}" />
-                                </Expander.Header>
-                                <StackPanel>
-
-                                    <Grid Margin="0,14,0,8">
-                                        <TextBlock Text="買ったまま仕分けていないもの" Style="{StaticResource Caption}" />
-                                        <TextBlock Text="{Binding UnsortedText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   HorizontalAlignment="Right" />
-                                    </Grid>
-                                    <Grid Margin="0,0,0,8">
-                                        <TextBlock Text="非表示にしているもの" Style="{StaticResource Caption}" />
-                                        <TextBlock Text="{Binding HiddenText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   HorizontalAlignment="Right" />
-                                    </Grid>
-
-                                    <Border Height="1" Background="{DynamicResource Divider}" Margin="0,4,0,10" />
-
-                                    <TextBlock Text="もう買えないもの" Style="{StaticResource SectionLabel}" />
-                                    <TextBlock Text="{Binding EndOfSaleText}" Style="{StaticResource Mono}" FontSize="12"
-                                               Margin="0,6,0,0" TextWrapping="Wrap" />
-                                    <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                               Text="手元にしか無いものです。" />
-
                                     <!--
-                                        販売終了とは別の行にする。金額の意味が違う——
-                                        あちらはBOOTHの価格を観測できていた商品で、
-                                        こちらは自分で入れた額しか無い商品。
+                                        区切りの幅（open.md 112・ユーザ判断 2026-11-19）。見出しは開け閉めのボタンの中なので、
+                                        見出しの横に重ねず欄の中の最初の行に置く（重ねると狭い幅でぶつかり、畳んでも残った）。全部の属性に同じ幅を当てる
                                     -->
-                                    <StackPanel Margin="0,10,0,0"
-                                                Visibility="{Binding HasLocalOnly, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <TextBlock Text="BOOTHに無い商品として登録したもの" Style="{StaticResource SectionLabel}" />
-                                        <TextBlock Text="{Binding LocalOnlyText}" Style="{StaticResource Mono}" FontSize="12"
-                                                   Margin="0,6,0,0" TextWrapping="Wrap" />
-                                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                                   Text="金額は自分で入れた額です。上の額とは別に数えています。" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                                Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        <TextBlock Text="区切りの幅：" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <RadioButton Content="5" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentFirst}"
+                                                     IsChecked="{Binding AttributeWidth5, Mode=TwoWay}" ToolTip="値を5ずつ区切って数えます。"
+                                                     AutomationProperties.AutomationId="StatsAttributeWidth5" AutomationProperties.Name="区切りの幅 5" />
+                                        <RadioButton Content="10" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentMiddle}"
+                                                     IsChecked="{Binding AttributeWidth10, Mode=TwoWay}" ToolTip="値を10ずつ区切って数えます。"
+                                                     AutomationProperties.AutomationId="StatsAttributeWidth10" AutomationProperties.Name="区切りの幅 10" />
+                                        <RadioButton Content="20" GroupName="StatsAttributeWidth" Style="{StaticResource SegmentLast}"
+                                                     IsChecked="{Binding AttributeWidth20, Mode=TwoWay}" ToolTip="値を20ずつ区切って数えます。"
+                                                     AutomationProperties.AutomationId="StatsAttributeWidth20" AutomationProperties.Name="区切りの幅 20" />
                                     </StackPanel>
 
-                                    <TextBlock Text="スキ数の分布" Style="{StaticResource SectionLabel}" Margin="0,14,0,8" />
-                                    <controls:ContentItemsControl ItemsSource="{Binding WishBuckets}" ItemTemplate="{StaticResource BarRow}" />
+                                    <controls:ContentItemsControl ItemsSource="{Binding AttributeDistributions}" Margin="0,14,0,0"
+                                                  Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:AttributeDistributionRowViewModel}">
+                                                <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
+                                                        Padding="14,11" Margin="0,0,12,12" Width="248">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="12.5" />
+                                                        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Caption}"
+                                                                   Margin="0,3,0,8" />
+                                                        <controls:ContentItemsControl ItemsSource="{Binding Bars}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <UniformGrid Rows="1" />
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:AttributeBarViewModel}">
+                                                                    <!-- 地を透明で塗り、棒の低い所でも吹き出しが出るようにする -->
+                                                                    <StackPanel Background="Transparent" ToolTip="{Binding Tooltip}">
+                                                                        <Grid Height="56">
+                                                                            <Border Height="{Binding Height}" CornerRadius="2,2,0,0" MaxWidth="34"
+                                                                                    Margin="1,0" VerticalAlignment="Bottom"
+                                                                                    Background="{DynamicResource Accent}" />
+                                                                        </Grid>
+                                                                        <!-- 値ごとに1本のときだけ、棒の下に値を出す -->
+                                                                        <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource Caption}" FontSize="10"
+                                                                                   HorizontalAlignment="Center" Margin="0,3,0,0"
+                                                                                   Visibility="{Binding ValueLabel, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </controls:ContentItemsControl>
+                                                        <Grid Margin="0,4,0,0"
+                                                              Visibility="{Binding IsByValue, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
+                                                            <TextBlock Text="0" Style="{StaticResource Caption}" HorizontalAlignment="Left" />
+                                                            <TextBlock Text="100" Style="{StaticResource Caption}" HorizontalAlignment="Right" />
+                                                        </Grid>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </controls:ContentItemsControl>
+
+                                    <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
+                                               Text="まだ属性を付けた商品がありません。編集画面から付けられます。"
+                                               Visibility="{Binding HasAttributeDistributions, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
                             </Expander>
+                            </Grid>
                         </Border>
-                    </Grid>
-                </StackPanel>
+
+                    </StackPanel>
+                </Grid>
             </ScrollViewer>
         </Grid>
     </DockPanel>

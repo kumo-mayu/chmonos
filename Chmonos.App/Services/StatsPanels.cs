@@ -24,6 +24,12 @@ public sealed class StatsPanels(SettingsService settings, CommandHandler command
     /// <summary>ショップの欄で並べる物（open.md 107）。区切りの幅と同じく、アプリを閉じるまで覚える。既定は前の「よく買っているショップ」と同じ金額</summary>
     public StatsShopOrder ShopOrder { get; set; } = StatsShopOrder.Spent;
 
+    /// <summary>
+    /// 選んでいるタブ（2026-12-11 の3タブ化）。設定の画面のカテゴリと同じく、アプリを閉じるまで覚える（ファイルには書かない）。
+    /// 設定の画面は static に持つが、ここは起動の間ずっと居る入れ物なので、試験のアプリごとに分かれる
+    /// </summary>
+    public string Tab { get; set; } = "spending";
+
     /// <summary>人が決めていない欄は開く。</summary>
     private const bool DefaultOpen = true;
 
