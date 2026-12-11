@@ -568,7 +568,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void ShowSettings() => CurrentViewModel = new SettingsViewModel(_services, this);
 
     /// <summary>
-    /// 設定を、指したカテゴリを選んで開く（ほかの画面の「設定」の文字・下の帯から。ユーザ判断 2026-12-11 の左にカテゴリの形で、
+    /// 設定を、指したカテゴリを選んで開く（ほかの画面の「設定」の文字から。ユーザ判断 2026-12-11 の左にカテゴリの形で、
     /// 開いた先に目当ての項目が無いと、どのカテゴリかを探し直すことになる）。選んだカテゴリは左の一覧で選んだのと同じく覚える
     /// </summary>
     public void ShowSettingsAt(string category)
@@ -582,11 +582,6 @@ public sealed partial class MainViewModel : ViewModelBase
 
         ShowSettings();
     }
-
-    /// <summary>下の帯の「設定を開く」（書き出し・戻すの結果）。結果は「データ」のボタンの下に出る。</summary>
-    public RelayCommand ShowDataSettingsCommand => _showDataSettings ??= new RelayCommand(() => ShowSettingsAt("data"));
-
-    private RelayCommand? _showDataSettings;
 
     public RelayCommand ShowTagManageCommand { get; }
 

@@ -126,7 +126,7 @@ flowchart LR
 | 設定（文中の文字） | 取り込みの画面の監視フォルダの説明 | クリック | 設定の画面を開く | 起動時に自動で取り込む設定が切の時 | （ID 無し）・Views/ImportView.xaml:237 |
 | 設定を開く | ショップの画面の0件の表示 | クリック | 設定の画面を開く | 非表示か R-18 で隠れた商品がある時 | （ID 無し）・Views/ShopView.xaml:274 |
 | 設定を開く | 下の帯 | クリック | 設定の画面を開く（帯の知らせは設定の画面の1行へ移る） | 書き出し・戻しが設定の画面の外にいる間に終わった・やめた時 | StoreJobNoticeOpen・MainWindow.xaml:892 |
-| カテゴリの一覧（表示・操作・取り込み・取得と通信・データ・API・このアプリについて） | 左 | クリック・↑↓ | 右にそのカテゴリだけを出す（アプリを閉じるまで覚える）。Tab・Enter・→ で右の中身へ | いつも（探している間は当たったカテゴリだけ・右に当たった数） | Settings.Categories・行は Settings.Category.<鍵>（display・operation・import・fetch・data・api・about）。右の枠は Settings.SectionDisplay・SectionOperation・SectionImportFetch（取り込み。ID は分ける前のまま）・SectionFetch・SectionData・SectionApi・SectionAbout |
+| カテゴリの一覧（表示・操作・取り込み・取得と通信・データ・API・このアプリについて） | 左 | クリック・↑↓ | 右にそのカテゴリだけを出す（アプリを閉じるまで覚える）。Tab・Enter・→ で右の中身へ | いつも（探している間は当たったカテゴリだけ） | Settings.Categories・行は Settings.Category.<鍵>（display・operation・import・fetch・data・api・about）。右の枠の XAML には Settings.SectionDisplay・SectionOperation・SectionImportFetch（取り込み。ID は分ける前のまま）・SectionFetch・SectionData・SectionApi・SectionAbout（枠は Border で UI Automation の要素にならないので、UIA からは引けない。中の項目の ID で引く） |
 | 開発者向け | API の下 | クリック | 畳む・開く（既定は畳む・アプリを閉じるまで覚える） | いつも | Settings.ApiDeveloper |
 
 ### 表示

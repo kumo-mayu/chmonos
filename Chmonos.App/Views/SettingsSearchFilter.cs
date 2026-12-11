@@ -25,7 +25,7 @@ internal enum SettingsSearchRole
 
 /// <summary>
 /// 設定の画面の探す欄（ユーザ判断 2026-12-01・点検 U1）。打つと、当たった項目だけを出し、空に戻すと元に戻す。
-/// 節（カテゴリ）ごとの当たった数を <see cref="Hits"/> に残す。どのカテゴリを右に出すかは画面が決める（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
+/// 節（カテゴリの枠）ごとの当たった数を <see cref="Hits"/> に残す。どのカテゴリを右に出すかは画面が決める（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
 /// 当たりの無い節は隠す（今のカテゴリに当たりが無いまま、空の枠が出ないように）。
 /// <para>
 /// 項目ごとに印を付けず、画面にある字から当てる（設定の項目は100を超え、足すたびに印を付け忘れると探せなくなるため）。
@@ -165,7 +165,7 @@ internal sealed class SettingsSearchFilter
         var headerHit = showAll || Matches(terms, TextOf(header));
         var found = 0;
 
-        // 節の見出しに当たったら、中を全部出す（「取得」で「取り込みと取得」の節ごと見たいとき）
+        // 節（カテゴリ）の名前に当たったら、中を全部出す（「API」で API のカテゴリごと見たいとき）
         foreach (var group in Groups(units))
         {
             var headingHit = group.Heading is { } heading && Matches(terms, heading.Text);

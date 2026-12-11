@@ -1,6 +1,6 @@
 namespace Chmonos.App.ViewModels;
 
-/// <summary>設定の左の一覧の1行（カテゴリ）。探している間は当たった数を持つ。</summary>
+/// <summary>設定の左の一覧の1行（カテゴリ）。探している間は当たった数を持つ（0 のカテゴリは隠す）。</summary>
 public sealed class SettingsCategoryRow : ViewModelBase
 {
     private int? _hits;
@@ -21,15 +21,12 @@ public sealed class SettingsCategoryRow : ViewModelBase
             if (SetField(ref _hits, value))
             {
                 OnPropertyChanged(nameof(IsShown));
-                OnPropertyChanged(nameof(HitsText));
             }
         }
     }
 
     /// <summary>探している間は、当たった物のあるカテゴリだけを出す。</summary>
     public bool IsShown => _hits is null or > 0;
-
-    public string HitsText => _hits is int count and > 0 ? count.ToString() : string.Empty;
 }
 
 /// <summary>

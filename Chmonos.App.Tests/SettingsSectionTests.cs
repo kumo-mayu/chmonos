@@ -132,7 +132,7 @@ public class SettingsSectionTests
             Assert.Equal("fetch", settings.SelectedCategory);
             Assert.True(settings.ShowsFetch);
             Assert.Equal(["取得と通信", "API"], settings.Categories.Where(row => row.IsShown).Select(row => row.Label));
-            Assert.Equal("2", settings.Categories.Single(row => row.Key == "api").HitsText);
+            Assert.Equal(2, settings.Categories.Single(row => row.Key == "api").Hits);
 
             // 探している間に選んだカテゴリは覚えない
             settings.SelectedCategory = "api";
@@ -146,7 +146,7 @@ public class SettingsSectionTests
             settings.ApplyCategoryHits(null);
             Assert.Equal("operation", settings.SelectedCategory);
             Assert.All(settings.Categories, row => Assert.True(row.IsShown));
-            Assert.All(settings.Categories, row => Assert.Equal(string.Empty, row.HitsText));
+            Assert.All(settings.Categories, row => Assert.Null(row.Hits));
             Assert.Equal("operation", (await OpenSettingsAsync(app)).SelectedCategory);
         }
         finally
@@ -156,7 +156,7 @@ public class SettingsSectionTests
     });
 
     [Fact]
-    public Task 指して開くと_そのカテゴリを選び_下の帯の設定を開くはデータを選ぶ() => TestApp.Run(async app =>
+    public Task 指して開くと_そのカテゴリを選ぶ() => TestApp.Run(async app =>
     {
         SettingsViewModel.ResetSectionsForTest();
         try
@@ -166,7 +166,7 @@ public class SettingsSectionTests
             main.ShowSettingsAt("display");
             Assert.Equal("display", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
 
-            main.ShowDataSettingsCommand.Execute(null); // 設定を開いたままでも、指したカテゴリへ移る
+            main.ShowSettingsAt("data"); // 設定を開いたままでも、指したカテゴリへ移る
             Assert.Equal("data", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
 
             main.ShowHidden();
@@ -177,6 +177,28 @@ public class SettingsSectionTests
             main.ShowHidden();
             main.ShowSettings();
             Assert.Equal("import", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
+        }
+        finally
+        {
+            SettingsViewModel.ResetSectionsForTest();
+        }
+    });
+
+    [Fact]
+    public Task 書き出しの結果が設定の画面へ渡るときは_データを選んで開く() => TestApp.Run(async app =>
+    {
+        SettingsViewModel.ResetSectionsForTest();
+        try
+        {
+            var main = await app.StartAsync();
+            main.ShowHidden();
+            main.BeginStoreJob(StoreJobKind.Export, "書き出しています…");
+            main.EndStoreJob("書き出しました。");
+
+            main.ShowSettingsCommand.Execute(null); // 下の帯の「設定を開く」と同じ命令
+            var settings = Assert.IsType<SettingsViewModel>(main.CurrentViewModel);
+            Assert.Equal("data", settings.SelectedCategory);
+            Assert.Equal("書き出しました。", settings.DataStatus);
         }
         finally
         {

@@ -204,6 +204,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             _exportedZip = notice.ExportedZip;
         }
 
+        // 書き出し・戻す・移動の進み具合と結果は「データ」のボタンの下に出す。下の帯の「設定を開く」から来たときに目当てが見えるよう、データを選んで開く
+        if (!string.IsNullOrEmpty(_dataStatus))
+        {
+            Remember("data");
+        }
+
         // 取り込み元の数は、読み込み・追加・外す・外したのを戻すのどれでも変わる。1か所で見出しの数を合わせる
         Folders.CollectionChanged += (_, _) => OnPropertyChanged(nameof(FoldersCountText));
 

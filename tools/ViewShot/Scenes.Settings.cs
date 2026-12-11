@@ -102,7 +102,9 @@ internal static partial class Scenes
     private static void ShowSettingsAt(SceneContext context, MainViewModel main, string category)
     {
         main.ShowSettings();
-        context.Screen<SettingsViewModel>().SelectedCategory = category;
+        var settings = context.Screen<SettingsViewModel>();
+        settings.SelectedCategory = category;
+        settings.ApiDeveloperOpen = false; // 開発者向けの開閉も静的に覚えるので、開く場面だけがこの後で開ける
     }
 
     /// <summary>隠したもの（ユーザ判断 2026-12-11 に設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す（open.md 172）。</summary>
@@ -291,7 +293,7 @@ internal static partial class Scenes
             settings.AddApiOriginCommand.Execute(null);
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "許可するオリジン")) };
+            return new Shot(root) { Focus = () => Look.View<SettingsView>(root), FocusMargin = 0 };
         });
 
     /// <summary>
