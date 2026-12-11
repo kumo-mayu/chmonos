@@ -96,7 +96,7 @@ public class SettingsResetAllTests
         Assert.Contains("すべて既定に戻します", ResetSettingsDialogViewModel.Body);
         Assert.Contains("取り込み元・監視するフォルダ", ResetSettingsDialogViewModel.Body);
         Assert.Contains("画面にない細かな調整", ResetSettingsDialogViewModel.Body);
-        Assert.Contains("保管している通知も消えません。", ResetSettingsDialogViewModel.Body);
+        Assert.Contains("既定に戻しても、保管している通知はすぐには消えません。", ResetSettingsDialogViewModel.Body);
         Assert.EndsWith("\n\nこの操作は元に戻せません。", ResetSettingsDialogViewModel.Body);
         Assert.Equal("通知の保管に使う容量はそのままにする", ResetSettingsDialogViewModel.KeepArchiveCapacityText);
         Assert.True(dialog.KeepArchiveCapacity, "窓の既定はオン");
