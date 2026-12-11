@@ -84,7 +84,7 @@
 
 - 後から足す候補：`unitySent`・`modificationChanged`・`searchChanged`。フォルダの画面の右に組み込んだ商品ページは `itemOpened` に入れず、`screenChanged` で流す。
 - **何を見られるかは許しの窓で人が選ぶ** [決定]（ユーザ判断 2026-11-12「選ばせましょう」）。見張りは書き込みでないが、使う人の操作を外へ出すため。許していない種類を購読しようとしたら 403 で断り、許しを求め直してもらう。
-  許しの名前は `watch.` と種類（`watch.itemOpened` など。`screenChanged` だけは `watch.screen`。[api-clients.md](api-clients.md)「見張りの種類」）。
+  許しはどの種類も `watch` 1つ（2026-12-11 にまとめた。[api-clients.md](api-clients.md)「見張り」）。
 
 ## 作った形（①）[実装]
 
@@ -131,7 +131,7 @@
   `embedded: true` はフォルダの画面の右の商品ページで、行を続けて選ぶ間は 300ms まとめて最後の物だけ流す（選択と同じ）。`itemOpened` は残す（消すと互換を崩す）。
 - **`GET /v1/plugin/current` を足す**：今の画面と開いている物と選択（数と最初の1000件）を同じ形で返す。ソフトは起動した時と `reset: true` の時に読み、後は流れを追う。
 - 開いている商品が書き換わった事は、今の `/v1/changes` で足りる（新しく作らない）。
-- 許しは `watch.screen` を1つ足す（窓で選ぶ。`watch.itemOpened` と同じ扱い）。
+- 許しは `watch`（2026-11-27 は `watch.screen` を足した。2026-12-11 に `watch` 1つへまとめた）。
 - **右クリックの場所を5つ足す**：`file`（ローカルファイルの欄の行・フォルダの画面のファイル）・`unityPackage`（unitypackage の行）・`modification`・`avatar`・`shop`。
   `needs` に場所ごとの情報（ファイル：場所・ハッシュ・商品 ID・状態／unitypackage：zip のハッシュ・中の名前・入る先／改変：ID・名前・アバター・使った物・Unity プロジェクト／アバター：ID・名前・素体／ショップ：鍵・名前・URL）と、`extensions`（[local-api-extensions.md](local-api-extensions.md)）を足す。
   `when` は場所ごとに今の検索の条件から使える物を選ぶ。`unresolved`・画像・タグ・通知は後回し。
@@ -161,8 +161,8 @@
 - `embedded: true` は、開いている物が一覧の画面の右の欄に出ている時（フォルダ・アバター・改変・タグと属性の管理）。右の欄は行を選ぶたびに替わるのはどれも同じなので、フォルダに限らずそろえた。`screen` は持ち主の画面（`folder` など）のままにし、見えている画面と一致させる。[決定]（ユーザ判断 2026-11-27「1-4はおすすめで行きましょう」）
 - 流し方：画面を移った時はすぐ。同じ画面の中で右の中身・編集の今の商品・アバターの選びが替わった時は、最後の変化から 300ms 待って（編集の今の商品は `embedded: false` のまま待つ。[決定] 同上）、その時の画面を読み直して流す（待つ間に画面を移ったら捨てる）。同じ画面・同じ物は流し直さない（取り直し・API が書いた後の開き直しで輪にならない）。誰も購読していない間は前に流した物を忘れる。
 - `GET /v1/plugin/current`：`{ "epoch", "last", "screen": {上と同じ形}, "selection": {選択の出来事と同じ形} | null }`。`last` は画面を読む前に取ったこのソフトの通番（これを `after` にすれば取りこぼさない）。`watch.screen` が無ければ 403 `scopeNotGranted`。
-  `selection` は検索・フォルダの右側・ショップで、`watch.selectionChanged` も許したソフトにだけ入る（画面の許しだけで選んだ商品まで見せない。[決定]（ユーザ判断 2026-11-27「1-4はおすすめで行きましょう」））。画面がまだ無ければ 503 `screenUnavailable`。答えは `no-store`、ログに書かない。
-- 許しの名前だけ種類と違う（`screenChanged` → `watch.screen`。`ApiScopes.WatchOf`）。
+  `selection` は検索・フォルダの右側・ショップで。`watch` を許したソフトにいつも入る（2026-12-11 まで、画面の許しだけでは選んだ商品を見せなかった）
+- どの種類も許しは `watch`（`ApiScopes.WatchOf`）。
 - コード：拾う所は `Chmonos.App/Services/PluginScreenTracker.cs` の1か所（`MainViewModel.CurrentViewModel` が画面の差し替えを伝え、画面の中の変化は係が今の画面の `PropertyChanged`・`RightItem.Changed` を聞く）。まとめの時間は `TimeProvider` で測り、試験は作り物の時計で進める。
   試験 `ApiPluginScreenTests`（App）・`PluginEventTests`（Api）。
 

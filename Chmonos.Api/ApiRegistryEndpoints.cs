@@ -42,7 +42,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/avatars/{id}/name", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.AvatarNameRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             RequireAvatar(state.Store, id);
             return await AvatarAfterWriteAsync(state, writer, new UiCommand.SetAvatarName(id, body.Name?.Trim() ?? string.Empty), id, context);
         })
@@ -51,7 +51,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/avatars/{id}/aliases", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.AliasRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             RequireAvatar(state.Store, id);
 
             // 画面と同じく2字から（1字の別名は、検出の照合でほかの名前の中に紛れて当たる）。命令は黙って捨てるので、ここで断る
@@ -68,7 +68,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/avatars/{id}/aliases/remove", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.AliasRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             var entry = RequireAvatar(state.Store, id);
             var text = body.Text?.Trim() ?? string.Empty;
             if (!entry.Aliases.Any(alias => !alias.Rejected && string.Equals(alias.Text, text, StringComparison.CurrentCultureIgnoreCase)))
@@ -83,7 +83,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/avatars/{id}/owned", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.FlagRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             RequireAvatar(state.Store, id);
             return await AvatarAfterWriteAsync(state, writer, new UiCommand.SetAvatarOwned(id, body.Value), id, context);
         })
@@ -92,7 +92,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/avatars/{id}/memo", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.MemoRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             RequireAvatar(state.Store, id);
             return await AvatarAfterWriteAsync(state, writer, new UiCommand.SetAvatarMemo(id, body.Memo), id, context);
         })
@@ -101,7 +101,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/avatars/{id}/base", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.BaseLinkRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             RequireAvatar(state.Store, id);
 
             // 一覧にある素体だけ（命令は無い名前なら素体を作るが、綴りの違いで素体が増えないよう、作るのは POST /v1/avatar-bases に分ける）
@@ -113,7 +113,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/avatars/{id}/base/remove", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.BaseLinkRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             var entry = RequireAvatar(state.Store, id);
 
             // 手で決めた所属が無ければ、名前から推した所属を見る（命令はどちらも外す。答えの baseName と同じ見方）
@@ -133,7 +133,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/avatar-bases", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.NameRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             var name = NameText.Normalize(body.Name ?? string.Empty);
             if (name.Length == 0)
             {
@@ -166,7 +166,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/avatar-bases/rename", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.BaseRenameRequest);
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             var oldName = RequireBase(state.Store, body.Name);
             var newName = NameText.Normalize(body.NewName ?? string.Empty);
             if (newName.Length == 0)
@@ -211,7 +211,7 @@ internal static partial class ApiEndpoints
 
         app.MapPut("/v1/avatar-bases/image", async (ApiState state, ApiWriter writer, HttpContext context, string? name) =>
         {
-            writer.Guard(context, ApiScopes.Avatars);
+            writer.Guard(context, ApiWriteKinds.Avatars);
             var baseName = RequireBase(state.Store, name);
             var bytes = await ReadImageAsync(context);
             var busy = (await writer.RunWithResultAsync(
@@ -233,7 +233,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/shops/{key}/memo", async (ApiState state, ApiWriter writer, HttpContext context, string key) =>
         {
             var body = await ReadAsync(context.Request, json.MemoRequest);
-            writer.Guard(context, ApiScopes.Tags);
+            writer.Guard(context, ApiWriteKinds.Tags);
             var shop = Catalogs.Shop(state.Snapshot, key);
             var memo = string.IsNullOrWhiteSpace(body.Memo) ? null : body.Memo;
 
@@ -255,7 +255,7 @@ internal static partial class ApiEndpoints
             var body = await ReadAsync(context.Request, json.FileVariationsRequest);
 
             // 許しを先に見る（許していないソフトには、中身の誤りより先に 403 を返す。ほかの道と同じ順）
-            using var claim = writer.GuardItem(context, id, ApiScopes.Variations);
+            using var claim = writer.GuardItem(context, id, ApiWriteKinds.Variations);
             if (body.Variations is not { Count: > 0 } wanted)
             {
                 throw QueryException.Invalid("invalidVariations", "variations にファイルのハッシュとバリエーション ID（外すなら null）を1つ以上書いてください。");

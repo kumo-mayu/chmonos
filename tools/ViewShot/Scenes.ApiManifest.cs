@@ -36,7 +36,7 @@ internal static partial class Scenes
         // 初回の manifest：バージョン・置き場・変更2つ・知らせる操作1つ・欄3つ（1つは人も直せる）・メニューの項目2つ。起動は求めていない
         ManifestApproval("api-client-approval-manifest", "APIの利用の許可の窓：初回の manifest（バージョン・欄3つ・メニューの項目2つ）", ManifestExe, null, """
             { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "1.2.0", "namespace": "outfit-checker",
-              "scopes": ["extensions", "marks", "watch.itemOpened"],
+              "scopes": ["edit", "watch"],
               "schema": { "label": "着せ替え確認", "fields": [
                 { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true },
                 { "key": "checkedAt", "label": "確かめた日", "type": "date" },
@@ -48,7 +48,7 @@ internal static partial class Scenes
 
         ManifestApproval("api-client-approval-manifest-details", "APIの利用の許可の窓：初回の manifest（詳細を開いた）", ManifestExe, null, """
             { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "1.2.0", "namespace": "outfit-checker",
-              "scopes": ["extensions", "marks", "watch.itemOpened"],
+              "scopes": ["edit", "watch"],
               "schema": { "label": "着せ替え確認", "fields": [
                 { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true },
                 { "key": "checkedAt", "label": "確かめた日", "type": "date" },
@@ -62,7 +62,7 @@ internal static partial class Scenes
         // 押した時に聞く項目（docs/spec/plugin-menu-ask.md）：詳細の渡す情報の後ろに「押した時に聞く事」が続き、長くても折り返すか
         ManifestApproval("api-client-approval-manifest-ask", "APIの利用の許可の窓：押した時に聞く項目（詳細を開いた・聞く物4つ）", ManifestExe, null, """
             { "manifestVersion": 1, "name": "作り物の試着", "version": "1.3.0", "namespace": "try-on",
-              "scopes": ["extensions"],
+              "scopes": [],
               "menu": { "items": [
                 { "id": "try", "label": "衣装を試着", "where": ["item"], "needs": ["name"],
                   "ask": [ { "id": "pkg", "type": "unityPackage", "label": "入れる衣装" }, { "id": "shot", "type": "image" },
@@ -79,14 +79,14 @@ internal static partial class Scenes
 
         // 起動あり：通訳の exe（pwsh）と、空白を含む台本の場所。コマンドライン全体を出す
         ManifestApproval("api-client-approval-manifest-launch", "APIの利用の許可の窓：押した時の起動（pwsh の台本・空白を含む引数）", PwshExe, null, """
-            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": ["extensions"],
+            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": [],
               "menu": { "items": [ { "id": "export", "label": "書き出す", "where": ["item"], "needs": ["name", "files"] } ] },
               "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/作り物 の 台本/export-tool.ps1", "--mode", "menu"] } }
             """),
 
         // 起動を求めたが、exe を引けなかった（起動できない行）。コマンドは出さず、動いている間だけ使えると言う
         ManifestApproval("api-client-approval-manifest-launch-unavailable", "APIの利用の許可の窓：起動を求めたが実行ファイルを確かめられなかった", null, null, """
-            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": ["extensions"],
+            { "manifestVersion": 1, "name": "作り物の書き出し", "version": "0.4.0", "namespace": "sample-export", "scopes": [],
               "menu": { "items": [ { "id": "export", "label": "書き出す", "where": ["item"], "needs": ["name"] } ] },
               "launch": { "args": ["--mode", "menu"] } }
             """),
@@ -96,7 +96,7 @@ internal static partial class Scenes
         {
             var request = new ApiClientRequestInfo(
                 "作り物の着せ替え確認", @"D:\Tools\SampleChecker-2.0\SampleChecker.exe", null,
-                [ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+                [], Replaces: false, Namespace: "outfit-checker",
                 Claim: new NamespaceClaimState(NamespaceClaim.Moved, new ApiClientRowStamp("row", "extensions"), new ApiNamespaceOwner
                 {
                     Namespace = "outfit-checker",
@@ -104,7 +104,7 @@ internal static partial class Scenes
                     ExePath = ManifestExe,
                 }),
                 Manifest: ParseManifest("""
-                    { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "2.0.0", "namespace": "outfit-checker", "scopes": ["extensions"],
+                    { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "2.0.0", "namespace": "outfit-checker", "scopes": [],
                       "schema": { "label": "着せ替え確認", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
                       "menu": { "items": [ { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["name"] } ] },
                       "launch": { "args": [] } }
@@ -123,10 +123,10 @@ internal static partial class Scenes
             var row = new ApiClientRecord
             {
                 Id = "row", Name = "作り物の着せ替え確認", ExePath = ManifestExe, Namespace = "outfit-checker",
-                Scopes = [ApiScopes.Extensions, ApiScopes.Marks], AskedScopes = [ApiScopes.Extensions, ApiScopes.Marks],
+                Scopes = [ApiScopes.Edit], AskedScopes = [ApiScopes.Edit],
             };
             var before = ParseManifest("""
-                { "manifestVersion": 1, "name": "作り物の着せ替え確認", "namespace": "outfit-checker", "scopes": ["extensions", "marks"],
+                { "manifestVersion": 1, "name": "作り物の着せ替え確認", "namespace": "outfit-checker", "scopes": ["edit"],
                   "menu": { "items": [
                     { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["name"] },
                     { "id": "old", "label": "古い操作", "where": ["item"] } ] },
@@ -134,7 +134,7 @@ internal static partial class Scenes
                 """);
             var manifest = ParseManifest("""
                 { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "2.1.0", "namespace": "outfit-checker",
-                  "scopes": ["extensions", "marks", "tags", "watch.itemOpened"],
+                  "scopes": ["edit", "edit", "watch"],
                   "schema": { "label": "着せ替え確認", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
                   "menu": { "items": [
                     { "id": "preview", "label": "衣装をプレビュー", "where": ["item", "selection"], "needs": ["name", "files"] },
@@ -158,7 +158,7 @@ internal static partial class Scenes
         // 名前と権限が一緒に変わった・長い名前の折り返し：1つの窓にまとめて出す
         RenamedUpdate(
             "api-client-approval-manifest-rename-mixed", "APIの利用の許可の窓：名前（長い）と権限を一緒に変えた送り直し",
-            "作り物の着せ替え確認ツール（衣装とアバターの組み合わせをまとめて確かめる版）", [ApiScopes.Tags]),
+            "作り物の着せ替え確認ツール（衣装とアバターの組み合わせをまとめて確かめる版）", [ApiScopes.Edit]),
     ];
 
     private static Scene RenamedUpdate(string name, string title, string newName, IReadOnlyList<string> extra)
@@ -167,9 +167,9 @@ internal static partial class Scenes
             var row = new ApiClientRecord
             {
                 Id = "row", Name = "作り物の着せ替え確認", ExePath = ManifestExe, Namespace = "outfit-checker",
-                Scopes = [ApiScopes.Extensions], AskedScopes = [ApiScopes.Extensions],
+                Scopes = [], AskedScopes = [],
             };
-            var scopes = string.Join(", ", new[] { ApiScopes.Extensions }.Concat(extra).Select(scope => $"\"{scope}\""));
+            var scopes = string.Join(", ", extra.Select(scope => $"\"{scope}\""));
             var manifest = ParseManifest($$"""
                 { "manifestVersion": 1, "name": "{{newName}}", "version": "2.0.0", "namespace": "outfit-checker", "scopes": [{{scopes}}] }
                 """);
@@ -253,7 +253,7 @@ internal static partial class Scenes
         var fields = string.Join(",", Enumerable.Range(1, ExtensionLimits.Fields).Select(index =>
             $$"""{ "key": "field{{index}}", "label": "作り物の欄 {{index}}", "type": "text"{{(index % 3 == 0 ? ", \"editable\": true" : string.Empty)}} }"""));
         var json = new StringBuilder();
-        json.Append("""{ "manifestVersion": 1, "name": "作り物の大きな道具", "version": "3.10.2", "namespace": "big-tool", "scopes": ["extensions", "marks", "tags"],""");
+        json.Append("""{ "manifestVersion": 1, "name": "作り物の大きな道具", "version": "3.10.2", "namespace": "big-tool", "scopes": ["edit", "edit"],""");
         json.Append($$""" "schema": { "label": "大きな道具", "fields": [{{fields}}] }, "menu": { "items": [{{items}}] },""");
         json.Append(""" "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/big-tool/run.ps1"] } }""");
         return json.ToString();

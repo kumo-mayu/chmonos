@@ -152,7 +152,7 @@ internal static partial class ApiEndpoints
     /// </summary>
     private static ApiClientRecord RequireOwner(ApiWriter writer, HttpContext context, string ns)
     {
-        writer.Guard(context, ApiScopes.Extensions);
+        writer.Guard(context, ApiWriteKinds.Extensions);
         var client = ApiCallerInfo.Of(context).Client!;
         return string.Equals(client.Namespace, ns, StringComparison.Ordinal)
             ? client

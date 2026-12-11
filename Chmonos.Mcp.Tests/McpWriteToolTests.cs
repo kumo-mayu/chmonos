@@ -46,8 +46,8 @@ public sealed class McpWriteToolTests : IAsyncLifetime
         var approval = Task.Run(async () =>
         {
             var asked = await _harness.Approvals.NextAsync();
-            Assert.Contains("modifications", asked.Info.Scopes);
-            asked.Decision.TrySetResult(new ApiClientDecision(true, ["modifications"]));
+            Assert.Contains("organize", asked.Info.Scopes);
+            asked.Decision.TrySetResult(new ApiClientDecision(true, ["organize"]));
         });
         var confirm = Task.Run(async () => (await _harness.Approvals.NextConfirmAsync()).Decision.TrySetResult(new ApiConfirmDecision(true)));
 
@@ -63,7 +63,7 @@ public sealed class McpWriteToolTests : IAsyncLifetime
     public async Task 待ちきれなければ_pendingとIDを返し_get_confirmで後から結果を返す()
     {
         var client = await ConnectAsync(TimeSpan.FromSeconds(1));
-        _ = _harness.Approvals.ApproveNextAsync("modifications");
+        _ = _harness.Approvals.ApproveNextAsync("organize");
 
         var (isError, text) = await McpHarness.CallAsync(client, "delete_modifications", new { ids = new[] { "mod-0001" } });
         Assert.False(isError, text);
@@ -83,7 +83,7 @@ public sealed class McpWriteToolTests : IAsyncLifetime
     public async Task 窓でキャンセルされたら_何も変えていないと誤りで返す()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("modifications");
+        _ = _harness.Approvals.ApproveNextAsync("organize");
         var confirm = Task.Run(async () => (await _harness.Approvals.NextConfirmAsync()).Decision.TrySetResult(ApiConfirmDecision.Dismissed));
 
         var (isError, text) = await McpHarness.CallAsync(client, "remove_modification_images", new { id = "mod-0001", names = new[] { "a.webp" } });
@@ -103,7 +103,7 @@ public sealed class McpWriteToolTests : IAsyncLifetime
     public async Task 写真は_通訳がパスのファイルを読んでバイトで送る()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("modifications");
+        _ = _harness.Approvals.ApproveNextAsync("organize");
         var file = Path.Combine(_harness.Root, "作り物の写真.png");
         var bytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==");
         await File.WriteAllBytesAsync(file, bytes);
@@ -139,7 +139,7 @@ public sealed class McpWriteToolTests : IAsyncLifetime
     public async Task 表示の設定で隠したアバターの改変は_変えずに断る()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("modifications");
+        _ = _harness.Approvals.ApproveNextAsync("organize");
 
         var (isError, text) = await McpHarness.CallAsync(client, "rename_modification", new { id = "mod-0002", name = "作り物の改変・新" });
         Assert.True(isError);

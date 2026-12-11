@@ -98,7 +98,7 @@ Invoke-RestMethod "http://127.0.0.1:$($one.port)/v1/version" -Headers @{ Authori
 ```powershell
 $base = "http://127.0.0.1:39847"
 $ask = Invoke-RestMethod "$base/v1/clients/request" -Method Post -ContentType "application/json" `
-  -Body (@{ name = "My Organizer"; scopes = @("marks", "tags") } | ConvertTo-Json)
+  -Body (@{ name = "My Organizer"; scopes = @("edit") } | ConvertTo-Json)
 do {
   $result = Invoke-RestMethod "$base/v1/clients/request/result" -Method Post -ContentType "application/json" `
     -Body (@{ requestId = $ask.requestId; wait = 25 } | ConvertTo-Json)
@@ -112,21 +112,13 @@ if ($result.state -eq "approved") {
 
   | 名前 | 変えられるもの |
   |---|---|
-  | `marks` | お気に入り・非表示 |
-  | `recent` | 「使った」の記録 |
-  | `notifications` | 通知の既読・解消 |
-  | `tags` | ユーザータグ・属性・メモ |
-  | `avatars` | 対応アバター・共通素体 |
-  | `modifications` | 改変 |
+  | `edit` | お気に入り・非表示・「使った」の記録・通知の既読・ユーザータグ・属性・メモ・対応アバター・共通素体・ファイルのバリエーション・保存した検索 |
+  | `organize` | 改変、ユーザータグと属性の名前・まとめる・削除・並び |
   | `unity` | Unity へ送る・止める |
   | `open` | Chmonos の画面で表示する・エクスプローラで開く |
-  | `variations` | ファイルがどのバリエーションの物か（次のバージョンから） |
-  | `organize` | ユーザータグと属性の名前・まとめる・削除・メモ・並び（次のバージョンから） |
-  | `savedSearches` | 保存した検索の追加・名前・フォルダ・並び・削除（次のバージョンから） |
+  | `watch` | 画面の操作を知る（[画面の操作を知る](#画面の操作を知る次のバージョンから)） |
 
-  次のバージョンから、`avatars` でアバターの名前・別名・メモ・共通素体も、`tags` でショップのメモも変えられます。
-
-  次のバージョンから、画面の操作を知る `watch.` で始まる種類も求められます（[画面の操作を知る](#画面の操作を知る次のバージョンから)）。
+  `namespace` で名乗った自分の置き場（ソフトの情報）は、許可されたツールならいつでも書けます。`scopes` に入れる物はありません。
 
 - 許可したツールは、設定の「API」の「つないでいるソフト」に並びます。変えられる種類を後から変えたり、許可を取り消したりできます。ソフトが書いた情報の量も出て、「情報を消す」で消せます。許可を取り消しても情報は残るので、残っている間は消すための行が並びます（次のバージョンから）。
 - （次のバージョンから）ウィンドウで「拒否」を続けて3回押したツールは止めます。止めたツールが許可を求めると、ウィンドウを開かずにすぐ断ります（`403`・`requestBlocked`）。
@@ -134,7 +126,7 @@ if ($result.state -eq "approved") {
   止めるまでの回数は同じ所で変えられます。0にすると止めません。
 - Chmonos のウィンドウを開いていないとき（`--headless` で動かしているとき）は、すぐに断ります（`503`・`approvalUnavailable`）。ウィンドウを開いてから、もう一度求めてください。
 - Web ページから求めるときは、そのページのオリジンを「許可するオリジン」に追加しておきます。
-- 今までの `api.json` のトークンも、これまでどおり使えます。ただし `variations` は、許可を受けたツールだけが使えます（次のバージョンから）。
+- 今までの `api.json` のトークンも、これまでどおり使えます。ただし、ファイルのバリエーション・保存した検索・ユーザータグと属性の整理は、許可を受けたツールだけが変えられます（次のバージョンから）。
 
 #### まとめて送る（manifest）（次のバージョンから）
 
@@ -143,7 +135,7 @@ if ($result.state -eq "approved") {
 ```json
 { "manifest": {
     "manifestVersion": 1, "name": "My Organizer", "version": "0.4.0", "namespace": "my-organizer",
-    "scopes": ["tags", "extensions"],
+    "scopes": ["edit"],
     "schema": { "label": "My Organizer", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
     "menu": { "items": [ { "id": "preview", "label": "プレビュー", "where": ["item"], "needs": ["itemId"] } ] } } }
 ```
@@ -366,16 +358,16 @@ if (@($missing).Count -gt 0) {
 
 使う人が Chmonos で商品ページを開いた・商品を選んだ・取り込みが終わった、をツールが知る方法です。[ソフトごとに許可を求めた](#ソフトごとに許可を求める次のバージョンから)ツールだけが使えます（`api.json` のトークンでは `403`・`clientTokenRequired`）。
 
-1. 許可を求めるときに、`scopes` に知りたい操作を入れます。ウィンドウの「知らせる操作」で、使う人が外すこともあります。
+1. 許可を求めるときに、`scopes` に `watch` を入れます。下の操作がすべて届きます。ウィンドウの「知らせる操作」で、使う人が外すこともあります。
 
    | 名前 | 知らせること | 届く中身 |
    |---|---|---|
-   | `watch.itemOpened` | 商品ページを開いた | `itemOpened.itemId` |
-   | `watch.selectionChanged` | 検索・フォルダ・ショップで選んだ商品が変わった | `selectionChanged` の `screen`（`search`・`folder`・`shop`）・`itemIds`（1000件まで）・`count`（選んだ数）・`truncated`（1000件で切ったか） |
-   | `watch.importFinished` | 取り込みが終わった | `importFinished` の `outcome`（`imported`・`failed`・`cancelled`）と件数 |
-   | `watch.screen` | 開いている画面か、そこで開いている物が変わった（`kinds` に書く名前は `screenChanged`） | `screenChanged` の `screen`・`target`・`embedded`（下の「開いている画面に付いていく」） |
+   | `itemOpened` | 商品ページを開いた | `itemOpened.itemId` |
+   | `selectionChanged` | 検索・フォルダ・ショップで選んだ商品が変わった | `selectionChanged` の `screen`（`search`・`folder`・`shop`）・`itemIds`（1000件まで）・`count`（選んだ数）・`truncated`（1000件で切ったか） |
+   | `importFinished` | 取り込みが終わった | `importFinished` の `outcome`（`imported`・`failed`・`cancelled`）と件数 |
+   | `screenChanged` | 開いている画面か、そこで開いている物が変わった | `screenChanged` の `screen`・`target`・`embedded`（下の「開いている画面に付いていく」） |
 
-2. `PUT /v1/plugin/subscriptions` に `{"kinds": ["itemOpened", "selectionChanged"]}` を送ります（`watch.` を付けない名前）。許されていない種類があると `403`（`scopeNotGranted`）です。空の配列で止めます。
+2. `PUT /v1/plugin/subscriptions` に `{"kinds": ["itemOpened", "selectionChanged"]}` を送ります。`watch` を許されていないと `403`（`scopeNotGranted`）です。空の配列で止めます。
 3. `GET /v1/plugin/events?after=<通番>&wait=30&epoch=<名前>` を繰り返します。届いていればすぐ、無ければ `wait` 秒（30まで）待ってから答えます。答えの `last` を次の `after` に、`epoch` を次の `epoch` にします。
    - `reset` が `true` のときは、Chmonos が起動し直しました。もう一度 2. から送ってください。
    - `dropped` が 0 でないときは、取りに来ない間にあふれて、その数だけ届けられませんでした。
@@ -396,7 +388,7 @@ while ($true) {
 
 #### 開いている画面に付いていく（次のバージョンから）
 
-Chmonos で開いている商品に合わせて表示を変えるツールのための知らせです。`watch.screen` を許されたツールが使えます。
+Chmonos で開いている商品に合わせて表示を変えるツールのための知らせです。`watch` を許されたツールが使えます。
 
 - `screenChanged` は、画面を移った時と、そこで開いている物が変わった時に届きます。例：`{"screen": "folder", "target": {"type": "item", "id": "1234567"}, "embedded": true}`
   - `screen` は画面の名前です：`search`（検索）・`item`（商品ページ）・`edit`（編集）・`import`（取り込み）・`resolve`（未確定）・`inbox`（通知）・`shops`（ショップの一覧）・`shop`（ショップのページ）・`folder`（フォルダ）・`stats`（統計）・`avatar`（アバター）・`modification`（改変）・`settings`（設定）・`hidden`（隠したもの。次のバージョンから）・`tagManage`（タグの管理）・`attributeManage`（属性の管理）・`other`（そのほか）。
@@ -404,7 +396,7 @@ Chmonos で開いている商品に合わせて表示を変えるツールのた
   - `embedded` が `true` のときは、フォルダ・アバター・改変などの画面の右側に出ている物です。続けて選んでいる間は届かず、選び終えてから0.3秒ほど後に、最後の物だけが届きます。
   - 同じ画面で同じ物を開き直しただけでは届きません。
 - `GET /v1/plugin/current` で、今の画面を同じ形で読めます。ツールを起動した時と、`reset` が `true` の時に読んでください。答えの `last` を次の `after` にすると、読んだ後の変化を取りこぼしません。
-  - `selection` には、検索・フォルダ・ショップで選んでいる商品が入ります（`watch.selectionChanged` も許されたツールだけ。ほかは `null`）。
+  - `selection` には、検索・フォルダ・ショップで選んでいる商品が入ります（検索・フォルダ・ショップ以外では `null`）。
 
 ### メニューに項目を足す（次のバージョンから）
 
@@ -545,7 +537,7 @@ while ($true) {
 - （次のバージョンから）ユーザータグ・属性をまとめる・削除する・大分類を小分類にするのは元に戻せないので、改変の削除と同じ確認のウィンドウが出ます。ウィンドウには何件の商品に付いているかが並びます。
 - （次のバージョンから）今ある名前へ名前を変えようとすると、まとめずに `409`（`userTagNameTaken`・`attributeNameTaken`）で断ります。大文字と小文字だけ違う名前も同じ名前として扱います。まとめるときは `merge` を使います。小分類を移す先に同じ名前の小分類があるときも `409` で断ります。
 - （次のバージョンから）属性をまとめると、両方に値がある商品ではどちらかの値が消えます。`"keep": "source"` でまとめる元の値を、省くとまとめる先の値を残します。
-- （次のバージョンから）保存した検索の変更には、ソフトごとの許可の `savedSearches` が要ります（`api.json` のトークンでは変えられません）。`search` は `GET /v1/saved-searches` の `search` と同じ形で書きます。アプリの保存した検索で表せない形（同じ範囲の条件を `and` で2つ並べるなど）は、保存すると別の条件になるので `400`（`unsupportedSearch`）で断ります。文に、保存するとなる形が入ります。表示順（`sort`）は送れません。足した保存した検索は、呼び出しても今の表示順のままです。同じ名前が既にあるときは `409`（`savedSearchNameTaken`）で断ります。
+- （次のバージョンから）保存した検索の変更には、ソフトごとの許可の `edit` が要ります（`api.json` のトークンでは変えられません）。`search` は `GET /v1/saved-searches` の `search` と同じ形で書きます。アプリの保存した検索で表せない形（同じ範囲の条件を `and` で2つ並べるなど）は、保存すると別の条件になるので `400`（`unsupportedSearch`）で断ります。文に、保存するとなる形が入ります。表示順（`sort`）は送れません。足した保存した検索は、呼び出しても今の表示順のままです。同じ名前が既にあるときは `409`（`savedSearchNameTaken`）で断ります。
 - （次のバージョンから）保存した検索の削除は元に戻せないので、改変の削除と同じ確認のウィンドウが出ます。ほかの保存した検索が条件に使っているときは、ウィンドウにその数が並びます。
 - （次のバージョンから）共通素体を削除する・画像を外す・2つの素体を1つにまとめる操作も、Chmonos の画面で行います。新しい名前の素体が既にあるときは、名前を変えずに `409` で断ります。
 - 許可した Web ページからも変えられます。

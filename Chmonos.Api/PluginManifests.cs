@@ -87,13 +87,12 @@ public static class PluginManifests
             throw With(exception, exception.Code switch
             {
                 "invalidName" => PartName,
-                // extensions を求めて名前空間が無い：足りないのは名前空間の方
-                "invalidNamespace" or "namespaceRequired" => PartNamespace,
+                "invalidNamespace" => PartNamespace,
                 _ => PartScopes,
             });
         }
 
-        var schema = SchemaOf(root, ns, scopes);
+        var schema = SchemaOf(root, ns);
         var menu = MenuOf(root);
         var launch = LaunchOf(root);
         return new PluginManifest(manifestVersion, checkedName, version, ns, scopes, schema, menu, launch);
@@ -140,18 +139,17 @@ public static class PluginManifests
             ? [.. array.EnumerateArray().Select(element => element.ValueKind == JsonValueKind.String ? element.GetString() : null)]
             : null;
 
-    private static PluginManifestSchema? SchemaOf(JsonElement root, string? ns, IReadOnlyList<string> scopes)
+    private static PluginManifestSchema? SchemaOf(JsonElement root, string? ns)
     {
         if (Optional(root, "schema", PartSchema, JsonValueKind.Object) is not { } element)
         {
             return null;
         }
 
-        // 欄は自分の名前空間に書く物なので、書く許し（extensions）を求めていないなら宣言できない。
-        // extensions には名前空間が要る（CheckRequest が確かめる）ので、これで名前空間も揃う
-        if (ns is null || !scopes.Contains(ApiScopes.Extensions))
+        // 欄は自分の名前空間に書く物なので、名前空間を名乗っていないなら宣言できない（自分の置き場は許可を問わない）
+        if (ns is null)
         {
-            throw Invalid(PartSchema, "extensionsRequired", "schema を書くときは、namespace に名前空間を書き、scopes に extensions を入れてください。");
+            throw Invalid(PartSchema, "namespaceRequired", "schema を書くときは、namespace に名前空間を書いてください。");
         }
 
         ExtensionSchemaRequest body;

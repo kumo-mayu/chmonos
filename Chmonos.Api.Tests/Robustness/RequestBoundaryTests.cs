@@ -13,7 +13,7 @@ public sealed class RequestBoundaryTests : LocalApiFixture
     [InlineData("forwarded")]
     public async Task 許可要求も_HostとOriginの偽装を拒む(string attack)
     {
-        using var request = Request(HttpMethod.Post, "/v1/clients/request", """{"name":"試験の道具","scopes":[]}""", token: null);
+        using var request = Request(HttpMethod.Post, "/v1/clients/request", """{"name":"試験の道具","scopes": []}""", token: null);
         if (attack == "host") request.Headers.Host = "evil.example:" + Client.BaseAddress!.Port;
         else if (attack == "multiple-origins") request.Headers.TryAddWithoutValidation("Origin", new[] { AllowedOrigin, "https://evil.example" });
         else

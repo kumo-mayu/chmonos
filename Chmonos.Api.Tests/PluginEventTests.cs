@@ -264,11 +264,13 @@ public sealed class PluginEventTests : IAsyncLifetime
         await SubscribeAsync(WatcherToken, "itemOpened", "selectionChanged");
         Assert.True(_hub.Watches(PluginEventHub.ItemOpened));
 
-        // 設定で「商品ページを開いたこと」のチェックを外した
-        WriteClients([ApiScopes.WatchSelectionChanged]);
+        // 設定で「操作の知らせ」のチェックを外した（種類ごとには分けない。ユーザ判断 2026-12-11）
+        WriteClients([]);
         _state.Clients.Reload();
         Assert.False(_hub.Watches(PluginEventHub.ItemOpened));
-        Assert.True(_hub.Watches(PluginEventHub.SelectionChanged));
+        Assert.False(_hub.Watches(PluginEventHub.SelectionChanged));
+        WriteClients([ApiScopes.Watch]);
+        _state.Clients.Reload();
 
         // 取り消した：待っている問い合わせは返り、次はトークンが通らない
         await SubscribeAsync(WatcherToken, "selectionChanged");
@@ -348,9 +350,9 @@ public sealed class PluginEventTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task watch_screenを許していなければ_購読も今の画面も断る()
+    public async Task watchを許していなければ_購読も今の画面も断る()
     {
-        WriteClients([ApiScopes.WatchItemOpened, ApiScopes.WatchSelectionChanged]);
+        WriteClients([]);
         _state.Clients.Reload();
         _hub.ScreenReader = _ => Task.FromResult<PluginScreenNow?>(new PluginScreenNow(new PluginScreen("search", null, false), ["9600402"]));
 
@@ -370,14 +372,14 @@ public sealed class PluginEventTests : IAsyncLifetime
         await SubscribeAsync(WatcherToken, "screenChanged", "itemOpened");
         _hub.PublishScreen(new PluginScreen("item", new PluginTarget("item", "9600403"), false));
 
-        WriteClients([ApiScopes.WatchItemOpened]);
+        WriteClients([]);
         _state.Clients.Reload();
         Assert.False(_hub.Watches(PluginEventHub.ScreenChanged));
         Assert.Empty(SeqsOf(await EventsAsync()));
     }
 
     [Fact]
-    public async Task 今の画面は通番と返し_選択は選択の見張りも許したときだけ載せる()
+    public async Task 今の画面は通番と返し_選択も同じ許可で載せる()
     {
         await SubscribeAsync(WatcherToken, "screenChanged");
         _hub.PublishScreen(new PluginScreen("search", null, false));
@@ -401,12 +403,8 @@ public sealed class PluginEventTests : IAsyncLifetime
         Assert.Equal(PluginEventHub.MaxSelectionIds, selection.GetProperty("itemIds").GetArrayLength());
         Assert.True(selection.GetProperty("truncated").GetBoolean());
 
-        // 画面だけ許したソフトには、選んだ商品を見せない（読みにも行かない）
-        WriteClients([ApiScopes.WatchScreen]);
-        _state.Clients.Reload();
-        var screenOnly = JsonDocument.Parse(await (await CurrentAsync()).Content.ReadAsStringAsync()).RootElement;
-        Assert.Equal(JsonValueKind.Null, screenOnly.GetProperty("selection").ValueKind);
-        Assert.Equal([true, false], asked);
+        // 選んだ商品も「操作の知らせ」1つで載せる（画面だけを許す分け方は無くした）
+        Assert.Equal([true], asked);
     }
 
     [Fact]

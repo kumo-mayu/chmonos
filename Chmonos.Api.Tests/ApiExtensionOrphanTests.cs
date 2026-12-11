@@ -64,7 +64,7 @@ public sealed class ApiExtensionOrphanTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("a", TokenA, Ns, ApiScopes.Extensions), Client("b", TokenB, Other, ApiScopes.Extensions)],
+            Clients = [Client("a", TokenA, Ns), Client("b", TokenB, Other)],
         });
         await _store.Items.SaveAsync(new ItemRecord { Id = Live, Booth = new BoothBlock { Name = "作り物の帽子" } });
         await _store.Extensions.ChangeSchemaAsync(Ns, _ => Schema("作り物の道具a"));

@@ -119,7 +119,7 @@
 
 ## 変える道具（2026-12-04・ユーザ判断「足した書き込みは全部 MCP の道具にも出す」）
 
-`ChmonosWriteTools`。種類は `modifications`（`readOnlyHint: false`）。削除と写真を外すは `destructiveHint: true`。API の道は [local-api-organize.md](local-api-organize.md)「改変」。
+`ChmonosWriteTools`。種類は `organize`（2026-12-11 に許可を5つにまとめた。[api-clients.md](api-clients.md)「許可の種類」）（`readOnlyHint: false`）。削除と写真を外すは `destructiveHint: true`。API の道は [local-api-organize.md](local-api-organize.md)「改変」。
 
 | 名前 | 中身（API） |
 |---|---|
@@ -135,7 +135,7 @@
   待つのは許しの窓と同じ長さ（`McpOptions.ApprovalWait`・25秒）。待ちきれなければ `{state: "pending", confirmId, message}` を返し、送り直さず `get_confirm` で確かめるよう言う（送り直すと窓がもう1つ出る）。
   `done` は成功の答え、［キャンセル］（`denied`）とほかの終わり方は誤りの答え（`code` と `detail` を添える）。信頼したソフトは API がその場で行うので待たない。
 - **表示の設定**：変える前に、対象の改変のアバターが隠す商品なら断る（読むときに改変1件を断るのと同じ。変えた後の答えで名前が出る）。答えは読むときと同じ形（`imageNames` を添え、隠す物を落とす）。
-- 前に読むだけで許したトークンには `modifications` が無い。変える道具は API の 403 `scopeNotGranted`（「つないでいるソフト」で許すよう言う文）をそのまま返す。求め直しはしない（人が設定で足せば次から通る）。
+- 前に読むだけで許したトークンには `organize` が無い。変える道具は API の 403 `scopeNotGranted`（「つないでいるソフト」で許すよう言う文）をそのまま返す。求め直しはしない（人が設定で足せば次から通る）。
 - 取り消しの口（`POST /v1/confirms/{id}/cancel`）は道具にしない（AI が「要らなくなった」と決める場面が少なく、窓は使う人が［キャンセル］で閉じられる）。
 
 ## 整理の道具（2026-12-04）
@@ -158,7 +158,7 @@
 
 ## 保存した検索の道具（2026-12-04）
 
-読む `list_saved_searches` と変える道具5個（`ChmonosSavedSearchTools`。種類は `savedSearches`）。道具の表と、条件の中の隠す物を印に替える決まりは [mcp-saved-searches.md](mcp-saved-searches.md)。
+読む `list_saved_searches` と変える道具5個（`ChmonosSavedSearchTools`。種類は `edit`）。道具の表と、条件の中の隠す物を印に替える決まりは [mcp-saved-searches.md](mcp-saved-searches.md)。
 
 ## 上限（AI の文脈を食いすぎない）
 

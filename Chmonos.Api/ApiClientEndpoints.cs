@@ -140,7 +140,7 @@ internal static class ApiClientEndpoints
             var answer = caller.Client is { } client
                 ? new ClientSelfAnswer("client", client.Id, client.Name, ["read", .. client.Scopes], client.Namespace,
                     row?.ShowHiddenToAi == true, row?.ShowAdultToAi == true)
-                : new ClientSelfAnswer("legacy", null, null, state.AllowWrites ? ["read", .. ApiScopes.LegacyWrites] : ["read"]);
+                : new ClientSelfAnswer("legacy", null, null, state.AllowWrites ? ["read", .. ApiScopes.Writes] : ["read"]);
             return ApiHost.Json(answer, json.ClientSelfAnswer);
         })
             .Produces<ClientSelfAnswer>(StatusCodes.Status200OK, "application/json")
@@ -328,11 +328,6 @@ internal static class ApiClientEndpoints
                     $"namespace は{ExtensionNamespace.MinLength}〜{ExtensionNamespace.MaxLength}字の英小文字・数字・ハイフンで、英小文字で始めてください（chmonos で始まる名前と、nul などの Windows の予約の名前は使えません）。");
         }
 
-        if (ns is null && scopes.Contains(ApiScopes.Extensions))
-        {
-            throw QueryException.Invalid("namespaceRequired", "extensions を求めるときは、namespace に名前空間を書いてください。");
-        }
-
         return (name, ApiScopes.All.Where(scopes.Contains).ToList(), ns);
     }
 
@@ -344,12 +339,6 @@ internal static class ApiClientEndpoints
     private static async Task<ClientResultAnswer> WriteSchemaAsync(
         ApiState state, ApiWriter writer, ChangeFeed feed, ClientResultAnswer answer, string software, string ns, PluginManifestSchema schema)
     {
-        // 人が窓で「ソフトの情報の置き場」を外した：宣言は書く許しの中の物なので書かない
-        if (!(answer.Scopes ?? []).Contains(ApiScopes.Extensions, StringComparer.Ordinal))
-        {
-            return answer with { Schema = "failed", SchemaCode = "scopeNotGranted" };
-        }
-
         return await WriteManifestSchemaAsync(state, writer, feed, software, ns, schema) is { } code
             ? answer with { Schema = "failed", SchemaCode = code }
             : answer;

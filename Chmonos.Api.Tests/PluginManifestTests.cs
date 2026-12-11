@@ -20,7 +20,7 @@ public sealed class PluginManifestTests
           "name": " 試着チェッカー ",
           "version": "0.4.0",
           "namespace": "Outfit-Checker",
-          "scopes": ["watch.itemOpened", "read", "extensions", "tags", "tags"],
+          "scopes": ["watch", "read", "edit", "edit"],
           "schema": { "label": "試着チェッカー", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
           "menu": { "items": [ { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["itemId", "unityPackages"] } ] },
           "launch": { "args": ["--from-chmonos", "C:/Tools/試着 チェッカー/run.ps1"] },
@@ -38,7 +38,7 @@ public sealed class PluginManifestTests
         Assert.Equal("outfit-checker", manifest.Namespace);
 
         // read は落とし、重なりを除いて、書き込み → 見張りの決まった順（request の口と同じ）
-        Assert.Equal(["tags", "extensions", "watch.itemOpened"], manifest.Scopes);
+        Assert.Equal(["edit", "watch"], manifest.Scopes);
         Assert.Equal("試着チェッカー", manifest.Schema!.Label);
         Assert.Equal("fitsWell", Assert.Single(manifest.Schema.Fields).Key);
         var item = Assert.Single(manifest.Menu!);
@@ -91,11 +91,10 @@ public sealed class PluginManifestTests
     [InlineData("version", "4", "version", "invalidManifest")]
     [InlineData("namespace", "\"Outfit_Checker\"", "namespace", "invalidNamespace")]
     [InlineData("namespace", "\"chmonos-x\"", "namespace", "invalidNamespace")]
-    [InlineData("namespace", null, "namespace", "namespaceRequired")]
+    [InlineData("namespace", null, "schema", "namespaceRequired")]
     [InlineData("scopes", "[\"everything\"]", "scopes", "unknownScope")]
     [InlineData("scopes", "[1]", "scopes", "unknownScope")]
     [InlineData("scopes", "\"tags\"", "scopes", "invalidManifest")]
-    [InlineData("scopes", "[\"tags\"]", "schema", "extensionsRequired")]
     [InlineData("schema", "{ \"label\": \"\", \"fields\": [] }", "schema", "invalidSchema")]
     [InlineData("schema", "{ \"label\": \"欄\" }", "schema", "invalidSchema")]
     [InlineData("schema", "{ \"label\": \"欄\", \"fields\": \"x\" }", "schema", "invalidJson")]
@@ -218,10 +217,10 @@ public sealed class ApiClientAskedScopesTests : LocalApiFixture
     [Fact]
     public async Task 求めた種類は控えに書けて_読み直しても残る()
     {
-        await ReplaceClients(Record("a", TokenA) with { Scopes = [ApiScopes.Tags], AskedScopes = [ApiScopes.Tags, ApiScopes.Extensions] });
+        await ReplaceClients(Record("a", TokenA) with { Scopes = [ApiScopes.Edit], AskedScopes = [ApiScopes.Edit] });
 
         Assert.Contains("\"askedScopes\"", await File.ReadAllTextAsync(Store.Paths.ApiClientsFile), StringComparison.Ordinal);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], State.Clients.ById("a")!.AskedScopes);
+        Assert.Equal([ApiScopes.Edit], State.Clients.ById("a")!.AskedScopes);
     }
 
     [Theory]
@@ -263,16 +262,16 @@ public sealed class ApiClientAskedScopesTests : LocalApiFixture
     [Fact]
     public async Task 控えの知らない求めた種類は捨てて読む()
     {
-        await ReplaceClients(Record("a", TokenA) with { AskedScopes = ["future.scope", ApiScopes.Tags, ApiScopes.Tags] });
+        await ReplaceClients(Record("a", TokenA) with { AskedScopes = ["future.scope", ApiScopes.Edit] });
 
-        Assert.Equal([ApiScopes.Tags], State.Clients.ById("a")!.AskedScopes);
+        Assert.Equal([ApiScopes.Edit], State.Clients.ById("a")!.AskedScopes);
     }
 
     [Fact]
     public async Task 求めた種類は書き出しに入らない()
     {
         // exe の場所（Windows のユーザー名）と並ぶ許しの行の欄。別の PC へ戻すと、人が見ていない求めの控えが生き返る
-        await ReplaceClients(Record("a", TokenA) with { AskedScopes = [ApiScopes.Tags] });
+        await ReplaceClients(Record("a", TokenA) with { AskedScopes = [ApiScopes.Edit] });
         var zip = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N") + ".zip");
         try
         {

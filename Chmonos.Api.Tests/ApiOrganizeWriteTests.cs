@@ -40,7 +40,7 @@ public sealed class ApiOrganizeWriteTests : IAsyncLifetime
             Clients =
             [
                 Client("granted", Granted, false, ApiScopes.Organize),
-                Client("tagsonly", TagsOnly, false, ApiScopes.Tags),
+                Client("tagsonly", TagsOnly, false, ApiScopes.Edit),
                 Client("trusted", Trusted, true, ApiScopes.Organize),
             ],
         });

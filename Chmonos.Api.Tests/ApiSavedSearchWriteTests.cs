@@ -40,9 +40,9 @@ public sealed class ApiSavedSearchWriteTests : IAsyncLifetime
         {
             Clients =
             [
-                Client("granted", Granted, false, ApiScopes.SavedSearches),
+                Client("granted", Granted, false, ApiScopes.Edit),
                 Client("orgonly", OrganizeOnly, false, ApiScopes.Organize),
-                Client("trusted", Trusted, true, ApiScopes.SavedSearches),
+                Client("trusted", Trusted, true, ApiScopes.Edit),
             ],
         });
         await _store.Items.SaveAsync(new ItemRecord { Id = "9500001", Booth = new BoothBlock { Name = "作り物の商品", WishListsCount = 30 } });

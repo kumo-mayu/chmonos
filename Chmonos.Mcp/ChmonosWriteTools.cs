@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Chmonos.Core.Models;
 
 namespace Chmonos.Mcp;
 
@@ -10,7 +11,7 @@ namespace Chmonos.Mcp;
 /// </summary>
 internal static class ChmonosWriteTools
 {
-    private const string Scope = "modifications";
+    private const string Scope = ApiScopes.Organize;
 
     /// <summary>写真1枚の上限（API の上限と同じ 20MB。読む前に断り、大きなファイルをメモリへ読まない）。</summary>
     private const long MaxImageBytes = 20 * 1024 * 1024;

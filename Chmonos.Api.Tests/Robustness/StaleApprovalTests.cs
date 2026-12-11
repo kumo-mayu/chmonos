@@ -37,12 +37,12 @@ public sealed class StaleApprovalTests : LocalApiFixture
         var requestId = await AskAgainAsync();
 
         // 設定の画面と同じく、行の ID はそのまま権限だけを書き換える
-        await ReplaceClients(Record("a", TokenA) with { Scopes = [ApiScopes.WatchSelectionChanged] }, Record("b", TokenB));
+        await ReplaceClients(Record("a", TokenA) with { Scopes = [] }, Record("b", TokenB));
 
         using var response = await CollectAsync(requestId);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var saved = Store.ApiClients.Load().Clients.Single(client => client.Id == "a");
-        Assert.Equal([ApiScopes.WatchSelectionChanged], saved.Scopes);
+        Assert.Empty(saved.Scopes);
 
         // 行は置き換わっていないので、前のトークンはそのまま使える
         using var me = await Client.SendAsync(Request(HttpMethod.Get, "/v1/clients/me"));

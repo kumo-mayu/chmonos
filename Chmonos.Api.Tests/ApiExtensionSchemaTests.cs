@@ -39,8 +39,8 @@ public sealed class ApiExtensionSchemaTests : IAsyncLifetime
         {
             Clients =
             [
-                Client("a", TokenA, "outfit-checker", ApiScopes.Extensions),
-                Client("b", TokenB, "other-tool", ApiScopes.Extensions),
+                Client("a", TokenA, "outfit-checker"),
+                Client("b", TokenB, "other-tool"),
                 Client("r", TokenRead, "reader-tool"),
             ],
         });
@@ -125,7 +125,7 @@ public sealed class ApiExtensionSchemaTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 持ち主でないソフト_古いトークン_extensions_の無いソフトは書けない()
+    public async Task 持ち主でないソフトと古いトークンは書けず_許可の無いソフトも自分の置き場には書ける()
     {
         var (other, otherBody) = await SendAsync(HttpMethod.Put, "/v1/extensions/outfit-checker/schema", Schema, TokenB);
         Assert.Equal((HttpStatusCode.Forbidden, "notOwner"), (other, Code(otherBody)));
@@ -133,10 +133,11 @@ public sealed class ApiExtensionSchemaTests : IAsyncLifetime
         var (legacy, legacyBody) = await SendAsync(HttpMethod.Put, "/v1/extensions/outfit-checker/schema", Schema, Legacy);
         Assert.Equal((HttpStatusCode.Forbidden, "scopeNotGranted"), (legacy, Code(legacyBody)));
 
-        var (reader, readerBody) = await SendAsync(HttpMethod.Put, "/v1/extensions/reader-tool/schema", Schema, TokenRead);
-        Assert.Equal((HttpStatusCode.Forbidden, "scopeNotGranted"), (reader, Code(readerBody)));
-
         Assert.False(Directory.Exists(Path.Combine(_root, "extensions")));
+
+        // 自分の置き場は許可のチェック無しで許す（ユーザ判断 2026-12-11）。許可を1つも持たないソフトも、名乗った名前空間には書ける
+        var (reader, _) = await SendAsync(HttpMethod.Put, "/v1/extensions/reader-tool/schema", Schema, TokenRead);
+        Assert.Equal(HttpStatusCode.OK, reader);
 
         // 古いトークンが名乗る権限にも extensions を入れない（書けない物を書けると言わない）
         var (_, me) = await SendAsync(HttpMethod.Get, "/v1/clients/me", token: Legacy);
@@ -224,10 +225,9 @@ public sealed class ApiExtensionSchemaTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("""{ "name": "作り物の道具x", "scopes": ["extensions"] }""", HttpStatusCode.BadRequest, "namespaceRequired")]
     [InlineData("""{ "name": "作り物の道具x", "scopes": [], "namespace": "Bad_ns" }""", HttpStatusCode.BadRequest, "invalidNamespace")]
     // 名前空間の取り合い（409）は、窓を出せる時にだけ答える（止め・画面の有無を先に見る）ので ApiNamespaceClaimTests が見る。ここは画面の無い構成
-    [InlineData("""{ "name": "作り物の道具x", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", HttpStatusCode.ServiceUnavailable, "approvalUnavailable")]
+    [InlineData("""{ "name": "作り物の道具x", "scopes": [], "namespace": "Outfit-Checker" }""", HttpStatusCode.ServiceUnavailable, "approvalUnavailable")]
     public async Task 許しを求める時の名前空間を確かめる(string body, HttpStatusCode expected, string code)
     {
         using var content = new StringContent(body, Encoding.UTF8, "application/json");

@@ -18,7 +18,7 @@
 - 許しを求める時（`POST /v1/clients/request`）に、ソフトが**名前空間**を宣言する（例 `outfit-checker`。英小文字・数字・ハイフン）。許しの窓に出す。データはこの名前で分ける。
 - 理由：許しの行の ID は、求め直すと置き換わる（api-clients.md「前に許した同じソフトが求め直したら」）。表示名は自由に付けられ、ほかのソフトと重なる。
 - 同じ名前空間を、前と違う exe（ブラウザならオリジン）が求めたら、窓で知らせる。
-- [実装] `POST /v1/clients/request` の `namespace`。`extensions` を求めるなら必須（400 `namespaceRequired`）。許しの行（`api-clients.json`）の `namespace` に持ち、`GET /v1/clients/me` にも出す。
+- [実装] `POST /v1/clients/request` の `namespace`。名乗ったソフトは、許可のチェック無しで自分の置き場に書ける（2026-12-11。manifest で `schema` を送るなら必須で、無ければ 400 `namespaceRequired`）。許しの行（`api-clients.json`）の `namespace` に持ち、`GET /v1/clients/me` にも出す。
   [実装] 2026-11-30：許しの窓に「ソフトの情報の置き場」として名前空間を出す（どの求めでも）。名前の違うソフトが今の許しを持つ名前空間は 409 `namespaceTaken`（下の「名前空間の取り合い」）。止め（403）と画面の有無（503）は名前空間より先に見る。
 
 ## 付け先 [決定]
@@ -98,7 +98,7 @@
 
 - 許したソフトは、どれもほかのソフトの宣言の欄を読める（メモ欄を除く）。書けるのは持ち主のソフトだけ。
 - 理由：まとめ役として、ソフトどうしで情報を渡せるようにする。同じ Windows ユーザーで動くソフトは保存先のファイルを直に読めるので、読むのを止めても守りにならない（blueprint ID と同じ判断。[local-api.md](local-api.md)）。
-- 書き込みの種類を1つ足す：`extensions`（自分の名前空間だけ。[api-clients.md](api-clients.md)「書き込みの種類」）。
+- 許可のチェックは要らない（2026-12-11。前は書き込みの種類 `extensions`）。承認したソフトが自分の名前空間にだけ書ける（[api-clients.md](api-clients.md)「許可の種類」）。
 - 同じ物を2つのソフトが書く事は無いので、同じソフトの書き込みが重なった時だけ `ETag`／`If-Match` で弾く。
 - 変わった事は変化の知らせ（SSE・`/v1/changes`）に流す（ほかのソフトが気付けるように）。
 

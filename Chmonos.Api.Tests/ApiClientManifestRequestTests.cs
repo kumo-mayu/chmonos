@@ -21,7 +21,7 @@ public sealed class ApiClientManifestRequestTests : IAsyncLifetime
 
     private const string Manifest = """
         { "manifestVersion": 1, "name": "作り物の道具", "version": "0.4.0", "namespace": "outfit-checker",
-          "scopes": ["tags", "extensions", "watch.itemOpened"],
+          "scopes": ["edit", "watch"],
           "schema": { "label": "作り物の欄", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
           "menu": { "items": [ { "id": "preview", "label": "確認", "where": ["item"], "needs": ["name"] } ] },
           "launch": { "args": ["--from-chmonos"] } }
@@ -76,15 +76,15 @@ public sealed class ApiClientManifestRequestTests : IAsyncLifetime
         Assert.Equal(Ns, asked.Info.Namespace);
 
         // 人は見張りを外した
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Tags, ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
         var (status, body) = await ResultAsync(requestId);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.False(string.IsNullOrEmpty(body.GetProperty("token").GetString()));
         Assert.False(body.TryGetProperty("schema", out _));
         var row = Assert.Single(_state.Clients.All);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.Scopes);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.WatchItemOpened], row.AskedScopes);
+        Assert.Equal([ApiScopes.Edit], row.Scopes);
+        Assert.Equal([ApiScopes.Edit, ApiScopes.Watch], row.AskedScopes);
         Assert.Equal("preview", Assert.Single(row.Menu!).Id);
         var schema = _store.Extensions.LoadSchema(Ns)!;
         Assert.Equal("作り物の欄", schema.Label);
@@ -93,23 +93,23 @@ public sealed class ApiClientManifestRequestTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 人が置き場の許しを外したら_宣言は書かずに答えで知らせる()
+    public async Task 人が許可のチェックを全部外しても_自分の置き場の宣言は書く()
     {
+        // 自分の置き場は許可のチェック無しで許す（ユーザ判断 2026-12-11）。承認すれば、名乗った名前空間の欄の宣言は書く
         var requestId = await RequestIdOf(await RequestAsync(Manifest));
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Tags]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         var (status, body) = await ResultAsync(requestId);
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal("failed", body.GetProperty("schema").GetString());
-        Assert.Equal("scopeNotGranted", body.GetProperty("schemaCode").GetString());
-        Assert.Null(_store.Extensions.LoadSchema(Ns));
+        Assert.False(body.TryGetProperty("schemaCode", out var code) && code.ValueKind == JsonValueKind.String);
+        Assert.Equal("fitsWell", Assert.Single(_store.Extensions.LoadSchema(Ns)!.Fields).Key);
     }
 
     [Fact]
     public async Task トークンの無い送り直しは_前と同じmanifestでもいつも窓を出す()
     {
         var first = await RequestIdOf(await RequestAsync(Manifest));
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Tags, ApiScopes.Extensions]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
         Assert.Equal(HttpStatusCode.OK, (await ResultAsync(first)).Status);
 
         var second = await RequestIdOf(await RequestAsync(Manifest));
@@ -178,7 +178,7 @@ public sealed class ApiClientManifestRequestTests : IAsyncLifetime
 
         // 窓を出している間に、ほかの道で同じ欄を違う型で宣言した
         await DeclareAsync("""[ { "key": "fitsWell", "label": "よく合う", "type": "number" } ]""");
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Tags, ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
 
         Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).Status);
         Assert.Empty(_state.Clients.All);
@@ -197,7 +197,7 @@ public sealed class ApiClientManifestRequestTests : IAsyncLifetime
             Clients = [new ApiClientRecord { Id = "other", Name = "作り物の道具", ExePath = Exe, TokenHash = new string('0', 64) }],
         }));
         _state.Clients.Reload();
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Tags, ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
 
         Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).Status);
         Assert.Null(_store.Extensions.LoadSchema(Ns));

@@ -48,7 +48,7 @@ public sealed class ApiRegistryTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = false });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("w", Writer, [ApiScopes.Avatars, ApiScopes.Tags, ApiScopes.Variations]), Client("r", Reader, [])],
+            Clients = [Client("w", Writer, [ApiScopes.Edit, ApiScopes.Edit, ApiScopes.Edit]), Client("r", Reader, [])],
         });
         await _store.Items.SaveAsync(new ItemRecord
         {

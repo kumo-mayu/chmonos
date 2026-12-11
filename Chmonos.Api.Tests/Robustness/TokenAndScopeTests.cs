@@ -63,44 +63,44 @@ public sealed class TokenAndScopeTests : LocalApiFixture
 
     /// <summary>
     /// 書き込みの口ごとに要るスコープ（docs/spec/local-api.md の書き込みの種類）。本体の割り当てとは別に手で書いた表で、
-    /// 割り当てを取り違える（Unity の口を marks の許しで通すなど）と、下の試験が落ちる。拡張データの口は道に /extensions/ を含む物で全部 extensions
+    /// 割り当てを取り違える（Unity の口を edit の許しで通すなど）と、下の試験が落ちる。拡張データの口（道に /extensions/ を含む物）は許可を問わない（自分の置き場）
     /// </summary>
     private static readonly Dictionary<string, string> ScopeOf = new(StringComparer.Ordinal)
     {
-        ["PUT /v1/items/{id}/favorite"] = ApiScopes.Marks,
-        ["PUT /v1/items/{id}/hidden"] = ApiScopes.Marks,
-        ["POST /v1/items/{id}/recent"] = ApiScopes.Recent,
-        ["PUT /v1/items/{id}/user-tags"] = ApiScopes.Tags,
-        ["POST /v1/items/{id}/user-tags"] = ApiScopes.Tags,
-        ["POST /v1/items/{id}/user-tags/remove"] = ApiScopes.Tags,
-        ["PATCH /v1/items/{id}/attributes"] = ApiScopes.Tags,
-        ["PUT /v1/items/{id}/memo"] = ApiScopes.Tags,
-        ["POST /v1/user-tags"] = ApiScopes.Tags,
-        ["POST /v1/attributes"] = ApiScopes.Tags,
+        ["PUT /v1/items/{id}/favorite"] = ApiScopes.Edit,
+        ["PUT /v1/items/{id}/hidden"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/recent"] = ApiScopes.Edit,
+        ["PUT /v1/items/{id}/user-tags"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/user-tags"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/user-tags/remove"] = ApiScopes.Edit,
+        ["PATCH /v1/items/{id}/attributes"] = ApiScopes.Edit,
+        ["PUT /v1/items/{id}/memo"] = ApiScopes.Edit,
+        ["POST /v1/user-tags"] = ApiScopes.Edit,
+        ["POST /v1/attributes"] = ApiScopes.Edit,
         ["POST /v1/items/{id}/show"] = ApiScopes.Open,
         ["POST /v1/items/{id}/reveal"] = ApiScopes.Open,
-        ["PUT /v1/notifications/{id}/read"] = ApiScopes.Notifications,
-        ["POST /v1/notifications/read"] = ApiScopes.Notifications,
-        ["POST /v1/notifications/resolve"] = ApiScopes.Notifications,
-        ["POST /v1/items/{id}/avatars"] = ApiScopes.Avatars,
-        ["POST /v1/items/{id}/avatars/remove"] = ApiScopes.Avatars,
-        ["POST /v1/items/{id}/avatars/confirm"] = ApiScopes.Avatars,
-        ["POST /v1/items/{id}/avatar-bases"] = ApiScopes.Avatars,
-        ["POST /v1/items/{id}/avatar-bases/remove"] = ApiScopes.Avatars,
-        ["POST /v1/modifications"] = ApiScopes.Modifications,
-        ["PUT /v1/modifications/{id}/memo"] = ApiScopes.Modifications,
-        ["PUT /v1/modifications/{id}/blueprint-id"] = ApiScopes.Modifications,
-        ["PUT /v1/modifications/{id}/unity-project"] = ApiScopes.Modifications,
-        ["PUT /v1/modifications/{id}/avatar"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/members"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/members/detach"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/members/restore"] = ApiScopes.Modifications,
-        ["PUT /v1/modifications/{id}/name"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/duplicate"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/delete"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/images"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/images/remove"] = ApiScopes.Modifications,
-        ["POST /v1/modifications/{id}/images/move"] = ApiScopes.Modifications,
+        ["PUT /v1/notifications/{id}/read"] = ApiScopes.Edit,
+        ["POST /v1/notifications/read"] = ApiScopes.Edit,
+        ["POST /v1/notifications/resolve"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/avatars"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/avatars/remove"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/avatars/confirm"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/avatar-bases"] = ApiScopes.Edit,
+        ["POST /v1/items/{id}/avatar-bases/remove"] = ApiScopes.Edit,
+        ["POST /v1/modifications"] = ApiScopes.Organize,
+        ["PUT /v1/modifications/{id}/memo"] = ApiScopes.Organize,
+        ["PUT /v1/modifications/{id}/blueprint-id"] = ApiScopes.Organize,
+        ["PUT /v1/modifications/{id}/unity-project"] = ApiScopes.Organize,
+        ["PUT /v1/modifications/{id}/avatar"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/members"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/members/detach"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/members/restore"] = ApiScopes.Organize,
+        ["PUT /v1/modifications/{id}/name"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/duplicate"] = ApiScopes.Organize,
+        ["POST /v1/modifications/delete"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/images"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/images/remove"] = ApiScopes.Organize,
+        ["POST /v1/modifications/{id}/images/move"] = ApiScopes.Organize,
         ["PUT /v1/user-tags/name"] = ApiScopes.Organize,
         ["POST /v1/user-tags/merge"] = ApiScopes.Organize,
         ["POST /v1/user-tags/delete"] = ApiScopes.Organize,
@@ -116,28 +116,28 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         ["PUT /v1/attributes/order"] = ApiScopes.Organize,
 
         // 2026-12-04：保存した検索（docs/spec/local-api-saved-searches.md）
-        ["POST /v1/saved-searches"] = ApiScopes.SavedSearches,
-        ["PUT /v1/saved-searches/name"] = ApiScopes.SavedSearches,
-        ["PUT /v1/saved-searches/folder"] = ApiScopes.SavedSearches,
-        ["PUT /v1/saved-searches/order"] = ApiScopes.SavedSearches,
-        ["POST /v1/saved-searches/delete"] = ApiScopes.SavedSearches,
+        ["POST /v1/saved-searches"] = ApiScopes.Edit,
+        ["PUT /v1/saved-searches/name"] = ApiScopes.Edit,
+        ["PUT /v1/saved-searches/folder"] = ApiScopes.Edit,
+        ["PUT /v1/saved-searches/order"] = ApiScopes.Edit,
+        ["POST /v1/saved-searches/delete"] = ApiScopes.Edit,
         ["POST /v1/items/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/modifications/{id}/send-to-unity"] = ApiScopes.Unity,
         ["POST /v1/unity/sends/{sendId}/cancel"] = ApiScopes.Unity,
 
         // 2026-12-04：アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（docs/spec/local-api-registry.md）
-        ["PUT /v1/avatars/{id}/name"] = ApiScopes.Avatars,
-        ["POST /v1/avatars/{id}/aliases"] = ApiScopes.Avatars,
-        ["POST /v1/avatars/{id}/aliases/remove"] = ApiScopes.Avatars,
-        ["PUT /v1/avatars/{id}/owned"] = ApiScopes.Avatars,
-        ["PUT /v1/avatars/{id}/memo"] = ApiScopes.Avatars,
-        ["PUT /v1/avatars/{id}/base"] = ApiScopes.Avatars,
-        ["POST /v1/avatars/{id}/base/remove"] = ApiScopes.Avatars,
-        ["POST /v1/avatar-bases"] = ApiScopes.Avatars,
-        ["POST /v1/avatar-bases/rename"] = ApiScopes.Avatars,
-        ["PUT /v1/avatar-bases/image"] = ApiScopes.Avatars,
-        ["PUT /v1/shops/{key}/memo"] = ApiScopes.Tags,
-        ["PATCH /v1/items/{id}/file-variations"] = ApiScopes.Variations,
+        ["PUT /v1/avatars/{id}/name"] = ApiScopes.Edit,
+        ["POST /v1/avatars/{id}/aliases"] = ApiScopes.Edit,
+        ["POST /v1/avatars/{id}/aliases/remove"] = ApiScopes.Edit,
+        ["PUT /v1/avatars/{id}/owned"] = ApiScopes.Edit,
+        ["PUT /v1/avatars/{id}/memo"] = ApiScopes.Edit,
+        ["PUT /v1/avatars/{id}/base"] = ApiScopes.Edit,
+        ["POST /v1/avatars/{id}/base/remove"] = ApiScopes.Edit,
+        ["POST /v1/avatar-bases"] = ApiScopes.Edit,
+        ["POST /v1/avatar-bases/rename"] = ApiScopes.Edit,
+        ["PUT /v1/avatar-bases/image"] = ApiScopes.Edit,
+        ["PUT /v1/shops/{key}/memo"] = ApiScopes.Edit,
+        ["PATCH /v1/items/{id}/file-variations"] = ApiScopes.Edit,
     };
 
     /// <summary>
@@ -187,15 +187,16 @@ public sealed class TokenAndScopeTests : LocalApiFixture
     private static string Fill(string pattern) => pattern
         .Replace("{id}", "9600901").Replace("{key}", "9600901").Replace("{ns}", "tool-a").Replace("{sendId}", "send-1");
 
-    private static string? ExpectedScope(string key)
-        => ScopeOf.TryGetValue(key, out var scope) ? scope : key.Contains("/extensions/", StringComparison.Ordinal) ? ApiScopes.Extensions : null;
+    private static string? ExpectedScope(string key) => ScopeOf.GetValueOrDefault(key);
+
+    private static bool IsOwnPlace(string key) => key.Contains("/extensions/", StringComparison.Ordinal);
 
     [Fact]
     public void 書き込みの口は全部_スコープの表かスコープの要らない口の一覧に載っている()
     {
         // 新しい書き込みの口を足したら、ここに要るスコープを書く（書かずに足すと割り当ての確かめから漏れる）
         var writes = Routes().Where(route => route.Method != HttpMethods.Get).Select(route => route.Key).Distinct().ToList();
-        var unlisted = writes.Where(key => ExpectedScope(key) is null && !NoWriteScope.Contains(key)).ToList();
+        var unlisted = writes.Where(key => ExpectedScope(key) is null && !IsOwnPlace(key) && !NoWriteScope.Contains(key)).ToList();
         Assert.True(unlisted.Count == 0, string.Join(Environment.NewLine, unlisted));
 
         // 表の側の消し忘れ（道を変えたのに表が古いまま）も拾う
@@ -234,6 +235,63 @@ public sealed class TokenAndScopeTests : LocalApiFixture
         }
 
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    [Fact]
+    public async Task 自分の置き場の口は_許可を1つも持たないソフトでも_許可では断らない()
+    {
+        // 自分の置き場は許可のチェック無しで許す（ユーザ判断 2026-12-11）。名乗った名前空間（{ns} = tool-a）の持ち主なら通る
+        const string token = "own-place-0123456789";
+        await ReplaceClients(Record("own", token) with { Scopes = [], Namespace = "tool-a" });
+        var wrong = new List<string>();
+        foreach (var (key, method, pattern) in Routes().Where(route => route.Method != HttpMethods.Get && IsOwnPlace(route.Key)))
+        {
+            var (status, code) = await SendAsync(method, pattern, BodyOf(key), token);
+            if (code is "scopeNotGranted" or "notOwner")
+            {
+                wrong.Add($"{key}：{(int)status} {code}");
+            }
+        }
+
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    [Fact]
+    public async Task 自分の置き場の口は_ほかの名前空間と_名前空間の無いソフトを断る()
+    {
+        const string other = "other-ns-0123456789";
+        const string none = "no-ns-0123456789";
+        await ReplaceClients(Record("other", other) with { Namespace = "tool-b", Scopes = [.. ApiScopes.All] }, Record("none", none) with { Scopes = [.. ApiScopes.All] });
+        var wrong = new List<string>();
+        foreach (var (key, method, pattern) in Routes().Where(route => route.Method != HttpMethods.Get && IsOwnPlace(route.Key) && route.Pattern.Contains("{ns}", StringComparison.Ordinal)))
+        {
+            foreach (var token in new[] { other, none })
+            {
+                var (status, code) = await SendAsync(method, pattern, BodyOf(key), token);
+                if (status != HttpStatusCode.Forbidden)
+                {
+                    wrong.Add($"{key}：{token} で {(int)status} {code}");
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    [Fact]
+    public async Task まとめる前の名前が残った控えを読んでも落ちず_古い名前は許しに数えない()
+    {
+        // 許可を5つにまとめる前の開発用の写し（読み替えはしない。知らない名前は読む時に捨てる）
+        const string token = "old-names-0123456789";
+        await ReplaceClients(Record("old", token) with { Scopes = ["marks", "tags", "modifications", "extensions", "watch.itemOpened", ApiScopes.Edit], AskedScopes = ["marks", "savedSearches"] });
+
+        var me = await GetJson("/v1/clients/me", token);
+        Assert.Equal(["read", ApiScopes.Edit], me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()));
+        var (favorite, favoriteCode) = await SendAsync(HttpMethods.Put, "/v1/items/{id}/favorite", "{}", token);
+        Assert.NotEqual("scopeNotGranted", favoriteCode);
+        var (modification, modificationCode) = await SendAsync(HttpMethods.Post, "/v1/modifications", "{}", token);
+        Assert.Equal((HttpStatusCode.Forbidden, "scopeNotGranted"), (modification, modificationCode));
+        Assert.NotEqual(HttpStatusCode.InternalServerError, favorite);
     }
 
     private async Task<(HttpStatusCode Status, string? Code)> SendAsync(string method, string pattern, string body, string token)

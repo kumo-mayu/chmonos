@@ -1298,17 +1298,12 @@ internal sealed partial class ApiClientRequests
         return (write, code);
     }
 
-    /// <summary>行を書いた後の欄の宣言。人が「ソフトの情報の置き場」を許していなければ書かずに scopeNotGranted（初回の口と同じ）。</summary>
+    /// <summary>行を書いた後の欄の宣言。自分の置き場は許可を問わないので、名前空間を名乗った manifest なら書く（初回の口と同じ）。</summary>
     private async Task<string?> WriteManifestSchemaAsync(string clientId, PluginManifest manifest)
     {
         if (manifest is not { Schema: { } schema, Namespace: { } ns } || _book.ById(clientId) is not { } row)
         {
             return null;
-        }
-
-        if (!row.Scopes.Contains(ApiScopes.Extensions, StringComparer.Ordinal))
-        {
-            return "scopeNotGranted";
         }
 
         try

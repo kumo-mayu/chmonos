@@ -83,7 +83,7 @@ public sealed class ApiWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 古いトークンは書き込みを許していても_新しい種類のバリエーションは書けず_meにも出ない()
+    public async Task 古いトークンは書き込みを許していても_新しい道のバリエーションは書けない()
     {
         await StartAsync(allowWrites: true);
         var patch = new HttpRequestMessage(HttpMethod.Patch, $"/v1/items/{ItemId}/file-variations")
@@ -97,8 +97,7 @@ public sealed class ApiWriteTests : IAsyncLifetime
 
         var me = JsonDocument.Parse(await _client.GetStringAsync("/v1/clients/me")).RootElement;
         var scopes = me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()).ToList();
-        Assert.Contains(ApiScopes.Avatars, scopes);
-        Assert.DoesNotContain(ApiScopes.Variations, scopes);
+        Assert.Contains(ApiScopes.Edit, scopes);
     }
 
     /// <summary>作り物の命令の口：欄を書く命令だけを、アプリと同じ道（持ち主を宣言した書き込み）で書く。</summary>

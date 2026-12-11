@@ -135,7 +135,7 @@ public sealed class McpBridgeTests : IAsyncLifetime
             Assert.Equal("作り物の道具（MCP）", asked.Info.Name);
             // 書き込みの道具の種類を求める（2026-12-04。人は窓で外せる）
             Assert.Equal(
-                [Core.Models.ApiScopes.Avatars, Core.Models.ApiScopes.Modifications, Core.Models.ApiScopes.Organize, Core.Models.ApiScopes.SavedSearches, Core.Models.ApiScopes.Tags, Core.Models.ApiScopes.Variations],
+                [Core.Models.ApiScopes.Edit, Core.Models.ApiScopes.Organize],
                 asked.Info.Scopes.Order(StringComparer.Ordinal));
             asked.Decision.SetResult(new Api.ApiClientDecision(true, []));
         });

@@ -525,11 +525,11 @@ internal static partial class ApiEndpoints
     /// 次の道（整理・保存した検索）も、見出しと行と「照らし直し」（<paramref name="check"/>。窓の前と後に呼ぶ）と「行う事」を渡すだけで使える
     /// </summary>
     private static async Task<IResult> ConfirmedAsync(
-        ApiClientRequests requests, HttpContext context, string scope, string heading, IReadOnlyList<string> lines,
+        ApiClientRequests requests, HttpContext context, ApiWriteKind kind, string heading, IReadOnlyList<string> lines,
         ApiConfirmCheck check, ApiConfirmedWork work, Func<IResult> answer)
     {
         var json = QueryJson.Context;
-        if (requests.RequestConfirm(ApiCallerInfo.Of(context), scope, heading, lines, check, work) is { } accepted)
+        if (requests.RequestConfirm(ApiCallerInfo.Of(context), kind.Scope!, heading, lines, check, work) is { } accepted)
         {
             context.Response.Headers.Location = $"/v1/confirms/{accepted.ConfirmId}";
             return Results.Json(accepted, json.ConfirmStatus, statusCode: StatusCodes.Status202Accepted);

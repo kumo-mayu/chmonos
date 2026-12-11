@@ -14,7 +14,7 @@ public sealed class ApiApprovalNamespaceTests
     private const string ExeB = @"D:\作り物\道具2\Tool.exe";
 
     private static ApiClientRequestInfo Request(string? exe, string? origin, NamespaceClaimState? claim, int entries = 0)
-        => new("作り物の道具", exe, origin, [ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker", Claim: claim, NamespaceEntries: entries);
+        => new("作り物の道具", exe, origin, [], Replaces: false, Namespace: "outfit-checker", Claim: claim, NamespaceEntries: entries);
 
     [Fact]
     public void 普通の求めでも名前空間を出し_知らせは出さない()

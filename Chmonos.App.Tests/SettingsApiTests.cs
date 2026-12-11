@@ -329,7 +329,7 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks), FakeClient("b2", "別の作り物", ApiScopes.Unity)],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit), FakeClient("b2", "別の作り物", ApiScopes.Unity)],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
@@ -342,14 +342,14 @@ public sealed class SettingsApiTests
         // 並びはいつも全部の種類。持っている物だけにチェック
         Assert.Equal(ApiScopes.Writes, row.Scopes.Select(choice => choice.Scope));
         Assert.Equal(ApiScopes.Watches, row.Watches.Select(choice => choice.Scope));
-        Assert.Equal([ApiScopes.Marks], row.Scopes.Where(choice => choice.IsChecked).Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Edit], row.Scopes.Where(choice => choice.IsChecked).Select(choice => choice.Scope));
 
-        row.Scopes.Single(choice => choice.Scope == ApiScopes.Tags).IsChecked = true;
-        row.Scopes.Single(choice => choice.Scope == ApiScopes.Marks).IsChecked = false;
+        row.Scopes.Single(choice => choice.Scope == ApiScopes.Organize).IsChecked = true;
+        row.Scopes.Single(choice => choice.Scope == ApiScopes.Edit).IsChecked = false;
         await app.SettleAsync();
 
         var saved = app.Services.Store.ApiClients.Load().Clients;
-        Assert.Equal([ApiScopes.Tags], saved.Single(client => client.Id == "a1").Scopes);
+        Assert.Equal([ApiScopes.Organize], saved.Single(client => client.Id == "a1").Scopes);
         Assert.Equal([ApiScopes.Unity], saved.Single(client => client.Id == "b2").Scopes);
         Assert.Equal(new string('0', 63) + "1", saved.Single(client => client.Id == "a1").TokenHash);
         settings.OnLeaving();
@@ -361,7 +361,7 @@ public sealed class SettingsApiTests
         // 変更する操作と知らせる操作は別の組（ユーザ判断 2026-11-18）。片方を許すつもりで、もう片方まで動かさない
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks, ApiScopes.WatchItemOpened), FakeClient("b2", "別の作り物", ApiScopes.Unity)],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit, ApiScopes.Watch), FakeClient("b2", "別の作り物", ApiScopes.Unity)],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
@@ -370,21 +370,16 @@ public sealed class SettingsApiTests
         row.AllowAllScopesCommand.Execute(null);
         await app.SettleAsync();
         var saved = app.Services.Store.ApiClients.Load().Clients;
-        Assert.Equal([.. ApiScopes.Writes, ApiScopes.WatchItemOpened], saved.Single(client => client.Id == "a1").Scopes);
+        Assert.Equal([.. ApiScopes.Writes, ApiScopes.Watch], saved.Single(client => client.Id == "a1").Scopes);
         Assert.Equal([ApiScopes.Unity], saved.Single(client => client.Id == "b2").Scopes);
 
         row = settings.ApiClients.First();
         row.ClearAllScopesCommand.Execute(null);
         await app.SettleAsync();
-        Assert.Equal([ApiScopes.WatchItemOpened], app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
+        Assert.Equal([ApiScopes.Watch], app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
 
         row = settings.ApiClients.First();
-        row.AllowAllWatchesCommand.Execute(null);
-        await app.SettleAsync();
-        Assert.Equal(ApiScopes.Watches, app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
-
-        row = settings.ApiClients.First();
-        row.ClearAllWatchesCommand.Execute(null);
+        row.Watches.Single().IsChecked = false;
         await app.SettleAsync();
         Assert.Empty(app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
         settings.OnLeaving();
@@ -404,10 +399,10 @@ public sealed class SettingsApiTests
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
 
-        settings.ApiClients.Single().Scopes.Single(choice => choice.Scope == ApiScopes.Tags).IsChecked = true;
+        settings.ApiClients.Single().Scopes.Single(choice => choice.Scope == ApiScopes.Organize).IsChecked = true;
         await app.SettleAsync();
 
-        Assert.Equal([ApiScopes.Tags], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
+        Assert.Equal([ApiScopes.Organize], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
         settings.OnLeaving();
     });
 
@@ -493,7 +488,7 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks) with { Menu = FakeMenu() }, FakeClient("b2", "別の作り物") with { Menu = FakeMenu() }],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit) with { Menu = FakeMenu() }, FakeClient("b2", "別の作り物") with { Menu = FakeMenu() }],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
@@ -505,7 +500,7 @@ public sealed class SettingsApiTests
         var saved = app.Services.Store.ApiClients.Load().Clients;
         var removed = saved.Single(client => client.Id == "a1");
         Assert.Null(removed.Menu);
-        Assert.Equal([ApiScopes.Marks], removed.Scopes);
+        Assert.Equal([ApiScopes.Edit], removed.Scopes);
         Assert.Equal(new string('0', 63) + "1", removed.TokenHash);
         Assert.Equal(2, saved.Single(client => client.Id == "b2").Menu!.Count);
         Assert.False(settings.ApiClients.First().Menu.IsVisible);
@@ -521,7 +516,7 @@ public sealed class SettingsApiTests
         {
             Clients =
             [
-                FakeClient("a1", "作り物の道具", ApiScopes.Marks) with { Launch = launch },
+                FakeClient("a1", "作り物の道具", ApiScopes.Edit) with { Launch = launch },
                 FakeClient("b2", "起動を許していない物"),
                 FakeClient("c3", "ブラウザのページ") with { ExePath = null, Origin = "http://localhost:5173", Launch = launch },
                 FakeClient("d4", "もう1つの起動する物") with { Launch = launch },
@@ -540,7 +535,7 @@ public sealed class SettingsApiTests
         Assert.Equal(launch.ExePath, removed.Launch!.ExePath);
         Assert.Equal(launch.Args, removed.Launch.Args);
         Assert.Equal(launch.ExeSha256, removed.Launch.ExeSha256);
-        Assert.Equal([ApiScopes.Marks], removed.Scopes);
+        Assert.Equal([ApiScopes.Edit], removed.Scopes);
         Assert.False(saved.Single(client => client.Id == "d4").LaunchRemoved);
         Assert.Equal([false, false, false, true], settings.ApiClients.Select(row => row.CanRemoveLaunch));
         settings.OnLeaving();
@@ -551,7 +546,7 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks), FakeClient("b2", "別の作り物")],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit), FakeClient("b2", "別の作り物")],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
@@ -575,23 +570,23 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks, ApiScopes.WatchItemOpened)],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit, ApiScopes.Watch)],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
         var row = settings.ApiClients.Single();
-        Assert.Equal([ApiScopes.WatchItemOpened], row.Watches.Where(choice => choice.IsChecked).Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Watch], row.Watches.Where(choice => choice.IsChecked).Select(choice => choice.Scope));
 
         // 書き込みのチェックを入れても見張りの許しは消えない（並べ直しは全部の種類の順）
-        row.Scopes.Single(choice => choice.Scope == ApiScopes.Tags).IsChecked = true;
+        row.Scopes.Single(choice => choice.Scope == ApiScopes.Organize).IsChecked = true;
         await app.SettleAsync();
-        Assert.Equal([ApiScopes.Marks, ApiScopes.Tags, ApiScopes.WatchItemOpened], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
+        Assert.Equal([ApiScopes.Edit, ApiScopes.Organize, ApiScopes.Watch], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
 
         row = settings.ApiClients.Single();
-        row.Watches.Single(choice => choice.Scope == ApiScopes.WatchImportFinished).IsChecked = true;
-        row.Watches.Single(choice => choice.Scope == ApiScopes.WatchItemOpened).IsChecked = false;
+        // 見張りのチェックを外しても書き込みの許しは残る
+        row.Watches.Single(choice => choice.Scope == ApiScopes.Watch).IsChecked = false;
         await app.SettleAsync();
-        Assert.Equal([ApiScopes.Marks, ApiScopes.Tags, ApiScopes.WatchImportFinished], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
+        Assert.Equal([ApiScopes.Edit, ApiScopes.Organize], app.Services.Store.ApiClients.Load().Clients.Single().Scopes);
         settings.OnLeaving();
     });
 
@@ -604,7 +599,7 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks), FakeClient("m1", "作り物のAI（MCP）", ApiScopes.Tags)],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit), FakeClient("m1", "作り物のAI（MCP）", ApiScopes.Organize)],
         });
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
@@ -631,7 +626,7 @@ public sealed class SettingsApiTests
         await app.SettleAsync();
         Assert.False(Saved().ShowHiddenToAi);
         Assert.True(Saved().ShowAdultToAi);
-        Assert.Equal([ApiScopes.Tags], Saved().Scopes);
+        Assert.Equal([ApiScopes.Organize], Saved().Scopes);
 
         // 通訳でないソフトの行は触らない
         var other = app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1");
@@ -643,17 +638,17 @@ public sealed class SettingsApiTests
     public void 許しの窓は_知らせる操作を変更と分けて並べ_チェックした物だけ許す()
     {
         var model = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
-            "作り物の道具", null, null, [ApiScopes.Marks, ApiScopes.WatchItemOpened, ApiScopes.WatchSelectionChanged], Replaces: false));
+            "作り物の道具", null, null, [ApiScopes.Edit, ApiScopes.Watch], Replaces: false));
 
-        Assert.Equal([ApiScopes.Marks], model.Scopes.Select(choice => choice.Scope));
-        Assert.Equal([ApiScopes.WatchItemOpened, ApiScopes.WatchSelectionChanged], model.Watches.Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Edit], model.Scopes.Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Watch], model.Watches.Select(choice => choice.Scope));
         Assert.True(model.HasWatches);
 
-        model.Watches.Single(choice => choice.Scope == ApiScopes.WatchSelectionChanged).IsChecked = false;
-        Assert.Equal([ApiScopes.Marks, ApiScopes.WatchItemOpened], model.Approve().Scopes);
+        model.Watches.Single(choice => choice.Scope == ApiScopes.Watch).IsChecked = false;
+        Assert.Equal([ApiScopes.Edit], model.Approve().Scopes);
 
         // 見張りだけを求めたときは「読み取りだけ」と言わない
-        var watchOnly = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.WatchImportFinished], Replaces: false));
+        var watchOnly = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.Watch], Replaces: false));
         Assert.False(watchOnly.HasScopes);
         Assert.Equal("変更は求めていません。", watchOnly.NoScopesText);
         Assert.Equal("読み取りだけを許可します。", new ApiClientApprovalViewModel(
@@ -664,7 +659,7 @@ public sealed class SettingsApiTests
     public void 許しの窓は_求められた種類を既定でチェックし_外した物は許さない()
     {
         var model = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
-            "作り物の道具", null, "http://localhost:5173", [ApiScopes.Marks, ApiScopes.Unity], Replaces: true));
+            "作り物の道具", null, "http://localhost:5173", [ApiScopes.Edit, ApiScopes.Unity], Replaces: true));
 
         Assert.Equal("「作り物の道具」のAPI利用許可", model.Heading);
         Assert.Equal("確認できませんでした", model.ExePathText);
@@ -675,7 +670,7 @@ public sealed class SettingsApiTests
         model.Scopes.Single(choice => choice.Scope == ApiScopes.Unity).IsChecked = false;
         var decision = model.Approve();
         Assert.True(decision.Approved);
-        Assert.Equal([ApiScopes.Marks], decision.Scopes);
+        Assert.Equal([ApiScopes.Edit], decision.Scopes);
     }
 
     [Fact]
@@ -704,7 +699,7 @@ public sealed class SettingsApiTests
     {
         JsonStore.Write(app.Services.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Marks)],
+            Clients = [FakeClient("a1", "作り物の道具", ApiScopes.Edit)],
             Refusals = [FakeRefusal("止めた作り物", 3, blocked: true), FakeRefusal("1回拒否した作り物", 1, blocked: false), FakeRefusal("別の止めた作り物", 3, blocked: true)],
         });
         var main = await app.StartAsync();

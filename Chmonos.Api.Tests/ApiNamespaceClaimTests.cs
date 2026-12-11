@@ -62,7 +62,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/v1/clients/request")
         {
-            Content = new StringContent(JsonSerializer.Serialize(new { name, scopes = new[] { ApiScopes.Extensions }, @namespace = Ns }), Encoding.UTF8, "application/json"),
+            Content = new StringContent(JsonSerializer.Serialize(new { name, scopes = Array.Empty<string>(), @namespace = Ns }), Encoding.UTF8, "application/json"),
         };
         if (origin is not null)
         {
@@ -86,7 +86,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         var response = await RequestAsync(name, origin);
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var requestId = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("requestId").GetString()!;
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
         WriteValue();
 
@@ -113,7 +113,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
     {
         _owners.Path = exe;
         var requestId = await RequestIdOf(await RequestAsync(name));
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
     }
 
@@ -132,7 +132,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         Assert.Equal(("作り物の道具", ExeA, true), (asked.Info.Claim.Owner!.Name, asked.Info.Claim.Owner.ExePath, asked.Info.Claim.Owner.ReleasedAt is not null));
         Assert.Equal(1, asked.Info.NamespaceEntries);
 
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, []));
         Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
 
         var saved = _store.ApiClients.Load();
@@ -170,7 +170,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         {
             _owners.Path = exe;
             var other = await _client.PostAsync("/v1/clients/request", new StringContent(
-                """{ "name": "別の作り物", "scopes": ["extensions"], "namespace": "Outfit-Checker" }""", Encoding.UTF8, "application/json"));
+                """{ "name": "別の作り物", "scopes": [], "namespace": "Outfit-Checker" }""", Encoding.UTF8, "application/json"));
             Assert.Equal((HttpStatusCode.Conflict, "namespaceTaken"), (other.StatusCode, await CodeOf(other)));
         }
 
@@ -193,7 +193,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         Assert.Equal((ExeA, ExeB), (asked.Info.Claim.Owner!.ExePath, asked.Info.ExePath));
         Assert.False(asked.Info.Replaces);
 
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, []));
         Assert.Equal(HttpStatusCode.OK, (await ResultAsync(requestId)).StatusCode);
 
         // 前の行は消え（同じ名前空間を2つの行が名乗らない）、前のトークンは使えない。値はそのまま
@@ -288,7 +288,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
             NamespaceOwners = [new ApiNamespaceOwner { Namespace = Ns, Name = "三つ目の作り物", ExePath = @"C:\作り物\Third.exe", GrantedAt = _now, ReleasedAt = _now }],
         });
         _state.Clients.Reload();
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, []));
 
         Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).StatusCode);
         Assert.Empty(_store.ApiClients.Load().Clients);
@@ -306,7 +306,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
 
         await _handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with { Clients = [] }));
         _state.Clients.Reload();
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, []));
 
         Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).StatusCode);
         Assert.Empty(_store.ApiClients.Load().Clients);
@@ -382,7 +382,7 @@ public sealed class ApiNamespaceClaimTests : IAsyncLifetime
         });
         WriteValue();
         _state.Clients.Reload();
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        asked.Answer(new ApiClientDecision(true, []));
 
         Assert.Equal(HttpStatusCode.NotFound, (await ResultAsync(requestId)).StatusCode);
         Assert.Empty(_store.ApiClients.Load().Clients);

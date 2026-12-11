@@ -40,7 +40,7 @@ public sealed class ApiExtensionFieldDeleteTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("a", TokenA, Ns, ApiScopes.Extensions), Client("b", TokenB, "other-tool", ApiScopes.Extensions)],
+            Clients = [Client("a", TokenA, Ns), Client("b", TokenB, "other-tool")],
         });
         await _store.Items.SaveAsync(new ItemRecord { Id = ItemId, Booth = new BoothBlock { Name = "作り物の帽子" } });
         await _store.Extensions.ChangeSchemaAsync(Ns, _ => new ExtensionSchemaFile

@@ -41,8 +41,8 @@ public sealed class McpSavedSearchToolTests : IAsyncLifetime
         var approval = Task.Run(async () =>
         {
             var asked = await _harness.Approvals.NextAsync();
-            Assert.Contains("savedSearches", asked.Info.Scopes);
-            asked.Decision.TrySetResult(new ApiClientDecision(true, ["savedSearches"]));
+            Assert.Contains("edit", asked.Info.Scopes);
+            asked.Decision.TrySetResult(new ApiClientDecision(true, ["edit"]));
         });
         var confirm = Task.Run(async () =>
         {
@@ -65,7 +65,7 @@ public sealed class McpSavedSearchToolTests : IAsyncLifetime
     public async Task 足すは条件をAPIへそのまま渡し_書いた後の1件が読めなければ済んだ文だけを返す()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("savedSearches");
+        _ = _harness.Approvals.ApproveNextAsync("edit");
 
         var (isError, text) = await McpHarness.CallAsync(client, "add_saved_search", new
         {
@@ -86,7 +86,7 @@ public sealed class McpSavedSearchToolTests : IAsyncLifetime
     public async Task 保存の形に戻せない条件と今ある名前は_APIの断りの文を返して何も流さない()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("savedSearches");
+        _ = _harness.Approvals.ApproveNextAsync("edit");
 
         var (wideError, wide) = await McpHarness.CallAsync(client, "add_saved_search", new
         {
@@ -106,7 +106,7 @@ public sealed class McpSavedSearchToolTests : IAsyncLifetime
     public async Task 並べ替えとフォルダは窓なしで命令を流す()
     {
         var client = await ConnectAsync();
-        _ = _harness.Approvals.ApproveNextAsync("savedSearches");
+        _ = _harness.Approvals.ApproveNextAsync("edit");
 
         var (isError, text) = await McpHarness.CallAsync(client, "reorder_saved_searches", new { names = new[] { "作り物の冬" } });
 
@@ -124,7 +124,7 @@ public sealed class McpSavedSearchToolTests : IAsyncLifetime
         var (storeRoot, port) = await _harness.StartApiAsync("store-a", showAdult: showAdult, applySavedSearches: true);
         _harness.Announce(storeRoot, port, 101);
         var client = await _harness.ConnectAsync(_harness.Options());
-        _ = _harness.Approvals.ApproveNextAsync("savedSearches");
+        _ = _harness.Approvals.ApproveNextAsync("edit");
         return (client, storeRoot);
     }
 

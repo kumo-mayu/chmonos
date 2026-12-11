@@ -60,48 +60,36 @@
 
 人が［拒否］をマウスで続けて押した（既定3回）ソフトは止め、窓を開かずに 403 `requestBlocked` で断る。数え方・置き場・設定の「止めているソフト」は [api-clients-blocking.md](api-clients-blocking.md)。
 
-## 書き込みの種類
+## 許可の種類（2026-12-11 に16個から5つにまとめた）
 
-今ある書き込みの道（[local-api.md](local-api.md) の 3a・3b・3c・段4）を、使う人に分かる粒で分けた。名前は API と保存のファイルで変えない英字（`Core/Models/ApiScopes`）。
+使う人が窓で選び分けられる粒にまとめた（ユーザ判断 2026-12-11。Gemini の分け方）。名前は API と保存のファイルで変えない英字（`Core/Models/ApiScopes`）。
+道ごとにどの許可が要るかは `Api/ApiWrites.cs` の `ApiWriteKinds`（まとめる前の名前で道を並べ、要る許可と古いトークンに許すかを持つ）。
 
 | 名前 | 画面の名前 | 道 |
 |---|---|---|
-| `marks` | お気に入り・非表示 | `PUT …/favorite`・`…/hidden` |
-| `recent` | 「使った」の記録 | `POST …/recent` |
-| `notifications` | 通知の既読・解消 | `PUT /v1/notifications/{id}/read`・`POST /v1/notifications/read`・`…/resolve` |
-| `tags` | タグ・属性・メモ | 商品の `user-tags`・`attributes`・`memo`、一覧に足す `POST /v1/user-tags`・`/v1/attributes` |
-| `avatars` | 対応アバター・共通素体 | `…/avatars`・`…/avatars/remove`・`…/avatars/confirm`・`…/avatar-bases`・`…/avatar-bases/remove` |
-| `modifications` | 改変 | `POST /v1/modifications`・改変の `name`・`duplicate`・`delete`・`images`（2026-12-04）・`memo`・`blueprint-id`・`unity-project`・`avatar`・`members`（足す・外す・戻す） |
+| `edit` | 商品・分類の編集 | お気に入り・非表示（`…/favorite`・`…/hidden`）・「使った」（`POST …/recent`）・通知の既読・解消・商品の `user-tags`・`attributes`・`memo` と一覧に足す `POST /v1/user-tags`・`/v1/attributes`・対応アバター・共通素体・アバターの登録簿・ショップのメモ・ファイルのバリエーション（`PATCH …/file-variations`）・保存した検索（足す・名前の変更・フォルダ・並べ替え・消す。[local-api-saved-searches.md](local-api-saved-searches.md)） |
+| `organize` | 改変とタグの整理 | 改変（`POST /v1/modifications`・`name`・`duplicate`・`delete`・`images`・`memo`・`blueprint-id`・`unity-project`・`avatar`・`members`）と、ユーザータグ・属性の名前の変更・まとめる・消す・小分類の移動・入れ子・メモ・並べ替え（[local-api-organize-tags.md](local-api-organize-tags.md)） |
 | `unity` | Unityへ送る | `POST …/send-to-unity`（商品・改変）・`/v1/unity/sends/{sendId}/cancel` |
 | `open` | 画面・エクスプローラで開く | `POST …/show`・`…/reveal`（データは変えないが、使う人の画面を動かす） |
-| `extensions` | ソフトの情報の置き場 | `PUT /v1/extensions/{ns}/schema` など。書けるのは許しを求めた時に名乗った名前空間（`namespace`）だけ（403 `notOwner`）。古いトークンには許さない（`me` にも出さない）。[local-api-extensions.md](local-api-extensions.md) |
-| `organize` | タグと属性の整理 | ユーザータグ・属性の名前の変更・まとめる・消す・小分類の移動・入れ子・メモ・並べ替え（2026-12-04。古いトークンには許さない）。[local-api-organize-tags.md](local-api-organize-tags.md) |
-| `savedSearches` | 保存した検索 | 保存した検索の足す・名前の変更・フォルダ・並べ替え・消す（2026-12-04。古いトークンには許さない）。[local-api-saved-searches.md](local-api-saved-searches.md) |
-| `variations` | ファイルのバリエーション | `PATCH /v1/items/{id}/file-variations`（2026-12-04。[local-api-registry.md](local-api-registry.md)） |
+| `watch` | 開いた商品・選んだ商品・開いている画面など | 下の「見張り」 |
 
-- **2026-12-04 に足した道の当てはめ**（[local-api-registry.md](local-api-registry.md)）：アバターの登録簿（名前・別名・持っているか・メモ・素体への出し入れ）と共通素体（足す・名前の変更・画像）は `avatars`、ショップのメモは `tags`。
-  どちらも前からの種類を広げる（許し済みのソフトは窓を出さずに使える）。広げてよいと判断した理由：画面の名前「対応アバター・共通素体」「タグ・属性・メモ」の言葉の中に収まる・どれも取り返しがつく（消す・統合は出していない）・使う人の資産のファイルや BOOTH に触らない。
-  ファイルのバリエーションは、タグ・メモとは違う物（ファイルの記録で、対応アバターの絞り込みにも効く）なので広げず、新しい種類 `variations` にした。古いトークン（`allowWrites`）には渡さず、書けば 403 `scopeNotGranted`（`me` にも出さない）。2026-12-04 からの新しい種類（`variations`・`organize`・`savedSearches`）は、許しの窓で人が選んだソフトだけに渡す（まとめ役の判断）。
+- **まとめて1つの許可で通るようになった組み合わせ**：`edit` は印・足跡と、タグ・メモ・対応アバター・バリエーション・保存した検索（消すも）を一緒に許す。`organize` は改変の削除・写真を外すと、タグ・属性の消す・まとめるを一緒に許す（元に戻せない物を含む道をここへ集め、`edit` だけのソフトには届かない）。`watch` は画面だけを許して選んだ商品を見せない、という分け方を無くした
+- **自分の置き場（外のソフトの情報。[local-api-extensions.md](local-api-extensions.md)）は許可に入れない**：承認したソフトなら、許しを求めた時に名乗った名前空間（`namespace`）にだけ書ける（ほかは 403 `notOwner`）。名前空間の無い `api.json` のトークンには許さない（403 `scopeNotGranted`。読むのは許す）。manifest の欄の宣言（`schema`）は namespace だけを要る（無ければ `namespaceRequired`）
+- **古いトークン（`api.json`・`allowWrites`）で書ける道は v1.2.0 と同じに保つ**：ファイルのバリエーション・保存した検索・タグと属性の整理（2026-12-04 からの道）は、`edit`・`organize` に入っていても書かせない（403 `scopeNotGranted`）。
+  `GET /v1/clients/me` は許可の名前で答える（`["read","edit","organize","unity","open"]`）ので、上の道は `me` に出ていても断られる
+- 書き込みの守り（`ApiWriter.Guard`）は道の種類を**省けない引数**で受ける（入れ忘れた道が黙って通らないように）。足りなければ 403 `scopeNotGranted`。古いトークンは今までどおり 403 `writesDisabled`
+- 1つの道に1つの許可。Unity へ送った後の「使った」の足跡・改変の行の記録は、送るの一部として `unity` だけで許す
+- 読むのは許可を問わず許す（SSE も）
+- まとめる前の名前（`marks`・`watch.itemOpened` など）は、控えを読む時に知らない名前として捨てる（読み替えない。許しの仕組みは v1.2.0 に無く、まだ配っていない）。許しを求める時に書けば 400 `unknownScope`
+- ブラウザの事前の確かめ（OPTIONS）にはトークンが付かないので、`allowWrites` か、許したソフトが1つでもあれば、書く方法（PUT・PATCH・DELETE）も許す（見張りだけのページも購読を、読み取りだけのページも項目の宣言を PUT で送る。2026-11-12）。本当に書けるかは本番の要求で見る
 
-- 書き込みの守り（`ApiWriter.Guard`）は種類を**省けない引数**で受ける（入れ忘れた道が黙って通らないように）。足りなければ 403 `scopeNotGranted`。古いトークンは今までどおり 403 `writesDisabled`。
-- 1つの道に1つの種類。Unity へ送った後の「使った」の足跡・改変の行の記録は、送るの一部として `unity` だけで許す。
-- 読むのは種類を問わず許す（SSE も）。
-- ブラウザの事前の確かめ（OPTIONS）にはトークンが付かないので、`allowWrites` か、許したソフトが1つでもあれば、書く方法（PUT・PATCH・DELETE）も許す（見張りだけのページも購読を、読み取りだけのページも項目の宣言を PUT で送る。2026-11-12）。本当に書けるかは本番の要求で見る。
+## 見張り（2026-11-12・plan 44 の①。2026-12-11 に `watch` 1つへ）
 
-## 見張りの種類（2026-11-12・plan 44 の①）
-
-画面の操作をソフトへ知らせる種類（[plugins.md](plugins.md)）。書き込みではないが、使う人の操作を外へ出すので、書き込みと同じく許しの窓で人が選ぶ（ユーザ判断 2026-11-12「選ばせましょう」）。
-名前は `watch.` と出来事の種類（`screenChanged` だけは `watch.screen`：今の画面を読む口と1つの許しにした。2026-11-27）。書き込みと同じ `scopes` で求め、同じ `scopes` の欄に控える（知らない種類は読むときに捨てる決まりのまま。古い版は見張りを知らずに捨てる）。
-
-| 名前 | 画面の名前 | 購読できる種類 |
-|---|---|---|
-| `watch.itemOpened` | 商品ページを開いたこと | `itemOpened` |
-| `watch.selectionChanged` | 選んだ商品 | `selectionChanged` |
-| `watch.importFinished` | 取り込みが終わったこと | `importFinished` |
-| `watch.screen` | 開いている画面 | `screenChanged`（と `GET /v1/plugin/current`。2026-11-27） |
+画面の操作をソフトへ知らせる（[plugins.md](plugins.md)）。書き込みではないが、使う人の操作を外へ出すので、書き込みと同じく許しの窓で人が選ぶ（ユーザ判断 2026-11-12「選ばせましょう」）。
+`watch` 1つで `itemOpened`・`selectionChanged`・`importFinished`・`screenChanged` を購読でき、`GET /v1/plugin/current` も読める（選んだ商品も載せる）。どの種類に何の許可が要るかは `ApiScopes.WatchOf` の1か所。
 
 - 許しの窓は「許可する変更」の下に「知らせる操作」の節を分けて並べる（データを変えない物を「変更」に混ぜない）。求めたのが見張りだけなら「変更は求めていません。」（「読み取りだけ」とは言わない）、何も求めていなければ「読み取りだけを許可します。」の1行。
-- 設定の「つないでいるソフト」も、書き込みのチェックの下に「知らせる操作」のチェックを並べる。外すとその場で購読も外れる。
+- 設定の「つないでいるソフト」も、書き込みのチェックの下に「知らせる操作」のチェックを1つ並べる（1つなので「すべて許可・すべて外す」は置かない）。外すとその場で購読も外れる。
 - 一覧は `ApiScopes.Writes`・`Watches`、控えに書ける全部は `All`（権限を書き換えるときはこの順で並べ直す。書き込みだけで並べ直すと見張りの許しが黙って消える）。
 - `GET /v1/clients/me` の古いトークンの答えに見張りは入らない（古いトークンは出来事の流れを使えない）。
 

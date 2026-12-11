@@ -12,11 +12,11 @@ public sealed class PluginManifestCompareTests
 
     private static readonly ApiClientRecord Row = new()
     {
-        Id = "row", Name = "作り物の道具", ExePath = Exe, Scopes = [ApiScopes.Tags], AskedScopes = [ApiScopes.Tags], Namespace = "outfit-checker",
+        Id = "row", Name = "作り物の道具", ExePath = Exe, Scopes = [ApiScopes.Edit], AskedScopes = [ApiScopes.Edit], Namespace = "outfit-checker",
     };
 
     private static PluginManifest ManifestOf(PluginManifestLaunch? launch = null, string? ns = "outfit-checker")
-        => new(1, "作り物の道具", null, ns, [ApiScopes.Tags], null, null, launch);
+        => new(1, "作り物の道具", null, ns, [ApiScopes.Edit], null, null, launch);
 
     [Fact]
     public void 起動を足した_引数を変えた_exeが違うなら聞く()

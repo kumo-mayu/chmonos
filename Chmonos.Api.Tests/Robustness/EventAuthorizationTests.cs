@@ -12,11 +12,11 @@ public sealed class EventAuthorizationTests : LocalApiFixture
         await Subscribe();
         Hub.PublishItemOpened("9600901");
         Hub.PublishSelection("search", ["9600901"]);
-        await ReplaceClients(Record("a", TokenA) with { Scopes = [ApiScopes.WatchSelectionChanged] }, Record("b", TokenB));
+        await ReplaceClients(Record("a", TokenA) with { Scopes = [] }, Record("b", TokenB));
         Assert.DoesNotContain("itemOpened", Hub.KindsOf("a"));
         var answer = await GetJson("/v1/plugin/events?after=0&wait=0");
         Assert.DoesNotContain(answer.GetProperty("events").EnumerateArray(), entry => entry.GetProperty("kind").GetString() == "itemOpened");
-        Assert.Contains(answer.GetProperty("events").EnumerateArray(), entry => entry.GetProperty("kind").GetString() == "selectionChanged");
+        Assert.DoesNotContain(answer.GetProperty("events").EnumerateArray(), entry => entry.GetProperty("kind").GetString() == "selectionChanged");
 
         // 除いた分を「あふれで捨てた」に数えない（外した種類が何件あったかを漏らさない）
         Assert.Equal(0, answer.GetProperty("dropped").GetInt64());
@@ -41,7 +41,7 @@ public sealed class EventAuthorizationTests : LocalApiFixture
             Assert.Equal(HttpStatusCode.OK, stop.StatusCode);
         }
 
-        await ReplaceClients(Record("a", TokenA) with { Scopes = [ApiScopes.WatchSelectionChanged] }, Record("b", TokenB));
+        await ReplaceClients(Record("a", TokenA) with { Scopes = [] }, Record("b", TokenB));
         var answer = await GetJson("/v1/plugin/events?after=0&wait=0");
         Assert.DoesNotContain(answer.GetProperty("events").EnumerateArray(), entry => entry.GetProperty("kind").GetString() == "itemOpened");
         Assert.Equal(0, answer.GetProperty("dropped").GetInt64());
@@ -65,7 +65,7 @@ public sealed class EventAuthorizationTests : LocalApiFixture
         Hub.BeforeSubscribeForTest = () =>
         {
             Hub.BeforeSubscribeForTest = null;
-            var clients = revoke ? new[] { Record("b", TokenB) } : [Record("a", TokenA) with { Scopes = [ApiScopes.WatchSelectionChanged] }, Record("b", TokenB)];
+            var clients = revoke ? new[] { Record("b", TokenB) } : [Record("a", TokenA) with { Scopes = [] }, Record("b", TokenB)];
             ReplaceClients(clients).GetAwaiter().GetResult();
         };
 

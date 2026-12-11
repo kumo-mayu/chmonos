@@ -65,17 +65,16 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // ソフトが API の許しを求めてきた窓（plan 31）。長いパス・ブラウザのオリジン・前に許したソフト・種類2つのうち1つを外した
-        new Scene("api-client-approval", "APIの利用の許可の窓：長い exe のパス・オリジン・前に許可したソフト・求められた変更2つ（1つ外した）・知らせる操作4つ（1つ外した）", context =>
+        // ソフトが API の許しを求めてきた窓（plan 31）。長いパス・ブラウザのオリジン・前に許したソフト・変更3つのうち1つを外した
+        new Scene("api-client-approval", "APIの利用の許可の窓：長い exe のパス・オリジン・前に許可したソフト・求められた変更3つ（1つ外した）・知らせる操作", context =>
         {
             var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
                 "作り物の整理ツール",
                 @"C:\Users\Example\AppData\Local\Programs\VeryLongFolderNameWithoutAnySpaces\SampleOrganizer\SampleOrganizer.exe",
                 "http://localhost:5173",
-                [Chmonos.Core.Models.ApiScopes.Marks, Chmonos.Core.Models.ApiScopes.Unity, .. Chmonos.Core.Models.ApiScopes.Watches],
+                [Chmonos.Core.Models.ApiScopes.Edit, Chmonos.Core.Models.ApiScopes.Organize, Chmonos.Core.Models.ApiScopes.Unity, .. Chmonos.Core.Models.ApiScopes.Watches],
                 Replaces: true));
             model.Scopes[1].IsChecked = false;
-            model.Watches[1].IsChecked = false;
             var window = new Chmonos.App.Views.ApiClientApprovalDialog(model, owner: null);
             return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
         })
@@ -91,7 +90,7 @@ internal static partial class Scenes
                 "作り物の整理ツール",
                 @"C:\Users\Example\AppData\Local\Programs\VeryLongFolderNameWithoutAnySpaces\SampleOrganizer\SampleOrganizer.exe",
                 "http://localhost:5173",
-                [Chmonos.Core.Models.ApiScopes.Marks],
+                [Chmonos.Core.Models.ApiScopes.Edit],
                 Replaces: false, Namespace: "sample-organizer"));
             var window = new Chmonos.App.Views.ApiClientApprovalDialog(model, owner: null);
             ((System.Windows.Controls.Expander)window.FindName("Details")).IsExpanded = true;
@@ -118,13 +117,13 @@ internal static partial class Scenes
         // 名前空間を名乗った普通の求め（知らせなし。ソフトの情報の置き場の行だけ）
         NamespaceApproval("api-client-approval-namespace", "APIの利用の許可の窓：名前空間を名乗った普通の求め", new Chmonos.Api.ApiClientRequestInfo(
             "作り物の着せ替え確認", @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe", null,
-            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: true, Namespace: "outfit-checker",
+            [], Replaces: true, Namespace: "outfit-checker",
             Claim: Chmonos.Api.NamespaceClaimState.Free)),
 
         // 場合1：同じ名前のソフトが exe の場所を変えて求め直した
         NamespaceApproval("api-client-approval-moved", "APIの利用の許可の窓：同じソフトが実行ファイルの場所を変えて求め直した", new Chmonos.Api.ApiClientRequestInfo(
             "作り物の着せ替え確認", @"D:\Tools\SampleChecker-2.0\SampleChecker.exe", null,
-            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+            [], Replaces: false, Namespace: "outfit-checker",
             Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Moved, new Chmonos.Api.ApiClientRowStamp("row", "extensions"), new Chmonos.Core.Models.ApiNamespaceOwner
             {
                 Namespace = "outfit-checker",
@@ -135,7 +134,7 @@ internal static partial class Scenes
         // 場合2：許しを取り消した後に情報が残る名前空間を、前の持ち主と違うソフトが名乗った
         NamespaceApproval("api-client-approval-left", "APIの利用の許可の窓：取り消した前のソフトの情報が残る置き場を、別のソフトが名乗った", new Chmonos.Api.ApiClientRequestInfo(
             "別の作り物", @"C:\Users\Example\AppData\Local\Programs\OtherTool\OtherTool.exe", null,
-            [Chmonos.Core.Models.ApiScopes.Extensions, Chmonos.Core.Models.ApiScopes.Marks], Replaces: false, Namespace: "outfit-checker",
+            [Chmonos.Core.Models.ApiScopes.Edit], Replaces: false, Namespace: "outfit-checker",
             Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Left, Owner: new Chmonos.Core.Models.ApiNamespaceOwner
             {
                 Namespace = "outfit-checker",
@@ -147,13 +146,13 @@ internal static partial class Scenes
 
         // 場合2で、前の持ち主の記録が無い（別の PC から戻した）。exe も引けなかった
         NamespaceApproval("api-client-approval-left-unknown", "APIの利用の許可の窓：情報の残る置き場の前のソフトが分からない", new Chmonos.Api.ApiClientRequestInfo(
-            "別の作り物", null, null, [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker",
+            "別の作り物", null, null, [], Replaces: false, Namespace: "outfit-checker",
             Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Left), NamespaceEntries: 3)),
 
         // 場合1のブラウザのページ：オリジンが変わった
         NamespaceApproval("api-client-approval-moved-browser", "APIの利用の許可の窓：ブラウザのページがオリジンを変えて求め直した", new Chmonos.Api.ApiClientRequestInfo(
             "作り物のページ", @"C:\Program Files\Browser\browser.exe", "http://localhost:5174",
-            [Chmonos.Core.Models.ApiScopes.Extensions], Replaces: false, Namespace: "outfit-page",
+            [], Replaces: false, Namespace: "outfit-page",
             Claim: new Chmonos.Api.NamespaceClaimState(Chmonos.Api.NamespaceClaim.Moved, new Chmonos.Api.ApiClientRowStamp("row", "extensions"), new Chmonos.Core.Models.ApiNamespaceOwner
             {
                 Namespace = "outfit-page",

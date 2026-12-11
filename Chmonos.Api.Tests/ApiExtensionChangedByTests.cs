@@ -30,7 +30,7 @@ public sealed class ApiExtensionChangedByTests : IAsyncLifetime
 
     private static ApiClientRecord Client(string id, string token, string? ns) => new()
     {
-        Id = id, Name = "作り物の道具" + id, TokenHash = ApiClientBook.HashOf(token), Scopes = [ApiScopes.Extensions], Namespace = ns,
+        Id = id, Name = "作り物の道具" + id, TokenHash = ApiClientBook.HashOf(token), Scopes = [], Namespace = ns,
         GrantedAt = DateTimeOffset.UnixEpoch,
     };
 
