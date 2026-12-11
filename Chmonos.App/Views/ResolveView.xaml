@@ -1005,10 +1005,12 @@
                                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
                                                 Padding="12,10" Margin="0,0,0,7" Background="Transparent"
                                                 controls:MiddleClick.Command="{Binding OpenBoothCommand}">
-                                            <Grid>
-                                                <!-- 文の列は残りの幅。前はボタンの分を右の余白 200 で空けていたので、狭い幅で商品名が1字ずつ折り返した -->
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                            <!--
+                                                文とボタンは SplitRowPanel で並べ、文の側に 300px 残せない幅ではボタンを下の段の右端へ送る。
+                                                Grid の Auto 列にボタン2つを置いていたときは、幅 900 の窓で文の列が約 60px になり、商品IDや日付が1〜数字ずつ折り返した
+                                            -->
+                                            <controls:SplitRowPanel Gap="10" MinLeftWidth="300" AlignsTop="True">
+                                                <StackPanel>
                                                     <!-- 手元にある商品は登録しても BOOTH へ行かず、ファイルを足すだけ。下見と同じチップで先に言う（2026-12-11・ユーザ判断 F） -->
                                                     <WrapPanel>
                                                         <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,8,0"
@@ -1024,10 +1026,10 @@
                                                                Visibility="{Binding HasInfo, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
                                                                TextWrapping="Wrap" Margin="0,3,0,0" />
-                                                    <TextBlock Text="{Binding Source}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                    <TextBlock Text="{Binding Source}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
                                                                AutomationProperties.AutomationId="ResolveCandidateSource" />
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
                                                     <!-- 候補を出す以上、それが目当てのものか確かめる手段が要る。BOOTHに無い商品（仮のID）には開くページが無いので出さない -->
                                                     <!-- 候補の数だけ並ぶので、どの候補のボタンかを名前に入れる -->
                                                     <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
@@ -1057,7 +1059,7 @@
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
                                                 </StackPanel>
-                                            </Grid>
+                                            </controls:SplitRowPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
