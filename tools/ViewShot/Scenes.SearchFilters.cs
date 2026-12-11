@@ -13,6 +13,32 @@ internal static partial class Scenes
 {
     private static IEnumerable<Scene> SearchFilters =>
     [
+        // 「?」から開くポップアップは台で描けないので、中身の早見表だけを並べて撮る（左：検索画面／右：タグ・属性の管理の商品の検索）
+        new Scene("search-syntax-sheet", "検索の書き方の早見表（検索欄の「?」から開く中身。左：検索画面のすべての前置き／右：管理画面の name・shop・memo だけ）", async context =>
+        {
+            await context.StartAsync();
+            var host = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var all in new[] { true, false })
+            {
+                host.Children.Add(new Border
+                {
+                    Margin = new Thickness(0, 0, 20, 0),
+                    Padding = new Thickness(12, 10, 12, 10),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(8),
+                    VerticalAlignment = VerticalAlignment.Top,
+                    BorderBrush = (System.Windows.Media.Brush)Application.Current.FindResource("Border"),
+                    Background = (System.Windows.Media.Brush)Application.Current.FindResource("Surface"),
+                    Child = new Chmonos.App.Controls.SearchSyntaxSheet { AllFields = all },
+                });
+            }
+
+            return new Shot(SceneContext.OnSurface(host, 20));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
         new Scene("search-exclude", "検索の絞り込み：除いている条件（札「除く」・AND の要約・畳んだ姿）と、除かない条件", async context =>
         {
             var (search, root) = await StartFiltersAsync(context);
