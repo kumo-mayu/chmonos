@@ -80,15 +80,15 @@ public class ConversionPairEditorTests
     });
 
     [Fact]
-    public Task 切り替えの変換の数に追加した組も数え_足す外すで替わり_空表示は商品だけで見る() => TestApp.Run(async app =>
+    public Task 変換の組の数は追加した組を数え_足す外すで替わり_変換の数には入れない() => TestApp.Run(async app =>
     {
-        // ユーザ判断 2026-11-20・⑤。「変換」に入る前（組の欄をまだ読んでいない）からファイルの組を数える。空の組は行にならないので数えない
+        // 組の数は「変換の組」の切り替えに出す（ユーザ判断 2026-12-11・A2。前は「変換」の数に足していた）。「変換」に入る前（組の欄をまだ読んでいない）からファイルの組を数える。空の組は行にならないので数えない
         await app.Store.ConversionPairs.SaveAsync(new ConversionPairFile
         {
             Pairs = [Pair(ConversionEnd.Avatar(Momo), ConversionEnd.Avatar(Aoi)), new ConversionPair()],
         });
         var avatars = await OpenAvatarsAsync(app);
-        await UiThread.Until(() => avatars.ConversionModeText == "変換（1）", "ファイルの組を数える");
+        await UiThread.Until(() => avatars.ConversionPairsTabText == "変換の組（1）", "ファイルの組を数える");
         Assert.False(avatars.HasConversionItems);
 
         avatars.ShowConversionModeCommand.Execute(null);
@@ -98,11 +98,12 @@ public class ConversionPairEditorTests
         pairs.FromText = "アオイ";
         pairs.ToText = "モモ";
         await pairs.AddAsync();
-        Assert.Equal("変換（2）", avatars.ConversionModeText);
+        Assert.Equal("変換の組（2）", avatars.ConversionPairsTabText);
 
         pairs.Rows[0].RemoveCommand.Execute(null);
         await UiThread.Until(() => pairs.Rows.Count == 1, "外した行が消える");
-        Assert.Equal("変換（1）", avatars.ConversionModeText);
+        Assert.Equal("変換の組（1）", avatars.ConversionPairsTabText);
+        Assert.Equal("変換（0）", avatars.ConversionModeText);
 
         // 商品が無い時の空表示は、組があっても前のまま出す（組の節の下に「プロファイルの商品はありません」の類）
         Assert.False(avatars.HasConversionItems);

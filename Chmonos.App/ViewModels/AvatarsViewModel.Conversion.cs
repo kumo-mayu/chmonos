@@ -71,10 +71,13 @@ public sealed partial class AvatarsViewModel
     }
 
     /// <summary>
-    /// 切り替えの数は、絞る前のプロファイルの商品と追加した組の合計（ユーザ判断 2026-11-20・⑤「変換には手で増やしたものを含めましょう」）。
-    /// 組だけで商品が無い時も数が出る。「変換」に1件も無いか（<see cref="HasConversionItems"/>）は前のまま商品だけで見る
+    /// 切り替えの数は、絞る前のプロファイルの商品のうち決めていない・途中の物（ユーザ判断 2026-12-11・A2「変換には未確認の数」）。
+    /// 片付ける物が残っているかを外から見るための数なので、全部の数（前は商品と追加した組の合計）ではない。全部の数は左の中の切り替えに出す
     /// </summary>
-    public string ConversionModeText => $"変換（{_conversionItems.Count + _conversionPairCount}）";
+    public string ConversionModeText => $"変換（{_conversionItems.Count(row => row.NeedsDecision)}）";
+
+    /// <summary>左の中の切り替えの「変換の組」。数は追加した組（空の組は行にならないので数えない）。</summary>
+    public string ConversionPairsTabText => $"変換の組（{_conversionPairCount}）";
 
     /// <summary>
     /// 追加した組の数。組の欄（<see cref="ConversionPairs"/>）は「変換」に入った時に初めて読むので、それまでは一覧を作る時にファイルから数える。
@@ -87,7 +90,7 @@ public sealed partial class AvatarsViewModel
         if (_conversionPairCount != count)
         {
             _conversionPairCount = count;
-            OnPropertyChanged(nameof(ConversionModeText));
+            OnPropertyChanged(nameof(ConversionPairsTabText));
         }
     }
 
@@ -625,6 +628,7 @@ public sealed partial class AvatarsViewModel
                         // 組の欄の行は空の組を飛ばすので、ファイルから数える時も同じく飛ばす
                         _conversionPairCount = _services.Store.ConversionPairs.Load().Pairs.Count(pair => !pair.IsEmpty);
                         OnPropertyChanged(nameof(ConversionModeText));
+                        OnPropertyChanged(nameof(ConversionPairsTabText));
                         OnPropertyChanged(nameof(HasConversionItems));
                         RaiseBulk();
                         RaiseModes();
@@ -669,6 +673,8 @@ public sealed partial class AvatarsViewModel
     /// </summary>
     private void ArrangeConversionItems()
     {
+        // 書いた後は群が替わるので、決めていない数も読み直させる
+        OnPropertyChanged(nameof(ConversionModeText));
         _conversionItems = _conversionItems
             .OrderBy(row => row.GroupRank)
             .ThenBy(row => row.Name, StringComparer.CurrentCulture)

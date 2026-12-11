@@ -242,11 +242,7 @@
             </Grid>
         </DataTemplate>
 
-        <!-- 見る物の切り替えボタン（U16）。今見ている方を太字と色で示す -->
         <!-- 改変の行の見た目は改変の画面と同じ（ユーザ指示 2026-09-17：アバターの管理の改変を改変の画面のアバターの項目に揃える） -->
-        <Style x:Key="ModeButton" TargetType="Button" BasedOn="{StaticResource SmallButton}">
-            <Setter Property="Padding" Value="12,4" />
-        </Style>
 
         <!-- 名前の欄の確定。窓の確定と同じ色で、横の「キャンセル」と同じ高さにする -->
         <Style x:Key="InlinePrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
@@ -466,55 +462,36 @@
                         <!--
                             見る物の切り替え（U16）。以前は共通素体の管理がどのアバターの詳細の下にも付いて回り、
                             今どちらの話をしているのかが分からなかった。
-                            折り返す（2026-11-20・ユーザ判断④）：幅900の窓では横に並べ切れず「変換（300」で切れ、右端の畳むつまみ（列の内へ 13 はみ出す）と重なった。
-                            右の余白はつまみの 13 と間の分。下の余白 -6 はボタンの下の間 6 を打ち消し、折り返さない時の下の欄との間を前のままにする
+                            ほかの画面と同じつながったボタンにする（ユーザ判断 2026-12-11・A2。前は独立したボタン3つで、幅900では折り返していた）。
+                            折り返すと3つが1つの切り替えに見えないので、狭い時は最後の列を縮めて字を「…」で切る。
+                            右の余白はつまみ（列の内へ 13 はみ出す）の分と間
                         -->
-                        <WrapPanel DockPanel.Dock="Top" Margin="14,14,18,-6">
-                            <Button Content="{Binding AvatarModeText}" Command="{Binding ShowAvatarModeCommand}" Margin="0,0,6,6"
-                                    ToolTip="アバターを1体ずつ見て、名前・所持・共通素体を設定します。">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsAvatarMode}" Value="True">
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="{Binding BaseModeText}" Command="{Binding ShowBaseModeCommand}" Margin="0,0,6,6"
-                                    ToolTip="複数のアバターが使っている共通の体（素体）を見て、名前や配布商品を設定します。">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsBaseMode}" Value="True">
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <!-- 変換ツールのプロファイルの変換扱いを、未確定のように順に決める（docs/spec/conversion.md・ユーザ判断 2026-11-06） -->
-                            <Button Content="{Binding ConversionModeText}" Command="{Binding ShowConversionModeCommand}" Margin="0,0,6,6"
-                                    AutomationProperties.AutomationId="AvatarsConversionMode"
-                                    ToolTip="変換ツールのプロファイルが、どのアバター・共通素体の物かを決めます。">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource ModeButton}">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsConversionMode}" Value="True">
-                                                <Setter Property="FontWeight" Value="Bold" />
-                                                <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </WrapPanel>
+                        <Grid DockPanel.Dock="Top" Margin="14,14,18,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <controls:CommandRadioButton Grid.Column="0" GroupName="AvatarsMode" Style="{StaticResource SegmentFirst}"
+                                                         Command="{Binding ShowAvatarModeCommand}" IsChecked="{Binding IsAvatarMode, Mode=OneWay}"
+                                                         AutomationProperties.AutomationId="AvatarsAvatarMode" AutomationProperties.Name="{Binding AvatarModeText}"
+                                                         ToolTip="アバターを1体ずつ見て、名前・所持・共通素体を設定します。">
+                                <TextBlock Text="{Binding AvatarModeText}" TextTrimming="CharacterEllipsis" />
+                            </controls:CommandRadioButton>
+                            <controls:CommandRadioButton Grid.Column="1" GroupName="AvatarsMode" Style="{StaticResource SegmentMiddle}"
+                                                         Command="{Binding ShowBaseModeCommand}" IsChecked="{Binding IsBaseMode, Mode=OneWay}"
+                                                         AutomationProperties.AutomationId="AvatarsBaseMode" AutomationProperties.Name="{Binding BaseModeText}"
+                                                         ToolTip="複数のアバターが使っている共通の体（素体）を見て、名前や配布商品を設定します。">
+                                <TextBlock Text="{Binding BaseModeText}" TextTrimming="CharacterEllipsis" />
+                            </controls:CommandRadioButton>
+                            <!-- 変換ツールのプロファイルの変換扱いを、未確定のように順に決める（docs/spec/conversion.md・ユーザ判断 2026-11-06）。数は決めていない商品（A2） -->
+                            <controls:CommandRadioButton Grid.Column="2" GroupName="AvatarsMode" Style="{StaticResource SegmentLast}" HorizontalAlignment="Left"
+                                                         Command="{Binding ShowConversionModeCommand}" IsChecked="{Binding IsConversionMode, Mode=OneWay}"
+                                                         AutomationProperties.AutomationId="AvatarsConversionMode" AutomationProperties.Name="{Binding ConversionModeText}"
+                                                         ToolTip="変換ツールのプロファイルが、どのアバター・共通素体の物かを決めます。">
+                                <TextBlock Text="{Binding ConversionModeText}" TextTrimming="CharacterEllipsis" />
+                            </controls:CommandRadioButton>
+                        </Grid>
 
                         <!--
                             追加した組を探す欄（2026-11-20・ユーザ「元と先、両方を指定できる形の文字列(他のアバター検索UIと同じ形)検索」）。

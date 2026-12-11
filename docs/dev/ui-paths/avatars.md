@@ -133,9 +133,9 @@ flowchart LR
 | 取り込みを開く | 左の一覧（空の時） | 押す | 取り込みの画面へ | 商品が0件の時 | AvatarsView.xaml:329 |
 | 左右の境目 | 境目 | ドラッグ | 左の幅を替える | いつも | AvatarsView.xaml:343 |
 | 左の一覧を畳むつまみ（‹ ›） | 境の線の右上 | クリック | 左の一覧を畳む（縦の見出しの帯だけ。帯の名前は今の見方の「アバター」「共通素体」「変換」）・広げる。畳んだかは次の起動にも残る（次のバージョンから） | いつも | AvatarsView.xaml・PaneCollapseToggle・ListPaneLabel |
-| アバター（n） | 切り替え | 押す | アバターの見方へ | いつも | AvatarsView.xaml:355 |
-| 共通素体（n） | 切り替え | 押す | 共通素体の見方へ | いつも | AvatarsView.xaml:369 |
-| 変換（n） | 切り替え | 押す | 変換の見方へ | いつも | AvatarsConversionMode・AvatarsView.xaml:384 |
+| アバター（n） | 切り替え（つながったボタン） | 押す | アバターの見方へ | いつも | AvatarsAvatarMode |
+| 共通素体（n） | 切り替え（つながったボタン） | 押す | 共通素体の見方へ | いつも | AvatarsBaseMode |
+| 変換（n。決めていない数） | 切り替え（つながったボタン） | 押す | 変換の見方へ | いつも | AvatarsConversionMode |
 | 名前・ID・呼び方で探す（変換） | 左の一覧の上 | 打つ | 追加した組を元・先の名前・商品ID・正式名・呼び方（共通素体は名前）で絞る | 変換の時 | AvatarsConversionPairSearch |
 | 探す所：両方／元／先 | 左の一覧の上 | 押す | 語を当てる端を選ぶ（既定は両方） | 変換の時 | AvatarsConversionPairSearchBoth・From・To |
 | 絞り込みを消す（追加した組） | 追加した組の中（0件の時） | 押す | 組を探す欄を空に | 組を探して0件の時 | AvatarsConversionPairNoMatch |
