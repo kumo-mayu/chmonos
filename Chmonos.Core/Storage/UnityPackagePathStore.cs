@@ -36,7 +36,7 @@ public sealed record ProfileAvatarData
 }
 
 /// <summary>
-/// unitypackage の中身の全部のパスと GUID の控え（2026-09-13 ユーザ判断。GUID は 2026-09-29 に足した）。**鍵は zip のハッシュ**なので、控えが古くなることは無い
+/// unitypackage の中身の全部のパスと GUID の控え（ユーザ判断。GUID は に足した）。**鍵は zip のハッシュ**なので、控えが古くなることは無い
 /// （中身が変われば別のハッシュ＝別の手元のファイル）。消しても、取り込みの裏か、使うときに zip を解き直すだけで壊れない。
 ///
 /// 読めない控え（無い・壊れている）は、使うときに zip を解いて書き直す。控えは作り直せる写しなので、読めなくても壊れない。
@@ -51,7 +51,7 @@ public sealed class UnityPackagePathStore(AppPaths paths)
     public bool Has(string hash) => StoreIds.IsPackageHash(hash) && File.Exists(paths.UnityPackageFile(hash)) && Load(hash) is not null;
 
     /// <summary>
-    /// 新しいバージョンの Chmonos が書いた控えか（点検26）。読めない控えは捨てて書き直すが、新しすぎる控えは
+    /// 新しいバージョンの Chmonos が書いた控えか。読めない控えは捨てて書き直すが、新しすぎる控えは
     /// 壊れているのではなく、このバージョンが知らない形なので、書き直すと新しいバージョンが入れた中身を消す。書かず、読み直しもしない
     /// </summary>
     public bool IsTooNew(string hash)

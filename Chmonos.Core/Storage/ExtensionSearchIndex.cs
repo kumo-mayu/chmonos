@@ -374,7 +374,7 @@ public sealed record ExtensionSearchField(
     public ImmutableDictionary<string, ExtensionUrlUse>? Urls { get; init; }
 
     /// <summary>
-    /// URL の候補を持つ欄か（人が直せるか検索できる URL の欄。検索できるだけの欄も、検索の条件の「を含む」の欄に候補を出す。ユーザ判断 2026-12-05 案A）。
+    /// URL の候補を持つ欄か（人が直せるか検索できる URL の欄。検索できるだけの欄も、検索の条件の「を含む」の欄に候補を出す。ユーザ判断）。
     /// 起動の読み込みの控えは <see cref="ExtensionSearchIndex.Holds"/> の欄の生の値を全部書き、候補はそこから組み直すので、控えの版は上げずに済む
     /// </summary>
     public static bool HoldsUrls(ExtensionField field)

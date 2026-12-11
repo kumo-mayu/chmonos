@@ -25,7 +25,7 @@ public sealed partial class ItemRepository
     /// 読んだ商品の写し。鍵はファイル名の商品ID、値は「読んだときのファイルの大きさと更新日時」と読んだ中身。
     ///
     /// 全件の読み込みは画面・取り込み・検出・統計など約40か所から呼ばれ、起動だけで5〜6回走る。
-    /// 2000件で1回あたり約0.4〜0.6秒・割り当て45MB（2026-09-24 に stress-realcat で測った）で、
+    /// 2000件で1回あたり約0.4〜0.6秒・割り当て45MB（stress-realcat で測った）で、
     /// ほとんどは前の回から何も変わっていないファイルを読み直していた。
     /// **大きさと更新日時が同じなら前に読んだ中身を返し、変わったファイルだけ読み直す。**
     ///
@@ -69,7 +69,7 @@ public sealed partial class ItemRepository
     public bool Exists(string itemId) => StoreIds.IsItemId(itemId) && File.Exists(_paths.ItemFile(itemId));
 
     /// <summary>
-    /// 1件を読む。**v1.0.0 より前の形の読み替えはしない**（合わないデータの側を問題にする・ユーザ判断 2026-09-12。配った版の形は形式の版と移し替えで読む）。
+    /// 1件を読む。**v1.0.0 より前の形の読み替えはしない**（合わないデータの側を問題にする・ユーザ判断。配った版の形は形式の版と移し替えで読む）。
     /// 以前は旧形式の購入記録（orderedVariations）を読むたびに purchases へ移していた。
     ///
     /// ファイルが前に読んだときと同じ（大きさと更新日時）なら、読んだ写しを返す（<see cref="_cache"/>）。
@@ -126,7 +126,7 @@ public sealed partial class ItemRepository
         }
 
         // 同じファイルを同時に読んだ別の読みが先に控えたなら、同じ日時の物はそちらを返す。自分の読んだ実体を返すと、
-        // 控えと別の実体が呼んだ所に残り、2万件で全件読み込みが3本重なるとヒープが1本の約3倍になっていた（2026-12-04 の洗い出し）。
+        // 控えと別の実体が呼んだ所に残り、2万件で全件読み込みが3本重なるとヒープが1本の約3倍になっていた。
         // 日時が違う控え（書き手が錠の中で入れた新しい物）は、読む前に取った日時の中身ではないので自分の物を返す
         if (!stored && _cache.TryGetValue(itemId, out var winner) && winner.Matches(length, lastWriteUtc))
         {
@@ -197,7 +197,7 @@ public sealed partial class ItemRepository
 
     /// <summary>
     /// 商品を書いた・消したとき（商品の ID。**錠の中から来る**ので、受け手は重い事をせず画面のスレッドや裏へ回す）。
-    /// 選んだ商品の間でファイルを割り振るサブ画面（plan 30）が、開いている間にほかの画面・取り込み・API が
+    /// 選んだ商品の間でファイルを割り振るサブ画面が、開いている間にほかの画面・取り込み・API が
     /// その商品を書き換えたのを知って読み直すために聞く。書く道は命令・取り込み・裏の取得・API と多いので、
     /// 道ごとに知らせを足すより、置き場で1つにする（改変の <see cref="ModificationRepository.Written"/> と同じ考え）。
     /// 取り込みでは数百回鳴るので、受け手は ID で絞る。
@@ -438,12 +438,12 @@ public sealed partial class ItemRepository
     /// 壊れた1件で全体が止まらないよう、読めなかったファイルはスキップして呼び出し側へ返す。
     /// </summary>
     /// <remarks>
-    /// **読み込みそのものを画面のスレッドから外す**（ユーザ判断 2026-09-21・C6）。
+    /// **読み込みそのものを画面のスレッドから外す**（ユーザ判断）。
     /// ファイルを開く所に非同期の指定が無いので <c>await</c> が同期で終わり、
     /// 呼んだスレッドを一度も手放さなかった。2000件ならその全部が1回の固まりになる
     /// （起動・取り込みの後・編集の後の読み直しで、毎回画面が止まっていた）。
     ///
-    /// **何度呼んでも軽い**（2026-09-24）。変わっていないファイルは読まずに写しを返すので、
+    /// **何度呼んでも軽い**。変わっていないファイルは読まずに写しを返すので、
     /// 2回目からは列挙と比べるだけ（2000件で1回 0.33〜0.67秒・45MB → 3〜13ms・1.4MB）。返す商品は呼んだ所どうしで共有される
     /// （書き換えられない形なので安全）。新しさは「呼んだ時点のディスク」と同じで、このアプリが書いた物は書き終えた直後から入る。
     /// 画面が全件を抱え続けて自分で差分を追う必要は無く、要るたびにこれを呼べばよい。
@@ -559,7 +559,7 @@ public sealed partial class ItemRepository
     }
 
     /// <summary>
-    /// ファイル名と中の商品IDが違う物（手で直したときのずれ・L6）。全件の読み込みと同じ写しから引く。
+    /// ファイル名と中の商品IDが違う物（手で直したときのずれ）。全件の読み込みと同じ写しから引く。
     /// 読めなかったファイルは含めない（「読めなかった商品」として別に数えている）。
     /// </summary>
     public Task<IReadOnlyList<(string FileId, string ItemId)>> FindMisnamedAsync(CancellationToken cancellationToken = default)
@@ -576,7 +576,7 @@ public sealed partial class ItemRepository
     ///
     /// **写しと控え（<see cref="ItemLoadCache"/>）を信じる。**読めなかった物は写しにも控えにも入らないので、毎回開き直して拾う。
     /// 見逃すのは、読めた後に大きさも更新日時も変えずに中身だけ壊れた物（ディスクの傷など）だけ。
-    /// 同じ起動の中の写しでは前から見逃していた物で、控えでそれが起動をまたぐようになった（2026-12-04。全部を開くと冷えた起動で約90秒かかる）
+    /// 同じ起動の中の写しでは前から見逃していた物で、控えでそれが起動をまたぐようになった（全部を開くと冷えた起動で約90秒かかる）
     /// </summary>
     public Task<IReadOnlyList<ItemReadFailure>> FindUnreadableAsync(CancellationToken cancellationToken = default)
         => Task.Run<IReadOnlyList<ItemReadFailure>>(
@@ -604,7 +604,7 @@ public sealed partial class ItemRepository
     ///
     /// 起動の直後は、検索の読み直し・読めない商品の点検・手で直したファイルの点検・見つからないファイルの見回り・拡張の索引が
     /// ほぼ同時に全件を読む。控えが空のうちはどれも全部のファイルを自分で読み、2万件で5本と点検2本が重なると
-    /// 割り当て約1.8GB・残るヒープ約470MB だった。乗る形で約0.35GB・112MB（2026-12-04 に perf20k-ext で測った。docs/research/memory-budget.md）。
+    /// 割り当て約1.8GB・残るヒープ約470MB だった。乗る形で約0.35GB・112MB（perf20k-ext で測った。docs/research/memory-budget.md）。
     ///
     /// - 読みは呼んだ所の取り消しでは止めない（ほかの呼んだ所も待っている）。呼んだ所は自分の取り消しで待つのをやめるだけ
     /// - 読みを始めた後にこのアプリが商品を書いた・消したなら乗らずに読み直す（<see cref="_writeGeneration"/>）。
@@ -662,7 +662,7 @@ public sealed partial class ItemRepository
 
     /// <summary>
     /// 控えが読めるなら、画面に出す名前（表示名があればそれ、無ければ BOOTH の名前）。読めない・名前が無いときは null。
-    /// 読めない記録の知らせの題にする（ID は使う人が扱う第一の情報にしない。ユーザ判断 2026-10-05）。
+    /// 読めない記録の知らせの題にする（ID は使う人が扱う第一の情報にしない。ユーザ判断）。
     /// </summary>
     public string? ReadCopyName(string itemId)
     {
@@ -950,7 +950,7 @@ public sealed partial class ItemRepository
         Func<ItemRecord, Task<bool>> moveTo,
         CancellationToken cancellationToken = default)
     {
-        // 付け替えどうしは1本ずつ（外部の点検 2026-10-07）。元の錠を持ったまま先の錠を取るので、
+        // 付け替えどうしは1本ずつ。元の錠を持ったまま先の錠を取るので、
         // 甲→乙と乙→甲が重なると互いに待ち合う。ほかの書き込みは錠を1つしか取らないので、輪にはならない
         await _moveAwayGate.WaitAsync(cancellationToken);
         try
@@ -1088,10 +1088,10 @@ public sealed partial class ItemRepository
         StoreIds.EnsureInside(imagesDir, _paths.ImagesDir);
         StoreIds.EnsureInside(_paths.ItemFile(itemId), _paths.ItemsDir);
 
-        // 画像は消さずに、同じ置き場の中で別の名前へ移しておく（外部の点検 2026-10-07）。
+        // 画像は消さずに、同じ置き場の中で別の名前へ移しておく。
         // 前は画像を先に消してから記録を消していたので、記録を消せずに失敗すると、商品は残るのに
         // 自分で足した画像（BOOTH から取り直せない）だけが消えていた。中の物が掴まれていれば、ここで失敗して商品は残る
-        // 途中にリンクがあれば画像には触らない（点検29：リンクの先の実体を移して消してしまう）。商品の記録だけを消し、画像は残す
+        // 途中にリンクがあれば画像には触らない（リンクの先の実体を移して消してしまう）。商品の記録だけを消し、画像は残す
         var throughLink = Directory.Exists(imagesDir) && StoreIds.PassesThroughLink(imagesDir, _paths.ImagesDir);
         if (throughLink)
         {
@@ -1107,7 +1107,7 @@ public sealed partial class ItemRepository
         try
         {
             // 記録（JSON）を最初に消す。前は説明の HTML と控えを先に消していたので、JSON が消せない（掴まれている）と、
-            // 商品は残るのに説明と戻せる控えだけが無くなっていた（review-2026-12-04 の残りの3か所の3）
+            // 商品は残るのに説明と戻せる控えだけが無くなっていた
             try
             {
                 DeleteIfExists(_paths.ItemFile(itemId));
@@ -1154,7 +1154,7 @@ public sealed partial class ItemRepository
     }
 
     /// <summary>
-    /// 商品を消す途中で止まって残った、画像の退避（<c>&lt;商品ID&gt;.removing-…</c>）を片付ける。起動の後に裏で呼ぶ（外部の点検 2026-10-07）。
+    /// 商品を消す途中で止まって残った、画像の退避（<c>&lt;商品ID&gt;.removing-…</c>）を片付ける。起動の後に裏で呼ぶ。
     /// 商品の記録が残っていれば画像を元の名前へ戻し（戻さないと、商品は残るのに自分で足した画像が出ない）、
     /// 記録が無ければ（消せていれば）退避を消す。元の名前のフォルダが既にあれば（取得が作り直した）、混ぜずに残す
     /// </summary>
@@ -1169,7 +1169,7 @@ public sealed partial class ItemRepository
         var handled = 0;
         foreach (var removing in Directory.EnumerateDirectories(_paths.ImagesDir, "*.removing-*").ToList())
         {
-            // 退避はこのアプリが作る形（<商品ID>.removing-<8桁>）の名前だけ。ほかの名前のフォルダには触らない（外部の点検 2026-10-07）
+            // 退避はこのアプリが作る形（<商品ID>.removing-<8桁>）の名前だけ。ほかの名前のフォルダには触らない
             var match = RemovingName.Match(Path.GetFileName(removing));
             var itemId = match.Success ? match.Groups["id"].Value : null;
             if (!StoreIds.IsItemId(itemId))
@@ -1177,7 +1177,7 @@ public sealed partial class ItemRepository
                 continue;
             }
 
-            // 錠を取ってから書き込みの門へ（ふつうの保存と同じ順。門の中から錠を取ると、保存・書き出しと待ち合う。外部の点検 2026-10-07）
+            // 錠を取ってから書き込みの門へ（ふつうの保存と同じ順。門の中から錠を取ると、保存・書き出しと待ち合う）
             var gate = LockFor(itemId);
             await gate.WaitAsync(cancellationToken);
             try
@@ -1216,7 +1216,7 @@ public sealed partial class ItemRepository
     {
         try
         {
-            // 消す直前にも、途中にリンクが無いかを見る（点検29）
+            // 消す直前にも、途中にリンクが無いかを見る
             if (Directory.Exists(directory) && StoreIds.PassesThroughLink(directory, _paths.ImagesDir))
             {
                 Diagnostics.AppLog.Warn("商品の画像を消す", $"途中にリンクがあるため、消さずに残しました：{directory}");
@@ -1291,7 +1291,7 @@ public sealed class ItemLoadResult
 
     /// <summary>
     /// 形の外れた ID（ファイル名か中の id）のために外した記録の数。読めなかった物（<see cref="FailedItemIds"/>）と同じく、
-    /// 中身を全部見たとは言えない印。消してよいかを決める所は、これが1件でもあれば決めない（外部の点検 2026-10-06）
+    /// 中身を全部見たとは言えない印。消してよいかを決める所は、これが1件でもあれば決めない
     /// </summary>
     public int SkippedMalformed { get; init; }
 }

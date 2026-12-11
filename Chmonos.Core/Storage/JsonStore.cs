@@ -77,7 +77,7 @@ public static class JsonStore
     /// 在ると分かっている（列挙に出た・直前に在るのを見た）ファイルを読む。無い・開けない時の扱いは <see cref="ReadAsync{T}"/> と同じ。
     ///
     /// 商品の全件の読み込みは1件ずつ <see cref="ReadAsync{T}"/> を通り、そのたびに在るかを問い合わせ（<c>File.Exists</c>）、
-    /// 中身を伸びていく溜め（<c>MemoryStream</c>）へ写していた。2万件で全件 3.4秒のうちの目立つ分（2026-12-04 の洗い出し）。
+    /// 中身を伸びていく溜め（<c>MemoryStream</c>）へ写していた。2万件で全件 3.4秒のうちの目立つ分。
     /// **在るかを問わずに開き、開いた後の大きさの溜めへ一度に読む。**開けなければ（無い・置き換えの一瞬）、いつもの道で読み直す。
     /// </summary>
     internal static async Task<T?> ReadExistingAsync<T>(string path, CancellationToken cancellationToken = default) where T : class
@@ -288,7 +288,7 @@ public static class JsonStore
         => WriteAsync(path, value, copyTo: null, cancellationToken);
 
     /// <summary>
-    /// 書いて、据えた本体を <paramref name="copyTo"/> へも写す（商品の記録の控え <c>items/.prev</c>。ユーザ判断 2026-10-05）。
+    /// 書いて、据えた本体を <paramref name="copyTo"/> へも写す（商品の記録の控え <c>items/.prev</c>。ユーザ判断）。
     ///
     /// **写すのは据えた後で、同じ門の中。**本体の置き換えは名前が途切れない改名（<see cref="AtomicReplace"/>）なので、
     /// <c>File.Replace</c> の控えの引数（退けた旧い本体を残す）は使えない——使えば改名をやめて、読み手が本体を「無い」と見る隙を戻す。
@@ -405,10 +405,10 @@ public static class JsonStore
     /// 読むために開く。無ければ null。**置き換えの最中の一瞬に当たったら、少し待って開き直す。**
     ///
     /// 原子的な改名（<see cref="AtomicReplace"/>）でも、PC が重いと読み手から本体が一瞬「無い」（Win32 2）か
-    /// 「消された物」（アクセス拒否・NTSTATUS 0xC0000123）に見えることがある（2026-11-13 に実測：CPU を回し続ける 16 本の中で
+    /// 「消された物」（アクセス拒否・NTSTATUS 0xC0000123）に見えることがある（実測：CPU を回し続ける 16 本の中で
     /// 8 本同時に置き換えと開くをぶつけると、30 秒で数回、見えない間は 2〜24ms。負荷が無いと 70 万回開いて0回）。
     /// 前はそのまま「無い」として null を返すか例外を投げ、裏の書き込みと画面の読み直しが重なると商品1件を取りこぼしえた
-    /// （まれに落ちた置き換えの試験の原因。ユーザ判断 2026-11-13「Aで直してしまってください」）。
+    /// （まれに落ちた置き換えの試験の原因。ユーザ判断「Aで直してしまってください」）。
     ///
     /// - 在ると見えたのに開けない（無い・アクセス拒否・共有違反・ロック違反）：待って開き直す。最後まで開けなければ、無いなら null、ほかは投げる
     /// - 在ると見えない：**このプロセスで同じファイルを書いている最中だけ**待って見直す（書き終われば新しい中身が読める）。
@@ -522,7 +522,7 @@ public static class JsonStore
     /// <summary>
     /// 書いた中身をディスクへ書き出し終えるまで待つか。アプリでは常に true（電源が落ちても、据えた本体が空にならないように）。
     /// **画面の側の試験だけが切る**（<c>TestApp</c>）：試験は使い捨ての一時フォルダに書き、電源断から守る物が無い。
-    /// 一式（1本のスレッドで順に走る）で保存が数千回あり、待ちが合わせて約4秒あった（2026-11-04 に測った）
+    /// 一式（1本のスレッドで順に走る）で保存が数千回あり、待ちが合わせて約4秒あった（測った）
     /// </summary>
     internal static bool FlushToDisk { get; set; } = true;
 
@@ -550,7 +550,7 @@ public static class JsonStore
     /// 読み手は開いた時点の中身を読み切れる。本体が無ければ置き換える物が無いので Move で置く。
     /// </summary>
     /// <remarks>
-    /// **まず名前が途切れない改名（<see cref="AtomicReplace"/>）で据える**（2026-10-02）。<c>File.Replace</c> の間は、
+    /// **まず名前が途切れない改名（<see cref="AtomicReplace"/>）で据える**。<c>File.Replace</c> の間は、
     /// ほかの読み手から本体が一瞬「無い」・開けない形に見え、錠を取らない読み（全件の読み込み・均しの頭の読み）が
     /// 商品を取りこぼしたり、一覧を空として受けたりしていた。改名が使えないファイルシステムでは今までの置き換えで続ける。
     /// </remarks>
@@ -752,7 +752,7 @@ public static class JsonStore
 
         var deleted = 0;
         var cutoff = DateTime.UtcNow.AddMinutes(-10);
-        // リンクの先（保存先の外）の .tmp は消さない（StoreTree。外部の点検 2026-10-06）
+        // リンクの先（保存先の外）の .tmp は消さない
         foreach (var file in StoreTree.Files(directory, "*.tmp", includeSubdirectories))
         {
             if (IsAppTemporaryName(Path.GetFileName(file)) && File.GetLastWriteTimeUtc(file) < cutoff
@@ -768,9 +768,9 @@ public static class JsonStore
     /// <summary>
     /// 本体の JSON が無いのに残った一時ファイルは、置き換えの途中で本体が退けられ据え直せなかった物
     /// （<see cref="StrandedReplacementException"/>）かもしれず、新しい中身はそこにしか無い。古さだけで消すと
-    /// 書き込みの失敗の時にわざと残した中身を、次の起動で消してしまう（Codex の点検 2026-11-19）。
+    /// 書き込みの失敗の時にわざと残した中身を、次の起動で消してしまう。
     /// 残すのは、BOOTH から取り直せる HTML の写し以外の全部（JSON・通知の控えの .jsonl.gz など）。
-    /// 初めは JSON だけを残し、取り直せない通知の控えが漏れていた（Codex の点検 2026-11-19 の2回目）。
+    /// 初めは JSON だけを残し、取り直せない通知の控えが漏れていた（回目）。
     /// 画像の一時ファイル（32桁の名前）は書き込みの形が違い、ここでは当たらないので今までどおり消す
     /// </summary>
     private static bool MayHoldTheOnlyCopy(string temporaryPath)
@@ -783,7 +783,7 @@ public static class JsonStore
     }
 
     /// <summary>
-    /// このアプリが書き込みに使う一時ファイルの名前か。片付けで消すのはこの形だけ（外部の点検 2026-10-07。
+    /// このアプリが書き込みに使う一時ファイルの名前か。片付けで消すのはこの形だけ（
     /// 前は保存先の中の .tmp を古さだけで消していたので、使う人や別の道具が置いた .tmp も消えた）。
     /// <c>&lt;本体&gt;.&lt;プロセス番号&gt;-&lt;通し番号&gt;.tmp</c>（JSON）・<c>&lt;本体&gt;.&lt;32桁&gt;.tmp</c>（画像）・
     /// <c>&lt;本体&gt;.restore.tmp</c>（よけた記録を戻す）・辞書の索引の2つ

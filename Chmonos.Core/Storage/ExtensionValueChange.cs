@@ -19,7 +19,7 @@ public sealed record ExtensionValueChange(string Namespace, ExtensionTarget Targ
 public sealed record ExtensionUsage(int Targets, long Bytes);
 
 /// <summary>
-/// 知らせの <c>changedBy</c> の値（ユーザ判断 2026-11-29）。ソフトが書いた時は、その名前空間をそのまま入れる
+/// 知らせの <c>changedBy</c> の値（ユーザ判断）。ソフトが書いた時は、その名前空間をそのまま入れる
 /// （書けるのは持ち主だけなので、名前空間で書いたソフトが決まる）
 /// </summary>
 public static class ExtensionWriters

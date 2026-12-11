@@ -21,7 +21,7 @@ public sealed class ModificationRepository
     ///
     /// 全件の読み込みは商品ページを開くたび（その商品を使った改変を探す）・改変の画面・「改変に追加」・
     /// 検索の改変の条件から呼ばれ、1改変1ファイルなので300件なら毎回300ファイルを開いていた
-    /// （stress-manage の300件で1回 約39ms・割り当て 1.2MB。2026-09-29）。
+    /// （stress-manage の300件で1回 約39ms・割り当て 1.2MB）。
     /// **大きさと更新日時が同じなら前に読んだ中身を返す**（<see cref="ItemRepository"/> の写しと同じ作り）。
     ///
     /// 中身（<see cref="ModificationRecord"/>）は init だけのレコードと読むだけの一覧なので、呼んだ所どうしで共有してよい。
@@ -338,7 +338,7 @@ public sealed class ModificationRepository
     /// 取り返しがつかないので、聞くのは呼ぶ側の仕事。
     /// </summary>
     /// <summary>
-    /// 消す。保存・更新と同じ改変ごとの錠と、保存先の書き込みの門を通す（外部の点検 2026-10-07）。
+    /// 消す。保存・更新と同じ改変ごとの錠と、保存先の書き込みの門を通す。
     /// 前は錠を取らずに消していたので、更新が読み終えた後に消すと、更新の続きが書き戻して改変が戻ってきた
     /// （貼った画像は消えたまま）。運んでいる間に消すと、書き出しの中身と食い違った
     /// </summary>
@@ -394,7 +394,7 @@ public sealed class ModificationRepository
         // 消えたファイルの写しは読み込みで返らない（在るかを先に見る）が、持ち続ける理由も無い
         _cache.TryRemove(id, out _);
 
-        // 途中にリンクがあれば写真のフォルダは消さない（点検29：リンクの先の実体を消してしまう）。改変の記録は消え、写真は残る
+        // 途中にリンクがあれば写真のフォルダは消さない（リンクの先の実体を消してしまう）。改変の記録は消え、写真は残る
         if (Directory.Exists(images) && StoreIds.PassesThroughLink(images, _paths.ImagesDir))
         {
             Diagnostics.AppLog.Warn("改変を消す", $"写真のフォルダの途中にリンクがあるため、消さずに残しました：{images}");

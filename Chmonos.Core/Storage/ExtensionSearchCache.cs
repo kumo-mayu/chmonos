@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 検索用に読んだ拡張の値の控え（docs/spec/local-api-extensions-search.md「起動の読み込みの控え」。ユーザ判断 2026-12-03「Aで良いでしょう」）。
+/// 検索用に読んだ拡張の値の控え（docs/spec/local-api-extensions-search.md「起動の読み込みの控え」。ユーザ判断「Aで良いでしょう」）。
 /// 名前空間ごとに1ファイル（<see cref="AppPaths.ExtensionSearchCacheDir"/> の <c>&lt;名前空間&gt;.cache</c>）で、中身は
 /// 持つ欄の「型・search・editable」と、商品ごとの「値のファイルの大きさ・更新日時・持つ欄の生の値」。
 ///
@@ -171,7 +171,7 @@ internal static class ExtensionSearchCache
             (stream, _) =>
             {
                 // 書き手に直に書く（中の溜めは使い捨て）。SerializeAsync・SerializeToUtf8Bytes は共有の溜め（ArrayPool）を大きく育て、
-                // 書いた後もその溜めが残って、6万件の起動で管理ヒープが +14〜22MB 多く残った（2026-12-03 の実測・perf20k-ext）
+                // 書いた後もその溜めが残って、6万件の起動で管理ヒープが +14〜22MB 多く残った（実測・perf20k-ext）
                 using var writer = new Utf8JsonWriter(stream);
                 JsonSerializer.Serialize(writer, file, Options);
                 writer.Flush();

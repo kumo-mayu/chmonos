@@ -3,7 +3,7 @@ using System.IO.Enumeration;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 保存先の中を、**リンクの先を辿らずに**数える（外部の点検 2026-10-06・ユーザ判断「A」）。
+/// 保存先の中を、**リンクの先を辿らずに**数える（ユーザ判断「A」）。
 ///
 /// <see cref="SearchOption.AllDirectories"/> はジャンクション・シンボリックリンクの先（保存先の外）まで降りる。
 /// 引越しはそれを写したうえで元を消し、書き出しは zip に入れ、<c>.tmp</c> の片付けは外の <c>.tmp</c> を消していた。
@@ -97,7 +97,7 @@ public static class StoreTree
 
     /// <summary>
     /// リンク（行き先を持つ印）か。ほかの数え方もこれで見分ける——数え方が所によって違うと、
-    /// 登録の時に数えた値と後で数え直した値が合わなくなる（引越しの候補。2026-10-07）
+    /// 登録の時に数えた値と後で数え直した値が合わなくなる（引越しの候補）
     /// </summary>
     public static bool IsLink(FileSystemInfo info) => IsLink(info.Attributes, () => info.LinkTarget);
 

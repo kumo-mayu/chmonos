@@ -6,7 +6,7 @@ namespace Chmonos.Core.Storage;
 
 /// <summary>
 /// 保管した月の目録の1件。行を読み直すときの位置（<see cref="Ordinal"/>）と、並べる・絞るのに要る欄だけを持つ。
-/// 本文・変わったところ（行の大半の大きさ）は持たない：50MB の月を丸ごと読むと作業セットが 359MB になった（2026-11-10 に測った）。
+/// 本文・変わったところ（行の大半の大きさ）は持たない：50MB の月を丸ごと読むと作業セットが 359MB になった（測った）。
 /// </summary>
 /// <param name="Ordinal">月のファイルの中で何行目の知らせか（版の行・空行を除いて0から）。</param>
 public sealed record NotificationArchiveEntry(int Ordinal, string Id, string Title, DateTimeOffset LastChangedAt)
@@ -19,7 +19,7 @@ public sealed record NotificationArchiveEntry(int Ordinal, string Id, string Tit
 }
 
 /// <summary>
-/// 保管した月の目録（保管した通知を読む画面。ユーザ案 2026-11-10「その形で良いです」）。
+/// 保管した月の目録（保管した通知を読む画面。ユーザ案「その形で良いです」）。
 /// 一度前から流して、行の位置と題・日時だけを控える。中身は100件ずつ <see cref="NotificationArchive.ReadEntriesAsync"/> で読む。
 /// </summary>
 public sealed class NotificationArchiveIndex
@@ -90,7 +90,7 @@ public sealed partial class NotificationArchive
     }
 
     /// <summary>
-    /// 月の目録を作る（保管した通知を読む画面。ユーザ案 2026-11-10）。月を1回前から流し、知らせごとに位置・ID・題・最後に変わった日時だけを控える。
+    /// 月の目録を作る（保管した通知を読む画面。ユーザ案）。月を1回前から流し、知らせごとに位置・ID・題・最後に変わった日時だけを控える。
     ///
     /// - **並びは最後に変わった日時の新しい順**（今の通知の並び・行に出す「何日前」と同じ鍵）。同じ日時はファイルの後ろ（後から保管した物）を先に。
     /// - **同じ ID・同じ作った日時は前の物を残す**（<see cref="ReadAsync"/> と同じ。足す途中で落ちてもう一度足された写しは中身が同じ）。
@@ -173,7 +173,7 @@ public sealed partial class NotificationArchive
     }
 
     /// <summary>
-    /// required は欄があることしか求めず、`"title": null` と書かれた行は null のまま通る（2026-11-19 の Codex の点検 3回目の 3）。
+    /// required は欄があることしか求めず、`"title": null` と書かれた行は null のまま通る。
     /// 目録に入ると、商品の候補の辞書の鍵や題で絞るところで例外になり、商品・種類の見方が読み込み中のまま止まる。
     /// 手で書き換えた行などは1行のために全部を止めず、ほかの読めない行と同じく飛ばして数える
     /// </summary>

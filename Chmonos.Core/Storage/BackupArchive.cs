@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 書き出す・戻すの進み具合（ユーザ判断 2026-09-20・E8）。
+/// 書き出す・戻すの進み具合（ユーザ判断8）。
 /// **先に数えてから詰める。**数えずに回していたので「書き出しています…」としか言えなかった。
 /// </summary>
 public readonly record struct BackupProgress(int Done, int Total, string CurrentName);
@@ -76,13 +76,13 @@ public static class BackupArchive
             return true;
         }
 
-        // 形式を上げる前の控え（StoreFormat）は、戻したい時点のデータそのものではなく、入れると書き出しが倍に膨らむ（ユーザ判断 2026-10-08）
+        // 形式を上げる前の控え（StoreFormat）は、戻したい時点のデータそのものではなく、入れると書き出しが倍に膨らむ（ユーザ判断）
         if (relativePath.StartsWith(StoreFormat.BackupsDirName + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        // プロジェクトを調べた結果の控え（unityscans/）は入れる（ユーザ判断 2026-11-12「入れましょう」）。
+        // プロジェクトを調べた結果の控え（unityscans/）は入れる（ユーザ判断「入れましょう」）。
         // 見つかった商品は調べ直せるが、VPM の履歴は前の控えから引き継いで足す物で、消すと作り直せない。
         // 別の PC へ戻すと、そこに無い場所の控えが残るが、その場所のプロジェクトが無ければ使われないだけで害は無い
 
@@ -90,9 +90,9 @@ public static class BackupArchive
             || name.EndsWith(".cache", StringComparison.OrdinalIgnoreCase)
             || name.EndsWith(".lock", StringComparison.OrdinalIgnoreCase)
             || string.Equals(name, "location.json", StringComparison.OrdinalIgnoreCase)
-            // 外から使う API のトークンが入る。書き出しを人に渡すとトークンまで渡り、戻すと別の PC の古いトークンが混ざる（2026-10-12）
+            // 外から使う API のトークンが入る。書き出しを人に渡すとトークンまで渡り、戻すと別の PC の古いトークンが混ざる
             || string.Equals(name, AppPaths.ApiFileName, StringComparison.OrdinalIgnoreCase)
-            // 許したソフトの一覧も入れない（2026-11-11）。許しはその PC の exe へ人が出した物で、別の PC へ戻すと人が見ていない許しが生き返る。
+            // 許したソフトの一覧も入れない。許しはその PC の exe へ人が出した物で、別の PC へ戻すと人が見ていない許しが生き返る。
             // exe のパスには Windows のユーザー名も入る。戻した後は、ソフトが求め直す
             || string.Equals(name, AppPaths.ApiClientsFileName, StringComparison.OrdinalIgnoreCase)
             // 書き出しの途中の記録は、その回の書き出しのための物。戻すと、戻した先で知らない場所の .tmp を探しに行く
@@ -135,7 +135,7 @@ public static class BackupArchive
 
     /// <summary>
     /// 「画像は入れない」で落とす物。BOOTH から取った画像だけで、戻した後に取り直せる。
-    /// **自分で足した画像と改変の写真は落とさない**（ユーザ判断 2026-10-07）。BOOTH に無いので、落とすと戻した後に消える。
+    /// **自分で足した画像と改変の写真は落とさない**（ユーザ判断）。BOOTH に無いので、落とすと戻した後に消える。
     /// どちらも名前の頭が <see cref="Models.UserImageName.Prefix"/> で、BOOTH の画像は URL のハッシュの名前なので、名前で分けられる
     /// </summary>
     private static bool IsRefetchableImage(string relativePath)
@@ -157,7 +157,7 @@ public static class BackupArchive
         var zipFull = Path.GetFullPath(zipPath);
 
         // 書きかけの zip を本物の名前で残さない。書き終えてから置き換える。
-        // 同じ名前の物が既にあれば、別の名前にする（上書きして失敗で消すと、使う人のファイルを壊す。外部の点検 2026-10-07）
+        // 同じ名前の物が既にあれば、別の名前にする（上書きして失敗で消すと、使う人のファイルを壊す）
         var temporary = zipFull + ".tmp";
         if (File.Exists(temporary))
         {
@@ -172,14 +172,14 @@ public static class BackupArchive
         var bytes = 0L;
         var skipped = 0;
 
-        // 保存先の中にリンクがあれば始めない（ユーザ判断「A」2026-10-06）。辿ると保存先の外のファイルが zip に入り、
+        // 保存先の中にリンクがあれば始めない（ユーザ判断「A」）。辿ると保存先の外のファイルが zip に入り、
         // 辿らずに書くと、戻したときにリンクの先の中身が無い。どちらにするかは使う人に決めてもらう
         if (StoreTree.FindLink(rootFull) is { } link)
         {
             throw new StoreLinkException(link);
         }
 
-        // 先に数える（E8）。件数が分からないと進み具合を出せない。列挙をもう一度回すだけで、中身は読まない
+        // 先に数える。件数が分からないと進み具合を出せない。列挙をもう一度回すだけで、中身は読まない
         var targets = StoreTree.Files(rootFull).ToList();
 
         // 途中でアプリが止まったときに、次の起動で書きかけを片付けられるよう、場所を書いておく（BackupWritingRecord）
@@ -190,10 +190,10 @@ public static class BackupArchive
         }
         catch
         {
-            // 中止・失敗のときは書きかけを残さない（公開前の点検 2026-10-01）。
+            // 中止・失敗のときは書きかけを残さない。
             // 残すと、書き出し先のフォルダに開けない .tmp が残り、何が書けたのかが分からなくなる。
             // 消すのは、この回に作れた物だけ（作る前に失敗したなら、その名前の物はほかの誰かの物）
-            // 書きかけを消せなかったときは、途中の記録を残す（点検23）。外すと、次の起動で片付ける手掛かりが無くなり、
+            // 書きかけを消せなかったときは、途中の記録を残す。外すと、次の起動で片付ける手掛かりが無くなり、
             // バックアップ1つ分の大きさの .tmp が選んだフォルダに残り続けた
             if (!createdTemporary || TryDelete(temporary))
             {
@@ -244,7 +244,7 @@ public static class BackupArchive
                     continue;
                 }
 
-                // 写し始めた後の失敗は飛ばさない（外部の点検 2026-10-06）。項目は作りかけのまま zip に残り、
+                // 写し始めた後の失敗は飛ばさない。項目は作りかけのまま zip に残り、
                 // 前は「飛ばした」と数えて完成扱いにし、前の正常な zip を上書きしていた。書き出しごと失敗にし、前の zip を残す
                 using (source)
                 {
@@ -314,7 +314,7 @@ public static class BackupArchive
     /// <param name="commit">
     /// 展開し終えてから呼ぶ（呼び手はここで <c>location.json</c> を書き換える）。投げたら、止めた・失敗したときと同じく展開した物を消して投げ直す。
     /// 展開の外で書き換えて失敗すると、書き込みの門を閉じたまま（開き直す前提）なのに開き直す先が無く、
-    /// 展開先にも中身が残って同じ場所へ戻し直せなかった（2026-10-06）
+    /// 展開先にも中身が残って同じ場所へ戻し直せなかった
     /// </param>
     /// <returns>展開したファイルの数。</returns>
     public static int Restore(
@@ -334,7 +334,7 @@ public static class BackupArchive
             throw new IOException($"展開先が空ではありません：{destinationRoot}");
         }
 
-        // 片付けのために、**ここで作った**ファイルとフォルダを控える（外部の点検 2026-10-06）。
+        // 片付けのために、**ここで作った**ファイルとフォルダを控える。
         // 前は展開先を丸ごと再帰で消していたので、戻している間に人がそこへ置いた物（別のアプリが書いた物）まで、ごみ箱を通さずに消していた
         var createdFiles = new List<string>();
         var createdFolders = new List<string>();
@@ -345,7 +345,7 @@ public static class BackupArchive
         try
         {
             // 写している途中の印。途中でプロセスごと止まると下の片付けは走らず、書きかけが「既にあるライブラリ」に見えていた
-            // （実機の確かめ 2026-10-07）。印は展開し終えてから、場所を書き換える前に外す（StoreMover と同じ順）
+            //印は展開し終えてから、場所を書き換える前に外す（StoreMover と同じ順）
             UnfinishedCopy.Begin(destinationRoot, UnfinishedCopyKind.Restore, zipPath, createdDestination);
             var extracted = Extract();
 
@@ -364,7 +364,7 @@ public static class BackupArchive
                 throw;
             }
 
-            // 失敗・中止のときは展開した物を消す（ユーザ判断 2026-10-01）。
+            // 失敗・中止のときは展開した物を消す（ユーザ判断）。
             // 残すと展開先が空でなくなり、同じ場所へ戻し直すと「空ではありません」で断られ、手で片付けるまで使えない
             ClearExtracted(destinationRoot, createdFiles, createdFolders);
             throw;
@@ -389,7 +389,7 @@ public static class BackupArchive
                 cancellationToken.ThrowIfCancellationRequested();
 
                 // 書き出しで入れない物（書き出しの途中の記録・写しかけの印・場所の記録・一時ファイルなど）は、zip に入っていても戻さない。
-                // 書き出しの途中の記録が戻ると、次の起動の片付けが、記録の指す保存先の外のファイルを消しに行く（外部の点検 2026-10-07）
+                // 書き出しの途中の記録が戻ると、次の起動の片付けが、記録の指す保存先の外のファイルを消しに行く
                 if (entry.FullName.EndsWith('/') || IsLeftOut(entry.FullName.Replace('/', Path.DirectorySeparatorChar)))
                 {
                     continue;

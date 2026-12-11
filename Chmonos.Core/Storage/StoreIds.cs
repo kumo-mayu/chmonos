@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Storage;
 
 /// <summary>
-/// 保存先の中の場所の名前になる ID の形と、組んだ場所が所定のフォルダに収まるかの検査（2026-10-06 外部の点検・L106）。
+/// 保存先の中の場所の名前になる ID の形と、組んだ場所が所定のフォルダに収まるかの検査。
 ///
 /// **ID は場所の名前になる。**商品ID は <c>items/{id}.json</c> と <c>images/{id}/</c>、改変ID は <c>modifications/{id}.json</c> と
 /// <c>images/_mods/{id}/</c>。保存先の JSON は人が手で直せる決まりなので、ID に何が書かれていてもおかしくない。
@@ -58,7 +58,7 @@ public static class StoreIds
     /// <summary>
     /// <paramref name="folder"/> から <paramref name="path"/> までの途中（両端を含む）に、リンク（ジャンクション・シンボリックリンク）があるか。
     /// <see cref="IsInside"/> は文字の上で中かを見るだけなので、途中のフォルダがほかの場所へのリンクだと、消す処理がリンクの先の実体を消してしまう
-    /// （点検29：<c>images\_avatars</c> を使う人の別のフォルダへのリンクにしていると、画像を片付ける処理がその先の同じ名前のフォルダを丸ごと消し得た）。
+    /// （<c>images\_avatars</c> を使う人の別のフォルダへのリンクにしていると、画像を片付ける処理がその先の同じ名前のフォルダを丸ごと消し得た）。
     /// 保存先の根そのもの（外付けを指すなど、使い方としてあり得る）は見ない——<paramref name="folder"/> には保存先の中の決まったフォルダを渡す。
     /// 中でない・確かめられないときも「ある」とみなす（消さない側に倒す）。
     /// リンクの見分けは <see cref="StoreTree.IsLink(FileSystemInfo)"/> と同じ（行き先まで見る）。属性の印だけで見ると、
