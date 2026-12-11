@@ -1993,16 +1993,16 @@
                                         <UniformGrid Rows="1" Columns="4" Margin="0,6,0,0">
                                             <RadioButton Style="{StaticResource SegmentFirst}" Content="一週間" IsChecked="{Binding IsWeek, Mode=TwoWay}"
                                                          AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Period.Week'}"
-                                                         AutomationProperties.Name="帯の範囲：一週間" />
+                                                         AutomationProperties.Name="表示する期間：一週間" />
                                             <RadioButton Style="{StaticResource SegmentMiddle}" Content="一か月" IsChecked="{Binding IsMonth, Mode=TwoWay}"
                                                          AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Period.Month'}"
-                                                         AutomationProperties.Name="帯の範囲：一か月" />
+                                                         AutomationProperties.Name="表示する期間：一か月" />
                                             <RadioButton Style="{StaticResource SegmentMiddle}" Content="一年" IsChecked="{Binding IsYear, Mode=TwoWay}"
                                                          AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Period.Year'}"
-                                                         AutomationProperties.Name="帯の範囲：一年" />
+                                                         AutomationProperties.Name="表示する期間：一年" />
                                             <RadioButton Style="{StaticResource SegmentLast}" Content="全期間" IsChecked="{Binding IsAll, Mode=TwoWay}"
                                                          AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Period.All'}"
-                                                         AutomationProperties.Name="帯の範囲：全期間" />
+                                                         AutomationProperties.Name="表示する期間：全期間" />
                                         </UniformGrid>
                                         <TextBlock Text="{Binding RangeText}" FontSize="12" Margin="0,7,0,0" HorizontalAlignment="Right"
                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.RangeText'}" />
