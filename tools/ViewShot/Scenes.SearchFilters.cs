@@ -51,7 +51,7 @@ internal static partial class Scenes
 
             var likes = (RangeModule)AddModule(search, SearchModuleKind.WishList);
             likes.MinText = "100";
-            likes.MaxEnabled = false;
+            likes.MaxText = string.Empty;
             likes.IsExcluded = true;
             likes.IsCollapsed = true;
 

@@ -35,7 +35,7 @@ internal static class GalleryArrows
     public static GalleryArrow For(object? focused)
     {
         // スライダー（編集画面の属性）の左右は値を動かすキー（点検 2026-09-23）。入力欄はカーソル、選ぶ欄は候補を選ぶキー
-        if (focused is TextBox or ComboBox or Slider)
+        if (focused is TextBox or ComboBox or Slider or Controls.RangeSliderThumb)
         {
             return GalleryArrow.Yield;
         }

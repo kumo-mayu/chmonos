@@ -5,7 +5,8 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 数の範囲（ユーザ案「上下指定・数値・単品」）。スライダ2本と数の欄。指定していない側は制限しない。
+/// 数の範囲（ユーザ案「上下指定・数値・単品」）。つまみ2つの1本のスライダーと数の欄。
+/// **空欄の側は制限しない**（ユーザ判断 2026-12-11・Q3）。両方空なら条件になっていない。
 /// </summary>
 public sealed class RangeModule : SearchModule
 {
@@ -18,14 +19,10 @@ public sealed class RangeModule : SearchModule
 
     private string _minText = string.Empty;
     private string _maxText = string.Empty;
-    private bool _minEnabled = true;
-    private bool _maxEnabled = true;
     private bool _ignoreOutliers = true;
     private bool _matchAll;
     private long? _outlierFence;
     private int _outlierCount;
-    private bool _valuesFromState;
-    private bool _defaultsApplied;
     private ChoiceOption? _source;
     private double _sliderMaximum = 100;
 
@@ -57,9 +54,8 @@ public sealed class RangeModule : SearchModule
         {
             if (value is not null && SetField(ref _source, value))
             {
-                // 元を変えたら数の意味が変わる（購入額と BOOTH の価格）。幅も既定に取り直す
-                _valuesFromState = false;
-                _defaultsApplied = false;
+                // 元を変えたら数の意味が変わる（購入額と BOOTH の価格）。足したときと同じ、上下とも空（制限なし）に戻す
+                SetBoth(string.Empty, string.Empty);
                 OnPropertyChanged(nameof(UnpricedLabel));
                 RefreshBounds();
                 NotifyChanged();
@@ -125,21 +121,24 @@ public sealed class RangeModule : SearchModule
                 return;
             }
 
-            // 右端に置いていた上限は、新しい右端へ付いていく（外れ値を戻せばその分まで、外せば手前まで）
-            var wasAtEnd = ParseAmount(_maxText) is not { } oldMax || oldMax >= (long)SliderMaximum;
+            // 右端に置いていた上限・新しい右端を越える上限は、空（制限なし）にする。つまみを右端へ寄せたときと同じ扱い
+            var oldEnd = (long)SliderMaximum;
             RefreshBounds();
 
             var end = (long)SliderMaximum;
-            if (wasAtEnd || ParseAmount(_maxText) > end)
+            if (ParseAmount(_maxText) is { } max && (max >= oldEnd || max > end))
             {
-                _maxText = end.ToString(CultureInfo.InvariantCulture);
+                _maxText = string.Empty;
                 OnPropertyChanged(nameof(MaxText));
+                OnPropertyChanged(nameof(HasMax));
+                OnPropertyChanged(nameof(MaxValueText));
             }
 
             if (ParseAmount(_minText) > end)
             {
                 _minText = end.ToString(CultureInfo.InvariantCulture);
                 OnPropertyChanged(nameof(MinText));
+                OnPropertyChanged(nameof(MinValueText));
             }
 
             OnPropertyChanged(nameof(LowPosition));
@@ -233,8 +232,7 @@ public sealed class RangeModule : SearchModule
             {
                 // 下限は上限を越えられない（ユーザ判断 2026-09-16）。触った側を相手に合わせる
                 FixCrossing(moveMin: true);
-                OnPropertyChanged(nameof(LowPosition));
-                OnPropertyChanged(nameof(HasMin));
+                OnMinChanged();
 
                 // ドラッグ中はここが1秒に数十回来る。数はすぐ出し、絞り直しは止まってから
                 NotifyChangedSoon();
@@ -250,66 +248,46 @@ public sealed class RangeModule : SearchModule
             if (SetField(ref _maxText, value ?? string.Empty))
             {
                 FixCrossing(moveMin: false);
-                OnPropertyChanged(nameof(HighPosition));
-                OnPropertyChanged(nameof(HasMax));
+                OnMaxChanged();
                 NotifyChangedSoon();
             }
         }
     }
 
-    /// <summary>
-    /// 下限を効かせるか（既定は効かせる・ユーザ指示 2026-09-16）。
-    ///
-    /// **端に寄せても効いたまま**にするために要る。前はつまみを端に置くと黙って「制限なし」になり、
-    /// 「0以上」と「下限なし」を言い分けられなかった。片側を外したいときはここで切る。
-    /// </summary>
-    public bool MinEnabled
+    private void OnMinChanged()
     {
-        get => _minEnabled;
-        set
-        {
-            if (SetField(ref _minEnabled, value))
-            {
-                // 切っている間は相手を越えていてよい（止める相手がいない）。入れ直したときに合わせる
-                FixCrossing(moveMin: true);
-                OnPropertyChanged(nameof(MinHint));
-                NotifyChanged();
-            }
-        }
+        OnPropertyChanged(nameof(LowPosition));
+        OnPropertyChanged(nameof(HasMin));
+        OnPropertyChanged(nameof(MinValueText));
     }
 
-    public bool MaxEnabled
+    private void OnMaxChanged()
     {
-        get => _maxEnabled;
-        set
-        {
-            if (SetField(ref _maxEnabled, value))
-            {
-                FixCrossing(moveMin: false);
-                OnPropertyChanged(nameof(MaxHint));
-                NotifyChanged();
-            }
-        }
+        OnPropertyChanged(nameof(HighPosition));
+        OnPropertyChanged(nameof(HasMax));
+        OnPropertyChanged(nameof(MaxValueText));
+    }
+
+    /// <summary>上下の欄をまとめて入れ替える（足したとき・元を変えたとき・クリア）。絞り直しは呼ぶ側で。</summary>
+    private void SetBoth(string min, string max)
+    {
+        _minText = min;
+        _maxText = max;
+        OnPropertyChanged(nameof(MinText));
+        OnPropertyChanged(nameof(MaxText));
+        OnMinChanged();
+        OnMaxChanged();
     }
 
     /// <summary>
     /// 上下が入れ替わっていたら、**いま触った側**を相手に合わせる（ユーザ判断 2026-09-16：小さい方を下限と読むのではなく、越えられないようにする）。
     ///
-    /// 上下のどちらかを切っているときは合わせない——止める相手がいないので、
-    /// 「上限を切って下限だけを上まで動かす」が普通にできる。同じ数は許す（ちょうどその数を指せる）。
-    /// 名前の付いた2つの行にしてあるので、小さい方を下限と読み替えると「下限」の行が上限として働き、
-    /// 行の名前と左のトグルが指すものが食い違う。属性のスライダも越えられない作りで揃えている。
+    /// 片側が空（制限なし）なら止める相手がいないので合わせない。同じ数は許す（ちょうどその数を指せる）。
+    /// 名前の付いた欄（下限・上限）なので、小さい方を下限と読み替えると欄の名前と働きが食い違う。つまみも越えられない作り（<c>Controls/RangeSlider</c>）。
     /// </summary>
     private void FixCrossing(bool moveMin)
     {
-        if (!_minEnabled || !_maxEnabled)
-        {
-            return;
-        }
-
-        var min = ParseAmount(_minText) ?? (long)SliderMinimum;
-        var max = ParseAmount(_maxText) ?? (long)SliderMaximum;
-        if (min <= max)
+        if (ParseAmount(_minText) is not { } min || ParseAmount(_maxText) is not { } max || min <= max)
         {
             return;
         }
@@ -318,54 +296,53 @@ public sealed class RangeModule : SearchModule
         {
             _minText = max.ToString(CultureInfo.InvariantCulture);
             OnPropertyChanged(nameof(MinText));
-            OnPropertyChanged(nameof(LowPosition));
+            OnMinChanged();
         }
         else
         {
             _maxText = min.ToString(CultureInfo.InvariantCulture);
             OnPropertyChanged(nameof(MaxText));
-            OnPropertyChanged(nameof(HighPosition));
+            OnMaxChanged();
         }
     }
 
-    /// <summary>入れた値を消す手段を出すか（ユーザ指示 2026-09-16：入力が残る欄は、消せることが分かるようにする）。</summary>
-    public bool HasMin => _minText.Length > 0;
+    /// <summary>欄に字があるか。空欄の側は制限しない（字が無いときに欄へ「なし」を薄く出す）。</summary>
+    public bool HasMin => HasText(_minText);
 
-    public bool HasMax => _maxText.Length > 0;
+    public bool HasMax => HasText(_maxText);
 
-    public RelayCommand ClearMinCommand => _clearMin ??= new RelayCommand(() => MinText = string.Empty);
-
-    public RelayCommand ClearMaxCommand => _clearMax ??= new RelayCommand(() => MaxText = string.Empty);
-
-    private RelayCommand? _clearMin;
-    private RelayCommand? _clearMax;
+    /// <summary>
+    /// 欄に字があれば、その側は効いている（保存する <c>MinEnabled</c>／<c>MaxEnabled</c> もこれ）。
+    /// 数に読めない字でも効いている扱いにする——本体の読み方（<c>SearchModuleConditions</c>：Enabled なら効く・数が読めなければ境なし）と同じにして、
+    /// 画面と API・書き出しで当たり方を揃える
+    /// </summary>
+    private static bool HasText(string text) => !string.IsNullOrWhiteSpace(text);
 
     /// <summary>スライダの両端がいくつなのか（目盛だけでは数が読めないので、端の数を添える）。</summary>
     public string MinimumLabel => "0" + Unit;
 
     /// <summary>目盛の配り方の説明（左端の1目盛に 0〜Floor を畳んでいることを、触る前に分かるように）。</summary>
-    /// <summary>
-    /// 効かせていない側に**使えない理由**を出す（`ui-rules.md`・E11）。
-    /// 同じ欄の中で、理由の出る物と出ない物が混ざっていた。
-    /// </summary>
-    public string MinHint => MinEnabled ? ScaleHint : "下限を使うには、左のチェックを入れてください。";
-
-    public string MaxHint => MaxEnabled ? ScaleHint : "上限を使うには、左のチェックを入れてください。";
-
     public string ScaleHint => UsesFloor
         ? $"左の1目盛が 0〜{Floor}{Unit}、その先は対数です。"
         : "目盛は対数です。";
 
     public string MaximumLabel => ((long)SliderMaximum).ToString("N0", CultureInfo.CurrentCulture) + Unit;
 
-    /// <summary>効いている下限。切っていれば null（制限しない）。欄が空なら左端を下限とする。</summary>
-    public long? Min => _minEnabled ? ParseAmount(_minText) ?? (long)SliderMinimum : null;
+    /// <summary>読み上げで、つまみの値として言う文（位置の 0〜100 ではなく数）。</summary>
+    public string MinValueText => Min is { } min ? min.ToString("N0", CultureInfo.CurrentCulture) + Unit : "下限なし";
 
-    /// <summary>効いている上限。切っていれば null。欄が空なら右端を上限とする。</summary>
-    public long? Max => _maxEnabled ? ParseAmount(_maxText) ?? (long)SliderMaximum : null;
+    public string MaxValueText => Max is { } max ? max.ToString("N0", CultureInfo.CurrentCulture) + Unit : "上限なし";
+
+    /// <summary>効いている下限。欄が空（または数に読めない）なら null（制限しない）。</summary>
+    public long? Min => HasMin ? ParseAmount(_minText) : null;
+
+    /// <summary>効いている上限。欄が空なら null。</summary>
+    public long? Max => HasMax ? ParseAmount(_maxText) : null;
 
     /// <summary>
-    /// 左のスライダの位置（0〜100）。**端も値として受ける**（左端＝手元の最小値以上）。切るのは左のトグル。
+    /// 下のつまみの位置（0〜100）。空欄は左端に置く。
+    /// **左端へ寄せたら空欄（下限なし）にする**（ユーザ判断 2026-12-11・Q3「空欄＝制限なし」。左端に見えるのは空欄と同じ所なので、端は「制限なし」と読む）。
+    /// 0 ちょうどを下限にしたいときは欄に 0 と打つ（数の分からない商品を外す）。
     ///
     /// スライダは位置で持ち、数には割り戻す。スライダの右端を数に結ぶと、
     /// 右端が決まる前に値が既定の右端（10）へ丸められ、それが上限として書き戻されうる。
@@ -373,14 +350,17 @@ public sealed class RangeModule : SearchModule
     public double LowPosition
     {
         get => ToPosition(ParseAmount(_minText) ?? (long)SliderMinimum);
-        set => MinText = ToNumber(value).ToString(CultureInfo.InvariantCulture);
+        set => MinText = value <= 0 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
     }
 
-    /// <summary>右のスライダの位置（0〜100）。**端も値として受ける**（右端＝手元の最大値以下）。</summary>
+    /// <summary>
+    /// 上のつまみの位置（0〜100）。空欄は右端。**右端へ寄せたら空欄（上限なし）にする**。
+    /// 上のつまみを左端（0）へ寄せた「0以下」は、自分の端ではないので数のまま残す。
+    /// </summary>
     public double HighPosition
     {
         get => ToPosition(ParseAmount(_maxText) ?? (long)SliderMaximum);
-        set => MaxText = ToNumber(value).ToString(CultureInfo.InvariantCulture);
+        set => MaxText = value >= 100 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
     }
 
     private double Span => Math.Max(1, SliderMaximum - SliderMinimum);
@@ -437,12 +417,12 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// 両端と分布の帯を手元の商品から取り直す。
-    /// **足したときの値は端から端まで**にする（ユーザ指示 2026-09-16）。状態から戻した値は上書きしない。
+    /// 両端と分布の帯を手元の商品から取り直す。欄の字は触らない。
+    /// 足したときは上下とも空（制限なし）で、つまみは両端に出る（ユーザ判断 2026-12-11・Q3。前は「0」と右端の数を入れて、足した時点で絞っていた）。
     /// </summary>
     public void RefreshBounds()
     {
-        // 右端（空欄の上限が指す数）と外れ値の境が変わりうる
+        // 右端（つまみの位置を数に直す時の端）と外れ値の境が変わりうる
         Unprepare();
         var all = (AllValuesOf?.Invoke(_source?.Key) ?? []).ToList();
 
@@ -457,26 +437,9 @@ public sealed class RangeModule : SearchModule
         SliderMaximum = values.Count == 0 ? 100 : Math.Max(1, values.Max());
         RefreshHistogram(values);
 
-        if (!_valuesFromState && !_defaultsApplied)
-        {
-            _defaultsApplied = true;
-            _minText = "0";
-            _maxText = ((long)SliderMaximum).ToString(CultureInfo.InvariantCulture);
-
-            // **数が分かる商品が1件も無いときは、上下とも切って足す。**
-            // 手元に購入額を1件も入れていないのに「価格」を足すと、足した瞬間に0件になってしまう
-            _minEnabled = values.Count > 0;
-            _maxEnabled = values.Count > 0;
-
-            OnPropertyChanged(nameof(MinText));
-            OnPropertyChanged(nameof(MaxText));
-            OnPropertyChanged(nameof(HasMin));
-            OnPropertyChanged(nameof(HasMax));
-            OnPropertyChanged(nameof(MinEnabled));
-            OnPropertyChanged(nameof(MaxEnabled));
-            OnPropertyChanged(nameof(IsActive));
-        }
-
+        OnPropertyChanged(nameof(MinValueText));
+        OnPropertyChanged(nameof(MaxValueText));
+        OnPropertyChanged(nameof(ScaleHint));
         OnPropertyChanged(nameof(LowPosition));
         OnPropertyChanged(nameof(HighPosition));
         OnPropertyChanged(nameof(MinimumLabel));
@@ -511,12 +474,12 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// 片側でも効かせていれば条件になっている。
+    /// どちらかの欄に字があれば条件になっている（空欄の側は制限しない・ユーザ判断 2026-12-11・Q3）。
     ///
-    /// **足した時点で（既定で両側が効いて）絞り始める。**数の分からない商品——値段を入れていない・
-    /// BOOTH に無い——は範囲のどこにも入らないので外れる。属性と同じ考え方で、足すこと自体が「この数で選ぶ」という意思表示。
+    /// 足しただけ（上下とも空）では絞らない。前は足した時点で両側が効いて、数の分からない商品——値段を入れていない・
+    /// BOOTH に無い——を外していた（ユーザ指示 2026-09-16）。数の分かる商品だけにしたいときは、下限に 0 と打つ。
     /// </summary>
-    protected override bool HasCondition => _minEnabled || _maxEnabled;
+    protected override bool HasCondition => HasMin || HasMax;
 
     public override bool SupportsExclude => true;
 
@@ -561,18 +524,13 @@ public sealed class RangeModule : SearchModule
         }
     }
 
-    /// <summary>足したときの姿に戻す（上下とも効かせ、幅は端から端まで）。</summary>
+    /// <summary>足したときの姿に戻す（上下とも空＝制限なし）。</summary>
     public override void Clear()
     {
-        _minEnabled = true;
-        _maxEnabled = true;
         _ignoreOutliers = true;
         _matchAll = false;
         _includeUnpriced = false;
-        _valuesFromState = false;
-        _defaultsApplied = false;
-        OnPropertyChanged(nameof(MinEnabled));
-        OnPropertyChanged(nameof(MaxEnabled));
+        SetBoth(string.Empty, string.Empty);
         OnPropertyChanged(nameof(IgnoreOutliers));
         OnPropertyChanged(nameof(MatchAll));
         OnPropertyChanged(nameof(IncludeUnpriced));
@@ -581,13 +539,17 @@ public sealed class RangeModule : SearchModule
         OnPropertyChanged(nameof(CollapsedSummary));
     }
 
+    /// <summary>
+    /// 保存した検索・URL の形は変えない（<c>MinEnabled</c>／<c>MaxEnabled</c> を残す）。効いているかは「欄に字があるか」で書く。
+    /// 本体（<c>SearchModuleConditions</c>）・API・書き出しは今まで通り Enabled と字から読み、同じ当たり方になる
+    /// </summary>
     protected override SearchModuleState Write(SearchModuleState state)
         => state with
         {
             Min = _minText,
             Max = _maxText,
-            MinEnabled = _minEnabled,
-            MaxEnabled = _maxEnabled,
+            MinEnabled = HasMin,
+            MaxEnabled = HasMax,
             IgnoreOutliers = _ignoreOutliers,
             MatchAll = SupportsMatchAll && _matchAll,
 
@@ -598,10 +560,7 @@ public sealed class RangeModule : SearchModule
 
     protected override void Read(SearchModuleState state)
     {
-        _minText = state.Min ?? string.Empty;
-        _maxText = state.Max ?? string.Empty;
-        _minEnabled = state.MinEnabled;
-        _maxEnabled = state.MaxEnabled;
+        (_minText, _maxText) = ReadBounds(state);
         _ignoreOutliers = state.IgnoreOutliers;
         _matchAll = SupportsMatchAll && state.MatchAll;
         _includeUnpriced = SupportsUnpriced && state.Flag;
@@ -609,18 +568,33 @@ public sealed class RangeModule : SearchModule
         OnPropertyChanged(nameof(MatchAll));
         OnPropertyChanged(nameof(IncludeUnpriced));
 
-        // 前に入れていた数があるなら、端から端までの既定で上書きしない。
-        // 空で残っていたもの（端という意味）は、端の数を入れて見えるようにする
-        _valuesFromState = _minText.Length > 0 || _maxText.Length > 0;
         _source = Sources.FirstOrDefault(option => option.Key == state.Choice) ?? Sources.FirstOrDefault();
         OnPropertyChanged(nameof(MinText));
         OnPropertyChanged(nameof(MaxText));
-        OnPropertyChanged(nameof(MinEnabled));
-        OnPropertyChanged(nameof(MaxEnabled));
-        OnPropertyChanged(nameof(HasMin));
-        OnPropertyChanged(nameof(HasMax));
+        OnMinChanged();
+        OnMaxChanged();
         OnPropertyChanged(nameof(Source));
         OnPropertyChanged(nameof(UnpricedLabel));
         RefreshBounds();
+    }
+
+    /// <summary>
+    /// 前の版（チェックで片側を切っていた頃）に保存した境を、空欄＝制限なしの欄へ読み替える。
+    ///
+    /// - 切っていた側（Enabled が偽）は、字が残っていても空欄にする（前の版はその字で絞っていない）。
+    /// - 効いていたのに両方とも空の状態（前の版で「×」を2つ押したもの）は、前の版も本体も「効いている・境なし」＝数の分かる商品だけと読む。
+    ///   そのまま空欄にすると条件が消え、画面と API・書き出しで当たり方が割れるので、下限を 0 にする（数はどれも 0 以上なので同じ当たり方）。
+    /// - 効いていて空の片側（もう片側には字がある）は空欄のまま。前の版は手元の端（0・右端）と読んだが、数はどれもその内側なので同じ当たり方
+    /// </summary>
+    internal static (string Min, string Max) ReadBounds(SearchModuleState state)
+    {
+        var min = state.MinEnabled ? state.Min ?? string.Empty : string.Empty;
+        var max = state.MaxEnabled ? state.Max ?? string.Empty : string.Empty;
+        if ((state.MinEnabled || state.MaxEnabled) && !HasText(min) && !HasText(max))
+        {
+            min = "0";
+        }
+
+        return (min, max);
     }
 }

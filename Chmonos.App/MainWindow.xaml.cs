@@ -434,7 +434,7 @@ public partial class MainWindow : Window
             }
 
             // スライダーに止まっている間の素の矢印・Home・End・PageUp・PageDown は値を動かすキー（点検 2026-09-23）
-            if (focused is System.Windows.Controls.Slider && modifiers == System.Windows.Input.ModifierKeys.None
+            if (focused is System.Windows.Controls.Slider or Controls.RangeSliderThumb && modifiers == System.Windows.Input.ModifierKeys.None
                 && Services.Shortcuts.IsTextEditingKey(key))
             {
                 return false;

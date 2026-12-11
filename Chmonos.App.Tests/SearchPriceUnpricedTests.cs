@@ -120,6 +120,11 @@ public class SearchPriceUnpricedTests
         var module = (RangeModule)SearchModules.Add(search, SearchModuleKind.Price);
 
         Assert.True(module.SupportsUnpriced);
+
+        // 足しただけ（上下とも空欄）では絞らない（Q3）。下限に 0 と打つと、払った額のある商品だけになる
+        Assert.Equal(2, search.ListItems.Count);
+        module.MinText = "0";
+        await UiThread.Until(() => search.ListItems.Count == 1, "下限 0 で絞り直す");
         Assert.Equal(["9900611"], search.ListItems.Select(card => card.Item.Id));
 
         module.IncludeUnpriced = true;
