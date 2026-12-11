@@ -659,6 +659,11 @@ public sealed partial class AvatarsViewModel
                             ?? (IsConversionMode && !IsPairsTab && _conversionPairs?.SelectedRow is null ? FirstUndecided() : null);
                         // 組の欄の行は空の組を飛ばすので、ファイルから数える時も同じく飛ばす
                         _conversionPairCount = _services.Store.ConversionPairs.Load().Pairs.Count(pair => !pair.IsEmpty);
+                        if (IsConversionMode)
+                        {
+                            SettleConversionTab();
+                        }
+
                         OnPropertyChanged(nameof(ConversionModeText));
                         OnPropertyChanged(nameof(ConversionPairsTabText));
                         RefreshConversionTabLabels();
