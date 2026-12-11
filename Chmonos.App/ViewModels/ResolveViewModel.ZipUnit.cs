@@ -242,7 +242,7 @@ public sealed partial class ResolveViewModel
 
     private string _copyNote = string.Empty;
 
-    /// <summary>コピーした直後の一言。押した場所（「分かっていること」）の横に出し、選び直すと消す。</summary>
+    /// <summary>コピーした直後の一言。押した場所（「ファイル情報」）の横に出し、選び直すと消す。</summary>
     public string CopyNote
     {
         get => _copyNote;

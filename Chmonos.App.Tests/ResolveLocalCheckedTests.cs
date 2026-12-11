@@ -259,6 +259,32 @@ public class ResolveLocalCheckedTests
         }
     });
 
+    [Fact]
+    public void ファイル情報のzipの中身は三角の中にあり_壊れたzipの枠とボタンは畳む所の外にある()
+    {
+        // 既定で畳む（2026-12-11・ユーザ判断 D）。壊れたzipの赤い枠は畳まず先頭に出す
+        var xaml = XDocument.Load(ResolveViewPath());
+        var expander = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "ResolveContentsExpander");
+        Assert.Equal("Expander", expander.Name.LocalName);
+        Assert.Equal("{Binding IsContentsExpanded, Mode=TwoWay}", (string?)expander.Attribute("IsExpanded"));
+        Assert.Contains(expander.Descendants(), element => (string?)element.Attribute("ItemsSource") == "{Binding SelectedContents}");
+
+        var broken = Assert.Single(xaml.Descendants(), element => ((string?)element.Attribute("Visibility") ?? "").Contains("Selected.IsBrokenArchive"));
+        Assert.DoesNotContain(broken.Ancestors(), ancestor => ancestor.Name.LocalName == "Expander");
+        foreach (var id in new[] { "ResolveCopyFileName", "ResolveReveal" })
+        {
+            var button = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
+            Assert.DoesNotContain(button.Ancestors(), ancestor => ancestor.Name.LocalName == "Expander");
+        }
+    }
+
+    [Fact]
+    public Task ファイル情報のzipの中身は既定で畳んでいる() => TestApp.Run(async app =>
+    {
+        var (_, resolve) = await OpenResolveAsync(app, @"a\作り物の衣装.zip");
+        Assert.False(resolve.IsContentsExpanded);
+    });
+
     private static string ResolveViewPath([CallerFilePath] string here = "")
         => Path.Combine(Path.GetDirectoryName(here)!, "..", "Chmonos.App", "Views", "ResolveView.xaml");
 }

@@ -57,23 +57,32 @@ public class ResolveManyContentsTests
         var resolve = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
         var view = new ResolveView { DataContext = resolve };
 
-        // 選ぶ（行を選ぶと、右の中身の一覧が7万件を持つ）
-        var stopwatch = Stopwatch.StartNew();
-        resolve.Selected = Assert.Single(resolve.Files);
-        Assert.Equal(ContentCount, resolve.SelectedContents.Count);
-        Assert.Equal($"zipの中身 {ContentCount} 件", resolve.ContentsSummary);
+        // 中身は既定で畳む（2026-12-11・設計 D）。畳んだままだと行を作らず測れないので開く。覚える値はプロセスで1つなので戻す
+        resolve.IsContentsExpanded = true;
+        try
+        {
+            // 選ぶ（行を選ぶと、右の中身の一覧が7万件を持つ）
+            var stopwatch = Stopwatch.StartNew();
+            resolve.Selected = Assert.Single(resolve.Files);
+            Assert.Equal(ContentCount, resolve.SelectedContents.Count);
+            Assert.Equal($"zipの中身 {ContentCount} 件", resolve.ContentsSummary);
 
-        // 組み立てて並べる（窓の高さは、中身の枠の最大の高さ 150 より十分大きい）
-        view.Measure(new Size(1200, 900));
-        view.Arrange(new Rect(0, 0, 1200, 900));
-        view.UpdateLayout();
-        stopwatch.Stop();
+            // 組み立てて並べる（窓の高さは、中身の枠の最大の高さ 150 より十分大きい）
+            view.Measure(new Size(1200, 900));
+            view.Arrange(new Rect(0, 0, 1200, 900));
+            view.UpdateLayout();
+            stopwatch.Stop();
 
-        var rows = Descendants(view).OfType<TextBlock>()
-            .Count(text => text.Text.StartsWith("content/part", StringComparison.Ordinal));
-        Assert.InRange(rows, 1, 300);
-        Assert.True(
-            stopwatch.Elapsed < TimeSpan.FromSeconds(10),
-            $"7万件の行を選んで並べるのに {stopwatch.Elapsed.TotalSeconds:F1} 秒かかっています（仮想化が効いていれば1秒かからない）");
+            var rows = Descendants(view).OfType<TextBlock>()
+                .Count(text => text.Text.StartsWith("content/part", StringComparison.Ordinal));
+            Assert.InRange(rows, 1, 300);
+            Assert.True(
+                stopwatch.Elapsed < TimeSpan.FromSeconds(10),
+                $"7万件の行を選んで並べるのに {stopwatch.Elapsed.TotalSeconds:F1} 秒かかっています（仮想化が効いていれば1秒かからない）");
+        }
+        finally
+        {
+            resolve.IsContentsExpanded = false;
+        }
     });
 }

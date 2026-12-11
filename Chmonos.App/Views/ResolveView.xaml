@@ -692,14 +692,28 @@
                                ToolTip="元のzipを消すと、中身として一覧に戻ります。"
                                Visibility="{Binding ShowsInlineHidden, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                    <!-- 手掛かり -->
+                    <!-- ファイル情報（手掛かり） -->
                     <Border Style="{StaticResource Card}" Padding="18,16">
                         <StackPanel>
                             <!--
                                 自動検索はここには置かない（ユーザ判断 2026-10-02「わかっていることからは消してよいでしょう」）。
-                                「商品IDで登録」と「候補」の見出しに置いてあり、3つ並ぶと多かった
+                                「候補」の見出しに置いてある。
+                                ファイル名のコピーと場所を開くは見出しの行に収める（2026-12-11・設計 D）。狭いときはボタンを次の行へ送る。
+                                ファイル名は BOOTH やブラウザの検索に貼りたい（ユーザ指示 2026-09-29）。一覧の右クリックにも同じ物がある
                             -->
-                            <TextBlock Text="このファイルについて分かっていること" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10" />
+                            <controls:SplitRowPanel Gap="10" MinLeftWidth="100" Margin="0,0,0,10">
+                                <TextBlock Text="ファイル情報" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                                <WrapPanel>
+                                    <TextBlock Text="{Binding CopyNote}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                               Visibility="{Binding HasCopyNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                    <Button Content="ファイル名をコピー" Style="{StaticResource SmallButton}"
+                                            AutomationProperties.AutomationId="ResolveCopyFileName"
+                                            Command="{Binding CopyFileNameCommand}" />
+                                    <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}" Margin="7,0,0,0"
+                                            AutomationProperties.AutomationId="ResolveReveal"
+                                            Command="{Binding RevealCommand}" />
+                                </WrapPanel>
+                            </controls:SplitRowPanel>
 
                             <!--
                                 壊れていて開けない zip。中身の一覧が出ないだけでは壊れていると分からないので、欄の先頭で言う（ユーザ判断 2026-09-30）。
@@ -712,22 +726,7 @@
                                            FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Bad}" />
                             </Border>
 
-                            <!-- 中身を見て判断したいときのために、場所を開ける（以前の動線の記録 C3） -->
-                            <!-- ファイル名は BOOTH やブラウザの検索に貼りたい（ユーザ指示 2026-09-29）。一覧の右クリックにも同じ物がある -->
-                            <!-- 上の見出しと同じく、狭いときはボタンを次の行へ送る。ボタンの並びも入り切らなければ折り返す -->
-                            <controls:SplitRowPanel Gap="10" MinLeftWidth="1000">
-                                <TextBlock Text="保存場所" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
-                                <WrapPanel>
-                                    <TextBlock Text="{Binding CopyNote}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"
-                                               Visibility="{Binding HasCopyNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                    <Button Content="ファイル名をコピー" Style="{StaticResource SmallButton}"
-                                            AutomationProperties.AutomationId="ResolveCopyFileName"
-                                            Command="{Binding CopyFileNameCommand}" />
-                                    <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}" Margin="7,0,0,0"
-                                            AutomationProperties.AutomationId="ResolveReveal"
-                                            Command="{Binding RevealCommand}" />
-                                </WrapPanel>
-                            </controls:SplitRowPanel>
+                            <TextBlock Text="保存場所" Style="{StaticResource SectionLabel}" />
                             <controls:ContentItemsControl ItemsSource="{Binding SelectedPaths}" Margin="0,5,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -761,11 +760,19 @@
                                 展開したフォルダは自動で対象から外れる）なので、zipへ移って普通に登録を進められるようにする（ユーザ指示 2026-09-17）
                             -->
 
-                            <TextBlock Text="{Binding ContentsSummary}" Style="{StaticResource SectionLabel}" Margin="0,12,0,5"
-                                       Visibility="{Binding HasContents, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <!--
+                                zipの中身は既定で畳む（2026-12-11・ユーザ判断 D）。見出しに件数を出すので、畳んでいても量は分かる。
+                                壊れたzipの赤い枠は畳まず先頭に出したまま（中身が出ないだけでは壊れていると分からない）
+                            -->
+                            <Expander Style="{StaticResource TriangleExpander}" Margin="0,12,0,0"
+                                      IsExpanded="{Binding IsContentsExpanded, Mode=TwoWay}"
+                                      AutomationProperties.Name="{Binding ContentsSummary}" AutomationProperties.AutomationId="ResolveContentsExpander"
+                                      Visibility="{Binding HasContents, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <Expander.Header>
+                                    <TextBlock Text="{Binding ContentsSummary}" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                                </Expander.Header>
                             <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}" BorderThickness="1"
-                                    CornerRadius="6" Padding="11,9" MaxHeight="150"
-                                    Visibility="{Binding HasContents, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                    CornerRadius="6" Padding="11,9" MaxHeight="150" Margin="0,5,0,0">
                                 <!--
                                     見える行だけ作る（大容量の確かめ 2026-09-30：仮想化していない一覧を ScrollViewer で包んでいたので、
                                     中身7万件の zip の行を選ぶと7万行を作って約49秒止まり、メモリが約1GBまで上がっていた）
@@ -795,6 +802,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </controls:ContentItemsControl>
                             </Border>
+                            </Expander>
                         </StackPanel>
                     </Border>
 

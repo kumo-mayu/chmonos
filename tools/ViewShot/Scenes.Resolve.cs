@@ -36,7 +36,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence", "未確定：分かっていることの「見つかりません」「同じ中身がほかに n か所」の行", async context =>
+        new Scene("resolve-known-presence", "未確定：ファイル情報の「見つかりません」「同じ中身がほかに n か所」の行", async context =>
         {
             // 書いた場所にファイルを置かない（移した・消した物）
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -57,7 +57,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence-others", "未確定：分かっていることの「同じ中身がほかに 2 か所」", async context =>
+        new Scene("resolve-known-presence-others", "未確定：ファイル情報の「同じ中身がほかに 2 か所」", async context =>
         {
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
             var copy = Fake.Zip(@"バックアップ\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -278,6 +278,8 @@ internal static partial class Scenes
             var big = screen.Files.First(row => row.File.Contents.Count == count);
             var small = screen.Files.First(row => row.File.Contents.Count == 1);
 
+            // 中身は既定で畳む（2026-12-11・設計 D）。畳んだままでは一覧を作らないので、開いて測る（場面はプロセスごとなので戻さない）
+            screen.IsContentsExpanded = true;
             screen.Selected = small;
             await context.SettleAsync();
             var before = Memory();
