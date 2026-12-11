@@ -14,13 +14,17 @@ public sealed class PluginMenuService : ViewModelBase
     private readonly Action<Action> _post;
     private readonly IPluginLauncher _launcher;
     private readonly TimeProvider _time;
+    private readonly Func<PluginAskDialogViewModel, bool> _asker;
 
     /// <param name="hub">ソフトへの出来事の列。</param>
     /// <param name="post">画面のスレッドで動かす口（ソフトの結果は API の要求のスレッドから来る）。無ければその場で動かす（試験）。</param>
     /// <param name="launcher">外のソフトを起動する口。無ければ本物（試験は作り物を渡す）。</param>
     /// <param name="time">起動を待つ時間を測る時計。無ければ本物。</param>
-    public PluginMenuService(PluginEventHub hub, Action<Action>? post = null, IPluginLauncher? launcher = null, TimeProvider? time = null)
+    /// <param name="asker">押した時に聞く窓を出す口（OK なら true）。無ければ本物の窓（試験は作り物を渡し、窓を出さない）。</param>
+    public PluginMenuService(
+        PluginEventHub hub, Action<Action>? post = null, IPluginLauncher? launcher = null, TimeProvider? time = null, Func<PluginAskDialogViewModel, bool>? asker = null)
     {
+        _asker = asker ?? Views.PluginAskDialog.Ask;
         _launcher = launcher ?? new ProcessPluginLauncher();
         _time = time ?? TimeProvider.System;
         _hub = hub;
@@ -88,9 +92,42 @@ public sealed class PluginMenuService : ViewModelBase
             launched = null;
         }
 
+        // 聞く物のある項目は、送る・起動する前に聞く（docs/spec/plugin-menu-ask.md）。窓は何分も開き得るので、窓の前に決めた事は当てにせず、
+        // 閉じた後に今の流れをそのまま通す（起動待ちの30秒も窓を閉じてから数える）。キャンセルなら帯も列も起動待ちも触らない
+        IReadOnlyDictionary<string, string>? picks = null;
+        var asked = _hub.AskPlanFor(clientId, entry.Id, spot);
+        if (asked.Reason.IsOk && asked.Plan.NeedsWindow)
+        {
+            // 聞いても送れない時は聞かずに理由を言う（答えた後に「応答していません」と言われると、答えが無駄になる）
+            var responding = _hub.IsResponding(clientId);
+            if (!responding && (!_hub.LaunchAllowed(clientId) || launched is not null))
+            {
+                ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.NotResponding));
+                return;
+            }
+
+            if (!responding && _hub.IsLaunchWaiting(clientId))
+            {
+                ShowSent(press, clientId, software.Name, false, 0, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+                return;
+            }
+
+            var model = new PluginAskDialogViewModel(software.Name, entry.Label, asked.Plan);
+            if (!_asker(model))
+            {
+                return;
+            }
+
+            picks = model.Picks();
+        }
+        else if (asked.Reason.IsOk && asked.Plan.Picks.Count > 0)
+        {
+            picks = asked.Plan.Picks;
+        }
+
         if (_hub.IsResponding(clientId) || !_hub.LaunchAllowed(clientId))
         {
-            var sent = await _hub.SendMenuAsync(clientId, entry.Id, spot);
+            var sent = await _hub.SendMenuAsync(clientId, entry.Id, spot, picks);
             ShowSent(press, clientId, software.Name, sent.Sent, sent.Seq, sent.Reason);
             return;
         }
@@ -135,7 +172,7 @@ public sealed class PluginMenuService : ViewModelBase
         }
 
         // 起動の前に持つ（後だと、すぐ取りに来たソフトに渡し損ねる）
-        var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot);
+        var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot, picks);
         if (!hold.Held)
         {
             ShowSent(press, clientId, software.Name, false, 0, hold.Reason);
@@ -369,6 +406,9 @@ public sealed class PluginMenuService : ViewModelBase
         PluginMenuBlock.HasAvatar => "対応アバターが無い商品で使えます。",
         PluginMenuBlock.OtherCategory => $"カテゴリが「{reason.Category}」の商品で使えます。",
         PluginMenuBlock.LaunchWaiting => $"{name}の起動を待っています。",
+        PluginMenuBlock.OneItemOnly => "1件を選んだ時に使えます。",
+        PluginMenuBlock.NoImage => "画像がある商品で使えます。",
+        PluginMenuBlock.AskChanged => "選んだ項目が見つかりません。もう一度お試しください。",
         _ => string.Empty,
     };
 }

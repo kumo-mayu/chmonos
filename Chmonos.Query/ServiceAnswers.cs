@@ -284,8 +284,20 @@ public sealed record PluginSubscriptionsAnswer(string Epoch, long Last, IReadOnl
 /// ソフトが足す項目1つ（<c>PUT /v1/plugin/menu</c>。plan 44 の②・docs/spec/plugins-menu.md）。子を持つ項目は下の段を開くだけで、
 /// <see cref="Where"/>・<see cref="Needs"/> は空、<see cref="When"/> は null
 /// </summary>
+/// <param name="Ask">押した時に Chmonos が人に聞く物（docs/spec/plugin-menu-ask.md）。聞かない項目は null（空の並びも null に整える）。</param>
 public sealed record PluginMenuItemRef(
-    string Id, string Label, IReadOnlyList<string> Where, PluginMenuWhenRef? When, IReadOnlyList<string> Needs, IReadOnlyList<PluginMenuItemRef> Children);
+    string Id, string Label, IReadOnlyList<string> Where, PluginMenuWhenRef? When, IReadOnlyList<string> Needs, IReadOnlyList<PluginMenuItemRef> Children,
+    IReadOnlyList<PluginMenuAskRef>? Ask = null);
+
+/// <summary>
+/// 押した時に聞く物1つ（docs/spec/plugin-menu-ask.md）。<see cref="Type"/>：unityPackage・image・file（その商品の物から選ぶ）・text・number・choice。
+/// 種類に関わらない欄は null（<see cref="MaxLength"/> は text、<see cref="Min"/>・<see cref="Max"/> は number、<see cref="Options"/> は choice だけ）
+/// </summary>
+/// <param name="Default">初めに入れておく値（text・choice は文字列、number は数）。</param>
+/// <param name="Integer">number で整数だけを受けるか（書かなければ null：小数も受ける）。</param>
+public sealed record PluginMenuAskRef(
+    string Id, string Type, string? Label, int? MaxLength = null, double? Min = null, double? Max = null,
+    System.Text.Json.JsonElement? Default = null, IReadOnlyList<string>? Options = null, bool? Integer = null);
 
 /// <summary>押せる条件（書いた物が全部合うときだけ押せる。null は見ない）。</summary>
 public sealed record PluginMenuWhenRef(bool? HasUnityPackage, bool? Owned, bool? HasAvatar, string? Category);
@@ -312,7 +324,8 @@ public sealed record ClientManifestAnswer(
 /// <summary>
 /// 項目が押された（<c>kind: "menu"</c>）。<see cref="Id"/> は押した項目の ID、<see cref="Where"/> は押した場所。
 /// 押した物は場所と同じ名前の欄に入れ、ほかの場所の欄は null（出来事の種類と同じ決まり）。<see cref="Items"/> は item・selection の時の商品
-/// （選択なら表示の並びの順）。どれも宣言の needs の欄だけ詰め、ほかは null
+/// （選択なら表示の並びの順）。どれも宣言の needs の欄だけ詰め、ほかは null。
+/// <see cref="Answers"/> は押した時に人が答えた物（ask の id → 値。docs/spec/plugin-menu-ask.md。ask の無い項目は null）
 /// </summary>
 public sealed record PluginMenuPressed(
     string Id,
@@ -322,7 +335,8 @@ public sealed record PluginMenuPressed(
     PluginMenuUnityPackage? UnityPackage = null,
     PluginMenuModification? Modification = null,
     PluginMenuAvatar? Avatar = null,
-    PluginMenuShop? Shop = null);
+    PluginMenuShop? Shop = null,
+    IReadOnlyDictionary<string, System.Text.Json.JsonElement>? Answers = null);
 
 /// <summary>押したファイル（<c>where: file</c>）。<see cref="Hash"/> はいつも入る。ほかは <c>/v1/items/{id}</c> の files の1行と同じ値。</summary>
 public sealed record PluginMenuFile(string Hash, string? ItemId, IReadOnlyList<string>? Paths, string? State);

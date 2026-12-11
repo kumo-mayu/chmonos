@@ -14,7 +14,7 @@
 1. Chmonos を起動し、設定の「API」で「APIを使う」をオンにする。
 2. `pwsh -File tools/plugin-sample/ChmonosPluginSample.ps1` を動かす（Chmonos を2つ以上動かしているときは `-Store <保存先のフォルダ>`）。
 3. Chmonos に「APIの利用の許可」の窓が出るので［許可］を押す。メニューの項目と起動のしかたも、この1回の窓でまとめて許されます。
-4. 商品の右クリック・商品ページ・複数選択の帯の「プラグイン ▸ Chmonos の見本」に2つの項目が出る。押すと、Chmonos の下の帯に台本からの返事が出る。
+4. 商品の右クリック・商品ページ・複数選択の帯の「プラグイン ▸ Chmonos の見本」に項目が出る。押すと、Chmonos の下の帯に台本からの返事が出る。「unitypackageを選んで表示」は、押すと Chmonos がどの unitypackage かとメモを聞き、OK の時だけ台本に届く（`ask`。[docs/spec/plugin-menu-ask.md](../../docs/spec/plugin-menu-ask.md)。unitypackage が1つの商品では聞かずにそれを使う）。
 
 ## 初回と2回目からの違い
 

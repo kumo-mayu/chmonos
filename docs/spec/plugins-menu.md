@@ -13,7 +13,8 @@
   - `needs` は、その項目の `where` のどれかで使える名前（`unknownNeed`。下の「場所を足した形」）。商品の場所は `itemId`・`name`・`shop`・`category`・`files`・`unityPackages`・`avatars`・`tags`。
   - `when` は `hasUnityPackage`・`owned`・`hasAvatar`（true・false）と `category`（名前・64字まで）。知らない条件は `unknownWhen`、型違いは `invalidWhen`。`modification`・`shop` と一緒には書けない（`invalidWhen`。当てる商品が無い）。
   - `id` は英数字と `- _ .` の64字まで、下の段も含めて重ならない（`invalidId`・`duplicateId`）。`label` は1〜40字・制御文字なし（`invalidLabel`）。
-  - `children` は2段まで（`tooDeep`）。子を持つ項目に `where`・`when`・`needs` は書けない（`invalidItem`）。
+  - `children` は2段まで（`tooDeep`）。子を持つ項目に `where`・`when`・`needs`・`ask` は書けない（`invalidItem`）。
+  - `ask`（押した時に聞く物）は [plugin-menu-ask.md](plugin-menu-ask.md)（`invalidAsk`・`unknownAsk`）。
   - 1つ目の段は16個まで、下の段も合わせて32個まで（`tooManyItems`）。
 - **整える**：`where`・`needs` は決まった順に並べ直し重なりを除く。比べるのはこの形（順が違うだけなら同じ）。
 - **答え**（`PluginMenuAnswer`：`state`・`items`〔今出している、人が許した宣言〕・`pending`〔聞いている宣言〕）：
@@ -28,7 +29,7 @@
 ## 許し直しの窓（「メニューの項目の許可」）
 
 - 見出し：最初の宣言は「「{名前}」がメニューに項目を追加しようとしています」、変えたときは「…メニューの項目を変えようとしています」。実行ファイル・オリジンは許した時の物。
-- 「追加する項目」「変わる項目」「なくなる項目」の節に、押せる項目ごとに名前（下の段は「親 ▸ 子」）と「表示する場所：…　渡す情報：…」（商品IDはいつも渡すので必ず書く）。比べるのは ID で対にし、名前・場所・条件・情報・親のどれかが変われば「変わる」。
+- 「追加する項目」「変わる項目」「なくなる項目」の節に、押せる項目ごとに名前（下の段は「親 ▸ 子」）と「表示する場所：…　渡す情報：…」（商品IDはいつも渡すので必ず書く）。比べるのは ID で対にし、名前・場所・条件・情報・親・聞く物（`ask`。plugin-menu-ask.md）のどれかが変われば「変わる」。
 - 並びは高さ340で縦に送る（32個でも窓が画面に収まる。ViewShot `plugin-menu-approval-many`）。
 - 許すまでは前の宣言のまま出す（変えたときだけ1行で言う）。［拒否］の数え方は許しの窓と同じ（マウスのクリックだけ数え、Enter・Space・Esc・×・閉じたは数えない。`RefusalClick`）。許せば回数は0に戻る。拒否が続いて止めたら、そのソフトの項目は出さない（下）。
 
