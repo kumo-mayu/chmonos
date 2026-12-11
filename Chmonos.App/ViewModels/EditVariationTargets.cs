@@ -176,7 +176,7 @@ public sealed class VariationTargetsInput : ViewModelBase
     public string? StateText => !_isPurchased || Chips.Count > 0 ? null : Candidates.Any(candidate => candidate.IsPending) ? "未確認" : "未選択";
 
     public string StateTip => Candidates.Any(candidate => candidate.IsPending)
-        ? "名前から見つけた対応を確認していません。札を押すと確認済みにします。"
+        ? "名前から見つけた対応を確認していません。バッジを押すと確認済みにします。"
         : "どのアバター向けかを決めていません。右の欄から追加します。";
 
     public RelayCommand AddCommand { get; }

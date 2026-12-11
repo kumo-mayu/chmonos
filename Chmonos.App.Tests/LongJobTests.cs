@@ -14,8 +14,8 @@ namespace Chmonos.App.Tests;
 /// </summary>
 public class LongJobTests
 {
-    private const string DetectingNote = "対応アバターを検出しています。終わるか、下の帯で中止してからお試しください。";
-    private const string ExportingNote = "バックアップを書き出しています。終わるか、下の帯で中止してからお試しください。";
+    private const string DetectingNote = "対応アバターを検出しています。終わるか、下のバーで中止してからお試しください。";
+    private const string ExportingNote = "バックアップを書き出しています。終わるか、下のバーで中止してからお試しください。";
 
     private static IDisposable StartDetecting(MainViewModel main, CancellationTokenSource stop)
         => main.BeginLongJob("対応アバターを検出しています", "この間、アバターの編集と取り込みの検出は待たされます", stop)
@@ -161,7 +161,7 @@ public class LongJobTests
 
             // 中止の吹き出しは作業ごと（止めると展開した物を消すので「書いた分は残る」とは言わない。2026-10-02）
             Assert.Equal("戻すのをやめます。保存先は今のままです。", main.LongJobStopHint);
-            Assert.Equal("バックアップから戻しています。終わるか、下の帯で中止してからお試しください。", main.LongJobBlockedNote);
+            Assert.Equal("バックアップから戻しています。終わるか、下のバーで中止してからお試しください。", main.LongJobBlockedNote);
             Assert.Equal(StoreJobKind.Restore, main.StoreJob);
             Assert.False(settings.ExportBackupCommand.CanExecute(null));
         }

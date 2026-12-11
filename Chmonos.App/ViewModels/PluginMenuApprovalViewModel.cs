@@ -121,7 +121,7 @@ public sealed class PluginMenuApprovalViewModel
     internal static string WhereLabel(string where) => where switch
     {
         PluginMenus.WhereItem => "商品の右クリック",
-        PluginMenus.WhereSelection => "複数選択の帯",
+        PluginMenus.WhereSelection => "複数選択のバー",
         PluginMenus.WhereFile => "ファイルの右クリック",
         PluginMenus.WhereUnityPackage => "unitypackageのメニュー",
         PluginMenus.WhereModification => "改変の右クリック",

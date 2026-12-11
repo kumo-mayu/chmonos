@@ -13,7 +13,7 @@
 | `POST /v1/clients/request`・`POST /v1/clients/request/result`・`GET /v1/clients/me` | 許しを求める（トークンなし。202 と `requestId`）・結果を取る（トークンなし。`wait` 秒まで待つ。許されたらトークンを1回だけ）・今のトークンの権限。形は [api-clients.md](api-clients.md) | 作った（2026-11-11） |
 | `GET /v1/plugin/events?after=&wait=&epoch=`・`PUT /v1/plugin/subscriptions` | ソフトへの出来事（ソフトのトークンだけ。`after` より後を返し、無ければ `wait` 秒〔0〜30〕待つ）・見る画面の操作を選ぶ（`{"kinds": […]}`。許しの窓で許した種類だけ）。形は [plugins.md](plugins.md) | 作った（2026-11-12） |
 | `GET /v1/plugin/current` | 今開いている画面と、そこで開いている物・選んだ商品（ソフトのトークンだけ。`watch.screen` を許したソフト。選択は `watch.selectionChanged` も許したときだけ）。形は [plugins.md](plugins.md)「開いた画面に付いていく」 | 作った（2026-11-27） |
-| `GET`・`PUT /v1/plugin/menu`・`POST /v1/plugin/events/{seq}/result` | 右クリックなどに足す項目の宣言（ソフトのトークンだけ。足す・変わるときは人に聞き直して 202 `pending`）・押された項目の結果を返す（下の帯の文が替わる）。形は [plugins-menu.md](plugins-menu.md) | 作った（2026-11-12） |
+| `GET`・`PUT /v1/plugin/menu`・`POST /v1/plugin/events/{seq}/result` | 右クリックなどに足す項目の宣言（ソフトのトークンだけ。足す・変わるときは人に聞き直して 202 `pending`）・押された項目の結果を返す（下のバーの文が替わる）。形は [plugins-menu.md](plugins-menu.md) | 作った（2026-11-12） |
 | `GET /v1/changes?since=`・`GET /v1/events` | 変化の一覧と SSE | 作った |
 | `GET /v1/failed-items` | 読めなかった商品の ID（手で壊した JSON など） | 作った |
 | `GET /v1/display-settings` | 使う人の表示の設定（R-18 を表示しない・非表示の件数・消えた画像・サムネイルにする画像） | 作った |
@@ -171,7 +171,7 @@
   写しが説明文を落としているとき（アプリと控えを共有しない）は記録のファイルから読む。説明が無い商品は誤りにせず空で返し、読めないときだけ 503。
   一覧や詳細に入れないのは、長く、写しにも持たない物だから。
 - **画像**：省けば今までどおり元のファイル（多くは WebP）。書き直すのは Core の `ImageConversion`（復号の守りは保存のときと同じ `ImageLimits.Safe`・寸法の上限）。
-  拡大はしない。`size` だけなら元の形式で縮める。JPEG は透けた所を白で埋める。範囲を 2048 までにしたのは、保存の長辺が 384（改変 768・店の帯 1200）で、それより大きく頼む理由が無いため。
+  拡大はしない。`size` だけなら元の形式で縮める。JPEG は透けた所を白で埋める。範囲を 2048 までにしたのは、保存の長辺が 384（改変 768・店のバー 1200）で、それより大きく頼む理由が無いため。
 - **要約の並べる欄**：値は並べ替えの鍵と同じ関数（`SortFields`）から出す（`SearchEngineTests` で鍵と突き合わせる）。
   `acquiredAt` は並べ替えの `acquiredAt` と同じ「購入1件の日付のうち最も早い物（購入記録が無ければ商品の入手日）」で、詳細の `acquiredAt` も同じ値（2026-10-14 に揃えた。商品の入手日の欄そのものは詳細の `acquiredAtEntered`）。
   `paid` は自分用に払った額の合計（額を1つも入れていなければ null、無料は 0）。`priceText` は詳細と同じ BOOTH の値段の表示で、並べる欄ではない。

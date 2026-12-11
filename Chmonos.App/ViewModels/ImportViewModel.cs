@@ -2093,11 +2093,11 @@ public sealed partial class ImportViewModel : ViewModelBase
             summary.Stopped switch
             {
                 BoothOutageKind.Offline =>
-                    "途中で止めました。ネットにつながっていないようです。つながってから、下の帯の「続きから進む」を押してください。",
+                    "途中で止めました。ネットにつながっていないようです。つながってから、下のバーの「続きから進む」を押してください。",
                 BoothOutageKind.ServerDown =>
-                    "途中で止めました。BOOTHが不調のようです。時間をおいて、下の帯の「続きから進む」を押してください。",
+                    "途中で止めました。BOOTHが不調のようです。時間をおいて、下のバーの「続きから進む」を押してください。",
                 _ => summary.TemporaryFailures > 0
-                    ? $"{summary.TemporaryFailures} 件はBOOTHの不調で取れませんでした。少し待ってから、下の帯の「続きから進む」で取り直せます。"
+                    ? $"{summary.TemporaryFailures} 件はBOOTHの不調で取れませんでした。少し待ってから、下のバーの「続きから進む」で取り直せます。"
                     : string.Empty,
             })
         : string.Empty;

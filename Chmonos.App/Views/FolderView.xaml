@@ -318,7 +318,7 @@
                         <CheckBox Content="管理対象" IsChecked="{Binding ShowManaged, Mode=TwoWay}" Margin="0,0,14,0"
                                   Foreground="{DynamicResource Text}" ToolTip="商品に紐付いているファイル・フォルダを木に表示します" />
                         <CheckBox Content="未確定" IsChecked="{Binding ShowUnresolved, Mode=TwoWay}"
-                                  Foreground="{DynamicResource Text}" ToolTip="商品が決まっていないファイルを「?」の印で木に表示します" />
+                                  Foreground="{DynamicResource Text}" ToolTip="商品が決まっていないファイルを「?」のマークで木に表示します" />
                     </StackPanel>
                 </StackPanel>
 

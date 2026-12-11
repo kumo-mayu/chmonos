@@ -232,8 +232,8 @@ internal sealed class BoothChangeNotes(DataStore store)
         var id = $"item-back:{existing.Id}";
         var name = existing.Local.DisplayName;
         var detail = name is { Length: > 0 }
-            ? $"「販売終了」の印を外しました。名前は自分で付けた「{name}」のままです。編集画面で変えられます。"
-            : "「販売終了」の印を外しました。";
+            ? $"「販売終了」のマークを外しました。名前は自分で付けた「{name}」のままです。編集画面で変えられます。"
+            : "「販売終了」のマークを外しました。";
 
         await store.Notifications.UpdateAsync(
             notifications =>

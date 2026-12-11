@@ -121,7 +121,7 @@
                             Height="27" Padding="9,0" FontSize="11.5"
                             AutomationProperties.AutomationId="ItemCheckContentUpdate"
                             Command="{Binding CheckContentUpdateCommand}"
-                            ToolTip="この帯を消します。次の更新でまた出ます。" />
+                            ToolTip="このバーを消します。次の更新でまた出ます。" />
                 </Grid>
             </Border>
         </DataTemplate>
@@ -220,7 +220,7 @@
                             AutomationProperties.AutomationId="ItemMarkChangesRead"
                             Command="{Binding MarkChangesReadCommand}"
                             Visibility="{Binding HasUnreadChanges, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                            ToolTip="印を消して、通知も既読にします。" />
+                            ToolTip="マークを消して、通知も既読にします。" />
                 </Grid>
             </Border>
             <!--

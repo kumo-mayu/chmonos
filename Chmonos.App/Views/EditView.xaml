@@ -957,14 +957,14 @@
                                     <TextBlock FontWeight="Bold" FontSize="13" VerticalAlignment="Center"><Run Text="購入したバリエーション" /><Run Text="{Binding PurchasesCountText, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource TextFaint}" /></TextBlock>
                                     <!-- 印が1つも無ければ、畳んでいても見出しで分かるようにする（ユーザ指示 2026-09-13） -->
                                     <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                            ToolTip="買ったバリエーションに印を付けてください。"
+                                            ToolTip="買ったバリエーションにチェックを付けてください。"
                                             Visibility="{Binding IsPurchaseUnselected, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                         <TextBlock Text="未選択" FontSize="11" Foreground="{DynamicResource Warn}" />
                                     </Border>
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel>
-                                <TextBlock Text="買ったバリエーションに印を付けます。値段にはBOOTH価格が入ります。払った額が違うときは書き換えてください。"
+                                <TextBlock Text="買ったバリエーションにチェックを付けます。値段にはBOOTH価格が入ります。払った額が違うときは書き換えてください。"
                                            Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,6"
                                            ToolTip="空欄は0円として記録します。2回買ったときは［＋］で追加します。" />
 

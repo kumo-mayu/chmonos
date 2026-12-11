@@ -283,7 +283,7 @@ public class ImportResultTextTests
         import.Summary = new ImportSummary { Stopped = BoothOutageKind.Offline, TemporaryFailures = 5 };
 
         Assert.Equal(
-            "途中で止めました。ネットにつながっていないようです。つながってから、下の帯の「続きから進む」を押してください。",
+            "途中で止めました。ネットにつながっていないようです。つながってから、下のバーの「続きから進む」を押してください。",
             import.NotFoundText);
 
         // 件数は付けない（②で止めた回は①が済んでいて、取れなかった数に入らない）
@@ -298,7 +298,7 @@ public class ImportResultTextTests
         import.Summary = new ImportSummary { Stopped = BoothOutageKind.ServerDown };
 
         Assert.Equal(
-            "途中で止めました。BOOTHが不調のようです。時間をおいて、下の帯の「続きから進む」を押してください。",
+            "途中で止めました。BOOTHが不調のようです。時間をおいて、下のバーの「続きから進む」を押してください。",
             import.NotFoundText);
     });
 
@@ -311,7 +311,7 @@ public class ImportResultTextTests
 
         Assert.Equal(
             "BOOTHで見つからなかったものが 1 件あります。下の「未確定を開く」から確かめてください。"
-            + "3 件はBOOTHの不調で取れませんでした。少し待ってから、下の帯の「続きから進む」で取り直せます。",
+            + "3 件はBOOTHの不調で取れませんでした。少し待ってから、下のバーの「続きから進む」で取り直せます。",
             import.NotFoundText);
     });
 }

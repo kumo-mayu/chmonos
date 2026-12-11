@@ -327,7 +327,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         null => string.Empty,
         { Stop: null } job => $"{job.Doing}。終わったら開き直します。",
-        { } job => $"{job.Doing}。終わるか、下の帯で中止してからお試しください。",
+        { } job => $"{job.Doing}。終わるか、下のバーで中止してからお試しください。",
     };
 
     public RelayCommand StopLongJobCommand => _stopLongJob ??= new RelayCommand(

@@ -384,10 +384,10 @@ public sealed class ApiApprovalManifestTests
             Assert.Equal(340, Assert.IsType<System.Windows.Controls.ScrollViewer>(section.Content).MaxHeight);
             Assert.Equal("追加する項目", section.AddedHeading);
             Assert.Equal(
-                [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択の帯　渡す情報：商品ID・ファイルの場所")],
+                [new PluginMenuApprovalLine("プレビュー", "表示する場所：商品の右クリック・複数選択のバー　渡す情報：商品ID・ファイルの場所")],
                 section.AddedList.Items.Cast<PluginMenuApprovalLine>());
             Assert.Equal(
-                [new PluginMenuApprovalLine("書き出す ▸ CSV", "表示する場所：複数選択の帯　渡す情報：商品ID")],
+                [new PluginMenuApprovalLine("書き出す ▸ CSV", "表示する場所：複数選択のバー　渡す情報：商品ID")],
                 section.ChangedList.Items.Cast<PluginMenuApprovalLine>());
             Assert.Equal(
                 [new PluginMenuApprovalLine("古い項目", "表示する場所：商品の右クリック")],

@@ -91,7 +91,7 @@
                                     <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                             BorderThickness="1" CornerRadius="4" Padding="7,1" Margin="10,0,8,0"
                                             VerticalAlignment="Center"
-                                            ToolTip="説明文のリンクから読み取った推定です。札の ✓ で確認済みにできます。"
+                                            ToolTip="説明文のリンクから読み取った推定です。バッジの ✓ で確認済みにできます。"
                                             Visibility="{Binding HasUnconfirmedAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                         <TextBlock Text="{Binding UnconfirmedAvatarText}" FontSize="11" Foreground="{DynamicResource Warn}" />
                                     </Border>
