@@ -1418,7 +1418,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </controls:ContentItemsControl>
-                                    <TextBlock Text="このアバターの組はまだありません。「変換で編集」で追加できます。" Style="{StaticResource Caption}"
+                                    <TextBlock Text="このアバターの組はまだありません。「変換で編集」で追加できます。" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                                Visibility="{Binding HasChips, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
 
@@ -1677,28 +1677,25 @@
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
                                 <TextBlock Text="アバターかどうか" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
                                 <TextBlock Text="{Binding JudgementText}" Style="{StaticResource Caption}" Margin="0,0,0,8" />
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="3" DataContext="{Binding JudgementNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
-                                               Margin="10,0,0,0" VerticalAlignment="Center" />
-                                    <controls:CommandRadioButton Grid.Column="0" Content="自動の判定に任せる" GroupName="AvatarJudgement" Style="{StaticResource SegmentFirst}"
+                                <!-- 幅900ではボタン3つが右で切れたので、ボタンも知らせの文も次の行へ折り返す -->
+                                <WrapPanel>
+                                <WrapPanel>
+                                    <controls:CommandRadioButton Content="自動の判定に任せる" GroupName="AvatarJudgement" Style="{StaticResource SegmentFirst}"
                                                  Command="{Binding TreatAsAvatarCommand}" CommandParameter="auto"
                                                  IsChecked="{Binding IsOverrideAuto, Mode=OneWay}"
                                                  ToolTip="カテゴリと、出品者が「対応アバター」に挙げているかで決めます。" />
-                                    <controls:CommandRadioButton Grid.Column="1" Content="アバターとして扱う" GroupName="AvatarJudgement" Style="{StaticResource SegmentMiddle}"
+                                    <controls:CommandRadioButton Content="アバターとして扱う" GroupName="AvatarJudgement" Style="{StaticResource SegmentMiddle}"
                                                  Command="{Binding TreatAsAvatarCommand}" CommandParameter="true"
                                                  IsChecked="{Binding IsForcedAvatar, Mode=OneWay}"
                                                  ToolTip="カテゴリが「3Dキャラクター」でなくても、アバターとして扱います。" />
-                                    <controls:CommandRadioButton Grid.Column="2" Content="アバターとして扱わない" GroupName="AvatarJudgement" Style="{StaticResource SegmentLast}"
+                                    <controls:CommandRadioButton Content="アバターとして扱わない" GroupName="AvatarJudgement" Style="{StaticResource SegmentLast}"
                                                  Command="{Binding TreatAsAvatarCommand}" CommandParameter="false"
                                                  IsChecked="{Binding IsForcedNotAvatar, Mode=OneWay}"
                                                  ToolTip="対応アバターの候補と検索に表示しなくなります。一覧には残ります。" />
-                                </Grid>
+                                </WrapPanel>
+                                    <TextBlock DataContext="{Binding JudgementNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
+                                               Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </WrapPanel>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
