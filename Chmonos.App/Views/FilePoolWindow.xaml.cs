@@ -55,6 +55,10 @@ public partial class FilePoolWindow : Window, ISubWindowHandle
             RightColumn.Width = DefaultRight;
         });
 
+        // 右の上の段（付いているファイル）は右の欄の高さの 35% まで。セット商品は何十も付いていることがあり、
+        // 上限が無いと下の段（付けるファイル）が押し出されて見えなくなる。最小 90 は「外す」の行が2つ見える高さ
+        RightPane.SizeChanged += (_, args) => HeldBox.MaxHeight = Math.Max(90, args.NewSize.Height * 0.35);
+
         // 位置は閉じる直前に採る（Closed の後は RestoreBounds が空になる。主の窓と同じ）
         Closing += (_, _) =>
         {

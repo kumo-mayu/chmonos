@@ -202,47 +202,153 @@ public class FilePoolWindowTests
         return Task.CompletedTask;
     }
 
-    // ---- 左の商品の開閉 ----
+    // ---- 右の上下2段 ----
 
+    /// <summary>
+    /// 右は付ける先について上下2段（ユーザ判断 2026-12-11）：上は付いているファイル（外す）、下はまだ付いていないファイル（付ける）。
+    /// 上の段には数の絞りと探す欄を効かせない（既定の「1 以下」が効くと、2つの商品に付いた上着を外せなくなる）
+    /// </summary>
     [Fact]
-    public Task 左の商品は最初すべて広げ_1件ずつとすべてで開閉でき_付ける先とは連動しない() => TestApp.Run(async app =>
+    public Task 右の上の段は付ける先に付いているファイル_下の段はまだ付いていないファイルを出す() => TestApp.Run(async app =>
     {
         var main = await StartWithSetAsync(app);
         var pool = await OpenAsync(app, main);
 
-        Assert.All(pool.Items, row => Assert.True(row.IsExpanded));
-        Assert.Equal("作り物のセットのファイルを折りたたむ", Row(pool, SetId).ExpandName);
+        // 付ける先を選ぶ前：上は案内の1行、下は溜まりの全部
+        Assert.Empty(pool.HeldFiles);
+        Assert.Equal("付いているファイル", pool.HeldHeading);
+        Assert.Equal("左の一覧で商品を選ぶと、付いているファイルをここに表示します。", pool.HeldEmptyText);
+        Assert.Equal("選んだ商品のファイル", pool.PoolHeading);
+        pool.Threshold = 3;
+        Assert.Equal(["Other.zip", "SampleShop_Skirt.zip", "SampleShop_Top.zip"], Shown(pool).Select(file => file.FileName).Order());
 
-        // 1件だけ畳む
-        Row(pool, SetId).IsExpanded = false;
-        Assert.Equal([false, true, true], pool.Items.Select(row => row.IsExpanded));
-        Assert.Equal("作り物のセットのファイルを広げる", Row(pool, SetId).ExpandName);
-
-        // 付ける先に選んでも開閉は変わらず、畳んだ行を選んでも広がらない
-        pool.SelectItem(Row(pool, SetId));
-        Assert.Equal(SetId, pool.SelectedItem?.Id);
-        Assert.False(Row(pool, SetId).IsExpanded);
+        // 上着：上に上着の zip、下はそれ以外
         pool.SelectItem(Row(pool, PartAId));
-        Assert.Equal([false, true, true], pool.Items.Select(row => row.IsExpanded));
+        Assert.Equal(["SampleShop_Top.zip"], pool.HeldFiles.Select(file => file.FileName));
+        Assert.Equal(PartAId, Assert.Single(pool.HeldFiles).ItemId);
+        Assert.Equal("この商品に付いているファイル（1）", pool.HeldHeading);
+        Assert.Equal(string.Empty, pool.HeldEmptyText);
+        Assert.Equal("まだ付いていないファイル", pool.PoolHeading);
+        Assert.Equal(["Other.zip", "SampleShop_Skirt.zip"], Shown(pool).Select(file => file.FileName).Order());
+        Assert.Equal("2 個", pool.PoolCountText);
 
-        pool.CollapseAllItemsCommand.Execute(null);
-        Assert.All(pool.Items, row => Assert.False(row.IsExpanded));
-        Assert.Equal(PartAId, pool.SelectedItem?.Id);
+        // 2つの商品に付いた物も、既定の「1 以下」・探す欄で上から消えない
+        pool.Threshold = 1;
+        pool.FileFilterText = "other";
+        Assert.Equal(["SampleShop_Top.zip"], pool.HeldFiles.Select(file => file.FileName));
+        pool.FileFilterText = string.Empty;
 
-        // 読み直しでも開閉と付ける先は残る
-        Row(pool, PartBId).IsExpanded = true;
+        // 何も付いていない商品：上は空の1行、下は全部
+        pool.Threshold = 3;
+        pool.SelectItem(Row(pool, PartBId));
+        Assert.Empty(pool.HeldFiles);
+        Assert.Equal("この商品に付いているファイルはありません。", pool.HeldEmptyText);
+        Assert.Equal(3, Shown(pool).Count());
+
+        // 全部が付いているセット：下は空の1行
+        pool.SelectItem(Row(pool, SetId));
+        Assert.Equal(3, pool.HeldFiles.Count);
+        Assert.Empty(Shown(pool));
+        Assert.Equal("ほかの商品のファイルは、すべてこの商品に付いています。", pool.EmptyText);
+
+        // 読み直しても上の段は付ける先のまま
         await pool.ReloadAsync();
-        Assert.Equal([false, false, true], pool.Items.Select(row => row.IsExpanded));
-        Assert.Equal(PartAId, pool.SelectedItem?.Id);
-
-        pool.ExpandAllItemsCommand.Execute(null);
-        Assert.All(pool.Items, row => Assert.True(row.IsExpanded));
-        Assert.Equal(PartAId, pool.SelectedItem?.Id);
-
-        // 右の組の「すべて広げる」は左に響かない
-        pool.CollapseAllCommand.Execute(null);
-        Assert.All(pool.Items, row => Assert.True(row.IsExpanded));
+        Assert.Equal(3, pool.HeldFiles.Count);
     });
+
+    /// <summary>
+    /// 上の段の「外す」は付ける先の記録だけに外した印を付ける。同じファイルを持つほかの商品（左で前に選んでいた商品も）はそのまま。
+    /// 外した物は下の段へ移り、前に付ける先を替える前に入れたチェックは戻さない（入ったままだと、続けて押すと同じ商品へ付け直してしまう）
+    /// </summary>
+    [Fact]
+    public Task 上の段の外すは付ける先からだけ外し_外した物はチェックの無いまま下の段へ移る() => TestApp.Run(async app =>
+    {
+        var main = await StartWithSetAsync(app);
+        var pool = await OpenAsync(app, main);
+        pool.Threshold = 3;
+
+        // スカートを付ける先にして上着の zip にチェック → 付ける先を上着へ替える（上着の zip は上の段へ）
+        pool.SelectItem(Row(pool, PartBId));
+        Shown(pool).Single(file => file.FileName == "SampleShop_Top.zip").IsChecked = true;
+        pool.SelectItem(Row(pool, PartAId));
+        Assert.DoesNotContain(Shown(pool), file => file.FileName == "SampleShop_Top.zip");
+
+        await pool.DetachAsync(pool.HeldFiles.Single(file => file.FileName == "SampleShop_Top.zip"));
+
+        // 保存：上着だけに外した印。セットはそのまま持つ
+        Assert.Empty(app.Notices);
+        var partA = await LocalOfAsync(app, PartAId);
+        Assert.True(partA.LocalFiles.Single(file => file.Hash == Top.Hash).Detached);
+        Assert.DoesNotContain(partA.OwnedFiles, file => file.Hash == Top.Hash);
+        Assert.Contains((await LocalOfAsync(app, SetId)).OwnedFiles, file => file.Hash == Top.Hash);
+        Assert.Empty((await LocalOfAsync(app, PartBId)).LocalFiles);
+
+        // 画面：上から消えて下へ。チェックは入っていない
+        Assert.Empty(pool.HeldFiles);
+        var moved = Shown(pool).Single(file => file.FileName == "SampleShop_Top.zip");
+        Assert.False(moved.IsChecked);
+        Assert.Equal(0, pool.CheckedCount);
+    });
+
+    /// <summary>
+    /// 左の行の開くアイコンと右クリックの「商品ページを開く」（ユーザ判断 2026-12-11：字のボタンをアイコンと右クリックにする）。
+    /// 結び付けの名前を書き違えても組み立ては通り、押して何も起きない（ConversionOpenMenuWiringTests と同じ心配）ので、
+    /// 行の型の XAML から取り出して道を見て、その命令で商品ページが開き付ける先が替わらないことを見る
+    /// </summary>
+    [Fact]
+    public Task 左の行の開くアイコンと右クリックは_付ける先を替えずに商品ページを開く() => TestApp.Run(async app =>
+    {
+        var main = await StartWithSetAsync(app);
+        var pool = await OpenAsync(app, main);
+        pool.SelectItem(Row(pool, SetId));
+
+        var window = new Views.FilePoolWindow(pool);
+        try
+        {
+            var list = LogicalDescendants(window).OfType<System.Windows.Controls.ItemsControl>()
+                .Single(control => System.Windows.Automation.AutomationProperties.GetAutomationId(control) == "FilePoolItems");
+            var row = (DependencyObject)list.ItemTemplate.LoadContent();
+            var parts = LogicalDescendants(row).ToList();
+
+            var icon = parts.OfType<System.Windows.Controls.Button>()
+                .Single(button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "FilePoolOpenItemPage");
+            Assert.Equal(nameof(FilePoolItemRow.OpenPageCommand), BindingPath(icon, System.Windows.Controls.Primitives.ButtonBase.CommandProperty));
+            Assert.Equal(nameof(FilePoolItemRow.OpenPageName), BindingPath(icon, System.Windows.Automation.AutomationProperties.NameProperty));
+            Assert.False(string.IsNullOrEmpty(icon.ToolTip as string));
+            // アイコンは行の押せる所（付ける先に選ぶ）の外にある
+            Assert.DoesNotContain(icon, LogicalDescendants(parts.OfType<Controls.PressableBorder>().Single()));
+
+            var menu = parts.Prepend(row).OfType<FrameworkElement>().Select(part => part.ContextMenu).Single(found => found is not null)!;
+            var open = Assert.Single(menu.Items.OfType<System.Windows.Controls.MenuItem>());
+            Assert.Equal("商品ページを開く", open.Header);
+            Assert.Equal(nameof(FilePoolItemRow.OpenPageCommand), BindingPath(open, System.Windows.Controls.MenuItem.CommandProperty));
+        }
+        finally
+        {
+            window.Close();
+        }
+
+        // 行の命令：上着の商品ページが開き、付ける先はセットのまま
+        Row(pool, PartAId).OpenPageCommand!.Execute(null);
+        await UiThread.Until(() => main.CurrentViewModel is ItemViewModel page && page.Item.Id == PartAId, "商品ページが開く");
+        Assert.Equal(SetId, pool.SelectedItem?.Id);
+    });
+
+    private static string BindingPath(DependencyObject target, DependencyProperty property)
+        => System.Windows.Data.BindingOperations.GetBinding(target, property)?.Path.Path ?? string.Empty;
+
+    /// <summary>論理の木をたどる（型から取り出した中身は、まだ画面の木に載っていない）。</summary>
+    private static IEnumerable<DependencyObject> LogicalDescendants(DependencyObject root)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+        {
+            yield return child;
+            foreach (var deeper in LogicalDescendants(child))
+            {
+                yield return deeper;
+            }
+        }
+    }
 
     // ---- メインの画面で開く位置 ----
 
@@ -422,10 +528,6 @@ public class FilePoolWindowTests
         Assert.Equal([0, 1, 2, 3], pool.ThresholdChoices);
         Assert.Equal(poolBefore, Shown(pool).Select(file => file.Hash));
 
-        // 「すべて畳む」は見えている商品だけ（右の組のボタンと同じ）
-        pool.CollapseAllItemsCommand.Execute(null);
-        Assert.Equal([true, false, true], pool.Items.Select(row => row.IsExpanded));
-
         pool.ItemFilterText = "無い名前";
         Assert.Empty(pool.ShownItems);
         Assert.Equal("当たる商品はありません。探す文字を変えてください。", pool.ItemsEmptyText);
@@ -543,19 +645,19 @@ public class FilePoolWindowTests
     });
 
     [Fact]
-    public Task 付ける先がもう持つファイルはチェックできない() => TestApp.Run(async app =>
+    public Task 付ける先がもう持つファイルは下の段に出さず_チェックの数にも入らない() => TestApp.Run(async app =>
     {
         var main = await StartWithSetAsync(app);
         var pool = await OpenAsync(app, main);
         pool.Threshold = 3;
 
+        // 付ける先を選ぶ前に入れたチェックは、付ける先が持つ物なら数えない（付ける数に入れると、押しても何も付かない）
+        Shown(pool).Single(file => file.FileName == "SampleShop_Top.zip").IsChecked = true;
         pool.SelectItem(Row(pool, PartAId));
 
-        var top = Shown(pool).Single(file => file.FileName == "SampleShop_Top.zip");
-        Assert.False(top.CanCheck);
-        Assert.Equal("この商品に付いています", top.HolderText);
-        top.IsChecked = true;
-        Assert.False(top.IsChecked);
+        Assert.DoesNotContain(Shown(pool), file => file.FileName == "SampleShop_Top.zip");
+        Assert.Equal(0, pool.CheckedCount);
+        Assert.False(pool.CanAttach);
     });
 
     [Fact]

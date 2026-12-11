@@ -19,11 +19,10 @@ internal static partial class Scenes
     [
         FilePoolScene(
             "file-pool",
-            "ファイルの割り振り：付ける先に単品Bを選び、左はセットだけ畳む。「2 以下」で組を1つ広げて2つにチェック（中の unitypackage の見出し・1つだけの組は見出し無し）",
+            "ファイルの割り振り：付ける先に単品B（何も付いていない）を選び、右の上の段は空の1行。下の段は「2 以下」で組を1つ広げて2つにチェック（中の unitypackage の見出し・1つだけの組は見出し無し）",
             (pool, _) =>
             {
                 pool.SelectItem(pool.Items.Single(row => row.Id == PoolPartBId));
-                pool.Items.Single(row => row.Id == PoolSetId).IsExpanded = false;
                 pool.Threshold = 2;
                 var group = pool.Groups.Single(group => group.Name == "SampleShop");
                 group.IsExpanded = true;
@@ -34,11 +33,10 @@ internal static partial class Scenes
 
         FilePoolScene(
             "file-pool-set-selected",
-            "ファイルの割り振り：セットを付ける先に選び、下に付いているファイルと「外す」。上着は畳む。「2 以上」で絞り、付ける先が持つ行は押せない・消えた商品の1行",
+            "ファイルの割り振り：セットを付ける先に選び、右の上の段に付いている6個と「外す」。下の段は「2 以上」で絞り、セットに付いていない物は無い・消えた商品の1行",
             async (pool, context) =>
             {
                 pool.SelectItem(pool.Items.Single(row => row.Id == PoolSetId));
-                pool.Items.Single(row => row.Id == PoolPartAId).IsExpanded = false;
                 pool.Filter = HolderCountFilter.AtLeast;
                 pool.Threshold = 2;
                 await context.Seed.Items.DeleteAsync("9900884");
@@ -47,11 +45,10 @@ internal static partial class Scenes
 
         FilePoolScene(
             "file-pool-nothing-shown",
-            "ファイルの割り振り：左をすべて畳み、付ける先（上着）も畳んだまま。絞りで何も出ない（「3 のみ」）",
+            "ファイルの割り振り：付ける先は上着（上の段に1個）。下の段は絞りで何も出ない（「3 のみ」）",
             (pool, _) =>
             {
                 pool.SelectItem(pool.Items.Single(row => row.Id == PoolPartAId));
-                pool.CollapseAllItemsCommand.Execute(null);
                 pool.Filter = HolderCountFilter.Exactly;
                 pool.Threshold = 3;
                 return Task.CompletedTask;
@@ -213,6 +210,13 @@ internal static partial class Scenes
             if (rows.Count == 0 || rows.Any(row => row.Command is null))
             {
                 throw new InvalidOperationException("左の商品の行に命令が結び付いていません。");
+            }
+
+            var opens = Look.All<System.Windows.Controls.Button>(root)
+                .Where(button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "FilePoolOpenItemPage").ToList();
+            if (opens.Count == 0 || opens.Any(button => button.Command is null))
+            {
+                throw new InvalidOperationException("左の行の開くアイコンに命令が結び付いていません。");
             }
         });
 
