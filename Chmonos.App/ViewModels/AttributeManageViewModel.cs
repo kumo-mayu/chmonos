@@ -284,6 +284,21 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
         set => ValuesAsPie = !value;
     }
 
+    // 見出しの「…」の項目（ユーザ判断 2026-12-11・§8：縦横と数値／グラフは常に並べず「…」の中へ）。
+    // 項目は「その値にする」だけを持つ。チェックを結び付けで書き戻すと、今の項目を押し直したときに偽が入って逆へ切り替わる
+    public RelayCommand FlowVerticalCommand => _flowVerticalCommand ??= new RelayCommand(() => ItemsFlowVertical = true);
+
+    public RelayCommand FlowHorizontalCommand => _flowHorizontalCommand ??= new RelayCommand(() => ItemsFlowVertical = false);
+
+    public RelayCommand ValuesAsTextCommand => _valuesAsTextCommand ??= new RelayCommand(() => ValuesAsPie = false);
+
+    public RelayCommand ValuesAsPieCommand => _valuesAsPieCommand ??= new RelayCommand(() => ValuesAsPie = true);
+
+    private RelayCommand? _flowVerticalCommand;
+    private RelayCommand? _flowHorizontalCommand;
+    private RelayCommand? _valuesAsTextCommand;
+    private RelayCommand? _valuesAsPieCommand;
+
     /// <summary>この属性を持つ商品の中を探す（<see cref="ManageViewModelBase{TRow, TOrphan}.ItemFilter"/>）。</summary>
     protected override void OnItemFilterChanged()
     {

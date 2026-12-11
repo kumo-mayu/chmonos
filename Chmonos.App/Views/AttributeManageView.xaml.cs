@@ -64,7 +64,7 @@ public partial class AttributeManageView : UserControl
 
     private void OnRowsMouseMove(object sender, MouseEventArgs e) => RunIfManual(() => _reorder.OnMouseMove(sender, e));
 
-    /// <summary>「候補の並べ替え」のときだけ、行をつかんで動かせる（メモ10-⑤ 2026-10-02）。ほかの並べ方ではつかみも出さない。</summary>
+    /// <summary>「手動順」のときだけ、行をつかんで動かせる（メモ10-⑤ 2026-10-02）。ほかの並べ方ではつかみも出さない。</summary>
     private void RunIfManual(Action grab)
     {
         if (Model?.SortsManually == true)
@@ -78,4 +78,11 @@ public partial class AttributeManageView : UserControl
     private void OnRowsDragLeave(object sender, System.Windows.DragEventArgs e) => _reorder.OnDragLeave(sender, e);
 
     private void OnRowsDrop(object sender, System.Windows.DragEventArgs e) => _reorder.OnDrop(sender, e);
+
+    // 見出しの「…」（並び方と値の見せ方）。ほかの「…」「▾」と同じ開き方（MenuButton）
+    private void OnItemsMenuClick(object sender, System.Windows.RoutedEventArgs e) => MenuButton.OpenBelow(sender, e);
+
+    private void OnItemsMenuKeyDown(object sender, KeyEventArgs e) => MenuButton.OpenOnArrowDown(sender, e);
+
+    private void OnItemsMenuOpened(object sender, System.Windows.RoutedEventArgs e) => MenuButton.FocusChecked(sender, e);
 }

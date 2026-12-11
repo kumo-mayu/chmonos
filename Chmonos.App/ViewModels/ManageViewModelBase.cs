@@ -363,7 +363,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     /// <summary>
     /// ドラッグで置き換える。並びは検索の候補にも編集の候補にもそのまま出るので、「よく使う順」に置けること自体が機能になる。
-    /// **「候補の並べ替え」のときだけ**動かす（メモ10-⑤ 2026-10-02）。名前順・件数順のままだと次の読み直しで元に戻り
+    /// **「手動順」のときだけ**動かす（メモ10-⑤ 2026-10-02）。名前順・件数順のままだと次の読み直しで元に戻り
     /// 「動かなかった」ように見えるが、並べ方を勝手に切り替えるのも望まれなかったので、つかみを出さず・落としても動かさない
     /// </summary>
     public async Task MoveAsync(TRow moved, TRow target, bool after)

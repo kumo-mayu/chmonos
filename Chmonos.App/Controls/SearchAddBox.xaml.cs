@@ -52,6 +52,28 @@ public partial class SearchAddBox : UserControl
         set => SetValue(AddToolTipProperty, value);
     }
 
+    /// <summary>
+    /// 欄の右端に検索の書き方の「?」を出すか（タグ・属性の管理。ユーザ判断 2026-12-11・§8：欄の下の常設の案内をやめ、検索画面の欄と同じ形にそろえる）。
+    /// 足すだけの欄（設定・アバター）は書き方を使わないので出さない
+    /// </summary>
+    public static readonly DependencyProperty ShowsSyntaxHintProperty =
+        DependencyProperty.Register(nameof(ShowsSyntaxHint), typeof(bool), typeof(SearchAddBox),
+            new PropertyMetadata(false, (d, e) => ((SearchAddBox)d).ApplySyntaxHint((bool)e.NewValue)));
+
+    public bool ShowsSyntaxHint
+    {
+        get => (bool)GetValue(ShowsSyntaxHintProperty);
+        set => SetValue(ShowsSyntaxHintProperty, value);
+    }
+
+    // 「?」は幅 22＋右の空き 5。打った文字が「?」の下に潜らないよう、その分だけ右を空ける
+    private void ApplySyntaxHint(bool shows)
+    {
+        SyntaxHint.Visibility = shows ? Visibility.Visible : Visibility.Collapsed;
+        Input.Padding = shows ? new Thickness(8, 0, 32, 0) : new Thickness(8, 0, 8, 0);
+        Watermark.Margin = shows ? new Thickness(10, 0, 32, 0) : new Thickness(10, 0, 0, 0);
+    }
+
     public SearchAddBox()
     {
         InitializeComponent();

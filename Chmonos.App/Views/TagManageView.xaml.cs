@@ -109,7 +109,7 @@ public partial class TagManageView : UserControl
 
     private void OnRowsMouseMove(object sender, MouseEventArgs e) => RunIfManual(() => _reorder.OnMouseMove(sender, e));
 
-    /// <summary>「候補の並べ替え」のときだけ、行をつかんで動かせる（メモ10-⑤ 2026-10-02）。ほかの並べ方ではつかみも出さない。</summary>
+    /// <summary>「手動順」のときだけ、行をつかんで動かせる（メモ10-⑤ 2026-10-02）。ほかの並べ方ではつかみも出さない。</summary>
     private void RunIfManual(Action grab)
     {
         if (Model?.SortsManually == true)
