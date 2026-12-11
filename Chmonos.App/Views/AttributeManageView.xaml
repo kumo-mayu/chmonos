@@ -300,8 +300,11 @@
                                 <!-- 右の 120 は右上の「削除」を避ける分。名前の段だけ空け、下の段は幅いっぱいを使う -->
                                 <StackPanel>
                                     <TextBlock Text="属性" Style="{StaticResource SectionLabel}" Margin="0,0,120,0" />
-                                    <!-- 名前の変更は名前の横に置き、窓で聞く（タグの管理と揃える。ユーザ指示 2026-09-19） -->
-                                    <WrapPanel Margin="0,6,0,0">
+                                    <!--
+                                        名前の変更は名前の横に置き、窓で聞く（タグの管理と揃える。ユーザ指示 2026-09-19）。
+                                        右の 120 は右上の「削除」を避ける分（タグの管理と同じ。無いと長い名前で「名前を変更」が「削除」に重なった）
+                                    -->
+                                    <WrapPanel Margin="0,6,120,0">
                                         <TextBlock Text="{Binding SelectedName}" FontSize="22" FontWeight="Bold"
                                                    TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
                                         <Button Content="名前を変更" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
