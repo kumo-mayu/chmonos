@@ -15,7 +15,7 @@ internal static class ChmonosOrganizeTools
     private const string NameTaken = "今ある名前を指すと断る（まとめない。まとめるときは merge_ の道具を使う）。";
 
     private const string ConfirmNote = "元に戻せないので、Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ変える。何件でも窓は1回。"
-        + "答えが state: pending なら、同じ依頼を送り直さず、少し後に get_confirm で結果を確かめる。";
+        + "答えが state: pending なら、同じ依頼を送り直さず、少し後に get_confirm で結果を確認する。";
 
     public static IReadOnlyList<Tool> All { get; } =
     [

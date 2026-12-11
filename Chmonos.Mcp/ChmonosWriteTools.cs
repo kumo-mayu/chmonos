@@ -52,7 +52,7 @@ internal static class ChmonosWriteTools
 
         new("delete_modifications", "改変を削除する",
             "改変を削除する（貼った写真も消え、元に戻せない）。Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ消す。何件でも窓は1回。"
-            + "答えが state: pending なら、使う人がまだ答えていない：同じ依頼を送り直さず、少し後に get_confirm で結果を確かめる。",
+            + "答えが state: pending なら、使う人がまだ答えていない：同じ依頼を送り直さず、少し後に get_confirm で結果を確認する。",
             """
             { "type": "object", "required": ["ids"], "properties": {
                 "ids": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 200, "description": "消す改変の ID（200件まで）" }
@@ -70,7 +70,7 @@ internal static class ChmonosWriteTools
 
         new("remove_modification_images", "改変の写真を外す",
             "改変の写真を外す（ファイルも消え、元に戻せない）。names は写真の名前（list_modifications に id を渡した答えの imageNames）。"
-            + "Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ外す。答えが state: pending なら、送り直さず get_confirm で確かめる。",
+            + "Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ外す。答えが state: pending なら、送り直さず get_confirm で確認する。",
             """
             { "type": "object", "required": ["id", "names"], "properties": {
                 "id": { "type": "string", "description": "改変の ID" },
@@ -89,7 +89,7 @@ internal static class ChmonosWriteTools
             """, Scope, MoveImageAsync),
 
         new("get_confirm", "確認の結果",
-            "元に戻せない変更の道具（delete_modifications・remove_modification_images・merge_user_tags など）が state: pending で返した確認の結果を確かめる（使う人が答えるまで少し待つ）。"
+            "元に戻せない変更の道具（delete_modifications・remove_modification_images・merge_user_tags など）が state: pending で返した確認の結果を確認する（使う人が答えるまで少し待つ）。"
             + "同じ依頼を送り直すと窓がもう1つ出るので、送り直さずにこれを使う。",
             """
             { "type": "object", "required": ["confirm_id"], "properties": {
@@ -324,8 +324,8 @@ internal static class ChmonosWriteTools
                     ["state"] = state,
                     ["confirmId"] = confirmId,
                     ["message"] = state == ConfirmStates.Pending
-                        ? "Chmonos の画面に確認の窓を出し、使う人が答えるのを待っています。同じ依頼を送り直さず、少し後に get_confirm に confirm_id を渡して結果を確かめてください。"
-                        : "使う人が［実行］を押し、変えている途中です。少し後に get_confirm で結果を確かめてください。",
+                        ? "Chmonos の画面に確認の窓を出し、使う人が答えるのを待っています。同じ依頼を送り直さず、少し後に get_confirm に confirm_id を渡して結果を確認してください。"
+                        : "使う人が［実行］を押し、変えている途中です。少し後に get_confirm で結果を確認してください。",
                 });
             case ConfirmStates.Denied:
                 throw new ToolProblemException("使う人が Chmonos の確認の窓で［キャンセル］を押したので、何も変えていません。");

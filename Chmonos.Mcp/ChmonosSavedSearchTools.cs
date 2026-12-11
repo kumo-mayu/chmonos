@@ -104,7 +104,7 @@ internal static class ChmonosSavedSearchTools
         new("delete_saved_searches", "保存した検索を削除する",
             "保存した検索を削除する（200件まで）。ほかの保存した検索が条件に使っていれば、その条件は何にも当たらなくなる。"
             + "元に戻せないので、Chmonos の画面に確認の窓が出て、使う人が［実行］を押した時だけ消す。何件でも窓は1回。"
-            + "答えが state: pending なら、同じ依頼を送り直さず、少し後に get_confirm で結果を確かめる。",
+            + "答えが state: pending なら、同じ依頼を送り直さず、少し後に get_confirm で結果を確認する。",
             """
             { "type": "object", "required": ["names"], "properties": {
                 "names": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 200, "description": "消す保存した検索の名前（200件まで）" }

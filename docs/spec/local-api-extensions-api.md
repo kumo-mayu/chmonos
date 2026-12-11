@@ -107,7 +107,7 @@
 
 - `POST /v1/extensions/{ns}/batch`：持ち主だけ（403 `notOwner`・古いトークンは `scopeNotGranted`）。体は `{ "entries": [ { "target", "key", "mode", "values" } ] }`。`target` は `items`・`modifications`・`files`・`shops`・`global`（`global` の `key` は省くか `global`）。付け先は1件の URL と同じ道で写しから引く。
 - **1回 200件まで**（`ExtensionLimits.BatchEntries`。`items/batch` とそろえた。知らせを1件ずつ流していた時は、控え1,000件を1回であふれさせないためでもあった。ユーザ判断 2026-11-28。上限の計測で測り直す仮の数）。超えたら、付け先の値を読む前に 400 `invalidLimit`（code は `items/batch` とそろえた）。体は 200件 × 16KB × 4倍（\u 書き・空白の余裕。1件の URL と同じ見方）の 12.5MiB を超えたら読み切らずに 413。
-- **先に全部を確かめ、1件でも誤りがあれば何も書かない**（ユーザ判断 2026-11-28）。確かめは1件の URL と同じ（宣言に無い欄・型・付け先・書いた後の大きさ・消している途中の欄）に、体の形（`entries` の中の null・`values` が無い・`target` や `mode` が違う：400 `invalidEntry`）と、同じ付け先が2回（400 `duplicateTarget`）を足した。
+- **先に全部を確認し、1件でも誤りがあれば何も書かない**（ユーザ判断 2026-11-28）。確かめは1件の URL と同じ（宣言に無い欄・型・付け先・書いた後の大きさ・消している途中の欄）に、体の形（`entries` の中の null・`values` が無い・`target` や `mode` が違う：400 `invalidEntry`）と、同じ付け先が2回（400 `duplicateTarget`）を足した。
   答えはいつも 400 `invalidBatch` で、problem に `errors: [{ index, status, code, detail }]`（全部の誤りを送った順。`index` は0から。`status` と `code` は1件の URL で送った時と同じで、付け先が無ければ 404 `itemNotFound`、大きすぎれば 413 `extensionTooLarge`、消している途中なら 409 `fieldBeingDeleted`）。ユーザ判断 2026-11-28：全体を最初の1件の状態で返すと、同じ中身でも並べた順で 409・413 に変わり、状態で分けるソフトが迷う。全体を 404 にすると URL の打ち間違いとも見分けられない。体そのものが大きすぎる時の 413 は読む前に返すので、今までどおり全体の状態。`entries` が無ければ 400 `invalidBatch`。
 - [仮] `mode` は1件ごとに `patch`（名指しした欄だけ・null で消す。省いた時）か `put`（今の宣言の欄を丸ごと置き換え・外した欄の値は残す）。省いた時を `patch` にしたのは、書き忘れた欄を消さない向きだから。
 - [仮] 同じ付け先を2回は断る。2件目の確かめ（重ねた後の大きさ・PATCH の重ね）が、1件目を書く前の値に当たって正しくならない。

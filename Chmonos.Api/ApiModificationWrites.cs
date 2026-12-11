@@ -113,7 +113,7 @@ internal static partial class ApiEndpoints
                 Results.NoContent);
         })
             .Takes<IdsRequest>().Produces(204).Produces<ConfirmStatus>(202)
-            .WithSummary("改変を削除する（200件まで。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId を返し、結果は /v1/confirms/{confirmId}。信頼したソフトはその場で行い 204。書き込み）");
+            .WithSummary("改変を削除する（200件まで。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId を返し、結果は /v1/confirms/{confirmId}。信頼したソフトはその場で行い 204。書き込み）");
 
         app.MapPost("/v1/modifications/{id}/images", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
@@ -163,14 +163,14 @@ internal static partial class ApiEndpoints
                 async () =>
                 {
                     var current = await state.Store.Modifications.LoadAsync(id, CancellationToken.None)
-                        ?? throw new QueryException(409, "changedWhileConfirming", "確かめている間に改変が消えました。何も削除していません。");
+                        ?? throw new QueryException(409, "changedWhileConfirming", "確認している間に改変が消えました。何も削除していません。");
                     RequireImages(current, names, conflict: true);
                 },
                 () => writer.RunManyAsync(
                     [.. names.Select(name => (UiCommand)new UiCommand.RemoveModificationImage(id, name))], "modifications", [id], [state.Paths.ModificationFile(id)]),
                 () => ApiHost.Json(Catalogs.Modification(state.Snapshot, id, includeDetached: true), json.ModificationRef));
         })
-            .Takes<ModificationImagesRemoveRequest>().Answers<ModificationRef>("改変の写真を外す（ファイルも消える。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+            .Takes<ModificationImagesRemoveRequest>().Answers<ModificationRef>("改変の写真を外す（ファイルも消える。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPost("/v1/modifications/{id}/images/move", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
@@ -227,7 +227,7 @@ internal static partial class ApiEndpoints
             }
 
             records.Add(record ?? throw (conflict
-                ? new QueryException(409, "changedWhileConfirming", $"確かめている間に改変 {id} が消えました。何も削除していません。")
+                ? new QueryException(409, "changedWhileConfirming", $"確認している間に改変 {id} が消えました。何も削除していません。")
                 : QueryException.NotFound("modificationNotFound", $"改変 {id} は見つかりません。")));
         }
 
@@ -242,7 +242,7 @@ internal static partial class ApiEndpoints
             if (!record.Images.Any(image => string.Equals(image.FileName, name, StringComparison.OrdinalIgnoreCase)))
             {
                 throw conflict
-                    ? new QueryException(409, "changedWhileConfirming", $"確かめている間に写真 {name} が外れました。何も削除していません。")
+                    ? new QueryException(409, "changedWhileConfirming", $"確認している間に写真 {name} が外れました。何も削除していません。")
                     : QueryException.NotFound("imageNotFound", $"この改変に写真 {name} はありません。");
             }
         }

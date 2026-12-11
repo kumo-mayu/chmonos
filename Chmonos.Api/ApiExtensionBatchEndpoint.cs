@@ -39,7 +39,7 @@ internal static partial class ApiEndpoints
             return ApiHost.Json(await WriteBatchAsync(state, writer, feed, context, name, checkedEntries), QueryJson.Context.ExtensionBatchAnswer);
         })
             .Takes<ExtensionBatchRequest>()
-            .Answers<ExtensionBatchAnswer>("ソフトの情報の値をまとめて書く（持ち主だけ。200件まで。1件ずつ put か patch。先に全部を確かめ、1件でも誤りがあれば何も書かず、何件目が何の誤りかを errors で返す。変化の知らせは付け先の種類ごとに1件。書き込み extensions）")
+            .Answers<ExtensionBatchAnswer>("ソフトの情報の値をまとめて書く（持ち主だけ。200件まで。1件ずつ put か patch。先に全部を確認し、1件でも誤りがあれば何も書かず、何件目が何の誤りかを errors で返す。変化の知らせは付け先の種類ごとに1件。書き込み extensions）")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status413PayloadTooLarge);

@@ -31,7 +31,7 @@ internal sealed class ChmonosBridge : IDisposable
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(45);
 
     private const string Disconnected =
-        "Chmonos とつながりませんでした。Chmonos が閉じたか、API を止めたようです。Chmonos を起動して、設定の「API」で「APIを使う」がオンかを確かめてから、もう一度試してください。";
+        "Chmonos とつながりませんでした。Chmonos が閉じたか、API を止めたようです。Chmonos を起動して、設定の「API」で「APIを使う」がオンかを確認してから、もう一度試してください。";
 
     private readonly McpOptions _options;
     private readonly TextWriter _log;
@@ -47,7 +47,7 @@ internal sealed class ChmonosBridge : IDisposable
         + "Chmonos を起動し直す（または設定の「API」をいったんオフにしてオンに戻す）と札が新しくなります。それからもう一度試してください。";
 
     private const string ListenerUnknown =
-        "Chmonos の札が指すポートを、どのプログラムが使っているか確かめられなかったので、許可のトークンを送らずに止めました。もう一度試してください。";
+        "Chmonos の札が指すポートを、どのプログラムが使っているか確認できなかったので、許可のトークンを送らずに止めました。もう一度試してください。";
 
     /// <summary>
     /// 札のポート（第1引数）で待ち受けているのが札の PID（第2引数）のプロセスか。true＝本人、false＝別のプロセス、null＝誰も待ち受けていない。
@@ -378,7 +378,7 @@ internal sealed class ChmonosBridge : IDisposable
                 }
             }
 
-            return (null, "Chmonos への許可の求めが続けて消えました。Chmonos を確かめてから、もう一度試してください。");
+            return (null, "Chmonos への許可の求めが続けて消えました。Chmonos を確認してから、もう一度試してください。");
         }
         finally
         {

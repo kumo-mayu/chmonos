@@ -106,7 +106,7 @@ internal static partial class ApiEndpoints
                 () => TagsAnswer(state));
         })
             .Takes<UserTagMergeRequest>().Answers<IReadOnlyList<UserTagTopRef>>(
-                "ユーザータグをまとめる（200件まで。sub を書くと同じ大分類の小分類どうし。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+                "ユーザータグをまとめる（200件まで。sub を書くと同じ大分類の小分類どうし。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPost("/v1/user-tags/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
@@ -153,7 +153,7 @@ internal static partial class ApiEndpoints
                 () => TagsAnswer(state));
         })
             .Takes<UserTagDeleteRequest>().Answers<IReadOnlyList<UserTagTopRef>>(
-                "ユーザータグを消す（200件まで。sub を省くと大分類ごと。付けていた商品からも外す。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+                "ユーザータグを消す（200件まで。sub を省くと大分類ごと。付けていた商品からも外す。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPost("/v1/user-tags/move", async (ApiState state, ApiWriter writer, HttpContext context) =>
@@ -235,7 +235,7 @@ internal static partial class ApiEndpoints
                 () => TagsAnswer(state));
         })
             .Takes<UserTagNestRequest>().Answers<IReadOnlyList<UserTagTopRef>>(
-                "大分類を別の大分類の小分類にする（200件まで。小分類を持つ大分類は 409 userTagHasSubs。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+                "大分類を別の大分類の小分類にする（200件まで。小分類を持つ大分類は 409 userTagHasSubs。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPut("/v1/user-tags/memo", async (ApiState state, ApiWriter writer, HttpContext context) =>
@@ -343,7 +343,7 @@ internal static partial class ApiEndpoints
                 () => AttributesAnswer(state));
         })
             .Takes<AttributeMergeRequest>().Answers<IReadOnlyList<AttributeEntryRef>>(
-                "属性をまとめる（200件まで。両方に値がある商品は keep の側を残す：target〔既定〕・source。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+                "属性をまとめる（200件まで。両方に値がある商品は keep の側を残す：target〔既定〕・source。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPost("/v1/attributes/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
@@ -380,7 +380,7 @@ internal static partial class ApiEndpoints
                 () => AttributesAnswer(state));
         })
             .Takes<AttributeNamesRequest>().Answers<IReadOnlyList<AttributeEntryRef>>(
-                "属性を消す（200件まで。付けていた商品からも外す。元に戻せないので Chmonos の画面で1回確かめる：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
+                "属性を消す（200件まで。付けていた商品からも外す。元に戻せないので Chmonos の画面で1回確認する：202 と confirmId。信頼したソフトはその場で行い 200。書き込み）")
             .Produces<ConfirmStatus>(202);
 
         app.MapPut("/v1/attributes/memo", async (ApiState state, ApiWriter writer, HttpContext context) =>
@@ -677,7 +677,7 @@ internal static partial class ApiEndpoints
         }
 
         throw conflict
-            ? new QueryException(409, "changedWhileConfirming", $"確かめている間にユーザータグ「{TagLabel(top, sub)}」が無くなりました。何も変えていません。")
+            ? new QueryException(409, "changedWhileConfirming", $"確認している間にユーザータグ「{TagLabel(top, sub)}」が無くなりました。何も変えていません。")
             : QueryException.NotFound("userTagNotFound", $"ユーザータグ「{TagLabel(top, sub)}」は見つかりません。");
     }
 
@@ -719,7 +719,7 @@ internal static partial class ApiEndpoints
                 if (!master.Tops.Any(entry => SameName(entry.Name, top)))
                 {
                     throw conflict
-                        ? new QueryException(409, "changedWhileConfirming", $"確かめている間に大分類「{top}」が一覧から無くなりました。何も変えていません。")
+                        ? new QueryException(409, "changedWhileConfirming", $"確認している間に大分類「{top}」が一覧から無くなりました。何も変えていません。")
                         : QueryException.NotFound("userTagNotFound", $"一覧に大分類「{top}」はありません。");
                 }
             }
@@ -729,7 +729,7 @@ internal static partial class ApiEndpoints
             if (hasSubs)
             {
                 throw conflict
-                    ? new QueryException(409, "changedWhileConfirming", $"確かめている間に大分類「{nest.Top}」に小分類が付きました。何も変えていません。")
+                    ? new QueryException(409, "changedWhileConfirming", $"確認している間に大分類「{nest.Top}」に小分類が付きました。何も変えていません。")
                     : new QueryException(409, "userTagHasSubs", $"大分類「{nest.Top}」には小分類があるので、別の大分類の下へ入れられません。");
             }
         }
@@ -766,7 +766,7 @@ internal static partial class ApiEndpoints
         if (!AttributeKnown(state, master, name))
         {
             throw conflict
-                ? new QueryException(409, "changedWhileConfirming", $"確かめている間に属性「{name}」が無くなりました。何も変えていません。")
+                ? new QueryException(409, "changedWhileConfirming", $"確認している間に属性「{name}」が無くなりました。何も変えていません。")
                 : QueryException.NotFound("attributeNotFound", $"属性「{name}」は見つかりません。");
         }
     }
