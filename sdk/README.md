@@ -1,0 +1,154 @@
+# Chmonos のプラグインを作る（SDK）
+
+Chmonos（BOOTH で買ったアセットを手元で管理するアプリ）の**ローカル API** を使って、自分用の小さなソフト（プラグイン）を作るためのファイル一式です。
+このページ1枚を AI に渡して「〇〇するプラグインを作って」と頼めば、簡単な物はそのまま動く形を目指しています。細かい形は、動いている Chmonos の `GET /v1/openapi.json` にあります。
+
+> **注意**：API が返す BOOTH の商品の情報（商品名・説明文・画像など）の権利は、それぞれの作者にあります。自分で使うための物なので、他の人に渡したり、公開したりしないでください。購入したファイルの扱いは、各ショップの利用規約に従ってください。
+
+プラグインの口（許可を求める・右クリックの項目・知らせ）は Chmonos の**次のバージョン（v1.3.0）から**使えます。
+
+## 何ができるか
+
+- **読む**：商品（名前・ショップ・ファイル・unitypackage・対応アバター・タグ・属性・メモ）・検索・改変・アバター・ショップ。読むのはいつも許されます
+- **書く**（人が許した許可の分だけ）：お気に入り・タグ・属性・メモ・対応アバター・改変・Unity へ送る・画面で開く
+- **右クリックに項目を足す**：商品などの右クリックの「プラグイン ▸ {ソフトの名前} ▸ …」に項目を出し、押されたら選んだ商品の情報を受け取る。押した時に人に聞く窓（`ask`）も出せる
+- **知らせを受ける**：商品を開いた・選択が変わった・取り込みが終わった・画面が変わった
+- できない事：BOOTH への問い合わせ（取り込み・取り直し）・削除や統合の多く・保存先を丸ごと扱う操作。これらは Chmonos の画面で行います
+
+## ファイル
+
+| 場所 | 中身 |
+|---|---|
+| `python/chmonos.py` | Python のクライアント（1ファイル・標準ライブラリだけ・Python 3.8 以降） |
+| `python/show_selected.py` | 雛形：Chmonos で選んでいる商品の名前を出す |
+| `python/tag_plugin.py` | 雛形：右クリックに項目を足し、押されたら名前を出す・タグを付ける |
+| `csharp/ChmonosClient.cs` | C# のクライアント（1ファイル・外の NuGet なし。.NET の exe と Unity 2022.3 のエディタ拡張の両方で使う） |
+| `csharp/console/` | 雛形：C# の exe（`tag_plugin.py` と同じ事をする） |
+| `csharp/unity/Editor/ChmonosEditorSample.cs` | 雛形：Unity のメニューから、Chmonos で選んでいる商品を読む |
+
+クライアントのファイルを自分のフォルダへ写して使います（NuGet・PyPI には出していません）。
+
+## 最初の5分
+
+1. Chmonos を起動し、設定の「API」で「APIを使う」をオンにする（「ポート 39847 で動いています。」と出る）。
+2. 言語ごとに動かす：
+   - **Python**：`python` フォルダで `py tag_plugin.py`（`chmonos.py` を同じフォルダに置く）
+   - **C# の exe**：`csharp/console` で `dotnet run`（.NET SDK が要る。`TargetFramework` は手元の版に合わせて変えてよい）
+   - **Unity**：`ChmonosClient.cs` と `ChmonosEditorSample.cs` を、Unity のプロジェクトの `Assets/Editor/` へ写す。メニュー「Tools ▸ Chmonos ▸ 選んだ商品を読む」
+3. Chmonos に「APIの利用の許可」の窓が出るので、内容を見て［許可］を押す（初回だけ。Enter は拒否になる）。
+4. 雛形2つ（`tag_plugin.py`・C# の exe）は、商品を右クリック →「プラグイン」→ ソフトの名前 → 項目。Chmonos の下の帯にソフトからの返事が出る。
+5. 止めるのは Ctrl+C。止めた後に項目を押すと、Chmonos がソフトを起動し直す（`launch` を書いた雛形だけ）。
+
+Chmonos を2つ以上動かしている時は、保存先を選ぶ（Python は `connect(manifest, store=r"D:\...")`、C# は `new ChmonosOptions { Store = @"D:\..." }`）。
+
+## つながり方（クライアントが中でしている事）
+
+1. `%LOCALAPPDATA%\Chmonos.Shared\running\*.json` から動いている Chmonos を探す（ポートと保存先が書いてある）。
+2. 名乗り（**manifest**：名前・求める許可・メニューの項目・起動のしかた）を送る。初回は `POST /v1/clients/request` で、人が許すとソフト専用の**トークン**を1回だけ受け取る。
+3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json` に保存先ごとに控え、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
+4. 以後の呼び出しは `Authorization: Bearer <トークン>` を付けて `http://127.0.0.1:<ポート>` へ。
+
+決まり：
+
+- **名前はソフトごとに変える**。Chmonos は「名前と実行ファイル」でソフトを見分けるので、Python のスクリプトどうし（どれも `python.exe`）・Unity のエディタ拡張どうし（どれも `Unity.exe`）で名前を重ねると、同じソフトとして許可を置き換える。
+- **トークンを表示・ログ・リポジトリに出さない**。クライアントは知らせ（`log`）にトークンを渡さず、誤りの文にも入れない。トークンを書いたファイルを共有しない。要らなくなったら控えのフォルダを消すか、Chmonos の設定の「つないでいるソフト」で取り消す。
+- つなぐ先は `127.0.0.1` だけ（クライアントはほかへつながない・プロキシを通さない）。
+
+## 許可（5つ）
+
+manifest の `scopes` に書いた物を、人が窓で選んで許します。読むのは書かなくても許されます。
+
+| 名前 | 許される事 |
+|---|---|
+| `edit` | お気に入り・非表示・「使った」・通知の既読、商品のタグ・属性・メモ、一覧にタグ・属性を足す、対応アバター・共通素体・ショップのメモ・バリエーション・保存した検索 |
+| `organize` | 改変（作る・名前・メモ・使った物・削除など）と、タグ・属性の名前の変更・まとめる・消す |
+| `unity` | Unity へ送る（`POST /v1/items/{id}/send-to-unity` など） |
+| `open` | Chmonos の画面で開く・エクスプローラで開く |
+| `watch` | 開いた商品・選んだ商品・開いている画面の知らせ（`GET /v1/plugin/current`・購読） |
+
+足りない時は 403 `scopeNotGranted`。manifest の `scopes` に足して動かし直すと、増えた分だけ Chmonos が聞き直します。
+
+## よく使う呼び出し
+
+Python（C# は名前が `GetItemAsync`・`AddTagAsync` のように変わるだけで、同じ形）：
+
+```python
+import chmonos
+client = chmonos.Chmonos.connect(chmonos.Manifest("自分のソフト", scopes=["edit", "watch"]))
+
+item = client.get_item("1234567")                  # GET /v1/items/{id}
+print(item["name"], item["shop"]["name"], [t["top"] for t in item["userTags"]])
+
+client.add_tag("1234567", "衣装", sub="夏")         # POST /v1/items/{id}/user-tags（一覧に無い名前は create_missing=True）
+client.put("/v1/items/1234567/favorite", {"value": True})
+client.patch("/v1/items/1234567/attributes", {"values": {"かわいさ": 80}})
+client.put("/v1/items/1234567/memo", {"memo": "メモ"})
+
+found = client.post("/v1/search", {"where": {"text": "パーカー"}, "limit": 50})   # 検索欄と同じ書き方。and・or・not・condition も組める
+for summary in found["items"]:
+    print(summary["id"], summary["name"])
+selected = client.get_current()["selection"]       # 今選んでいる商品（watch）。selection["itemIds"]
+```
+
+ほかの道も `client.get(path)`・`post`・`put`・`patch`・`delete` で呼べます（答えは JSON を読んだ辞書・リスト）。どんな道があるかは `GET /v1/openapi.json`。
+答えの欄は増えることがあります。知らない欄は無視してください。値が無い欄は省かれず `null` です。
+
+## 右クリックの項目
+
+```python
+manifest = chmonos.Manifest("自分のソフト", scopes=["edit"], menu_items=[
+    chmonos.Manifest.menu_item("show", "名前を表示", ["item", "selection"], needs=["name"]),
+    chmonos.Manifest.menu_item("fit", "試着", ["item"], needs=["unityPackages"], ask=[
+        {"id": "pkg", "type": "unityPackage", "label": "試着する衣装"},
+        {"id": "memo", "type": "text", "label": "メモ", "maxLength": 40}]),
+], launch_args=[os.path.abspath(__file__)])
+
+def on_menu(event):                      # 押されたら呼ばれる。返した文が Chmonos の下の帯に出る
+    for item in event.items:              # 1つは itemId と needs で頼んだ欄
+        print(item["itemId"], item.get("name"))
+    if event.answers:                     # ask の答え（OK を押した時だけ届く）
+        print(event.answers["pkg"]["entry"], event.answers["memo"])
+    return "{} 件を受け取りました".format(len(event.items))
+
+client.run(on_menu)                      # Ctrl+C まで待ち続け、終わる時に Chmonos へ知らせる
+```
+
+- `where`（出す場所）：`item`（商品の右クリック・商品ページの「プラグイン ▾」）・`selection`（複数選択の「その他 ▾」）・`file`・`unityPackage`・`modification`・`avatar`・`shop`
+- `needs`（受け取る情報。商品なら）：`itemId`（いつも入る）・`name`・`shop`・`category`・`files`・`unityPackages`・`avatars`・`tags`
+- `when`（押せる条件）：`{"hasUnityPackage": true}`・`owned`・`hasAvatar`・`category`
+- `ask` の `type`：`unityPackage`・`image`・`file`（その商品から1つ。1件を選んだ時だけ押せる）・`text`・`number`・`choice`
+- 項目は16個まで（下の段も合わせて32個）・ラベルは40字まで・`id` は英数字と `- _ .`
+- ソフトが動いていない（最後に取りに来てから60秒）と項目は灰色。`launch_args` を書くと、押した時に Chmonos がソフトを起動する（Unity では書かない）
+- 返す文は100字まで。例外を投げると「失敗しました：…」と出る
+
+## 知らせを受ける
+
+```python
+client.subscribe("itemOpened", "selectionChanged")      # watch の許可が要る
+client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]))
+```
+
+出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。Chmonos が起動し直した時はクライアントが manifest を送り直すので、購読も送り直してください。
+保存されたデータの変化（タグが変わったなど）は `GET /v1/changes?since=` で分かります。
+
+## エラーの読み方
+
+断られると `ChmonosError`（C# は `ChmonosException`）になります。`status`（HTTP）と `code`（機械向けの変わらない名前）と、文（日本語の説明）を持ちます。
+
+| status | よくある code | 意味と直し方 |
+|---|---|---|
+| 400 | `unknownUserTag`・`unknownAttribute`・`invalidRequest`・`invalidLabel` など | 送った値の誤り。タグ・属性は一覧に無い名前なら `createMissing=true`。manifest の誤りは `part` に欄の名前 |
+| 401 | `unauthorized` | トークンが取り消された。動かし直せばクライアントが許可を求め直す |
+| 403 | `scopeNotGranted` | 許可が足りない（上の「許可」） |
+| 403 | `requestBlocked` | ［拒否］が続いて止められた。Chmonos の設定の「止めているソフト」で外す |
+| 404 | `itemNotFound` など | 無い ID |
+| 409 | `itemBeingEdited` | 使う人が編集画面で開いている。閉じてからもう一度 |
+| 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
+| 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
+| — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
+
+## 詳しくは
+
+- 全部の道と答えの形：`http://127.0.0.1:39847/v1/openapi.json`（トークンなしで読める）
+- 使い方の説明（日本語）：Chmonos のマニュアルの「API」の章
+- PowerShell の見本：リポジトリの `tools/plugin-sample/`
