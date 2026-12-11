@@ -122,9 +122,8 @@
                     <TextBlock Text="{Binding HiddenByRegisteredZipText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0"
                                ToolTip="元のzipを消すと、中身として一覧に戻ります。" DockPanel.Dock="Right"
                                Visibility="{Binding HasHiddenByRegisteredZip, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <TextBlock Text="商品IDが決まらなかったファイルです。商品IDを登録するか、管理対象から除外します。"
-                               ToolTip="商品IDが決まらなかったファイルです。商品IDを登録するか、管理対象から除外します。"
-                               Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" />
+                    <!-- 常に出していた画面の説明（「商品IDが決まらなかったファイルです…」）は消した（2026-12-11・設計 A）。毎回読む物ではなく、右の知らせと1行を取り合っていた。空のときの文が同じことを言う -->
+                    <Border />
                 </DockPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -148,9 +147,10 @@
                             Visibility="{Binding HasSettled, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="{Binding SettledText}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <!-- 正しく結び付いたかを、その場で商品ページで確かめる（動線の点検 D3） -->
-                    <Button Content="最後に登録した商品を開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
-                            VerticalAlignment="Center" Command="{Binding OpenLastSettledCommand}"
+                    <!-- 正しく結び付いたかを、その場で商品ページで確かめる（動線の点検 D3）。主役は「登録したものを編集する」なので、字だけの控えめなボタンにする（2026-12-11・設計 A） -->
+                    <Button Content="最後に登録した商品を開く" Margin="0,0,8,0" BorderThickness="0" Background="Transparent" FontSize="12"
+                            Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Command="{Binding OpenLastSettledCommand}"
+                            AutomationProperties.AutomationId="ResolveOpenLastSettled"
                             ToolTip="最後に登録した商品のページを開きます。" />
                     <Button Content="登録したものを編集する" Style="{StaticResource PrimaryButton}"
                             Command="{Binding SendSettledToEditCommand}" />
