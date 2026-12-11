@@ -363,6 +363,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             parameter => LinkProjectAsync(parameter as UnityProjectRowViewModel).Forget(),
             parameter => parameter is UnityProjectRowViewModel);
         UnlinkProjectCommand = new RelayCommand(() => LinkProjectAsync(null).Forget(), () => HasProject);
+        ToggleProjectPickerCommand = new RelayCommand(() => SetProjectPickerOpen(!_projectPickerOpen));
         RefreshProjectsCommand = new RelayCommand(() => LoadProjectsAsync().Forget());
         OpenProjectFolderCommand = new RelayCommand(
             () => ExplorerReveal.RevealAsync(Record.UnityProject).Forget(), () => HasProject);
@@ -1583,6 +1584,29 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public bool HasProjectCandidates => ProjectCandidates.Count > 0;
 
+    /// <summary>
+    /// 「紐付ける先」の一覧を出すか。紐付けていない間は出す（そのための一覧）。紐付け済みは「変更…」で開くまで畳む。
+    /// 開いたままだと高さ 260 までの一覧が下の VPM・メモを押し下げる（Gemini のレビュー H3・ユーザ判断 2026-12-11）
+    /// </summary>
+    public bool ShowProjectPicker => !HasProject || _projectPickerOpen;
+
+    private bool _projectPickerOpen;
+
+    /// <summary>紐付け済みのときの「変更…」。開いている間は「閉じる」。</summary>
+    public string ProjectPickerButtonText => _projectPickerOpen ? "閉じる" : "変更…";
+
+    public string ProjectPickerToggleName => _projectPickerOpen ? "紐付ける先の一覧を閉じる" : "紐付け先を変更する";
+
+    public RelayCommand ToggleProjectPickerCommand { get; }
+
+    private void SetProjectPickerOpen(bool open)
+    {
+        _projectPickerOpen = open;
+        OnPropertyChanged(nameof(ShowProjectPicker));
+        OnPropertyChanged(nameof(ProjectPickerButtonText));
+        OnPropertyChanged(nameof(ProjectPickerToggleName));
+    }
+
     // ---- 状態表示 ----
 
     public string Status
@@ -1756,7 +1780,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             nameof(Record), nameof(AvatarText), nameof(AvatarIcon), nameof(HasMembers), nameof(HasImages),
             nameof(CreatedText), nameof(UpdatedText), nameof(NameChanged), nameof(MemoChanged),
             nameof(HasProject), nameof(ProjectName), nameof(ProjectPath), nameof(ProjectMissing),
-            nameof(HasProjectCandidates), nameof(RecordedVpm),
+            nameof(HasProjectCandidates), nameof(ShowProjectPicker), nameof(RecordedVpm),
         })
         {
             OnPropertyChanged(name);
@@ -1821,6 +1845,9 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         await _services.Commands.ExecuteAsync(
             new UiCommand.SetModificationProject(Record.Id, row?.Candidate.Path));
 
+        // 付け替えたら一覧は畳む（選び終えたので。外したときは紐付け先が無いので出る）
+        SetProjectPickerOpen(false);
+
         ProjectNotice.Set(
             row is null
                 ? "Unityプロジェクトの紐付けを外しました。"
@@ -1850,7 +1877,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         var oldName = ProjectName;
         var canRelink = ProjectCandidates.Any(candidate => ModificationService.SamePath(candidate.Candidate.Path, oldPath));
         var how = canRelink
-            ? $"戻すときは、下の「紐付ける先」から「{oldName}」をもう一度選んでください。"
+            ? $"戻すときは、「変更…」で開く「紐付ける先」から「{oldName}」をもう一度選んでください。"
             : $"「{oldName}」に紐付け直すには、{UnityToolsText.AddProjectFirst(_tools, _services.Settings.ProjectManager)}";
         var what = row is null
             ? $"Unityプロジェクト「{oldName}」の紐付けを外します。"
