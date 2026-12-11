@@ -86,6 +86,11 @@ internal static partial class Scenes
 
         // 行のボタンの結果を、行の中と一覧の見出しの下へ移した（2026-10-04）。出る前（inbox-rows）と並べて、行が動かないことを見る
         // 途中で止まった操作の行（open 145）：続けられる物は「今すぐ続ける」、内容が変わって止めた物は「もう一度操作する」
+        // 乗せなくても出す行のボタン（zipで登録し直す）は、行に乗せて出る「商品ページを開く」に押されて右へ動かないこと（Gemini のレビュー N2・2026-12-11）。
+        // 乗せた状態は台では作れないので、乗せたときに出る並びに実値の Visibility を置いて同じ姿にする
+        new Scene("inbox-action-always", "通知：乗せなくても出す行のボタン（zipで登録し直す）。乗せていない状態", context => InboxActionAlwaysAsync(context, hover: false)),
+        new Scene("inbox-action-always-hover", "通知：乗せなくても出す行のボタン（zipで登録し直す）。乗せたときの並び（商品ページを開く）を出した状態。ボタンは動かない", context => InboxActionAlwaysAsync(context, hover: true)),
+
         new Scene("inbox-unfinished", "通知：途中で止まった操作の行。「今すぐ続ける」と「もう一度操作する」", async context =>
         {
             var day = new DateTimeOffset(2026, 11, 19, 21, 0, 0, TimeSpan.FromHours(9));
@@ -629,5 +634,51 @@ internal static partial class Scenes
         var inbox = context.Screen<InboxViewModel>();
         await SceneContext.UntilAsync(() => inbox.Archive?.Lines.OfType<InboxRowLine>().Count() == 2, "保管した通知の行が並ぶ");
         return inbox;
+    }
+
+    /// <summary>「zipで登録し直す」を出す行を1つ。商品を指すので、乗せたときに「商品ページを開く」も出る</summary>
+    private static async Task<Shot> InboxActionAlwaysAsync(SceneContext context, bool hover)
+    {
+        var folder = Fake.Folder(@"展開物\registered_folder");
+        var item = await context.Fake.ItemAsync("9900511", "作り物の衣装（登録し直しの行）", record => record with
+        {
+            Local = record.Local with
+            {
+                LocalFolders = [new LocalFolderRecord { Path = folder, FileCount = 1, TotalBytes = 5 }],
+            },
+        });
+        await context.Seed.Notifications.SaveAsync(
+        [
+            new NotificationRecord
+            {
+                Id = $"archive-found:{folder}",
+                Kind = NotificationKind.ArchiveFoundForFolder,
+                ItemId = item.Id,
+                Title = "作り物の衣装（登録し直しの行）",
+                Detail = string.Empty,
+                CreatedAt = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.FromHours(9)),
+            },
+        ]);
+
+        var main = await context.StartAsync();
+        main.ShowInboxCommand.Execute(null);
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+
+        var inbox = context.Screen<InboxViewModel>();
+        await SceneContext.UntilAsync(() => inbox.Lines.OfType<InboxRowLine>().Count() == 1, "知らせの行が1つ並ぶ");
+        await context.SettleAsync();
+
+        if (hover)
+        {
+            // 乗せたときに出る並び（商品ページを開く・エクスプローラで開く）。実値は書式の切り替えより強いので、乗せた姿になる
+            var panel = Look.All<System.Windows.Controls.StackPanel>(root)
+                .First(entry => entry.Children.OfType<System.Windows.Controls.Button>().Any(button =>
+                    System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "InboxRowOpenItem"));
+            panel.Visibility = System.Windows.Visibility.Visible;
+            await context.SettleAsync();
+        }
+
+        return new Shot(root);
     }
 }

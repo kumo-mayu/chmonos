@@ -181,6 +181,15 @@
                                     前は乗せた・離れたの知らせで出し入れしていたので、キーボードからは届かなかった。
                                     中のボタンにフォーカスが移っても、行の中にある間は消えない
                                 -->
+                                <!--
+                                    乗せなくても出す行のボタン（「zipで登録し直す」。ユーザ判断 2026-11-19）は、乗せた時だけ出る並びより左（日時のすぐ右）に置く。
+                                    後ろに置くと、行に乗せるたびに右へ押されて、押そうとしたボタンが逃げた（Gemini のレビュー N2・2026-12-11）
+                                -->
+                                <Button Content="{Binding ActionText}" Style="{StaticResource SmallButton}"
+                                        AutomationProperties.AutomationId="InboxRowAction"
+                                        Margin="14,0,0,0" Command="{Binding ActionCommand}" VerticalAlignment="Center"
+                                        ToolTip="{Binding ActionTip}"
+                                        Visibility="{Binding ShowsActionAlways, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 <StackPanel Orientation="Horizontal" Margin="14,0,0,0"
                                             VerticalAlignment="Center">
                                     <StackPanel.Style>
@@ -215,12 +224,6 @@
                                         ToolTip="そのJSONのある場所を開きます。"
                                         Visibility="{Binding HasReveal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
-                                <!-- 乗せなくても出す行のボタン（「zipで登録し直す」。ユーザ判断 2026-11-19）。乗せた時の並びの後ろに続く -->
-                                <Button Content="{Binding ActionText}" Style="{StaticResource SmallButton}"
-                                        AutomationProperties.AutomationId="InboxRowAction"
-                                        Margin="8,0,0,0" Command="{Binding ActionCommand}" VerticalAlignment="Center"
-                                        ToolTip="{Binding ActionTip}"
-                                        Visibility="{Binding ShowsActionAlways, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 <!--
                                     押した行のボタンの途中経過と失敗。ボタンは指した間だけ出るので、離れても読めるよう外に置く。
                                     同じ段なので行の高さは変わらない。長い文は1行で切り、全部は吹き出しで読む
