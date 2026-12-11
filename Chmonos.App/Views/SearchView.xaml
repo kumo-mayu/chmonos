@@ -1442,33 +1442,18 @@
 
                                       <!--
                                           出すもの（対応アバターだけ・ユーザ判断 2026-09-16・案C）。商品を「対応が書いてある」と「対応の指定が無い」に分け、
-                                          どちらを出すかを印で選ぶ。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品がある。
-                                          件数は他の条件を当てたうえでの数。最後の1つは外せない。
-                                          初めは畳み、見出しに今の値を書く（ユーザ判断 2026-11-27。「範囲」と同じ形）
+                                          どちらを出すかを選ぶ。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品がある。件数は他の条件を当てたうえでの数。
+                                          全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、畳んで見出しに今の値を書いていた）。
+                                          プルダウン1つなら今の値がそのまま読めるので畳まない
                                       -->
-                                      <Expander Style="{StaticResource TriangleExpander}" Margin="0,6,0,0" IsExpanded="{Binding IsShownExpanded, Mode=TwoWay}"
-                                                AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Shown'}"
-                                                AutomationProperties.Name="表示するもの"
-                                                Visibility="{Binding HasGroups, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                      <Expander.Header>
-                                          <TextBlock Text="{Binding ShownHeader}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Text}" />
-                                      </Expander.Header>
-                                      <StackPanel Margin="30,4,0,0">
-                                          <CheckBox IsChecked="{Binding ShowMatched, Mode=TwoWay}"
-                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowMatched'}"
-                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}対応している商品を表示{0}}"
-                                                    ToolTip="選んだアバターに対応している商品を表示します。">
-                                              <TextBlock Text="{Binding MatchedLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
-                                          </CheckBox>
-                                          <CheckBox IsChecked="{Binding ShowUnspecified, Mode=TwoWay}" Margin="0,3,0,0"
-                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowUnspecified'}"
-                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}対応の指定が無い商品を表示{0}}"
-                                                    ToolTip="対応アバターが書かれていない商品も表示します。">
-                                              <TextBlock Text="{Binding UnspecifiedLabel}" FontSize="12" TextWrapping="Wrap"
-                                                         Foreground="{DynamicResource Text}" />
-                                          </CheckBox>
+                                      <StackPanel Margin="0,8,0,0" Visibility="{Binding HasGroups, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                          <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                                          <ComboBox ItemsSource="{Binding RecordOptions}" SelectedItem="{Binding SelectedRecord, Mode=TwoWay}"
+                                                    DisplayMemberPath="Display" Height="28" FontSize="12.5"
+                                                    ToolTip="対応の指定が無い商品は、対応アバターが書かれていない商品です。"
+                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Records'}"
+                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}表示するもの{0}}" />
                                       </StackPanel>
-                                      </Expander>
                                     </StackPanel>
                                 </DataTemplate>
 
@@ -2081,23 +2066,16 @@
                                         </StackPanel>
                                         <!--
                                             表示するもの（ユーザ判断 2026-11-10・案X。対応アバターと同じ作り）。足したときは上だけ、「条件をクリア」で両方（何も絞らない）。
-                                            件数は他の条件を当てたうえでの数（上は日数の範囲に入る物）。最後の1つは外せない
+                                            件数は他の条件を当てたうえでの数（上は日数の範囲に入る物）。
+                                            全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、最後の1つは外せなかった）
                                         -->
                                         <StackPanel Margin="0,8,0,0">
                                             <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
-                                            <CheckBox IsChecked="{Binding ShowRecorded, Mode=TwoWay}"
-                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowRecorded'}"
-                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録のある商品を表示{0}}"
-                                                      ToolTip="選んだ期間に記録のある商品を表示します。">
-                                                <TextBlock Text="{Binding RecordedLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
-                                            </CheckBox>
-                                            <CheckBox IsChecked="{Binding ShowUnrecorded, Mode=TwoWay}" Margin="0,3,0,0"
-                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowUnrecorded'}"
-                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録の無い商品を表示{0}}"
-                                                      ToolTip="この記録がまだ無い商品も表示します。">
-                                                <TextBlock Text="{Binding UnrecordedLabel}" FontSize="12" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource Text}" />
-                                            </CheckBox>
+                                            <ComboBox ItemsSource="{Binding RecordOptions}" SelectedItem="{Binding SelectedRecord, Mode=TwoWay}"
+                                                      DisplayMemberPath="Display" Height="28" FontSize="12.5"
+                                                      ToolTip="記録の無い商品は、この記録がまだ無い商品です。"
+                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Records'}"
+                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}表示するもの{0}}" />
                                         </StackPanel>
                                         <Button Content="新しい順に並べる" Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"
                                                 HorizontalAlignment="Left" Height="28" FontSize="12" Padding="10,0" Margin="0,8,0,0"

@@ -16,14 +16,13 @@ public class SearchAvatarOptionsTests
         ListModule.ViaBaseLabel, flagDefault: true, isUnspecified: (_, _) => false);
 
     [Fact]
-    public void 範囲と表示するものは初めは畳み_見出しに既定の値を書く()
+    public void 範囲は初めは畳み_見出しに既定の値を書き_表示するものは対応している商品のみ()
     {
         var module = Avatar();
 
         Assert.False(module.IsRangeExpanded);
-        Assert.False(module.IsShownExpanded);
         Assert.Equal("範囲：素体経由", module.RangeHeader);
-        Assert.Equal("表示するもの：対応している商品", module.ShownHeader);
+        Assert.Equal(ExtensionRecordChoice.MatchedKey, module.SelectedRecord.Key);
     }
 
     [Theory]
@@ -44,15 +43,15 @@ public class SearchAvatarOptionsTests
     }
 
     [Fact]
-    public void 表示するものの見出しは今の値()
+    public void 表示するものの三択は今の値()
     {
         var module = Avatar();
 
         module.ShowUnspecified = true;
-        Assert.Equal("表示するもの：対応している商品と指定が無い商品", module.ShownHeader);
+        Assert.Equal(SearchModuleConditions.BothKey, module.SelectedRecord.Key);
 
         module.ShowMatched = false;
-        Assert.Equal("表示するもの：対応の指定が無い商品", module.ShownHeader);
+        Assert.Equal(ExtensionRecordChoice.UnspecifiedKey, module.SelectedRecord.Key);
     }
 
     [Fact]
@@ -86,13 +85,13 @@ public class SearchAvatarOptionsTests
         });
 
         Assert.Equal("範囲：変換経由", module.RangeHeader);
-        Assert.Equal("表示するもの：対応している商品と指定が無い商品", module.ShownHeader);
+        Assert.Equal(SearchModuleConditions.BothKey, module.SelectedRecord.Key);
         Assert.Contains(nameof(ListModule.RangeHeader), changed);
-        Assert.Contains(nameof(ListModule.ShownHeader), changed);
+        Assert.Contains(nameof(ListModule.SelectedRecord), changed);
 
         module.Clear();
         Assert.Equal("範囲：素体経由", module.RangeHeader);
-        Assert.Equal("表示するもの：対応している商品", module.ShownHeader);
+        Assert.Equal(ExtensionRecordChoice.MatchedKey, module.SelectedRecord.Key);
     });
 
     [Fact]
@@ -133,4 +132,28 @@ public class SearchAvatarOptionsTests
         Assert.Contains("（素体経由を除く）", module.SummaryText, StringComparison.Ordinal);
         Assert.Contains("（変換経由を含める）", module.SummaryText, StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// 「表示するもの」の三択（ユーザ判断 2026-12-11・Q4）。保存する形は前のチェック2つの真偽のまま（前の保存した検索がそのまま読める）
+    /// </summary>
+    [Theory]
+    [InlineData(1, false, true)]
+    [InlineData(2, true, true)]
+    [InlineData(0, true, false)]
+    public void 表示するものの三択は_保存する形が前のチェック2つと同じ(int option, bool matched, bool unspecified) => UiThread.Run(() =>
+    {
+        var module = Avatar();
+        module.Load(new SearchModuleState { Kind = "Avatar", Items = ["A"] });
+        Assert.Equal(["対応している商品のみ", "対応の指定が無い商品のみ", "両方"], module.RecordOptions.Select(o => o.Label));
+
+        module.SelectedRecord = module.RecordOptions[option];
+        var saved = module.Save();
+        Assert.Equal(matched, saved.ShowMatched);
+        Assert.Equal(unspecified, saved.ShowUnspecified);
+
+        // 保存した物を読み直すと同じ選択肢に戻る
+        var again = Avatar();
+        again.Load(saved);
+        Assert.Same(again.RecordOptions[option], again.SelectedRecord);
+    });
 }

@@ -195,6 +195,9 @@ public sealed class ListModule : SearchModule
     private bool _showUnspecified;
     private int _matchedCount = -1;
     private int _unspecifiedCount = -1;
+
+    // 「表示するもの」の三択（ユーザ判断 2026-12-11・Q4）。正本は2つの真偽のまま（保存した検索・状態の形を変えない）
+    private readonly ExtensionRecordChoice _shown = new("対応している商品のみ", "対応の指定が無い商品のみ");
     private readonly Func<ItemRecord, SearchModuleContext, bool, bool>? _includeMatches;
     private readonly string? _includeLabel;
     private bool _includeOn;
@@ -441,7 +444,6 @@ public sealed class ListModule : SearchModule
     public bool HasRange => IsAvatar && Chips.Count > 0;
 
     private bool _isRangeExpanded;
-    private bool _isShownExpanded;
 
     /// <summary>
     /// 「範囲」を開いているか。初めは畳み、見出しに今の値を書く（ユーザ判断 2026-11-27）。
@@ -453,13 +455,6 @@ public sealed class ListModule : SearchModule
         set => SetField(ref _isRangeExpanded, value);
     }
 
-    /// <summary>「表示するもの」を開いているか（初めは畳む。覚え方は <see cref="IsRangeExpanded"/> と同じ）。</summary>
-    public bool IsShownExpanded
-    {
-        get => _isShownExpanded;
-        set => SetField(ref _isShownExpanded, value);
-    }
-
     /// <summary>畳んだ「範囲」の見出し。畳んだままでも、どこまで当てているかが読めるように今の値を書く。</summary>
     public string RangeHeader => "範囲：" + (_flag, _viaConversion) switch
     {
@@ -469,13 +464,37 @@ public sealed class ListModule : SearchModule
         _ => "直接の対応のみ",
     };
 
-    /// <summary>畳んだ「表示するもの」の見出し（最後の1つは外せないので、両方切った形は無い）。</summary>
-    public string ShownHeader => "表示するもの：" + (_showMatched, _showUnspecified) switch
+    /// <summary>
+    /// 「表示するもの」の三択（対応している商品のみ・対応の指定が無い商品のみ・両方。件数付き）。
+    /// 前はチェック2つを畳んで見出しに今の値を書いていた（2026-11-27）が、プルダウン1つなら畳まなくても今の値が読める
+    /// </summary>
+    public IReadOnlyList<ChoiceOption> RecordOptions => _shown.Options;
+
+    /// <summary>選んだ「表示するもの」。ComboBox は ItemsSource を替える時に null を書き戻すので、null は無視する。</summary>
+    public ChoiceOption SelectedRecord
     {
-        (true, true) => "対応している商品と指定が無い商品",
-        (true, false) => "対応している商品",
-        _ => "対応の指定が無い商品",
-    };
+        get => _shown.OptionOf(_showMatched, _showUnspecified);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            var (matched, unspecified) = ExtensionRecordChoice.FlagsOf(value);
+            if (matched == _showMatched && unspecified == _showUnspecified)
+            {
+                return;
+            }
+
+            _showMatched = matched;
+            _showUnspecified = unspecified;
+            OnPropertyChanged(nameof(ShowMatched));
+            OnPropertyChanged(nameof(MatchModeDimmed));
+            OnPropertyChanged(nameof(ShowUnspecified));
+            NotifyChanged();
+        }
+    }
 
     /// <summary>
     /// 見出しの今の値を、値の変わる道（押した・他の画面から渡した・クリア・状態を戻した）のどれでも出し直す。
@@ -489,7 +508,7 @@ public sealed class ListModule : SearchModule
                 OnPropertyChanged(nameof(RangeHeader));
                 break;
             case nameof(ShowMatched) or nameof(ShowUnspecified):
-                OnPropertyChanged(nameof(ShownHeader));
+                OnPropertyChanged(nameof(SelectedRecord));
                 break;
             case nameof(HasFlag):
                 OnPropertyChanged(nameof(ShowsPlainFlag));
@@ -867,6 +886,7 @@ public sealed class ListModule : SearchModule
         _matchedCount = items.Count(item => !_isUnspecified(item, context) && condition.MatchesKeys(item, context));
         OnPropertyChanged(nameof(MatchedLabel));
         OnPropertyChanged(nameof(UnspecifiedLabel));
+        _shown.SetCounts(_matchedCount, _unspecifiedCount);
     }
 
     protected override SearchModuleState Write(SearchModuleState state)

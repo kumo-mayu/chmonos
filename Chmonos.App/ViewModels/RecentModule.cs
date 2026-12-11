@@ -65,6 +65,9 @@ public sealed class RecentModule : SearchModule
     private bool _showRecorded = true;
     private bool _showUnrecorded;
 
+    // 「表示するもの」の三択（ユーザ判断 2026-12-11・Q4。対応アバター・プラグインの情報とそろえた）。正本は2つの真偽のまま（保存した検索・状態の形を変えない）
+    private readonly ExtensionRecordChoice _shown = new();
+
     /// <summary>各かたまりの件数（他の条件を当てたうえで）。まだ数えていなければ -1 で、数を添えない。</summary>
     private int _recordedCount = -1;
     private int _unrecordedCount = -1;
@@ -333,6 +336,36 @@ public sealed class RecentModule : SearchModule
 
     public string UnrecordedLabel => _unrecordedCount < 0 ? "記録の無い商品" : $"記録の無い商品（{_unrecordedCount}）";
 
+    /// <summary>「表示するもの」の三択（記録のある商品のみ・記録の無い商品のみ・両方。件数付き）。</summary>
+    public IReadOnlyList<ChoiceOption> RecordOptions => _shown.Options;
+
+    /// <summary>選んだ「表示するもの」。ComboBox は ItemsSource を替える時に null を書き戻すので、null は無視する。</summary>
+    public ChoiceOption SelectedRecord
+    {
+        get => _shown.OptionOf(_showRecorded, _showUnrecorded);
+        set
+        {
+            if (value is null)
+            {
+                return;
+            }
+
+            var (recorded, unrecorded) = ExtensionRecordChoice.FlagsOf(value);
+            if (recorded == _showRecorded && unrecorded == _showUnrecorded)
+            {
+                return;
+            }
+
+            _showRecorded = recorded;
+            _showUnrecorded = unrecorded;
+            OnPropertyChanged(nameof(ShowRecorded));
+            OnPropertyChanged(nameof(ShowUnrecorded));
+            OnPropertyChanged(nameof(SelectedRecord));
+            OnPropertyChanged(nameof(SummaryText));
+            NotifyChanged();
+        }
+    }
+
     /// <summary>
     /// **最後の1つは外させない**（対応アバターと同じ）。両方を切ると何も出ない。切ろうとした印は、画面に戻すために通知だけ出す。
     /// </summary>
@@ -350,6 +383,7 @@ public sealed class RecentModule : SearchModule
 
         OnPropertyChanged(nameof(ShowRecorded));
         OnPropertyChanged(nameof(ShowUnrecorded));
+        OnPropertyChanged(nameof(SelectedRecord));
         if (field == value)
         {
             OnPropertyChanged(nameof(SummaryText));
@@ -404,6 +438,7 @@ public sealed class RecentModule : SearchModule
         _unrecordedCount = unrecorded;
         OnPropertyChanged(nameof(RecordedLabel));
         OnPropertyChanged(nameof(UnrecordedLabel));
+        _shown.SetCounts(_recordedCount, _unrecordedCount);
     }
 
     /// <summary>
@@ -569,6 +604,7 @@ public sealed class RecentModule : SearchModule
         _showUnrecorded = true;
         OnPropertyChanged(nameof(ShowRecorded));
         OnPropertyChanged(nameof(ShowUnrecorded));
+        OnPropertyChanged(nameof(SelectedRecord));
         OnPropertyChanged(nameof(LowDays));
         OnPropertyChanged(nameof(HighDays));
         OnPropertyChanged(nameof(LowPosition));
@@ -619,6 +655,7 @@ public sealed class RecentModule : SearchModule
         _showRecorded = state.ShowMatched || !_showUnrecorded;
         OnPropertyChanged(nameof(ShowRecorded));
         OnPropertyChanged(nameof(ShowUnrecorded));
+        OnPropertyChanged(nameof(SelectedRecord));
 
         // 区切った範囲の右端より先の上限は「それより前もすべて」と同じに読む（画面のつまみも右端に出る）
         if (_period != RecentPeriod.All)

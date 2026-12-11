@@ -3,7 +3,8 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「プラグインの情報」の「表示するもの」の三択（記録のある商品のみ・記録の無い商品のみ・両方）。単独の欄の部品と group の部品が持つ。
+/// 「表示するもの」の三択（記録のある商品のみ・記録の無い商品のみ・両方）。条件「プラグインの情報」（単独の欄・group）で始め、
+/// 対応アバター（`ListModule`）と最近（`RecentModule`）も同じ三択にそろえた（ユーザ判断 2026-12-11・Q4。前はどちらもチェック2つ）。選択肢の名前は条件ごとに渡す。
 ///
 /// 前はチェック2つ（記録のある商品・記録の無い商品）で、最後の1つを外せない作りだった。ユーザ指摘（2026-12-05「ここは"ある/ない/両方"で選べるべき」）で、
 /// お気に入りの条件と同じプルダウンの三択にした。チェック2つの組のうち両方外した物は作らないので、残る3つの組がそのまま三択に当たる。
@@ -16,13 +17,13 @@ public sealed class ExtensionRecordChoice
 
     public const string UnspecifiedKey = "unspecified";
 
-    public ExtensionRecordChoice()
+    public ExtensionRecordChoice(string matchedLabel = "記録のある商品のみ", string unspecifiedLabel = "記録の無い商品のみ")
     {
         // 先頭が足した時の既定（記録のある商品のみ）。「両方」は全部の条件で最後に置く（ChoiceModule と同じ）
         Options =
         [
-            new ChoiceOption(MatchedKey, "記録のある商品のみ"),
-            new ChoiceOption(UnspecifiedKey, "記録の無い商品のみ"),
+            new ChoiceOption(MatchedKey, matchedLabel),
+            new ChoiceOption(UnspecifiedKey, unspecifiedLabel),
             new ChoiceOption(SearchModuleConditions.BothKey, "両方"),
         ];
     }

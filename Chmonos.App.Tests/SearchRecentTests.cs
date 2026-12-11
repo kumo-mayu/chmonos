@@ -602,4 +602,28 @@ public class SearchRecentTests
 
         Assert.Equal("9901202", search.ListItems.First().Item.Id);
     });
+
+    /// <summary>「表示するもの」の三択（ユーザ判断 2026-12-11・Q4）。正本は前のチェック2つの真偽で、件数は選択肢に出す</summary>
+    [Fact]
+    public void 表示するものの三択は_チェック2つの真偽と件数に当たる()
+    {
+        var module = Viewed();
+        Assert.Same(module.RecordOptions[0], module.SelectedRecord);
+
+        module.SelectedRecord = module.RecordOptions[1];
+        Assert.False(module.ShowRecorded);
+        Assert.True(module.ShowUnrecorded);
+
+        module.SelectedRecord = module.RecordOptions[2];
+        Assert.True(module.ShowRecorded);
+        Assert.True(module.ShowUnrecorded);
+
+        module.ShowRecorded = false;
+        Assert.Same(module.RecordOptions[1], module.SelectedRecord);
+
+        module.SelectedRecord = module.RecordOptions[0];
+        SetRange(module, 0, 6);
+        module.RefreshCounts(Items, Context);
+        Assert.Equal(["記録のある商品のみ（3）", "記録の無い商品のみ（1）", "両方（4）"], module.RecordOptions.Select(o => o.Display));
+    }
 }
