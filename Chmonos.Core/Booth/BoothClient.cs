@@ -6,8 +6,7 @@ namespace Chmonos.Core.Booth;
 
 /// <summary>
 /// 問い合わせの結果の大分け。一時的な失敗の中の見分け（つながらない・5xx・429・受け取らずに捨てた）は
-/// <see cref="BoothFetchResult{T}"/> の印（<c>IsUnreachable</c>・<c>IsServerError</c>・<c>IsRateLimited</c>・<c>IsRejected</c>）で持つ
-/// （洗い出し Q12・2026-11-10：形は変えず、説明だけ今に合わせる）。
+/// <see cref="BoothFetchResult{T}"/> の印（<c>IsUnreachable</c>・<c>IsServerError</c>・<c>IsRateLimited</c>・<c>IsRejected</c>）で持つ。
 /// </summary>
 public enum BoothFetchStatus
 {
@@ -42,14 +41,14 @@ public sealed class BoothFetchResult<T>
     ///
     /// 5xx・429・読めない応答は BOOTH が応答しているので立てない。
     /// 取り込みはこれが続いたら段を打ち切り（ネットにつながっていないのに全件を再試行で回ると、止まって見える）、
-    /// 画面は「BOOTHの不調」ではなく「ネットにつながっていない」と言い分ける（ユーザ判断 2026-09-29）。
+    /// 画面は「BOOTHの不調」ではなく「ネットにつながっていない」と言い分ける（ユーザ判断）。
     /// </summary>
     public bool IsUnreachable { get; init; }
 
     /// <summary>
     /// BOOTH が 5xx（サーバの不調）を返したか。状態としては一時エラー。
     /// 続いたら打ち切りに数える（<see cref="BoothOutageWatch"/>）。落ちている間も全件を再試行で回ると、
-    /// 復旧に時間の掛かる相手へ問い合わせを重ね続けるため（ユーザ判断 2026-09-29）
+    /// 復旧に時間の掛かる相手へ問い合わせを重ね続けるため（ユーザ判断）
     /// </summary>
     public bool IsServerError { get; init; }
 
@@ -138,7 +137,7 @@ public interface IBoothClient
 /// BOOTHへの取得。サーバに負荷をかけないよう、リクエストは必ず直列で、1件ごとに間隔を空ける。
 /// 並列化はしない（pixiv共通規約の「短時間の機械的な大量操作」を避けるため）。
 ///
-/// **直列と間隔は、同じ PC で動く全部のプロセスを合わせて守る**（<see cref="BoothMachineGate"/>。2026-09-30）。
+/// **直列と間隔は、同じ PC で動く全部のプロセスを合わせて守る**（<see cref="BoothMachineGate"/>）。
 /// このクラスの中の門（<see cref="PriorityGate"/>）は1つのプロセスの中の順番（優先順位）を決め、
 /// PC の門は、保存先の違うアプリ・評価台・道具が同時に出ないようにする。
 ///
@@ -376,7 +375,7 @@ public sealed class BoothClient : IBoothClient
     }
 
     /// <summary>
-    /// 範囲が指定されていなければ**一番下の段**として扱う（ユーザ判断 2026-09-21・Q4）。
+    /// 範囲が指定されていなければ**一番下の段**として扱う（ユーザ判断）。
     ///
     /// 前は取り込みの本体（②）を既定にしていたので、**段を付け忘れた問い合わせが
     /// 他を押しのける側に倒れていた**。一番下にしておけば、付け忘れは人を待たせない側に倒れる。
@@ -393,10 +392,10 @@ public sealed class BoothClient : IBoothClient
     private static readonly AsyncLocal<OperationHold?> Hold = new();
 
     /// <summary>
-    /// 人が押した1つの操作（「商品情報を取り直す」の JSON と商品ページなど）の問い合わせを、門を離さずに続けて通す（ユーザ判断 2026-11-09・計画の 9）。
+    /// 人が押した1つの操作（「商品情報を取り直す」の JSON と商品ページなど）の問い合わせを、門を離さずに続けて通す（ユーザ判断・計画の 9）。
     ///
     /// 門は1本ごとに放すので、1本目が終わって2本目を頼むまでの一瞬に、待っている⑦の1本が先に通っていた。
-    /// ⑦が走っている間の取り直しが 2.1〜2.5秒 → 5.3〜5.8秒になった [実測 2026-11-09]。
+    /// ⑦が走っている間の取り直しが 2.1〜2.5秒 → 5.3〜5.8秒になった [実測]。
     /// この範囲の中では、最初の1本で門に入り、範囲を抜けるまで持ち続ける。**間隔（1.5秒）と PC の門は1本ごとに今どおり守る**
     /// （持つのはこのアプリの中の順番だけ）。範囲の中でも1本ずつしか通さない。
     /// 人が押した段（<see cref="BoothPriority.User"/> 以上）でなければ何もしない：⑦や取り込みが持つと、人の操作がその分待たされる。
@@ -805,7 +804,7 @@ public sealed class BoothClient : IBoothClient
         Func<HttpResponseMessage, CancellationToken, Task<T>> readBody,
         CancellationToken cancellationToken)
     {
-        // 最初に渡された先も、転送の先と同じ一覧で縛る（外部の点検 2026-10-06・ユーザ判断「縛る」）。
+        // 最初に渡された先も、転送の先と同じ一覧で縛る（ユーザ判断「縛る」）。
         // 画像の URL は商品の JSON（booth.images[].originalUrl）から来るので、相手の書いた先へそのまま出ていた。
         // 門に並ぶ前に断る（外れた先のために、ほかの問い合わせを待たせない）
         if (!Uri.TryCreate(url, UriKind.Absolute, out var first) || !IsAllowedTarget(first))
@@ -821,7 +820,7 @@ public sealed class BoothClient : IBoothClient
             if (attempt > 0)
             {
                 // ここで待つのは**こちらの決めた間合い**（2秒→8秒）だけ。ゲートの外なので、その間は他の問い合わせが進む。
-                // 相手が Retry-After で指示した待ちは、ゲートの中で全員に守らせる（<see cref="_quietUntil"/>・C15）。
+                // 相手が Retry-After で指示した待ちは、ゲートの中で全員に守らせる（<see cref="_quietUntil"/>）。
                 // 前はここで指示の分まで待っていたので、この1本が待つ間に他の商品が取りに行っていた
                 var wait = RetryDelays[attempt - 1];
 
@@ -897,7 +896,7 @@ public sealed class BoothClient : IBoothClient
         {
             turn = await WaitForTurnAsync(target, attempt, cancellationToken);
 
-            // **⑧（未確定の自動検索の先回り）は、間隔を待ち終えたときに誰かが並んでいれば譲る**（ユーザ判断 2026-11-11。「誰か」は⑦以上の待ち手）。
+            // **⑧（未確定の自動検索の先回り）は、間隔を待ち終えたときに誰かが並んでいれば譲る**（ユーザ判断。「誰か」は⑦以上の待ち手）。
             // 門は間隔を待つ間も持つので、門が空いているときに⑧が入ると、待っている1.5秒の間に押された操作が⑧の1本の後ろになる。
             // 送る前なので、譲っても最後の問い合わせの時刻は動かない（次の人は待たずに出られる）。
             // **譲るのは自分より急ぐ待ち手だけ**：判断の意図は「人の操作などを⑧の後ろにしない」こと。前は並んでいる数だけを見たので、
@@ -976,7 +975,7 @@ public sealed class BoothClient : IBoothClient
             }
 
             // 相手が待てと言ってきたら（429 に限らず 503 などでも）、**次の誰もが**その間は取りに行かない
-            // （ユーザ判断 C15：「BOOTH に待てと言われたら、他の商品も取りに行かずに待つ」）
+            // （ユーザ判断：「BOOTH に待てと言われたら、他の商品も取りに行かずに待つ」）
             var retryAfter = ReadRetryAfter(response);
             if (!response.IsSuccessStatusCode && retryAfter is { } instructed)
             {
@@ -1015,7 +1014,7 @@ public sealed class BoothClient : IBoothClient
                     : failed;
             }
 
-            // 広げた間隔は、成功が続いたら少しずつ戻す（C16）
+            // 広げた間隔は、成功が続いたら少しずつ戻す
             EaseBack();
             return BoothFetchResult<T>.Success(await readBody(response, deadline.Token));
         }
@@ -1030,7 +1029,7 @@ public sealed class BoothClient : IBoothClient
             // 理由は画面や取り込みの結果にそのまま出る。.NET の文（英語・内部の名前）は出さず、中身はログへ
             Diagnostics.AppLog.Error("BOOTHへの問い合わせ", exception);
             // 応答が来なかったことも結果に載せる。受け取る側が「BOOTHの不調」と「つながっていない」を言い分け、
-            // 取り込みは続いたら段を打ち切る（ユーザ判断 2026-09-29）
+            // 取り込みは続いたら段を打ち切る（ユーザ判断）
             return BoothFetchResult<T>.Unreachable(Services.FailureText.Cause(exception));
         }
         catch (OperationCanceledException canceled) when (
@@ -1117,7 +1116,7 @@ public sealed class BoothClient : IBoothClient
     }
 
     /// <summary>
-    /// 相手が Retry-After で指示した「この時刻までは来るな」。**ゲートの中で待つので、誰も追い越せない**（C15）。
+    /// 相手が Retry-After で指示した「この時刻までは来るな」。**ゲートの中で待つので、誰も追い越せない**。
     /// 付き合うのは設定の上限（既定60秒）まで。それより長い指示は、その1本は諦めて次回に回すが（前から同じ）、
     /// 他の問い合わせは上限の分だけは待つ——すぐ叩き直すと、同じ指示をもう一度受けるだけなので。
     /// ゲートの中でしか読み書きしない。
@@ -1170,7 +1169,7 @@ public sealed class BoothClient : IBoothClient
     ///
     /// 落ちたアプリの問い合わせは、相手の側ではまだ続いていることがある。「今終わった」とみなして間隔だけ空けると、
     /// 相手から見た間は応答にかかった分だけ短くなる（2つのプロセスで測ると、0.2 秒かかる応答の途中で落としたとき 1424 ms だった。
-    /// 2026-09-30・<c>experiments/BoothGateProbe</c>）。応答は手元の実測で 0.16〜0.3 秒なので、遅いときの分を見て 2 秒
+    ///<c>experiments/BoothGateProbe</c>）。応答は手元の実測で 0.16〜0.3 秒なので、遅いときの分を見て 2 秒
     /// （一時エラーの後に最初に待ち直す長さと同じ）。落ちるのは稀で、長めに取っても普段は効かない。
     /// </summary>
     private static readonly TimeSpan OrphanAllowance = TimeSpan.FromSeconds(2);
@@ -1297,7 +1296,7 @@ public sealed class BoothClient : IBoothClient
                 cancellationToken);
 
             // **タイマーは、頼んだ長さより少し早く鳴ることがある**（OS の刻み約16msの粗さで数えるので、待ち始めが刻みの途中だと
-            // その分だけ短い）。2つのプロセスで測ると、間が 1500 ms をわずかに切る回があった（2026-09-30・BoothGateProbe）。
+            // その分だけ短い）。2つのプロセスで測ると、間が 1500 ms をわずかに切る回があった（BoothGateProbe）。
             // 足りなければ、その分と刻み1つ分を待ち足す。
             // 大きく足りないときは待ち足さない——待ちを差し替えた試験（時計が進まない）で、前からどおり待ちを信じる
             var shortBy = wait - _clock.GetElapsedTime(startedWaitingAt, _clock.GetTimestamp());
@@ -1357,7 +1356,7 @@ public sealed class BoothClient : IBoothClient
     }
 
     /// <summary>
-    /// 広げた間隔を戻すまでの、続けて成功した回数（ユーザ判断 2026-09-21・C16）。
+    /// 広げた間隔を戻すまでの、続けて成功した回数（ユーザ判断）。
     ///
     /// **戻す道が無く、一度広がるとプロセスを終えるまでそのままだった。**
     /// 相手が「待て」と言った直後に戻すのは筋が通らないので、
