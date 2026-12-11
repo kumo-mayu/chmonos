@@ -100,6 +100,10 @@ public class SettingsResetAllTests
         Assert.EndsWith("\n\nこの操作は元に戻せません。", ResetSettingsDialogViewModel.Body);
         Assert.Equal("通知の保管に使う容量はそのままにする", ResetSettingsDialogViewModel.KeepArchiveCapacityText);
         Assert.True(dialog.KeepArchiveCapacity, "窓の既定はオン");
+
+        // 外したときの動き（既定の容量に戻り、閉じるときに超えた分が消える）を補足で言う
+        Assert.Contains("既定の 50MB に戻ります", ResetSettingsDialogViewModel.KeepArchiveCapacityNote);
+        Assert.Contains("アプリを閉じるときに", ResetSettingsDialogViewModel.KeepArchiveCapacityNote);
     });
 
     [Fact]
