@@ -6,7 +6,7 @@ namespace Chmonos.Core.Services;
 /// <summary>見つからない記録を消した（消す）数。</summary>
 /// <param name="Items">記録を消した商品の数。</param>
 /// <param name="Files">
-/// 消したファイルの数（同じハッシュは1件）。1つのファイルを2つ以上の商品が持てる（ユーザ判断 2026-11-11）ので、
+/// 消したファイルの数（同じハッシュは1件）。1つのファイルを2つ以上の商品が持てる（ユーザ判断）ので、
 /// 商品ごとの記録の数で数えると、窓が同じファイルを2件と言ってしまう。
 /// </param>
 /// <param name="Folders">消したフォルダの記録の数。</param>
@@ -15,7 +15,7 @@ namespace Chmonos.Core.Services;
 public sealed record MissingRecordCleanup(int Items, int Files, int Folders, int Unowned, int Failed = 0);
 
 /// <summary>
-/// 消す相手の控え（数えた時に「無い」と確かめた物）。消す時はこの範囲だけを見る（外部の点検 2026-10-07。
+/// 消す相手の控え（数えた時に「無い」と確かめた物）。消す時はこの範囲だけを見る（
 /// 前は消す時に全部を選び直していたので、確かめの窓を出している間に見回りが日時を付けた物まで消し、窓の件数を超えた）
 /// </summary>
 public sealed record MissingRecordPlan(
@@ -26,7 +26,7 @@ public sealed record MissingRecordPlan(
 public sealed record MissingRecordTargets(IReadOnlySet<string> Hashes, IReadOnlySet<string> Folders);
 
 /// <summary>
-/// 見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断 2026-10-07）。
+/// 見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断）。
 ///
 /// 大量に見つからなくなる（ダウンロードの置き場ごと消した・移した後で古い所を片付けた）と、「見つからない」のチップが
 /// 大量の商品に出続ける。1件ずつ判断して外すのは、件数が多いと我慢を強いるので、判断なしで片付けられるようにする。
@@ -34,7 +34,7 @@ public sealed record MissingRecordTargets(IReadOnlySet<string> Hashes, IReadOnly
 /// 次の取り込みで同じ商品へ戻るのを止める。見つからないだけの物は、後でファイルが戻れば取り込みでまた紐づいてよい。
 ///
 /// **消すのは「無い」と確かめられた物だけ**（見回りと同じ <see cref="FilePresenceProbe"/>）。今どこかに在る物・
-/// つながっていないドライブの上の物・同じ文字に別のディスクが来ている物・権限が無くて確かめられない物は残す（外部の点検 2026-10-07。
+/// つながっていないドライブの上の物・同じ文字に別のディスクが来ている物・権限が無くて確かめられない物は残す（
 /// 前は在るかを <c>File.Exists</c> だけで見ていて、権限が無い・別のディスクの物も「無い」として消せた）。
 /// 外した物・上書きで残った古い版（チップには数えない）も残す。商品そのもの（購入の記録・メモなど）は消さない。
 /// </summary>
@@ -112,7 +112,7 @@ public sealed class MissingRecordCleaner(DataStore store, Func<FilePresenceProbe
                     itemId,
                     local =>
                     {
-                        // 錠の中でもう一度確かめる（外部の点検 2026-10-07）。錠を待つ間に戻されたファイルの記録まで消さない
+                        // 錠の中でもう一度確かめる。錠を待つ間に戻されたファイルの記録まで消さない
                         before = local;
                         after = Strip(local, Find(local, probe) is var stillGone
                             ? new MissingRecordTargets(

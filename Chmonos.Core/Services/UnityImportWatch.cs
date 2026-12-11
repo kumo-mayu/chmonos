@@ -16,7 +16,7 @@ public enum UnityImportState
 
     /// <summary>
     /// 送った物は既に全部プロジェクトに入っていた（Unity は取り込み画面に「Nothing to import!」しか出さない）。次を出してよい。
-    /// 送ることの目的（プロジェクトに入っていること）は果たせているので、Cancel ではなく送れたと数える（ユーザ判断 2026-09-19）
+    /// 送ることの目的（プロジェクトに入っていること）は果たせているので、Cancel ではなく送れたと数える（ユーザ判断）
     /// </summary>
     AlreadyPresent,
 }

@@ -7,7 +7,7 @@ namespace Chmonos.Core.Services;
 public sealed record ItemChangeHistoryRead(IReadOnlyList<NotificationRecord> Records, bool HasDamage);
 
 /// <summary>
-/// 商品ページの「BOOTHでの変化の履歴」（ユーザ判断 2026-11-20）の元を集める。
+/// 商品ページの「BOOTHでの変化の履歴」（ユーザ判断）の元を集める。
 ///
 /// 前の本文は保存しないので、変化の記録は商品の更新の知らせ（<see cref="NotificationKind.ItemUpdated"/> の <see cref="NotificationRecord.Diffs"/>）にしか無い。
 /// 新しい知らせは <c>notifications.json</c>、件数の上限を超えた古い既読は保管庫（<see cref="NotificationArchive"/>）にあるので、両方を束ねる。

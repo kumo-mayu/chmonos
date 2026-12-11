@@ -42,13 +42,13 @@ public sealed record DuplicateGroup
     /// 1つ残して他を消したら空く量。
     ///
     /// <see cref="DuplicateKind.ArchiveAndUnpacked"/> では **zip をごみ箱へ移す前提**の値（zip の大きさ）。
-    /// 画面から移せるのは zip だけで、展開したフォルダは触らない（ユーザ判断 2026-11-20）。
+    /// 画面から移せるのは zip だけで、展開したフォルダは触らない（ユーザ判断）。
     /// </summary>
     public required long ReclaimableBytes { get; init; }
 
     /// <summary>
     /// <see cref="DuplicateKind.ArchiveAndUnpacked"/> の zip の大きさ（記録の値）。zip だけをごみ箱へ移す時に空く量
-    /// （ユーザ判断 2026-11-20）。この種類では <see cref="ReclaimableBytes"/> と同じ値。確認の窓に出す。
+    /// （ユーザ判断）。この種類では <see cref="ReclaimableBytes"/> と同じ値。確認の窓に出す。
     /// 別の種類の組では 0
     /// </summary>
     public long ArchiveBytes { get; init; }
@@ -68,8 +68,8 @@ public sealed record DuplicateGroup
 /// <list type="bullet">
 /// <item>商品をまたいだ同一ハッシュ。<c>StatsService.LogicalSizeOf</c> の
 /// <c>DistinctBy(Hash)</c> は1商品の中だけなので、別商品に同じファイルがあると
-/// 2回数えられる。2026-09-18 には「ほとんど起きない」として直さなかったが、1つのファイルを2つ以上の商品に付けられるようにした
-/// （ユーザ判断 2026-11-11 plan 27）ので、合計は <see cref="LibrarySizes"/> が商品をまたいで1回だけ数える。重複の一覧（<see cref="Find"/>）には商品をまたいでも出る。
+/// 2回数えられる。は「ほとんど起きない」として直さなかったが、1つのファイルを2つ以上の商品に付けられるようにした
+/// （ユーザ判断）ので、合計は <see cref="LibrarySizes"/> が商品をまたいで1回だけ数える。重複の一覧（<see cref="Find"/>）には商品をまたいでも出る。
 /// 同じ場所を2つの商品が持つだけなら、場所で数えるので重複には出ない</item>
 /// <item>zipと展開済フォルダの両方持ち。フォルダは <c>TotalBytes</c> を
 /// 丸ごと足すだけで、対応するzipと突き合わせていない</item>
@@ -200,7 +200,7 @@ public static class DuplicateFinder
                     ],
 
                     // 画面から移せるのは zip だけなので、空く量も zip の大きさにする。展開したフォルダの大きさで数えると、
-                    // 行・合計・並び（空く量の多い順）が実際に空く量とずれる（ユーザ判断 2026-11-20：A）
+                    // 行・合計・並び（空く量の多い順）が実際に空く量とずれる（ユーザ判断：A）
                     ReclaimableBytes = archiveFile.SizeBytes,
                     ArchiveBytes = archiveFile.SizeBytes,
                 };

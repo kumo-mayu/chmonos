@@ -4,7 +4,7 @@ using System.Text;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 日付の欄に打った文字を読む（検索の公開日・入手日・ユーザ案 2026-09-15）。
+/// 日付の欄に打った文字を読む（検索の公開日・入手日・ユーザ案）。
 ///
 /// - <c>2026/09/01</c>・<c>2026-9-1</c>・<c>2026.9.1</c>・<c>2026年9月1日</c>・<c>20260901</c>：その日
 /// - <c>9/1</c>：**今日以前で最も近い**その日（今日が 8月1日で <c>12/01</c> なら去年の 12月1日）
@@ -30,7 +30,7 @@ public static class DateText
             .Trim('/', ' ');
 
         var parts = folded.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        // 桁の多すぎる数（「20260920000」など）は int に入らず、Parse が投げて編集画面から抜けられなくなった（点検 2026-09-28）。
+        // 桁の多すぎる数（「20260920000」など）は int に入らず、Parse が投げて編集画面から抜けられなくなった。
         // 日付の部分は多くても8桁（yyyyMMdd）なので、それを超える物は読めない入力として返す
         if (parts.Length == 0 || parts.Any(part => part.Length > 8 || !part.All(char.IsAsciiDigit)))
         {

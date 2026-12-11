@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// Unity プロジェクトの <c>Packages/</c> に入っているパッケージ1つ（plan 40・ユーザ判断 2026-11-11）。
+/// Unity プロジェクトの <c>Packages/</c> に入っているパッケージ1つ（ユーザ判断）。
 /// </summary>
 /// <param name="Name">パッケージの名前（<c>jp.lilxyzw.liltoon</c>）。</param>
 /// <param name="DisplayName"><c>package.json</c> の表示名（<c>lilToon</c>）。読めなければ null。</param>
@@ -21,7 +21,7 @@ public sealed record VpmPackage(string Name, string? DisplayName, string? Versio
 /// Unity プロジェクトに VPM（VCC・ALCOM）で入っているパッケージを読む。**読むだけで、入れる・消す・版を変えるはしない。**
 ///
 /// なぜ控えるか：VPM で入っている物と同じ GUID・違う中身の物を unitypackage で取り込むと、Unity は <c>Assets/</c> に作らず、
-/// <c>Packages/</c> の中の VPM のファイルを黙って上書きする（2026-11-11 に確かめた。<c>docs/research/vpm-duplicate-guid.md</c>）。
+/// <c>Packages/</c> の中の VPM のファイルを黙って上書きする（確かめた。<c>docs/research/vpm-duplicate-guid.md</c>）。
 /// 送る前に重なりを言うには、どのフォルダがどの VPM かを知っている必要がある。
 ///
 /// 読む物は2つ：
@@ -92,7 +92,7 @@ public static class VpmPackages
         var entries = manifest is null ? null : ParseManifest(manifest);
 
         // VCC が書いている最中などで在るのに読めない・途中で切れている・ルートの形が違うと、manifest にだけある物が「消えた」と見える。
-        // 読めた文字だけで完全とすると、壊れた manifest を「全部外した」と履歴に書き、改変の控えも空にする（2026-11-13 の点検 件5）
+        // 読めた文字だけで完全とすると、壊れた manifest を「全部外した」と履歴に書き、改変の控えも空にする
         complete &= manifest is null ? !File.Exists(manifestPath) : entries is not null;
         return (Build(entries ?? [], folders), complete);
     }

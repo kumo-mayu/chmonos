@@ -13,7 +13,7 @@ namespace Chmonos.Core.Services;
 public sealed record UnityPackageEntry(string ZipPath, string EntryPath, long SizeBytes)
 {
     /// <summary>
-    /// 登録したフォルダ（展開してある物）の中のファイルか（ユーザ判断 2026-10-05・メモ65-③）。**取り出さずにそのまま Unity へ渡す。**
+    /// 登録したフォルダ（展開してある物）の中のファイルか（ユーザ判断）。**取り出さずにそのまま Unity へ渡す。**
     /// 包みの名前・候補の表記（「名前 (zip名)」の zip名がフォルダ名になる）・使った記録の場所の書き方は zip の中の物とそろえるので、
     /// 別の型にせず印1つで分ける。ハッシュ（<see cref="ZipHash"/>）は持たない（フォルダはハッシュを取らない）。
     /// </summary>
@@ -59,7 +59,7 @@ public sealed record UnityPackageAsset(string Guid, string Path);
 /// <summary>
 /// 商品が持つ unitypackage 1つの中身と、どの unitypackage か（<see cref="UnityProjectMatcher"/> が共有の部品を見分けるのに使う）。
 ///
-/// 同じ zip をセットと単品の両方に付けられる（2026-11-11・<c>docs/spec/shared-files.md</c>）ので、
+/// 同じ zip をセットと単品の両方に付けられる（<c>docs/spec/shared-files.md</c>）ので、
 /// 「2つの商品に同じパスで入っている」だけでは、同梱の部品（lilToon など）か、同じ unitypackage を持っているだけかを見分けられない。
 /// 中身の控え（<c>unitypackages/&lt;ハッシュ&gt;.json</c>）に書き出す <see cref="UnityPackageAsset"/> には足さず、包む型を別にする。
 /// </summary>
@@ -88,7 +88,7 @@ public sealed record UnityPackageContents(string? Source, IReadOnlyList<UnityPac
 public sealed record UnityPackagePlace(UnityPackageEntry Entry, IReadOnlyList<string>? Roots);
 
 /// <summary>
-/// 1回の操作・1回の画面表示の中の、中身の読み（2026-09-29）。**同じ zip の控えを1回だけ読んで、包みに配る。**
+/// 1回の操作・1回の画面表示の中の、中身の読み。**同じ zip の控えを1回だけ読んで、包みに配る。**
 ///
 /// 控え（<c>unitypackages/&lt;ハッシュ&gt;.json</c>）は zip ごとに1つで、中の全部の包みの全部のパスを持つ（手元で最大 136KB ほど）。
 /// 前は包みを1つ読むたびに控えを丸ごと読んでいて、1つの zip に包みが N 個あると N 回読んでいた（包み数の2乗の読み）。
@@ -133,7 +133,7 @@ public sealed class UnityPackageReads
 
     /// <summary>
     /// 控えにある、この包みの中身だけ。**zip を解かない・控えに書き足さない**（控えが無ければ null）。
-    /// 送る前に VPM との重なりを照らすのに使う（plan 40）。単体の unitypackage・フォルダの中の物はハッシュが無く、控えも作らないので null
+    /// 送る前に VPM との重なりを照らすのに使う。単体の unitypackage・フォルダの中の物はハッシュが無く、控えも作らないので null
     /// </summary>
     public IReadOnlyList<UnityPackageAsset>? StoredOnly(UnityPackageEntry package)
         => !package.InFolder && package.ZipHash is { } hash ? Stored(hash, package.EntryPath) : null;
@@ -155,7 +155,7 @@ public sealed class UnityPackageReads
 
     /// <summary>
     /// 手元から無くなった zip の中身を、控えから読む。Unity に入れた後で zip を動かす・消すのは普通の使い方で、
-    /// 「プロジェクトに入っているか」は zip が今も在るかと関係が無い（2026-11-01 に実機で、全部入っている商品が一覧から漏れた）。
+    /// 「プロジェクトに入っているか」は zip が今も在るかと関係が無い（実機で、全部入っている商品が一覧から漏れた）。
     /// 控えはハッシュで決まるので、zip が無くても読める。zip が在る物は <see cref="UnityHandoff.PlacesOf(Models.LocalFileRecord)"/> の道で読むので空を返す。
     /// </summary>
     public IReadOnlyList<UnityPackageAsset> StoredIfGone(Models.LocalFileRecord file) => StoredIfGone(file, File.Exists);
@@ -288,7 +288,7 @@ public static class UnityHandoff
     /// <summary>
     /// 中身のアセットを全部返す（GUID と Unity 上のパスの組）。
     ///
-    /// **GUID も持つ**（2026-09-29）。利用者がプロジェクトの中でフォルダを移した・名前を変えた物は、パスでは見つからないが、
+    /// **GUID も持つ**。利用者がプロジェクトの中でフォルダを移した・名前を変えた物は、パスでは見つからないが、
     /// Unity は取り込んだアセットの <c>.meta</c> にパッケージと同じ GUID を書き、移しても変えない（<see cref="UnityProjectGuids"/>）。
     ///
     /// 読めないときは空を返す。投げない。
@@ -329,7 +329,7 @@ public static class UnityHandoff
             return cached;
         }
 
-        // 取り込みの裏で読んだ控え（2026-09-13）。ハッシュが同じなら中身は変わらないので、zip を解かずに引ける
+        // 取り込みの裏で読んだ控え。ハッシュが同じなら中身は変わらないので、zip を解かずに引ける
         if (package.ZipHash is { } hash && reads.Stored(hash, package.EntryPath) is { } storedAssets)
         {
             if (remember)
@@ -377,7 +377,7 @@ public static class UnityHandoff
     /// <summary>
     /// 手元のファイルが zip なら、中の Unity へ送れる物と、分かっていれば入る先を返す（zip に入っている順）。
     ///
-    /// **item に書いてある要約（<see cref="Models.LocalFileRecord.UnityPackages"/>）があれば zip を開かない**（2026-09-29）。
+    /// **item に書いてある要約（<see cref="Models.LocalFileRecord.UnityPackages"/>）があれば zip を開かない**。
     /// 前は商品ページを開くたびに zip を開いて中の一覧を読み、包みごとに控えの JSON を丸ごと読んでいた。大きな zip が HDD にあると開くだけで重い。
     /// 中身は zip のハッシュで決まり、要約はそのハッシュについて取り込みの裏で書いた物なので、zip を読み直しても同じ答えになる
     /// （同じ場所の zip が差し替えられた物は別のハッシュ＝別の手元のファイルで、取り込み直すまでこの記録のハッシュの物ではない。
@@ -394,7 +394,7 @@ public static class UnityHandoff
     {
         var zip = file.Paths.FirstOrDefault(exists);
 
-        // 単体の unitypackage は、そのファイルを取り出さずにそのまま渡す（ユーザ判断 2026-10-07）。登録したフォルダの中の物と同じ道
+        // 単体の unitypackage は、そのファイルを取り出さずにそのまま渡す（ユーザ判断）。登録したフォルダの中の物と同じ道
         // （置いてあるフォルダを包みとみなす InFolder）。前は zip でなければ送る物が無く、取り込んでも送れない行になった
         if (zip is not null && zip.EndsWith(PackageExtension, StringComparison.OrdinalIgnoreCase)
             && Path.GetDirectoryName(zip) is { Length: > 0 } folder)
@@ -419,7 +419,7 @@ public static class UnityHandoff
     }
 
     /// <summary>
-    /// 登録したフォルダの中の、Unity へ送れる物（ユーザ判断 2026-10-05・メモ65-③）。数えたときに記録した一覧
+    /// 登録したフォルダの中の、Unity へ送れる物（ユーザ判断）。数えたときに記録した一覧
     /// （<see cref="Models.LocalFolderRecord.UnityPackages"/>）から作り、フォルダの中は並べ直さない。
     /// **ファイルが今も在ることは1つずつ見る**（zip の <see cref="PlacesOf(Models.LocalFileRecord)"/> が zip の在ることを見るのと同じ。無ければ送れないので出さない）。
     /// 入る先は記録に無いので null（使う側が読んで埋める）。
@@ -484,7 +484,7 @@ public static class UnityHandoff
             || item.Local.LocalFolders.Any(folder => folder.MissingSince is null && (folder.UnityPackages ?? []).Count > 0);
 
     /// <summary>
-    /// zip に入っていない unitypackage そのものの記録か（ユーザ判断 2026-10-07。そのファイルがそのまま送る物）。
+    /// zip に入っていない unitypackage そのものの記録か（ユーザ判断。そのファイルがそのまま送る物）。
     /// 場所はどれも同じ中身（同じハッシュ）なので1つ目で見る。
     /// </summary>
     public static bool IsStandalonePackage(Models.LocalFileRecord file)
@@ -536,7 +536,7 @@ public static class UnityHandoff
     private static readonly PathTable PathMemory = new(PathMemoryBudgetBytes);
 
     /// <summary>
-    /// 覚えておくパスの一覧の合計の上限（文字列の大きさの見積もり）。**件数ではなく大きさで決める**（2026-09-24）。
+    /// 覚えておくパスの一覧の合計の上限（文字列の大きさの見積もり）。**件数ではなく大きさで決める**。
     ///
     /// 前は5000件まで覚えてから丸ごと忘れていた。大きな unitypackage は1件で数千のパス（数百KB〜数MB）を持つので、
     /// 件数の上限では何百MBでも握れた。取り込みの裏で手元の全部を読むとそのたびに表が埋まってもいた。
@@ -804,7 +804,7 @@ public static class UnityHandoff
     /// <summary>
     /// 「Edit &gt; Find」（Ctrl+F と同じ）。フォーカスのあるタブの検索欄にフォーカスを移す。
     /// **版で場所が違うので、前から順に探す**：Unity 2022.3 は「Edit &gt; Find」、Unity 6（6000.0.67f1。VRChat の移る先）は
-    /// 「Edit &gt; Search &gt; Find」（2026-12-07 に実機のメニューで確かめた。2022.3 の道のままだと見つからず「Unityで選択」が止まった）。
+    /// 「Edit &gt; Search &gt; Find」（実機のメニューで確かめた。2022.3 の道のままだと見つからず「Unityで選択」が止まった）。
     /// Unity 6 の日本語表示の「Search」の名前は確かめていない（[推測] で「検索」を入れた）
     /// </summary>
     public static readonly IReadOnlyList<IReadOnlyList<IReadOnlyList<string>>> FindMenuPaths =
@@ -856,7 +856,7 @@ public static class UnityHandoff
     /// <summary>
     /// 窓の題から、知っているプロジェクト（Hub・VCC の一覧）のどれかを言い当てる。場所も返す。
     ///
-    /// **題の先頭で切るだけだと、名前に <c>" - "</c> を含むプロジェクトを取り違える**（2026-09-19 実機：
+    /// **題の先頭で切るだけだと、名前に <c>" - "</c> を含むプロジェクトを取り違える**（実機：
     /// 「cleanTest - コピー」を開いているのに「cleanTest」と読み、同じ名前の別のプロジェクトを調べて「まだ入っていません」と言っていた）。
     /// 題が「名前 + <c>" - "</c>」で始まる一覧の名前を探し、開いている（<paramref name="isOpen"/>）方を先に、次に長い名前を選ぶ
     /// ——短い方は長い方の頭と重なるので、両方当たったら長い方が本物のことが多い。一覧に無ければ、先頭で切る元の読み方に戻る（場所は分からない）

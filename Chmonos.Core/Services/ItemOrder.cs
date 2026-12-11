@@ -9,7 +9,7 @@ namespace Chmonos.Core.Services;
 /// 0 や一番古い日時として混ぜると、昇順にしたときに先頭へ来て誤読させる。
 /// 同じ値の商品と、後ろにまとめた物は名前の読みの順（<see cref="NameCollation"/>）。
 /// ショップとカテゴリだけは、同じショップ・同じカテゴリの中を入手日の新しい順にする
-/// （中身は「その店・その種類で最近何を買ったか」を見たい。名前順だと同じ店のシリーズ物が型番順に並ぶだけになる。ユーザ判断 2026-09-24）。
+/// （中身は「その店・その種類で最近何を買ったか」を見たい。名前順だと同じ店のシリーズ物が型番順に並ぶだけになる。ユーザ判断）。
 /// </summary>
 public static class ItemOrder
 {
@@ -76,7 +76,7 @@ public static class ItemOrder
 
     /// <summary>
     /// 入手日で並べる（既定の並び）。日付が無い商品は後ろ。見るのは代表の日付（最も早い購入の日付。購入記録が無ければ入手日。
-    /// 手で入れた値だけ・<see cref="PurchaseDates.EnteredEarliest"/>。メモ45）。
+    /// 手で入れた値だけ・<see cref="PurchaseDates.EnteredEarliest"/>）。
     /// </summary>
     public static IEnumerable<ItemRecord> ByAcquired(IEnumerable<ItemRecord> items, bool descending, NameCollation? names = null)
         => ByValue(items, PurchaseDates.EnteredEarliest, descending, names);
@@ -94,7 +94,7 @@ public static class ItemOrder
         => ByValue(items, item => item.Booth.WasEverFetched ? item.Booth.WishListsCount : (int?)null, descending, names);
 
     /// <summary>
-    /// 改変に使った回数で並べる（ユーザ指示 2026-10-07）。数は呼び手が渡す（改変の記録は Core の外の読み込みで持つ）。
+    /// 改変に使った回数で並べる（ユーザ指示）。数は呼び手が渡す（改変の記録は Core の外の読み込みで持つ）。
     /// 0回も値として並べる（「使っていない」も知りたい値）
     /// </summary>
     public static IEnumerable<ItemRecord> ByCount(

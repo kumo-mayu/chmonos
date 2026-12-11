@@ -13,7 +13,7 @@ public static class SearchText
 {
     /// <summary>
     /// 画面が作った文字列を、記録の物ごとに覚える表。API（アプリと同じプロセス）はここから借り、同じ商品の文字列を二重に持たない
-    /// （2026-10-14 に測った：実物に近い2万件で、API で本文まで探すと二重持ちが約185MB）。
+    /// （測った：実物に近い2万件で、API で本文まで探すと二重持ちが約185MB）。
     /// 記録は書き換えないので、同じ物なら同じ文字列でよい。保存し直して物が替われば、画面が新しく覚える。
     /// 弱い表なので、記録が手放されれば文字列も一緒に消える（ここが記録を生かし続けない）
     /// </summary>
@@ -36,7 +36,7 @@ public static class SearchText
 
         // 商品名の読みは、造語変換で初めて照らすときに作る（SearchHaystack.Readings）。
         // 前は切れていても全商品の読みを作っていて、全件の作り直しが 2ms→23ms・割り当て 2MB→8MB に膨らんでいた
-        // （2000件。取り込み中は10秒ごとに作り直す・2026-09-24 実測）
+        // （2000件。取り込み中は10秒ごとに作り直す・ 実測）
         Func<string>? makeReadings = readings is null ? null : () => NameReadings(item, readings);
         var haystack = new SearchHaystack(field => RawValues(item, field), makeReadings) { Item = item };
 

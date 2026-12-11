@@ -5,7 +5,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// ぶつかった時（開いた後にソフトが同じ欄を変えた）にどちらを残すか。窓ではまとめて1つ選ぶ（ユーザ判断 2026-11-29）。
+/// ぶつかった時（開いた後にソフトが同じ欄を変えた）にどちらを残すか。窓ではまとめて1つ選ぶ（ユーザ判断）。
 /// </summary>
 public enum ExtensionConflictChoice
 {

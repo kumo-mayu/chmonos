@@ -9,12 +9,12 @@ namespace Chmonos.Core.Services;
 /// （userTag・属性の改名と同じ扱い）。
 ///
 /// **登録簿は必ず <see cref="Storage.JsonFileStore{T}.UpdateAsync"/> で書く。**
-/// 検出が同じファイルを書くので、読んでから書くまでの間に割り込まれると片方の変更が消える（U15）。
+/// 検出が同じファイルを書くので、読んでから書くまでの間に割り込まれると片方の変更が消える。
 /// </summary>
 public sealed partial class AvatarService
 {
     /// <summary>
-    /// 表示名を手で付ける。付けた名前は自動では上書きしない（ユーザ判断 #54）。
+    /// 表示名を手で付ける。付けた名前は自動では上書きしない（ユーザ判断）。
     /// **空にすると自動に戻る**（正式名から計算した名前を出す）。
     /// 名前の欄には自動の名前が入っているので、変えずに「名前を保存」を押すと自動の名前が手で付けた名前として固まり、
     /// 付け方を直しても変わらなくなる。自動の名前と同じなら自動のままにする。
@@ -51,7 +51,7 @@ public sealed partial class AvatarService
     /// 販売終了でcategoryを引けないものなど、規則で拾えない例外のために使う。
     /// </summary>
     /// <summary>
-    /// 商品を、人がアバターと指定した物（<c>avatarOverride: true</c>）として登録簿に載せる（ユーザ判断 2026-10-07）。
+    /// 商品を、人がアバターと指定した物（<c>avatarOverride: true</c>）として登録簿に載せる（ユーザ判断）。
     /// 登録簿は BOOTH のカテゴリが3Dキャラクターの物と、ほかの商品の対応アバターに挙がった物しか載せないので、
     /// 作者がカテゴリを別の物にしたアバターは載らず、扱いを変える場所が無かった。項目は商品の記録から作り、BOOTH には問い合わせない
     /// </summary>
@@ -72,12 +72,12 @@ public sealed partial class AvatarService
                         ItemId = itemId,
                         BoothName = item.Booth.Name,
 
-                        // BOOTH の名前が無い商品（BOOTHに無い商品など）は、手で付けた名前を表示名にする（外部の点検 2026-10-07。
+                        // BOOTH の名前が無い商品（BOOTHに無い商品など）は、手で付けた名前を表示名にする（
                         // 入れないと商品IDだけのアバターになり、名前での照合にも使えなかった）
                         DisplayName = string.IsNullOrWhiteSpace(item.Booth.Name) ? item.Local.DisplayName : null,
                         ShopName = item.Booth.Shop?.Name ?? item.Local.Shop?.Name,
                         // カテゴリは BOOTH で見た値だけ（手で入れたカテゴリを入れると、自動の判定に混ざり、
-                        // 「登録を外す」の後もアバターのまま残った。外部の点検 2026-10-07・spec の「手で入れたカテゴリでは載せない」）
+                        // 「登録を外す」の後もアバターのまま残った。spec の「手で入れたカテゴリでは載せない」）
                         Category = item.Booth.Category?.Name,
                         CheckedAt = item.Booth.FetchedAt,
                         Aliases = BuildAliasesFromTags(item.Booth),
@@ -116,7 +116,7 @@ public sealed partial class AvatarService
     }
 
     /// <summary>
-    /// アバターをこの素体から外す（メモ46・ユーザ判断 2026-10-05 1-B）。素体の詳細の一覧の右クリックと、アバターの詳細の「素体から外す」が使う。
+    /// アバターをこの素体から外す（ユーザ判断）。素体の詳細の一覧の右クリックと、アバターの詳細の「素体から外す」が使う。
     /// 手で決めた所属なら <see cref="AvatarRegistryEntry.BaseName"/> を空にし、名前から推した仲間なら
     /// <see cref="AvatarRegistryEntry.NoBase"/> を立てる。手で決めた所属を空にしても名前から同じ素体に推されるときは、
     /// 印も立てる（空にしただけでは一覧に残り、外れたように見えない）。
@@ -169,7 +169,7 @@ public sealed partial class AvatarService
     }
 
     /// <summary>
-    /// 共通素体を手で足す（アバターの管理の「共通素体」の一覧の上の欄・ユーザ判断 2026-09-28）。
+    /// 共通素体を手で足す（アバターの管理の「共通素体」の一覧の上の欄・ユーザ判断）。
     /// どのアバターにもまだ結ばない。足した素体は検出の照合にも使われ、検出し直しでは消えない。
     /// </summary>
     public async Task<AvatarBaseAddOutcome> AddBaseAsync(string name, CancellationToken cancellationToken = default)
@@ -208,7 +208,7 @@ public sealed partial class AvatarService
     /// <summary>
     /// 名前の素体を「人が決めた物」として一覧に入れる。
     /// 無ければ手で足した印を付けて作る。消した印が付いていれば、印を下ろして手で足した物にする
-    /// （人が同じ名前をもう一度選んだので、別名の付け直しと同じく印を下ろす・X1）。
+    /// （人が同じ名前をもう一度選んだので、別名の付け直しと同じく印を下ろす）。
     /// 既にある素体はそのまま（検出が作った物に印を立てない）。
     /// </summary>
     private static List<AvatarBaseGroup> WithManualBase(IEnumerable<AvatarBaseGroup> groups, string name)
@@ -245,7 +245,7 @@ public sealed partial class AvatarService
             .ToList();
 
     /// <summary>
-    /// 商品ページの「＋ 追加」に混ぜる共通素体の候補（ユーザ判断 2026-09-28）。
+    /// 商品ページの「＋ 追加」に混ぜる共通素体の候補（ユーザ判断）。
     /// 登録簿の素体のうち、削除していない物で、この商品にまだ付いていない物。
     ///
     /// 足す欄（<see cref="BaseNameCandidates"/>）と違い、消した素体と初期辞書の素体は出さない：
@@ -287,7 +287,7 @@ public sealed partial class AvatarService
     }
 
     /// <summary>
-    /// 確認待ちの対応アバター（検出の推定）を、人が確かめた物にする（ユーザ判断 2026-10-06・メモ83）。
+    /// 確認待ちの対応アバター（検出の推定）を、人が確かめた物にする（ユーザ判断）。
     /// 出どころは手入力に付け替える——検出し直しは Manual 以外を作り直すので、出どころを残すと次の検出で確認待ちに戻る
     /// （消す・戻すと同じ作法）。消した行・確認済みの行・名指ししなかった行には触らない。
     /// 変える行が1つも無ければ null（書かない）。
@@ -349,7 +349,7 @@ public sealed partial class AvatarService
             .ToList();
 
     /// <summary>
-    /// 説明文の素体の候補を「違う」として消す（ユーザ判断 2026-09-29：対応アバターの消し方と同じ作法）。
+    /// 説明文の素体の候補を「違う」として消す（ユーザ判断：対応アバターの消し方と同じ作法）。
     /// 商品に消した印付きの手入力の行を残す——候補は商品に付いている素体（消した物も）を出さないので二度と出ず、
     /// 「消したもの」の欄に並んで戻せる。既に行があれば何もしない（付いている物・消した物を上書きしない）
     /// </summary>
@@ -374,7 +374,7 @@ public sealed partial class AvatarService
         => await UpdateGroupAsync(name, group => group with { InferClothing = infer }, cancellationToken);
 
     /// <summary>
-    /// 素体の中のアバターの並びを決める（ユーザ指示 2026-11-04）。空の並びは「並べていない」と同じなので null にする
+    /// 素体の中のアバターの並びを決める（ユーザ指示）。空の並びは「並べていない」と同じなので null にする
     /// （空の配列を書き出すと、並べた跡のように読める）。
     /// </summary>
     public async Task SetBaseMemberOrderAsync(
@@ -397,7 +397,7 @@ public sealed partial class AvatarService
             cancellationToken);
 
     /// <summary>
-    /// 共通素体に画像を1枚付ける（ユーザ判断 2026-11-20・152 の案A）。前に付けた画像は差し替え、ほかの素体が指していなければファイルも消す。
+    /// 共通素体に画像を1枚付ける（ユーザ判断・152 の案A）。前に付けた画像は差し替え、ほかの素体が指していなければファイルも消す。
     ///
     /// ファイルを先に保存してから、錠の中で素体がまだ在るかを見て書く。画像の圧縮は重いので、錠の中で回すと検出などの書き込みを待たせる。
     /// 素体がもう無ければ書かず、保存したファイルを片付ける
@@ -528,7 +528,7 @@ public sealed partial class AvatarService
     ///
     /// 統合は取り消せないので API からはさせない決まりだが、前は改名先があるかを登録簿の錠の外で確かめていた。
     /// 別の素体 A・B を同じまだ無い名前へ同時に改名すると両方が確かめを通り、後の方が統合になって画像が消えた
-    /// （Codex の点検 2026-12-06・1件目）。確かめを錠の中へ移し、書き換えと同じ時点の登録簿で判断する。
+    /// （件目）。確かめを錠の中へ移し、書き換えと同じ時点の登録簿で判断する。
     /// </summary>
     /// <returns>書き換えたitem数。改名先が既にあって止めたら null。</returns>
     public Task<int?> RenameBaseWithoutMergeAsync(
@@ -572,7 +572,7 @@ public sealed partial class AvatarService
                         : entry);
 
                 // 同名のグループが既にあれば統合する。
-                // **ただし消した印の付いた同名の行は統合先にしない**（ユーザ判断 2026-09-29）：統合すると、改名した素体が
+                // **ただし消した印の付いた同名の行は統合先にしない**（ユーザ判断）：統合すると、改名した素体が
                 // 一覧に出ない行へ吸い込まれ、「改名したら消えた」ように見えた。人が今その名前を付け直したのだから、
                 // 消した意思より今の操作を優先し、消した行を片付けて名前を引き継がせる（手で付け直したら印を下ろす今の作法と同じ）
                 var groups = registry.BaseGroups
@@ -604,7 +604,7 @@ public sealed partial class AvatarService
                         target = target with { IsManual = true };
                     }
 
-                    // 画像は統合先に無ければ引き継ぐ（付けた絵が統合で黙って消えないように・ユーザ判断 2026-11-20）。
+                    // 画像は統合先に無ければ引き継ぐ（付けた絵が統合で黙って消えないように・ユーザ判断）。
                     // 両方にあれば統合先の絵を残す（統合先の名前が残るのと揃える。どちらを残すかは判断待ち）。統合元の絵は行き場が無いので片付ける
                     if (target.Image is null)
                     {
@@ -650,7 +650,7 @@ public sealed partial class AvatarService
     /// <summary>
     /// 素体グループを消す。所属していたアバターは所属無しに戻る。
     ///
-    /// **行は残して消した印を立てる**（ユーザ判断 2026-09-21・X1）。
+    /// **行は残して消した印を立てる**（ユーザ判断1）。
     /// 行ごと消すと、初期辞書が足し直し、検出が作り直すので、次の検出で丸ごと戻っていた。
     /// </summary>
     /// <returns>書き換えたitem数。</returns>
@@ -760,7 +760,7 @@ public sealed partial class AvatarService
 
         var fetched = await _client.GetItemJsonAsync(itemId, cancellationToken);
 
-        // 答えの読み方と項目への重ね方は検出の確かめ直しと同じ（AnsweredFresh・Refreshed。別名・1枚目の URL も書く。Q3）。
+        // 答えの読み方と項目への重ね方は検出の確かめ直しと同じ（AnsweredFresh・Refreshed。別名・1枚目の URL も書く）。
         // 何も決められない答え（届かなかった・読めない応答）は「届かなかった」をそのまま返す（E3。画面は「確認できませんでした」と出す）
         if (AnsweredFresh(itemId, fetched) is not { } fresh)
         {
@@ -814,7 +814,7 @@ public sealed partial class AvatarService
     /// <summary>
     /// 全itemの、素体の名前を持つ欄（<see cref="LocalReferences"/> の表）を書き換える。名前で参照しているので改名・削除に追随が要る。
     /// 前は対応の宣言（<c>avatarBases</c>）だけを直していて、バリエーションの対応・変換のつなぎ先・新しい版の向き先が
-    /// 消えた名前を指したまま残った（改名すると変換経由が黙って効かなくなる。洗い出し 2026-11-10・D2）。
+    /// 消えた名前を指したまま残った（改名すると変換経由が黙って効かなくなる）。
     /// 1284件の小さなJSONなら実測で1秒もかからない（userTagの改名と同じ判断）。
     /// </summary>
     private async Task<int> RewriteBaseNameInItemsAsync(

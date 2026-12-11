@@ -2,7 +2,7 @@ namespace Chmonos.Core.Services;
 
 /// <summary>
 /// Unity プロジェクトの場所の正規化。改変に結ぶとき（API の <c>PUT /v1/modifications/{id}/unity-project</c>）と、
-/// 検索の条件「Unity プロジェクト」で照らすときの両方がここを通る（2026-10-14・Unity の API-GAPS 3-11）。
+/// 検索の条件「Unity プロジェクト」で照らすときの両方がここを通る（Unity の API-GAPS 3-11）。
 /// Unity の <c>Application.dataPath</c> は <c>/</c> 区切りで返し、末尾に区切りを付けて書く人もいる。
 /// 綴りだけ違う同じ場所を、黙って別の場所として扱わないため
 /// </summary>

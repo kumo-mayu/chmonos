@@ -36,7 +36,7 @@ public sealed class AvatarCompatibilityIndex
 
     /// <summary>
     /// 商品ごとに展開した結果。検索画面は1打鍵ごとに、選択肢の件数を数えるだけでも全商品を2〜3回展開していて、
-    /// 2000件で1打鍵 3.4ms・割り当て 1.6MB（辞書と集合を毎回作る。2026-09-24 実測）、対応アバターを選んでいるとその数倍になる。
+    /// 2000件で1打鍵 3.4ms・割り当て 1.6MB（辞書と集合を毎回作る。実測）、対応アバターを選んでいるとその数倍になる。
     /// 商品の記録（<see cref="LocalBlock"/>）は書き換えずに作り直す物なので、同じ記録の答えは変わらない。
     /// 記録が捨てられたら一緒に消えるよう、弱い参照の表に置く
     /// </summary>
@@ -61,7 +61,7 @@ public sealed class AvatarCompatibilityIndex
     {
         var index = new AvatarCompatibilityIndex();
 
-        // 消した印の付いたグループは無い物として扱う（X1）
+        // 消した印の付いたグループは無い物として扱う
         foreach (var group in registry.BaseGroups.Where(group => !group.Rejected))
         {
             if (string.IsNullOrWhiteSpace(group.Name))
@@ -91,7 +91,7 @@ public sealed class AvatarCompatibilityIndex
 
         foreach (var entry in registry.Entries)
         {
-            // アバターでないと分かっている物は、手で付けた素体名があっても一員に数えない（ユーザ判断 2026-10-03「1で良い」）。
+            // アバターでないと分かっている物は、手で付けた素体名があっても一員に数えない（ユーザ判断「1で良い」）。
             // 素体名は「アバターとして扱わない」にしても JSON に残るので、見ずに数えると、素体に対応した衣装の
             // 「素体経由で対応」にアバターでない物が並んだ。素体名は消さずに残し、扱いを戻せばまた一員になる。
             // カテゴリがまだ分からない記録（BOOTH から取っていないアバター）は判定が偽になるが、外すと
@@ -272,7 +272,7 @@ public sealed class AvatarCompatibilityIndex
             .Concat(local.OwnedFiles.Where(file => file.VariationId is not null).Select(file => file.VariationId!.Value))
             .ToHashSet();
 
-        // バリエーションを選ばない購入に人が向き先を付けていれば、それも持っている分に数える（ユーザ指摘 2026-11-07）。
+        // バリエーションを選ばない購入に人が向き先を付けていれば、それも持っている分に数える（ユーザ指摘）。
         // 付けていなければ前と同じく数えない（何のバリエーションか言えない購入で、持っている分を広げも狭めもしない）
         var unselected = local.VariationTargets.FirstOrDefault(target => target.VariationId is null && !target.IsEmpty);
         var unselectedOwned = unselected is not null

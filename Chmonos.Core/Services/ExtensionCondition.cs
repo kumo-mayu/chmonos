@@ -29,7 +29,7 @@ namespace Chmonos.Core.Services;
 /// <param name="matchAll">積んだ値を全部満たすか（選択肢は1つの商品の値が1つなので、2つ以上を AND にすると当たらない）。</param>
 /// <param name="ignoreOutliers">
 /// 数の欄の「外れ値を無視」（状態の <see cref="SearchModuleState.IgnoreOutliers"/>）。宣言が外れ値を許す欄（<see cref="OutlierFenceOf"/>）でだけ効き、
-/// 外れ値の商品は当たらず、除く時も出さない（価格の条件と同じ。ユーザ判断 2026-12-02）。
+/// 外れ値の商品は当たらず、除く時も出さない（価格の条件と同じ。ユーザ判断）。
 /// </param>
 public sealed class ExtensionCondition(
     string ns,
@@ -151,7 +151,7 @@ public sealed class ExtensionCondition(
                 _till = maxText is null ? null : DateText.Parse(maxText, isEnd: true, today);
                 break;
             case ExtensionFieldTypes.Text or ExtensionFieldTypes.Url:
-                // 検索欄の文字と同じ畳み方（全角半角・大文字小文字を気にせず打てる）。2026-12-05 までは1つ目の字だけを読み、2つ目以降を無視していた。
+                // 検索欄の文字と同じ畳み方（全角半角・大文字小文字を気にせず打てる）。1つ目の字だけを読み、2つ目以降を無視していた。
                 // 畳むと空の字は除く：画面の空の欄・API の空の字を「何でも含む」と読むと、OR では全部を通してしまう
                 _needles = choices.Select(chosen => SearchQuery.Normalize(chosen?.Trim())).Where(needle => needle.Length > 0).ToList();
                 break;
@@ -195,7 +195,7 @@ public sealed class ExtensionCondition(
     }
 
     /// <summary>
-    /// 除く時は、値のある商品のうち、除かない時に当たらない物だけ（範囲・日付の決まり：値の分からない商品は「範囲の外」とは言えない。ユーザ判断 2026-10-01）。
+    /// 除く時は、値のある商品のうち、除かない時に当たらない物だけ（範囲・日付の決まり：値の分からない商品は「範囲の外」とは言えない。ユーザ判断）。
     /// 値の無い商品は除く時も出さない。照らせない欄はどれも出さない。
     /// 無視している外れ値の商品も除く時に出さない（価格で、外れ値だけの商品が「数の分からない商品」として除く側にも出ないのと同じ）
     /// </summary>

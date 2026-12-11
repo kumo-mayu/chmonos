@@ -3,7 +3,7 @@ namespace Chmonos.Core.Services;
 /// <summary>
 /// 共通素体の名前どうしが、同じ素体を指すかの比べ方（1つ）。
 ///
-/// 共通素体は名前で参照する（商品の <c>avatarBases</c>・変換のつなぎ先・向き先・更新の向き先。ユーザ判断 2026-11-10：ID には替えない）。
+/// 共通素体は名前で参照する（商品の <c>avatarBases</c>・変換のつなぎ先・向き先・更新の向き先。ユーザ判断：ID には替えない）。
 /// 大文字小文字だけ違う名前（手で打った「marubody」と一覧の「MARUBODY」）は同じ素体とみなす。
 /// 前は大半が <see cref="StringComparison.CurrentCultureIgnoreCase"/> で、一部（更新の向き先など）が Ordinal で、
 /// 同じ素体を所によって別物と見ていた。比べ方を変えるときはここだけを直す。

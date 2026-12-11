@@ -8,7 +8,7 @@ public sealed record StorageUsage
 {
     public required string Root { get; init; }
 
-    // 読めなかった（途中で権限が無い・外付けが外れた）ときは null。0 は本当に空のとき（外部の点検 2026-10-06）
+    // 読めなかった（途中で権限が無い・外付けが外れた）ときは null。0 は本当に空のとき
     public required long? ImageBytes { get; init; }
 
     public required int? ImageCount { get; init; }
@@ -236,7 +236,7 @@ public sealed class SettingsService : ISettingsService
     /// フォルダの中のファイルの大きさと数。読めなかったら null（無いフォルダは空なので 0）。
     /// </summary>
     /// <remarks>
-    /// **リンクの先は数えない**（<see cref="StoreTree"/>。外部の点検 2026-10-06）。前は <see cref="SearchOption.AllDirectories"/> で
+    /// **リンクの先は数えない**（<see cref="StoreTree"/>）。前は <see cref="SearchOption.AllDirectories"/> で
     /// 保存先の中のジャンクションの先まで数え、ドライブを指すリンクがあると設定を開くたびにドライブ中を数えていた。
     /// 取り消しは列挙の途中でも見る（画面を離れたら止める）。途中で読めなくなったら、前は項目ごと 0 にしていた——空と見分けが付かない
     /// </remarks>
@@ -247,7 +247,7 @@ public sealed class SettingsService : ISettingsService
             return (0, 0);
         }
 
-        // 起点（images・items）そのものがリンクなら、その先は保存先の外なので数えない（外部の点検 2026-10-06）。
+        // 起点（images・items）そのものがリンクなら、その先は保存先の外なので数えない。
         // 下のリンクは StoreTree が飛ばすが、起点は見ていなかった。0 と出すと空と読み違えるので、読めなかったとする
         if (StoreTree.IsLink(new DirectoryInfo(directory)))
         {
@@ -288,7 +288,7 @@ public sealed class SettingsService : ISettingsService
 
     public async Task UnhideAsync(string itemId, CancellationToken cancellationToken = default)
     {
-        // ほかの書き込みと同じく、商品の錠の中で今の値に当てる（2026-10-05・file-lifecycle.md「気になった所」3）。
+        // ほかの書き込みと同じく、商品の錠の中で今の値に当てる（file-lifecycle.md「気になった所」3）。
         // 書くのは isHidden だけなので、前の写しで書く形でも消える物は無かったが、決まりを1つにそろえる
         await _store.Items.ChangeLocalAsync(
             itemId,
@@ -369,7 +369,7 @@ public sealed class SettingsService : ISettingsService
             return outcomes;
         }
 
-        // **その場で未確定に戻す**（ユーザ判断 2026-10-05・file-lifecycle.md「気になった所」10）。前は記録を消すだけで、
+        // **その場で未確定に戻す**（ユーザ判断・file-lifecycle.md「気になった所」10）。前は記録を消すだけで、
         // その取り込み元を取り込み直すまでどこにも出なかった（走査の控えに載っているので、監視の新着にも数えない）。
         // 商品が同じ中身を持つなら行き先は決まっているので出さない（未確定を開いたときの均しと同じ見方）
         var loaded = await _store.Items.LoadAllAsync(cancellationToken: cancellationToken);
@@ -573,7 +573,7 @@ public sealed class SettingsService : ISettingsService
         {
             var hashes = new HashSet<string>(group.Select(record => record.Hash), StringComparer.OrdinalIgnoreCase);
 
-            // 商品の錠の中で今の一覧から消す（2026-10-05・file-lifecycle.md「気になった所」3）。前は錠の外で読んだ写しで
+            // 商品の錠の中で今の一覧から消す（file-lifecycle.md「気になった所」3）。前は錠の外で読んだ写しで
             // localFiles ごと書いていたので、読んでから書くまでに取り込みが足したファイル・付けた日時が消え得た
             await _store.Items.ChangeLocalAsync(
                 group.Key,

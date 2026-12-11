@@ -8,13 +8,13 @@ public sealed record UnityProjectScan(
     IReadOnlyDictionary<string, IReadOnlyList<UnityImageMatch>> Images)
 {
     /// <summary>
-    /// <c>Packages/</c> に入っているパッケージ（VPM と埋め込み。plan 40）。**null は読んでいない**（この欄の無い前の控え・作り物の調べ）。
+    /// <c>Packages/</c> に入っているパッケージ（VPM と埋め込み）。**null は読んでいない**（この欄の無い前の控え・作り物の調べ）。
     /// 空は「読んだが1つも無い」。照合の結果ではないので <see cref="FindsSameAs"/> には入れない（変わっても一覧を組み直さない）。
     /// </summary>
     public IReadOnlyList<VpmPackage>? Vpm { get; init; }
 
     /// <summary>
-    /// VPM ごとの履歴（ユーザ判断 2026-11-12）。控えから読んだ時だけ入る（<see cref="Storage.UnityScanStore.Load"/>）。null は履歴なし（欄の無い前の控え）。
+    /// VPM ごとの履歴（ユーザ判断）。控えから読んだ時だけ入る（<see cref="Storage.UnityScanStore.Load"/>）。null は履歴なし（欄の無い前の控え）。
     /// **控えるときは見ない**：履歴は控えのファイルの側で前から引き継いで足す（呼び手が持つ写しは古いことがある）。
     /// </summary>
     public IReadOnlyList<VpmPackageHistory>? VpmHistory { get; init; }

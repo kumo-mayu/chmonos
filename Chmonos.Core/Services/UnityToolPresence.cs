@@ -2,7 +2,7 @@ namespace Chmonos.Core.Services;
 
 /// <summary>
 /// 見分けに使う、Windows に残っている記録（読んだ物の写し）。読むのは App の InstalledApps で、ここは受け取って答えるだけ。
-/// **分けてあるのは、本物の PC の記録の形を作り物で試験するため**（2026-10-07。何も入っていない PC・消した後の残りかすなど）
+/// **分けてあるのは、本物の PC の記録の形を作り物で試験するため**（何も入っていない PC・消した後の残りかすなど）
 /// </summary>
 /// <param name="HubLinkCommand"><c>unityhub://</c> の開くコマンド。無ければ null。</param>
 /// <param name="VccLinkCommand"><c>vcc://</c> の開くコマンド（VCC か ALCOM が引き受ける）。無ければ null。</param>

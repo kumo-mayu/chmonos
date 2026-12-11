@@ -29,7 +29,7 @@ public sealed class ItemPreview
 
     /// <summary>
     /// 登録したときに BOOTH へ問い合わせる数の見込み（商品JSON・商品ページ・1枚目の画像・手元に無ければショップのアイコン。残りの画像は登録の後に⑤の段で取るので数えない）。
-    /// 未確定の画面が「この商品は約 m 分」と、後に並んだ登録の「開始まで約 n 分」を出すのに使う（メモ60）。持っている商品は問い合わせないので null
+    /// 未確定の画面が「この商品は約 m 分」と、後に並んだ登録の「開始まで約 n 分」を出すのに使う。持っている商品は問い合わせないので null
     /// </summary>
     public int? RequestsToRegister { get; init; }
 }
@@ -75,7 +75,7 @@ public interface IItemService
     Task<bool> UnregisterFolderAsync(string itemId, string folderPath, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 見つからない登録フォルダの場所を、人が選んだ場所に差し替える（見つからない・移動の点検 10-A）。
+    /// 見つからない登録フォルダの場所を、人が選んだ場所に差し替える。
     /// </summary>
     Task<FolderRelocation> RelocateFolderAsync(string itemId, string fromPath, string toPath, CancellationToken cancellationToken = default);
 
@@ -92,7 +92,7 @@ public interface IItemService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 商品ページから、選んだ・落としたファイルをこの商品に結ぶ（ユーザ指示 2026-10-06）。事情（除外・ほかの持ち主）は
+    /// 商品ページから、選んだ・落としたファイルをこの商品に結ぶ（ユーザ指示）。事情（除外・ほかの持ち主）は
     /// 「zipで登録し直す」と同じに、何も書かずに返す。<paramref name="liftExclusion"/>・<paramref name="otherHolders"/> は人が窓で頼んだときだけ。
     /// </summary>
     Task<FileAttachOutcome> AttachFileAsync(
@@ -103,7 +103,7 @@ public interface IItemService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// ほかの商品の記録にあるファイルを、記録を写してこの商品に結ぶ（ファイルの割り振り・plan 30）。ディスクは読まない。
+    /// ほかの商品の記録にあるファイルを、記録を写してこの商品に結ぶ（ファイルの割り振り）。ディスクは読まない。
     /// 事情（除外・ほかの持ち主）は <see cref="AttachFileAsync"/> と同じに、何も書かずに返す。
     /// </summary>
     Task<FileAttachOutcome> AttachRecordedFileAsync(
@@ -117,7 +117,7 @@ public interface IItemService
     Task<bool> AssignItemIdAsync(string hash, string itemId, CancellationToken cancellationToken = default, IProgress<int>? requestsLeft = null);
 
     /// <summary>
-    /// 未確定のファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断 2026-09-29）。
+    /// 未確定のファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断）。
     /// **BOOTHへは問い合わせない**（直前の確かめで見つからなかったID）。⑦で確かめ直し、公開されたら情報を取って知らせる。
     /// </summary>
     /// <returns>登録できたか。対象のファイルが未確定に無い・仮IDを渡されたら false。</returns>
@@ -212,7 +212,7 @@ public interface IItemService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// ファイルを持たない「BOOTHに無い商品」を名前だけで作る（2026-11-20 のメモ。前はファイルを選ばないと作れなかった）。
+    /// ファイルを持たない「BOOTHに無い商品」を名前だけで作る（メモ。前はファイルを選ばないと作れなかった）。
     /// 仮IDは乱数（<see cref="LocalItemId.NewUnique"/>）。BOOTHへは一切問い合わせない。
     /// </summary>
     /// <returns>作った商品のID。名前が空なら null。</returns>
@@ -317,7 +317,7 @@ public sealed class ItemService : IItemService
             return RefreshOutcome.Missing;
         }
 
-        // 人が押した取り直しなら、JSON と商品ページの2本を門を離さずに続けて通す（ユーザ判断 2026-11-09・計画の 9）。
+        // 人が押した取り直しなら、JSON と商品ページの2本を門を離さずに続けて通す（ユーザ判断・計画の 9）。
         // ⑦が走っている間は、1本目と2本目の隙に⑦が割り込み、取り直しが約3秒待たされていた。⑦の取り直しでは何もしない
         using var hold = BoothClient.HoldForUserOperation();
         var jsonResult = await _client.GetItemJsonAsync(itemId, cancellationToken);
@@ -356,7 +356,7 @@ public sealed class ItemService : IItemService
         hold.Dispose();
 
         // **商品ページが一時的な不調で取れなかったら、JSON が取れなかったときと同じく何も書かずに不調として返す**
-        // （外部の点検 2026-10-07）。前は見出しを空にしたまま「取れた」として保存し、予定も普段どおり進めていた。
+        //前は見出しを空にしたまま「取れた」として保存し、予定も普段どおり進めていた。
         // ⑦はそれを成功と数えるので、商品ページだけの不調が続いても打ち切らず、見出しも消していた
         if (htmlResult.Status == BoothFetchStatus.TemporaryFailure)
         {
@@ -377,7 +377,7 @@ public sealed class ItemService : IItemService
         // 404 の回数・取得日時・booth には触れない（読めていないので、何も分かっていない）
         if (BoothItemMapper.TryMap(jsonResult.Value, DateTimeOffset.Now, extraction.Sections, itemId) is not { } booth)
         {
-            // 名乗るのは予定日だけ（点検22）。取得の記録4欄を名乗ると、問い合わせを待つ間にほかの取得が書いた
+            // 名乗るのは予定日だけ。取得の記録4欄を名乗ると、問い合わせを待つ間にほかの取得が書いた
             // 取得日時・404 の回数・販売終了の印を、問い合わせの前に読んだ古い値へ戻した
             await _store.Items.SaveLocalAsync(
                 itemId,
@@ -509,9 +509,9 @@ public sealed class ItemService : IItemService
             return FolderRegistration.ItemUnavailable;
         }
 
-        // 中の unitypackage も同じ1回の列挙で拾う（Unity へ送る候補。メモ65-③）
-        // 中を読めなければ登録しない（0件・0バイトで残すと、移したときの候補が数で合わせられなくなる。外部の点検 2026-10-06）
-        // **数えるのは裏のスレッドで**（外部の点検 2026-10-06）。画面から来ると、Core は続きを元の文脈へ戻すので、
+        // 中の unitypackage も同じ1回の列挙で拾う（Unity へ送る候補）
+        // 中を読めなければ登録しない（0件・0バイトで残すと、移したときの候補が数で合わせられなくなる）
+        // **数えるのは裏のスレッドで**。画面から来ると、Core は続きを元の文脈へ戻すので、
         // 確かめの窓の後の登録で、同じフォルダを画面のスレッドでもう一度数え、その間ずっと画面が止まっていた
         if (await Task.Run(() => RegisteredFolderSet.Survey(folderPath, cancellationToken), cancellationToken) is not { } survey)
         {
@@ -564,7 +564,7 @@ public sealed class ItemService : IItemService
     /// 存在しないIDなので、通信するだけ無駄になる。
     /// </summary>
     /// <param name="requestsLeft">
-    /// BOOTH への問い合わせの残りの数を流す（メモ34）。商品JSON・商品ページ・画像・ショップのアイコンで、
+    /// BOOTH への問い合わせの残りの数を流す。商品JSON・商品ページ・画像・ショップのアイコンで、
     /// 画像の枚数はJSONを読むまで分からないので、始めは JSON と商品ページの2つだけ数え、分かった所で数え直す。
     /// 数え方は問い合わせる物だけ（画像の側は <see cref="ImagePipeline.SyncAsync(string, IReadOnlyList{BoothImage}, BoothOutageWatch?, CancellationToken, IProgress{int}?)"/>）。
     /// </param>
@@ -585,7 +585,7 @@ public sealed class ItemService : IItemService
         var jsonResult = await _client.GetItemJsonAsync(itemId, cancellationToken);
         if (!jsonResult.IsSuccess || jsonResult.Value is null)
         {
-            // **失敗の種類をそのまま返す**（E3）。見つからないのと、一時的に届かないのは次の一手が違う
+            // **失敗の種類をそのまま返す**。見つからないのと、一時的に届かないのは次の一手が違う
             return (null, jsonResult.Status);
         }
 
@@ -609,7 +609,7 @@ public sealed class ItemService : IItemService
             Local = FetchRecord.Fetched(new LocalBlock { NotifyOnUpdate = _settings.NotifyOnUpdateByDefault }, itemId, _settings, fetchedAt),
         };
 
-        // **「無い」と判断した時点と書く時点がずれている**（取り込みの①と同じ・L13）。
+        // **「無い」と判断した時点と書く時点がずれている**（取り込みの①と同じ）。
         // BOOTH へ2回問い合わせる3秒以上の間に、取り込みや別の「このIDで登録」が同じ商品を作ることがあり、
         // 丸ごと書くとそちらが入れたファイル・名前・購入記録が消えていた。
         // 書く直前に読み直し、あれば取ってきた booth と取得の記録だけを重ねる（手元のファイルは呼ぶ側が足す）。
@@ -694,7 +694,7 @@ public sealed class ItemService : IItemService
         if (existing is not null)
         {
             // 名前は画面のほかの所と同じ決め方にする（付けた名前 → BOOTH の名前 → ID）。BOOTH に無い商品として登録した物は
-            // BOOTH の名前を持たないので、BOOTH の側だけを見ると、確認の題が仮の ID（local-…）で出ていた（2026-09-30）
+            // BOOTH の名前を持たないので、BOOTH の側だけを見ると、確認の題が仮の ID（local-…）で出ていた
             return (ToPreview(itemId, existing.Booth, isAlreadyOwned: true, existing.DisplayName), null, false);
         }
 
@@ -723,7 +723,7 @@ public sealed class ItemService : IItemService
     }
 
     /// <summary>
-    /// 人が聞き直した BOOTH の答えを、未確定に残した「無い」の記録（<see cref="UnresolvedFile.NotOnBooth"/>）に合わせる（ユーザ判断 2026-10-06）。
+    /// 人が聞き直した BOOTH の答えを、未確定に残した「無い」の記録（<see cref="UnresolvedFile.NotOnBooth"/>）に合わせる（ユーザ判断）。
     /// 今も無ければ日時を新しくし、公開されていれば外す（外さないと、一覧の札が「BOOTHで非公開」のまま残る）。
     ///
     /// 合わせるのは、もうそのIDの記録を持つ行だけ。人が打ったIDで「無い」と出ても、その行に付けない——打ち間違いかもしれず、
@@ -752,7 +752,7 @@ public sealed class ItemService : IItemService
 
     /// <summary>
     /// 登録の見込みの数。数え方は「このIDで登録」の <see cref="FetchNewItemAsync"/> の問い合わせと同じ（JSON・ページ・1枚目・無ければアイコン）。
-    /// 残りの画像は登録の後に⑤の段で裏に取るので数えない（メモ60 案B）
+    /// 残りの画像は登録の後に⑤の段で裏に取るので数えない
     /// </summary>
     private int RequestsToRegister(BoothBlock booth)
         => 2 + Math.Min(booth.Images.Count, 1)
@@ -777,7 +777,7 @@ public sealed class ItemService : IItemService
 
     /// <summary>
     /// 未確定の記録から、商品のファイルの記録を作る。3つの登録の道（このIDで登録・見つからないIDのまま登録・BOOTHに無い商品として登録）で同じ。
-    /// **開けなかった印も引き継ぐ**（ユーザ判断 2026-09-30）：壊れた zip でも登録は止めないので、
+    /// **開けなかった印も引き継ぐ**（ユーザ判断）：壊れた zip でも登録は止めないので、
     /// 引き継がないと、未確定では出ていた「壊れたzip」が商品ページで消える
     /// </summary>
     private static LocalFileRecord FromUnresolved(UnresolvedFile target) => new()
@@ -833,7 +833,7 @@ public sealed class ItemService : IItemService
     }
 
     /// <summary>
-    /// 未確定のファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断 2026-09-29）。
+    /// 未確定のファイルを、BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断）。
     ///
     /// 商品IDが分かっているのに仮ID（<see cref="LocalItemId"/>）で登録すると、⑦の対象から外れるので、
     /// 後で再び公開されても情報を取れない（季節ものは1ヶ月ほどだけ公開されることがある）。本物のIDで持っておけば、
@@ -1100,7 +1100,7 @@ public sealed class ItemService : IItemService
         CancellationToken cancellationToken = default)
     {
         // 記録の読み書きは画面のスレッドの外で走る（窓口の印）。前は最初の await より前に同期で読んでいて、
-        // 未確定が8万件（37.7MB）あると、1件登録するたびに 330〜540ms 画面が止まっていた（2026-09-30 に測った）。
+        // 未確定が8万件（37.7MB）あると、1件登録するたびに 330〜540ms 画面が止まっていた（測った）。
         //
         // **未確定の錠を持ったまま、探す → 商品を保存 → 一覧から外す、まで進める**（読むのは1回）。
         // 前は探すための読みと、外すための錠の中の読み直しで2回読んでいた。順番は前と同じで、商品を保存してから一覧を書く
@@ -1133,7 +1133,7 @@ public sealed class ItemService : IItemService
                 // 同じファイルを2回登録しようとした場合（未確定に二重に載っていた等）。
                 // 仮IDはハッシュから決まるので、同じ商品に行き着く。
                 // **在るかは商品の錠の中で見る。**前は錠の外で見て、無ければ丸ごと保存していたので、見てから書くまでの間に
-                // 人の保存が同じ商品を作ると、人が入れたメモ・購入記録を消していた（2026-10-02。CreateWhileSomeoneSavesTests）
+                // 人の保存が同じ商品を作ると、人が入れたメモ・購入記録を消していた（CreateWhileSomeoneSavesTests）
                 var created = false;
                 await _store.Items.CreateOrChangeLocalAsync(
                     id,
@@ -1155,7 +1155,7 @@ public sealed class ItemService : IItemService
                         ? current
                         : current with
                         {
-                            // 既にある商品の名前は残す（2026-10-05・file-lifecycle.md「気になった所」11）。仮IDはハッシュから決まるので、
+                            // 既にある商品の名前は残す（file-lifecycle.md「気になった所」11）。仮IDはハッシュから決まるので、
                             // 外した後に同じファイルを登録し直すと既にある商品へ行き着く。欄の下書きはファイル名なので、
                             // 前は人が付けて直してきた名前を黙ってファイル名で上書きしていた。名前が無い（手で消した）時だけ入れる
                             DisplayName = string.IsNullOrWhiteSpace(current.DisplayName) ? displayName.Trim() : current.DisplayName,
@@ -1257,7 +1257,7 @@ public enum RefreshOutcome
     /// <summary>
     /// BOOTH が 5xx（サーバの不調）を返した。待てば取れる。
     /// <see cref="TemporaryFailure"/> と分けるのは、⑦が続いたら打ち切りに数えるため（<see cref="Booth.BoothOutageWatch"/>。
-    /// 429 はこちらの出し過ぎなので数えない。ユーザ判断 2026-09-29）
+    /// 429 はこちらの出し過ぎなので数えない。ユーザ判断）
     /// </summary>
     ServerError,
 

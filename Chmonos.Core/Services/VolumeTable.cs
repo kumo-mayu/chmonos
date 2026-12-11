@@ -5,7 +5,7 @@ using static Chmonos.Core.Services.PathText;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// ドライブ文字と通し番号の組を控え、ドライブ文字が変わったボリュームの読み替えを出す（ユーザ判断 2026-09-14）。
+/// ドライブ文字と通し番号の組を控え、ドライブ文字が変わったボリュームの読み替えを出す（ユーザ判断）。
 ///
 /// **控えるのは確かなときだけ。**
 /// <list type="bullet">
@@ -33,20 +33,20 @@ public sealed class VolumeTable(DataStore store, IVolumeReader reader)
 
     private VolumeSnapshot _latestVolumes = VolumeSnapshot.Empty;
 
-    /// <summary>最後に確かめたときの、控えと今つながっているボリューム（記録が持つ通し番号での読み替えに使う。点検の3）。</summary>
+    /// <summary>最後に確かめたときの、控えと今つながっているボリューム（記録が持つ通し番号での読み替えに使う）。</summary>
     public VolumeSnapshot LatestVolumes => Volatile.Read(ref _latestVolumes);
 
     /// <summary>記録のパスを、最後に確かめた読み替えで今の場所にする。</summary>
     public string Current(string path) => Apply(path, Latest);
 
-    /// <summary>ファイルの記録の場所を今の場所にする。記録がその場所のディスクの通し番号を持てば、そのディスクが今見えている文字で読む（点検の3）。</summary>
+    /// <summary>ファイルの記録の場所を今の場所にする。記録がその場所のディスクの通し番号を持てば、そのディスクが今見えている文字で読む。</summary>
     public string CurrentOf(LocalFileRecord file, string path) => Apply(path, PlaceVolumes.Of(file, path), Latest, LatestVolumes);
 
     /// <summary>登録したフォルダの場所を今の場所にする（<see cref="CurrentOf(LocalFileRecord, string)"/> と同じ決まり）。</summary>
     public string CurrentOf(LocalFolderRecord folder) => Apply(folder.Path, folder.Volume, Latest, LatestVolumes);
 
     /// <summary>
-    /// 記録が持つ通し番号での読み替え（2026-10-05・点検の3）。番号があれば、そのディスクが今1つの文字にだけ見えていればその文字で読み、
+    /// 記録が持つ通し番号での読み替え。番号があれば、そのディスクが今1つの文字にだけ見えていればその文字で読み、
     /// どこにも見えていなければ記録のまま（文字の控えでは読み替えない——控えの文字に来ているのは記録のとは別のディスクかもしれない）。
     /// 番号が無ければ今までどおり文字の控えで読み替える。
     /// </summary>
@@ -153,7 +153,7 @@ public sealed class VolumeTable(DataStore store, IVolumeReader reader)
     /// 読み替え。控えた通し番号が、控えたのと違うドライブ文字に見えていれば「元の文字 → 今の文字」。
     /// 元の文字に同じ通し番号がまだ見えていれば読み替えない。どこにも見えていなければ読み替えない（取り外している）。
     ///
-    /// **同じ通し番号が2つ以上の文字に見えているときも読み替えない**（点検 2026-09-23）。
+    /// **同じ通し番号が2つ以上の文字に見えているときも読み替えない**。
     /// 通し番号はボリュームを作ったときに決まるだけなので、ディスクを丸ごと複製すると同じ番号が2台に付く。
     /// どちらが記録した方かは番号からは分からず、取り違えて別のディスクの下に記録を出すより、出さない方がよい。
     /// 通し番号0（番号を持たない種類のボリューム）も同じ理由で見ない。

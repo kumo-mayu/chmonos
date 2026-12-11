@@ -14,7 +14,7 @@ public sealed record HandEditIssue
 }
 
 /// <summary>
-/// **手で直した JSON の食い違いを見つけて知らせる**（ユーザ判断 2026-09-21・J2/L6）。
+/// **手で直した JSON の食い違いを見つけて知らせる**（ユーザ判断2/L6）。
 ///
 /// JSONは人が開いて直せる形を保つ方針なので、手で直した結果おかしくなることは起きる。
 /// 起きたときに**黙って落ちない・黙って別のファイルに書かない**ことと、
@@ -81,7 +81,7 @@ public static class HandEditCheck
                 Duplicates(entry.Aliases.Select(alias => alias.Text)));
         }
 
-        // 商品IDとファイル名のずれ（L6）。**書く先はJSONの中のIDなので、ずれていると
+        // 商品IDとファイル名のずれ。**書く先はJSONの中のIDなので、ずれていると
         // 以後の保存が別のファイルに書かれ、画面の変更が反映されない**（元のファイルは古いまま残る）
         // 全件の読み込みと同じ写しから引く（起動のたびに2000件を読み直していた）。読めないファイルは「読めなかった商品」として別に数えている
         var mismatched = (await store.Items.FindMisnamedAsync(cancellationToken))

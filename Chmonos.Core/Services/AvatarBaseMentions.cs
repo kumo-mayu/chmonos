@@ -11,7 +11,7 @@ namespace Chmonos.Core.Services;
 public sealed record AvatarBaseMention(string Name, bool IsRegistered);
 
 /// <summary>
-/// 説明の本文の「〇〇共通素体」を、商品の対応素体の**候補**として拾う（ユーザ判断 2026-09-29）。
+/// 説明の本文の「〇〇共通素体」を、商品の対応素体の**候補**として拾う（ユーザ判断）。
 ///
 /// 検出（<see cref="AvatarDetector.ScanBaseDeclarations(AvatarDetector.ParsedDescription, IEnumerable{string}, IEnumerable{string}, IEnumerable{AvatarBaseGroup}, IReadOnlyList{string})"/>）は
 /// 登録簿にある素体の名前しか採らない。登録簿に無い素体を本文から作ると素体の一覧が勝手に増え、

@@ -6,7 +6,7 @@ namespace Chmonos.Core.Services;
 
 /// <summary>
 /// 絞り込みの条件の種類ごとの照らし方と、保存した条件（<see cref="SearchModuleState"/>）から判定を作る入口
-/// （2026-10-12・外から使う API のために画面から分けた。`docs/spec/local-api.md`）。
+/// （外から使う API のために画面から分けた。`docs/spec/local-api.md`）。
 ///
 /// 画面の条件（App の <c>SearchModule</c>）も、ここの照らし方を受け取って作る。画面の条件の値は状態に書いた物と同じなので、
 /// 状態からここで作った判定と、画面の判定は同じ商品に当たる（`SearchModuleConditionTests` で確かめる）。
@@ -42,30 +42,30 @@ public static class SearchModuleConditions
     public const string BaseKey = "base:";
 
     /// <summary>
-    /// 対応アバターの「持っているバリエーションの分だけ」の切り替えの名前（<see cref="SearchModuleState.Toggles"/>。既定は切・ユーザ判断 2026-11-06）。
+    /// 対応アバターの「持っているバリエーションの分だけ」の切り替えの名前（<see cref="SearchModuleState.Toggles"/>。既定は切・ユーザ判断）。
     /// 使い回しの Flag は「素体経由を含める」が持っているので、名前で分ける
     /// </summary>
     public const string OwnedVariationsToggle = "ownedVariationsOnly";
 
     /// <summary>
-    /// 対応アバターの「変換経由を含める」の切り替えの名前（docs/spec/conversion.md「検索」・既定は切・ユーザ判断 2026-11-06：入にすると、更新しただけで今の絞り込みの結果が増える）。
+    /// 対応アバターの「変換経由を含める」の切り替えの名前（docs/spec/conversion.md「検索」・既定は切・ユーザ判断：入にすると、更新しただけで今の絞り込みの結果が増える）。
     /// </summary>
     public const string ViaConversionToggle = "viaConversion";
 
     /// <summary>
-    /// 条件「プロファイル」の「確認待ちも含める」の切り替えの名前（既定は入・ユーザ判断 2026-11-09：探すための条件なので、推したつなぎ先も出す）。
+    /// 条件「プロファイル」の「確認待ちも含める」の切り替えの名前（既定は入・ユーザ判断：探すための条件なので、推したつなぎ先も出す）。
     /// 人が外したつなぎ先は、入でも切でも当てない。
     /// </summary>
     public const string IncludeUnconfirmedToggle = "includeUnconfirmed";
 
     /// <summary>
-    /// 条件「プロファイル」の「組み合わせられるプロファイルも含める」の切り替えの名前（既定は切・ユーザ判断 2026-11-09）。
+    /// 条件「プロファイル」の「組み合わせられるプロファイルも含める」の切り替えの名前（既定は切・ユーザ判断）。
     /// 片方の欄だけ入れたときに、空の側を「持っている物全部」として、反対の向きのプロファイルも出す。
     /// </summary>
     public const string CounterpartToggle = "showCounterpart";
 
     /// <summary>
-    /// 条件「プロファイル」の「両方を持つ商品のみ」の切り替えの名前（既定は切・ユーザ判断 2026-11-09）。両方の欄に入れたときに、
+    /// 条件「プロファイル」の「両方を持つ商品のみ」の切り替えの名前（既定は切・ユーザ判断）。両方の欄に入れたときに、
     /// 変換元の逆方向と変換先の順方向を1つの商品で両方まかなえる物（素体用の物・何体分もまとめた物）だけにする。
     /// </summary>
     public const string RequireBothToggle = "requireBoth";
@@ -128,7 +128,7 @@ public static class SearchModuleConditions
 
     public static ChoiceSpec? ChoiceOf(SearchModuleKind kind) => kind switch
     {
-        // ユーザ判断 2026-10-06（メモ84・案1）：使う人には非公開も削除も同じなので、販売終了と1つにまとめた。仮IDの商品は「両方」のときだけ出す
+        // ユーザ判断（案1）：使う人には非公開も削除も同じなので、販売終了と1つにまとめた。仮IDの商品は「両方」のときだけ出す
         SearchModuleKind.EndOfSale => new(["ended", "selling", BothKey], BothKey, (item, _, key, _) => EndOfSaleMatches(item, key)),
 
         SearchModuleKind.Adult => new(["adult", "general", BothKey], BothKey, (item, _, key, _) => key switch
@@ -138,7 +138,7 @@ public static class SearchModuleConditions
             _ => true,
         }),
 
-        // 「ファイルがすべて見つからない商品は未所持とする」（ユーザ判断 2026-10-06・案A。既定は切＝所持の定義のまま）：
+        // 「ファイルがすべて見つからない商品は未所持とする」（ユーザ判断。既定は切＝所持の定義のまま）：
         // 記録のファイル・フォルダが全部見つからない商品は手元に何も無いので、使う人には未所持と同じ
         SearchModuleKind.Owned => new(["owned", "unowned", BothKey], BothKey, (item, _, key, allMissingIsUnowned) => key switch
         {
@@ -147,7 +147,7 @@ public static class SearchModuleConditions
             _ => true,
         }, new ChoiceFlagSpec("allMissingIsUnowned", Default: false)),
 
-        // 照合は記録だけ（ItemRecord.HasBrokenArchive。ユーザ判断 2026-09-30）
+        // 照合は記録だけ（ItemRecord.HasBrokenArchive。ユーザ判断）
         SearchModuleKind.BrokenZip => new([BrokenZipKey, "none", BothKey], BothKey, (item, _, key, _) => key switch
         {
             BrokenZipKey => item.HasBrokenArchive,
@@ -155,7 +155,7 @@ public static class SearchModuleConditions
             _ => true,
         }),
 
-        // カードの印と同じ式（ItemRecord.HasMissingFile）。「未所持も含める」（ユーザ判断 2026-10-06・メモ83・判断7。既定は含める）：
+        // カードの印と同じ式（ItemRecord.HasMissingFile）。「未所持も含める」（ユーザ判断・判断7。既定は含める）：
         // 切ると、一部だけ見つからない商品に絞れる（カードの札「一部見つからない」と同じ分け方）
         SearchModuleKind.MissingFile => new([MissingFileKey, "none", BothKey], BothKey, (item, _, key, includeAllMissing) => key switch
         {
@@ -164,7 +164,7 @@ public static class SearchModuleConditions
             _ => true,
         }, new ChoiceFlagSpec("includeUnowned", Default: true)),
 
-        // 仮のIDで登録した商品（ユーザ指示 2026-10-04 メモ31）。カードの「BOOTHで開く」を出さない判定と同じ式
+        // 仮のIDで登録した商品（ユーザ指示）。カードの「BOOTHで開く」を出さない判定と同じ式
         SearchModuleKind.NotOnBooth => new([NotOnBoothKey, "booth", BothKey], BothKey, (item, _, key, _) => key switch
         {
             NotOnBoothKey => item.IsLocalOnly,
@@ -172,8 +172,8 @@ public static class SearchModuleConditions
             _ => true,
         }),
 
-        // 純三項：3つで全部の購入記録を覆うので「両方」は持たない（メモ83）。貰って自分でも買った物は両方に出る。
-        // 「購入記録の無い商品も含める」（ユーザ判断 2026-10-06・判断1：既定は切・どの項目でも出す）
+        // 純三項：3つで全部の購入記録を覆うので「両方」は持たない。貰って自分でも買った物は両方に出る。
+        // 「購入記録の無い商品も含める」（ユーザ判断・判断1：既定は切・どの項目でも出す）
         SearchModuleKind.Gift => new(["given", "received", "bought"], null, (item, _, key, includeUnrecorded) =>
             (includeUnrecorded && item.Local.Purchases.Count == 0) || key switch
             {
@@ -182,7 +182,7 @@ public static class SearchModuleConditions
                 _ => item.Local.Purchases.Any(purchase => purchase.Kind == PurchaseKind.ForSelf),
             }, new ChoiceFlagSpec("includeUnrecorded", Default: false)),
 
-        // BOOTH のバリエーションの価格だけで分ける（ユーザ判断 2026-10-06・判断2）。
+        // BOOTH のバリエーションの価格だけで分ける（ユーザ判断・判断2）。
         // 価格の無い商品は既定でどれにも入らず、「非公開商品も含む」で足せる（既定は切）
         SearchModuleKind.FreePaid => new([AllFreeKey, FreeAndPaidKey, PaidOnlyKey, BothKey], BothKey,
             (item, _, key, includePrivate) => (includePrivate && IsPrivateUnpriced(item)) || FreePaidMatches(item, key),
@@ -207,7 +207,7 @@ public static class SearchModuleConditions
 
     public static ListSpec? ListOf(SearchModuleKind kind) => kind switch
     {
-        // カテゴリと BOOTHタグは OR だけ（ユーザ判断 2026-10-06・メモ82・メモ84「AND できる必要が無い」）。
+        // カテゴリと BOOTHタグは OR だけ（ユーザ判断「AND できる必要が無い」）。
         // 「A と B の両方」が要るときは、同じ種類の条件をもう1つ置けば AND になる（条件どうしは AND）
         SearchModuleKind.Category => new(false, (item, _, key, _) => string.Equals(item.CategoryName, key, StringComparison.CurrentCulture)
             || string.Equals(item.Booth.Category?.ParentName, key, StringComparison.CurrentCulture)),
@@ -215,19 +215,19 @@ public static class SearchModuleConditions
         SearchModuleKind.BoothTag => new(false, (item, _, key, _) =>
             item.Booth.Tags.Any(tag => string.Equals(tag, key, StringComparison.CurrentCultureIgnoreCase))),
 
-        // 1商品に1つなので AND は意味が無い。お気に入りのショップ（ショップ画面の星）は、別の条件にせずここに持つ（ユーザ指示 2026-09-16）
+        // 1商品に1つなので AND は意味が無い。お気に入りのショップ（ショップ画面の星）は、別の条件にせずここに持つ（ユーザ指示）
         SearchModuleKind.Shop => new(false, (item, _, key, _) => string.Equals(item.ShopSubdomain, key, StringComparison.OrdinalIgnoreCase),
             IncludeMatches: (item, context, _) => item.ShopSubdomain is { } key && context.FavoriteShops.Contains(key)),
 
-        // 素体経由は推定なので含めるかを選べるようにする。既定で含めるのは「対応が確認できていないものを既定で隠さない」方針（メモ82）
+        // 素体経由は推定なので含めるかを選べるようにする。既定で含めるのは「対応が確認できていないものを既定で隠さない」方針
         SearchModuleKind.Avatar => new(true, AvatarMatches, HasFlag: true, FlagDefault: true, IsUnspecified: IsUnspecifiedAvatar),
 
-        // 改変を通してそのプロジェクトに紐付いた商品（ユーザ判断 Q7）。プロジェクトの中身は見ない（開くたびに照らすと重い）
+        // 改変を通してそのプロジェクトに紐付いた商品（ユーザ判断）。プロジェクトの中身は見ない（開くたびに照らすと重い）
         SearchModuleKind.UnityProject => new(true, (item, context, key, _) => context.Modifications.InProject(key, item.Id)),
 
-        // プロジェクトの中に実際に入っている商品（ユーザ判断 2026-11-01）。調べるのは重いので、画面が裏で調べた結果を材料から引く
+        // プロジェクトの中に実際に入っている商品（ユーザ判断）。調べるのは重いので、画面が裏で調べた結果を材料から引く
         // 「今開いているプロジェクト」は条件の中に持たない。検索欄の右のスイッチの写しで、画面が基礎の述語として当てる
-        // （ユーザ判断 2026-11-25・案A。前は「札 OR 開いている全部」のかたまりで、スイッチと値を揃えると札が効かなくなった）
+        // （ユーザ判断。前は「札 OR 開いている全部」のかたまりで、スイッチと値を揃えると札が効かなくなった）
         SearchModuleKind.UnityProjectContents => new(true, (item, context, key, sameName) => context.ProjectContains(key, item.Id, sameName),
             HasFlag: true),
 
@@ -242,9 +242,9 @@ public static class SearchModuleConditions
     {
         SearchModuleKind.WishList => new((item, _) => [item.Booth.WishListsCount], []),
 
-        // 支援用のバリエーションや、販売を止めるためのあり得ない高値を外せるようにする（ユーザ判断 2026-09-16）。
-        // 払った額は自分で入れた数なので外れ値は無い（ユーザ判断 2026-10-03・メモ16-③）。
-        // 種類ごとの価格が全部範囲に入る商品だけを探せる（メモ82-6）。価格の分からない商品も足せる（ユーザ判断 2026-10-06）
+        // 支援用のバリエーションや、販売を止めるためのあり得ない高値を外せるようにする（ユーザ判断）。
+        // 払った額は自分で入れた数なので外れ値は無い（ユーザ判断）。
+        // 種類ごとの価格が全部範囲に入る商品だけを探せる。価格の分からない商品も足せる（ユーザ判断）
         SearchModuleKind.Price => new(PriceValues, [PaidSource, BoothSource],
             SupportsOutliers: true, NoOutlierSource: PaidSource, SupportsMatchAll: true, SupportsUnpriced: true),
 
@@ -258,7 +258,7 @@ public static class SearchModuleConditions
             null,
             (item, _) => PublishedDate(item) is { } date ? [date] : []),
 
-        // 既定は最初の購入（並べ替え・区切りの札と同じ代表の日付）だけで見る（メモ45・2-A。ユーザ判断 2026-10-06・判断8）。
+        // 既定は最初の購入（並べ替え・区切りの札と同じ代表の日付）だけで見る（2-A。ユーザ判断・判断8）。
         // ファイルの日付では代えない（並べ替えと同じく手で入れた値だけ）
         SearchModuleKind.AcquiredAt => new(
             PurchaseDates.AnyEntered,
@@ -331,7 +331,7 @@ public static class SearchModuleConditions
             var source = range.Sources.Contains(state.Choice ?? string.Empty) ? state.Choice : range.Sources.FirstOrDefault();
             var outliers = range.SupportsOutliers && state.IgnoreOutliers && source != range.NoOutlierSource;
             // 「未設定の商品も表示」を持つ条件（価格）は、境が無くてもチェックを外していれば未設定の商品を外す
-            // （チェックの文と結果を合わせる・ユーザ判断 2026-12-11・案B。画面の RangeModule.HasCondition と同じ）
+            // （チェックの文と結果を合わせる・ユーザ判断。画面の RangeModule.HasCondition と同じ）
             return new RangeCondition(
                 item => range.Values(item, source),
                 state.MinEnabled || state.MaxEnabled || (range.SupportsUnpriced && !state.Flag),
@@ -442,7 +442,7 @@ public static class SearchModuleConditions
 
     /// <summary>
     /// <see cref="ParseNumber"/> の 64bit 版。数の範囲（払った額の合計など）が使う。
-    /// 合計は 32bit を超え得る（外部の点検 2026-10-06）ので、欄に打てる数も同じ幅にそろえる
+    /// 合計は 32bit を超え得るので、欄に打てる数も同じ幅にそろえる
     /// </summary>
     public static long? ParseAmount(string? text)
         => Fold(text) is { } folded && long.TryParse(folded, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : null;
@@ -457,7 +457,7 @@ public static class SearchModuleConditions
         => item.Booth.PublishedAt is { } at ? DateOnly.FromDateTime(at.LocalDateTime) : null;
 
     /// <summary>
-    /// 価格の条件で照らす数。既定は自分が払った額（ユーザ判断 Q2）。BOOTH の価格は種類ごとにあり、どれか1つでも範囲に入れば当たり。
+    /// 価格の条件で照らす数。既定は自分が払った額（ユーザ判断）。BOOTH の価格は種類ごとにあり、どれか1つでも範囲に入れば当たり。
     /// 払った額を入れていない商品は「0円」ではなく「分からない」ので、範囲のどこにも入らない。
     /// </summary>
     public static IReadOnlyList<long> PriceValues(ItemRecord item, string? source)
@@ -475,7 +475,7 @@ public static class SearchModuleConditions
     public static bool IsPrivateUnpriced(ItemRecord item) => !item.IsLocalOnly && item.Booth.Variations.Count == 0;
 
     /// <summary>
-    /// 有料・無料（ユーザ判断 2026-10-06・判断2）。BOOTH のバリエーションの価格だけで、すべて0円・0円と有料の両方・すべて有料に分ける。
+    /// 有料・無料（ユーザ判断・判断2）。BOOTH のバリエーションの価格だけで、すべて0円・0円と有料の両方・すべて有料に分ける。
     /// 払った額は見ない（支援版を買っても、無料版があるかは変わらない）。バリエーションの無い商品（BOOTHに無い商品・取れていない商品）はどれにも入らない。
     /// </summary>
     public static bool FreePaidMatches(ItemRecord item, string key)
@@ -504,7 +504,7 @@ public static class SearchModuleConditions
     }
 
     /// <summary>
-    /// 販売終了（ユーザ判断 2026-10-06・メモ84・案1）。**本物のIDの商品だけに効かせる**：
+    /// 販売終了（ユーザ判断・案1）。**本物のIDの商品だけに効かせる**：
     /// 「販売終了・非公開」＝ページはあるが販売終了・一度取れた後に見つからないのが続いた（非公開と確定した）・IDのまま登録した物。
     /// 「公開中」＝それ以外。見つからない回数が非公開と確定する回数に届く前（確かめ中）は、まだ印が付いていないので公開中（判断4）。
     /// 仮IDの商品は BOOTH の状態を持たないので、「両方」のときだけ出す。売り切れは含めない（在庫の話で、販売が終わったわけではない）。
@@ -526,7 +526,7 @@ public static class SearchModuleConditions
     }
 
     /// <summary>
-    /// 対応アバターの**指定が無い**商品か（どのアバターにも使える扱いにするかたまり・ユーザ判断 2026-09-16）。
+    /// 対応アバターの**指定が無い**商品か（どのアバターにも使える扱いにするかたまり・ユーザ判断）。
     ///
     /// 出品者の宣言（消していない分）と共通素体の宣言が両方とも無いこと。1つでも書いてあるものは書いてある内容どおりに照らす。
     /// 要確認（説明文のリンク）は宣言に数えていない（絞り込みでも数えない）ので、それだけの商品は「指定が無い」側に入る。
@@ -683,7 +683,7 @@ public static class SearchModuleConditions
 }
 
 /// <summary>
-/// 条件「プロファイル」（ユーザ判断 2026-11-09・docs/spec/conversion.md「検索」の案B）。A 用の衣装を B に着せるには、A の逆方向と B の順方向が要る。
+/// 条件「プロファイル」（ユーザ判断・docs/spec/conversion.md「検索」の案B）。A 用の衣装を B に着せるには、A の逆方向と B の順方向が要る。
 /// 「変換元」の欄は逆方向、「変換先」の欄は順方向で当てる。両方入れたら、どちらかに当たる物（和）を出す（そろっているかは画面が1行で言う）。
 /// 「両方を持つ商品のみ」を入れると、両方の欄に当たる物（1つの商品で変換元と変換先の両方をまかなえる物）だけにする。
 /// 片方だけ入れたときは、その向きの物だけ。「組み合わせられるプロファイルも含める」を入れると、空の側を「持っている物全部」として反対の向きの物も出す。
@@ -703,7 +703,7 @@ public sealed class ProfileCondition(
 
     public IReadOnlyList<string> Destinations { get; } = Destinations;
 
-    /// <summary>足しただけでも絞る（何も選ばないときは、プロファイルの商品すべて・ユーザ判断 2026-11-09）。</summary>
+    /// <summary>足しただけでも絞る（何も選ばないときは、プロファイルの商品すべて・ユーザ判断）。</summary>
     public override bool IsActive => true;
 
     public override bool Matches(ItemRecord item, SearchModuleContext context)

@@ -180,7 +180,7 @@ public sealed class ShopService : IShopService
     /// 読んである商品から集計する。
     ///
     /// **全商品のJSONを読み直さない。**ショップ一覧は開くたびに全件を読み直していて、開くのが遅かった
-    /// （ユーザ指摘 2026-09-12）。画面は、検索画面が起動時に読んだ写しを渡す。
+    /// （ユーザ指摘）。画面は、検索画面が起動時に読んだ写しを渡す。
     /// 知らせとバナーの記録は小さいので毎回読む。
     /// </summary>
     public IReadOnlyList<ShopSummary> Summarize(IEnumerable<ItemRecord> items)
@@ -231,7 +231,7 @@ public sealed class ShopService : IShopService
                 && IsCounted(item))
             .Select(item =>
             {
-                // 商品を1つの日付で並べるので、代表の日付（最も早い購入。メモ45）
+                // 商品を1つの日付で並べるので、代表の日付（最も早い購入）
                 var acquired = PurchaseDates.ResolveEarliest(item);
 
                 return new ShopItem
@@ -250,7 +250,7 @@ public sealed class ShopService : IShopService
 
     /// <summary>
     /// そのショップの商品のうち、件数から外しているものの数（非表示・R-18を出さない設定）。
-    /// ショップの画面が空になったときに、なぜ無いのかと戻し方を言うため（動線の点検 D8）。
+    /// ショップの画面が空になったときに、なぜ無いのかと戻し方を言うため。
     /// 非表示でR-18のものは非表示の方に数える（戻すのは非表示が先）
     /// </summary>
     public (int Hidden, int Adult) ExcludedOf(IEnumerable<ItemRecord> items, string subdomain)
@@ -302,7 +302,7 @@ public sealed class ShopService : IShopService
 
         // 入手日は商品ページと同じ求め方をする。ここだけ手入力に限ると、
         // 商品ページには日付が出ているのに一覧では空、という食い違いが起きる。
-        // 「最後に買った日」なので、買い足した購入の日付まで見て最も遅い物を採る（メモ45）
+        // 「最後に買った日」なので、買い足した購入の日付まで見て最も遅い物を採る
         var latest = owned
             .Select(PurchaseDates.ResolveLatest)
             .Where(acquired => acquired.HasValue)
@@ -600,14 +600,14 @@ public sealed class ShopService : IShopService
             | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>
-    /// ヘッダ画像を探す。**式はページ全体でなく、&lt;img …&gt; のタグ1つずつに当てる**（外部の点検 2026-10-06 の指摘を測った）。
+    /// ヘッダ画像を探す。**式はページ全体でなく、&lt;img …&gt; のタグ1つずつに当てる**（指摘を測った）。
     /// ページ全体に当てると、&lt;img で始まる候補ごとに先まで探し直し、作り物の 200KB で7.3秒かかった（大きさの2乗で伸びる）。
     /// ヘッダ画像はタグ1つの中に収まるので、当たり方は変わらない。見つからなければ空の一致を返す
     /// </summary>
     /// <remarks>
     /// タグの終わりは、引用符の中の &gt; を飛ばして探す（属性の値に &gt; を含む正しい HTML で、前の式は見つけていた）。
     /// 長すぎるタグ（<see cref="MaxImgTagChars"/> を超える）には式を当てない。式はタグの頭からだけ当てる（\A）。
-    /// どちらも、閉じない属性が並ぶ巨大な1つのタグで、式が候補ごとに探し直すのを止めるため（8回目の点検）
+    /// どちらも、閉じない属性が並ぶ巨大な1つのタグで、式が候補ごとに探し直すのを止めるため
     /// </remarks>
     internal static System.Text.RegularExpressions.Match FindBanner(string html)
     {
@@ -685,7 +685,7 @@ public sealed class ShopService : IShopService
     /// </summary>
     public IReadOnlyList<ShopSummary> ShopsNeedingIcons(IEnumerable<ShopSummary> shops)
     {
-        // 一度当たった店はしばらく休む（ユーザ判断 2026-09-21・G5）。
+        // 一度当たった店はしばらく休む（ユーザ判断5）。
         // 間隔はバナーと同じ設定を使う——どちらも「ショップの画像を確かめ直す頻度」で、分ける理由が無い
         var since = DateTimeOffset.Now.AddDays(-Math.Max(1, _settings.ShopBannerRecheckDays));
         var checkedAt = _store.ShopBanners.Load()
@@ -735,7 +735,7 @@ public sealed class ShopService : IShopService
     {
         var fetched = 0;
 
-        // 届かない失敗が続いたら、この回の残りは取りに行かない（取り込みの⑥と同じ決まり。ユーザ判断 2026-09-29）。
+        // 届かない失敗が続いたら、この回の残りは取りに行かない（取り込みの⑥と同じ決まり。ユーザ判断）。
         // 数えないと、つながっていないときに店の数だけ再試行で待ち続け、その間ゲートを占めていた
         var outage = new BoothOutageWatch();
 
@@ -750,9 +750,9 @@ public sealed class ShopService : IShopService
 
             var fetch = await images.FetchShopIconAsync(shop.Subdomain, shop.ThumbnailUrl, outage, cancellationToken);
 
-            // **BOOTH が答えた店だけ、取りに行ったことを記録する**（ユーザ判断 2026-09-21・G5）。
+            // **BOOTH が答えた店だけ、取りに行ったことを記録する**（ユーザ判断5）。
             // 記録が無かったので、取れない店へはショップ一覧を開くたびに何度でも取りに行っていた。
-            // ただし一時的に取れなかった店に書くと、つながった後も確かめ直す日まで取りに行かない（点検 2026-09-29・8）
+            // ただし一時的に取れなかった店に書くと、つながった後も確かめ直す日まで取りに行かない
             if (fetch is ShopIconFetch.Present or ShopIconFetch.NotFound or ShopIconFetch.Unreadable)
             {
                 await NoteIconCheckedAsync(shop.Subdomain, cancellationToken);

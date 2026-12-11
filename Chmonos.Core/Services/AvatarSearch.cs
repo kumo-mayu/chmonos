@@ -6,7 +6,7 @@ namespace Chmonos.Core.Services;
 public sealed record AvatarHint(string Text, string Label);
 
 /// <summary>
-/// アバターを探す欄の照らし方（メモ48・メモ58）。**アバターを語で探す欄はすべてここを通す。**
+/// アバターを探す欄の照らし方。**アバターを語で探す欄はすべてここを通す。**
 ///
 /// 表示名だけで引けると思うと引けない場面がある。表示名は短くしてあるので、略称（「kip」）やBOOTHの正式名の一部で探しても
 /// 当たらなかった。登録簿が覚えている呼び方（<see cref="AvatarRegistryEntry.Aliases"/>）とBOOTHの正式名も、名前と同じ重さで照らす

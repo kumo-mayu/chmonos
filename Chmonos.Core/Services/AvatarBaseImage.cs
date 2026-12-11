@@ -4,7 +4,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 共通素体の絵の決め方（ユーザ判断 2026-11-20・152 の案A）。**素体の絵を出す所はすべてここを通す**（場所ごとに探し方を持たない）。
+/// 共通素体の絵の決め方（ユーザ判断・152 の案A）。**素体の絵を出す所はすべてここを通す**（場所ごとに探し方を持たない）。
 ///
 /// 順は 人が付けた画像（<see cref="AvatarBaseGroup.Image"/>）→ 素体の商品（<see cref="AvatarBaseGroup.ItemId"/>）の1枚目。
 /// どちらも無ければ null（画面は頭の字を出す）。

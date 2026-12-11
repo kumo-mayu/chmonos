@@ -56,7 +56,7 @@ public sealed class AvatarNameIndex
             }
         }
 
-        // 消した印の付いたグループは照合に使わない（X1）
+        // 消した印の付いたグループは照合に使わない
         foreach (var group in registry.BaseGroups.Where(group => !group.Rejected))
         {
             index.Add(index._bases, group.Name, group.Name);
@@ -141,7 +141,7 @@ public sealed class AvatarNameIndex
     ///
     /// 正式名が2通りを並べて書いていると、表示名も呼び名もその並びのまま1語になり、
     /// タグ「月白」や一覧の「-Polka」のように片方だけで呼ばれると当たらなかった
-    /// （友人のデータの2回目の評価で、対応の一覧・タグから4組を取りこぼした。2026-09-29）。
+    /// （友人のデータの2回目の評価で、対応の一覧・タグから4組を取りこぼした）。
     /// 空白で分けるのは、2語の片方だけが英字のとき（読みを添えた形）に限る。
     /// 「Lumiere Rose」のような英字2語の名前や「ナナセ ノワール」は分けない。
     /// </summary>
@@ -178,7 +178,7 @@ public sealed class AvatarNameIndex
         }
 
         // 数字だけの名前は照合に使わない。「27アバター対応」「【27 avatars】」の数に当たり、
-        // 数字だけの名前のアバターが対応に入っていた（友人のデータの2回目の評価で3組・2026-09-29）。
+        // 数字だけの名前のアバターが対応に入っていた（友人のデータの2回目の評価で3組）。
         // そのアバターは説明文のURLでは今までどおり拾える
         if (normalized.All(char.IsDigit))
         {
@@ -248,10 +248,10 @@ public sealed class AvatarNameIndex
             }
 
             // カタカナだけの名前は、前後がカタカナでないときだけ当てる。
-            // 表示名を読める短い名前（リース）に直すと、「先行リリース」の中に当たった（友人のデータ、2026-09-11）。
+            // 表示名を読める短い名前（リース）に直すと、「先行リリース」の中に当たった（友人のデータ）。
             // 英字の語境界と同じ考え。「カリン対応」「カリンちゃん」は前後が漢字・ひらがななので当たる
             // 前後を見る文字は名前に使う文字（ァ〜ヺ・ー）だけ。Unicode のカタカナの区画（\p{IsKatakana}）は区切りの「・」（U+30FB）も含むので、
-            // 「シフォン・ショコラ対応」の両方の名前が当たらなかった（2026-11-07・友人の写しのバリエーション名で見つけた）
+            // 「シフォン・ショコラ対応」の両方の名前が当たらなかった（友人の写しのバリエーション名で見つけた）
             if (IsKatakanaWord(alias) && !Regex.IsMatch(lower, $@"(?<![ァ-ヺー]){Regex.Escape(alias)}(?![ァ-ヺー])"))
             {
                 continue;
@@ -413,7 +413,7 @@ public static class AvatarText
         "quest", "quest対応", "pc版", "blender", "unity", "unitypackage", "fbx", "vrm",
         "衣装", "テクスチャ", "ギミック", "シェイプキー", "blendshape", "無料", "商用利用可",
 
-        // 所持207件の実データで、別名や表示名に紛れて誤りの元になっていた語（2026-09-11）。
+        // 所持207件の実データで、別名や表示名に紛れて誤りの元になっていた語。
         // 「VR」は【VRChatアバター】の中に、「男性」は「男性アバター」の中に現れて、
         // 最短の別名として表示名にまでなっていた
         "vr", "vrc向け", "男性", "女性", "男性アバター", "女性アバター", "男性モデル", "人外", "天使", "悪魔", "ドラゴン", "山羊",
@@ -524,7 +524,7 @@ public static class AvatarText
             }
 
             // 名前が2通りで書かれている（「Ciel - シエル -」「Kalifa〈カリファ〉」）なら、
-            // 先に書かれた方を前に、もう一方を括弧に入れて両方出す（ユーザ判断 2026-09-11）。
+            // 先に書かれた方を前に、もう一方を括弧に入れて両方出す（ユーザ判断）。
             // 読みとみなすのは「-」で挟んだ物と、名前のすぐ後ろの括弧の中身だけ。
             // 「/」の後ろは別の語で読みではない（「ARMA_アルマ/ZEPTO002」）
             if (reading is null && index + 1 < segments.Count && segments[index + 1].IsBracket
@@ -566,7 +566,7 @@ public static class AvatarText
     /// 後ろの括弧の中身が、名前のもう一つの書き方（読み）か。文字の種類が違うときだけ読みとみなす：
     /// 英字の名前にかな・漢字、かな・漢字の名前に英字、漢字の名前にかな。
     /// 「姫華【黒猫洋品店×MinaFrancesca】」のようなコラボ先やショップの括弧を読みにしないため。
-    /// 版の数字（V2）は種類の判定から外す（「ScentedV2【センティッドV2】」）。
+    /// 版の数字は種類の判定から外す（「ScentedV2【センティッドV2】」）。
     /// </summary>
     private static bool IsReadingOf(string name, string candidate)
     {
@@ -747,14 +747,14 @@ public static class AvatarText
 
     /// <summary>
     /// 販売の飾りの語と数字だけでできている（「発売記念SALE✧」「9/21-28✦1000円OFF」「無料版有り」「Free/無料」）。
-    /// 商品名の頭の【…】に入り、前は名前として採っていた（ユーザ報告 2026-11-04。手元の写しの名簿 1,890件で約40件）。
+    /// 商品名の頭の【…】に入り、前は名前として採っていた（ユーザ報告。手元の写しの名簿 1,890件で約40件）。
     ///
     /// <see cref="NoiseTokens"/> に足さず、**部分全体がこれらの語だけのときだけ**名前ではないとする。
     /// 語を部分一致で消す形に英字の短い語（sale・off・new）を足すと、「Salem」が「m」の1文字になり名前ではなくなる
     /// </summary>
     /// <summary>
     /// 括弧の中の販売の告知（「【集会参加者無料配布】」「【4/1まで発売記念価格】」）。飾りの語に別の語が混ざっていて
-    /// <see cref="SaleOnly"/> では落とせない形（ユーザ判断 2026-11-04）。**括弧の中身だけに当てる**——括弧の外は名前そのものが書かれる所。
+    /// <see cref="SaleOnly"/> では落とせない形（ユーザ判断）。**括弧の中身だけに当てる**——括弧の外は名前そのものが書かれる所。
     /// 英字の語は前後が英字でないときだけ（「Salem」「Freesia」は当てない）
     /// </summary>
     private static readonly Regex SaleMention = new(
@@ -838,7 +838,7 @@ public static class AvatarDetector
     private readonly record struct HtmlSection(int Index, int Length, string Heading, string Body);
 
     /// <summary>
-    /// 見出しで区切る。**正規表現でなく位置で探す**（外部の点検 2026-10-06 で測った）。
+    /// 見出しで区切る。**正規表現でなく位置で探す**（で測った）。
     /// 前の正規表現（<c>&lt;h2[^&gt;]*&gt;([sS]*?)&lt;/h2&gt;</c>）は、閉じない &lt;h2&gt; が並ぶと始まりの候補ごとに最後まで探し直し、
     /// 作り物の 200KB で10.5秒・1MB で211秒かかった。ここでは閉じる &lt;/h2&gt; が無ければそこで打ち切る（後の候補にも無いので）。
     /// 区切り方は前の正規表現と同じ：見出しは最初の &lt;/h2&gt; まで、本文は次の「&lt;h2…&gt;」の手前まで
@@ -1171,7 +1171,7 @@ public static class AvatarDetector
     ///
     /// 本文中の見出し行は、次の対応の見出し行が来るまで節が続くとみなしていたので、
     /// 同じ飾りで書かれた「バリエーション」の節にある「for 名前」（別の商品の案内）まで対応に数えていた
-    /// （前と新しい評価で合わせて4組・2026-09-29）。飾りが同じで、別の話の語を含む短い行だけを見出しとみなす。
+    /// （前と新しい評価で合わせて4組）。飾りが同じで、別の話の語を含む短い行だけを見出しとみなす。
     /// </summary>
     private static bool IsNextHeading(string line, string decoration)
         => decoration.Length > 0
@@ -1338,7 +1338,7 @@ public static class AvatarDetector
     /// 素体名で対応を書いていた。
     ///
     /// **アバターへは展開しない。**商品には素体への対応宣言だけを持たせ、
-    /// 検索の側（<see cref="AvatarCompatibilityIndex"/>）で素体の仲間とつなぐ（2026-09-11 ユーザ判断）。
+    /// 検索の側（<see cref="AvatarCompatibilityIndex"/>）で素体の仲間とつなぐ（ユーザ判断）。
     /// </summary>
     public static IReadOnlyList<string> ScanBaseDeclarations(
         string? html,
@@ -1418,7 +1418,7 @@ public static class AvatarDetector
     /// アバターの照らしは <see cref="ScanNames"/> と同じ含有、共通素体は <see cref="ScanBaseDeclarations(ParsedDescription, IEnumerable{string}, IEnumerable{string}, IEnumerable{AvatarBaseGroup}, IReadOnlyList{string})"/> の名前の照らしと同じ。
     /// </summary>
     /// <summary>
-    /// 対応アバター全部向けのバリエーションの名前（ユーザ指示 2026-11-07「フルセットなどの表現は一般的なので…対応アバター全てとして自動推定」）。
+    /// 対応アバター全部向けのバリエーションの名前（ユーザ指示「フルセットなどの表現は一般的なので…対応アバター全てとして自動推定」）。
     /// 友人の写し2つのバリエーション名 1,944 個（バリエーションが2つ以上の商品）で測って決めた：
     /// 「フルセット」「Fullset・Full set」「Full pack・フルパック」は大半が対応アバター全部入りの行（支援版の「Fullset と同じ内容」も含む）。
     /// 「all」は英字の単語のときだけ（「All 20」「for ALL」。「All (4 Colors)」のように色の全部も当たるが、そういう商品は他の行にアバターの向き先が無いので見分けに効かない）。

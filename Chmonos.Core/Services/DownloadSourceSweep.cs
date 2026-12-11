@@ -6,7 +6,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 前からのファイルの行に、ダウンロード元（<see cref="LocalFileRecord.DownloadSource"/>）を1回だけ読んで埋める起動時の見回り（ユーザ判断 2026-11-10）。
+/// 前からのファイルの行に、ダウンロード元（<see cref="LocalFileRecord.DownloadSource"/>）を1回だけ読んで埋める起動時の見回り（ユーザ判断）。
 /// </summary>
 /// <remarks>
 /// - 読むのは欄の無い（まだ読んでいない）行だけ。読めば、BOOTH の物でなくても中身の空の物を書くので、次の起動からは読まない。

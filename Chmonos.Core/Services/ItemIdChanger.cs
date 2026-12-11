@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 /// <summary>
 /// 商品IDの付け替え（仮IDから BOOTH の ID へ、別の ID へ）と、途中で止まった付け替えの再開。
 ///
-/// ItemService から分けた（点検24・ユーザ判断 2026-10-08「クラス分けは進めてくれ」）。点検26の案どおり、商品の錠2つ・画像の写し・
+/// ItemService から分けた（ユーザ判断「クラス分けは進めてくれ」）。商品の錠2つ・画像の写し・
 /// 指紋・途中の操作の記録・参照の付け替え・再開を、ばらさずに1つの担当に置く。移す先を読み、合わせてから元を消す一連の処理（<c>MoveAwayAsync</c>）は、
 /// 錠の中のまま。BOOTH から取ってくる部分（<c>FetchNewItemAsync</c>）と、空の商品・非公開の商品の作り方は ItemService のものを呼ぶ
 /// </summary>
@@ -45,7 +45,7 @@ internal sealed class ItemIdChanger(DataStore store, IBoothClient client, ItemSe
             return ItemIdChange.Plan(source, target: null, toId, ItemIdTargetStatus.NotFound);
         }
 
-        // 一時的に届かないのを「BOOTHにある」と読まない。窓が「移すときに取得します」と言い切ってしまう（点検 2026-09-29・19）
+        // 一時的に届かないのを「BOOTHにある」と読まない。窓が「移すときに取得します」と言い切ってしまう
         var onBooth = (await client.GetItemJsonAsync(toId, cancellationToken)).Status switch
         {
             BoothFetchStatus.Success => ItemIdTargetStatus.Found,
@@ -120,7 +120,7 @@ internal sealed class ItemIdChanger(DataStore store, IBoothClient client, ItemSe
         // BOOTHが「無い」と答えたIDは、未確定の「見つからないIDのまま登録」と同じ状態で作る（⑦で確かめ直し、公開されたら情報を取る）。
         // 一時的に届かなかっただけのIDに販売終了の印を付けると、統計や検索で販売終了として数えてしまうので空の商品のまま。
         // 仮IDは BOOTH に存在しないので⑦に乗せない
-        // 一時的に届かなかったIDは、販売終了の印を付けず、予定日を今にして次の⑦で取りに行く（ユーザ判断 2026-09-29）。
+        // 一時的に届かなかったIDは、販売終了の印を付けず、予定日を今にして次の⑦で取りに行く（ユーザ判断）。
         // 予定日を持たない空の商品は⑦に乗らず、後から情報を取りに行かなかった
         ItemRecord NewItem() => LocalItemId.IsLocal(toId)
             ? ItemService.EmptyItem(toId)
@@ -318,7 +318,7 @@ internal sealed class ItemIdChanger(DataStore store, IBoothClient client, ItemSe
         }
 
         // 参照は始めた時に記録した物だけを書き換える。止まった後に元のIDで登録し直した持っていないアバターや、
-        // その後に作った改変は、記録に無いので触らない（外部の点検 2026-10-06・L110）
+        // その後に作った改変は、記録に無いので触らない
         var recordedReferences = recorded.References ?? new ItemIdReferences();
         await MoveModificationsAsync(fromId, toId, cancellationToken, recordedReferences);
         await MoveReferencesAsync(fromId, toId, cancellationToken, recordedReferences);
@@ -450,7 +450,7 @@ internal sealed class ItemIdChanger(DataStore store, IBoothClient client, ItemSe
     }
 
     /// <summary>
-    /// 商品IDを指している他の記録を、移した先へ付け替える（ユーザ判断 2026-09-21・L16）。
+    /// 商品IDを指している他の記録を、移した先へ付け替える（ユーザ判断16）。
     ///
     /// 改変だけを読み替えていたので、**登録簿・他の商品の対応アバター・足跡・要確認が
     /// 消えたIDを指したまま**になっていた（アバターの一覧から消える、持っていない扱いになる、
@@ -529,7 +529,7 @@ internal sealed class ItemIdChanger(DataStore store, IBoothClient client, ItemSe
         await store.ConversionPairs.TryUpdateAsync(file => ConversionPairs.RenameItem(file, fromId, toId), cancellationToken);
 
         // 他の商品が指している分（対応アバター・バリエーションの対応・変換のつなぎ先・新しい版の向き先。LocalReferences の表）。
-        // 前は対応アバターだけで、ほかの欄は消えたIDを指したまま残った（洗い出し 2026-11-10・D3）。
+        // 前は対応アバターだけで、ほかの欄は消えたIDを指したまま残った。
         // 書き換える欄の持ち主を全部名乗る（名乗らない欄は、錠の中で今の値に重ねるときに書き換えた分が落ちる）
         var matches = LocalReferences.SameItemId(fromId);
         var loaded = await store.Items.LoadAllAsync(cancellationToken: cancellationToken);

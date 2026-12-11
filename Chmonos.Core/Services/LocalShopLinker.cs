@@ -4,7 +4,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 手元のショップ（<c>local-</c> の鍵）を BOOTH のショップへ紐付ける（ユーザ判断 2026-11-28）。
+/// 手元のショップ（<c>local-</c> の鍵）を BOOTH のショップへ紐付ける（ユーザ判断）。
 /// その鍵を持つ商品を全部、貼った URL のサブドメインへ移し、星・メモ（<c>shops.json</c>）と外のソフトの情報
 /// （<c>extensions/{ns}/shops/{鍵}</c>）も一緒に移す。**BOOTH へは問い合わせない**（サブドメインは URL から読む）。
 ///

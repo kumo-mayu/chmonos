@@ -4,7 +4,7 @@ namespace Chmonos.Core.Services;
 
 /// <summary>
 /// 「zipで登録し直す」の後に、改変の使ったもののうち登録したフォルダの中の包みを指す行を、zip の中の同じ包みへ付け替える
-/// （ユーザ判断 2026-11-19・open 144・150）。
+/// （ユーザ判断・open 144・150）。
 ///
 /// フォルダの中の物を送った行はハッシュを持たず、フォルダからの場所（<see cref="ModificationMember.Package"/>）だけを持つ。
 /// フォルダの登録を外すと <see cref="ModificationSendPlan.PlacesFor"/> がその場所を見付けられず、

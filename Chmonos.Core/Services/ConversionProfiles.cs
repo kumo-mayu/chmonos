@@ -13,7 +13,7 @@ public sealed record ProfileSlug(string Slug, bool Forward, bool Reverse);
 /// <summary>
 /// 変換ツールのプロファイルを、unitypackage の中のパスから見分ける（<c>docs/spec/conversion.md</c>「判定」）。
 ///
-/// **パス・ファイル名の決まりはここ1か所に集める**（ツールの更新で名前が変わると、黙って0件になるため。外からの点検 2026-11-06）。
+/// **パス・ファイル名の決まりはここ1か所に集める**（ツールの更新で名前が変わると、黙って0件になるため。外からの点検）。
 /// 測った（<c>docs/research/mochifitter.md</c>・友人の写し 18 商品）：向きは <c>config_template2{slug}.json</c>（順）と
 /// <c>config_{slug}2template.json</c>（逆）で見ると、18 商品とも一覧・商品名の向きと合った。<c>posediff_*</c> は逆方向だけの物にも順の名前の物が入っていて誤る。
 /// 置き場は <c>Assets/OutfitRetargetingSystem/Editor/</c> の直下とは限らない（サブフォルダの物もある）ので、その下のどこかで見る。
@@ -193,7 +193,7 @@ public enum ConversionClueKind
     ItemIsAvatar,
 
     /// <summary>
-    /// (b) プロファイルの <c>avatar_data</c> の FBX の場所が、持っているアバターの unitypackage の中身にある：そのアバター（2026-11-09）。
+    /// (b) プロファイルの <c>avatar_data</c> の FBX の場所が、持っているアバターの unitypackage の中身にある：そのアバター。
     /// 素体用のプロファイルでも代表のアバターの FBX を指すので、素体の手掛かりと合わされば素体用として推す（Agree）。
     /// </summary>
     FbxAvatar,
@@ -213,7 +213,7 @@ public sealed record ConversionClue(ConversionClueKind Kind, string? AvatarItemI
 
 /// <summary>
 /// プロファイルのつなぎ先を推す（<c>conversion.md</c>「判定」の 3）。**手掛かりを全部集め、食い違わなければ推し、食い違えば推さない**
-/// （ユーザ指摘 2026-11-06：「当たったところで完全に止めるのは危険」。アバター本体の商品が、ほかのアバターや素体のプロファイルを同梱することもある）。
+/// （ユーザ指摘：「当たったところで完全に止めるのは危険」。アバター本体の商品が、ほかのアバターや素体のプロファイルを同梱することもある）。
 /// 推した値は確認待ち（<see cref="ConversionTarget.Confirmed"/> は偽）。入れるのは人が決めたとき。
 /// </summary>
 public static class ConversionInference

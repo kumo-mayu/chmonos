@@ -14,7 +14,7 @@ public enum ExtensionLinkKind
 
 /// <summary>
 /// URL の型の値1つ。<see cref="Target"/> は開く先（Web は解釈し直した URL、LocalFile はドライブから始まるパス）、
-/// <see cref="Shown"/> は画面に出す字（書かれたままの全体。ユーザ判断 2026-12-05「最初からフルで表示」）
+/// <see cref="Shown"/> は画面に出す字（書かれたままの全体。ユーザ判断「最初からフルで表示」）
 /// </summary>
 public sealed record ExtensionLink(ExtensionLinkKind Kind, string Target, string Shown);
 
@@ -22,7 +22,7 @@ public sealed record ExtensionLink(ExtensionLinkKind Kind, string Target, string
 /// URL の型の値を、受けるか・どう開くかを1か所で決める（docs/spec/local-api-extensions-api.md「URL の型」）。
 /// 書き込みの確かめ（<see cref="ExtensionValues"/>）・画面の行・押した時の開き方が同じ物を使う。ファイルは手で書き換えられるので、
 /// 書く時に確かめた物でも、押せる物にする前と開く直前にもう一度当てる。
-/// 値は外のソフトが書く。押しただけで手元の物を起動させないのが守りの要（ユーザ判断 2026-12-05：実行できる物は開かず、含むフォルダを開く）
+/// 値は外のソフトが書く。押しただけで手元の物を起動させないのが守りの要（ユーザ判断：実行できる物は開かず、含むフォルダを開く）
 /// </summary>
 public static class ExtensionLinks
 {

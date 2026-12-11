@@ -98,7 +98,7 @@ public static class AvatarBaseSeed
             Aliases = [new AvatarAlias { Text = "FLASTORE共通素体", Source = "Seed" }],
         },
 
-        // 2026-09-11 に足した。所持207件の実データで、複数のショップがタグ「MARUBODY」「まるぼでぃ」を使い、
+        // に足した。所持207件の実データで、複数のショップがタグ「MARUBODY」「まるぼでぃ」を使い、
         // 名前に「#MARUBODY」を持つアバターが8体あった。読みと綴りが別の語なので別名でつなぐ
         new AvatarBaseGroup
         {

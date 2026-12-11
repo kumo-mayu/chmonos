@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// ダウンロード元の記録（Zone.Identifier の HostUrl・ReferrerUrl）から、ファイルの行に残す <see cref="DownloadSource"/> を作る（ユーザ判断 2026-11-10）。
+/// ダウンロード元の記録（Zone.Identifier の HostUrl・ReferrerUrl）から、ファイルの行に残す <see cref="DownloadSource"/> を作る（ユーザ判断）。
 /// 取り込み・未確定から選ぶ・手で結ぶ・起動時の見回りが、どれもここを通る。
 /// </summary>
 /// <remarks>

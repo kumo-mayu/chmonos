@@ -7,7 +7,7 @@ namespace Chmonos.Core.Services;
 /// 取り直しで「中身の更新」を見つけたら、商品に控え（<see cref="ContentUpdate"/>）を書く（<c>docs/spec/used-updates.md</c>）。
 /// ⑦と人が押した取り直しの両方が、<see cref="ItemService.RefreshAsync"/> の終わりでここを呼ぶ。
 ///
-/// 通知（<see cref="BoothChangeNotes"/>）とは別に書く：商品ごとの「更新を知らせる」を切っていても、使っていれば促す（ユーザ判断 2026-11-09）。
+/// 通知（<see cref="BoothChangeNotes"/>）とは別に書く：商品ごとの「更新を知らせる」を切っていても、使っていれば促す（ユーザ判断）。
 /// </summary>
 public sealed class UsedUpdateRecorder
 {
@@ -34,7 +34,7 @@ public sealed class UsedUpdateRecorder
             return;
         }
 
-        // 説明文・バリエーション・タグが変わったなら、見分ける前に対応アバターを検出し直す（ユーザ判断 2026-11-06）。
+        // 説明文・バリエーション・タグが変わったなら、見分ける前に対応アバターを検出し直す（ユーザ判断）。
         // 検出は取り込み・ボタン・90日ごとにしか走らないので、足されたアバターが商品の対応アバターに入っていない。
         // 入っていれば「・〇〇」のように名前だけを並べた行も追加と見分けられ、検索の対応アバターもその分新しくなる。
         // 更新履歴の見出しが動いた時点で説明文は変わっているので、ここに来れば必ず検出し直す
@@ -60,7 +60,7 @@ public sealed class UsedUpdateRecorder
     }
 
     /// <summary>
-    /// 未読の「中身の更新」の知らせから、控えの無い商品に控えを作る（v1.3.0 に上げたとき・ユーザ判断 2026-11-09）。起動時の見回りで呼ぶ。
+    /// 未読の「中身の更新」の知らせから、控えの無い商品に控えを作る（v1.3.0 に上げたとき・ユーザ判断）。起動時の見回りで呼ぶ。
     /// 印は持たず、毎回「知らせより新しい控えが無い商品」だけを見るので、何回走っても同じになる
     /// （作った控えは知らせより新しい。「確認した」を押した控えも残るので作り直さない。既読にした知らせは見ない）。
     /// 検出し直しはしない（BOOTH に問い合わせない見回りなので）。見分けは今の対応アバターの名前で行う。
@@ -119,7 +119,7 @@ public sealed class UsedUpdateRecorder
         return [.. avatars.Values.SelectMany(names => names), .. bases.Values.SelectMany(names => names)];
     }
 
-    /// <summary>促す更新か、どのアバター・素体向けか（<see cref="UsedUpdateKind.TargetsOf"/>・ユーザ判断 2026-11-09）。</summary>
+    /// <summary>促す更新か、どのアバター・素体向けか（<see cref="UsedUpdateKind.TargetsOf"/>・ユーザ判断）。</summary>
     private async Task<(bool Prompt, UpdateTargets? Targets)> ClassifyAsync(
         ItemRecord item, IReadOnlyList<NotificationDiff> diffs, CancellationToken cancellationToken)
     {

@@ -11,7 +11,7 @@ namespace Chmonos.Core.Services;
 public sealed record ItemGroup(string Key, string Label, string? Parent, int Start, int Count);
 
 /// <summary>
-/// 並べ替えた一覧を、まとまりごとに切る（検索の並べ替えの区切りの札。ユーザ判断 2026-10-01：図書館やビデオショップの分類の札）。
+/// 並べ替えた一覧を、まとまりごとに切る（検索の並べ替えの区切りの札。ユーザ判断：図書館やビデオショップの分類の札）。
 ///
 /// **並べ替えが同じまとまりを続けて並べることを当てにして、隣どうしで鍵が変わった所で切る。**
 /// まとまりごとに集め直すと、並べ替えの決まり（<see cref="ItemOrder"/>）と別の順が生まれ、札と並びが食い違う。

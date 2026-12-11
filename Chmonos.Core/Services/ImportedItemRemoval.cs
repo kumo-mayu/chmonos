@@ -8,12 +8,12 @@ namespace Chmonos.Core.Services;
 public readonly record struct ImportedItemsRemoved(int Deleted, int Kept, int ReturnedFiles = 0);
 
 /// <summary>
-/// 取り込みの中断の窓の「中断して、この取り込みで新しく登録した n 件を削除する」（open 119・ユーザ判断 2026-11-19）。
+/// 取り込みの中断の窓の「中断して、この取り込みで新しく登録した n 件を削除する」（open 119・ユーザ判断）。
 ///
 /// 消す相手は取り込みが記録した <see cref="ImportState.CreatedItems"/> だけ（推し量らない）。**消すかは商品の錠の中で今の値を見て決める**——
 /// 取り込みの間に人が名前・メモ・タグなどを入れた商品は、窓を出した後に入れた物も含めて残す。
 /// 消すのは商品の JSON・控え（<c>.prev</c>）・その商品のために取った説明と画像（<see cref="ItemRepository.DeleteIfAsync"/>）。
-/// ディスクの購入ファイルには触らない。消した商品が持っていたファイルは**未確定に戻す**（open 119・ユーザ判断 2026-11-20）——
+/// ディスクの購入ファイルには触らない。消した商品が持っていたファイルは**未確定に戻す**（open 119・ユーザ判断）——
 /// 戻さないと、ファイルはどの一覧にも出ず、取り込み直すまで手の付けようが無い。戻し方は商品ページでファイルを外した時と同じ
 /// （<see cref="LocalFileEditor.DetachFileAsync"/>。実体のあるパスだけ・ほかの商品が持つ中身は戻さない・同じ中身は1行）。
 /// フォルダの登録は未確定に出す形が無いので戻さない。消した商品は記録から外す（押し直しで数え直さない）。
@@ -120,7 +120,7 @@ public sealed class ImportedItemRemoval(DataStore store)
     /// 検出も「確かめ済み」を付けるので、人の操作が付ける Manual と違うと言った行だけ見る）、変換扱いの推した値（<c>ConversionScan</c>。人が決めた形・確かめた行だけ見る）、
     /// 取得の記録と中身の更新の控え。手で付けたファイルは取り込みの物と見分けられないので見ない。
     /// フォルダの登録は見る：取り込みは前からある登録を見回るだけで新しく作らないので、あれば人が付けた物。
-    /// 消すと、未確定はファイルしか持てないのでフォルダはどこにも出なくなる（open.md 119・ユーザ判断 2026-11-20）
+    /// 消すと、未確定はファイルしか持てないのでフォルダはどこにも出なくなる（open.md 119・ユーザ判断）
     /// </summary>
     public static bool HasHumanInput(LocalBlock local)
         => local.LocalFolders.Count > 0

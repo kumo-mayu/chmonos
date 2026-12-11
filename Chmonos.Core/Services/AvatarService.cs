@@ -75,7 +75,7 @@ public sealed record AvatarSummary
     public IReadOnlyList<string> ReferencedBy { get; init; } = [];
 
     /// <summary>
-    /// 名前から推した素体（手で決めた所属が無いときだけ）。アバターの詳細で、手で決めた素体と見分けて薄く出す（メモ46-3）。
+    /// 名前から推した素体（手で決めた所属が無いときだけ）。アバターの詳細で、手で決めた素体と見分けて薄く出す。
     /// 手で決めた素体しか出していなかったので、欄は空なのに素体の一覧には入っているアバターがあった。保存はしない（毎回推す）
     /// </summary>
     public string? InferredBaseName { get; init; }
@@ -198,7 +198,7 @@ public interface IAvatarRegistryEditor
     Task RemoveAliasAsync(string itemId, string text, CancellationToken cancellationToken = default);
 
     /// <returns>BOOTH に確かめられたか。</returns>
-    /// <summary>もう一度BOOTHに問い合わせる。**失敗の種類をそのまま返す**（E3）。404 は「非公開になっていた」として書き込む。</summary>
+    /// <summary>もう一度BOOTHに問い合わせる。**失敗の種類をそのまま返す**。404 は「非公開になっていた」として書き込む。</summary>
     Task<Booth.BoothFetchStatus> RecheckAsync(string itemId, CancellationToken cancellationToken = default);
 }
 
@@ -269,7 +269,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     /// <summary>
     /// 検出の決まりの版。検出が新しい物を記録するようになったら上げる。登録簿の版（<see cref="AvatarRegistry.DetectionRevision"/>）がこれより古ければ、
     /// 起動時に間隔を待たずに1回だけ検出し直す——上げた直後の今ある商品に、新しい物が次の検出まで入らないため。
-    /// 1：バリエーションごとの対応（<see cref="LocalBlock.DetectedVariationTargets"/>・v1.3.0・ユーザ判断 2026-11-07）
+    /// 1：バリエーションごとの対応（<see cref="LocalBlock.DetectedVariationTargets"/>・v1.3.0・ユーザ判断）
     /// </summary>
     public const int DetectionRevision = 1;
 
@@ -390,7 +390,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
             declared[link.BaseName] = declared.TryGetValue(link.BaseName, out var current) ? current + 1 : 1;
         }
 
-        // 消した印の付いたグループは一覧に出さない（行は「戻さない」ための記録として残っているだけ・X1）
+        // 消した印の付いたグループは一覧に出さない（行は「戻さない」ための記録として残っているだけ）
         return registry.BaseGroups
             .Where(group => !group.Rejected)
             .Select(group =>
@@ -455,7 +455,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     private CoalescedRun? _detectRequests;
 
     /// <summary>
-    /// 裏での検出をお願いする（ユーザ判断 2026-09-21・N4）。**走っている間に来た分は1回にまとめる。**
+    /// 裏での検出をお願いする（ユーザ判断4）。**走っている間に来た分は1回にまとめる。**
     ///
     /// 未確定で確定するたびに投げていたので、10件まとめて確定すると
     /// 全件走査が10回直列に並んでいた（錠があるので壊れはしないが、待たせるだけ）。
@@ -513,7 +513,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
         var seeded = registry.BaseGroups.ToList();
         AvatarBaseSeed.Merge(seeded);
 
-        // 消した印の付いたグループは照合に使わない（行は「戻さない」ための記録・X1）
+        // 消した印の付いたグループは照合に使わない（行は「戻さない」ための記録）
         var groups = FirstWins.Map(
             seeded.Where(group => !group.Rejected),
             group => group.Name,
@@ -650,7 +650,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
         var unresolved = 0;
         done = 0;
 
-        // **問い合わせて分かった項目は、途中でも登録簿へ書いておく**（ユーザ判断 2026-09-29）。
+        // **問い合わせて分かった項目は、途中でも登録簿へ書いておく**（ユーザ判断）。
         // 最後に1回だけ書いていたので、中止・閉じる・例外で抜けると、それまでの問い合わせ（友人データの初回で約37分）が
         // 全部捨てられ、次の検出がまた最初から問い合わせ直していた。
         // 途中で書くのは問い合わせの結果だけ。seenAs・別名の数え直し・素体は全商品を読み終えた値なので、最後にまとめて書く
@@ -700,7 +700,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
                     continue;
                 }
 
-                // **ネットにつながらない・BOOTH の 5xx が続いたら、残りは問い合わせない**（ユーザ判断 2026-09-29）。
+                // **ネットにつながらない・BOOTH の 5xx が続いたら、残りは問い合わせない**（ユーザ判断）。
                 // つながらないと1件ごとに再試行で長く待って全件を回り、止まって見える。落ちている BOOTH へ問い合わせを重ね続けもする。
                 // 問い合わせなかったIDは登録簿に何も書かない（次の検出でまた試す）。手元に持っている分は上で通信せずに済んでいる
                 if (_client is null || outage.IsStopped)
@@ -849,7 +849,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
             }
         }
 
-        // 始めに読んだ写しで丸ごと書くと、検出の間に人が保存した名前・メモ・素体などが消える（U15）。
+        // 始めに読んだ写しで丸ごと書くと、検出の間に人が保存した名前・メモ・素体などが消える。
         // 書く直前の最新に、検出が受け持つ項目だけを重ねる
         var finalRegistry = await _store.Avatars.UpdateAsync(
             latest => MergeDetected(latest, registry, entries, groups),
@@ -870,7 +870,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     }
 
     /// <summary>
-    /// 404 で登録簿に入った項目（カテゴリが空）を、手元に持っている商品の情報で埋める。**通信しない**（ユーザ判断 2026-09-29）。
+    /// 404 で登録簿に入った項目（カテゴリが空）を、手元に持っている商品の情報で埋める。**通信しない**（ユーザ判断）。
     ///
     /// 手元の情報で項目を作るのは、登録簿に項目が**無い**ときだけだった。一度 404 で空の項目ができた商品を、
     /// あとで（再公開などで）買って取り込んでも埋まらず、404 の確かめ直し（<see cref="IsNotFoundRecheckDue"/>）も
@@ -928,7 +928,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
 
     /// <summary>
     /// 問い合わせ直した答え（<see cref="AnsweredFresh"/>）を、今ある項目に重ねる。検出の確かめ直しと、手で押す再確認（<c>RecheckAsync</c>）の両方がここを通る
-    /// （前は再確認だけ別に書いていて、別名と1枚目の URL を書かなかった。Q3・ユーザ判断 2026-11-10 で1つにした）。
+    /// （前は再確認だけ別に書いていて、別名と1枚目の URL を書かなかった。ユーザ判断 で1つにした）。
     /// 人が付けた名前・メモ・素体は項目ごと引き継ぐ（作り直すと、最後に重ねるまでの間に消えて見える）。表示名も書かない（#54）。
     /// </summary>
     private static AvatarRegistryEntry Refreshed(AvatarRegistryEntry known, AvatarRegistryEntry fresh, bool notFound)
@@ -952,7 +952,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     }
 
     /// <summary>
-    /// 404 だった項目を、次の検出で問い合わせ直す時期か（ユーザ判断 2026-09-29）。
+    /// 404 だった項目を、次の検出で問い合わせ直す時期か（ユーザ判断）。
     ///
     /// 404 の項目は一度入ると二度と問い合わせず、再公開されても名前もカテゴリも埋まらなかった。
     /// 間隔は販売終了と見なした商品の確かめ直し（<see cref="AppSettings.DelistedRecheckDays"/>）と同じ：
@@ -997,7 +997,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
             CheckedAt = DateTimeOffset.Now,
             // 別名はアバターにだけ持たせる。依存ツールの名前で照合しても意味が無い
             Aliases = aliases,
-            // 1枚目のURLは、ここで取ったJSONに入っている。控えておけば絵を取るときに問い合わせ直さずに済む（U18）
+            // 1枚目のURLは、ここで取ったJSONに入っている。控えておけば絵を取るときに問い合わせ直さずに済む
             ImageUrl = booth.Images.FirstOrDefault()?.OriginalUrl ?? string.Empty,
         };
     }
@@ -1189,7 +1189,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     }
 
     /// <summary>
-    /// 対応を宣言する見出し。**設定に書かれている物をそのまま使う**（ユーザ判断 2026-09-21・G13）。
+    /// 対応を宣言する見出し。**設定に書かれている物をそのまま使う**（ユーザ判断13）。
     ///
     /// 前は既定の語を必ず混ぜていたので、`settings.json` から消しても次の検出で戻り、
     /// **足すことしかできなかった**（対になる「読まない見出し」は消せるので、作りが揃っていなかった）。
@@ -1406,7 +1406,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     }
 
     /// <summary>
-    /// 検出の結果を、書く直前の登録簿に重ねる（U15）。
+    /// 検出の結果を、書く直前の登録簿に重ねる。
     ///
     /// 検出は始めに登録簿を読み（<paramref name="snapshot"/>）、数十分かけて結果を組み立てる
     /// （友人データの初回で約37分）。その間に人が保存した表示名・メモ・所有・素体・判定の上書き・
@@ -1470,7 +1470,7 @@ public sealed partial class AvatarService : IAvatarService, IAvatarRegistryEdito
     }
 
     /// <summary>
-    /// 検出の途中で、問い合わせて分かった項目だけを書く直前の登録簿に重ねる（ユーザ判断 2026-09-29）。
+    /// 検出の途中で、問い合わせて分かった項目だけを書く直前の登録簿に重ねる（ユーザ判断）。
     ///
     /// <see cref="MergeDetected"/> と同じ重ね方（人が付けた名前・メモ・素体は最新のまま）で、
     /// seenAs・素体・<see cref="AvatarRegistry.DetectedAt"/> には触れない。それらは全商品を読み終えた値なので、

@@ -18,7 +18,7 @@ public sealed record UnityItemImage(string Name, long? Size, uint? Crc = null, s
 /// <param name="FullPath">ディスクの場所。</param>
 public sealed record UnityProjectImage(string Path, string FullPath, long Size);
 
-/// <summary>どう見つかったか。割合にせず見つかり方をそのまま出す（数字は根拠を説明できない。ユーザ判断 2026-11-01）。</summary>
+/// <summary>どう見つかったか。割合にせず見つかり方をそのまま出す（数字は根拠を説明できない。ユーザ判断）。</summary>
 public enum UnityImageMatchKind
 {
     /// <summary>大きさと中身が一致した。</summary>
@@ -33,7 +33,7 @@ public enum UnityImageMatchKind
 public sealed record UnityImageMatch(string ProjectPath, string SourceName, UnityImageMatchKind Kind);
 
 /// <summary>
-/// 手で Unity へ置いた画像を見つける（ユーザ判断 2026-11-01）。手で置いた物には unitypackage の GUID もパスも無い。
+/// 手で Unity へ置いた画像を見つける（ユーザ判断）。手で置いた物には unitypackage の GUID もパスも無い。
 ///
 /// **名前から探さず、大きさ → 中身の順に探す。**名前を変えた画像も見つかり、大きさの合う物しか読まないので軽い。
 /// 手元で最も画像の多いプロジェクト（514枚・0.50GB）で、大きさが他と重なるのは46枚だけ、一覧を作るのは約0.4秒だった。
@@ -43,7 +43,7 @@ public sealed record UnityImageMatch(string ProjectPath, string SourceName, Unit
 /// </summary>
 public static class UnityProjectImages
 {
-    /// <summary>照らす形式（ユーザ判断 2026-11-01）。BOOTH のテクスチャの配布と Unity が読む形式の重なり。</summary>
+    /// <summary>照らす形式（ユーザ判断）。BOOTH のテクスチャの配布と Unity が読む形式の重なり。</summary>
     private static readonly IReadOnlySet<string> Extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         ".png", ".jpg", ".jpeg", ".tga", ".psd",

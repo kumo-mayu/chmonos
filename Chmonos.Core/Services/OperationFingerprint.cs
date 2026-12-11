@@ -8,7 +8,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// やりかけの記録（<c>pending-operations.json</c>）に書く「指紋」の作り方（外部の点検 2026-10-06・L108）。**作り方はここ1か所。**
+/// やりかけの記録（<c>pending-operations.json</c>）に書く「指紋」の作り方。**作り方はここ1か所。**
 ///
 /// 記録には ID と名前しか無かったので、続きは「今の様子」だけで済んだかを読んでいた。すると
 /// 操作の前から同じ値の購入を持っていた移す先を「合わせ済み」と取り違え（元の購入が1件落ちた）、

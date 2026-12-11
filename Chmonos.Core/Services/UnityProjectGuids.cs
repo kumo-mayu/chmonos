@@ -8,14 +8,14 @@ namespace Chmonos.Core.Services;
 public sealed record UnityMetaFile(string MetaPath, DateTime WrittenUtc);
 
 /// <summary>
-/// Unity プロジェクトの「GUID → 今のパス」の表（2026-09-29 ユーザ指示）。
+/// Unity プロジェクトの「GUID → 今のパス」の表（ユーザ指示）。
 ///
 /// **パスで見つからない物を GUID で探すため。**unitypackage の中のアセットは <c>&lt;GUID&gt;/pathname</c> の組で、
 /// Unity は取り込んだアセットの <c>.meta</c> の <c>guid:</c> にその値を書く。利用者がプロジェクトの中でフォルダを移しても・名前を変えても
 /// GUID は変わらない（変えると参照が切れるので Unity が保つ）。パスでは「入っていない」になる物も、GUID なら今の場所が分かる。
 ///
 /// **全部を読むのは重いので、要るときだけ作り、プロジェクトごとに覚える。**
-/// 手元の19のプロジェクトで測ると（2026-09-29）、<c>.meta</c> は1つのプロジェクトに 1,034〜5,449 個。
+/// 手元の19のプロジェクトで測ると、<c>.meta</c> は1つのプロジェクトに 1,034〜5,449 個。
 /// まだ開いていない <c>.meta</c> を1本ずつ読むと1つ約3.9ms で、5,449 個のプロジェクトは約20秒かかった。8本並べて読むと
 /// 冷えた 5,000 個で約2.0秒。2回目からは一覧を取り直して更新時刻を比べるだけで 11〜46ms（一覧は冷えていても 80〜320ms）。
 /// そこで、更新時刻が変わった物・新しい物だけを並べて読み直す。パスで全部見つかったときは作らない（<see cref="UnityProjectMatcher"/>）。
@@ -45,7 +45,7 @@ public sealed class UnityProjectGuids(Func<IEnumerable<UnityMetaFile>> listMetas
             }
 
             // 並べて読む。まだ読んでいない .meta は1つ開くのに約3.9ms かかり（手元の SATA の SSD。開くたびの検査の分と見られる）、
-            // 8本並べると約0.5ms になった（冷えた .meta 1000個ずつで測った。2026-09-29）
+            // 8本並べると約0.5ms になった（冷えた .meta 1000個ずつで測った）
             var read = stale
                 .AsParallel()
                 .WithDegreeOfParallelism(Math.Clamp(Environment.ProcessorCount, 1, 8))

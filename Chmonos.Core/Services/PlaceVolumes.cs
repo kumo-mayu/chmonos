@@ -3,7 +3,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// ファイルの記録の「場所 → ディスクの通し番号」（<see cref="LocalFileRecord.Volumes"/>）を読む・書き足す（2026-10-05・点検の3・ユーザ判断 3-A）。
+/// ファイルの記録の「場所 → ディスクの通し番号」（<see cref="LocalFileRecord.Volumes"/>）を読む・書き足す（ユーザ判断）。
 /// </summary>
 /// <remarks>
 /// **書くのは、その場所に在ると確かめたときだけ**（取り込みが走査で読んだ・見回りや取り込みが在ると見た）。

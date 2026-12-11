@@ -242,7 +242,7 @@ public sealed class UserTagService : IUserTagService
         var target = newName.Trim();
 
         // 表記まで同じときだけ何もしない。大文字と小文字だけの変更（vrchat → VRChat）は改名として通す
-        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった。点検 2026-09-28）
+        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった）
         if (target.Length == 0 || string.Equals(oldName, target, StringComparison.Ordinal))
         {
             return new UserTagEditResult { Master = _store.UserTags.Load(), ItemsUpdated = 0 };
@@ -316,7 +316,7 @@ public sealed class UserTagService : IUserTagService
         var target = newName.Trim();
 
         // 表記まで同じときだけ何もしない。大文字と小文字だけの変更（vrchat → VRChat）は改名として通す
-        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった。点検 2026-09-28）
+        // （前は同じ名前と見なして黙って何もせず、画面では窓が閉じるのに名前が変わらなかった）
         if (target.Length == 0 || string.Equals(oldName, target, StringComparison.Ordinal))
         {
             return new UserTagEditResult { Master = _store.UserTags.Load(), ItemsUpdated = 0 };
@@ -606,7 +606,7 @@ public sealed class UserTagService : IUserTagService
     }
 
     /// <summary>
-    /// 大分類を、別の大分類の小分類にする（ユーザ要望 2026-09-29：作ってから、別の大分類の下に置くべきだったと気付く）。
+    /// 大分類を、別の大分類の小分類にする（ユーザ要望：作ってから、別の大分類の下に置くべきだったと気付く）。
     /// 付いていた商品は「入れ先の大分類＋小分類（元の大分類の名前）」に書き換える。入れ先に同じ名前の小分類があれば統合する（メモは書き足す）。
     ///
     /// **小分類を持つ大分類ではしない。**小分類の下にもう1段は作れないので、持っている小分類の行き場が無い。

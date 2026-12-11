@@ -42,7 +42,7 @@ public sealed record ModificationUsage(
     IReadOnlyList<ModificationRecord> Records)
 {
     /// <summary>
-    /// 商品ごとの、「使ったもの」に入れている改変の数（並べ替えの「改変に使った回数」。ユーザ判断 2026-10-07）。
+    /// 商品ごとの、「使ったもの」に入れている改変の数（並べ替えの「改変に使った回数」。ユーザ判断）。
     /// 1つの改変に同じ商品が2回入っていても1回と数える（改変ごとの集合から数える）
     /// </summary>
     public IReadOnlyDictionary<string, int> UseCounts { get; } = ItemIdsByModification.Values
@@ -201,7 +201,7 @@ public sealed class SearchModuleContext
     /// </summary>
     public Storage.ExtensionSearchView Extensions { get; init; } = Storage.ExtensionSearchView.Empty;
 
-    // ---- 条件「保存した検索」（2026-11-27） ----
+    // ---- 条件「保存した検索」 ----
 
     /// <summary>保存した検索の並び（<c>saved-searches.json</c>）。条件「保存した検索」が名前で引く。</summary>
     public IReadOnlyList<SearchHistoryEntry> SavedSearches { get; init; } = [];
