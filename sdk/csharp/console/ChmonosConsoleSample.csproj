@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Chmonos のプラグインの雛形（コンソールの exe）。dotnet run で動く。外の NuGet は使わない -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- 手元の .NET に合わせて変えてよい（net8.0 など）。ChmonosClient.cs は .NET Standard 2.1 の API だけを使う -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- クライアントは1つ上の階層の1ファイルを使う。写して使う時は、このファイルを隣に置いて行を消してよい -->
+    <Compile Include="..\ChmonosClient.cs" Link="ChmonosClient.cs" />
+  </ItemGroup>
+
+</Project>
