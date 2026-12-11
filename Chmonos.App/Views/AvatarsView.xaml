@@ -1188,21 +1188,25 @@
                                         窓の幅 900 では名前の列が約150で、ボタンが右で切れた（2026-11-20 の調べ）。
                                         列が狭い時は絵の下に全幅で出して折り返す（AvatarHeadGrid_SizeChanged）
                                     -->
+                                    <!--
+                                        字は短く、読み上げの名前と吹き出しは長い言い方のまま（ユーザ判断 2026-12-11・A2）。
+                                        見出しは流しても残るので、幅 900 で 3 行に折り返すと下のタブの中身が狭くなった
+                                    -->
                                     <WrapPanel x:Name="AvatarHeadActions" Grid.Row="1" Grid.Column="1" Margin="6,10,0,0">
-                                        <Button Content="対応商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
+                                        <Button Content="対応商品を検索" AutomationProperties.Name="対応商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                                                 Command="{Binding ShowItemsCommand}"
                                                 ToolTip="このアバターに対応している商品を、素体経由も含めて検索で開きます。" />
                                         <!-- このアバターに関連するプロファイル（ユーザ判断 2026-11-09）。検索の条件「プロファイル」に入れて開く -->
-                                        <Button Content="プロファイルを検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
+                                        <Button Content="プロファイルを検索" AutomationProperties.Name="プロファイルを検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                                                 Command="{Binding ShowProfilesCommand}"
                                                 AutomationProperties.AutomationId="AvatarShowProfiles"
                                                 ToolTip="このアバターと、その素体のプロファイルを検索で開きます。" />
                                         <!-- 取り込んであるアバターは、ファイルや改変を見に商品ページへ（動線の点検 D2） -->
-                                        <Button Content="商品ページを開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
+                                        <Button Content="商品ページ" AutomationProperties.Name="商品ページを開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
                                                 Command="{Binding OpenItemCommand}"
                                                 Visibility="{Binding CanOpenItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                 ToolTip="このアバターの商品ページを開きます。手元のファイルや改変を見られます。" />
-                                        <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}"
+                                        <Button Content="BOOTH" AutomationProperties.Name="BOOTHで開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding OpenBoothCommand}"
                                                 ToolTip="ブラウザでBOOTHの商品ページを開きます。アプリの外へ出ます。" />
                                     </WrapPanel>
