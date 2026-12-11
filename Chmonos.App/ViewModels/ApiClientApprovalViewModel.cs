@@ -91,6 +91,11 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         ExePathText = request.ExePath ?? "確かめられませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
+
+        // 基本に出す身元はファイル名だけ（フルパスは詳細）。exe が無くオリジンがあるブラウザのページは、オリジンが身元
+        IdentityLabel = HasExePath || !HasOrigin ? "実行ファイル" : "オリジン";
+        IdentityText = request.ExePath is { } path ? FileNameOf(path) : request.Origin ?? Unknown;
+        IdentityVerified = HasExePath || HasOrigin;
         Replaces = request.Replaces;
         Scopes = request.Scopes.Where(ApiScopes.IsWrite).Select(scope => new ApiScopeChoice(scope, isChecked: true)).ToList();
         Watches = request.Scopes.Where(ApiScopes.IsWatch).Select(scope => new ApiScopeChoice(scope, isChecked: true)).ToList();
@@ -107,9 +112,13 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         Fields = IsUpdate ? [] : manifest?.Schema?.Fields.Select(field => new ApiClientApprovalField(field.Label, field.Editable == true)).ToList() ?? [];
 
         // メニューの項目は、許し直しの窓と同じ部品・同じ行。初回は前の宣言が無い物として比べるので追加する項目だけ、送り直しは前の宣言との違い
-        MenuLines = new PluginMenuChangeLines(
-            change is not null ? change.Menu ?? new PluginMenuChange([], [], [])
-            : manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []));
+        var menuChange = change is not null ? change.Menu ?? new PluginMenuChange([], [], [])
+            : manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []);
+
+        // 基本には項目名と表示する場所だけを出し、渡す情報は詳細へ逃がす（ユーザ判断 2026-12-11）
+        MenuLines = new PluginMenuChangeLines(menuChange, withNeeds: false);
+        MenuNeedsLines = menuChange.Added.Concat(menuChange.Changed)
+            .Select(line => new PluginMenuApprovalLine(PluginMenuApprovalViewModel.LabelOf(line), PluginMenuApprovalViewModel.NeedsText(line))).ToList();
 
         // 前から許している種類は、チェックを並べずに1行で言う（送り直しの窓は増えた種類だけを選ばせる）
         KeptText = change is { KeptScopes.Count: > 0 } ? $"許可済み：{string.Join("・", change.KeptScopes.Select(ApiScopes.Label))}" : null;
@@ -125,6 +134,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
             ? []
             : [.. CommandLineSplitter.Split(LaunchCommandLine).Select((text, index) => new ApiClientLaunchLine(text, index > 0))];
         LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;
+        LaunchExeAfter = launchExe ?? Unknown;
 
         // 送り直しで名前を変えた（ユーザ判断 2026-12-01）。見出しは許した時の名前のまま（人が知っている方）で、節で「旧 → 新」を並べる
         RenameText = change is { NameChanged: true } ? $"{change.NameBefore} → {change.NameAfter}" : null;
@@ -171,15 +181,20 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     /// <summary>ソフトが名乗った版（manifest の version。無ければ null）。</summary>
     public string? Version { get; }
 
-    public bool HasVersion => Version is not null;
-
     /// <summary>manifest の欄の宣言（表示名と、人も直せるか）。チェックは無い：欄は自分の名前空間の中だけで、権限を増やさない。</summary>
     public IReadOnlyList<ApiClientApprovalField> Fields { get; }
 
     public bool HasFields => Fields.Count > 0;
 
-    /// <summary>欄の節の1行目（数を言う。欄は64個まで並ぶので、数が先に分かると長さの見当が付く）。</summary>
-    public string FieldsText => $"{Fields.Count} 個の欄に、このソフトが情報を書きます。";
+    /// <summary>欄の節の1行の要約（一覧は詳細へ。欄は64個まで並ぶので、数が先に分かると長さの見当が付く）。編集可が無ければ括弧は付けない。</summary>
+    public string FieldsText
+    {
+        get
+        {
+            var editable = Fields.Count(entry => entry.Editable);
+            return editable > 0 ? $"専用の欄を{Fields.Count}個（うち{editable}個は編集可）" : $"専用の欄を{Fields.Count}個";
+        }
+    }
 
     /// <summary>manifest のメニューの項目（許し直しの窓と同じ部品で出す。初回なので追加する項目だけ）。</summary>
     public PluginMenuChangeLines MenuLines { get; }
@@ -200,12 +215,45 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     /// </summary>
     public IReadOnlyList<ApiClientLaunchLine> LaunchCommandLines { get; }
 
+    /// <summary>起動できる行（exe を引けない・ブラウザのページ・UNC は起動できないので、基本には何も出さない）。</summary>
     public bool CanLaunch => LaunchCommandLine is not null;
 
-    /// <summary>起動の節の文。起動できない行（exe を引けない・ブラウザのページ・UNC）は、自分で起動してから使うよう言う（否定で終わらせず、次にする事を書く）。</summary>
-    public string LaunchText => CanLaunch
-        ? "メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。"
-        : "メニューの項目は、このソフトを自分で起動してから使ってください。";
+    /// <summary>基本の1行。コマンドの引数は詳細へ。</summary>
+    public string LaunchText => "メニューを押した時に、このソフトを起動します。";
+
+    /// <summary>詳細に出す起動の引数（実行ファイルは身元の欄と同じ物なので繰り返さない）。</summary>
+    public IReadOnlyList<ApiClientLaunchLine> LaunchArgLines => LaunchCommandLines.Skip(1).ToList();
+
+    public bool HasLaunchArgs => LaunchArgLines.Count > 0;
+
+    /// <summary>メニューの項目ごとの渡す情報（詳細に出す）。</summary>
+    public IReadOnlyList<PluginMenuApprovalLine> MenuNeedsLines { get; }
+
+    public bool HasMenuNeeds => MenuNeedsLines.Count > 0;
+
+    /// <summary>基本に出す身元の見出し（実行ファイル。exe が無くオリジンがあれば「オリジン」）。</summary>
+    public string IdentityLabel { get; }
+
+    /// <summary>基本に出す身元（実行ファイルはファイル名だけ。確かめられなければその旨）。</summary>
+    public string IdentityText { get; }
+
+    /// <summary>身元を確かめられたか（確かめられなければ注意の色で出す）。</summary>
+    public bool IdentityVerified { get; }
+
+    /// <summary>詳細にフルパスを出すか（exe を引けた時）。</summary>
+    public bool ShowsExePathDetail => HasExePath;
+
+    /// <summary>詳細にオリジンを出すか（exe があってオリジンもある時。exe が無ければ基本に出している）。</summary>
+    public bool ShowsOriginDetail => HasExePath && HasOrigin;
+
+    /// <summary>「詳細を見る」に入れる物があるか（無ければ開閉の部品ごと出さない）。</summary>
+    public bool HasDetails => ShowsExePathDetail || ShowsOriginDetail || HasNamespace || HasFields || HasMenuNeeds || HasLaunchArgs;
+
+    private static string FileNameOf(string path)
+    {
+        var name = System.IO.Path.GetFileName(path);
+        return string.IsNullOrEmpty(name) ? path : name;
+    }
 
     /// <summary>ソフトが名乗った名前空間（名乗らなければ null で行を出さない）。どの求めでも出す（docs/spec/local-api-extensions.md「名前空間」）。</summary>
     public string? Namespace { get; }
@@ -246,7 +294,10 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
     public string Name { get; }
 
-    public string Heading => IsUpdate ? $"「{Name}」が許可の内容を変えようとしています" : $"「{Name}」がAPIの利用を求めています";
+    public string Heading => IsUpdate ? $"{Subject}の許可の変更" : $"{Subject}のAPI利用許可";
+
+    /// <summary>見出しの頭（「名前」と、あれば版）。バージョンの節は作らず、見出しに畳む。</summary>
+    private string Subject => Version is null ? $"「{Name}」" : $"「{Name}」 {Version} ";
 
     /// <summary>
     /// 許したソフトが manifest を送り直した（<c>PUT /v1/clients/me/manifest</c>）。窓には変わった所だけを出し、
@@ -263,13 +314,13 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     /// <summary>「許可する変更」の節を出すか。送り直しは増えた書き込みが無ければ出さない（「読み取りだけを許可します」は嘘になる）。</summary>
     public bool ShowsWriteSection => !IsUpdate || HasScopes;
 
-    /// <summary>読み取りの断り書き（初回だけ。送り直しは読み取りの許しが変わらない）。</summary>
-    public bool ShowsReadNote => !IsUpdate;
-
     /// <summary>起動する exe が前に許可した時と違う時の、前の exe（違わなければ null）。</summary>
     public string? LaunchExeBefore { get; }
 
     public bool HasLaunchExeBefore => LaunchExeBefore is not null;
+
+    /// <summary>起動する今の exe（前と並べる時に使う）。</summary>
+    public string LaunchExeAfter { get; }
 
     /// <summary>送り直しで変えた名前（「旧 → 新」。変えていなければ null で節を出さない）。</summary>
     public string? RenameText { get; }
@@ -303,7 +354,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public bool HasWatches => Watches.Count > 0;
 
     /// <summary>変更を求めていないときの1行。見張りを求めているなら「読み取りだけ」とは言わない（見張りも許すので、嘘になる）。</summary>
-    public string NoScopesText => HasWatches ? "変更は求めていません。" : "変更は求めていません。読み取りだけを許可します。";
+    public string NoScopesText => HasWatches ? "変更は求めていません。" : "読み取りだけを許可します。";
 
     /// <summary>
     /// 次に拒否すると止まるか（「あと1回」を出す）。2回以上残っているときは出さない：

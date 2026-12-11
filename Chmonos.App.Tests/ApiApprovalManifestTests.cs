@@ -39,7 +39,10 @@ public sealed class ApiApprovalManifestTests
         Assert.Equal([new ApiClientApprovalField("よく合う", true), new ApiClientApprovalField("メモ", false)], model.Fields);
         var item = Assert.Single(model.MenuItems);
         Assert.Equal("確認", item.Label);
-        Assert.Contains("渡す情報：", item.Detail, StringComparison.Ordinal);
+        // 基本は項目名と場所だけ。渡す情報は詳細の行へ
+        Assert.DoesNotContain("渡す情報", item.Detail, StringComparison.Ordinal);
+        Assert.StartsWith("表示する場所：", item.Detail, StringComparison.Ordinal);
+        Assert.Equal([new PluginMenuApprovalLine("確認", "渡す情報：商品ID・名前")], model.MenuNeedsLines);
         Assert.Equal(Exe + " -File \"C:/作り物/台本 置き場/run.ps1\"", model.LaunchCommandLine);
 
         // 窓は1行目に実行ファイル、2行目から引数を1つずつ（空白を含む引数も1行）
@@ -69,10 +72,10 @@ public sealed class ApiApprovalManifestTests
         Assert.Null(model.LaunchCommandLine);
 
         // 節はどれも出さない（今の窓の見た目のまま）
-        Assert.False(model.HasVersion);
         Assert.False(model.HasFields);
         Assert.False(model.HasMenu);
         Assert.False(model.HasLaunch);
+        Assert.False(model.HasMenuNeeds);
     }
 
     [Fact]
@@ -80,13 +83,15 @@ public sealed class ApiApprovalManifestTests
     {
         var model = Model(Exe);
 
-        Assert.True(model.HasVersion);
         Assert.True(model.HasFields);
-        Assert.Equal("2 個の欄に、このソフトが情報を書きます。", model.FieldsText);
+        Assert.Equal("専用の欄を2個（うち1個は編集可）", model.FieldsText);
         Assert.True(model.HasMenu);
         Assert.True(model.HasLaunch);
         Assert.True(model.CanLaunch);
-        Assert.Equal("メニューの項目を押した時にこのソフトが動いていなければ、次のコマンドで起動します。", model.LaunchText);
+        Assert.Equal("メニューを押した時に、このソフトを起動します。", model.LaunchText);
+
+        // 引数は詳細へ（実行ファイルは身元の欄と同じ物なので繰り返さない）
+        Assert.Equal(["-File", "\"C:/作り物/台本 置き場/run.ps1\""], model.LaunchArgLines.Select(line => line.Text));
     }
 
     [Theory]
@@ -97,9 +102,10 @@ public sealed class ApiApprovalManifestTests
     {
         var model = Model(exe, origin);
 
+        // 起動できない行は基本に何も出さない（「自分で起動してから」の文は無くした）
         Assert.True(model.HasLaunch);
         Assert.False(model.CanLaunch);
-        Assert.Equal("メニューの項目は、このソフトを自分で起動してから使ってください。", model.LaunchText);
+        Assert.Empty(model.LaunchArgLines);
     }
 
     /// <summary>送り直しの窓：前に tags・extensions を許し、menu は preview の1つ。manifest は見張りを足し、項目を1つ足す。</summary>
@@ -132,7 +138,7 @@ public sealed class ApiApprovalManifestTests
             $$"""[ {{PreviewItem}}, { "id": "open", "label": "開く", "where": ["item"] } ]""");
 
         Assert.True(model.IsUpdate);
-        Assert.Equal("「作り物の道具」が許可の内容を変えようとしています", model.Heading);
+        Assert.Equal("「作り物の道具」 0.5.0 の許可の変更", model.Heading);
 
         // 増えた見張りだけを選ばせ、前から許している種類は1行に
         Assert.False(model.ShowsWriteSection);
@@ -158,7 +164,6 @@ public sealed class ApiApprovalManifestTests
         var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]");
 
         Assert.True(model.ShowsWriteSection);
-        Assert.False(model.ShowsReadNote);
         Assert.Equal([ApiScopes.Marks], model.Scopes.Select(choice => choice.Scope));
         Assert.False(model.HasMenu);
     }
@@ -168,7 +173,7 @@ public sealed class ApiApprovalManifestTests
     {
         var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions], $"[ {PreviewItem} ]", name: "作り物の道具 Pro");
 
-        Assert.Equal("「作り物の道具」が許可の内容を変えようとしています", model.Heading);
+        Assert.Equal("「作り物の道具」 0.5.0 の許可の変更", model.Heading);
         Assert.True(model.HasRename);
         Assert.Equal("作り物の道具 → 作り物の道具 Pro", model.RenameText);
 
@@ -192,6 +197,7 @@ public sealed class ApiApprovalManifestTests
         Assert.True(model.HasLaunch);
         Assert.Equal(moved + " --from-chmonos", model.LaunchCommandLine);
         Assert.Equal(Exe, model.LaunchExeBefore);
+        Assert.Equal(moved, model.LaunchExeAfter);
         Assert.False(model.HasKept);
     }
 
@@ -234,11 +240,64 @@ public sealed class ApiApprovalManifestTests
         using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["marks"] }""");
         var model = Model(Exe, manifest: PluginManifests.Check(document.RootElement));
 
-        Assert.False(model.HasVersion);
+        Assert.Null(model.Version);
         Assert.False(model.HasFields);
         Assert.False(model.HasMenu);
         Assert.False(model.HasLaunch);
     }
+
+    [Fact]
+    public void 見出しは名前と版から作り_版が無ければ名前だけにする()
+    {
+        Assert.Equal("「作り物の道具」 0.4.0 のAPI利用許可", Model(Exe).Heading);
+        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["marks"] }""");
+        Assert.Equal("「作り物の道具」のAPI利用許可", Model(Exe, manifest: PluginManifests.Check(document.RootElement)).Heading);
+    }
+
+    [Fact]
+    public void 基本には身元をファイル名だけで出し_フルパスとオリジンは詳細へ()
+    {
+        var exe = Model(Exe);
+        Assert.Equal(("実行ファイル", "pwsh.exe", true), (exe.IdentityLabel, exe.IdentityText, exe.IdentityVerified));
+        Assert.True(exe.ShowsExePathDetail);
+        Assert.Equal(Exe, exe.ExePathText);
+        Assert.False(exe.ShowsOriginDetail);
+
+        // exe もオリジンもある時は、身元は exe で、オリジンは詳細
+        var both = Model(Exe, "http://localhost:5173");
+        Assert.Equal("pwsh.exe", both.IdentityText);
+        Assert.True(both.ShowsOriginDetail);
+
+        // exe が無いブラウザのページは、オリジンが身元
+        var browser = Model(null, "http://localhost:5173");
+        Assert.Equal(("オリジン", "http://localhost:5173", true), (browser.IdentityLabel, browser.IdentityText, browser.IdentityVerified));
+        Assert.False(browser.ShowsExePathDetail);
+        Assert.False(browser.ShowsOriginDetail);
+
+        // どちらも確かめられない時は、確かめられない旨を警告の色で基本に出す
+        var unknown = Model(null);
+        Assert.Equal(("実行ファイル", "確かめられませんでした", false), (unknown.IdentityLabel, unknown.IdentityText, unknown.IdentityVerified));
+    }
+
+    [Fact]
+    public void 欄の要約は編集可が無ければ括弧を付けず_詳細は入れる物がある時だけ出す()
+    {
+        using var document = JsonDocument.Parse("""
+            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": ["extensions"],
+              "schema": { "label": "作り物の欄", "fields": [ { "key": "note", "label": "メモ", "type": "text" } ] } }
+            """);
+        Assert.Equal("専用の欄を1個", Model(Exe, manifest: PluginManifests.Check(document.RootElement)).FieldsText);
+
+        Assert.True(Model(Exe).HasDetails);
+        Assert.False(new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [], Replaces: false)).HasDetails);
+    }
+
+    [Fact]
+    public void 読み取りだけの時の1行は_見張りがあれば言わない()
+        => Assert.Equal(
+            ("読み取りだけを許可します。", "変更は求めていません。"),
+            (new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [], Replaces: false)).NoScopesText,
+             new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.WatchItemOpened], Replaces: false)).NoScopesText));
 
     [Fact]
     public Task 許しの窓のメニューの節は共通の部品で_自分では送らず窓全体で送る() => UiThread.Run(async () =>
@@ -252,6 +311,11 @@ public sealed class ApiApprovalManifestTests
 
             var section = Assert.IsType<PluginMenuChangeView>(window.FindName("MenuChange"));
             Assert.Same(model.MenuLines, section.DataContext);
+
+            // 詳細は既定で畳む（Expander なので Tab で寄せて Space・Enter で開ける）
+            var details = Assert.IsType<System.Windows.Controls.Expander>(window.FindName("Details"));
+            Assert.False(details.IsExpanded);
+            Assert.True(details.Focusable);
             // 内側に送る枠を残すと、送れない時も枠がホイールを受け取り、並びの上で窓全体が送れなくなる
             Assert.False(section.ScrollsOwnList);
             Assert.IsNotType<System.Windows.Controls.ScrollViewer>(section.Content);

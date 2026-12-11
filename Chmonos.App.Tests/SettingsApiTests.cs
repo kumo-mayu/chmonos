@@ -657,7 +657,7 @@ public sealed class SettingsApiTests
         var watchOnly = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.WatchImportFinished], Replaces: false));
         Assert.False(watchOnly.HasScopes);
         Assert.Equal("変更は求めていません。", watchOnly.NoScopesText);
-        Assert.Equal("変更は求めていません。読み取りだけを許可します。", new ApiClientApprovalViewModel(
+        Assert.Equal("読み取りだけを許可します。", new ApiClientApprovalViewModel(
             new Chmonos.Api.ApiClientRequestInfo("作り物の道具", null, null, [], Replaces: false)).NoScopesText);
     }
 
@@ -667,7 +667,7 @@ public sealed class SettingsApiTests
         var model = new ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
             "作り物の道具", null, "http://localhost:5173", [ApiScopes.Marks, ApiScopes.Unity], Replaces: true));
 
-        Assert.Equal("「作り物の道具」がAPIの利用を求めています", model.Heading);
+        Assert.Equal("「作り物の道具」のAPI利用許可", model.Heading);
         Assert.Equal("確かめられませんでした", model.ExePathText);
         Assert.False(model.HasExePath);
         Assert.True(model.HasOrigin);

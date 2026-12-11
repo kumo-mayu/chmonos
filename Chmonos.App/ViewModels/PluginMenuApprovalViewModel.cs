@@ -13,10 +13,12 @@ public sealed record PluginMenuApprovalLine(string Label, string Detail);
 /// </summary>
 public sealed class PluginMenuChangeLines
 {
-    public PluginMenuChangeLines(PluginMenuChange change)
+    /// <param name="change">項目の宣言の変化。</param>
+    /// <param name="withNeeds">false なら足す・変わる行も場所だけにする（許しの窓は渡す情報を詳細へ逃がす）。</param>
+    public PluginMenuChangeLines(PluginMenuChange change, bool withNeeds = true)
     {
-        Added = change.Added.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList();
-        Changed = change.Changed.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: true)).ToList();
+        Added = change.Added.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds)).ToList();
+        Changed = change.Changed.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds)).ToList();
         Removed = change.Removed.Select(line => PluginMenuApprovalViewModel.Line(line, withNeeds: false)).ToList();
     }
 
@@ -92,9 +94,18 @@ public sealed class PluginMenuApprovalViewModel
         }
 
         // 渡す情報は人が許すかを決める物なので、何も詰めない項目でも、場所ごとにいつも渡す鍵（商品ID など）は言う
-        var needs = line.Where.Select(PluginMenus.KeyOf).Concat(line.Needs).Distinct(StringComparer.Ordinal).Select(NeedLabel);
-        return new PluginMenuApprovalLine(label, $"{where}　渡す情報：{string.Join("・", needs)}");
+        return new PluginMenuApprovalLine(label, $"{where}　{NeedsText(line)}");
     }
+
+    /// <summary>項目が渡す情報の1行（「渡す情報：商品ID・名前」）。</summary>
+    internal static string NeedsText(PluginMenuLine line)
+    {
+        var needs = line.Where.Select(PluginMenus.KeyOf).Concat(line.Needs).Distinct(StringComparer.Ordinal).Select(NeedLabel);
+        return $"渡す情報：{string.Join("・", needs)}";
+    }
+
+    /// <summary>項目の表示名（下の段なら「親 ▸ 子」）。</summary>
+    internal static string LabelOf(PluginMenuLine line) => line.Parent is { } parent ? $"{parent} ▸ {line.Label}" : line.Label;
 
     /// <summary>出す場所の画面の名前。</summary>
     internal static string WhereLabel(string where) => where switch
