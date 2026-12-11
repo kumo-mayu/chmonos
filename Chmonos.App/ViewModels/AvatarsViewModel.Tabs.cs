@@ -70,7 +70,9 @@ public sealed partial class AvatarsViewModel
     /// <summary>変換に入る時：人が選んでいなければ既定をここで決め、流れをその側で作り直す。</summary>
     private void SettleConversionTab()
     {
-        if (s_conversionTab is not null || _settledDefaultTab is not null)
+        // 商品と組の数を読み終える前に決めると、組しか無い時も「プロファイル」に留まった（試験が時々落ちた）。
+        // 読み終えた所（変換の一覧の読み込みの最後）でもう一度呼ぶ
+        if (s_conversionTab is not null || _settledDefaultTab is not null || !IsConversionListLoaded)
         {
             return;
         }
