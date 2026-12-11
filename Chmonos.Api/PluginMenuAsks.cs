@@ -104,7 +104,7 @@ public static class PluginMenuAsks
         string[] allowed = type switch
         {
             Text => ["id", "type", "label", "maxLength", "default"],
-            Number => ["id", "type", "label", "min", "max", "default"],
+            Number => ["id", "type", "label", "min", "max", "integer", "default"],
             Choice => ["id", "type", "label", "options", "default"],
             _ => ["id", "type", "label"],
         };
@@ -156,20 +156,35 @@ public static class PluginMenuAsks
 
             case Number:
             {
+                bool? integer = null;
+                if (ask.TryGetProperty("integer", out var flag) && flag.ValueKind != JsonValueKind.Null)
+                {
+                    integer = flag.ValueKind switch
+                    {
+                        JsonValueKind.True => true,
+                        JsonValueKind.False => false,
+                        _ => throw Invalid(itemId, $"ask「{id}」の integer は true か false にしてください。"),
+                    };
+                }
+
                 var min = NumberOf(ask, "min", itemId, id);
                 var max = NumberOf(ask, "max", itemId, id);
+                if (integer == true && (min is { } m && m != Math.Floor(m) || max is { } x && x != Math.Floor(x)))
+                {
+                    throw Invalid(itemId, $"ask「{id}」の min・max は、integer の時は整数にしてください。");
+                }
                 if (min is { } low && max is { } high && low > high)
                 {
                     throw Invalid(itemId, $"ask「{id}」の min は max 以下にしてください。");
                 }
 
                 var number = DefaultOf(ask);
-                if (number is { } value && (value.ValueKind != JsonValueKind.Number || !InRange(value.GetDouble(), min, max)))
+                if (number is { } value && (value.ValueKind != JsonValueKind.Number || !NumberOk(value.GetDouble(), min, max, integer == true)))
                 {
                     throw Invalid(itemId, $"ask「{id}」の default は、min〜max の数にしてください。");
                 }
 
-                return new PluginMenuAskRef(id, type, label, Min: min, Max: max, Default: number);
+                return new PluginMenuAskRef(id, type, label, Min: min, Max: max, Default: number, Integer: integer);
             }
 
             case Choice:
@@ -227,8 +242,16 @@ public static class PluginMenuAsks
 
     private static bool TextOk(string text, int maxLength) => text.Length <= maxLength && !text.Any(char.IsControl);
 
-    private static bool InRange(double value, double? min, double? max)
-        => double.IsFinite(value) && (min is not { } low || value >= low) && (max is not { } high || value <= high);
+    /// <summary>数の答えに入れられるか（有限・範囲の中・integer なら整数）。窓の入力の確かめも同じ物を使う。</summary>
+    public static bool NumberOk(double value, double? min, double? max, bool integer)
+        => double.IsFinite(value) && (min is not { } low || value >= low) && (max is not { } high || value <= high) && (!integer || value == Math.Floor(value));
+
+    /// <summary>窓に打った数を読む（不変カルチャ。全角の数字や桁の区切りは受けない）。</summary>
+    public static bool TryReadNumber(string text, out double value)
+        => double.TryParse(text.Trim(), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out value);
+
+    /// <summary>文字の答えに入れられるか（窓の確かめも同じ物）。</summary>
+    public static bool TextAnswerOk(string text, PluginMenuAskRef ask) => TextOk(text, ask.MaxLength ?? DefaultTextLength);
 
     /// <summary>控えに書く形へ（無ければ null：欄ごと書かない）。</summary>
     internal static IReadOnlyList<PluginMenuAskRecord>? ToRecords(IReadOnlyList<PluginMenuAskRef>? asks)
@@ -242,6 +265,7 @@ public static class PluginMenuAsks
             Max = ask.Max,
             Default = ask.Default,
             Options = ask.Options,
+            Integer = ask.Integer,
         }).ToList();
 
     /// <summary>
@@ -336,7 +360,7 @@ public static class PluginMenuAsks
             JsonElement? value = ask.Type switch
             {
                 Text => TextOk(pick, ask.MaxLength ?? DefaultTextLength) ? JsonSerializer.SerializeToElement(pick, QueryJson.Context.String) : null,
-                Number => double.TryParse(pick, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && InRange(number, ask.Min, ask.Max)
+                Number => TryReadNumber(pick, out var number) && NumberOk(number, ask.Min, ask.Max, ask.Integer == true)
                     ? JsonSerializer.SerializeToElement(number, QueryJson.Context.Double)
                     : null,
                 Choice => ask.Options?.Contains(pick, StringComparer.Ordinal) == true ? JsonSerializer.SerializeToElement(pick, QueryJson.Context.String) : null,

@@ -378,12 +378,15 @@ public sealed class AppServiceContainer : IDisposable
         {
             action();
         }
-    }, PluginLauncher, PluginLaunchTime);
+    }, PluginLauncher, PluginLaunchTime, PluginAsker);
 
     private Services.PluginMenuService? _pluginMenus;
 
     /// <summary>外のソフトを起動する口（オンデマンド起動）。試験は <see cref="PluginMenus"/> を作る前に作り物へ差し替え、実際のプロセスを起動しない。</summary>
     internal Services.IPluginLauncher PluginLauncher { get; set; } = new Services.ProcessPluginLauncher();
+
+    /// <summary>押した時に聞く窓を出す口（null は本物の窓）。試験は <see cref="PluginMenus"/> を作る前に作り物へ差し替え、窓を出さずに答える。</summary>
+    internal Func<ViewModels.PluginAskDialogViewModel, bool>? PluginAsker { get; set; }
 
     /// <summary>起動を待つ30秒を測る時計。試験は作り物へ差し替え、時計を待たずに時間切れを確かめる。</summary>
     internal TimeProvider PluginLaunchTime { get; set; } = TimeProvider.System;

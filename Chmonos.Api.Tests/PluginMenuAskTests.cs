@@ -65,6 +65,9 @@ public sealed class PluginMenuAskTests : LocalApiFixture
     [InlineData("""{"id":"x","type":"number","label":"数","min":5,"max":1}""", "invalidAsk")]
     [InlineData("""{"id":"x","type":"number","label":"数","min":0,"max":10,"default":11}""", "invalidAsk")]
     [InlineData("""{"id":"x","type":"number","label":"数","min":"0"}""", "invalidAsk")]
+    [InlineData("""{"id":"x","type":"number","label":"数","integer":true,"max":2.5}""", "invalidAsk")]
+    [InlineData("""{"id":"x","type":"number","label":"数","integer":true,"default":1.5}""", "invalidAsk")]
+    [InlineData("""{"id":"x","type":"number","label":"数","integer":"yes"}""", "invalidAsk")]
     [InlineData("""{"id":"x","type":"choice","label":"形","options":[]}""", "invalidAsk")]
     [InlineData("""{"id":"x","type":"choice","label":"形","options":["a","a"]}""", "invalidAsk")]
     [InlineData("""{"id":"x","type":"choice","label":"形","options":["a","b"],"default":"c"}""", "invalidAsk")]
@@ -202,12 +205,15 @@ public sealed class PluginMenuAskTests : LocalApiFixture
     [InlineData("pkg-missing", "短い")]
     [InlineData("ok", "長すぎる文字")]
     [InlineData("ok", "改行\nあり")]
-    public async Task 答えが無い_合わない押しは積まない(string? package, string memo)
+    [InlineData("ok", "短い", "1.5")]
+    [InlineData("ok", "短い", "12")]
+    [InlineData("ok", "短い", "1,000")]
+    public async Task 答えが無い_合わない押しは積まない(string? package, string memo, string count = "3")
     {
-        await UseMenuAsync(PackageAsk, TextAsk);
+        await UseMenuAsync(PackageAsk, TextAsk, new PluginMenuAskRecord { Id = "count", Type = PluginMenuAsks.Number, Label = "数", Min = 0, Max = 10, Integer = true });
         await GetJson("/v1/plugin/events?after=0&wait=0");
         var key = Hub.AskPlanFor("a", "fit", ItemSpot(TwoPackages)).Plan.Questions[0].Candidates[0].Key;
-        var picks = new Dictionary<string, string> { ["memo"] = memo };
+        var picks = new Dictionary<string, string> { ["memo"] = memo, ["count"] = count };
         if (package is not null)
         {
             picks["pkg"] = package == "ok" ? key : package;

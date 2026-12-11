@@ -294,9 +294,10 @@ public sealed record PluginMenuItemRef(
 /// 種類に関わらない欄は null（<see cref="MaxLength"/> は text、<see cref="Min"/>・<see cref="Max"/> は number、<see cref="Options"/> は choice だけ）
 /// </summary>
 /// <param name="Default">初めに入れておく値（text・choice は文字列、number は数）。</param>
+/// <param name="Integer">number で整数だけを受けるか（書かなければ null：小数も受ける）。</param>
 public sealed record PluginMenuAskRef(
     string Id, string Type, string? Label, int? MaxLength = null, double? Min = null, double? Max = null,
-    System.Text.Json.JsonElement? Default = null, IReadOnlyList<string>? Options = null);
+    System.Text.Json.JsonElement? Default = null, IReadOnlyList<string>? Options = null, bool? Integer = null);
 
 /// <summary>押せる条件（書いた物が全部合うときだけ押せる。null は見ない）。</summary>
 public sealed record PluginMenuWhenRef(bool? HasUnityPackage, bool? Owned, bool? HasAvatar, string? Category);

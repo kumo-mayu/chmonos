@@ -1,6 +1,6 @@
 #requires -Version 7
 <#
-  Chmonos のプラグインのいちばん小さな見本（docs/spec/plugin-manifest.md・plugin-launch.md・plugins-menu.md）。
+  Chmonos のプラグインのいちばん小さな見本（docs/spec/plugin-manifest.md・plugin-launch.md・plugins-menu.md・plugin-menu-ask.md）。
 
   動かすと：
     1. 動いている Chmonos を探す（%LOCALAPPDATA%\Chmonos.Shared\running\*.json。2つ以上なら -Store で保存先を選ぶ）
@@ -48,7 +48,9 @@ $Manifest = @"
   "scopes": [],
   "menu": { "items": [
     { "id": "copy-names", "label": "商品名をコピー", "where": ["item", "selection"], "needs": ["name"] },
-    { "id": "show-ids", "label": "IDを表示", "where": ["item", "selection"] }
+    { "id": "show-ids", "label": "IDを表示", "where": ["item", "selection"] },
+    { "id": "pick-package", "label": "unitypackageを選んで表示", "where": ["item"],
+      "ask": [ { "id": "pkg", "type": "unityPackage" }, { "id": "note", "type": "text", "label": "メモ", "maxLength": 40 } ] }
   ]},
   "launch": { "args": $LaunchArgsJson } }
 "@
@@ -126,6 +128,12 @@ function Invoke-Item($Event) {
             $ids = ($items | ForEach-Object { $_.itemId }) -join ', '
             Write-Host "IDを表示：$ids"
             return "$($items.Count) 件の ID をツールの窓に出しました"
+        }
+        'pick-package' {
+            # 押した時に Chmonos が聞き、OK の時だけ届く（answers は ask の id ごと。docs/spec/plugin-menu-ask.md）
+            $package = $Event.menu.answers.pkg
+            Write-Host "選んだ unitypackage：$($package.entry)（メモ：$($Event.menu.answers.note)）"
+            return "$($package.entry) をツールの窓に出しました"
         }
         default { return "知らない項目です：$($Event.menu.id)" }
     }

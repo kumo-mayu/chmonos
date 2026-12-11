@@ -359,6 +359,9 @@ public sealed record PluginMenuAskRecord
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<string>? Options { get; init; }
 
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Integer { get; init; }
+
     /// <summary>
     /// この版が知らない欄（手で書いた・新しい版が足した物）。捨てると聞き方が黙って変わる。残せば読み直しの検証が断り、その宣言を出さない
     /// （<see cref="PluginMenuWhen.Unknown"/> と同じ考え）
