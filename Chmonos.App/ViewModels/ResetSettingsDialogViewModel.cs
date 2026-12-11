@@ -20,7 +20,7 @@ public sealed class ResetSettingsDialogViewModel : ViewModelBase
     /// <summary>窓の文（試験が読む。取り返しがつかないことを最後の行に言う）。</summary>
     public const string Body =
         "表示・画面の幅・操作・ショートカット・取り込みの動き・画像・通信の間隔の設定を、すべて既定に戻します。\n\n"
-        + "取り込み元・監視するフォルダ・非表示にしたもの・保存先と、画面にない細かな調整は、そのままです。保管している通知も消えません。\n\n"
+        + "取り込み元・監視するフォルダ・非表示にしたもの・保存先と、画面にない細かな調整は、そのままです。既定に戻しても、保管している通知はすぐには消えません。\n\n"
         + "この操作は元に戻せません。";
 
     public const string KeepArchiveCapacityText = "通知の保管に使う容量はそのままにする";

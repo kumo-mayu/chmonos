@@ -976,10 +976,10 @@
                     <Button DockPanel.Dock="Right" Content="×" ContentTemplate="{StaticResource CrossGlyph}" Style="{StaticResource SmallButton}" Margin="6,0,0,0" VerticalAlignment="Center"
                             Command="{Binding DismissDraftNoticeCommand}" AutomationProperties.Name="編集途中の知らせを閉じる"
                             AutomationProperties.AutomationId="DraftNoticeClose"
-                            ToolTip="この知らせを閉じます。控えた入力は残ります。" />
+                            ToolTip="この知らせを閉じます。下書きは残ります。" />
                     <Button DockPanel.Dock="Right" Content="続きを編集" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
                             Command="{Binding OpenDraftsFromNoticeCommand}" AutomationProperties.AutomationId="DraftNoticeOpen"
-                            ToolTip="控えた商品だけを、編集画面で開きます。" />
+                            ToolTip="下書きのある商品だけを、編集画面で開きます。" />
                     <TextBlock Text="{Binding DraftNoticeText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                AutomationProperties.AutomationId="DraftNoticeText"
                                TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip="{Binding DraftNoticeText}" />

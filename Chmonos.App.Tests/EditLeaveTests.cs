@@ -76,7 +76,7 @@ public class EditLeaveTests
         await app.SettleAsync();
 
         Assert.True(main.HasDraftNotice);
-        Assert.Equal("保存していない入力を控えました。ナビの「編:1」が控えている商品の数です。", main.DraftNoticeText);
+        Assert.Equal("保存していない入力を下書きにしました。ナビの「編:1」が下書きのある商品の数です。", main.DraftNoticeText);
 
         main.OpenDraftsFromNoticeCommand.Execute(null);
         await app.SettleAsync();
