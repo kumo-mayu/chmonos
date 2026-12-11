@@ -29,6 +29,32 @@ public class ImportScreenLayoutTests
     public void 始めていない対象の帯の開始は残す()
         => Assert.Single(View().Descendants(), e => Id(e) == "ImportStartNotStarted");
 
+    /// <summary>
+    /// 取り込みとは別の作業（足りない情報を取得・見つからないファイルを探す）は1つの欄にまとめる。
+    /// 前は「開始」の横と監視の欄に分かれていた。探した結果の1行もボタンと同じ欄に置く
+    /// </summary>
+    [Theory]
+    [InlineData("ImportFetchMissing")]
+    [InlineData("ImportFindMissingFiles")]
+    [InlineData("ImportMissingSearchText")]
+    public void 取り込みとは別の作業はメンテナンスの欄にまとまる(string id)
+    {
+        var card = Assert.Single(View().Descendants(), e => Id(e) == "ImportMaintenance");
+
+        Assert.Single(card.Descendants(), e => Id(e) == id);
+        Assert.Single(View().Descendants(), e => Id(e) == id);
+    }
+
+    [Theory]
+    [InlineData("ImportStart")]
+    [InlineData("ImportWatchedNow")]
+    public void 取り込みのボタンはメンテナンスの欄に入れない(string id)
+    {
+        var card = Assert.Single(View().Descendants(), e => Id(e) == "ImportMaintenance");
+
+        Assert.DoesNotContain(card.Descendants(), e => Id(e) == id);
+    }
+
     private static XDocument View() => XDocument.Load(Path.Combine(ViewsFolder(), "ImportView.xaml"));
 
     private static string? Id(XElement element)
