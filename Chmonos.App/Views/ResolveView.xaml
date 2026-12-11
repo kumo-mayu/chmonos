@@ -630,9 +630,24 @@
                                 ToolTip="{Binding ExcludeToolTip}"
                                 Command="{Binding ExcludeCommand}" />
                         <TextBlock Text="対象" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <TextBlock Text="{Binding TargetText}" ToolTip="{Binding TargetToolTip}" FontWeight="Bold" FontSize="15.5"
-                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentText}" VerticalAlignment="Center"
-                                   AutomationProperties.AutomationId="ResolveTargetText" />
+                        <!-- 長い名前は名前の所だけを「…」で切り、後ろの「の中身 n 件」は残す。全文は吹き出しと読み上げ（Name）で読む -->
+                        <DockPanel x:Name="TargetTextPanel" LastChildFill="False" ToolTip="{Binding TargetToolTip}" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ResolveTargetText" AutomationProperties.Name="{Binding TargetText}">
+                            <TextBlock x:Name="TargetBeforeText" DockPanel.Dock="Left" Text="{Binding TargetBefore}" FontWeight="Bold" FontSize="15.5"
+                                       Foreground="{DynamicResource AccentText}" />
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding TargetName}" FontWeight="Bold" FontSize="15.5"
+                                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource AccentText}">
+                                <TextBlock.MaxWidth>
+                                    <MultiBinding Converter="{x:Static vm:RemainingWidthConverter.Instance}">
+                                        <Binding ElementName="TargetTextPanel" Path="ActualWidth" />
+                                        <Binding ElementName="TargetBeforeText" Path="ActualWidth" />
+                                        <Binding ElementName="TargetAfterText" Path="ActualWidth" />
+                                    </MultiBinding>
+                                </TextBlock.MaxWidth>
+                            </TextBlock>
+                            <TextBlock x:Name="TargetAfterText" DockPanel.Dock="Left" Text="{Binding TargetAfter}" FontWeight="Bold" FontSize="15.5"
+                                       Foreground="{DynamicResource AccentText}" />
+                        </DockPanel>
                     </DockPanel>
                     <!-- 元zipで登録は、押すと一覧の zip の行へ選び替わる。対象の切り替え（この行の中の対）と性質が違うので右端に離す（ユーザ判断 2026-10-03） -->
                     <DockPanel Grid.Row="1" VerticalAlignment="Center" LastChildFill="True">

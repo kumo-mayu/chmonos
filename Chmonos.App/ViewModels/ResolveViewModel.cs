@@ -498,9 +498,17 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         : ActiveGroup is null ? "このファイル" : GroupSubject;
 
     /// <summary>束を言う言い方。zipの中身かフォルダのファイルかで分ける。</summary>
-    private string GroupSubject => ActiveRows.FirstOrDefault()?.HasOrigin == true
-        ? $"元zip「{ActiveGroup}」の中身 {ActiveRows.Count} 件"
-        : $"フォルダ「{Path.GetFileName(ActiveGroup)}」のファイル {ActiveRows.Count} 件";
+    private string GroupSubject => GroupSubjectParts is var (before, name, after) ? before + name + after : string.Empty;
+
+    /// <summary>
+    /// 束の言い方を「前・名前・後」に分けた物。上のバーは名前の所だけを「…」で切り、「の中身 n 件」を残すのに使う。
+    /// 束でなければ null。
+    /// </summary>
+    private (string Before, string Name, string After)? GroupSubjectParts => ActiveGroup is null
+        ? null
+        : ActiveRows.FirstOrDefault()?.HasOrigin == true
+            ? ("元zip「", ActiveGroup, $"」の中身 {ActiveRows.Count} 件")
+            : ("フォルダ「", Path.GetFileName(ActiveGroup), $"」のファイル {ActiveRows.Count} 件");
 
     public bool HasAssignOutcome => Preview is not null || IsUnpublishedForm;
 
