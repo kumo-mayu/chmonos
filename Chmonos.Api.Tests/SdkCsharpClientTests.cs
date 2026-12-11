@@ -315,6 +315,25 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.False(reconnected);
     }
 
+    [Fact]
+    public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+
+        using var stop = new CancellationTokenSource();
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token,
+            onOther: _ => throw new IOException("作り物のファイルの誤り"));
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        _hub.PublishItemOpened(Item);
+        var error = await Assert.ThrowsAsync<IOException>(() => running.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("作り物のファイルの誤り", error.Message);
+        Assert.Empty(waits.All);
+    }
+
     private void Log(string line)
     {
         lock (_log)

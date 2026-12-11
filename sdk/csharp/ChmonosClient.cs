@@ -19,6 +19,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -518,7 +519,8 @@ namespace Chmonos.Sdk
         /// Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
         /// 動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
         /// 購読は Chmonos のメモリにしか無いので、onReconnected で送り直す。止める（cancellationToken）とすぐ抜けて、bye を送る。
-        /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる
+        /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる。
+        /// onOther・onReconnected が投げた誤りは、つなぎ直さずにそのまま外へ出す
         /// </summary>
         public async Task RunAsync(Func<ChmonosEvent, Task<string>> onMenu, CancellationToken cancellationToken,
             Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null)
@@ -539,7 +541,7 @@ namespace Chmonos.Sdk
                             await RecoverAsync(trouble, waitFirst, cancellationToken).ConfigureAwait(false);
                             trouble = null;
                             fresh = true;
-                            if (onReconnected != null) await onReconnected().ConfigureAwait(false);
+                            if (onReconnected != null) await CallAsync(onReconnected, cancellationToken).ConfigureAwait(false);
                         }
 
                         var poll = await PollCoreAsync(30, cancellationToken).ConfigureAwait(false);
@@ -557,12 +559,16 @@ namespace Chmonos.Sdk
                         {
                             if (e.Kind != "menu")
                             {
-                                if (onOther != null) await onOther(e).ConfigureAwait(false);
+                                if (onOther != null) await CallAsync(() => onOther(e), cancellationToken).ConfigureAwait(false);
                                 continue;
                             }
 
                             await HandleMenuAsync(e, onMenu).ConfigureAwait(false);
                         }
+                    }
+                    catch (CallbackFailure e)
+                    {
+                        ExceptionDispatchInfo.Capture(e.InnerException).Throw();
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
@@ -615,14 +621,37 @@ namespace Chmonos.Sdk
             }
         }
 
-        // 待っても直る見込みのある誤り：Chmonos が閉じた・起動の途中（札が無い・API がオフ・2つ動いている）・
-        // HttpClient の時間切れ・窓が閉じている／保存先を運んでいる（503）
+        // 待っても直る見込みのある誤り：通信の誤り（Chmonos が閉じた）・HttpClient の時間切れ（止めの合図とは別に TaskCanceledException で来る）・
+        // 起動の途中（札が無い・API がオフ・2つ動いている）・窓が閉じている／保存先を運んでいる（503）。
+        // 利用者の処理が投げた誤りはここへ来ない（CallAsync が包んで外へ出す）
         private static bool IsUnreachable(Exception e, CancellationToken cancellationToken)
         {
-            if (e is HttpRequestException || e is IOException) return true;
-            if (e is OperationCanceledException) return !cancellationToken.IsCancellationRequested;
+            if (e is HttpRequestException) return true;
+            if (e is TaskCanceledException) return !cancellationToken.IsCancellationRequested;
             var chmonos = e as ChmonosException;
             return chmonos != null && (chmonos.Status == 0 || chmonos.Status == 503);
+        }
+
+        // 利用者の処理（onOther・onReconnected）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む
+        private sealed class CallbackFailure : Exception
+        {
+            public CallbackFailure(Exception inner) : base(inner.Message, inner) { }
+        }
+
+        private static async Task CallAsync(Func<Task> callback, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await callback().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                throw new CallbackFailure(e);
+            }
         }
 
         // 動いている Chmonos を探し直して manifest を送り直す（トークンが効かなければ許可を求め直す）。

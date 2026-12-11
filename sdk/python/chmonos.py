@@ -14,6 +14,7 @@ import datetime
 import json
 import os
 import re
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -192,13 +193,32 @@ def _locate(base_url, store, running_dir):
     return base_url, store_key
 
 
+# 通信の誤り：接続を断られた・切れた・時間切れ。OSError 全体にすると利用者の処理のファイルの誤りまで
+# 「つながらない」と取り違えるので、通信の物だけにする
+_NETWORK_ERRORS = (urllib.error.URLError, ConnectionError, socket.timeout)
+
+
 def _unreachable(error):
-    """待っても直る見込みのある誤りか：Chmonos が閉じた・起動の途中（札が無い・API がオフ・2つ動いている）・
-    時間切れ・窓が閉じている／保存先を運んでいる（503）。"""
+    """待っても直る見込みのある誤りか：通信の誤り（Chmonos が閉じた・時間切れ）・起動の途中（札が無い・API がオフ・
+    2つ動いている）・窓が閉じている／保存先を運んでいる（503）。"""
     if isinstance(error, ChmonosError):
         return error.status in (0, 503)
-    # 接続を断られた・切れた・時間切れ（urllib.error.URLError・socket.timeout も OSError の仲間）
-    return isinstance(error, OSError)
+    return isinstance(error, _NETWORK_ERRORS)
+
+
+class _CallbackFailure(Exception):
+    """利用者の処理（on_other・on_reconnect）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む。"""
+
+    def __init__(self, error):
+        super().__init__(str(error))
+        self.error = error
+
+
+def _call(callback, *args):
+    try:
+        return callback(*args)
+    except Exception as e:
+        raise _CallbackFailure(e) from e
 
 
 class Chmonos:
@@ -402,7 +422,8 @@ class Chmonos:
         Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
         動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
         購読は Chmonos のメモリにしか無いので、on_reconnect で送り直す。Ctrl+C ですぐ抜けて、bye を送る。
-        許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる
+        許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる。
+        on_other・on_reconnect が投げた誤りは、つなぎ直さずにそのまま外へ出す
         """
         # つなぎ直す理由。None の間はつながっている
         trouble = None
@@ -417,7 +438,7 @@ class Chmonos:
                         trouble = None
                         fresh = True
                         if on_reconnect:
-                            on_reconnect()
+                            _call(on_reconnect)
                     events, reset = self._poll(30)
                     if reset and not fresh:
                         # 新しい Chmonos の頭から取り直す（epoch は新しい物になっているので、次は reset にならない）
@@ -428,9 +449,12 @@ class Chmonos:
                     for event in events:
                         if event.kind != "menu":
                             if on_other:
-                                on_other(event)
+                                _call(on_other, event)
                             continue
                         self._handle_menu(event, on_menu)
+                except _CallbackFailure as e:
+                    # 利用者の処理の誤りは、つなぎ直さずに元の誤りのまま外へ出す
+                    raise e.error from None
                 except ChmonosError as e:
                     if e.status == 401:
                         # 取り消された。Chmonos は動いているので待たずに求め直す。つなぎ直した直後にまた断られたら、窓を出し続けないよう待つ
@@ -439,7 +463,7 @@ class Chmonos:
                         trouble, wait_first = "Chmonos とつながりません（{}）。".format(e), True
                     else:
                         raise
-                except OSError as e:
+                except _NETWORK_ERRORS as e:
                     trouble, wait_first = "Chmonos とつながりません（{}）。".format(e), True
         except KeyboardInterrupt:
             pass
@@ -477,7 +501,7 @@ class Chmonos:
                     self._authorize()
                     self._say("つなぎ直しました：" + self.store)
                     return
-                except (ChmonosError, OSError) as e:
+                except (ChmonosError,) + _NETWORK_ERRORS as e:
                     if not _unreachable(e):
                         raise
                     self._say("まだつながりません（{}）。".format(e))
