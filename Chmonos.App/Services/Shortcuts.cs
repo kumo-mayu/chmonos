@@ -15,6 +15,7 @@ public enum ShortcutAction
     ZoomIn,
     ZoomOut,
     ZoomReset,
+    ResolveExclude,
 }
 
 /// <summary>
@@ -37,6 +38,7 @@ public static class Shortcuts
         ShortcutAction.ZoomIn => "表示を大きくする",
         ShortcutAction.ZoomOut => "表示を小さくする",
         ShortcutAction.ZoomReset => "表示の大きさを100%に戻す",
+        ShortcutAction.ResolveExclude => "未確定で除外する",
         _ => action.ToString(),
     };
 
@@ -51,6 +53,7 @@ public static class Shortcuts
         ShortcutAction.ZoomIn => settings.ZoomIn,
         ShortcutAction.ZoomOut => settings.ZoomOut,
         ShortcutAction.ZoomReset => settings.ZoomReset,
+        ShortcutAction.ResolveExclude => settings.ResolveExclude,
         _ => string.Empty,
     };
 
@@ -65,6 +68,7 @@ public static class Shortcuts
         ShortcutAction.ZoomIn => settings with { ZoomIn = gesture },
         ShortcutAction.ZoomOut => settings with { ZoomOut = gesture },
         ShortcutAction.ZoomReset => settings with { ZoomReset = gesture },
+        ShortcutAction.ResolveExclude => settings with { ResolveExclude = gesture },
         _ => settings,
     };
 

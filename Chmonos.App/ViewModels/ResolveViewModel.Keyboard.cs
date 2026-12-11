@@ -22,11 +22,56 @@ public sealed partial class ResolveViewModel
 
     private void RequestItemIdFocus(ItemIdFocusReason reason)
     {
-        if (HasSelection)
+        if (!HasSelection)
         {
-            ItemIdFocusRequested?.Invoke(reason);
+            return;
+        }
+
+        // キーで除外したときは、次の行でも続けてキーで除外できるよう一覧に置く（欄へ送ると、欄の中では除外のキーが効かない）
+        if (reason == ItemIdFocusReason.Settled && _excludingByKey)
+        {
+            ListFocusRequested?.Invoke();
+            return;
+        }
+
+        ItemIdFocusRequested?.Invoke(reason);
+    }
+
+    /// <summary>左の一覧の選んだ行へフォーカスを置いてほしいとき（キーで除外した後・入力欄で Esc を押したとき）。</summary>
+    public event Action? ListFocusRequested;
+
+    private bool _excludingByKey;
+
+    /// <summary>
+    /// 「除外する」のキー（既定 Ctrl+Delete・一覧の Delete。2026-12-11・ユーザ判断 G）。今の対象を除外して次の行へ。押せないときは false（キーは他へ流れる）。
+    /// 入力欄の中では呼ばれない（欄の Ctrl+Delete・Delete は文字を消すキー。MainWindow.TryShortcut と ResolveView の一覧のキーで分ける）
+    /// </summary>
+    public bool ExcludeByShortcut()
+    {
+        if (!ExcludeCommand.CanExecute(null))
+        {
+            return false;
+        }
+
+        ExcludeByKeyAsync().Forget();
+        return true;
+    }
+
+    private async Task ExcludeByKeyAsync()
+    {
+        _excludingByKey = true;
+        try
+        {
+            await ExcludeAsync();
+        }
+        finally
+        {
+            _excludingByKey = false;
         }
     }
+
+    /// <summary>入力欄で Esc を押した（2026-12-11・ユーザ判断 §5）。一覧へ戻り、除外のキーや矢印で次の行へ進めるようにする。</summary>
+    public void LeaveInput() => ListFocusRequested?.Invoke();
 
     /// <summary>
     /// 「このIDで登録」の吹き出し。登録のショートカットがあることだけを言う（割り当てが無ければ出さない）。
