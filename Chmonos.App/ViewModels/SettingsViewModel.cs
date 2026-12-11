@@ -310,55 +310,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         }
     }
 
-    // 節の開け閉め（ユーザ判断 2026-10-02：案A）。既定は全部開き、設定の画面は開くたびに作り直されるので、
-    // アプリを閉じるまでここに持つ（ファイルには書かない。取り込み元の履歴と同じ）。
-    // 節ごとに名前を付けて持つ（節は画面の側で独立に畳むため）
-    private static readonly Dictionary<string, bool> s_sectionOpen = [];
-
-    private static bool SectionOpen(string key) => !s_sectionOpen.TryGetValue(key, out var open) || open;
-
-    private void SetSectionOpen(string key, bool value, string property)
-    {
-        if (KeepsSectionState && SectionOpen(key) != value)
-        {
-            s_sectionOpen[key] = value;
-            OnPropertyChanged(property);
-        }
-    }
-
-    /// <summary>試験用。アプリを閉じて開き直した状態（全部開く）に戻す。</summary>
-    internal static void ResetSectionsForTest() => s_sectionOpen.Clear();
-
-    public bool SectionDisplayOpen
-    {
-        get => SectionOpen(nameof(SectionDisplayOpen));
-        set => SetSectionOpen(nameof(SectionDisplayOpen), value, nameof(SectionDisplayOpen));
-    }
-
-    public bool SectionOperationOpen
-    {
-        get => SectionOpen(nameof(SectionOperationOpen));
-        set => SetSectionOpen(nameof(SectionOperationOpen), value, nameof(SectionOperationOpen));
-    }
-
-    public bool SectionImportFetchOpen
-    {
-        get => SectionOpen(nameof(SectionImportFetchOpen));
-        set => SetSectionOpen(nameof(SectionImportFetchOpen), value, nameof(SectionImportFetchOpen));
-    }
-
-    public bool SectionDataOpen
-    {
-        get => SectionOpen(nameof(SectionDataOpen));
-        set => SetSectionOpen(nameof(SectionDataOpen), value, nameof(SectionDataOpen));
-    }
-
-    public bool SectionAboutOpen
-    {
-        get => SectionOpen(nameof(SectionAboutOpen));
-        set => SetSectionOpen(nameof(SectionAboutOpen), value, nameof(SectionAboutOpen));
-    }
-
     /// <summary>「このアプリについて」の版。不具合を知らせてもらうときに、どの版かを読んでもらう</summary>
     public string VersionText => VersionTextFor(Chmonos.App.Services.AppVersion.Text);
 

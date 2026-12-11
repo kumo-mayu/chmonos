@@ -566,8 +566,10 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// </summary>
     public bool ImportsOnLaunch => _services.Settings.StartImportOnLaunch;
 
-    /// <summary>監視フォルダの説明の「設定」から、設定画面へ移る。</summary>
-    public RelayCommand ShowSettingsCommand => _main.ShowSettingsCommand;
+    /// <summary>監視フォルダの説明の「設定」から、設定画面の「取り込み」（起動したときに取り込む設定がある）へ移る。</summary>
+    public RelayCommand ShowSettingsCommand => _showSettings ??= new RelayCommand(() => _main.ShowSettingsAt("import"));
+
+    private RelayCommand? _showSettings;
 
     /// <summary>
     /// 取り込みの結果から次の画面へ（動線の点検 D1）。以前は「未確定で確かめてください」と文で言うだけで、

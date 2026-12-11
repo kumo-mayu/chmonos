@@ -24,22 +24,21 @@ internal static partial class Scenes
 
             return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, main.LiveWatchNoticeText)), FocusMargin = 24 };
         }),
-        SettingsLiveWatch("settings-live-watch-on", "設定の「取り込みと取得」：開いている間も探すが入（子の「そのまま取り込む」は押せる）", parent: true),
-        SettingsLiveWatch("settings-live-watch-off", "設定の「取り込みと取得」：開いている間も探すが切（子は押せず薄い）", parent: false),
+        SettingsLiveWatch("settings-live-watch-on", "設定の「取り込み」：開いている間も探すが入（子の「そのまま取り込む」は押せる）", parent: true),
+        SettingsLiveWatch("settings-live-watch-off", "設定の「取り込み」：開いている間も探すが切（子は押せず薄い）", parent: false),
     ];
 
     private static Scene SettingsLiveWatch(string name, string title, bool parent)
         => new(name, title, async context =>
         {
             var main = await context.StartAsync(settings => settings with { WatchFoldersWhileOpen = parent, AutoImportWatchedFiles = false });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "import");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionImportFetchOpen = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "取り込みと取得")) };
+            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "監視フォルダ")) };
         });
 }

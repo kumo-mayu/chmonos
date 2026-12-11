@@ -24,7 +24,9 @@ internal enum SettingsSearchRole
 }
 
 /// <summary>
-/// 設定の画面の探す欄（ユーザ判断 2026-12-01・点検 U1）。打つと、当たった項目とそれを含む節だけを開いて出し、空に戻すと元の開閉に戻す。
+/// 設定の画面の探す欄（ユーザ判断 2026-12-01・点検 U1）。打つと、当たった項目だけを出し、空に戻すと元に戻す。
+/// 節（カテゴリ）ごとの当たった数を <see cref="Hits"/> に残す。どのカテゴリを右に出すかは画面が決める（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
+/// 当たりの無い節は隠す（今のカテゴリに当たりが無いまま、空の枠が出ないように）。
 /// <para>
 /// 項目ごとに印を付けず、画面にある字から当てる（設定の項目は100を超え、足すたびに印を付け忘れると探せなくなるため）。
 /// 当て先は、項目の見出し・ラベル・説明・吹き出し・読み上げの名前の、画面に書いてある静的な字。入力欄の中身・一覧の行は含めない（利用者のデータで当たると、設定を探しているのに別の物が出る）。
@@ -41,7 +43,10 @@ internal sealed class SettingsSearchFilter
     private readonly List<(DependencyObject Target, DependencyProperty Property)> _touched = [];
     private readonly List<(Expander Expander, BindingBase? Binding)> _detached = [];
 
-    /// <param name="sections">節の枠（Border の中に Expander）が縦に並ぶ入れ物。</param>
+    /// <param name="sections">
+    /// 節の枠が縦に並ぶ入れ物。枠は Border で、中は並びの入れ物（見出しは枠の読み上げの名前）か、三角（Expander。見出しは三角の見出し・当たったら開く）。
+    /// 見えていない枠（今出していないカテゴリ）も当てる。
+    /// </param>
     /// <param name="classify">要素の役割。画面は文字の型（Style）で見分ける。</param>
     public SettingsSearchFilter(Panel sections, Func<FrameworkElement, SettingsSearchRole> classify)
     {
@@ -56,6 +61,7 @@ internal sealed class SettingsSearchFilter
     public int? Apply(string? query)
     {
         Restore();
+        Hits.Clear();
         var terms = Terms(query);
         if (terms.Count == 0)
         {
@@ -65,12 +71,19 @@ internal sealed class SettingsSearchFilter
         var hits = 0;
         foreach (var card in _sections.Children.OfType<Border>())
         {
-            if (card.Child is not Expander { Content: Panel content } expander || card.Visibility != Visibility.Visible)
+            var (header, content, expander) = card.Child switch
+            {
+                Expander { Content: Panel panel } folded => (folded.Header, panel, folded),
+                Panel panel => ((object?)System.Windows.Automation.AutomationProperties.GetName(card), panel, (Expander?)null),
+                _ => (null, null, null),
+            };
+            if (content is null)
             {
                 continue;
             }
 
-            var found = ApplyToSection(expander, content, terms);
+            var found = ApplyToSection(header, content, terms);
+            Hits[card] = found;
             if (found == 0)
             {
                 Hide(card);
@@ -78,11 +91,17 @@ internal sealed class SettingsSearchFilter
             }
 
             hits += found;
-            Set(expander, Expander.IsExpandedProperty, true);
+            if (expander is not null)
+            {
+                Set(expander, Expander.IsExpandedProperty, true);
+            }
         }
 
         return hits;
     }
+
+    /// <summary>最後に当てた語での、節の枠ごとの当たった数（探していなければ空）。</summary>
+    public Dictionary<Border, int> Hits { get; } = [];
 
     /// <summary>探す前の見た目に戻す。節の開閉は、保存してある値（結び付け）から引き直す。</summary>
     public void Restore()
@@ -134,10 +153,16 @@ internal sealed class SettingsSearchFilter
         }
     }
 
-    private int ApplyToSection(Expander expander, Panel content, IReadOnlyList<string> terms)
+    /// <summary>
+    /// 節の中の小さな節の印（三角の Tag に付ける）。中を項目ごとに当て、当たった項目と小見出しだけを出し、当たれば三角を開ける。
+    /// 付けない三角は1項目として扱う（中の字に当たれば中を全部出す）。API の「開発者向け」のように、小見出しと項目をいくつも畳んだ物に付ける
+    /// </summary>
+    public const string SearchInsideTag = "settings-search-inside";
+
+    private int ApplyToSection(object? header, Panel content, IReadOnlyList<string> terms, bool showAll = false)
     {
         var units = BuildUnits(content);
-        var headerHit = Matches(terms, TextOf(expander.Header));
+        var headerHit = showAll || Matches(terms, TextOf(header));
         var found = 0;
 
         // 節の見出しに当たったら、中を全部出す（「取得」で「取り込みと取得」の節ごと見たいとき）
@@ -147,6 +172,25 @@ internal sealed class SettingsSearchFilter
             var anyRow = false;
             foreach (var unit in group.Rows)
             {
+                if (unit.Elements[0] is Expander { Tag: SearchInsideTag, Content: Panel inner } inside)
+                {
+                    var insideFound = ApplyToSection(inside.Header, inner, terms, headerHit || headingHit);
+                    if (insideFound > 0)
+                    {
+                        found += insideFound;
+                        anyRow = true;
+                        _detached.Add((inside, BindingOperations.GetBindingBase(inside, Expander.IsExpandedProperty)));
+                        BindingOperations.ClearBinding(inside, Expander.IsExpandedProperty);
+                        inside.IsExpanded = true;
+                    }
+                    else
+                    {
+                        HideAll(unit.Elements);
+                    }
+
+                    continue;
+                }
+
                 var hit = headerHit || headingHit || Matches(terms, unit.Text);
                 if (hit)
                 {
@@ -221,6 +265,17 @@ internal sealed class SettingsSearchFilter
                 }
 
                 heading = unit;
+                rows = [];
+            }
+            else if (unit.Elements[0] is Expander { Tag: SearchInsideTag })
+            {
+                if (heading is not null || rows.Count > 0)
+                {
+                    yield return (heading, rows);
+                }
+
+                yield return (null, [unit]);
+                heading = null;
                 rows = [];
             }
             else if (unit.Role == SettingsSearchRole.Row)

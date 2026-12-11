@@ -326,7 +326,7 @@ internal static partial class Scenes
     private static async Task<Shot> TourSettingsAsync(SceneContext context, TourDensity density)
     {
         var (main, root) = await OpenTourAsync(context, density);
-        main.ShowSettings();
+        ShowSettingsAt(context, main, SettingsViewModel.DefaultCategory);
         var settings = context.Screen<SettingsViewModel>();
         await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
         await context.SettleAsync();

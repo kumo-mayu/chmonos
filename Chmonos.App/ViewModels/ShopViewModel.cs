@@ -1047,7 +1047,10 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
     public bool HasAdultExcluded => _excluded.Adult > 0;
 
-    public RelayCommand ShowSettingsCommand => _main.ShowSettingsCommand;
+    /// <summary>0件の表示の「設定を開く」。R-18 の商品を表示する設定は「表示」にある。</summary>
+    public RelayCommand ShowSettingsCommand => _showSettings ??= new RelayCommand(() => _main.ShowSettingsAt("display"));
+
+    private RelayCommand? _showSettings;
 
     public RelayCommand ShowHiddenCommand => _main.ShowHiddenCommand;
 

@@ -898,7 +898,7 @@
                             AutomationProperties.AutomationId="StoreJobNoticeClose"
                             ToolTip="この知らせを閉じます。" />
                     <Button DockPanel.Dock="Right" Content="設定を開く" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                            Command="{Binding ShowSettingsCommand}" AutomationProperties.AutomationId="StoreJobNoticeOpen" />
+                            Command="{Binding ShowDataSettingsCommand}" AutomationProperties.AutomationId="StoreJobNoticeOpen" />
                     <Button DockPanel.Dock="Right" Content="エクスプローラで開く" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
                             Margin="0,0,6,0"
                             Command="{Binding RevealStoreJobZipCommand}" AutomationProperties.AutomationId="StoreJobNoticeReveal"

@@ -14,18 +14,17 @@ public sealed class SettingsApiTests
     private static ApiSettings Saved(TestApp app) => JsonStore.Read<ApiSettings>(app.Services.Paths.ApiSettingsFile) ?? new ApiSettings();
 
     [Fact]
-    public Task 節は既定で畳み_開けば開いたまま() => TestApp.Run(async app =>
+    public Task 開発者向けは既定で畳み_開けば開いたまま() => TestApp.Run(async app =>
     {
         SettingsViewModel.ResetSectionsForTest();
         var main = await app.StartAsync();
         var settings = new SettingsViewModel(app.Services, main);
 
-        // 開発者向けなので、ほかの節（既定で開く）と違って畳んでおく
-        Assert.False(settings.SectionApiOpen);
-        Assert.True(settings.SectionDataOpen);
+        // ポート・トークンなどは自作のツールからつなぐ人だけが触るので畳んでおく（ユーザ判断 2026-12-11）
+        Assert.False(settings.ApiDeveloperOpen);
 
-        settings.SectionApiOpen = true;
-        Assert.True(new SettingsViewModel(app.Services, main).SectionApiOpen);
+        settings.ApiDeveloperOpen = true;
+        Assert.True(new SettingsViewModel(app.Services, main).ApiDeveloperOpen);
         SettingsViewModel.ResetSectionsForTest();
     });
 

@@ -7,7 +7,7 @@ namespace ViewShot;
 
 internal static partial class Scenes
 {
-    // 設定の画面は縦に長い。全体を1枚に収める高さにして、直す前と後で「ほかの欄が変わっていないか」を丸ごと比べられるようにする。
+    // 設定のカテゴリ（いちばん長いのは API を開いた形）を1枚に収める高さにして、直す前と後で「ほかの欄が変わっていないか」を丸ごと比べられるようにする。
     // 高さを中身に合わせる（null）と、除外を全部並べていた頃の画面は 5,000 件で十数万 px になり描けない
     private const double SettingsHeight = 3000;
 
@@ -32,8 +32,11 @@ internal static partial class Scenes
         }),
         SettingsReset("settings-reset-all", "設定の「データ」：すべての設定を既定に戻すボタン（確かめの窓は「キャンセル」で閉じた。窓の文は結果に出る）", done: false),
         SettingsReset("settings-reset-all-done", "設定：すべての設定を既定に戻した後（値が既定へ戻り、ボタンの下に結果の1行が出る）", done: true),
-        SettingsNotes("settings-notes-before", "設定：操作の知らせが出る前（出る場所は前もって空けてある）", shown: false),
-        SettingsNotes("settings-notes-after", "設定：知らせが出た後（欄の下・ボタンの下・見出しの横。ほかの物は動かない）", shown: true),
+        SettingsNotes("settings-notes-before", "設定の「取得と通信」：操作の知らせが出る前（出る場所は前もって空けてある）", shown: false, "fetch"),
+        SettingsNotes("settings-notes-after", "設定の「取得と通信」：知らせが出た後（欄の下・見出しの横。ほかの物は動かない）", shown: true, "fetch"),
+        SettingsNotes("settings-notes-before-operation", "設定の「操作」：ショートカットの知らせが出る前", shown: false, "operation"),
+        SettingsNotes("settings-notes-after-operation", "設定の「操作」：ショートカットを重ねた知らせが出た後", shown: true, "operation"),
+        SettingsNotes("settings-notes-after-data", "設定の「データ」：書き出しの結果がボタンの下に出た後", shown: true, "data"),
         SettingsApi(),
         SettingsApiMenu(),
         SettingsApiLaunch(),
@@ -45,13 +48,19 @@ internal static partial class Scenes
         SettingsUnityNotice("settings-unity-notice-off", "設定の「操作」の Unity：結果を知らせない形（知らせ方は押せず薄い・値は残る）", notify: false),
         SettingsHiddenItems("hidden-cards", "隠したもの：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
         SettingsHiddenItems("hidden-list", "隠したもの：非表示にした商品をリストで出した形", list: true),
-        SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "表示"),
-        SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と節だけを開いた形", "共通素体"),
+        SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "display"),
+        SettingsSection("settings-category-operation", "設定の「操作」カテゴリ（左にカテゴリの一覧、右に選んだ1つ）", "operation"),
+        SettingsSection("settings-category-import", "設定の「取り込み」カテゴリ", "import"),
+        SettingsSection("settings-category-fetch", "設定の「取得と通信」カテゴリ", "fetch"),
+        SettingsSection("settings-category-data", "設定の「データ」カテゴリ", "data"),
+        SettingsSection("settings-category-api", "設定の「API」カテゴリ（開発者向けは畳んだ既定の形）", "api"),
+        SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と、当たったカテゴリだけを左に出した形", "共通素体"),
+        SettingsSearch("settings-search-move", "設定の探す欄：今のカテゴリ（表示）に無い「オリジン」で探して、API へ移り開発者向けを開いた形", "オリジン"),
         SettingsSearch("settings-search-none", "設定の探す欄：当たる設定が無いときの1行", "ぜったいにない言葉"),
         SettingsSearch("settings-search-empty", "設定の探す欄：空のまま（探す前の形）", ""),
         SettingsModification(),
-        SettingsSection("settings-about-links","設定の「Chmonos（クモノス）について」：GitHub・マニュアル・辞書の出典のリンク", "Chmonos（クモノス）について"),
-        SettingsSection("settings-folders-collapsed", "設定の「取り込みと取得」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "取り込み元の履歴"),
+        SettingsSection("settings-about-links","設定の「このアプリについて」：GitHub・マニュアル・辞書の出典のリンク", "about"),
+        SettingsSection("settings-folders-collapsed", "設定の「取り込み」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "import", "取り込み元の履歴"),
     ];
 
     /// <summary>設定の探す欄（U1）。<paramref name="query"/> を打った後の形。空なら探す前の形。</summary>
@@ -59,7 +68,7 @@ internal static partial class Scenes
         => new(name, description, async context =>
         {
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "display");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -69,20 +78,32 @@ internal static partial class Scenes
             return new Shot(root);
         });
 
-    /// <summary>設定の節ひとつを撮る。<paramref name="focusText"/> の字を持つ枠が見える所を撮る。</summary>
-    private static Scene SettingsSection(string name, string description, string sectionText)
+    /// <summary>設定のカテゴリ1つを撮る。<paramref name="sectionText"/> があればその字を持つ枠、無ければ画面全体。</summary>
+    private static Scene SettingsSection(string name, string description, string category, string? sectionText = null)
         => new(name, description, async context =>
         {
             var main = await context.StartAsync(settings => settings with { ImportFolders = [@"D:\作り物\取り込み元1", @"D:\作り物\取り込み元2"] });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, category);
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, sectionText)) };
+            return sectionText is null
+                ? new Shot(root) { Focus = () => Look.View<SettingsView>(root), FocusMargin = 0 }
+                : new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, sectionText)) };
         });
+
+    /// <summary>
+    /// 設定を開き、<paramref name="category"/> のカテゴリを選ぶ（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
+    /// 選んだカテゴリはアプリを閉じるまで覚えるので、前の場面の選びが残らないよう場面ごとに必ず選ぶ
+    /// </summary>
+    private static void ShowSettingsAt(SceneContext context, MainViewModel main, string category)
+    {
+        main.ShowSettings();
+        context.Screen<SettingsViewModel>().SelectedCategory = category;
+    }
 
     /// <summary>隠したもの（ユーザ判断 2026-12-11 に設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す（open.md 172）。</summary>
     private static Scene SettingsHiddenItems(string name, string description, bool list)
@@ -120,7 +141,7 @@ internal static partial class Scenes
         => new(name, description, async context =>
         {
             var main = await context.StartAsync(settings => settings with { NotifyUnitySendResult = notify, UnitySendResultToast = true, ConfirmUnitySend = false });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "operation");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -138,7 +159,7 @@ internal static partial class Scenes
         => new("settings-modification", "設定の「改変」：使ったものを送る順［商品ごと｜記録の順］（既定の商品ごと）", async context =>
         {
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "operation");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -155,7 +176,7 @@ internal static partial class Scenes
         => new("settings-file-order", "設定の「商品ページと編集」：ファイルの表示順と向き（バージョンを考えた名前順の降順を選んだ形）", async context =>
         {
             var main = await context.StartAsync(settings => settings with { FileOrder = Chmonos.Core.Models.FileOrder.NameWithVersion, FileOrderDescending = true });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "display");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -201,7 +222,7 @@ internal static partial class Scenes
                     Chmonos.Core.Models.FolderLayoutRule.DefaultFor(@"E:\ダウンロード\BOOTH") with { Enabled = false, ShopNameLevel = 1 },
                 ],
             });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "import");
             var settings = context.Screen<SettingsViewModel>();
             var root2 = context.MainWindow();
             await context.PresentAsync(root2);
@@ -258,9 +279,9 @@ internal static partial class Scenes
                     ],
                 });
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "api");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionApiOpen = true;
+            settings.ApiDeveloperOpen = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
@@ -314,9 +335,9 @@ internal static partial class Scenes
                     ],
                 });
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "api");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionApiOpen = true;
+            settings.ApiDeveloperOpen = true;
             settings.IsApiMenuPendingForShot = _ => true;
             settings.LoadApiClients();
             settings.ApiClients[0].Menu.IsExpanded = true;
@@ -351,9 +372,9 @@ internal static partial class Scenes
                     ],
                 });
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "api");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionApiOpen = true;
+            settings.ApiDeveloperOpen = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
@@ -391,9 +412,9 @@ internal static partial class Scenes
                     ],
                 });
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "api");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionApiOpen = true;
+            settings.ApiDeveloperOpen = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
@@ -457,9 +478,9 @@ internal static partial class Scenes
             await Write("no-schema-left", null);
 
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "api");
             var settings = context.Screen<SettingsViewModel>();
-            settings.SectionApiOpen = true;
+            settings.ApiDeveloperOpen = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
@@ -480,7 +501,7 @@ internal static partial class Scenes
         => new(name, title, async context =>
         {
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "data");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -519,11 +540,11 @@ internal static partial class Scenes
     /// 操作の結果の知らせを、欄・ボタン・見出しの近くへ出す前と後（2026-10-04）。2枚を比べて、下の物が動かないことを見る。
     /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は 2026-12-11 から隠したものの画面）
     /// </summary>
-    private static Scene SettingsNotes(string name, string title, bool shown)
+    private static Scene SettingsNotes(string name, string title, bool shown, string category)
         => new(name, title, async context =>
         {
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, category);
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -555,7 +576,7 @@ internal static partial class Scenes
         => new(name, title, async context =>
         {
             var main = await context.StartAsync();
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "data");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -583,7 +604,7 @@ internal static partial class Scenes
                 @"D:\作り物\短い",
             ];
             var main = await context.StartAsync(settings => settings with { ImportFolders = folders, WatchedFolders = folders });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "import");
             var settings = context.Screen<SettingsViewModel>();
             settings.IsFoldersExpanded = true;
             var root = context.MainWindow();
@@ -601,7 +622,7 @@ internal static partial class Scenes
         => new(name, title, async context =>
         {
             var main = await context.StartAsync(settings => settings with { ShowSortDividers = parent });
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "display");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);

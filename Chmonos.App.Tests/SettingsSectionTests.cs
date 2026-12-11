@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 設定の「保存しました。」を出さない決め事と、節の開け閉めの記憶（ユーザ判断 2026-10-02）。
+/// 設定の「保存しました。」を出さない決め事と、カテゴリの記憶（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
 /// </summary>
 public class SettingsSectionTests
 {
@@ -82,29 +82,101 @@ public class SettingsSectionTests
     });
 
     [Fact]
-    public Task 節は既定で全部開いていて_畳んだ形はアプリを閉じるまで覚える() => TestApp.Run(async app =>
+    public Task カテゴリは1つだけを出し_選んだカテゴリはアプリを閉じるまで覚える() => TestApp.Run(async app =>
     {
         SettingsViewModel.ResetSectionsForTest();
         try
         {
             var settings = await OpenSettingsAsync(app);
-            Assert.True(settings.SectionDisplayOpen);
-            Assert.True(settings.SectionOperationOpen);
-            Assert.True(settings.SectionImportFetchOpen);
-            Assert.True(settings.SectionDataOpen);
-            Assert.True(settings.SectionAboutOpen);
+            Assert.Equal("display", settings.SelectedCategory);
+            Assert.Equal(
+                ["表示", "操作", "取り込み", "取得と通信", "データ", "API", "このアプリについて"],
+                settings.Categories.Select(row => row.Label));
+            Assert.Equal("表示", settings.SelectedCategoryLabel);
 
-            settings.SectionOperationOpen = false;
+            settings.SelectedCategory = "data";
+            Assert.Equal(
+                [false, false, false, false, true, false, false],
+                new[] { settings.ShowsDisplay, settings.ShowsOperation, settings.ShowsImport, settings.ShowsFetch, settings.ShowsData, settings.ShowsApi, settings.ShowsAbout });
 
-            // 画面を移って戻ると作り直される。畳んだ節だけが畳んだまま
+            // 無い鍵は無視する
+            settings.SelectedCategory = "hidden";
+            Assert.Equal("data", settings.SelectedCategory);
+
+            // 画面を移って戻ると作り直される。選んでいたカテゴリのまま
             var reopened = await OpenSettingsAsync(app);
-            Assert.False(reopened.SectionOperationOpen);
-            Assert.True(reopened.SectionDisplayOpen);
+            Assert.Equal("data", reopened.SelectedCategory);
+            Assert.True(reopened.ShowsData);
 
-            // アプリを閉じて開き直した形（全部開く）
+            // アプリを閉じて開き直した形（表示から）
             SettingsViewModel.ResetSectionsForTest();
-            var fresh = await OpenSettingsAsync(app);
-            Assert.True(fresh.SectionOperationOpen);
+            Assert.Equal("display", (await OpenSettingsAsync(app)).SelectedCategory);
+        }
+        finally
+        {
+            SettingsViewModel.ResetSectionsForTest();
+        }
+    });
+
+    [Fact]
+    public Task 探すと当たったカテゴリだけを左に出し_今のカテゴリに無ければ当たった最初へ移り_探し終えると元のカテゴリへ戻る() => TestApp.Run(async app =>
+    {
+        SettingsViewModel.ResetSectionsForTest();
+        try
+        {
+            var settings = await OpenSettingsAsync(app);
+            settings.SelectedCategory = "operation";
+
+            settings.SearchText = "ポート";
+            settings.ApplyCategoryHits(new Dictionary<string, int> { ["fetch"] = 1, ["api"] = 2 });
+            Assert.Equal("fetch", settings.SelectedCategory);
+            Assert.True(settings.ShowsFetch);
+            Assert.Equal(["取得と通信", "API"], settings.Categories.Where(row => row.IsShown).Select(row => row.Label));
+            Assert.Equal("2", settings.Categories.Single(row => row.Key == "api").HitsText);
+
+            // 探している間に選んだカテゴリは覚えない
+            settings.SelectedCategory = "api";
+            Assert.True(settings.ShowsApi);
+
+            // 今のカテゴリに当たりがあれば移らない
+            settings.ApplyCategoryHits(new Dictionary<string, int> { ["fetch"] = 1, ["api"] = 1 });
+            Assert.Equal("api", settings.SelectedCategory);
+
+            settings.SearchText = string.Empty;
+            settings.ApplyCategoryHits(null);
+            Assert.Equal("operation", settings.SelectedCategory);
+            Assert.All(settings.Categories, row => Assert.True(row.IsShown));
+            Assert.All(settings.Categories, row => Assert.Equal(string.Empty, row.HitsText));
+            Assert.Equal("operation", (await OpenSettingsAsync(app)).SelectedCategory);
+        }
+        finally
+        {
+            SettingsViewModel.ResetSectionsForTest();
+        }
+    });
+
+    [Fact]
+    public Task 指して開くと_そのカテゴリを選び_下の帯の設定を開くはデータを選ぶ() => TestApp.Run(async app =>
+    {
+        SettingsViewModel.ResetSectionsForTest();
+        try
+        {
+            var main = await app.StartAsync();
+
+            main.ShowSettingsAt("display");
+            Assert.Equal("display", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
+
+            main.ShowDataSettingsCommand.Execute(null); // 設定を開いたままでも、指したカテゴリへ移る
+            Assert.Equal("data", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
+
+            main.ShowHidden();
+            main.ShowSettingsAt("import");
+            Assert.Equal("import", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
+
+            // 指して開いた先も、左で選んだのと同じく覚える
+            main.ShowHidden();
+            main.ShowSettings();
+            Assert.Equal("import", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
         }
         finally
         {

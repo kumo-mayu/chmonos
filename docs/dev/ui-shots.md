@@ -196,8 +196,9 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 統計：空・8件 | `empty-stats`（900）・`stats`（900）・期間を選んだ所 `stats-period`・`stats-period-custom` |
 | 統計：60件・12店 | `catalog-stats-many` |
 | 隠したもの：除外 0・3・5000件・欄を開いた形 | `hidden-excluded-*` |
-| 設定：長いパス・区切り・保存先の作業中・書き出し・既定に戻す・知らせ | `settings-long-paths`（900）・`settings-sort-dividers-*`・`settings-store-blocked`・`settings-backup-exported`・`settings-reset-all(-done)`・`settings-notes-*` |
+| 設定：長いパス・区切り・保存先の作業中・書き出し・既定に戻す・知らせ | `settings-long-paths`（900）・`settings-sort-dividers-*`・`settings-store-blocked`・`settings-backup-exported`・`settings-reset-all(-done)`・`settings-notes-*`（取得と通信・操作・データの3カテゴリ） |
 | 設定：API の節・フォルダの置き方（当てはまりの行・効かない段の行） | `settings-api`・`settings-folder-layouts` |
+| 設定：カテゴリごと（左に一覧・右に1つ。API は開発者向けを畳んだ形）・探してカテゴリを移った形 | `settings-display-groups`・`settings-category-*`・`settings-about-links`・`settings-search-move` |
 | API の確かめの窓（元に戻せない書き込み・信頼して実行あり／無し） | `api-confirm-merge-tags`・`api-confirm-delete-legacy` |
 | 設定：改変の「使ったものを送る順」（商品ごと・記録の順） | `settings-modification` |
 | 設定：カードに出す属性 | `card-info-settings` |

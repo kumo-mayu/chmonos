@@ -128,7 +128,7 @@ internal static partial class Scenes
         {
             var main = await context.StartAsync(choice is { } chosen ? settings => settings with { ProjectManager = chosen } : null);
             UseTools(context, tools, []);
-            main.ShowSettings();
+            ShowSettingsAt(context, main, "operation");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
