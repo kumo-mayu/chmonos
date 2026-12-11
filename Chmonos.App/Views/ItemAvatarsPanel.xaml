@@ -116,16 +116,16 @@
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap" ToolTip="{Binding AvatarSectionTip}">
                                     <Run Text="{Binding AvatarSectionNote, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center">
                                         <!--
-                                            出ていない間も場所は取る（Hidden）。ボタンは文字の行より高いので、出た瞬間に欄が少し伸びて下がずれていた
-                                            （2026-10-06 の手触りの確認）。見えない間は押せず、Tab でも止まらない
+                                            出ていない間は場所を取らない（Collapsed。ユーザ判断 2026-12-11・P5。前は Hidden で文の後ろに常に空きがあった）。
+                                            ボタンは文字の行より高く、出た瞬間に欄が伸びて下がずれる（2026-10-06 の手触りの確認）ので、上下の余白を負にして行の高さに収める
                                         -->
-                                        <Button Content="表示する" Margin="8,0,0,0"
+                                        <Button Content="表示する" Margin="8,-8,0,-8"
                                                 Command="{Binding ShowDetectedAvatarsCommand}"
                                                 AutomationProperties.AutomationId="ItemShowDetectedAvatars"
                                                 ToolTip="判定した対応アバターを、この欄に表示します。">
                                             <Button.Style>
                                                 <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
-                                                    <Setter Property="Visibility" Value="Hidden" />
+                                                    <Setter Property="Visibility" Value="Collapsed" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding HasDetectedAvatars}" Value="True">
                                                             <Setter Property="Visibility" Value="Visible" />
@@ -372,6 +372,8 @@
                                 -->
                                 <StackPanel Margin="0,4,0,0"
                                             Visibility="{Binding HasViaConversionAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断 2026-12-11・P5。畳まずに出したまま層だけ見分ける） -->
+                                    <Border Height="1" Background="{DynamicResource Divider}" Margin="0,8,0,10" />
                                     <TextBlock Text="変換経由" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                                     <controls:ContentItemsControl ItemsSource="{Binding ViaConversionAvatars}" controls:ArrowGroup.IsEnabled="True">
                                         <ItemsControl.ItemsPanel>
@@ -428,6 +430,8 @@
                                 -->
                                 <StackPanel Margin="0,4,0,0"
                                             Visibility="{Binding HasBaseMentions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断 2026-12-11・P5。畳まずに出したまま層だけ見分ける） -->
+                                    <Border Height="1" Background="{DynamicResource Divider}" Margin="0,8,0,10" />
                                     <TextBlock Text="説明文にある共通素体" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                                     <controls:ContentItemsControl ItemsSource="{Binding BaseMentions}" controls:ArrowGroup.IsEnabled="True">
                                         <ItemsControl.ItemsPanel>
