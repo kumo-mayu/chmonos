@@ -129,6 +129,32 @@ internal static partial class Scenes
             Height = 1100,
         },
 
+        // 結果の「詳細」（走査の内訳の5つ。既定は畳む・I2 2026-12-11）を開いた所
+        new Scene("import-result-details-open", "取り込みの結果：「詳細」を開いて走査の内訳の5つを出した所", async context =>
+        {
+            var main = await context.StartAsync();
+            main.ShowImportCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            Backdoor.ShowImportSummary(context.Screen<ImportViewModel>(), new ImportSummary
+            {
+                FilesScanned = 412,
+                FilesHashed = 40,
+                FilesReusedFromCache = 372,
+                FilesSkippedAsUnpacked = 6,
+                FilesAlreadyOwned = 3,
+                ItemsAdded = 38,
+                ItemsAlreadyKnown = 120,
+                UnresolvedFiles = 9,
+                ImagesDownloaded = 152,
+            });
+            await context.SettleAsync();
+            Look.All<Expander>(root).First(e => System.Windows.Automation.AutomationProperties.GetAutomationId(e) == "ImportSummaryDetails").IsExpanded = true;
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "結果")) };
+        }),
+
         new Scene("import-watch-added", "取り込み画面：監視の欄の見出しの「フォルダを追加…」で、取り込まずに監視フォルダに足した所（まだ取り込んでいない数の1行）", async context =>
         {
             var folder = Fake.Folder(@"作り物\ダウンロード");

@@ -116,6 +116,7 @@ flowchart LR
 | 中断 | 進み具合の欄（「開始」のすぐ下） | クリック | 取り込みを止める（中断はこの1つだけ・2026-12-11） | 取り込み中 | ImportProgressCancel |
 | 未確定を開く | 結果の欄 | クリック | 未確定の画面へ | 未確定・BOOTHに無い物が残った時 | ImportOpenResolve・ImportView.xaml:760 |
 | 壊れたzipがある商品を検索で開く | 結果の欄 | クリック | 検索（他の条件は外す） | 商品に壊れたzipがあった時 | ImportShowBrokenZip・ImportView.xaml:766 |
+| 詳細（三角） | 結果の欄 | クリック | 走査の内訳の5つの数を開く・畳む。既定は畳む（2026-12-11） | 結果がある時 | ImportSummaryDetails |
 | 取り込んだ商品を検索で開く | 結果の欄 | クリック | 検索（取り込み日の新しい順・他の条件は外す） | 新しい商品が増えた時 | ImportShowAdded・ImportView.xaml:771 |
 | （チェック） | 展開先の欄の行 | クリック | 選ぶ | 展開先が見つかった時 | ImportUnpackedSelect・ImportView.xaml:849 |
 | 選択を切り替え | 展開先の欄 | クリック | すべて選ぶ／すべて外す | 同上 | ImportUnpackedToggleAll・ImportView.xaml:876 |

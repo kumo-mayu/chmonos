@@ -126,7 +126,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 状態 | 場面 |
 |---|---|
 | 取り込み：空 | `empty-import`（900） |
-| 取り込み：結果（読めない・OneDrive・壊れたzip・長い名前）・窓全体で結果が「開始」のすぐ下に来るか | `import-result-unreadable`（900）・`import-result-one-broken`・`import-result-whole` |
+| 取り込み：結果（読めない・OneDrive・壊れたzip・長い名前）・窓全体で結果が「開始」のすぐ下に来るか | `import-result-unreadable`（900）・`import-result-one-broken`・`import-result-whole`・「詳細」を開いた `import-result-details-open` |
 | 取り込み：取り込んでいる最中（段・件数・棒・中断・残りの見込み・下の1行）・スキャン（棒なし）・減速 | `import-running`（900）・`import-running-scanning`・`import-running-throttled`・まだ始めていない対象 `import-not-started` |
 | 取り込み：監視の欄の「フォルダを追加…」で足した所（まだ取り込んでいない数の1行） | `import-watch-added` |
 | 取り込み：「探す」の窓と候補 | F3 の担当が足す |

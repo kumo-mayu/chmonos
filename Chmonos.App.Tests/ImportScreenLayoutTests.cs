@@ -55,6 +55,43 @@ public class ImportScreenLayoutTests
         Assert.DoesNotContain(card.Descendants(), e => Id(e) == id);
     }
 
+    /// <summary>
+    /// 結果の数は、いつも出すのが4つ（新規に取得・取得済みだった・未確定・取得した画像）で、残りの5つは「詳細」に畳む。
+    /// 前は9つが同じ重さで並び、何が増えたかを探させた
+    /// </summary>
+    [Theory]
+    [InlineData("ItemsAdded", false)]
+    [InlineData("ItemsAlreadyKnown", false)]
+    [InlineData("UnresolvedFiles", false)]
+    [InlineData("ImagesDownloaded", false)]
+    [InlineData("FilesScanned", true)]
+    [InlineData("FilesHashed", true)]
+    [InlineData("FilesReusedFromCache", true)]
+    [InlineData("FilesSkippedAsUnpacked", true)]
+    [InlineData("FilesAlreadyOwned", true)]
+    public void 結果の数はいつも出す4つと詳細に畳む5つ(string name, bool inDetails)
+    {
+        var details = Details();
+        var number = Assert.Single(View().Descendants(), e => Id(e) == "ImportSummary." + name);
+
+        Assert.Equal(inDetails, number.Ancestors().Any(a => Id(a) == "ImportSummaryDetails"));
+        Assert.Equal(9, View().Descendants().Count(e => (Id(e) ?? "").StartsWith("ImportSummary.", StringComparison.Ordinal)));
+        Assert.Equal(5, details.Descendants().Count(e => (Id(e) ?? "").StartsWith("ImportSummary.", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void 結果の詳細は既定で畳んである()
+    {
+        var details = Details();
+
+        Assert.Equal("Expander", details.Name.LocalName);
+        Assert.Contains("TriangleExpander", (string?)details.Attribute("Style"));
+        Assert.True(details.Attribute("IsExpanded") is null || (string?)details.Attribute("IsExpanded") == "False");
+        Assert.Equal("詳細", (string?)details.Attributes().First(a => a.Name.LocalName == "AutomationProperties.Name"));
+    }
+
+    private static XElement Details() => Assert.Single(View().Descendants(), e => Id(e) == "ImportSummaryDetails");
+
     private static XDocument View() => XDocument.Load(Path.Combine(ViewsFolder(), "ImportView.xaml"));
 
     private static string? Id(XElement element)

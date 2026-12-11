@@ -333,10 +333,11 @@ function Clear-ChmonosImportTargets {
 #   Trace    … 足跡の結果の行（命令 ScanFolders）
 #   Messages … 結果の文（ID → 文）。読めなかった物（ImportUnreadableLine）・オンラインのみ（ImportOnlineOnlyLine）・壊れた zip（未確定は ImportBrokenZipLine、商品は ImportBrokenZipOnItemsLine）・対応アバター・見つからない・失敗 など。
 #               同じ ID が複数あるときは配列
-#   Summary  … 数（ImportSummary.<名前> → 数。FilesScanned・FilesHashed・UnresolvedFiles・ItemsAdded…）
+#   Summary  … 数（ImportSummary.<名前> → 数。ItemsAdded・UnresolvedFiles・FilesScanned・FilesHashed…）。走査の内訳の5つは「詳細」（ImportSummaryDetails）に畳んであり、畳んだままだと木に出ないので、読む前に開く
 #   Buttons  … 結果の欄に出ているボタンの ID（ImportOpenResolve・ImportShowBrokenZip・ImportShowAdded）
 #   Lines    … 上の文を並べた物（前の呼び方のため）
 function Get-ChmonosImportResult {
+  [void](Set-ChmonosToggleById -Id ImportSummaryDetails -TimeoutSeconds 1 -WaitSeconds 0.3)
   $trace = @(Get-ChmonosTrace -Kind 命令 -Like 'ScanFolders*' -Last 1)
   $root = Get-ChmonosRoot
   $messages = [ordered]@{}; $summary = [ordered]@{}; $buttons = @(); $lines = @()
@@ -379,7 +380,7 @@ function Start-ChmonosImport {
   $seconds = [math]::Round($sw.Elapsed.TotalSeconds, 1)
   if (-not $done) { return [pscustomobject]@{ Done = $false; Seconds = $seconds; Trace = $null; Messages = @{}; Summary = @{}; Buttons = @(); Lines = @("時間切れ（$TimeoutSeconds 秒）") } }
   # 結果の欄が描かれるのを待つ（数の欄が出るまで）
-  [void](Wait-ChmonosById -Id 'ImportSummary.FilesScanned' -TimeoutSeconds 5)
+  [void](Wait-ChmonosById -Id 'ImportSummary.ItemsAdded' -TimeoutSeconds 5)
   $result = Get-ChmonosImportResult
   [pscustomobject]@{ Done = $true; Seconds = $seconds; Trace = $result.Trace; Messages = $result.Messages; Summary = $result.Summary; Buttons = $result.Buttons; Lines = $result.Lines }
 }

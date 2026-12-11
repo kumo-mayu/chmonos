@@ -377,55 +377,67 @@
                         </WrapPanel>
 
 
-                        <UniformGrid Columns="4" Rows="3">
+                        <!--
+                            いつも出すのは、取り込んで何が増えたかの4つ（Gemini レビュー I2・ユーザ判断 2026-12-11）。
+                            走査の内訳の5つは確かめたい人だけが見るので「詳細」に畳む（既定は畳む。三角は他の画面と同じ TriangleExpander）
+                        -->
+                        <UniformGrid Columns="4">
                             <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="スキャンしたファイル" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesScanned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesScanned" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="中身を確かめた" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesHashed}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesHashed" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="確かめを省いた" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesReusedFromCache}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesReusedFromCache" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,10">
-                                <TextBlock Text="展開先として除外" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesSkippedAsUnpacked}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesSkippedAsUnpacked" />
-                            </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
                                 <TextBlock Text="新規に取得" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding Summary.ItemsAdded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
                                            AutomationProperties.AutomationId="ImportSummary.ItemsAdded" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
+                            <StackPanel Margin="0,0,12,10">
                                 <TextBlock Text="取得済みだった" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding Summary.ItemsAlreadyKnown}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
                                            AutomationProperties.AutomationId="ImportSummary.ItemsAlreadyKnown" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
+                            <StackPanel Margin="0,0,12,10">
                                 <TextBlock Text="未確定" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding Summary.UnresolvedFiles}" FontSize="20" FontWeight="Bold"
                                            AutomationProperties.AutomationId="ImportSummary.UnresolvedFiles"
                                            FontFamily="Consolas" Foreground="{DynamicResource Warn}" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
+                            <StackPanel Margin="0,0,12,10">
                                 <TextBlock Text="取得した画像" Style="{StaticResource Caption}" />
                                 <TextBlock Text="{Binding Summary.ImagesDownloaded}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
                                            AutomationProperties.AutomationId="ImportSummary.ImagesDownloaded" />
                             </StackPanel>
-                            <StackPanel Margin="0,0,12,0">
-                                <!-- 手作業で紐付けたファイル。手掛かりからは決まらないので毎回ここへ落ちてくる -->
-                                <TextBlock Text="管理済みで再掲せず" Style="{StaticResource Caption}" />
-                                <TextBlock Text="{Binding Summary.FilesAlreadyOwned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
-                                           AutomationProperties.AutomationId="ImportSummary.FilesAlreadyOwned" />
-                            </StackPanel>
                         </UniformGrid>
+                        <Expander Style="{StaticResource TriangleExpander}" Margin="0,4,0,0"
+                                  AutomationProperties.Name="詳細" AutomationProperties.AutomationId="ImportSummaryDetails">
+                            <Expander.Header>
+                                <TextBlock Text="詳細" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                            </Expander.Header>
+                            <UniformGrid Columns="4" Margin="0,8,0,0">
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="スキャンしたファイル" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesScanned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesScanned" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="中身を確かめた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesHashed}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesHashed" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="確かめを省いた" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesReusedFromCache}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesReusedFromCache" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <TextBlock Text="展開先として除外" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesSkippedAsUnpacked}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesSkippedAsUnpacked" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,10">
+                                    <!-- 手作業で紐付けたファイル。手掛かりからは決まらないので毎回ここへ落ちてくる -->
+                                    <TextBlock Text="管理済みで再掲せず" Style="{StaticResource Caption}" />
+                                    <TextBlock Text="{Binding Summary.FilesAlreadyOwned}" FontSize="20" FontWeight="Bold" FontFamily="Consolas"
+                                               AutomationProperties.AutomationId="ImportSummary.FilesAlreadyOwned" />
+                                </StackPanel>
+                            </UniformGrid>
+                        </Expander>
                     </StackPanel>
                 </Border>
 
