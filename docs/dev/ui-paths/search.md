@@ -234,26 +234,27 @@ flowchart LR
 
 ### 右クリック
 
-カードとリストの行で同じメニュー（ICR:16-130）。全部の項目をいつも出し、できない時は押せずに吹き出しで理由を言う。
+カードとリストの行で同じメニュー（ItemCardResources.xaml の CardMenu）。画面の作りで有り得ない項目は出さず、商品の状態でできない時は押せずに吹き出しで理由を言う（2026-12-11）。
 
 | 部品（画面の文言） | 操作 | 起きる事 | 出る条件 | AutomationId・場所（ファイル:行） |
 |---|---|---|---|---|---|
-| BOOTHで開く | 押す | BOOTH の商品ページをブラウザで開く | BOOTH に無い商品は押せない | CardMenu.OpenBooth |
-| リンクをコピー | 押す | 商品ページの URL をクリップボードへ（掴まれていれば黙って入らない） | 同上 | CardMenu.CopyLink・CardActions.cs:78 |
-| IDをコピー | 押す | 商品IDそのものをクリップボードへ（BOOTHに無い商品は仮のID。商品ページの「IDをコピー」と同じ） | いつも | CardMenu.CopyId |
-| 商品ページを開く | 押す | アプリの商品ページへ。キーで開けば戻った時に止まり直す | いつも | CardMenu.OpenItem |
-| ショップを開く | 押す | アプリのショップ画面へ | ショップが分かる時 | CardMenu.OpenShop |
-| 編集画面を開く | 押す | その1件で編集画面へ | いつも | CardMenu.Edit |
-| 選ぶ（チェック） | 押す | 選ぶ・外す | いつも | CardMenu.Select |
-| お気に入りに追加／お気に入りから外す | 押す | 星と同じ | いつも | CardMenu.Favorite |
-| 改変に追加… | 押す | 窓で改変を選んで足す。選択中にその上で押せば選んだ全部 | いつも | CardMenu.AddToModification |
-| 更新通知を開く | 押す | 通知の画面でその知らせを開く | 知らせがある時だけ押せる | CardMenu.ShowUpdate |
-| 既読にする | 押す | その1件の未読を既読に（MarkNotificationsRead） | 未読がある時だけ押せる | CardMenu.MarkUpdateRead |
+| 商品ページを開く（一番上） | 押す | 下の「商品ページを開く」と同じ | 選んでいる最中だけ出る（その時は下の方は出ない） | CardMenu.OpenItemTop |
 | 開く ▸ エクスプローラで開く… | 押す | 手元のファイルをエクスプローラで開く。2つ以上なら選ぶ一覧 | ファイルが全部見つからない時は「開く ▸」ごと薄く「手元のファイルが見つかりません」 | CardMenu.Reveal・CardActions.cs:116 |
 | 開く ▸ 一時的に展開して開く… | 押す | zip を選んで一時フォルダへ展開して開く | 同上 | CardMenu.Unpack |
 | Unity ▸ Unityへ送る… | 押す | unitypackage をチェックで選ぶ窓→Unity へ送る。送れた事は設定で Windows の通知 | 同上・unitypackage がある時 | CardMenu.SendToUnity |
 | Unity ▸ 改変に追加して送る… | 押す | 改変に足してから送る | 同上 | CardMenu.SendToUnityWithRecord |
 | Unity ▸ Unityで選択… | 押す | Unity の中でその商品の物を選ぶ。結果は窓で言う | 同上 | CardMenu.SelectInUnity |
+| 編集画面を開く | 押す | その1件で編集画面へ | いつも | CardMenu.Edit |
+| BOOTHで開く | 押す | BOOTH の商品ページをブラウザで開く | BOOTH に無い商品は押せない | CardMenu.OpenBooth |
+| ショップを開く | 押す | アプリのショップ画面へ | ショップが分かる時 | CardMenu.OpenShop |
+| コピー ▸ リンクをコピー | 押す | 商品ページの URL をクリップボードへ（掴まれていれば黙って入らない） | BOOTH に無い商品は押せない | CardMenu.CopyLink・CardActions.cs:78 |
+| コピー ▸ IDをコピー | 押す | 商品IDそのものをクリップボードへ（BOOTHに無い商品は仮のID。商品ページの「IDをコピー」と同じ） | いつも | CardMenu.CopyId |
+| 商品ページを開く | 押す | アプリの商品ページへ。キーで開けば戻った時に止まり直す | 選んでいない時 | CardMenu.OpenItem |
+| お気に入りに追加／お気に入りから外す | 押す | 星と同じ | いつも | CardMenu.Favorite |
+| 改変に追加… | 押す | 窓で改変を選んで足す。選択中にその上で押せば選んだ全部 | いつも | CardMenu.AddToModification |
+| 選ぶ（チェック） | 押す | 選ぶ・外す | 選ぶ帯のある画面（検索・フォルダ・ショップ）のカードだけ出る | CardMenu.Select |
+| 更新通知を開く | 押す | 通知の画面でその知らせを開く | 未読の更新がある時だけ出る | CardMenu.ShowUpdate |
+| 既読にする | 押す | その1件の未読を既読に（MarkNotificationsRead） | 未読の更新がある時だけ出る | CardMenu.MarkUpdateRead |
 | 非表示にする | 押す | 確かめずに非表示に（SaveItemLocal で IsHidden）。下の帯に「「…」を非表示にしました。設定の「非表示にした商品」から戻せます。」と「非表示を解除」 | いつも | CardMenu.Hide・CardActions.cs:242・VM/MainViewModel.HiddenNotice.cs:24 |
 | プラグインの項目 | 押す | 追加したソフトへ渡す | 追加したソフトがある時（開くたびに付ける） | PluginMenuItems |
 

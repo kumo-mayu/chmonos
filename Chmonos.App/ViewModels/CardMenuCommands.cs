@@ -43,6 +43,12 @@ public sealed record CardMenuCommands
     /// </summary>
     public string HideItemHeader { get; init; } = "非表示にする";
 
+    /// <summary>
+    /// 商品を選んでまとめて操作する帯を持つ画面か（検索・フォルダの右の欄・ショップ）。持たない画面では「選ぶ」を出さない
+    /// （画面の作りで有り得ない項目は出さない決まり。選んでも送る先が無い）
+    /// </summary>
+    public bool CanSelect { get; init; }
+
     /// <summary>検索画面の命令をそのまま借りる（カードを並べるどの画面でも、押したときの働きは検索画面と同じにする）。</summary>
     public static CardMenuCommands BorrowedFrom(SearchViewModel search) => new()
     {

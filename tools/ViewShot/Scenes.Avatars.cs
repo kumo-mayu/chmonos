@@ -332,9 +332,8 @@ internal static partial class Scenes
         var owned = avatars.Rows.First(row => row.ItemId == OwnedAvatarId);
         var ownedRow = Look.All<ListBoxItem>(list).First(item => ReferenceEquals(item.DataContext, owned));
         var headers = (await MenuItemsAsync(context, ownedRow)).Select(item => item.Header?.ToString() ?? string.Empty).ToList();
-        // 右クリックの決まり（2026-10-04）：項目は全部出し、できないものは押せなくして理由を言う。アバターの一覧は選ぶ箱を持たないので「選ぶ」は押せない
-        var ownedSelect = (await MenuItemsAsync(context, ownedRow)).FirstOrDefault(item => item.Header?.ToString() == "選ぶ");
-        if (!headers.Contains("お気に入りに追加") || ownedSelect is not { IsEnabled: false } || ownedSelect.ToolTip as string != "この一覧では選べません")
+        // 右クリックの決まり（ユーザ判断 2026-12-11）：画面の作りで有り得ない項目は出さない。アバターの一覧は選ぶ箱を持たないので「選ぶ」は出ない
+        if (!headers.Contains("お気に入りに追加") || headers.Contains("選ぶ"))
         {
             throw new InvalidOperationException($"持っているアバターの行の右クリック：{string.Join("、", headers)}");
         }
@@ -375,6 +374,7 @@ internal static partial class Scenes
         // 開いたときに本体が宛先を付け直して束縛を引き直す（ItemCardResources の OnCardMenuOpened）のと同じにする
         menu.DataContext = null;
         menu.DataContext = row.DataContext;
+        ItemCardResources.ApplyCardMenuVisibility(menu, row.DataContext, hostCanSelect: false);
         await context.SettleAsync();
         return menu.Items.OfType<MenuItem>().Where(item => item.Visibility == Visibility.Visible).ToList();
     }

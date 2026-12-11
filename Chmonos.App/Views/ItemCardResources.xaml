@@ -15,83 +15,23 @@
     -->
     <ContextMenu x:Key="CardMenu" Opened="OnCardMenuOpened">
         <!--
-            **項目はどの画面・どの商品でも全部出し、要る物（商品の JSON・手元のファイル）が無いときは押せなくして、吹き出しで理由を言う**
-            （ユーザ判断 2026-10-04・メモ20-①。並びがいつも同じになり、無い項目の理由も分かる）。
-            押せるかと吹き出しの文は CardMenuState に集めてある（IsEnabled と ToolTip を同じ名前で引く）。吹き出しは ShowOnDisabled を
-            全 MenuItem の既定にしてある（Themes/Controls.xaml）。
-            項目を出し入れしないので、群が空になって区切りが続くことは無い（出し入れを足すなら区切りの出し入れも一緒に作る。CardMenuOrderTests）
+            **画面の作りで有り得ない項目は出さず、商品の状態で今できない項目は出したまま押せなくして、吹き出しで理由を言う**
+            （ユーザ判断 2026-12-11・ui-ux-improvements §6「改めます」。前の「どの画面でも全部出す」（2026-10-04・メモ20-①）を改めた）。
+            出すか（IsShown）・押せるか・吹き出しは CardMenuState に集め、開くたびに OnCardMenuOpened で組み直す。
+            吹き出しは ShowOnDisabled を全 MenuItem の既定にしてある（Themes/Controls.xaml）。
+            出し入れで群が空になったら、その区切りも消す（CardMenuLayout。CardMenuOrderTests）
         -->
         <!--
-            並びは6つの群（ユーザ判断 2026-10-06）：BOOTH へ出る物 / アプリの中で開く物 / 自分の印を付ける物 / 更新 / 手元のファイル / 隠す。
-            前は「商品ページ・BOOTH・ショップ・リンク・編集・改変・お気に入り・選ぶ・更新」が区切り無しの1つの群だった
+            並びは6つの群（ユーザ判断 2026-12-11・ui-ux-improvements §2 の 7。前は 2026-10-06 の BOOTH / アプリの中 / 印 / 更新 / 手元のファイル / 隠す）：
+            （選んでいる最中だけ）商品ページ / すぐ使う物 / ページ・コピー / 整理・印 / 更新通知 / 隠す
         -->
-        <!-- 行き先が無い商品（BOOTHに無い商品として登録した物・店の分からない物）では押せない（ユーザ指示 2026-09-20・R1） -->
-        <MenuItem Header="BOOTHで開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.OpenBooth"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenBooth}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenBooth}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.OpenBoothCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <!-- 人に商品を教えるときに要る。落とす／貼るの逆向き -->
-        <MenuItem Header="リンクをコピー" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.CopyLink"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyLink}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=CopyLink}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.CopyLinkCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <!-- 統合先の指定や人への連絡でIDを手で書き写さずに取り出せる（商品ページの「IDをコピー」と同じ物。ユーザ指示 2026-11-15） -->
-        <MenuItem Header="IDをコピー" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.CopyId"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyId}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=CopyId}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.CopyIdCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <Separator />
         <!--
-            選んでいる最中はカードを押すと選択の切り替えになるので、商品ページへの出口（カードの「中を見る」）をここにも置く。
-            「中を見る」は乗せたときだけ出るので、キーボード（Shift+F10）からはここしか無い
+            選んでいる最中はカードを押すと選択の切り替えになるので、商品ページへの出口（カードの「中を見る」）を一番上に出す。
+            「中を見る」は乗せたときだけ出るので、キーボード（Shift+F10）からはここしか無い。ふだんは3つ目の群の終わりに置く
         -->
-        <MenuItem Header="商品ページを開く" Click="OnMenuOpenItemClick" AutomationProperties.AutomationId="CardMenu.OpenItem"
+        <MenuItem Header="商品ページを開く" Click="OnMenuOpenItemClick" AutomationProperties.AutomationId="CardMenu.OpenItemTop"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenItem}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenItem}" />
-        <MenuItem Header="ショップを開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.OpenShop"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenShop}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenShop}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.OpenShopCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="編集画面を開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.Edit"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Edit}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Edit}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.EditItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <Separator />
-        <!-- 行の一覧（アバターは1つだけ選ぶ）には選ぶ箱が無いので、出したまま押せない -->
-        <MenuItem Header="選ぶ" IsCheckable="True" IsChecked="{Binding IsSelected, Mode=TwoWay, FallbackValue=False}" AutomationProperties.AutomationId="CardMenu.Select" Click="OnMenuSelectClick"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Select}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Select}" />
-        <!--
-            お気に入り（星と同じ操作。カードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る（ArrowGroup）ので、
-            中の物を矢印の止まりにすると隣のカードへ移るのに最大4回押すことになる。点検 2026-10-01）。
-            カードそのものも、カードを持つ行（アバター・改変のリストなど。メモ9-④ 2026-10-02）も同じ道（入れ物の画面の ToggleFavoriteAsync）。
-            商品が手元に無い行（名前が挙がっただけのアバター）では出したまま押せない（メモ20-①）
-        -->
-        <MenuItem Header="{Binding Converter={x:Static vm:CardMenuFavoriteHeaderConverter.Instance}}" Click="OnMenuFavoriteClick"
-                  AutomationProperties.AutomationId="CardMenu.Favorite"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Favorite}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Favorite}" />
-        <!--
-            送らずに改変へ足すだけの口（商品ページの「改変に追加」・選んだ帯の「改変に追加…」と同じ窓。ユーザ指示 2026-10-03）。
-            使った記録を残すだけなので、手元のファイルは要らない（商品ページの「改変に追加」も同じ）。
-            選んでいる最中に選んだ物の上で押したら選んだ全部
-        -->
-        <MenuItem Header="改変に追加…" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.AddToModification"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=AddToModification}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=AddToModification}"
-                  Command="{Binding PlacementTarget.Tag.MenuCommands.CardAddToModificationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <Separator />
-        <MenuItem Header="更新通知を開く" Command="{Binding ShowUpdateCommand}" AutomationProperties.AutomationId="CardMenu.ShowUpdate"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=ShowUpdate}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=ShowUpdate}" />
-        <!--
-            この商品の未読の更新の知らせを既読にする（ユーザ指示 2026-10-02。商品ページの「既読にする」と同じ命令）。
-            未読の更新があり、既読にする道を渡した画面（検索・フォルダの右の欄・ショップ）のカードでだけ押せる
-        -->
-        <MenuItem Header="既読にする" Command="{Binding MarkUpdateReadCommand}" AutomationProperties.AutomationId="CardMenu.MarkUpdateRead"
-                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=MarkUpdateRead}"
-                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=MarkUpdateRead}" />
-        <!-- 選んだ商品をまとめて既読にするのは、複数選んだときの下の帯の「既読にする」だけ（メモ33-①：右クリックには置かない） -->
         <Separator />
         <!--
             商品ページの「開く ▾」「Unity ▾」と同じ中身（ユーザ指示 2026-09-19：右クリックには Unity が無く、開き方も1つだけで
@@ -126,8 +66,78 @@
                       ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=SelectInUnity}"
                       Command="{Binding PlacementTarget.Tag.MenuCommands.CardSelectInUnityCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         </MenuItem>
+        <MenuItem Header="編集画面を開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.Edit"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Edit}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Edit}"
+                  Command="{Binding PlacementTarget.Tag.MenuCommands.EditItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         <Separator />
-        <!-- 設定画面から戻せるので、確認は挟まない -->
+        <!-- 行き先が無い商品（BOOTHに無い商品として登録した物・店の分からない物）では押せない（ユーザ指示 2026-09-20・R1） -->
+        <MenuItem Header="BOOTHで開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.OpenBooth"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenBooth}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenBooth}"
+                  Command="{Binding PlacementTarget.Tag.MenuCommands.OpenBoothCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <MenuItem Header="ショップを開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.OpenShop"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenShop}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenShop}"
+                  Command="{Binding PlacementTarget.Tag.MenuCommands.OpenShopCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <!--
+            リンクは人に商品を教えるときに、ID は統合先の指定や人への連絡で手で書き写さずに取り出すときに要る（ユーザ指示 2026-11-15）。
+            2つを1つの「コピー ▸」にまとめる（ユーザ判断 2026-12-11。前は上の段に2つ並べていた）
+        -->
+        <MenuItem Header="コピー" AutomationProperties.AutomationId="CardMenu.CopyParent"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyParent}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=CopyParent}">
+            <MenuItem Header="リンクをコピー" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.CopyLink"
+                      IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyLink}"
+                      ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=CopyLink}"
+                      Command="{Binding PlacementTarget.Tag.MenuCommands.CopyLinkCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+            <MenuItem Header="IDをコピー" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.CopyId"
+                      IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyId}"
+                      ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=CopyId}"
+                      Command="{Binding PlacementTarget.Tag.MenuCommands.CopyIdCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        </MenuItem>
+        <MenuItem Header="商品ページを開く" Click="OnMenuOpenItemClick" AutomationProperties.AutomationId="CardMenu.OpenItem"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenItem}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenItem}" />
+        <Separator />
+        <!--
+            お気に入り（星と同じ操作。カードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る（ArrowGroup）ので、
+            中の物を矢印の止まりにすると隣のカードへ移るのに最大4回押すことになる。点検 2026-10-01）。
+            カードそのものも、カードを持つ行（アバター・改変のリストなど。メモ9-④ 2026-10-02）も同じ道（入れ物の画面の ToggleFavoriteAsync）。
+            商品が手元に無い行（名前が挙がっただけのアバター）では出したまま押せない（商品の状態なので隠さない）
+        -->
+        <MenuItem Header="{Binding Converter={x:Static vm:CardMenuFavoriteHeaderConverter.Instance}}" Click="OnMenuFavoriteClick"
+                  AutomationProperties.AutomationId="CardMenu.Favorite"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Favorite}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Favorite}" />
+        <!--
+            送らずに改変へ足すだけの口（商品ページの「改変に追加」・選んだ帯の「改変に追加…」と同じ窓。ユーザ指示 2026-10-03）。
+            使った記録を残すだけなので、手元のファイルは要らない（商品ページの「改変に追加」も同じ）。
+            選んでいる最中に選んだ物の上で押したら選んだ全部
+        -->
+        <MenuItem Header="改変に追加…" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.AddToModification"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=AddToModification}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=AddToModification}"
+                  Command="{Binding PlacementTarget.Tag.MenuCommands.CardAddToModificationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+        <!-- 選ぶ帯を持つ画面（検索・フォルダの右の欄・ショップ）のカードにだけ出す -->
+        <MenuItem Header="選ぶ" IsCheckable="True" IsChecked="{Binding IsSelected, Mode=TwoWay, FallbackValue=False}" AutomationProperties.AutomationId="CardMenu.Select" Click="OnMenuSelectClick"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Select}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Select}" />
+        <Separator />
+        <!-- 更新通知の2つは、未読の更新がある商品のカードにだけ出す（ユーザ判断 2026-12-11） -->
+        <MenuItem Header="更新通知を開く" Command="{Binding ShowUpdateCommand}" AutomationProperties.AutomationId="CardMenu.ShowUpdate"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=ShowUpdate}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=ShowUpdate}" />
+        <!--
+            この商品の未読の更新の知らせを既読にする（ユーザ指示 2026-10-02。商品ページの「既読にする」と同じ命令）。
+            既読にする道を渡した画面（検索・フォルダの右の欄・ショップ）のカードにだけ出す
+        -->
+        <MenuItem Header="既読にする" Command="{Binding MarkUpdateReadCommand}" AutomationProperties.AutomationId="CardMenu.MarkUpdateRead"
+                  IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=MarkUpdateRead}"
+                  ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=MarkUpdateRead}" />
+        <!-- 選んだ商品をまとめて既読にするのは、複数選んだときの下の帯の「既読にする」だけ（メモ33-①：右クリックには置かない） -->
+        <Separator />
+        <!-- 設定画面から戻せるので、確認は挟まない。プラグインの項目（PluginMenuItems.AttachTo）はこの後ろに足される -->
         <MenuItem Header="{Binding PlacementTarget.Tag.MenuCommands.HideItemHeader, RelativeSource={RelativeSource AncestorType=ContextMenu}, FallbackValue=非表示にする}"
                   CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.Hide"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Hide}"

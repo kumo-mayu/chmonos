@@ -725,6 +725,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     /// </summary>
     public CardMenuCommands MenuCommands => _menuCommands ??= CardMenuCommands.BorrowedFrom(_main.Search) with
     {
+        CanSelect = true,
         CardAddToModificationCommand = new RelayCommand(
             parameter => ItemSelectionActions.AddToModificationAsync(_services, ItemSelectionActions.CardsForMenu(SearchViewModel.AsCard(parameter), SelectedCards())).Forget(),
             parameter => SearchViewModel.AsCard(parameter) is not null),

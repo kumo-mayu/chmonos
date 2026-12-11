@@ -426,10 +426,12 @@ public partial class ItemCardResources : ResourceDictionary
             menu.DataContext = null;
             menu.ClearValue(FrameworkElement.DataContextProperty);
 
+            var context = (menu.PlacementTarget as FrameworkElement)?.DataContext;
+            var canSelect = ((menu.PlacementTarget as FrameworkElement)?.Tag as IItemCardHost)?.MenuCommands.CanSelect ?? false;
+            ApplyCardMenuVisibility(menu, context, canSelect);
+
             // プラグインの項目（plan 44 の②）は開いた商品で押せるかが決まるので、開くたびに作り直す
-            var card = menu.PlacementTarget is FrameworkElement { DataContext: var context }
-                ? context as ItemCardViewModel ?? (context as IHasItemCard)?.Card
-                : null;
+            var card = context as ItemCardViewModel ?? (context as IHasItemCard)?.Card;
             // アバターの管理の行は、アバターの場所の項目を先に（同じ項目が両方にあればアバターとして送る）
             var itemId = card?.Item.Id;
             List<Chmonos.Api.PluginMenuSpot> spots = itemId is null ? [] : [Chmonos.Api.PluginMenuSpot.Items(Chmonos.Api.PluginMenus.WhereItem, [itemId])];
@@ -439,6 +441,44 @@ public partial class ItemCardResources : ResourceDictionary
             }
 
             PluginMenuItems.AttachTo(menu, PluginMenusOf(menu.PlacementTarget), spots);
+        }
+    }
+
+    /// <summary>
+    /// 項目を出すかを宛先と画面で決め（<see cref="CardMenuState.IsShown"/>）、出す項目が無くなった群の区切りも消す
+    /// （頭・末尾の区切りと、続く2本を残さない）。後から足されたプラグインの項目（Tag 付き）は数えない——開くたびに作り直される
+    /// </summary>
+    internal static void ApplyCardMenuVisibility(ItemsControl menu, object? target, bool hostCanSelect)
+    {
+        const string Prefix = "CardMenu.";
+        Separator? pending = null;
+        var anyShown = false;
+        foreach (var element in menu.Items.OfType<Control>().Where(item => item.Tag is null))
+        {
+            if (element is Separator separator)
+            {
+                separator.Visibility = Visibility.Collapsed;
+                if (anyShown)
+                {
+                    pending = separator;
+                }
+
+                continue;
+            }
+
+            var id = AutomationProperties.GetAutomationId(element);
+            var shown = !id.StartsWith(Prefix, StringComparison.Ordinal) || CardMenuState.IsShown(id[Prefix.Length..], target, hostCanSelect);
+            element.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (shown)
+            {
+                if (pending is not null)
+                {
+                    pending.Visibility = Visibility.Visible;
+                }
+
+                pending = null;
+                anyShown = true;
+            }
         }
     }
 

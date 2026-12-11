@@ -5,8 +5,8 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 右クリックのメニュー（CardMenu）は、項目をいつも全部出し、要る物（商品の JSON・手元のファイル）が無いときは押せなくして理由を言う
-/// （ユーザ判断 2026-10-04・メモ20-①）。押せるかと吹き出しの文を、状態ごとに確かめる。
+/// 右クリックのメニュー（CardMenu）は、商品の状態で今できない項目（商品の JSON・手元のファイルが無い）を出したまま押せなくして理由を言う
+/// （ユーザ判断 2026-12-11。画面の作りで有り得ない項目を出さないのは CardMenuOrderTests）。押せるかと吹き出しの文を、状態ごとに確かめる。
 /// </summary>
 public class CardMenuStateTests
 {
@@ -232,8 +232,8 @@ public class CardMenuStateTests
         // 商品がある行は、カードと同じに押せる
         var withCard = new Row(main.Search.ListItems.Single());
         Assert.True(CardMenuState.IsEnabled("Favorite", withCard));
-        Assert.False(CardMenuState.IsEnabled("Select", withCard));
-        Assert.Equal("この一覧では選べません", CardMenuState.Tip("Select", withCard));
+        // 行の一覧には選ぶ箱が無いので「選ぶ」は出さない（画面の作りで有り得ない項目。ユーザ判断 2026-12-11）
+        Assert.False(CardMenuState.IsShown("Select", withCard, hostCanSelect: true));
         Assert.Equal("お気に入りに追加", CardMenuState.FavoriteHeader(nameOnly));
     });
 

@@ -138,7 +138,7 @@ flowchart LR
 | 別の大分類へ移す | 小分類の行 | クリック | 移動先を選ぶ窓 | 大分類1つだと押せない | `TagSubMove` `TagManageView.xaml:116` |
 | 小分類の「削除」 | 小分類の行 | クリック | 確認して削除 | いつも | `TagSubDelete` `TagManageView.xaml:120` |
 | 商品の行（リスト） | 小分類の中 | クリック・乗せる | 商品ページを右の欄に重ねる／大きめの絵 | 小分類を開いた時 | `ManageItemOpen` `ManageResources.xaml:250` |
-| 商品のカード | 小分類の中 | クリック・中クリック・右クリック | 商品ページを右の欄に重ねる／BOOTH／カードのメニュー（検索画面と同じ項目。「非表示にする」は押すとこの画面も読み直す） | カードの見方で開いた時 | `CardMenu.*` `ItemCardResources.xaml:29-126`・`ItemCardResources.xaml.cs:550` |
+| 商品のカード | 小分類の中 | クリック・中クリック・右クリック | 商品ページを右の欄に重ねる／BOOTH／カードのメニュー（検索画面と同じ項目。「非表示にする」は押すとこの画面も読み直す） | カードの見方で開いた時 | `CardMenu.*` `ItemCardResources.xaml:16-146`・`ItemCardResources.xaml.cs:550` |
 | ← 一覧に戻る | 右の頭（商品ページを重ねた時） | 押す（Alt+← も） | 右の欄を重ねる前の一覧に戻す（流した位置もそのまま） | 右の商品から商品ページを開いた時 | RightPaneBack・RightPaneItemResources.xaml |
 | カードの大きさ／行の高さ | 右下 | ドラッグ | 中の商品の大きさ（全画面で共有） | カード／リストで出し分け | `ItemCardSize`・`ItemListRowHeight` `ItemCardResources.xaml:800` |
 | 窓「名前を変更」：新しい名前・「名前を変える／統合する」・「キャンセル」 | 窓 | 打つ・選ぶ・クリック | 既にある名前を選ぶと統合 | 名前を変更を押した時 | — `RenameTagDialog.xaml:20-44` |

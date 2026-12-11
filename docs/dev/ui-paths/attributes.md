@@ -126,7 +126,7 @@ flowchart LR
 | 数値・グラフ | 商品の札 | クリック | 値を字か小さな円グラフで出す（カード・リストの両方） | 同上 | AttributeValuesAsText・AttributeValuesAsPie |
 | この属性を持つ商品の中を探す | 商品の札 | 打つ | 商品を絞る | 同上 | — `AttributeManageView.xaml:378` |
 | 商品の行（リスト） | 商品の札の中 | クリック・乗せる | 商品ページを右の欄に重ねる／大きめの絵 | 開いた時 | `ManageItemOpen` `ManageResources.xaml:250` |
-| 商品のカード | 商品の札の中 | クリック・中クリック・右クリック | 商品ページを右の欄に重ねる／BOOTH／カードのメニュー（検索画面と同じ項目。「非表示にする」は押すとこの画面も読み直す） | カードの見方で開いた時 | `CardMenu.*` `ItemCardResources.xaml:29-126`・`AttributeManageView.xaml:432` |
+| 商品のカード | 商品の札の中 | クリック・中クリック・右クリック | 商品ページを右の欄に重ねる／BOOTH／カードのメニュー（検索画面と同じ項目。「非表示にする」は押すとこの画面も読み直す） | カードの見方で開いた時 | `CardMenu.*` `ItemCardResources.xaml:16-146`・`AttributeManageView.xaml:432` |
 | ← 一覧に戻る | 右の頭（商品ページを重ねた時） | 押す（Alt+← も） | 右の欄を重ねる前の一覧に戻す（流した位置もそのまま） | 右の商品から商品ページを開いた時 | RightPaneBack・RightPaneItemResources.xaml |
 | 編集画面に最初から並べる／最初から並べるのをやめる | 属性の札 | クリック | 編集画面に最初から並べるかを切り替え | 選んでいる時 | — `AttributeManageView.xaml:297` |
 | カードの大きさ／行の高さ | 右下 | ドラッグ | 中の商品の大きさ（全画面で共有） | カード／リストで出し分け | `ItemCardSize`・`ItemListRowHeight` `ItemCardResources.xaml:800` |
