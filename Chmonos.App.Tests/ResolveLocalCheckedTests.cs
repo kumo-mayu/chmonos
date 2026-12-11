@@ -234,32 +234,6 @@ public class ResolveLocalCheckedTests
     });
 
     [Fact]
-    public Task 候補の欄を畳んだまま自動検索を押すと開き_開閉は画面を開き直しても覚えている() => TestApp.Run(async app =>
-    {
-        var (main, resolve) = await OpenResolveAsync(app, @"a\作り物の衣装.zip");
-        try
-        {
-            // 畳んだ状態は画面を作り直しても残る（アプリを閉じるまで。ユーザ判断 2026-11-18）
-            resolve.IsCandidatesExpanded = false;
-            main.ShowResolveCommand.Execute(null);
-            await app.SettleAsync();
-            var reopened = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
-            Assert.False(reopened.IsCandidatesExpanded);
-
-            // 畳んだままだと、押した結果が見えない
-            reopened.Selected = reopened.Files.First();
-            reopened.ProposeCommand.Execute(null);
-            await app.SettleAsync();
-            Assert.True(reopened.IsCandidatesExpanded);
-        }
-        finally
-        {
-            // 覚える値はプロセスで1つ。ほかの試験へ持ち越さない
-            resolve.IsCandidatesExpanded = true;
-        }
-    });
-
-    [Fact]
     public void ファイル情報のzipの中身は三角の中にあり_壊れたzipの枠とボタンは畳む所の外にある()
     {
         // 既定で畳む（2026-12-11・ユーザ判断 D）。壊れたzipの赤い枠は畳まず先頭に出す

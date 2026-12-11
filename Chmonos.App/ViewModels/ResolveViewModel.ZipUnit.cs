@@ -362,6 +362,7 @@ public sealed partial class ResolveViewModel
         }
 
         OnPropertyChanged(nameof(CanChooseSingleFile));
+        KeepExitTabAvailable();
         OnPropertyChanged(nameof(IsBlockedByListedZip));
         OnPropertyChanged(nameof(AssignOutcomeText));
         RaiseTargetChanged();

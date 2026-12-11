@@ -897,6 +897,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             FilesView.Refresh();
         }
 
+        ResetExitTab();
+
         // 前の行の束はいったん外す。下の ApplyZipUnit が、選んだ行の zip やフォルダの単位で束を立て直す
         ActiveGroup = null;
 

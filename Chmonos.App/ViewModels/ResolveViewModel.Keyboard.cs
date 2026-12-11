@@ -109,6 +109,12 @@ public sealed partial class ResolveViewModel
             return true;
         }
 
+        // 「BOOTHに無い商品」「フォルダのまま登録」のタブでは、そのタブの下のバーのボタンに効かせる（2026-12-11・設計 E）
+        if (RegisterByShortcutOnOtherTab())
+        {
+            return true;
+        }
+
         var typed = ParseItemIdInput(ItemIdInput);
 
         // 見つからなかったIDのまま登録する形が出ていれば、ボタンと同じくその形で登録する（欄の文字が確かめたIDのときだけ出ている）

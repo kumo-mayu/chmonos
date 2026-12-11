@@ -676,6 +676,72 @@
                     </TextBlock>
                 </Grid>
             </Border>
+            <!--
+                下の固定のバー（2026-12-11・設計 E）。主のボタンを流さずに押せるよう、右の欄の下端に置き、今のタブの物だけを出す。
+                登録の進み具合と順番待ちは、タブを替えても見えるようタブの出し分けの外に置く。
+                DockPanel の最後の子（流す欄）が残りを埋めるので、流す欄より前に書く
+            -->
+            <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
+                    BorderThickness="0,1,0,0" Padding="20,10" AutomationProperties.AutomationId="ResolveActionBar">
+                <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
+                    <DockPanel Visibility="{Binding IsBoothTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <Button DockPanel.Dock="Right" Content="このIDで登録" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="ResolveAssign" ToolTip="{Binding AssignKeyHint}"
+                                Command="{Binding AssignCommand}" />
+                        <!-- 押したら何が起きるかを、ボタンの横に必ず出す。誰のファイルがどこへ加わるかを切らないよう折り返す -->
+                        <TextBlock Text="{Binding AssignOutcomeText}" Style="{StaticResource Caption}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ResolveAssignOutcomeText"
+                                   Visibility="{Binding HasAssignOutcome, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    </DockPanel>
+                    <!-- 誤りはボタンの横に出す。下に出すと、出る・消えるで跳ねる（ユーザ 2026-10-03） -->
+                    <DockPanel Visibility="{Binding IsLocalTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <Button DockPanel.Dock="Right" Content="この名前で登録する" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                Command="{Binding RegisterLocalCommand}" ToolTip="{Binding AssignKeyHint}"
+                                AutomationProperties.AutomationId="ResolveRegisterLocal" />
+                        <TextBlock Text="{Binding LocalStatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ResolveLocalStatusText" />
+                    </DockPanel>
+                    <!--
+                        ボタンの名前にフォルダの名前が入るので、長いと欄からはみ出して切れていた（幅900。担当PREと確かめで見つけた）。
+                        名前はボタンの幅で「…」に切り、全部は吹き出しで読む
+                    -->
+                    <DockPanel Visibility="{Binding IsFolderTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" MaxWidth="320"
+                                VerticalAlignment="Center" ToolTip="{Binding RegisterFolderText}"
+                                AutomationProperties.AutomationId="ResolveRegisterFolder" AutomationProperties.Name="{Binding RegisterFolderText}"
+                                Command="{Binding RegisterFolderOfCommand}" CommandParameter="{Binding Selected.GroupKey}">
+                            <TextBlock Text="{Binding RegisterFolderText}" TextTrimming="CharacterEllipsis" />
+                        </Button>
+                        <TextBlock Text="{Binding FolderStatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ResolveFolderStatusText" />
+                    </DockPanel>
+                    <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
+                                    Visibility="{Binding IsRegisteringInDecision, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
+                                    Visibility="{Binding IsRegisteringLocal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
+                                    Visibility="{Binding IsRegisteringFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <!--
+                        この行の登録が順番を待っている間（メモ60）。押した所のすぐ近くに、いつ始まり何分かかるかと、やめる手立て。
+                        走っている物は止めない（ユーザ判断 2026-10-05「2-A」）ので、ボタンは待っている間だけ
+                    -->
+                    <DockPanel Margin="0,10,0,0"
+                               Visibility="{Binding IsTargetWaiting, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <Button DockPanel.Dock="Right" Content="登録をやめる" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AutomationId="ResolveCancelQueued"
+                                ToolTip="登録の順番待ちから外します。ファイルは未確定に残ります。"
+                                Command="{Binding CancelQueuedCommand}" />
+                        <TextBlock Text="{Binding QueueWaitingText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="ResolveQueueWaitingText" />
+                    </DockPanel>
+                </StackPanel>
+            </Border>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20">
                 <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
 
@@ -807,19 +873,50 @@
                     </Border>
 
                     <!--
-                        並びは「分かっていること → 商品IDで登録 → 候補 → その他」（ユーザ指示 2026-09-17）。
-                        前は候補が決める欄より上にあり、決める道が「確定」「管理対象から除外する」「BOOTHに無い商品」と1枚の中に混ざっていた
+                        出口のタブ（2026-12-11・設計 E）。前は「ファイル情報 → 商品IDで登録 → 候補 → その他」の縦の並び（ユーザ指示 2026-09-17）で、
+                        その他の「BOOTHに無い商品」「フォルダのまま登録」の入力が常に開き、右の下半分を占めていた。
+                        商品IDのタブの中は今までどおり「商品IDで登録 → 候補」。フォルダのタブは CanChooseSingleFile のときだけ出し、
+                        出さないときは真ん中のタブの右の角を丸める
                     -->
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0" AutomationProperties.AutomationId="ResolveExitTabs">
+                        <RadioButton Style="{StaticResource SegmentFirst}" GroupName="ResolveExit" Padding="12,0"
+                                     Content="商品IDで登録" IsChecked="{Binding IsBoothTab, Mode=TwoWay}"
+                                     AutomationProperties.AutomationId="ResolveExitBooth" />
+                        <RadioButton GroupName="ResolveExit" Padding="12,0"
+                                     Content="BOOTHに無い商品" IsChecked="{Binding IsLocalTab, Mode=TwoWay}"
+                                     ToolTip="非公開・削除済みで商品IDが分からない物を、名前を付けて登録します。"
+                                     AutomationProperties.AutomationId="ResolveExitLocal">
+                            <RadioButton.Style>
+                                <Style TargetType="RadioButton" BasedOn="{StaticResource SegmentMiddle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanChooseSingleFile}" Value="False">
+                                            <Setter Property="Tag">
+                                                <Setter.Value>
+                                                    <CornerRadius>0,6,6,0</CornerRadius>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </RadioButton.Style>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource SegmentLast}" GroupName="ResolveExit" Padding="12,0"
+                                     Content="フォルダのまま登録" IsChecked="{Binding IsFolderTab, Mode=TwoWay}"
+                                     ToolTip="zipの代わりに、展開したフォルダを登録します。"
+                                     AutomationProperties.AutomationId="ResolveExitFolder"
+                                     Visibility="{Binding CanChooseSingleFile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding IsBoothTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <!-- 決定 -->
-                    <Border Style="{StaticResource Card}" x:Name="DecisionCard" Margin="0,14,0,0" Padding="18,16">
+                    <Border Style="{StaticResource Card}" x:Name="DecisionCard" Margin="0,10,0,0" Padding="18,16">
                         <StackPanel>
                             <!--
                                 自動検索のボタンは候補の欄の見出しだけに置く（ユーザ判断 2026-11-18。2026-10-02 の「商品IDで登録と候補に重なってあってよい」を改めた。
-                                すぐ下の候補の欄にあるので押す口は無くならない）
+                                すぐ下の候補の欄にあるので押す口は無くならない）。見出しの「商品IDで登録」はタブの名前と同じなので置かない
                             -->
-                            <TextBlock Text="商品IDで登録" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" />
-                            <TextBlock Text="商品IDかURLを入れるか、BOOTHの商品ページをドロップしてください。下に表示された商品を確認してから登録します。"
-                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,10" />
+                            <TextBlock Text="商品IDかURLを入れるか、BOOTHの商品ページをドロップしてください。表示された商品を確認してから登録します。"
+                                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10" />
 
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -884,7 +981,7 @@
                                 BOOTHが「無い」と答えたときだけ出す（一時的に届かないときに出すと、実はある商品を空のまま登録してしまう）。
                                 欄の文字がそのIDのときだけ出し、書き換えたら引っ込める。BOOTHから何も取れないので、名前と画像はここで決める
                                 （ユーザ 2026-10-06：前はボタンだけで、何の道か分からなかった）。名前と画像は「BOOTHに無い商品」と同じ欄の値。
-                                登録は下の「このIDで登録」（キーも同じ）
+                                登録は下のバーの「このIDで登録」（キーも同じ）
                             -->
                             <Border x:Name="UnpublishedCard" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                     BorderThickness="1" CornerRadius="6" Padding="13,11" Margin="0,10,0,0"
@@ -906,69 +1003,33 @@
                                     <ContentControl ContentTemplate="{StaticResource LocalImageGallery}" Content="{Binding}" Focusable="False" />
                                 </StackPanel>
                             </Border>
-
-                            <!-- 押したら何が起きるかを、ボタンのすぐ上に必ず出す -->
-                            <TextBlock Text="{Binding AssignOutcomeText}" Style="{StaticResource Caption}"
-                                       AutomationProperties.AutomationId="ResolveAssignOutcomeText"
-                                       TextWrapping="Wrap" Margin="0,14,0,0"
-                                       Visibility="{Binding HasAssignOutcome, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-
-                            <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
-                                <Button Content="このIDで登録" Style="{StaticResource PrimaryButton}"
-                                        AutomationProperties.AutomationId="ResolveAssign" ToolTip="{Binding AssignKeyHint}"
-                                        Command="{Binding AssignCommand}" />
-                            </StackPanel>
-                            <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
-                                            Visibility="{Binding IsRegisteringInDecision, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            <!--
-                                この行の登録が順番を待っている間（メモ60）。押した所のすぐ下に、いつ始まり何分かかるかと、やめる手立て。
-                                走っている物は止めない（ユーザ判断 2026-10-05「2-A」）ので、ボタンは待っている間だけ
-                            -->
-                            <DockPanel Margin="0,10,0,0"
-                                       Visibility="{Binding IsTargetWaiting, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                <Button DockPanel.Dock="Right" Content="登録をやめる" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
-                                        VerticalAlignment="Top"
-                                        AutomationProperties.AutomationId="ResolveCancelQueued"
-                                        ToolTip="登録の順番待ちから外します。ファイルは未確定に残ります。"
-                                        Command="{Binding CancelQueuedCommand}" />
-                                <TextBlock Text="{Binding QueueWaitingText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                           VerticalAlignment="Center"
-                                           AutomationProperties.AutomationId="ResolveQueueWaitingText" />
-                            </DockPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- 候補 -->
                     <Border Style="{StaticResource Card}" x:Name="CandidatesCard" Margin="0,14,0,0" Padding="18,16">
                         <!--
-                            候補の欄は三角で畳める（ユーザ判断 2026-11-18：候補の数だけ縦に伸び、下の「その他」が遠くなる）。
-                            三角と見出しだけの Expander を見出しの行の左に置き、中身は下で IsCandidatesExpanded で出し分ける。
-                            ボタンは畳んでも押せるように見出しの行の右に置く（Expander の見出しの中に置くと開け閉めのボタンの中にボタンが入り、
-                            見出しの上に重ねると狭い窓でボタンが見出しに乗る。ユーザ 2026-10-02 メモ12）。畳んだまま自動検索を押すと開く
+                            候補の欄は畳まない（2026-12-11・設計 E）。前（ユーザ判断 2026-11-18）は候補の数だけ縦に伸びて下の「その他」が遠くなるので三角で畳めたが、
+                            その他はタブへ移り、候補の下には何も無くなった。
+                            ボタンは見出しの行の右に置き、狭いと次の行へ送る（見出しの上に重ねると狭い窓でボタンが見出しに乗る。ユーザ 2026-10-02 メモ12）
                         -->
                         <StackPanel>
                         <controls:SplitRowPanel Gap="10" MinLeftWidth="1000">
-                        <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsCandidatesExpanded, Mode=TwoWay}"
-                                  VerticalAlignment="Center"
-                                  AutomationProperties.Name="候補" AutomationProperties.AutomationId="ResolveCandidatesExpander">
-                            <Expander.Header>
-                                <StackPanel Orientation="Horizontal" Height="24">
-                                    <TextBlock Text="候補" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
-                                    <!-- 畳んでいても中に何件あるか分かるように。0件は出さない -->
-                                    <TextBlock Text="{Binding Candidates.Count, StringFormat={}{0} 件}" Margin="8,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Candidates.Count}" Value="0">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </StackPanel>
-                            </Expander.Header>
-                        </Expander>
+                        <StackPanel Orientation="Horizontal" Height="24" VerticalAlignment="Center">
+                            <TextBlock Text="候補" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
+                            <!-- 0件は出さない -->
+                            <TextBlock Text="{Binding Candidates.Count, StringFormat={}{0} 件}" Margin="8,0,0,0" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Candidates.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
                         <WrapPanel>
                             <!-- 控え（先回り・前の再検索）があれば名前は「再検索」（ユーザ判断 2026-11-11。押すと引き直して控えを置き換える） -->
                             <Button Content="{Binding ProposeButtonText}" Style="{StaticResource SmallButton}" Margin="0,0,7,0"
@@ -981,8 +1042,7 @@
                                     Command="{Binding OpenBoothCommand}" />
                         </WrapPanel>
                         </controls:SplitRowPanel>
-                        <StackPanel Margin="0,10,0,0" AutomationProperties.AutomationId="ResolveCandidatesBody"
-                                    Visibility="{Binding IsCandidatesExpanded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <StackPanel Margin="0,10,0,0" AutomationProperties.AutomationId="ResolveCandidatesBody">
                             <TextBlock Text="{Binding SearchTargetText}" Style="{StaticResource Caption}"
                                        TextWrapping="Wrap" Margin="0,0,0,10" />
                             <!--
@@ -1100,22 +1160,17 @@
                         </StackPanel>
                     </Border>
 
-                    <!--
-                        その他（メモ22）：商品IDで確定できないときの出口を、どれも今の対象に効く1つずつのボタンで並べる。
-                        選んだ物を「その他」へ送るボタンはやめた（押すと別の所へ飛び、どこへ飛んだのか分からなかった）
-                    -->
-                    <Border Style="{StaticResource Card}" Margin="0,14,0,20" Padding="18,16">
-                        <StackPanel>
-                            <TextBlock Text="その他" FontWeight="Bold" FontSize="13" />
-                            <TextBlock Text="商品IDで登録できないときに使います。" Style="{StaticResource Caption}"
-                                       TextWrapping="Wrap" Margin="0,5,0,0" />
+                    </StackPanel>
 
-                            <Border x:Name="LocalCard" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
-                                    BorderThickness="1" CornerRadius="6" Padding="13,11" Margin="0,16,0,0"
-                                    AllowDrop="True" PreviewDragOver="OnLocalBoxPreviewDragOver" PreviewDrop="OnLocalBoxPreviewDrop">
+                    <!--
+                        BOOTHに無い商品のタブ（メモ22 の「その他」の1つ目）。どれも今の対象に効く。登録のボタンは下のバー。
+                        前の「その他」の欄の見出しと、この枠の見出しはタブの名前と重なるので置かない
+                    -->
+                    <Border x:Name="LocalCard" Style="{StaticResource Card}" Margin="0,10,0,20" Padding="18,16"
+                            AllowDrop="True" PreviewDragOver="OnLocalBoxPreviewDragOver" PreviewDrop="OnLocalBoxPreviewDrop"
+                            Visibility="{Binding IsLocalTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <StackPanel>
-                                    <TextBlock Text="BOOTHに無い商品として登録する" FontWeight="Bold" FontSize="12.5" />
-                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0"
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                                                Text="非公開・削除済みで商品IDが分からないもの。名前を付けて手元の商品として登録します。" />
 
                                     <TextBlock Text="名前" Style="{StaticResource SectionLabel}" Margin="0,12,0,5" />
@@ -1151,49 +1206,31 @@
                                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
                                                Foreground="{DynamicResource Warn}"
                                                Text="名前も画像も自動では増えません。" />
-                                    <!-- 誤りはボタンの右に出す。下に出すと、出る・消えるで下の欄が跳ねる（ユーザ 2026-10-03） -->
-                                    <DockPanel Margin="0,10,0,0">
-                                        <Button DockPanel.Dock="Left" Content="この名前で登録する" Command="{Binding RegisterLocalCommand}" VerticalAlignment="Top"
-                                                AutomationProperties.AutomationId="ResolveRegisterLocal" />
-                                        <TextBlock Text="{Binding LocalStatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
-                                                   TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0"
-                                                   AutomationProperties.AutomationId="ResolveLocalStatusText" />
-                                    </DockPanel>
-                                    <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
-                                                    Visibility="{Binding IsRegisteringLocal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
-                            </Border>
+                    </Border>
 
-                            <!-- zipの中身・zipが無い展開物のときだけ。対象のフォルダを押す前に見せる -->
-                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
-                                    BorderThickness="1" CornerRadius="6" Padding="13,11" Margin="0,10,0,0"
-                                    Visibility="{Binding CanChooseSingleFile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <!-- フォルダのまま登録のタブ（zipの中身・zipが無い展開物のときだけ）。対象のフォルダを押す前に見せる。登録のボタンは下のバー -->
+                    <Border Style="{StaticResource Card}" Margin="0,10,0,20" Padding="18,16"
+                            AutomationProperties.AutomationId="ResolveFolderCard"
+                            Visibility="{Binding IsFolderTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <StackPanel>
-                                    <TextBlock Text="zipの代わりにフォルダを登録する" FontWeight="Bold" FontSize="12.5" />
-                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,0"
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                                                ToolTip="{Binding Selected.ContentReason}"
                                                Text="展開したフォルダを、そのまま商品のファイルとして登録します。zipをダウンロードし直せないときに使います。" />
                                     <TextBlock Text="{Binding RegisterTargetSummary}" Style="{StaticResource Mono}" FontSize="11"
                                                TextWrapping="Wrap" Margin="0,6,0,0" />
                                     <!--
-                                        ボタンの名前にフォルダの名前が入るので、長いと欄からはみ出して切れていた（幅900。担当PREと確かめで見つけた）。
-                                        名前は欄の幅で「…」に切り、全部は吹き出しで読む。誤りはボタンの右に出す
+                                        登録先は商品IDのタブで確かめた商品。タブを分けて確かめた商品が見えなくなったので、ここでも名前を言う。
+                                        まだ確かめていなければ、ボタンを押す前に何をすればよいかを言う
                                     -->
-                                    <DockPanel Margin="0,10,0,0">
-                                        <Button DockPanel.Dock="Left" VerticalAlignment="Top" ToolTip="{Binding RegisterFolderText}"
-                                                AutomationProperties.AutomationId="ResolveRegisterFolder" AutomationProperties.Name="{Binding RegisterFolderText}"
-                                                Command="{Binding RegisterFolderOfCommand}" CommandParameter="{Binding Selected.GroupKey}">
-                                            <TextBlock Text="{Binding RegisterFolderText}" TextTrimming="CharacterEllipsis" />
-                                        </Button>
-                                        <TextBlock Text="{Binding FolderStatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
-                                                   TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,0,0,0"
-                                                   AutomationProperties.AutomationId="ResolveFolderStatusText" />
-                                    </DockPanel>
-                                    <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
-                                                    Visibility="{Binding IsRegisteringFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               AutomationProperties.AutomationId="ResolveFolderTargetItem"
+                                               Visibility="{Binding HasPreview, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        <Run Text="登録先：" /><Run Text="{Binding PreviewTitle, Mode=OneWay}" FontWeight="SemiBold" />
+                                    </TextBlock>
+                                    <TextBlock Text="先に「商品IDで登録」で商品IDを確認してください。" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                               Visibility="{Binding HasPreview, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                 </StackPanel>
-                            </Border>
-                        </StackPanel>
                     </Border>
                 </StackPanel>
             </ScrollViewer>
