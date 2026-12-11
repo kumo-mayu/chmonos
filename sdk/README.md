@@ -90,7 +90,21 @@ for summary in found["items"]:
 selected = client.get_current()["selection"]       # 今選んでいる商品（watch）。selection["itemIds"]
 ```
 
-ほかの道も `client.get(path)`・`post`・`put`・`patch`・`delete` で呼べます（答えは JSON を読んだ辞書・リスト）。どんな道があるかは `GET /v1/openapi.json`。
+C#（`csharp/console/Program.cs` と同じ書き方。AI に C#・Unity を頼む時は雛形のファイルも一緒に渡す）：
+
+```csharp
+var manifest = new ChmonosManifest("自分のソフト");
+manifest.Scopes.Add("edit");
+manifest.MenuItems.Add(ChmonosManifest.MenuItem("show", "名前を表示", new[] { "item", "selection" }, new[] { "name" }));
+using (var client = await ChmonosClient.ConnectAsync(manifest, new ChmonosOptions { Log = Console.WriteLine }))
+{
+    var item = await client.GetItemAsync("1234567");          // 答えは Dictionary<string, object>
+    Console.WriteLine(ChmonosJson.Str(item, "name"));
+    await client.RunAsync(async e => e.Items.Count + " 件を受け取りました", stopToken);   // 押された項目ごとに呼ばれる
+}
+```
+
+ほかの道も `client.get(path)`・`post`・`put`・`patch`・`delete`（C# は `GetAsync` など）で呼べます（答えは JSON を読んだ辞書・リスト）。どんな道があるかは `GET /v1/openapi.json`。
 答えの欄は増えることがあります。知らない欄は無視してください。値が無い欄は省かれず `null` です。
 
 ## 右クリックの項目
@@ -115,7 +129,7 @@ client.run(on_menu)                      # Ctrl+C まで待ち続け、終わる
 
 - `where`（出す場所）：`item`（商品の右クリック・商品ページの「プラグイン ▾」）・`selection`（複数選択の「その他 ▾」）・`file`・`unityPackage`・`modification`・`avatar`・`shop`
 - `needs`（受け取る情報。商品なら）：`itemId`（いつも入る）・`name`・`shop`・`category`・`files`・`unityPackages`・`avatars`・`tags`
-- `when`（押せる条件）：`{"hasUnityPackage": true}`・`owned`・`hasAvatar`・`category`
+- `when`（押せる条件）：`{"hasUnityPackage": true}`・`owned`・`hasAvatar`・`category`。`menu_item` の引数には無いので、返した辞書に足す（`item = Manifest.menu_item(...); item["when"] = {"owned": True}`。C# の `MenuItem` も同じで、`ask` も辞書に足す）
 - `ask` の `type`：`unityPackage`・`image`・`file`（その商品から1つ。1件を選んだ時だけ押せる）・`text`・`number`・`choice`
 - 項目は16個まで（下の段も合わせて32個）・ラベルは40字まで・`id` は英数字と `- _ .`
 - ソフトが動いていない（最後に取りに来てから60秒）と項目は灰色。`launch_args` を書くと、押した時に Chmonos がソフトを起動する（Unity では書かない）
