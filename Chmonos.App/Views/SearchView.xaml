@@ -1442,33 +1442,18 @@
 
                                       <!--
                                           出すもの（対応アバターだけ・ユーザ判断 2026-09-16・案C）。商品を「対応が書いてある」と「対応の指定が無い」に分け、
-                                          どちらを出すかを印で選ぶ。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品がある。
-                                          件数は他の条件を当てたうえでの数。最後の1つは外せない。
-                                          初めは畳み、見出しに今の値を書く（ユーザ判断 2026-11-27。「範囲」と同じ形）
+                                          どちらを出すかを選ぶ。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品がある。件数は他の条件を当てたうえでの数。
+                                          全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、畳んで見出しに今の値を書いていた）。
+                                          プルダウン1つなら今の値がそのまま読めるので畳まない
                                       -->
-                                      <Expander Style="{StaticResource TriangleExpander}" Margin="0,6,0,0" IsExpanded="{Binding IsShownExpanded, Mode=TwoWay}"
-                                                AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Shown'}"
-                                                AutomationProperties.Name="表示するもの"
-                                                Visibility="{Binding HasGroups, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                      <Expander.Header>
-                                          <TextBlock Text="{Binding ShownHeader}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Text}" />
-                                      </Expander.Header>
-                                      <StackPanel Margin="30,4,0,0">
-                                          <CheckBox IsChecked="{Binding ShowMatched, Mode=TwoWay}"
-                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowMatched'}"
-                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}対応している商品を表示{0}}"
-                                                    ToolTip="選んだアバターに対応している商品を表示します。">
-                                              <TextBlock Text="{Binding MatchedLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
-                                          </CheckBox>
-                                          <CheckBox IsChecked="{Binding ShowUnspecified, Mode=TwoWay}" Margin="0,3,0,0"
-                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowUnspecified'}"
-                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}対応の指定が無い商品を表示{0}}"
-                                                    ToolTip="対応アバターが書かれていない商品も表示します。">
-                                              <TextBlock Text="{Binding UnspecifiedLabel}" FontSize="12" TextWrapping="Wrap"
-                                                         Foreground="{DynamicResource Text}" />
-                                          </CheckBox>
+                                      <StackPanel Margin="0,8,0,0" Visibility="{Binding HasGroups, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                          <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
+                                          <ComboBox ItemsSource="{Binding RecordOptions}" SelectedItem="{Binding SelectedRecord, Mode=TwoWay}"
+                                                    DisplayMemberPath="Display" Height="28" FontSize="12.5"
+                                                    ToolTip="対応の指定が無い商品は、対応アバターが書かれていない商品です。"
+                                                    AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Records'}"
+                                                    AutomationProperties.Name="{Binding NameSuffix, StringFormat={}表示するもの{0}}" />
                                       </StackPanel>
-                                      </Expander>
                                     </StackPanel>
                                 </DataTemplate>
 
@@ -2081,23 +2066,16 @@
                                         </StackPanel>
                                         <!--
                                             表示するもの（ユーザ判断 2026-11-10・案X。対応アバターと同じ作り）。足したときは上だけ、「条件をクリア」で両方（何も絞らない）。
-                                            件数は他の条件を当てたうえでの数（上は日数の範囲に入る物）。最後の1つは外せない
+                                            件数は他の条件を当てたうえでの数（上は日数の範囲に入る物）。
+                                            全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、最後の1つは外せなかった）
                                         -->
                                         <StackPanel Margin="0,8,0,0">
                                             <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
-                                            <CheckBox IsChecked="{Binding ShowRecorded, Mode=TwoWay}"
-                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowRecorded'}"
-                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録のある商品を表示{0}}"
-                                                      ToolTip="選んだ期間に記録のある商品を表示します。">
-                                                <TextBlock Text="{Binding RecordedLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
-                                            </CheckBox>
-                                            <CheckBox IsChecked="{Binding ShowUnrecorded, Mode=TwoWay}" Margin="0,3,0,0"
-                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.ShowUnrecorded'}"
-                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}記録の無い商品を表示{0}}"
-                                                      ToolTip="この記録がまだ無い商品も表示します。">
-                                                <TextBlock Text="{Binding UnrecordedLabel}" FontSize="12" TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource Text}" />
-                                            </CheckBox>
+                                            <ComboBox ItemsSource="{Binding RecordOptions}" SelectedItem="{Binding SelectedRecord, Mode=TwoWay}"
+                                                      DisplayMemberPath="Display" Height="28" FontSize="12.5"
+                                                      ToolTip="記録の無い商品は、この記録がまだ無い商品です。"
+                                                      AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Records'}"
+                                                      AutomationProperties.Name="{Binding NameSuffix, StringFormat={}表示するもの{0}}" />
                                         </StackPanel>
                                         <Button Content="新しい順に並べる" Command="{Binding SortCommand}" IsEnabled="{Binding CanSort}"
                                                 HorizontalAlignment="Left" Height="28" FontSize="12" Padding="10,0" Margin="0,8,0,0"
@@ -2340,9 +2318,9 @@
               </DockPanel>
             </Border>
 
-            <Border DockPanel.Dock="Top" MinHeight="78" Background="{DynamicResource Surface}"
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-                <StackPanel Margin="18,9,18,0">
+                <StackPanel Margin="18,9,18,9">
                   <!--
                       検索欄の右に「対象」と「オプション」（ユーザ案 2026-09-15）。どちらもトグルなので、開いたまま続けて切り替えられる。
                       スイッチ「開いているUnity」は、入り切らなければ次の行の右端へ送る（同じ行に詰めると、幅 900px で検索欄が数文字の幅まで縮んだ）
@@ -2373,15 +2351,21 @@
                         </Border.Style>
                         <Grid>
                             <TextBox x:Name="QueryBox" controls:ScreenSearchBox.IsTarget="True" MaxLength="500" Text="{Binding QueryText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
-                                     BorderThickness="0" VerticalContentAlignment="Center" Padding="10,0,34,0"
+                                     BorderThickness="0" VerticalContentAlignment="Center" Padding="10,0,60,0"
                                      FontSize="13" Background="Transparent"
                                      AutomationProperties.Name="検索欄" />
                             <!-- 打った文字を消す（ユーザ指示 2026-09-16）。絞り込みの条件は消さない -->
-                            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="13"
+                            <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,34,0" FontSize="13"
                                     Style="{StaticResource ClearFieldButton}" Command="{Binding ClearQueryCommand}"
                                     ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
                                     AutomationProperties.AutomationId="SearchClearQuery"
                                     Visibility="{Binding HasQueryText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <!--
+                                書き方の早見表を開く「?」（ユーザ判断 2026-12-11・Q1）。前は欄の下に見本の行を常設し、詳しくは大きな吹き出しで出していた。
+                                欄の右端に置き、× はその左（欄の文字は両方の幅だけ右を空ける）
+                            -->
+                            <controls:SearchSyntaxHint x:Name="QuerySyntaxHint" IsButton="True" AllFields="True"
+                                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,7,0" />
                             <TextBlock Text="{Binding QueryPlaceholder}" IsHitTestVisible="False"
                                        Foreground="{DynamicResource TextFaint}" FontSize="13"
                                        VerticalAlignment="Center" Margin="12,0,0,0"
@@ -2439,6 +2423,7 @@
                         開いている Unity のプロジェクトに入っている商品だけにする（ユーザ判断 2026-11-03）。パネルを畳んでも見えるよう検索欄の行に置く。
                         Unity が開いていなければ押せない（オンを覚えたまま絞らない）。吹き出しは押せない理由だけ
                     -->
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <CheckBox Content="開いているUnity" FontSize="12" Height="34"
                               Margin="12,0,4,0" VerticalAlignment="Center"
                               IsChecked="{Binding OpenUnityOnly, Mode=TwoWay}" IsEnabled="{Binding CanUseOpenUnity}"
@@ -2455,54 +2440,16 @@
                             </Style>
                         </CheckBox.Style>
                     </CheckBox>
-                  </controls:SplitRowPanel>
-
-                    <!-- 書き方の見本。削れてよいので、はみ出した分は切る -->
-                    <StackPanel Orientation="Horizontal" ClipToBounds="True" Margin="2,5,2,0">
-                        <TextBlock Style="{StaticResource Mono}" FontSize="11" Text="衣装 -無料 &quot;夏セット&quot;" />
-                        <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="18,0,0,0" Text="衣装 (夏 OR 冬)" />
-                        <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="18,0,0,0" Text="path:ring" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="12,0,0,0" Foreground="{DynamicResource TextFaint}"
-                                   Text="スペースで両方、-で除く、&quot;&quot;でひとまとまり、name: で探す項目を絞る">
-                            <TextBlock.ToolTip>
-                                <TextBlock>
-                                    スペースで区切ると、どちらも含むものを探します。<LineBreak />
-                                    -無料 のように書くと、その語を含むものを除きます。<LineBreak />
-                                    &quot;夏セット&quot; と囲むと、その並びのまま含むものだけを探します。<LineBreak />
-                                    <LineBreak />
-                                    括弧が無いと 衣装 夏 OR 冬 は「衣装かつ夏」または「冬」と読まれます。<LineBreak />
-                                    衣装 (夏 OR 冬) と書けば「衣装かつ、夏か冬」になります。<LineBreak />
-                                    <LineBreak />
-                                    前に付けると、その項目だけを探します。「対象」で外していても探します。<LineBreak />
-                                    name: 商品名　shop: ショップ名　memo: メモ<LineBreak />
-                                    subdomain: サブドメイン　main: 説明とセクション<LineBreak />
-                                    tag: BOOTHタグ　id: 商品ID<LineBreak />
-                                    variation: バリエーション名<LineBreak />
-                                    file: ファイル名　path: ファイルの場所<LineBreak />
-                                    content: zipの中のファイル名<LineBreak />
-                                    usertag: ユーザータグ　avatar: 対応アバター<LineBreak />
-                                    category: カテゴリ<LineBreak />
-                                    usertag: は名前がぴったり同じものを探します。<LineBreak />
-                                    usertag:衣装/ワンピース や usertag:*ピース とも書けます。<LineBreak />
-                                    name:&quot;夏 セット&quot; や tag:(夏 OR 冬) とも書けます。<LineBreak />
-                                    &quot;…&quot; の中の name: は、そのままの文字として探します。<LineBreak />
-                                    <LineBreak />
-                                    商品の状態でも探せます。<LineBreak />
-                                    is:favorite お気に入り　is:hidden 非表示<LineBreak />
-                                    is:owned 所持　is:local BOOTHに無い商品<LineBreak />
-                                    is:r18 R-18　is:delisted 販売終了・非公開<LineBreak />
-                                    has:update 更新通知あり　has:missing 見つからないファイル<LineBreak />
-                                    has:brokenzip 壊れたzip<LineBreak />
-                                    <LineBreak />
-                                    price: BOOTH価格　paid: 払った額　wish: スキ数<LineBreak />
-                                    この3つは、数の範囲で探します。<LineBreak />
-                                    price:-400 は400以下、price:500- は500以上です。<LineBreak />
-                                    price:100-500 は100から500です。<LineBreak />
-                                    price:&lt;=400 や price:&gt;=500 とも書けます。
-                                </TextBlock>
-                            </TextBlock.ToolTip>
-                        </TextBlock>
+                    <!--
+                        ファイルを持たない「BOOTHに無い商品」を名前だけで作る入口（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
+                        前は件数の帯に置いたが帯が過密になったので、右上（検索欄の行の右端）へ移した（ユーザ判断 2026-12-11・Q2）。作った商品はこの一覧にも足す
+                    -->
+                    <Button Content="BOOTHに無い商品を登録…" Style="{StaticResource SmallButton}" Height="26" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Command="{Binding Main.CreateLocalItemCommand}"
+                            ToolTip="ファイルを持たない商品を、名前だけで登録します。"
+                            AutomationProperties.AutomationId="SearchCreateLocalItem" AutomationProperties.Name="BOOTHに無い商品を登録" />
                     </StackPanel>
+                  </controls:SplitRowPanel>
                 </StackPanel>
             </Border>
 
@@ -2518,14 +2465,6 @@
                                    AutomationProperties.AutomationId="SearchResultSummary" />
                         <TextBlock DockPanel.Dock="Left" Text="読み込み中…" Style="{StaticResource Caption}" Margin="12,0,0,0" VerticalAlignment="Center"
                                    Visibility="{Binding IsLoading, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                        <!--
-                            ファイルを持たない「BOOTHに無い商品」を名前だけで作る入口（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
-                            前は未確定のファイルを選ばないと作れなかった。商品を並べる画面の件数の隣に置き、作った商品はこの一覧にも足す
-                        -->
-                        <Button DockPanel.Dock="Left" Content="BOOTHに無い商品を登録…" Style="{StaticResource SmallButton}" Height="24" Margin="12,0,0,0"
-                                VerticalAlignment="Center" Command="{Binding Main.CreateLocalItemCommand}"
-                                ToolTip="ファイルを持たない商品を、名前だけで登録します。"
-                                AutomationProperties.AutomationId="SearchCreateLocalItem" AutomationProperties.Name="BOOTHに無い商品を登録" />
                         <!--
                             表記をまたいで探したときは、何で当たったかを必ず出す。
                             辞書は引いた結果を説明できるのが取り柄なので、説明を捨てない。

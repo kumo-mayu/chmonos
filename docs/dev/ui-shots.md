@@ -37,6 +37,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 1件 | `catalog-search-one` |
 | 数件・長い名前・絵の無い商品 | `search-cards`（900） |
 | 最初に開いた（既定の条件3つ） | `search-first-open`（900） |
+| 検索の書き方の早見表（検索欄の「?」から開く中身。ポップアップは台で描けないので中身だけ） | `search-syntax-sheet` |
 | 何も当たらない | `catalog-search-no-hits`（900） |
 | 多数（2000件）・カードの札 | `card-info`・`card-info-small`・`card-info-sorted`・`card-info-chosen` |
 | 属性の札を出さない（既定。カードが22低い）・小さい幅・乗せたとき・リストの列・設定の欄 | `card-info-off`（900）・`card-info-off-small`・`card-info-off-peek`・`card-info-off-list`・`card-info-settings-off` |
