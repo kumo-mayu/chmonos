@@ -31,6 +31,41 @@ public sealed class ApiApprovalManifestTests
         => new(new ApiClientRequestInfo("作り物の道具", exe, origin, [ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker", Manifest: manifest ?? Manifest()));
 
     [Fact]
+    public void 押した時に聞く項目は詳細の渡す情報の後ろに聞く事を並べる()
+    {
+        using var document = JsonDocument.Parse("""
+            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": ["extensions"],
+              "menu": { "items": [
+                { "id": "try", "label": "試着", "where": ["item"],
+                  "ask": [ { "id": "pkg", "type": "unityPackage", "label": "入れる物" }, { "id": "shot", "type": "image" },
+                           { "id": "note", "type": "text", "label": "メモ" }, { "id": "mode", "type": "choice", "label": "形", "options": ["a", "b"] } ] },
+                { "id": "plain", "label": "確認", "where": ["item"] } ] } }
+            """);
+        var model = Model(Exe, manifest: PluginManifests.Check(document.RootElement));
+
+        // 商品から選ぶ物は種類を添える（名前が無ければ種類だけ）。聞かない項目の行は今のまま
+        Assert.Equal(
+            [
+                new PluginMenuApprovalLine("試着", "渡す情報：商品ID　押した時に聞く事：入れる物（unitypackage）・画像・メモ・形"),
+                new PluginMenuApprovalLine("確認", "渡す情報：商品ID"),
+            ],
+            model.MenuNeedsLines);
+        Assert.All(model.MenuItems, item => Assert.DoesNotContain("押した時に聞く事", item.Detail, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void 聞く物だけを変えた項目は変わる行に聞く事を出す()
+    {
+        var before = PluginMenus.Parse(JsonDocument.Parse("""{ "items": [ { "id": "try", "label": "試着", "where": ["item"] } ] }""").RootElement);
+        var after = PluginMenus.Parse(JsonDocument.Parse("""{ "items": [ { "id": "try", "label": "試着", "where": ["item"], "ask": [ { "id": "n", "type": "text", "label": "メモ" } ] } ] }""").RootElement);
+
+        var lines = new PluginMenuChangeLines(PluginMenus.Diff(before, after));
+
+        var line = Assert.Single(lines.Changed);
+        Assert.Equal("表示する場所：商品の右クリック　渡す情報：商品ID　押した時に聞く事：メモ", line.Detail);
+    }
+
+    [Fact]
     public void manifestの版と欄とメニューと起動を用意する()
     {
         var model = Model(Exe);

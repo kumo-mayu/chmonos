@@ -344,7 +344,7 @@ public static class PluginMenus
         var changed = new List<PluginMenuLine>();
         foreach (var (item, parent) in Leaves(after))
         {
-            var line = new PluginMenuLine(item.Id, item.Label, parent, item.Where, item.Needs, item.When);
+            var line = new PluginMenuLine(item.Id, item.Label, parent, item.Where, item.Needs, item.When, item.Ask);
             if (!old.Remove(item.Id, out var previous))
             {
                 added.Add(line);
@@ -603,9 +603,10 @@ public sealed record PluginMenuSpot(string Where, IReadOnlyList<string> ItemIds,
     public int Count => ItemIds.Count > 0 && Where is PluginMenus.WhereItem or PluginMenus.WhereSelection ? ItemIds.Count : 1;
 }
 
-/// <summary>許しの窓の1行（押せる項目1つ）。<see cref="Parent"/> は下の段なら親の名前。</summary>
+/// <summary>許しの窓の1行（押せる項目1つ）。<see cref="Parent"/> は下の段なら親の名前、<see cref="Ask"/> は押した時に聞く物（無ければ null）。</summary>
 public sealed record PluginMenuLine(
-    string Id, string Label, string? Parent, IReadOnlyList<string> Where, IReadOnlyList<string> Needs, PluginMenuWhenRef? When);
+    string Id, string Label, string? Parent, IReadOnlyList<string> Where, IReadOnlyList<string> Needs, PluginMenuWhenRef? When,
+    IReadOnlyList<PluginMenuAskRef>? Ask = null);
 
 /// <summary>宣言が前から変わった所。</summary>
 public sealed record PluginMenuChange(IReadOnlyList<PluginMenuLine> Added, IReadOnlyList<PluginMenuLine> Changed, IReadOnlyList<PluginMenuLine> Removed)

@@ -1,7 +1,7 @@
 # 押した時に聞く（メニューの項目の `ask`）[実装中]
 
 > **要点**：ソフトがメニューの項目に `ask`（押した時に聞く物の並び）を書くと、押した時に Chmonos が1枚の窓で人に聞き、OK の時だけ知らせ（`kind: "menu"`）に `answers: { <id>: 値 }` を添える。キャンセルなら何も送らず起動もしない。
-> 段階：[実装中]（v1.3.0・未配布。manifest の形式の版は上げない）。済んだのは **型と検証・押せる条件・答えの組み立てと受け渡し（API の側）・押した時の窓（App）**。許可の窓の表示は次の commit。
+> 段階：[実装中]（v1.3.0・未配布。manifest の形式の版は上げない）。済んだのは **型と検証・押せる条件・答えの組み立てと受け渡し（API の側）・押した時の窓（App）・許可の窓の表示**。
 > 決めた事（ユーザ判断 2026-12-11）：既存の選ぶ窓・部品を流用する／複数選択の動きは下のとおり／候補が1つなら聞かない／画像は商品に紐付いている画像／v1.3.0 に入れる。項目そのものは [plugins-menu.md](plugins-menu.md)。
 
 ## 形
@@ -63,6 +63,12 @@
 - 試験の時は窓を出さない：`AppServiceContainer.PluginAsker`（`PluginMenuService` の `asker`）に作り物を渡す。
 - 場面（ViewShot）：`plugin-ask`（unitypackage・文字・数・選択肢）・`plugin-ask-image`（画像7枚・長い名前）・`plugin-ask-long`（40字の見出し・長い候補・長いソフト名・範囲外の数で OK を押せない）。暗い色は `--theme dark`。
 
+## 許可の窓（`PluginMenuApprovalViewModel.NeedsText`）
+
+- 渡す情報の後ろに「押した時に聞く事：入れる衣装（unitypackage）・画像・メモ」と続ける（答えもソフトへ渡るので、許すかを決める材料に入れる）。商品から選ぶ物は種類を括弧で添え、名前が無ければ種類だけ。
+- 同じ行を使う所すべてに出る：manifest の許しの窓の詳細（`MenuNeedsLines`）・メニューの項目の許可の窓・設定の「許したメニューの項目」。`ask` だけを変えた項目も「変わる項目」になる（`PluginMenus.Same` が宣言全体を比べる・`PluginMenuLine.Ask`）。
+- 場面（ViewShot）：`api-client-approval-manifest-ask`（詳細を開いた）。
+
 ## 知らせ
 
 - `menu` の欄に `answers`（ask の id → 値）。`ask` の無い項目は `"answers": null`（項目を省かない決まり）。
@@ -71,7 +77,7 @@
 ## コード
 
 `Chmonos.Api/PluginMenuAsks.cs`（`Parse`・`ToRecords`・`Check`・`Plan`・`Answers`・`Candidates`）・`PluginMenus.CheckItem`・`PluginEvents.cs`（`AskPlanFor`・`StillDeclared`・`SendMenuAsync`／`HoldForLaunchAsync` の `picks`）・`Chmonos.Query/ServiceAnswers.cs`（`PluginMenuAskRef`・`PluginMenuPressed.Answers`）・`Chmonos.Core/Models/ApiClients.cs`（`PluginMenuAskRecord`）。
-試験 `PluginMenuAskTests`（Api）・`ApiPluginAskTests`（App：窓で聞いて送る・キャンセル・候補1つ・聞いてから起動・送れない時は聞かない・窓の入力）。
+試験 `PluginMenuAskTests`（Api）・`ApiPluginAskTests`（App：窓で聞いて送る・キャンセル・候補1つ・聞いてから起動・送れない時は聞かない・窓の入力）・`ApiApprovalManifestTests`（許可の窓の聞く事）。
 
 ## 数の根拠（作る担当が決めた [仮]）
 

@@ -59,6 +59,18 @@ internal static partial class Scenes
               "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/作り物 の 台本/export-tool.ps1"] } }
             """, expandDetails: true),
 
+        // 押した時に聞く項目（docs/spec/plugin-menu-ask.md）：詳細の渡す情報の後ろに「押した時に聞く事」が続き、長くても折り返すか
+        ManifestApproval("api-client-approval-manifest-ask", "APIの利用の許可の窓：押した時に聞く項目（詳細を開いた・聞く物4つ）", ManifestExe, null, """
+            { "manifestVersion": 1, "name": "作り物の試着", "version": "1.3.0", "namespace": "try-on",
+              "scopes": ["extensions"],
+              "menu": { "items": [
+                { "id": "try", "label": "衣装を試着", "where": ["item"], "needs": ["name"],
+                  "ask": [ { "id": "pkg", "type": "unityPackage", "label": "入れる衣装" }, { "id": "shot", "type": "image" },
+                           { "id": "scale", "type": "number", "label": "大きさ", "min": 0.5, "max": 2 },
+                           { "id": "pose", "type": "choice", "label": "ポーズ", "options": ["立ち", "座り"] } ] },
+                { "id": "copy", "label": "名前をコピー", "where": ["item", "selection"], "needs": ["name"] } ] } }
+            """, expandDetails: true),
+
         // 上限いっぱい：項目32個・欄64個・起動あり。いちばん狭い画面の8割で、全体が送られ、ボタンが外に残るか（上の端と下の端）
         ManifestApproval("api-client-approval-manifest-many", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・上の端）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight),
         ManifestApproval("api-client-approval-manifest-many-end", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・下の端まで送った）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight, scrollToEnd: true),

@@ -1,4 +1,5 @@
 using Chmonos.Api;
+using Chmonos.Query;
 
 namespace Chmonos.App.ViewModels;
 
@@ -97,12 +98,21 @@ public sealed class PluginMenuApprovalViewModel
         return new PluginMenuApprovalLine(label, $"{where}　{NeedsText(line)}");
     }
 
-    /// <summary>項目が渡す情報の1行（「渡す情報：商品ID・名前」）。</summary>
+    /// <summary>
+    /// 項目が渡す情報の1行（「渡す情報：商品ID・名前」）。押した時に聞く項目は「押した時に聞く事：…」を続ける
+    /// （人が答えた物もソフトへ渡るので、許すかを決める材料に入れる。docs/spec/plugin-menu-ask.md）
+    /// </summary>
     internal static string NeedsText(PluginMenuLine line)
     {
         var needs = line.Where.Select(PluginMenus.KeyOf).Concat(line.Needs).Distinct(StringComparer.Ordinal).Select(NeedLabel);
-        return $"渡す情報：{string.Join("・", needs)}";
+        var text = $"渡す情報：{string.Join("・", needs)}";
+        return line.Ask is { Count: > 0 } asks ? $"{text}　押した時に聞く事：{string.Join("・", asks.Select(AskLabel))}" : text;
     }
+
+    /// <summary>聞く物1つの名前：ソフトが付けた名前、商品から選ぶ物は種類も添える（名前だけでは何を選ばせるか分からない）。</summary>
+    internal static string AskLabel(PluginMenuAskRef ask) => PluginMenuAsks.PerItem(ask.Type)
+        ? ask.Label is { } label ? $"{label}（{PluginAskField.TypeLabel(ask.Type)}）" : PluginAskField.TypeLabel(ask.Type)
+        : ask.Label ?? ask.Id;
 
     /// <summary>項目の表示名（下の段なら「親 ▸ 子」）。</summary>
     internal static string LabelOf(PluginMenuLine line) => line.Parent is { } parent ? $"{parent} ▸ {line.Label}" : line.Label;
