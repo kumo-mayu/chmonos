@@ -8,7 +8,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:FilePoolViewModel}"
         Title="{Binding Title}"
-        Width="940" Height="640" MinWidth="720" MinHeight="420"
+        Width="940" Height="640" MinWidth="720" MinHeight="540"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Surface}">
     <!--
@@ -16,6 +16,8 @@
         左：選んだ商品。押すと付ける先に選ぶだけ（行の開くアイコン・右クリックでメインの画面に商品ページを開く）。
         右：付ける先について上下2段。上は付いているファイルと「外す」、下はまだ付いていないファイル（名前の頭で組にして畳み、チェックして「付ける」）。
         外すと付けるを同じ右の欄で済ませる（ユーザ判断 2026-12-11）
+        最小の高さ 540 は、右の上の段（最小 90）・下の段の頭（見出し・絞り・探す欄・ボタン）・「付ける」の行と窓の下の「閉じる」を積んでも、
+        下の段の一覧に行が見える高さ（420 では下の段の一覧が無くなり「付ける」と「閉じる」が切れた。撮って確かめた）
     -->
     <Window.Resources>
       <ResourceDictionary>
