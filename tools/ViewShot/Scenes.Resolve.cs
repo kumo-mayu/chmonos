@@ -329,6 +329,53 @@ internal static partial class Scenes
             Height = 1500,
         },
 
+        // 候補の行から1回で登録（2026-12-11・ユーザ判断 F）。カテゴリと価格の行・ライブラリにあり・n 件を登録・IDしか分からない行の「情報を確認」
+        new Scene("resolve-candidate-rows", "未確定：候補の行（ショップ・カテゴリ・価格・公開日の行、ライブラリにあり、2件にチェックした「2 件を登録」、IDだけの候補の「情報を確認」）", async context =>
+        {
+            await context.Seed.Items.SaveAsync(new Chmonos.Core.Models.ItemRecord
+            {
+                Id = "1000003",
+                Booth = new Chmonos.Core.Models.BoothBlock { Name = "作り物のリボン（持っている版）" },
+                Local = new Chmonos.Core.Models.LocalBlock
+                {
+                    LocalFiles = [new Chmonos.Core.Models.LocalFileRecord { Hash = "10000030000", Paths = [@"D:\作り物の置き場\ribbon_old.zip"], SizeBytes = 3 }],
+                },
+            });
+            var file = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage", "readme.txt"),
+                contents: ["hair_ribbon.unitypackage", "readme.txt"], candidates: ["1000009"]);
+            var other = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.1.zip", "hair_ribbon.unitypackage"), contents: ["hair_ribbon.unitypackage"]);
+            await context.Seed.Unresolved.SaveAsync([file, other]);
+            await new Chmonos.Core.Resolution.CandidateSearchCache(context.Seed.UnresolvedSearches).AddIfMissingAsync(
+                file.Paths[0],
+                [file.Hash],
+                new Chmonos.Core.Resolution.ResolutionProposal(
+                [
+                    new Chmonos.Core.Resolution.ResolutionCandidate
+                    {
+                        ItemId = "1000001", Name = "作り物のリボン", ShopName = "作り物のショップ", Score = 9, Reasons = ["商品名の語", "ショップ名"],
+                        CategoryText = "3Dモデル / 3D装飾品", Price = 1500, PublishedAt = new DateTimeOffset(2026, 3, 4, 0, 0, 0, TimeSpan.FromHours(9)),
+                    },
+                    new Chmonos.Core.Resolution.ResolutionCandidate
+                    {
+                        ItemId = "1000003", Name = "作り物のリボン（持っている版）", ShopName = "作り物のショップ", Score = 5, Reasons = ["商品名の語"],
+                        CategoryText = "3Dモデル / 3D装飾品", Price = 0,
+                    },
+                ], BoothUnreachable: false),
+                new DateTimeOffset(2026, 11, 10, 21, 0, 0, TimeSpan.FromHours(9)));
+            var (root, screen) = await OpenResolveAsync(context, 2);
+            screen.Selected = screen.Files.First(row => row.FileName == "hair_ribbon_v1.0.zip");
+            foreach (var row in screen.Files)
+            {
+                row.IsSelected = true;
+            }
+
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+        })
+        {
+            Height = 1500,
+        },
+
         new Scene("resolve-registering-eta", "未確定：登録している最中の帯に、BOOTHへの問い合わせの残りの件数と目安の時間（メモ34）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
