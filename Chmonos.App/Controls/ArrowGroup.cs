@@ -851,7 +851,7 @@ public static class ArrowGroup
                 }
 
                 // 入力欄・選ぶ欄の中の部品は、その欄の物
-                if (element is TextBoxBase or ComboBox or RangeBase)
+                if (element is TextBoxBase or ComboBox or RangeBase or RangeSlider)
                 {
                     continue;
                 }
@@ -865,7 +865,7 @@ public static class ArrowGroup
         /// 入力欄・選ぶ欄・スライダーは数えない——そこでの矢印は文字・選んだ物・値を動かすキーで、並びの中を移るキーではない
         /// </summary>
         private static bool IsCandidate(UIElement element)
-            => element is not (TextBoxBase or ComboBox or RangeBase)
+            => element is not (TextBoxBase or ComboBox or RangeBase or RangeSliderThumb)
                 && element.Focusable
                 && element.IsEnabled
                 && (KeyboardNavigation.GetIsTabStop(element) || (bool)element.GetValue(IsMemberProperty));

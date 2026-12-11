@@ -1011,6 +1011,36 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
+    <!--
+        つまみ2つのスライダー（Controls/RangeSlider）のつまみ。尖った角が値の位置（下は右下・上は左下）。
+        つまみ自身が Tab で止まるので、止まっている事を枠の色で見せる
+    -->
+    <PathGeometry x:Key="RangeSliderThumbLower" Figures="M 0,0 L 11,0 L 11,18 L 0,12 Z" />
+    <PathGeometry x:Key="RangeSliderThumbUpper" Figures="M 0,0 L 11,0 L 11,12 L 0,18 Z" />
+    <ControlTemplate x:Key="RangeSliderThumbTemplate" TargetType="Thumb">
+        <Grid UseLayoutRounding="True" Background="Transparent">
+            <Path x:Name="Grip" Data="{TemplateBinding Tag}" Stretch="Fill" SnapsToDevicePixels="False"
+                  Fill="{DynamicResource SliderThumb}" Stroke="{DynamicResource SliderThumbBorder}" StrokeThickness="1" />
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource SliderThumbHover}" />
+                <Setter TargetName="Grip" Property="Stroke" Value="{DynamicResource SliderThumbHoverBorder}" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Grip" Property="Stroke" Value="{DynamicResource InputBorderFocus}" />
+                <Setter TargetName="Grip" Property="StrokeThickness" Value="2" />
+            </Trigger>
+            <Trigger Property="IsDragging" Value="True">
+                <Setter TargetName="Grip" Property="Fill" Value="{DynamicResource SliderThumbHover}" />
+                <Setter TargetName="Grip" Property="Stroke" Value="{DynamicResource InputBorderFocus}" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Grip" Property="Opacity" Value="0.5" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
     <Style TargetType="Slider">
         <Setter Property="Foreground" Value="{DynamicResource SliderTick}" />
         <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False" />

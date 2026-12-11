@@ -274,6 +274,11 @@ public sealed class RecentModule : SearchModule
 
     public string MaximumLabel => HasOutsideBar ? $"{Span}日以上前" : $"{Span}日前";
 
+    /// <summary>読み上げで、つまみの値として言う文（位置の 0〜100 ではなく日数）。</summary>
+    public string LowText => _low == 0 ? "今日" : $"{_low}日前";
+
+    public string HighText => _high is { } high ? (high == 0 ? "今日" : $"{high}日前") : "それより前もすべて";
+
     /// <summary>選んだ日数の範囲を言い表した物（帯の上と要約に出す）。</summary>
     public string RangeText => _high switch
     {
@@ -567,6 +572,8 @@ public sealed class RecentModule : SearchModule
         OnPropertyChanged(nameof(IsAll));
         OnPropertyChanged(nameof(HasOutsideBar));
         OnPropertyChanged(nameof(RangeText));
+        OnPropertyChanged(nameof(LowText));
+        OnPropertyChanged(nameof(HighText));
         OnPropertyChanged(nameof(SummaryText));
     }
 
@@ -588,6 +595,8 @@ public sealed class RecentModule : SearchModule
         OnPropertyChanged(nameof(LowDays));
         OnPropertyChanged(nameof(HighDays));
         OnPropertyChanged(nameof(RangeText));
+        OnPropertyChanged(nameof(LowText));
+        OnPropertyChanged(nameof(HighText));
         OnPropertyChanged(nameof(SummaryText));
         NotifyChangedSoon();
     }
@@ -610,6 +619,8 @@ public sealed class RecentModule : SearchModule
         OnPropertyChanged(nameof(LowPosition));
         OnPropertyChanged(nameof(HighPosition));
         OnPropertyChanged(nameof(RangeText));
+        OnPropertyChanged(nameof(LowText));
+        OnPropertyChanged(nameof(HighText));
         OnPropertyChanged(nameof(SummaryText));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(CollapsedSummary));

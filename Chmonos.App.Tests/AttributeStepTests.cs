@@ -101,15 +101,17 @@ public class AttributeStepTests
         Assert.Equal("1", (string?)slider.Attribute("SmallChange"));
     }
 
-    [Theory]
-    [InlineData("SearchAttributeMinSlider")]
-    [InlineData("SearchAttributeMaxSlider")]
-    public void 検索の属性のスライダは目盛に吸い付けず_キーは1ずつ動く(string automationId)
+    /// <summary>検索の属性はつまみ2つの1本（Q3）。目盛に吸い付ける作りは無く、キーは1ずつ・PageUp/PageDown は10ずつ。</summary>
+    [Fact]
+    public void 検索の属性のスライダは目盛に吸い付けず_キーは1ずつ動く()
     {
-        var slider = Slider("SearchView.xaml", automationId);
+        var slider = Assert.Single(
+            XDocument.Load(Path.Combine(ViewsFolder(), "SearchView.xaml")).Descendants(),
+            e => e.Name.LocalName == "RangeSlider" && (string?)e.Attribute("LowerAutomationId") == "SearchAttributeMinSlider");
 
-        Assert.Equal("False", (string?)slider.Attribute("IsSnapToTickEnabled"));
+        Assert.Equal("SearchAttributeMaxSlider", (string?)slider.Attribute("UpperAutomationId"));
         Assert.Equal("1", (string?)slider.Attribute("SmallChange"));
+        Assert.Equal("10", (string?)slider.Attribute("LargeChange"));
     }
 
     /// <summary>画面の元の文（XAML）を読む（試験では View を作れない。<c>DeleteIsRedTests</c> と同じ）。</summary>
