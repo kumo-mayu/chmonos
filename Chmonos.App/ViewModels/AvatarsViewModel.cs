@@ -753,7 +753,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         ShowItemsCommand = new RelayCommand(ShowItems);
         CreateModificationCommand = new RelayCommand(
             () => CreateModificationAsync().Forget(),
-            () => !_creatingModification && Selected is not null && ModificationNameInput.Trim().Length > 0);
+            () => !_creatingModification && Selected is not null);
         // 改変の行（絵・名前）と使ったものの行は、どれも改変に入るだけ。ここには右のビューが無い（ユーザ判断 2026-09-17）
         OpenModificationCommand = new RelayCommand(
             parameter =>
@@ -880,21 +880,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     public RelayCommand RestoreAliasCommand { get; }
 
-    private string _modificationNameInput = string.Empty;
 
-    /// <summary>作る改変の名前。「普段着」「制服」のような呼び分け。</summary>
-    public string ModificationNameInput
-    {
-        get => _modificationNameInput;
-        set
-        {
-            if (SetField(ref _modificationNameInput, value))
-            {
-                ModificationNote.Clear();
-                RelayCommand.RaiseCanExecuteChanged();
-            }
-        }
-    }
 
     /// <summary>
     /// 改変が無いときに出す文。
@@ -903,7 +889,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// （`usedOn` が15件中0件だったのと同じ道を避ける）。
     /// </summary>
     public string ModificationEmptyText =>
-        "まだありません。着せ替えごとに1つ作ると、使った衣装やギミックをまとめて残せます。";
+        "まだありません。「新しい改変…」で作れます。";
 
     private async Task LoadModificationsAsync()
     {
@@ -951,35 +937,26 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         }
     }
 
+    /// <summary>
+    /// 名前は改変の画面と同じ窓で聞く（ユーザ判断 2026-12-11・A2）。同じ名前の知らせも窓の中に出る。
+    /// 前は右の欄に名前の欄と「作る」があり、改変の画面の「新しい改変…」と作り方が違った
+    /// </summary>
     private async Task CreateModificationCoreAsync(AvatarRowViewModel row)
     {
-        var name = ModificationNameInput.Trim();
-
-        // **同じ名前を許すが、黙って2つ並べない。**
-        // 作り直したいのか、間違えて2つ目を作ろうとしているのかは人にしか分からない
-        if (await _services.Modifications.HasSameNameAsync(row.ItemId, name))
+        // 窓の「同じ名前の改変が既にあります。」に使う。一覧の控えは読み直しの途中のことがあるので、今の記録から読む
+        var taken = (await _services.Modifications.LoadForAvatarAsync(row.ItemId)).Select(record => record.Name).ToList();
+        var model = new ModificationNameDialogViewModel(ModificationNameDialogViewModel.Purpose.Create, row.Name, string.Empty, taken);
+        if (!ModificationNameDialogViewModel.Ask(model))
         {
-            var answer = Services.Notice.Show(
-                $"「{name}」という改変が既にあります。\n\n"
-                + "同じ名前でも作れます。\n"
-                + "一覧では作った日付で見分けられます。",
-                "同じ名前の改変があります",
-                System.Windows.MessageBoxButton.OKCancel,
-                System.Windows.MessageBoxImage.Question,
-                System.Windows.MessageBoxResult.Cancel);
-
-            if (answer != System.Windows.MessageBoxResult.OK)
-            {
-                return;
-            }
+            return;
         }
 
+        var name = model.Name.Trim();
         if (await WriteAsync(new UiCommand.CreateModification(row.ItemId, name), "改変を作れませんでした。", ModificationNote.Warn) is null)
         {
             return;
         }
 
-        ModificationNameInput = string.Empty;
         ModificationNote.Show($"改変「{name}」を作りました。");
         await LoadModificationsAsync();
     }
@@ -1886,7 +1863,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 ConversionPairSummary.ShowFor(value?.ItemId);
 
                 // 選んだアバターの改変を読み直す。待たせないので投げっぱなしにする
-                ModificationNameInput = string.Empty;
+                ModificationNote.Clear();
                 LoadModificationsAsync().Forget();
             }
 

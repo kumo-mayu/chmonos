@@ -178,21 +178,47 @@ public sealed class AvatarsNoticePlacementTests
     });
 
     [Fact]
-    public Task 改変を作った結果は_作る欄の下に出る() => TestApp.Run(async app =>
+    public Task 新しい改変は改変の画面と同じ窓で名前を聞き_結果は改変の見出しの下に出る() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
         avatars.Selected = avatars.Rows.Single(row => row.ItemId == AvatarId);
 
-        avatars.ModificationNameInput = "普段着";
+        // 名前の欄は無いので、選んでいればいつでも押せる
+        Assert.True(avatars.CreateModificationCommand.CanExecute(null));
+
+        // 窓でやめたら何も作らず、何も言わない
+        app.NameModification = _ => false;
+        avatars.CreateModificationCommand.Execute(null);
+        await app.SettleAsync();
+        Assert.Empty((await app.Store.Modifications.LoadAllAsync()).Modifications);
+        Assert.Equal(string.Empty, avatars.ModificationNote.Text);
+
+        app.NameModification = model =>
+        {
+            model.Name = "  普段着  ";
+            return true;
+        };
         avatars.CreateModificationCommand.Execute(null);
         await app.SettleAsync();
 
+        var dialog = app.ModificationNameDialogs[^1];
+        Assert.Equal(ModificationNameDialogViewModel.Purpose.Create, dialog.For);
+        Assert.Equal(avatars.SelectedName, dialog.AvatarName);
+        var created = Assert.Single((await app.Store.Modifications.LoadAllAsync()).Modifications);
+        Assert.Equal(("普段着", AvatarId), (created.Name, created.AvatarItemId));
         Assert.Equal("改変「普段着」を作りました。", avatars.ModificationNote.Text);
         Assert.False(avatars.ModificationNote.IsWarning);
         Assert.Equal(string.Empty, avatars.Status);
 
-        avatars.ModificationNameInput = "次の名前";
-        Assert.Equal(string.Empty, avatars.ModificationNote.Text);
+        // 2つ目の窓には、今ある名前が「同じ名前」の比べ先として渡る
+        app.NameModification = model =>
+        {
+            model.Name = "普段着";
+            return false;
+        };
+        avatars.CreateModificationCommand.Execute(null);
+        await app.SettleAsync();
+        Assert.True(app.ModificationNameDialogs[^1].IsTaken);
     });
 
     /// <summary>
@@ -205,7 +231,11 @@ public sealed class AvatarsNoticePlacementTests
         var avatars = await OpenAsync(app);
         avatars.Selected = avatars.Rows.Single(row => row.ItemId == AvatarId);
 
-        avatars.ModificationNameInput = "普段着";
+        app.NameModification = model =>
+        {
+            model.Name = "普段着";
+            return true;
+        };
 
         // 書き込みの門を握って1回目を保存の手前で止め、その間に2回目を押す
         using (await Chmonos.Core.Storage.StoreWriteGate.HoldAsync())
@@ -218,7 +248,7 @@ public sealed class AvatarsNoticePlacementTests
         await app.SettleAsync();
 
         Assert.Single((await app.Store.Modifications.LoadAllAsync()).Modifications, modification => modification.Name == "普段着");
-        Assert.True(avatars.CreateModificationCommand.CanExecute(null) || avatars.ModificationNameInput.Length == 0);
+        Assert.True(avatars.CreateModificationCommand.CanExecute(null));
     });
 
     /// <summary>
