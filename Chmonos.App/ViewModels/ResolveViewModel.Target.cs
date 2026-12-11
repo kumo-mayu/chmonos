@@ -23,6 +23,17 @@ public sealed partial class ResolveViewModel
             ? GroupSubject
             : Selected?.FileName ?? string.Empty;
 
+    // 帯の1行目は名前の所だけを切り、「の中身 n 件」を残すために3つに分ける（結ぶと TargetText になる。読み上げは TargetText の全文）
+    private (string Before, string Name, string After) TargetParts => !HasChecked && ActiveGroup is not null && GroupSubjectParts is { } parts
+        ? parts
+        : (string.Empty, TargetText, string.Empty);
+
+    public string TargetBefore => TargetParts.Before;
+
+    public string TargetName => TargetParts.Name;
+
+    public string TargetAfter => TargetParts.After;
+
     /// <summary>帯の1行目は1行で切るので、全部はここで読む。検索で隠れている分もここで言う。</summary>
     public string TargetToolTip
     {
@@ -162,14 +173,20 @@ public sealed partial class ResolveViewModel
     public string FolderStatusText
     {
         get => _folderStatusText;
-        private set => SetField(ref _folderStatusText, value);
+        private set
+        {
+            if (SetField(ref _folderStatusText, value))
+            {
+                OnPropertyChanged(nameof(FolderBarText));
+            }
+        }
     }
 
     private void RaiseTargetChanged()
     {
         foreach (var name in new[]
         {
-            nameof(TargetText), nameof(TargetToolTip), nameof(HasUnitChoice), nameof(UnitChoiceText), nameof(IsUnitTarget),
+            nameof(TargetText), nameof(TargetBefore), nameof(TargetName), nameof(TargetAfter), nameof(TargetToolTip), nameof(HasUnitChoice), nameof(UnitChoiceText), nameof(IsUnitTarget),
             nameof(HasOriginZipChoice), nameof(IsOriginZipUnlisted), nameof(IsCheckedTarget), nameof(IsSingleRowTarget), nameof(IsTargetBlocked),
             nameof(BandNoticeText), nameof(IsBandNoticeWarning), nameof(AssignOutcomeText), nameof(CandidateRegisterText),
         })

@@ -948,13 +948,17 @@ public class ImportAndResolveFlowTests
         Assert.Equal($"対象：{unpacked}（未確定 2 件）", resolve.RegisterTargetSummary);
         Assert.Equal("「outfit_v1」を商品として登録", resolve.RegisterFolderText);
 
-        // 先に商品IDを確かめていないと、登録せずに押したボタンの横で確かめる欄へ案内する（画面は送らない）
+        // 先に商品IDを確かめていないと、ボタンは押せず、バーの文が理由を言う
+        Assert.False(resolve.RegisterFolderOfCommand.CanExecute(row.GroupKey));
+        Assert.Equal("先に「商品IDで登録」で商品IDを確認してください。", resolve.FolderBarText);
+        Assert.Equal(resolve.FolderBarText, resolve.RegisterFolderToolTip);
         resolve.RegisterFolderOfCommand.Execute(row.GroupKey);
         await app.SettleAsync();
-        Assert.Equal("先に「商品IDで登録」で商品IDを確認してください。", resolve.FolderStatusText);
         Assert.Empty(app.Notices);
 
         await PreviewAsync(app, resolve, "1000001");
+        Assert.True(resolve.RegisterFolderOfCommand.CanExecute(row.GroupKey));
+        Assert.Equal(string.Empty, resolve.FolderBarText);
         app.Answer = _ => MessageBoxResult.OK;
         resolve.RegisterFolderOfCommand.Execute(row.GroupKey);
         await app.SettleAsync();

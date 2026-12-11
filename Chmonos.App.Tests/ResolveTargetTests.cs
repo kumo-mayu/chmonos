@@ -73,6 +73,7 @@ public class ResolveTargetTests
         resolve.Selected = Row(resolve, "gift.zip");
 
         Assert.Equal("gift.zip", resolve.TargetText);
+        Assert.Equal(("", "gift.zip", ""), (resolve.TargetBefore, resolve.TargetName, resolve.TargetAfter));
         Assert.False(resolve.HasUnitChoice);
         Assert.False(resolve.HasOriginZipChoice);
         Assert.False(resolve.IsCheckedTarget);
@@ -87,6 +88,7 @@ public class ResolveTargetTests
         resolve.Selected = Row(resolve, "costume.psd");
 
         Assert.Equal("元zip「costume_set.zip」の中身 3 件", resolve.TargetText);
+        Assert.Equal(("元zip「", "costume_set.zip", "」の中身 3 件"), (resolve.TargetBefore, resolve.TargetName, resolve.TargetAfter));
         Assert.True(resolve.HasUnitChoice);
         Assert.Equal("zipの中身 3 件", resolve.UnitChoiceText);
         Assert.True(resolve.IsUnitTarget);
@@ -432,8 +434,12 @@ public class ResolveTargetTests
         var rows = band.Descendants().Where(element => element.Name.LocalName == "RowDefinition").ToList();
         Assert.Equal(3, rows.Count);
         Assert.All(rows, row => Assert.True(double.TryParse((string?)row.Attribute("Height"), out _), "帯の行は数で高さを決める"));
-        Assert.All(band.Descendants().Where(element => element.Name.LocalName == "TextBlock" && ((string?)element.Attribute("Text") ?? string.Empty).StartsWith("{Binding", StringComparison.Ordinal)),
+        // 1行目は名前の所だけを切り、前（元zip「）と後ろ（」の中身 n 件）は切らずに残す（幅900で件数が見えなくなるため）
+        string[] kept = ["{Binding TargetBefore}", "{Binding TargetAfter}"];
+        Assert.All(band.Descendants().Where(element => element.Name.LocalName == "TextBlock" && ((string?)element.Attribute("Text") ?? string.Empty).StartsWith("{Binding", StringComparison.Ordinal)
+                && !kept.Contains((string?)element.Attribute("Text"))),
             text => Assert.Equal("CharacterEllipsis", (string?)text.Attribute("TextTrimming")));
+        Assert.Equal("CharacterEllipsis", (string?)Assert.Single(band.Descendants(), element => (string?)element.Attribute("Text") == "{Binding TargetName}").Attribute("TextTrimming"));
     }
 
     [Fact]

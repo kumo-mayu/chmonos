@@ -132,6 +132,46 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
+        // キーで除外した直後（窓で聞かないので、何を外したかを上のバーで言う）と、先回りの設定が入のときだけ出る状態の絞り込みの「候補あり」
+        new Scene("resolve-key-exclude", "未確定：キーで1件を外した直後の上のバー（外した物の名前と「外した 1 件を戻す」）と、状態の絞り込みの「候補あり」の札", async context =>
+        {
+            var ribbon = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage"), contents: ["hair_ribbon.unitypackage"]);
+            var costume = Fake.Unresolved(Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage"), contents: ["costume.unitypackage"]);
+            var memo = Fake.Unresolved(Fake.Zip(@"ダウンロード\memo.zip", "memo.txt"), contents: ["memo.txt"]);
+            await context.Seed.Unresolved.SaveAsync([ribbon, costume, memo]);
+            var cache = new Chmonos.Core.Resolution.CandidateSearchCache(context.Seed.UnresolvedSearches);
+            foreach (var file in new[] { ribbon, costume })
+            {
+                await cache.AddIfMissingAsync(
+                    file.Paths[0],
+                    [file.Hash],
+                    new Chmonos.Core.Resolution.ResolutionProposal(
+                    [
+                        new Chmonos.Core.Resolution.ResolutionCandidate { ItemId = "1000001", Name = "作り物のリボン", Score = 9, Reasons = ["商品名の語"] },
+                    ], BoothUnreachable: false),
+                    new DateTimeOffset(2026, 11, 10, 21, 0, 0, TimeSpan.FromHours(9)));
+            }
+
+            var main = await context.StartAsync(settings => settings with { PrefetchCandidateSearch = true });
+            main.ShowResolveCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+
+            var screen = context.Screen<ResolveViewModel>();
+            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未確定の一覧が並ぶ");
+            screen.Selected = screen.Files.First(row => row.FileName == "memo.zip");
+            await context.SettleAsync();
+            if (!screen.ExcludeByShortcut())
+            {
+                throw new InvalidOperationException("キーで除外できませんでした。");
+            }
+
+            await SceneContext.UntilAsync(() => screen.HasUndoExclude, "外した直後の「戻す」が出る");
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+        }),
+
         new Scene("resolve-bundles","未確定：展開元のzipでまとまった束が2つと、束でない行（束の見出し・間の線・字下げ）", async context =>
         {
             var first = Fake.MissingPath(@"ダウンロード\costume_set_v2.zip");
