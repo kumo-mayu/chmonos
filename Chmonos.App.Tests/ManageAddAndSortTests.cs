@@ -78,18 +78,34 @@ public class ManageAddAndSortTests
     });
 
     [Fact]
-    public Task 大分類の欄は_Enterで足せるときは足す_空のときは何も出さない() => TestApp.Run(async app =>
+    public Task 大分類の欄は_Enterでは無い名前でも足さず_欄も知らせもそのまま() => TestApp.Run(async app =>
     {
+        // 探すつもりで部分的な名前のまま Enter を押すと足されていた（ユーザ判断 2026-12-11・A1）。足すのは「追加」か Ctrl+Enter
         var tags = await OpenTagsAsync(app, TwoTops());
-
-        tags.FilterText = "   ";
 
         tags.FilterText = "作り物の丙";
         tags.SubmitFilterCommand.Execute(null);
-        await UiThread.Until(() => tags.TopCount == 3, "足した大分類が並ぶ");
+        await app.SettleAsync();
 
-        Assert.Equal("作り物の丙", tags.Selected?.Name);
-        Assert.Equal(string.Empty, tags.FilterText);
+        Assert.Equal(2, app.Store.UserTags.Load().Tops.Count);
+        Assert.Equal("作り物の丙", tags.FilterText);
+        Assert.Equal(string.Empty, tags.AddNoticeText);
+    });
+
+    [Fact]
+    public Task 属性の欄は_Enterでは無い名前でも足さない() => TestApp.Run(async app =>
+    {
+        var attributes = await OpenAttributesAsync(app, new AttributeMaster
+        {
+            Attributes = [new AttributeDefinition { Name = "作り物の甲" }],
+        });
+
+        attributes.FilterText = "作り物の";
+        attributes.SubmitFilterCommand.Execute(null);
+        await app.SettleAsync();
+
+        Assert.Single(app.Store.Attributes.Load().Attributes);
+        Assert.Equal("作り物の", attributes.FilterText);
     });
 
     [Fact]

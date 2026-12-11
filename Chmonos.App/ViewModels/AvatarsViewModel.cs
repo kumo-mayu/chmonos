@@ -1268,9 +1268,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         : null;
 
     /// <summary>
-    /// 探して足す欄で Enter（か候補を押した）。アバターの候補を選んだ時はその名前で絞るだけで、それ以外の語は素体として足す
-    /// （同じ名前の素体があれば足さずに選んで「既にあります」。大分類・属性の欄の Enter と同じ）。
-    /// 候補が開いている間の Enter は、選ばれている候補（最初の行）を決める（SuggestBox の作り）ので、アバターの名前を含む新しい名前は「追加」で足す
+    /// 探して足す欄で Enter（か候補を押した）。アバターの候補を選んだ時はその名前で絞るだけ。それ以外の語は足さず、
+    /// 同じ名前の素体があれば選んで「既にあります」と言う。足すのは「追加」か Ctrl+Enter（AvatarsView.xaml.cs）。
+    /// 候補が開いている間の Enter は、選ばれている候補（最初の行）を決める（SuggestBox の作り）
     /// </summary>
     public RelayCommand BaseSearchCommitCommand => _baseSearchCommitCommand ??= new RelayCommand(parameter =>
     {
@@ -1298,7 +1298,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        AddBaseAsync(text).Forget();
+        // 候補に無い語は足さない（ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた。足すのは「追加」か Ctrl+Enter）。
+        // 同じ名前の素体があるときだけ、前と同じく選んで「既にあります」と言う（AddBaseAsync は書かずにそこで返る）
+        if (Bases.Any(row => AvatarBaseNames.Same(row.Name, Core.Services.NameText.Normalize(text))))
+        {
+            AddBaseAsync(text).Forget();
+        }
     });
 
     private RelayCommand? _baseSearchCommitCommand;

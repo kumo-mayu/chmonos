@@ -368,8 +368,29 @@ public partial class AvatarsView : UserControl
     {
         if (e.Key == System.Windows.Input.Key.Enter)
         {
-            BaseSearchBox.GetBindingExpression(SuggestBox.TextProperty)?.UpdateSource();
+            e.Handled = HandleBaseSearchEnter(System.Windows.Input.Keyboard.Modifiers);
         }
+    }
+
+    /// <summary>
+    /// 素の Enter は欄（SuggestBox）に任せる（探す・候補を決める）。Ctrl+Enter は「追加」と同じく打った語を素体として足す
+    /// （ユーザ判断 2026-12-11・A1）。候補が開いていても足し、画面の Ctrl+Enter（変換の「確認済みにして次へ」）へは抜けさせない。
+    /// 修飾キーは引数で受ける（実キーボードの状態を読むと試験が左右される）。受けたら true
+    /// </summary>
+    internal bool HandleBaseSearchEnter(System.Windows.Input.ModifierKeys modifiers)
+    {
+        BaseSearchBox.GetBindingExpression(SuggestBox.TextProperty)?.UpdateSource();
+        if (modifiers != System.Windows.Input.ModifierKeys.Control)
+        {
+            return false;
+        }
+
+        if (DataContext is AvatarsViewModel avatars && avatars.AddBaseCommand.CanExecute(null))
+        {
+            avatars.AddBaseCommand.Execute(null);
+        }
+
+        return true;
     }
 
     /// <summary>「追加」は打った語を足す。打ってすぐ押した時の待ちを、コマンドが動く前（Click は Command より先）に流し込む。</summary>

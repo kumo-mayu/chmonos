@@ -86,7 +86,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
         RightItem.ItemReplaced += () => ReloadAsync().Forget();
 
         AddCommand = new RelayCommand(() => AddAsync(FilterText).Forget());
-        SubmitFilterCommand = new RelayCommand(() => SubmitFilterAsync().Forget());
+        SubmitFilterCommand = new RelayCommand(SubmitFilter);
         AskRenameCommand = new RelayCommand(() => AskRenameAsync().Forget(), () => Selected is not null);
         DeleteCommand = new RelayCommand(() => DeleteSelectedAsync().Forget(), () => Selected is not null);
         RefreshCommand = new RelayCommand(() => ReloadAsync().Forget());
@@ -434,8 +434,8 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     public RelayCommand AddCommand { get; }
 
     /// <summary>
-    /// 欄で Enter。打った名前が無ければ足し、あればそれを選ぶ。
-    /// 左の欄は検索と追加の1本（ユーザ指示 2026-10-02）。候補は並べず、足せるときだけ欄の下に「追加」の1行を出す
+    /// 欄で Enter。打った名前があればそれを選び、無くても足さない（足すのは「追加」か Ctrl+Enter。ユーザ判断 2026-12-11・A1）。
+    /// 左の欄は検索と追加の1本（ユーザ指示 2026-10-02）。候補は並べない
     /// </summary>
     public RelayCommand SubmitFilterCommand { get; }
 
@@ -768,16 +768,14 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
         }
     }
 
-    private async Task SubmitFilterAsync()
+    private void SubmitFilter()
     {
-        var existing = TypedExisting;
-        if (existing is not null)
+        // 無い名前でも足さない（ユーザ判断 2026-12-11・A1：探すつもりで部分的な名前のまま押すと足されていた）。
+        // 絞り込みは打った時に済んでいるので、ここで要るのは同じ名前の行を選ぶ事だけ
+        if (TypedExisting is { } existing)
         {
             Selected = existing;
-            return;
         }
-
-        await AddAsync(FilterText);
     }
 
     private async Task AddAsync(string? name)

@@ -590,14 +590,15 @@
                             共通素体を探して足す欄（ユーザ判断 2026-11-20・⑤。前は探す欄と足す欄が縦に2本あった）。タグの管理の小分類の欄と同じく1本にし、右に「追加」。
                             打つと一覧を絞る（素体の名前か、素体に入ったアバターの名前・ID・正式名・呼び方。アバターで当たった行には何で当たったかを添える）。
                             候補は素体に入ったアバターの名前で、探すための物（素体の名前は候補にしない。新しく名付ける欄に今ある名前を並べると重複を誘う・ui-input.md）。
-                            Enter：アバターの候補ならその名前で絞り、ほかの語は素体として足す（同じ名前の素体があれば選んで「既にあります」）。「追加」はいつも足す。
-                            打ってすぐの Enter・「追加」は、結び付けの待ち（Delay=200）を先に流し込む（AvatarsView.xaml.cs。SearchAddBox と同じ）
+                            Enter：アバターの候補ならその名前で絞り、ほかの語は足さない（同じ名前の素体があれば選んで「既にあります」）。
+                            足すのは「追加」か Ctrl+Enter で、候補が開いていても打った語を足す（ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた）。
+                            打ってすぐの Enter・Ctrl+Enter・「追加」は、結び付けの待ち（Delay=200）を先に流し込む（AvatarsView.xaml.cs。SearchAddBox と同じ）
                         -->
                         <DockPanel DockPanel.Dock="Top" Margin="14,12,14,0"
                                    Visibility="{Binding IsBaseMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <Button DockPanel.Dock="Right" Content="追加" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
                                     AutomationProperties.AutomationId="AvatarBaseAdd" Click="BaseAdd_Click"
-                                    ToolTip="打った名前の共通素体を追加します。"
+                                    ToolTip="打った名前の共通素体を追加します（Ctrl + Enter）"
                                     Command="{Binding AddBaseCommand}" />
                             <controls:SuggestBox x:Name="BaseSearchBox" Text="{Binding BaseQuery, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                                  Source="{Binding BaseSearchCandidates}" CommitCommand="{Binding BaseSearchCommitCommand}"
