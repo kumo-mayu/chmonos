@@ -358,7 +358,7 @@ function Get-ChmonosImportResult {
 # 「取り込みを開始」を押して、終わるまで待つ。戻りは掛かった秒と結果（Get-ChmonosImportResult の中身）。
 # 終わりは足跡で見る（命令 ScanFolders の結果が1行増える）。足跡を切って起動したときは、「中断」が押せなくなるのを待つ。
 # -During は待っている間に繰り返し呼ぶ処理（取り込み中に別の画面を開く確かめなど。引数は経った秒）。
-# 頼っている ID：ボタン ImportStart・ImportCancel
+# 頼っている ID：ボタン ImportStart・ImportProgressCancel
 function Start-ChmonosImport {
   param([double]$TimeoutSeconds = 600, [scriptblock]$During)
   $count = { $t = @(Get-ChmonosTrace -Kind 命令 -Like 'ScanFolders*' -Last 100000); if ($t.Count -and $t[0] -like '足跡が無い*') { -1 } else { $t.Count } }
@@ -370,9 +370,9 @@ function Start-ChmonosImport {
   while ($sw.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
     if ($During) { & $During $sw.Elapsed.TotalSeconds } else { Start-Sleep -Milliseconds 300 }
     if ($before -ge 0) { if ((& $count) -gt $before) { $done = $true; break } }
-    # 「中断」は走っている間だけ押せる。押した直後はまだ切り替わっていないので、1秒は待つ
+    # 「中断」（進み具合の欄）は走っている間だけ出る。押した直後はまだ切り替わっていないので、1秒は待つ
     elseif ($sw.Elapsed.TotalSeconds -gt 1) {
-      $cancel = Get-ChmonosById -Id ImportCancel -Scope (Get-ChmonosRoot) | Select-Object -First 1
+      $cancel = Get-ChmonosById -Id ImportProgressCancel -Scope (Get-ChmonosRoot) | Select-Object -First 1
       if (-not $cancel -or -not $cancel.Current.IsEnabled) { $done = $true; break }
     }
   }

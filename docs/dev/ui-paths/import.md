@@ -98,7 +98,6 @@ flowchart LR
 | エクスプローラで開く | 対象・監視・履歴の欄の行 | クリック | 場所を開く | 行がある時。場所が無いと押せない | ImportRowReveal・ImportView.xaml:157・308・593 |
 | 右クリック：エクスプローラで開く／取り込み対象から外す | 対象の欄の行 | 右クリック | 行のボタンと同じ | 同上 | —・ImportView.xaml:133・142 |
 | 開始（実行中は「今の取り込みに追加」） | 対象の欄 | クリック | 対象を全部取り込む／今の取り込みに積む | 対象が1件以上 | ImportStart・ImportView.xaml:182 |
-| 中断 | 対象の欄 | クリック | 取り込みを止める（確かめ無し） | 押せるのは実行中 | ImportCancel・ImportView.xaml:185 |
 | 足りない情報を取得 | 対象の欄 | クリック | 裏の取得を今始める | いつも | ImportFetchMissing・ImportView.xaml:188 |
 | 続きから進む | 対象の欄の青い枠 | クリック | 前回の対象を積んで始める | 中断した記録がある時 | ImportResume・ImportView.xaml:206 |
 | 続きを捨てる | 対象の欄の青い枠 | クリック | 窓で聞いて記録を消す | 同上 | ImportDiscardInterrupted・ImportView.xaml:208 |
@@ -114,7 +113,7 @@ flowchart LR
 | 対象に追加 | 履歴の欄の行 | クリック | 対象に積む。始めない | 行がある時 | ImportHistoryTake・ImportView.xaml:585 |
 | 消す | 履歴の欄の行 | クリック | 履歴から消す（下の帯に「取り込み元に戻す」） | 同上 | ImportHistoryForget・ImportView.xaml:577 |
 | 右クリック：エクスプローラで開く／取り込み対象に追加／履歴から消す | 履歴の欄の行 | 右クリック | 行のボタンと同じ | 同上 | —・ImportView.xaml:562〜572 |
-| 中断 | 進み具合の欄 | クリック | 取り込みを止める | 取り込み中 | ImportProgressCancel・ImportView.xaml:625 |
+| 中断 | 進み具合の欄（「開始」のすぐ下） | クリック | 取り込みを止める（中断はこの1つだけ・2026-12-11） | 取り込み中 | ImportProgressCancel |
 | 未確定を開く | 結果の欄 | クリック | 未確定の画面へ | 未確定・BOOTHに無い物が残った時 | ImportOpenResolve・ImportView.xaml:760 |
 | 壊れたzipがある商品を検索で開く | 結果の欄 | クリック | 検索（他の条件は外す） | 商品に壊れたzipがあった時 | ImportShowBrokenZip・ImportView.xaml:766 |
 | 取り込んだ商品を検索で開く | 結果の欄 | クリック | 検索（取り込み日の新しい順・他の条件は外す） | 新しい商品が増えた時 | ImportShowAdded・ImportView.xaml:771 |
