@@ -118,6 +118,7 @@
                                         <!--
                                             出ていない間は場所を取らない（Collapsed。ユーザ判断 2026-12-11・P5。前は Hidden で文の後ろに常に空きがあった）。
                                             ボタンは文字の行より高く、出た瞬間に欄が伸びて下がずれる（2026-10-06 の手触りの確認）ので、上下の余白を負にして行の高さに収める
+                                            （-8：-4 では出た時に下が数 px ずれた。ViewShot の item-page-avatars-pending と -detected の diff で、ボタンの所だけが違う値）
                                         -->
                                         <Button Content="表示する" Margin="8,-8,0,-8"
                                                 Command="{Binding ShowDetectedAvatarsCommand}"
