@@ -91,7 +91,6 @@ public class SettingsSectionTests
             Assert.True(settings.SectionDisplayOpen);
             Assert.True(settings.SectionOperationOpen);
             Assert.True(settings.SectionImportFetchOpen);
-            Assert.True(settings.SectionHiddenOpen);
             Assert.True(settings.SectionDataOpen);
             Assert.True(settings.SectionAboutOpen);
 

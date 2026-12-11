@@ -13,11 +13,11 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> Settings =>
     [
-        SettingsExcluded("settings-excluded-none", "設定の全体：管理対象から除外したファイルが 0 件", count: 0, open: false),
-        SettingsExcluded("settings-excluded-few", "設定の全体：除外したファイルが 3 件・欄は閉じた形", count: 3, open: false),
-        SettingsExcluded("settings-excluded-many", "設定の全体：除外したファイルが 5,000 件・欄は閉じた形", count: 5000, open: false),
-        SettingsExcluded("settings-excluded-few-open", "設定の「隠したもの」：除外したファイルが 3 件・欄を開いた形", count: 3, open: true),
-        SettingsExcluded("settings-excluded-many-open", "設定の「隠したもの」：除外したファイルが 5,000 件・欄を開いた形（一覧の中だけが流れる）", count: 5000, open: true),
+        SettingsExcluded("hidden-excluded-none", "隠したもの：管理対象から除外したファイルが 0 件", count: 0, open: false),
+        SettingsExcluded("hidden-excluded-few", "隠したもの：除外したファイルが 3 件・欄は閉じた形", count: 3, open: false),
+        SettingsExcluded("hidden-excluded-many", "隠したもの：除外したファイルが 5,000 件・欄は閉じた形", count: 5000, open: false),
+        SettingsExcluded("hidden-excluded-few-open", "隠したもの：除外したファイルが 3 件・欄を開いた形", count: 3, open: true),
+        SettingsExcluded("hidden-excluded-many-open", "隠したもの：除外したファイルが 5,000 件・欄を開いた形（一覧の中だけが流れる）", count: 5000, open: true),
         ResolveExclusionDialog("resolve-exclusion-dialog", "未確定の「除外の解除…」の窓：除外が 5,000 件・2件を選んだ形（一覧の中だけが流れる）", query: null),
         ResolveExclusionDialog("resolve-exclusion-dialog-search", "未確定の「除外の解除…」の窓：探す欄に入れて絞った形", query: "0001"),
         SettingsLongPaths(),
@@ -43,13 +43,12 @@ internal static partial class Scenes
         SettingsFileOrder(),
         SettingsUnityNotice("settings-unity-notice-on", "設定の「操作」の Unity：確認を切り、結果をWindowsの通知で知らせる形", notify: true),
         SettingsUnityNotice("settings-unity-notice-off", "設定の「操作」の Unity：結果を知らせない形（知らせ方は押せず薄い・値は残る）", notify: false),
-        SettingsHiddenItems("settings-hidden-cards", "設定の「隠したもの」：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
-        SettingsHiddenItems("settings-hidden-list", "設定の「隠したもの」：非表示にした商品をリストで出した形", list: true),
+        SettingsHiddenItems("hidden-cards", "隠したもの：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
+        SettingsHiddenItems("hidden-list", "隠したもの：非表示にした商品をリストで出した形", list: true),
         SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "表示"),
         SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と節だけを開いた形", "共通素体"),
         SettingsSearch("settings-search-none", "設定の探す欄：当たる設定が無いときの1行", "ぜったいにない言葉"),
         SettingsSearch("settings-search-empty", "設定の探す欄：空のまま（探す前の形）", ""),
-        SettingsSearchNested(),
         SettingsModification(),
         SettingsSection("settings-about-links","設定の「Chmonos（クモノス）について」：GitHub・マニュアル・辞書の出典のリンク", "Chmonos（クモノス）について"),
         SettingsSection("settings-folders-collapsed", "設定の「取り込みと取得」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "取り込み元の履歴"),
@@ -85,7 +84,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, sectionText)) };
         });
 
-    /// <summary>設定の「隠したもの」：非表示にした商品を検索と同じカード・リストで出す（open.md 172）。</summary>
+    /// <summary>隠したもの（ユーザ判断 2026-12-11 に設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す（open.md 172）。</summary>
     private static Scene SettingsHiddenItems(string name, string description, bool list)
         => new(name, description, async context =>
         {
@@ -99,9 +98,10 @@ internal static partial class Scenes
             }
 
             var main = await context.StartAsync();
-            main.ShowSettings();
-            var settings = context.Screen<SettingsViewModel>();
-            settings.SectionHiddenOpen = true;
+            // カードは検索の写しから作るので、検索が読み終わってから開く（実際のアプリでは起動の後に開く）
+            await context.SettleAsync();
+            main.ShowHidden();
+            var settings = context.Screen<HiddenViewModel>();
             if (list)
             {
                 settings.ShowListCommand.Execute(null);
@@ -109,10 +109,10 @@ internal static partial class Scenes
 
             var root = context.MainWindow();
             await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading && settings.HiddenItems.Count == 5, "設定を読み終わる");
+            await SceneContext.UntilAsync(() => !settings.IsLoading && settings.HiddenItems.Count == 5, "隠したものを読み終わる");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "隠したもの")) };
+            return new Shot(root) { Focus = () => Look.View<HiddenView>(root), FocusMargin = 0 };
         });
 
     /// <summary>設定の「操作」の Unity：確認・結果を知らせる（親）・知らせ方（子の繋がったボタン）。親が切れている間は子が薄い（open.md 167）</summary>
@@ -517,19 +517,17 @@ internal static partial class Scenes
 
     /// <summary>
     /// 操作の結果の知らせを、欄・ボタン・見出しの近くへ出す前と後（2026-10-04）。2枚を比べて、下の物が動かないことを見る。
-    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、除外を1件解除し、書き出しの結果を出す
+    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は 2026-12-11 から隠したものの画面）
     /// </summary>
     private static Scene SettingsNotes(string name, string title, bool shown)
         => new(name, title, async context =>
         {
-            await SeedExcludedAsync(context, 3);
             var main = await context.StartAsync();
             main.ShowSettings();
             var settings = context.Screen<SettingsViewModel>();
-            settings.IsExcludedExpanded = true;
             var root = context.MainWindow();
             await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading && settings.ExcludedList.CountText == "3 件", "設定を読み終わる");
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
 
             if (shown)
             {
@@ -541,10 +539,8 @@ internal static partial class Scenes
                 settings.ResetPaneWidthsCommand.Execute(null);
                 settings.AssignShortcut(settings.ShortcutRows[0], "Ctrl+Shift+F9");
                 settings.AssignShortcut(settings.ShortcutRows[1], "Ctrl+Shift+F9");
-                settings.ExcludedList.Rows[0].LiftCommand.Execute(null);
                 main.BeginStoreJob(StoreJobKind.Export, "バックアップを書き出しています…");
                 main.EndStoreJob(new StoreJobOutcome("バックアップに 5,678 ファイル（1.2 GB）を書き出しました。", @"D:\作り物\Chmonos-backup-20261001-1200.zip"));
-                await SceneContext.UntilAsync(() => settings.ExcludedList.CountText == "2 件", "除外が1件減る");
             }
 
             await context.SettleAsync();
@@ -620,42 +616,22 @@ internal static partial class Scenes
         {
             await SeedExcludedAsync(context, count);
             var main = await context.StartAsync();
-            main.ShowSettings();
-            var settings = context.Screen<SettingsViewModel>();
+            main.ShowHidden();
+            var settings = context.Screen<HiddenViewModel>();
 
             // 開閉はアプリを閉じるまで覚える（静的）。場面はプロセスごとに分かれるので、ここで決めれば前の場面を持ち越さない
             settings.IsExcludedExpanded = open;
             var root = context.MainWindow();
             await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "隠したものを読み終わる");
             await SceneContext.UntilAsync(() => settings.ExcludedList.CountText == $"{count} 件", "除外の件数が出る");
             await context.SettleAsync();
 
-            return open
-                ? new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "どれも普段の画面には表示されません")) }
-                : new Shot(root) { Focus = () => Look.View<SettingsView>(root), FocusMargin = 0 };
+            return new Shot(root) { Focus = () => Look.View<HiddenView>(root), FocusMargin = 0 };
         })
         {
-            Height = open ? 800 : SettingsHeight,
+            Height = 800,
         };
-
-    /// <summary>設定の探す欄で、畳んだ入れ子の三角（除外したファイル）の中の字に当たる形。探している間だけ三角が開く。</summary>
-    private static Scene SettingsSearchNested()
-        => new("settings-search-nested", "設定の探す欄：畳んだ入れ子の三角（除外したファイル）の中の字「ファイル名で探す」に当たり、その三角だけが開いた形", async context =>
-        {
-            await SeedExcludedAsync(context, 3);
-            var main = await context.StartAsync();
-            main.ShowSettings();
-            var settings = context.Screen<SettingsViewModel>();
-            settings.IsExcludedExpanded = false;
-            var root = context.MainWindow();
-            await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
-            await SceneContext.UntilAsync(() => settings.ExcludedList.CountText == "3 件", "除外の件数が出る");
-            settings.SearchText = "ファイル名で探す";
-            await context.SettleAsync();
-            return new Shot(root);
-        });
 
     /// <summary>未確定の「除外の解除…」の窓（open.md 132）。中身は設定の欄と同じ部品なので、窓の大きさの中で一覧が伸びるかを見る。</summary>
     private static Scene ResolveExclusionDialog(string name, string title, string? query)

@@ -1030,7 +1030,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
             if (_excluded.Hidden > 0)
             {
-                lines.Add($"非表示にしている商品が {_excluded.Hidden} 件あります。設定の「非表示にした商品」から戻せます。");
+                lines.Add($"非表示にしている商品が {_excluded.Hidden} 件あります。「隠したもの」から戻せます。");
             }
 
             if (_excluded.Adult > 0)
@@ -1042,9 +1042,14 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    public bool HasExcluded => _excluded.Hidden > 0 || _excluded.Adult > 0;
+    // 非表示は隠したものの画面、R-18 は設定の「表示」で戻す（ユーザ判断 2026-12-11：隠したものを設定から独立した画面にした）
+    public bool HasHiddenExcluded => _excluded.Hidden > 0;
+
+    public bool HasAdultExcluded => _excluded.Adult > 0;
 
     public RelayCommand ShowSettingsCommand => _main.ShowSettingsCommand;
+
+    public RelayCommand ShowHiddenCommand => _main.ShowHiddenCommand;
 
     private long _totalBytes;
 
@@ -1193,8 +1198,9 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
         OnPropertyChanged(nameof(CountText));
         OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(HasHiddenExcluded));
+        OnPropertyChanged(nameof(HasAdultExcluded));
         OnPropertyChanged(nameof(EmptyReasonText));
-        OnPropertyChanged(nameof(HasExcluded));
     }
 
     private void OpenBooth()

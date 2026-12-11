@@ -148,7 +148,7 @@
 
 | `screen` | 画面 | `target` |
 |---|---|---|
-| `search`・`import`・`resolve`・`inbox`・`shops`・`stats`・`settings` | 検索・取り込み・未確定・通知・ショップの一覧・統計・設定 | null |
+| `search`・`import`・`resolve`・`inbox`・`shops`・`stats`・`settings`・`hidden` | 検索・取り込み・未確定・通知・ショップの一覧・統計・設定・隠したもの（2026-12-11 に設定から独立した画面） | null |
 | `item` | 商品ページ | `item` |
 | `edit` | 編集（今の商品） | `item` |
 | `shop` | ショップのページ | `shop`（`/v1/shops/{key}` の key） |

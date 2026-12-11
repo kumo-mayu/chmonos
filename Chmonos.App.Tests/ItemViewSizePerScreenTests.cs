@@ -27,7 +27,7 @@ public class ItemViewSizePerScreenTests
         size.ListRowHeight = 80;
 
         // 覚えていない画面は1つの値で開く
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         Assert.Equal(228, CardMetrics.Width);
         Assert.Equal(52, size.ListRowHeight);
@@ -38,7 +38,7 @@ public class ItemViewSizePerScreenTests
         Assert.Equal(300, CardMetrics.Width);
         Assert.Equal(80, size.ListRowHeight);
 
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         Assert.Equal(180, CardMetrics.Width);
     });
@@ -65,7 +65,7 @@ public class ItemViewSizePerScreenTests
         ItemViewSize.Current.CardWidth = 300;
 
         // 書くまでの 0.4 秒を待たずに移り、閉じる前の書き出しで書く
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await ItemViewSize.Current.FlushAsync();
         await app.SettleAsync();
 
@@ -87,7 +87,7 @@ public class ItemViewSizePerScreenTests
         });
 
         Assert.Equal(300, CardMetrics.Width);
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         Assert.Equal(228, CardMetrics.Width);
     });
@@ -98,7 +98,7 @@ public class ItemViewSizePerScreenTests
         var main = await StartAsync(app, settings => settings with { ItemViewSizePerScreen = false });
         ItemViewSize.Current.CardWidth = 300;
 
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         Assert.Equal(300, CardMetrics.Width);
 
@@ -126,7 +126,7 @@ public class ItemViewSizePerScreenTests
         await app.SettleAsync();
 
         // 前に覚えていた画面ごとの値は捨て、今の値（260）で開く
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         Assert.Equal(260, CardMetrics.Width);
         Assert.True(app.Services.Settings.ItemViewSizePerScreen);
@@ -167,7 +167,7 @@ public class ItemViewSizePerScreenTests
 
         Assert.True(ItemViewSize.Current.PerScreen);
         Assert.Equal(300, app.Services.Settings.ItemViewSizes!["search"].CardWidth);
-        main.ShowSettingsCommand.Execute(null);
+        main.ShowHiddenCommand.Execute(null);
         await app.SettleAsync();
         main.ShowSearchCommand.Execute(null);
         await app.SettleAsync();

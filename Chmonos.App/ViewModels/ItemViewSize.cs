@@ -109,7 +109,8 @@ public sealed class ItemViewSize : ViewModelBase
         TagManageViewModel => "tag",
         AttributeManageViewModel => "attribute",
         AvatarsViewModel => "avatar",
-        SettingsViewModel => "settings-hidden",
+        // 設定の節だった頃の名前のまま（変えると、利用者が選んでいた大きさが既定へ戻る）
+        HiddenViewModel => "settings-hidden",
         _ => null,
     };
 

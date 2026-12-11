@@ -128,6 +128,7 @@ public sealed partial class MainViewModel : ViewModelBase
         ShowSettingsCommand = new RelayCommand(Unless<SettingsViewModel>(ShowSettings));
         ShowTagManageCommand = new RelayCommand(Unless<TagManageViewModel>(ShowTagManage));
         ShowAttributeManageCommand = new RelayCommand(Unless<AttributeManageViewModel>(ShowAttributeManage));
+        ShowHiddenCommand = new RelayCommand(Unless<HiddenViewModel>(ShowHidden));
         ToggleNavCommand = new RelayCommand(ToggleNav);
         ApplyPendingCommand = new RelayCommand(() => ReloadLibraryAsync().Forget());
 
@@ -596,6 +597,13 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void ShowAttributeManage() => CurrentViewModel = new AttributeManageViewModel(_services, this);
 
+    /// <summary>隠したもの（ユーザ判断 2026-12-11：設定から外し、管理の並びに独立した画面として置く）。</summary>
+    public RelayCommand ShowHiddenCommand { get; }
+
+    public bool IsHiddenActive => CurrentViewModel is HiddenViewModel;
+
+    public void ShowHidden() => CurrentViewModel = new HiddenViewModel(_services, this);
+
     /// <summary>要確認の未読件数。「新しく起きたこと」なので、0のときはバッジ自体を出さない。</summary>
     public int UnreadCount
     {
@@ -796,6 +804,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsSettingsActive));
                 OnPropertyChanged(nameof(IsTagManageActive));
                 OnPropertyChanged(nameof(IsAttributeManageActive));
+                OnPropertyChanged(nameof(IsHiddenActive));
                 OnPropertyChanged(nameof(CanGoBack));
                 OnPropertyChanged(nameof(BackButtonText));
                 OnPropertyChanged(nameof(CanGoForward));

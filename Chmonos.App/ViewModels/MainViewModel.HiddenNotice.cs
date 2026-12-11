@@ -3,7 +3,7 @@ namespace Chmonos.App.ViewModels;
 /// <summary>
 /// 主画面：カードの右クリックで非表示にした商品の知らせと、その場での解除（点検 2026-09-23・動線の点検 B2）。
 ///
-/// 非表示は設定の「非表示にした商品」から戻せる＝取り返しがつくので、窓で聞かない（戻せるものまで聞くと、
+/// 非表示は「隠したもの」から戻せる＝取り返しがつくので、窓で聞かない（戻せるものまで聞くと、
 /// 聞かれること自体が読み飛ばされる。ui-dialogs.md「何回聞くか」）。ただ前は黙ってカードが消えるだけで、
 /// 戻し方が画面のどこにも出ていなかった。登録の知らせと同じ帯に、戻す場所と「非表示を解除」を出す。
 ///
@@ -21,8 +21,8 @@ public sealed partial class MainViewModel
     public string HiddenNoticeText => _hidden.Count switch
     {
         0 => string.Empty,
-        1 => $"「{_hidden[0].Name}」を非表示にしました。設定の「非表示にした商品」から戻せます。",
-        _ => $"「{_hidden[0].Name}」ほか {_hidden.Count - 1} 件を非表示にしました。設定の「非表示にした商品」から戻せます。",
+        1 => $"「{_hidden[0].Name}」を非表示にしました。「隠したもの」から戻せます。",
+        _ => $"「{_hidden[0].Name}」ほか {_hidden.Count - 1} 件を非表示にしました。「隠したもの」から戻せます。",
     };
 
     public RelayCommand UnhideRecentCommand => _unhideRecent ??= new RelayCommand(() => UnhideRecentAsync().Forget());
