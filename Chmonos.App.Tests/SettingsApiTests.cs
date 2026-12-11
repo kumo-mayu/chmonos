@@ -379,12 +379,7 @@ public sealed class SettingsApiTests
         Assert.Equal([ApiScopes.Watch], app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
 
         row = settings.ApiClients.First();
-        row.AllowAllWatchesCommand.Execute(null);
-        await app.SettleAsync();
-        Assert.Equal(ApiScopes.Watches, app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
-
-        row = settings.ApiClients.First();
-        row.ClearAllWatchesCommand.Execute(null);
+        row.Watches.Single().IsChecked = false;
         await app.SettleAsync();
         Assert.Empty(app.Services.Store.ApiClients.Load().Clients.Single(client => client.Id == "a1").Scopes);
         settings.OnLeaving();

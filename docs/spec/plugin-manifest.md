@@ -11,7 +11,7 @@
   "name": "試着チェッカー",
   "version": "0.4.0",
   "namespace": "outfit-checker",
-  "scopes": ["tags", "extensions", "watch.itemOpened"],
+  "scopes": ["edit", "watch"],
   "schema": { "label": "試着チェッカー", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ] },
   "menu": { "items": [ { "id": "preview", "label": "衣装をプレビュー", "where": ["item"], "needs": ["itemId", "unityPackages"] } ] },
   "launch": { "args": ["--from-chmonos"] } }
@@ -22,9 +22,9 @@
 | `manifestVersion` | 今は `1` だけ。無い → 400 `manifestVersionRequired`、ほかの値・型 → 400 `unknownManifestVersion` | 400（必須） |
 | `name` | `request` の `name`（1〜64字・制御文字なし・`invalidName`） | 400 `invalidName` |
 | `version` | 1〜32字・制御文字なし（`invalidVersion`）。窓と設定に出すだけで、比べない（本人の確かめにならない） | 出さない |
-| `namespace` | `request` の `namespace`（`invalidNamespace`。`extensions` を求めて無ければ `namespaceRequired`） | 名乗らない |
+| `namespace` | `request` の `namespace`（`invalidNamespace`） | 名乗らない |
 | `scopes` | `request` の `scopes`（`unknownScope`・`read` は落とす・重なりを除き決まった順） | 読み取りだけ |
-| `schema` | `PUT …/schema` の体（`ExtensionSchemas.Check`。`invalidSchema`・`invalidField`・`duplicateField` など同じ code）。`namespace` と `extensions` が要る（無ければ `extensionsRequired`） | 触らない |
+| `schema` | `PUT …/schema` の体（`ExtensionSchemas.Check`。`invalidSchema`・`invalidField`・`duplicateField` など同じ code）。`namespace` が要る（無ければ `namespaceRequired`。`part` は `schema`。2026-12-11 まで `extensionsRequired`） | 触らない |
 | `menu` | `PUT /v1/plugin/menu` の体（`PluginMenus.Parse`。`invalidLabel`・`unknownWhere` など同じ code。押した時に聞く `ask` は [plugin-menu-ask.md](plugin-menu-ask.md)） | 触らない |
 | `launch` | 下の「launch」 | 起動しない |
 
@@ -72,7 +72,7 @@
 - 窓の情報（`ApiClientRequestInfo.Manifest`）に欄・メニュー・起動を載せる。窓の ViewModel は版・欄（表示名と人も直せるか）・メニューの項目（許し直しの窓の行と同じ形）・起動のコマンドライン全体（exe を引けない・ブラウザのページ・UNC なら出さない）を用意する。窓の見た目は下の「窓」。
 - **書く順は行が先・宣言が後**：結果を取った時（`…/request/result`）、`AddAsync` の錠の中で今の照らし直し（同じソフトの行・名前空間の持ち主）に欄の型（`Replace` を今の宣言に当てる）を足し、通れば行を書く。行には人が許した `scopes`・求めた `askedScopes`・manifest の `menu`（窓で人が見たので別に聞き直さない）・許した起動（`launch`。[plugin-launch.md](plugin-launch.md)「控え」）を書く。合わなければ行も宣言も書かず、トークンも渡さない（404 `requestNotFound`。窓の間に型が合わなくなった・行が変わった）。
 - その後に `UiCommand.ChangeExtensionSchema` で `schema.json` を書く（錠の中で `Replace`。変化の知らせ kind `extensions`）。書けなかった時はトークンは渡し、答えに `"schema": "failed"` と `"schemaCode"`（`fieldTypeChanged` など）を添える。ソフトは宣言を送り直す。
-- [決定]（2026-11-30。作る担当の案）人が窓で「ソフトの情報の置き場」（`extensions`）を外したら、宣言は書かずに `"schema": "failed"`・`"schemaCode": "scopeNotGranted"`。
+- 自分の置き場は許可のチェック無しで許す（2026-12-11）ので、承認すれば宣言を書く（前は窓で `extensions` を外すと `"schemaCode": "scopeNotGranted"`）。
 - `launch` は許した時に、接続の exe と指紋と一緒に行へ控える（[plugin-launch.md](plugin-launch.md)「控え」）。
 - 誤りの答え（problem+json）に `part` を出す（`ProblemAnswer.Part`。仕様書の `ProblemDetails` にも `part` を足した）。
 

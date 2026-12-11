@@ -522,7 +522,7 @@ public sealed partial class SettingsViewModel
         }).Forget();
 
     /// <summary>
-    /// 一組の種類をまとめて許す・外す。1回の書き込みにして読み直しも1回（11回書くと、そのたびに動いている API が読み直す）。
+    /// 一組の種類をまとめて許す・外す。1回の書き込みにして読み直しも1回（1つずつ書くと、そのたびに動いている API が読み直す）。
     /// 並べ直しは <see cref="ApiScopes.All"/> の順で、別の組の許しは残す
     /// </summary>
     private void SetApiClientScopes(ApiClientRow row, IReadOnlyList<string> group, bool allow)
@@ -723,17 +723,11 @@ public sealed class ApiClientRow
 
         AllowAllScopesCommand = new RelayCommand(() => SetGroup(Scopes, true));
         ClearAllScopesCommand = new RelayCommand(() => SetGroup(Scopes, false));
-        AllowAllWatchesCommand = new RelayCommand(() => SetGroup(Watches, true));
-        ClearAllWatchesCommand = new RelayCommand(() => SetGroup(Watches, false));
     }
 
     public RelayCommand AllowAllScopesCommand { get; }
 
     public RelayCommand ClearAllScopesCommand { get; }
-
-    public RelayCommand AllowAllWatchesCommand { get; }
-
-    public RelayCommand ClearAllWatchesCommand { get; }
 
     public string Id => _record.Id;
 

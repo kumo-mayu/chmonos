@@ -450,14 +450,14 @@ public static class ApiScopes
     /// </summary>
     public static string WatchOf(string kind) => Watch;
 
-    /// <summary>画面に出す名前（窓と設定の一覧）。</summary>
+    /// <summary>画面に出す名前（窓と設定の一覧）。見張りは「知らせる操作」の見出しの下に1つだけ並ぶので、名前ではなく中身を書く。</summary>
     public static string Label(string scope) => scope switch
     {
         Edit => "商品・分類の編集",
         Organize => "改変とタグの整理",
         Unity => "Unityへ送る",
         Open => "画面・エクスプローラで開く",
-        Watch => "操作の知らせ",
+        Watch => "開いた商品・選んだ商品・開いている画面など",
         _ => scope,
     };
 }

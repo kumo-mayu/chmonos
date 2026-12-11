@@ -1233,18 +1233,9 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                    <!-- 知らせる操作（plan 44）。データを変えないので、変更のチェックとは行を分ける -->
-                                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,3">
-                                                        <TextBlock Text="知らせる操作" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                                        <Button Content="すべて許可" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
-                                                                AutomationProperties.AutomationId="Settings.ApiClientWatchAllow"
-                                                                AutomationProperties.Name="{Binding Name, StringFormat={}{0}の知らせる操作をすべて許可}"
-                                                                Command="{Binding AllowAllWatchesCommand}" />
-                                                        <Button Content="すべて外す" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
-                                                                AutomationProperties.AutomationId="Settings.ApiClientWatchClear"
-                                                                AutomationProperties.Name="{Binding Name, StringFormat={}{0}の知らせる操作をすべて外す}"
-                                                                Command="{Binding ClearAllWatchesCommand}" />
-                                                    </StackPanel>
+                                                    <!-- 知らせる操作（plan 44）。データを変えないので、変更のチェックとは行を分ける。
+                                                         許可は1つ（watch）なので「すべて許可・すべて外す」は置かない -->
+                                                    <TextBlock Text="知らせる操作" Style="{StaticResource Caption}" Margin="0,2,0,3" />
                                                     <ItemsControl ItemsSource="{Binding Watches}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
