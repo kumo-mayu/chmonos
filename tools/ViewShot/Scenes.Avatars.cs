@@ -89,19 +89,21 @@ internal static partial class Scenes
         }),
 
         // 右の欄の ID（押すとコピー。メモ9-②）と「BOOTHの名前に戻す」（メモ9-③）
-        new Scene("avatars-detail", "アバターの管理：名前を付けた持っているアバターを選んだ右の欄（ID・BOOTHの名前に戻す）", async context =>
+        new Scene("avatars-detail", "アバターの管理：名前を付けた持っているアバターを選んだ右の欄の「詳細・判定」（見出しの BOOTHの名前に戻す・ID）", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
             avatars.ShowListCommand.Execute(null);
             avatars.Selected = avatars.Rows.First(row => row.ItemId == OwnedAvatarId);
+            avatars.AvatarTab = AvatarsViewModel.JudgeTab;
             await context.SettleAsync();
             await CheckRowMenuAsync(context, root, avatars);
             return new Shot(root);
         }),
 
         // 欄の下の知らせ（2026-10-04 担当NA）。出る前と出た後を撮って diff し、下の物が動かないことを見る
-        new Scene("avatars-notice-off", "アバターの管理：欄の下の知らせが出ていない右の欄（呼び方を開いてある）", context => AvatarNoticeAsync(context, show: false)),
-        new Scene("avatars-notice-on", "アバターの管理：欄の下の知らせが出た右の欄（名前・ID・素体・呼び方・改変・メモ・所有・扱い）", context => AvatarNoticeAsync(context, show: true)),
+        new Scene("avatars-notice-off", "アバターの管理：欄の下の知らせが出ていない右の欄の「詳細・判定」（呼び方を開いてある）", context => AvatarNoticeAsync(context, show: false, AvatarsViewModel.JudgeTab)),
+        new Scene("avatars-notice-on", "アバターの管理：欄の下の知らせが出た右の欄の「詳細・判定」（見出しの名前・所有、ID・呼び方・扱い）", context => AvatarNoticeAsync(context, show: true, AvatarsViewModel.JudgeTab)),
+        new Scene("avatars-notice-on-overview", "アバターの管理：欄の下の知らせが出た右の欄の「概要・改変」（見出しの名前・所有、素体・改変・メモ）", context => AvatarNoticeAsync(context, show: true, AvatarsViewModel.OverviewTab)),
         new Scene("avatars-base-notice-off", "アバターの管理：素体を見ているときの欄の下の知らせが出ていない所", context => AvatarBaseNoticeAsync(context, show: false)),
         new Scene("avatars-base-notice-on", "アバターの管理：素体を見ているときの欄の下の知らせが出た所（追加の欄・名前・商品）", context => AvatarBaseNoticeAsync(context, show: true)),
         new Scene("avatars-status", "アバターの管理：検出の結果の長い文を、上の段の下に折り返して全部出した所", async context =>
@@ -147,11 +149,12 @@ internal static partial class Scenes
         }),
     ];
 
-    private static async Task<Shot> AvatarNoticeAsync(SceneContext context, bool show)
+    private static async Task<Shot> AvatarNoticeAsync(SceneContext context, bool show, string tab)
     {
         var (avatars, root) = await OpenAvatarsAsync(context);
         avatars.ShowListCommand.Execute(null);
         avatars.Selected = avatars.Rows.First(row => row.ItemId == OwnedAvatarId);
+        avatars.AvatarTab = tab;
         avatars.IsAliasesExpanded = true;
         await context.SettleAsync();
 

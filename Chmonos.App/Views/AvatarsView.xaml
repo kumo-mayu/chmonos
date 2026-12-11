@@ -1073,45 +1073,12 @@
                         </Style>
                     </DockPanel.Style>
                     <!--
-                        変換の決めるボタンは右の欄の下端に固定する（ユーザ判断 2026-12-11・A2：スクロールせず続けて片付けられるように）。
-                        前はカードの最後にあり、プロファイルの多い商品や幅900では流さないと見えなかった。幅はカードと同じ読む幅で中央に寄せる
+                        アバターの右の欄の上の固定の見出し（ユーザ判断 2026-12-11・A2）：絵・表示名（変更）・正式名・所持・開くボタン。流しても見出しとタブは残る。
+                        下に2つのタブ（設定のカテゴリ一覧・統計のタブと同じ作法。選んだタブはアプリを閉じるまで覚える）
                     -->
-                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
-                            Padding="24,10,24,4" AutomationProperties.AutomationId="AvatarsConversionActions"
-                            Visibility="{Binding ShowsConversionDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-    <WrapPanel MaxWidth="{StaticResource ReadingMaxWidth}" HorizontalAlignment="Stretch">
-                            <!-- 確認待ちが無いと押せない（ユーザ判断 2026-11-09）。押せない理由を吹き出しで言う -->
-                            <Button Content="確認済みにして次へ" Margin="0,0,8,6"
-                                    Command="{Binding DecideSuggestedCommand}"
-                                    AutomationProperties.AutomationId="AvatarsConversionDecide"
-                                    ToolTipService.ShowOnDisabled="True">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-                                        <Setter Property="ToolTip" Value="確認待ちを確認済みにして、次の商品へ進みます。" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding ConversionEditor.UnconfirmedCount}" Value="0">
-                                                <Setter Property="ToolTip" Value="確認待ちのつなぎ先がありません。" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                            <Button Content="プロファイルではない" Margin="0,0,8,6"
-                                    Command="{Binding MarkNotProfileCommand}"
-                                    AutomationProperties.AutomationId="AvatarsConversionNotProfile"
-                                    ToolTip="プロファイルとして扱わないようにして、次の商品へ進みます。" />
-                            <Button Content="後で" Margin="0,0,8,6"
-                                    Command="{Binding LaterCommand}"
-                                    AutomationProperties.AutomationId="AvatarsConversionLater"
-                                    ToolTip="何も変えずに、次の商品へ進みます。" />
-                        </WrapPanel>
-                    </Border>
-                <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
-                    <!-- 文章と入力が主なので最大幅で止め、中央に寄せる（ユーザ判断 2026-09-23。広い窓で枠だけ横に伸び、中身は左に寄っていた） -->
-                    <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
-
-                        <Border Style="{StaticResource Card}" Padding="22,18"
-                                Visibility="{Binding ShowsAvatarDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <Border DockPanel.Dock="Top" Padding="24,20,24,0" Visibility="{Binding ShowsAvatarDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
+                            <Border Style="{StaticResource Card}" Padding="22,18,22,14">
                             <StackPanel>
                                 <Grid x:Name="AvatarHeadGrid" SizeChanged="AvatarHeadGrid_SizeChanged">
                                     <Grid.ColumnDefinitions>
@@ -1181,29 +1148,6 @@
                                         <TextBlock DataContext="{Binding AvatarNameNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0"
                                                    AutomationProperties.AutomationId="AvatarNameNote" />
                                         <RichTextBox Style="{StaticResource SelectableBody}" controls:SelectableText.FitWidth="True" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="4,2,0,0" MaxWidth="620" HorizontalAlignment="Left" controls:SelectableText.LineHeight="16" AutomationProperties.Name="{Binding SelectedBoothName}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding SelectedBoothName}" Visibility="{Binding HasSelectedBoothName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                        <WrapPanel Margin="6,6,0,0">
-                                            <!--
-                                                ID そのものを押すとコピー（メモ9-②）。商品ページの ID と同じ作り（Hyperlink・下線なし・同じ吹き出し）。
-                                                色も商品ページに揃える（前の TextFaint より1段濃い TextMuted。押せる物を薄すぎる色で出さない）
-                                            -->
-                                            <TextBlock Style="{StaticResource Mono}" FontSize="11.5" ToolTip="{Binding IdCopyTip}">
-                                                <Hyperlink Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}" TextDecorations="{x:Null}"
-                                                           AutomationProperties.AutomationId="AvatarIdCopy"
-                                                           Foreground="{DynamicResource TextMuted}">
-                                                    <Run Text="{Binding SelectedIdText, Mode=OneWay}" />
-                                                </Hyperlink>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding SelectedCategoryText}" Style="{StaticResource Caption}"
-                                                       Margin="14,0,0,0" />
-                                            <TextBlock Text="{Binding SelectedCheckedText}" Style="{StaticResource Caption}"
-                                                       Margin="14,0,0,0" VerticalAlignment="Center" />
-                                            <!-- 判定の根拠（カテゴリ・最終確認）を疑うときの逃げ道なので、その横に置く（U17） -->
-                                            <Button Content="商品情報を取り直す" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
-                                                    Command="{Binding RecheckCommand}"
-                                                    ToolTip="BOOTHから取り直します。商品のファイルはダウンロードしません。" />
-                                        </WrapPanel>
-                                        <TextBlock DataContext="{Binding IdNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0"
-                                                   AutomationProperties.AutomationId="AvatarIdNote" />
 
                                         <!--
                                             名前が取れない項目のための欄。BOOTHが404を返すと
@@ -1264,9 +1208,8 @@
                                     </WrapPanel>
                                 </Grid>
 
-                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,16,0,14" />
 
-                                <WrapPanel>
+                                <WrapPanel Margin="0,12,0,0">
                                     <TextBlock Text="{Binding SelectedCountText}" Style="{StaticResource Mono}" FontSize="12"
                                                VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding SelectedOwnedText}" Style="{StaticResource Caption}" Margin="18,0,0,0"
@@ -1282,11 +1225,112 @@
                                     <TextBlock DataContext="{Binding OwnedNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
                                                Margin="10,0,0,0" VerticalAlignment="Center" MaxWidth="320" />
                                 </WrapPanel>
+                            </StackPanel>
+                            </Border>
+                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Margin="0,10,0,0">
+                                <ListBox x:Name="AvatarTabList" ItemsSource="{Binding AvatarTabs}"
+                                         SelectedValuePath="Key" SelectedValue="{Binding AvatarTab, Mode=TwoWay}"
+                                         BorderThickness="0" Background="Transparent" Padding="0,2"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         PreviewKeyDown="AvatarTabs_PreviewKeyDown"
+                                         AutomationProperties.AutomationId="AvatarDetailTabs" AutomationProperties.Name="アバターの詳細の表示">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                            <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作） -->
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:AvatarsTabRow}">
+                                            <TextBlock Margin="8,5" Text="{Binding Label}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                    <!--
+                        変換の決めるボタンは右の欄の下端に固定する（ユーザ判断 2026-12-11・A2：スクロールせず続けて片付けられるように）。
+                        前はカードの最後にあり、プロファイルの多い商品や幅900では流さないと見えなかった。幅はカードと同じ読む幅で中央に寄せる
+                    -->
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
+                            Padding="24,10,24,4" AutomationProperties.AutomationId="AvatarsConversionActions"
+                            Visibility="{Binding ShowsConversionDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+    <WrapPanel MaxWidth="{StaticResource ReadingMaxWidth}" HorizontalAlignment="Stretch">
+                            <!-- 確認待ちが無いと押せない（ユーザ判断 2026-11-09）。押せない理由を吹き出しで言う -->
+                            <Button Content="確認済みにして次へ" Margin="0,0,8,6"
+                                    Command="{Binding DecideSuggestedCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionDecide"
+                                    ToolTipService.ShowOnDisabled="True">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                        <Setter Property="ToolTip" Value="確認待ちを確認済みにして、次の商品へ進みます。" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ConversionEditor.UnconfirmedCount}" Value="0">
+                                                <Setter Property="ToolTip" Value="確認待ちのつなぎ先がありません。" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="プロファイルではない" Margin="0,0,8,6"
+                                    Command="{Binding MarkNotProfileCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionNotProfile"
+                                    ToolTip="プロファイルとして扱わないようにして、次の商品へ進みます。" />
+                            <Button Content="後で" Margin="0,0,8,6"
+                                    Command="{Binding LaterCommand}"
+                                    AutomationProperties.AutomationId="AvatarsConversionLater"
+                                    ToolTip="何も変えずに、次の商品へ進みます。" />
+                        </WrapPanel>
+                    </Border>
+                <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+                    <!-- 文章と入力が主なので最大幅で止め、中央に寄せる（ユーザ判断 2026-09-23。広い窓で枠だけ横に伸び、中身は左に寄っていた） -->
+                    <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
 
+                        <Border Style="{StaticResource Card}" Padding="22,18"
+                                Visibility="{Binding ShowsAvatarDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <StackPanel>
+
+
+                                <!--
+                                    2つのタブ（ユーザ判断 2026-12-11・A2）：「概要・改変」は普段使う物（共通素体・改変・メモ）、「詳細・判定」は辞書の手入れ（判定の根拠・呼び方・変換の組・アバターかどうか）。
+                                    前は1枚のカードに全部を線で区切って並べていた（2026-11-27・案A）。選んでいない側は隠すだけ
+                                -->
+                                <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" AutomationProperties.AutomationId="AvatarJudgePanel">
+                                        <WrapPanel>
+                                            <!--
+                                                ID そのものを押すとコピー（メモ9-②）。商品ページの ID と同じ作り（Hyperlink・下線なし・同じ吹き出し）。
+                                                色も商品ページに揃える（前の TextFaint より1段濃い TextMuted。押せる物を薄すぎる色で出さない）
+                                            -->
+                                            <TextBlock Style="{StaticResource Mono}" FontSize="11.5" ToolTip="{Binding IdCopyTip}">
+                                                <Hyperlink Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}" TextDecorations="{x:Null}"
+                                                           AutomationProperties.AutomationId="AvatarIdCopy"
+                                                           Foreground="{DynamicResource TextMuted}">
+                                                    <Run Text="{Binding SelectedIdText, Mode=OneWay}" />
+                                                </Hyperlink>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding SelectedCategoryText}" Style="{StaticResource Caption}"
+                                                       Margin="14,0,0,0" />
+                                            <TextBlock Text="{Binding SelectedCheckedText}" Style="{StaticResource Caption}"
+                                                       Margin="14,0,0,0" VerticalAlignment="Center" />
+                                            <!-- 判定の根拠（カテゴリ・最終確認）を疑うときの逃げ道なので、その横に置く（U17） -->
+                                            <Button Content="商品情報を取り直す" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
+                                                    Command="{Binding RecheckCommand}"
+                                                    ToolTip="BOOTHから取り直します。商品のファイルはダウンロードしません。" />
+                                        </WrapPanel>
+                                        <TextBlock DataContext="{Binding IdNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0"
+                                                   AutomationProperties.AutomationId="AvatarIdNote" />
                                 <!-- どの経路で見つかったか。判定の根拠なので隠さない -->
                                 <TextBlock Text="{Binding SelectedSeenAsText}" Style="{StaticResource Caption}" Margin="0,8,0,0"
                                            TextWrapping="Wrap" />
-
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding ShowsAvatarOverview, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" AutomationProperties.AutomationId="AvatarOverviewPanel">
                                 <!--
                                     共通素体（U19）。説明は置かない（ユーザ判断 2026-09-17：使う人は分かっている）。
                                     基本は1つの素体にしか入らないので、候補を押せばそのまま入る。矢印キーで候補を見ているだけでは入れず、Enter で入れる
@@ -1300,7 +1344,6 @@
                                     節の頭に線を引き、見出しの上の余白を 14 にそろえる。節ごとにカードを分ける案は縦が伸び、幅 900 の変換で
                                     決めるボタンが下へ落ちたので、カードは1枚のまま（ユーザ判断 2026-11-27・案A。変換・共通素体の見方も同じ線）
                                 -->
-                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
                                 <TextBlock Text="共通素体" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
                                 <!-- 欄は 240 まで（広い窓の見た目は変えない）。狭い窓では「外す」の分を残して縮む -->
                                 <Grid>
@@ -1332,6 +1375,8 @@
                                 <TextBlock Text="{Binding NewBaseHint}" Style="{StaticResource Caption}" Margin="0,6,0,0"
                                            Visibility="{Binding HasNewBaseHint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
                                     人が足す変換の組のうち、このアバターが元か先にある物（読むだけ・ユーザ判断 2026-11-20）。
                                     編集は「変換」の一覧の上の「追加した組」で行う（元と先の両方に共通素体も選べる）。向きが分かるよう「元 → 先」で書く
@@ -1461,6 +1506,8 @@
                                     </StackPanel>
                                 </Expander>
 
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding ShowsAvatarOverview, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
                                     このアバターの改変
 
@@ -1627,6 +1674,8 @@
                                 <TextBlock DataContext="{Binding MemoNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                            AutomationProperties.AutomationId="AvatarMemoNote" />
 
+                                </StackPanel>
+                                <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
                                     アバターかどうか（判定の上書き）。今の扱いは文で出し、ボタンは変える操作だけにする
                                     （ユーザ指示 2026-09-17：「自動」のボタンが状態の表示も兼ねていて、押す物か読む物か分からなかった）。
@@ -1660,6 +1709,7 @@
                                                  IsChecked="{Binding IsForcedNotAvatar, Mode=OneWay}"
                                                  ToolTip="対応アバターの候補と検索に表示しなくなります。一覧には残ります。" />
                                 </Grid>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 

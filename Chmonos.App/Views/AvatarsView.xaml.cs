@@ -132,6 +132,15 @@ public partial class AvatarsView : UserControl
         }
     }
 
+    /// <summary>アバターの右の欄のタブで Enter を押すと、タブの中身の最初の操作できる所へ移る（設定・統計のタブと同じ）。</summary>
+    private void AvatarTabs_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && DetailScroll.MoveFocus(new TraversalRequest(FocusNavigationDirection.First)))
+        {
+            e.Handled = true;
+        }
+    }
+
     /// <summary>
     /// 素体の詳細の絵を左に置くと右に残る最低の幅。素体の商品の欄（230）・間（8）・「素体の商品を設定」（約120）が1行に収まる幅。
     /// これを切ると名前が「削除」の下に潜り、欄が切れた（窓の幅 900 で右の欄は約310しかない）

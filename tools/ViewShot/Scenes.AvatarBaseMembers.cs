@@ -97,11 +97,12 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("avatars-conversion-pairs", "アバターの管理：アバターの詳細の「変換の組」（このアバターが元か先にある組の札・読むだけと「変換で編集」）", async context =>
+        new Scene("avatars-conversion-pairs", "アバターの管理：アバターの詳細・判定の「変換の組」（このアバターが元か先にある組の札・読むだけと「変換で編集」）", async context =>
         {
             await SeedConversionPairsAsync(context);
             var (avatars, root) = await OpenBaseMembersAsync(context);
             avatars.Selected = avatars.Rows.First(row => row.ItemId == "9900602");
+            avatars.AvatarTab = AvatarsViewModel.JudgeTab;
             await context.SettleAsync();
             Look.Text(root, "変換の組")!.BringIntoView();
             await context.SettleAsync();
