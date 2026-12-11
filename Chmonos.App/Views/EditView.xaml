@@ -195,19 +195,25 @@
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
                 <!--
-                    列は1本。左の件数とバーは左寄せ、右のボタンは右寄せで同じ行に重ねる。
+                    列は1本。1行目は下の SplitRowPanel（左の件数とバー・右のボタン）。
                     幅が中身で決まる列（Auto）をまたいで帯を置くと、WPFは帯を「幅の上限なし」で測るので、
                     全部の絵が収まる幅があるつもりになって横に送れず、最後の絵が窓の縁で切れていた
                 -->
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="52" />
+                    <RowDefinition MinHeight="52" Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <!-- ボタンの段と帯の段の境目。帯を消しても2段目には「1件目へ」などが残るので、常に出す -->
                 <Border Grid.Row="1" Height="1" VerticalAlignment="Top" Background="{DynamicResource Divider}" />
 
-                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <!--
+                    左（件数・バー・書きかけ・「所持している商品だけ」）と右（取り直す・BOOTH・来た画面へ戻る）は SplitRowPanel で並べる。
+                    前は列の無い Grid に重ねていて、窓の最小の幅（900）でナビを開くと右のボタンが左の文字・バーの上に乗った（Gemini のレビュー E3・確かめ 2026-12-11）。
+                    左は縮めず（MinLeftWidth を大きくして「左が要る幅」を実際の幅にする）、入り切らなければ右を次の行の右端へ送る
+                -->
+                <controls:SplitRowPanel Margin="0,8" Gap="16" MinLeftWidth="10000">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="編集" FontWeight="Bold" VerticalAlignment="Center" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock Text="{Binding StepText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
@@ -228,6 +234,34 @@
                               ToolTip="外すと、ファイルやフォルダの無い商品も順番に出します。"
                               Visibility="{Binding ShowsOwnedOnly, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <!--
+                        取り直す（ユーザ指示 2026-09-12。商品ページと同じ位置・同じ動き）。
+                        取り直した後は編集の中で読み直す。右の打ちかけの入力は書きかけとして控えて重ね直すので消えない
+                    -->
+                    <TextBlock Text="{Binding ItemPage.RefreshStatus, FallbackValue=''}" Style="{StaticResource Caption}"
+                               VerticalAlignment="Center" Margin="0,0,10,0" MaxWidth="320" TextTrimming="CharacterEllipsis" />
+                    <Button Content="{Binding ItemPage.RefreshButtonText}" Command="{Binding ItemPage.RefreshCommand}" Margin="0,0,8,0"
+                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding ItemPage.RefreshButtonTip}"
+                            Visibility="{Binding HasItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <Button Content="BOOTHで開く" Command="{Binding OpenBoothCommand}" Margin="0,0,8,0"
+                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenBoothTip}" />
+                    <!-- 「1つ戻る」「スキップ」「保存して次へ」は右の入力欄の下の固定の段にだけ置く（ユーザ指示 2026-12-05・上の「保存して次へ」は 2026-12-11 に消した）。入力しながら押す物なので入力欄の側に置く -->
+                    <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="4,0,12,0" />
+                    <!--
+                        行き先を名乗る（ユーザ判断 2026-11-18）。前は「終える」で、まとめて編集から入ると、1手で検索へ戻れる事が分からず
+                        履歴を n 回辿っていた。商品ページから来ると商品名が入るので、長い名前は名前だけを切り（「に戻る」は残す。
+                        切れると何のボタンか分からない）、吹き出しで全部見せる
+                    -->
+                    <Button Command="{Binding FinishCommand}" AutomationProperties.AutomationId="EditFinish"
+                            AutomationProperties.Name="{Binding FinishButtonText}" ToolTip="{Binding FinishButtonText}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding FinishTargetName}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="に戻る" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                </controls:SplitRowPanel>
 
                 <!--
                     続く商品を小さな絵で（ユーザ指示）。済んだ物は5件まで、これからの物は全部。
@@ -354,35 +388,6 @@
                 </controls:ContentItemsControl>
                 </DockPanel>
 
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <!--
-                        取り直す（ユーザ指示 2026-09-12。商品ページと同じ位置・同じ動き）。
-                        取り直した後は編集の中で読み直す。右の打ちかけの入力は書きかけとして控えて重ね直すので消えない
-                    -->
-                    <TextBlock Text="{Binding ItemPage.RefreshStatus, FallbackValue=''}" Style="{StaticResource Caption}"
-                               VerticalAlignment="Center" Margin="0,0,10,0" MaxWidth="320" TextTrimming="CharacterEllipsis" />
-                    <Button Content="{Binding ItemPage.RefreshButtonText}" Command="{Binding ItemPage.RefreshCommand}" Margin="0,0,8,0"
-                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding ItemPage.RefreshButtonTip}"
-                            Visibility="{Binding HasItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <Button Content="BOOTHで開く" Command="{Binding OpenBoothCommand}" Margin="0,0,8,0"
-                            ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenBoothTip}" />
-                    <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="4,0,12,0" />
-                    <!-- 「1つ戻る」「スキップ」は右の入力欄の下の固定の段へ移した（ユーザ指示）。入力しながら押す物なので入力欄の側に置く -->
-                    <Button Content="保存して次へ" Style="{StaticResource PrimaryButton}" Command="{Binding SaveAndNextCommand}" />
-                    <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
-                    <!--
-                        行き先を名乗る（ユーザ判断 2026-11-18）。前は「終える」で、まとめて編集から入ると、1手で検索へ戻れる事が分からず
-                        履歴を n 回辿っていた。商品ページから来ると商品名が入るので、長い名前は名前だけを切り（「に戻る」は残す。
-                        切れると何のボタンか分からない）、吹き出しで全部見せる
-                    -->
-                    <Button Command="{Binding FinishCommand}" AutomationProperties.AutomationId="EditFinish"
-                            AutomationProperties.Name="{Binding FinishButtonText}" ToolTip="{Binding FinishButtonText}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding FinishTargetName}" MaxWidth="200" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="に戻る" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
             </Grid>
         </Border>
 
@@ -413,7 +418,7 @@
             <Grid.ColumnDefinitions>
                 <!--
                     左の最小は、窓の最小の幅（900）でナビを開いたときの本文（692）に、右の最小（380）と並べて収まる幅（2026-10-06）。
-                    前は360で、合計740が692を超え、右の列と上の「保存して次へ」の右が窓の縁で切れていた
+                    前は360で、合計740が692を超え、右の列と上の帯の右端のボタンが窓の縁で切れていた
                 -->
                 <ColumnDefinition Width="*" MinWidth="300" />
                 <ColumnDefinition Width="{Binding RightPane.Width, Mode=TwoWay}"

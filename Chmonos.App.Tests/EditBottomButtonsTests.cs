@@ -34,6 +34,15 @@ public class EditBottomButtonsTests
     }
 
     [Fact]
+    public Task 保存して次へは下の段の1つだけで_上の帯には置かない() => UiThread.Run(() =>
+    {
+        var view = new EditView();
+        var saves = Descendants(view).OfType<Button>().Where(button => Equals(button.Content, "保存して次へ")).ToList();
+        Assert.Single(saves);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task 下の段は_スクロールの外に_戻る_スキップ_保存して次への順で並ぶ() => UiThread.Run(() =>
     {
         var view = new EditView();
