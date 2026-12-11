@@ -427,7 +427,8 @@ public partial class ItemCardResources : ResourceDictionary
             menu.ClearValue(FrameworkElement.DataContextProperty);
 
             var context = (menu.PlacementTarget as FrameworkElement)?.DataContext;
-            var canSelect = ((menu.PlacementTarget as FrameworkElement)?.Tag as IItemCardHost)?.MenuCommands.CanSelect ?? false;
+            // 開いた画面（カードの枠かその上の Tag）が選ぶ帯を持つか。リストの行は枠より上に Tag を持つことがあるので遡る
+            var canSelect = (menu.PlacementTarget is { } placed ? HostOf(placed) : null)?.MenuCommands.CanSelect ?? false;
             ApplyCardMenuVisibility(menu, context, canSelect);
 
             // プラグインの項目（plan 44 の②）は開いた商品で押せるかが決まるので、開くたびに作り直す
