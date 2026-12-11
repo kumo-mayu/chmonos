@@ -87,13 +87,12 @@ public static class PluginManifests
             throw With(exception, exception.Code switch
             {
                 "invalidName" => PartName,
-                // extensions を求めて名前空間が無い：足りないのは名前空間の方
-                "invalidNamespace" or "namespaceRequired" => PartNamespace,
+                "invalidNamespace" => PartNamespace,
                 _ => PartScopes,
             });
         }
 
-        var schema = SchemaOf(root, ns, scopes);
+        var schema = SchemaOf(root, ns);
         var menu = MenuOf(root);
         var launch = LaunchOf(root);
         return new PluginManifest(manifestVersion, checkedName, version, ns, scopes, schema, menu, launch);
@@ -140,7 +139,7 @@ public static class PluginManifests
             ? [.. array.EnumerateArray().Select(element => element.ValueKind == JsonValueKind.String ? element.GetString() : null)]
             : null;
 
-    private static PluginManifestSchema? SchemaOf(JsonElement root, string? ns, IReadOnlyList<string> scopes)
+    private static PluginManifestSchema? SchemaOf(JsonElement root, string? ns)
     {
         if (Optional(root, "schema", PartSchema, JsonValueKind.Object) is not { } element)
         {
