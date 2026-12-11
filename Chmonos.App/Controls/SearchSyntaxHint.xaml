@@ -5,9 +5,9 @@
              xmlns:vm="clr-namespace:Chmonos.App.ViewModels">
     <!--
         検索の書き方の案内。2つの出し方を持つ（IsButton で切り替える）。
-        ・1行（既定）：タグの管理・属性の管理の商品の検索に付ける（ユーザ指示 2026-09-19：検索画面と同じ書き方を使う）。詳しくはホバーで
+        ・1行（既定）：欄の下に見本の行を常設し、詳しくはホバーで。今はどの画面も使っていない
         ・「?」ボタン（IsButton）：押して開閉するポップアップに早見表（SearchSyntaxSheet）を出す（ユーザ判断 2026-12-11・Q1：
-          常設の見本の行と大きな吹き出しをやめる）。今は検索画面だけ。ほかの画面もこの形へ寄せる（§4・後で）
+          常設の見本の行と大きな吹き出しをやめる）。検索画面の欄と、タグ・属性の管理の欄（§8。SearchAddBox.ShowsSyntaxHint）
     -->
     <Grid>
         <TextBlock x:Name="LineHint" Style="{StaticResource Caption}" Foreground="{DynamicResource TextFaint}" TextWrapping="Wrap"

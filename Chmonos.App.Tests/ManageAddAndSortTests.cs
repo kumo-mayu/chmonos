@@ -6,7 +6,7 @@ namespace Chmonos.App.Tests;
 
 /// <summary>
 /// タグの管理・属性の管理の、検索と追加を1本にした左の欄（追加の行の出し分け・Enter・探す物）・メモでの検索・
-/// 並べ替え（「候補の並べ替え」のときだけ動く）。メモ10-①③⑤ 2026-10-02、ユーザ指示 2026-10-02。
+/// 並べ替え（「手動順」のときだけ動く）。メモ10-①③⑤ 2026-10-02、ユーザ指示 2026-10-02。
 /// </summary>
 public class ManageAddAndSortTests
 {
@@ -202,7 +202,7 @@ public class ManageAddAndSortTests
         Assert.Equal(["作り物の甲"], attributes.Rows.Select(row => row.Name));
     });
 
-    // ---- 並べ替えは「候補の並べ替え」のときだけ ----
+    // ---- 並べ替えは「手動順」のときだけ ----
 
     [Fact]
     public Task 大分類のドラッグは_名前順では動かさず_並べ方も切り替えない() => TestApp.Run(async app =>
@@ -219,7 +219,7 @@ public class ManageAddAndSortTests
     });
 
     [Fact]
-    public Task 大分類のドラッグは_候補の並べ替えのときだけ動く() => TestApp.Run(async app =>
+    public Task 大分類のドラッグは_手動順のときだけ動く() => TestApp.Run(async app =>
     {
         var tags = await OpenTagsAsync(app, TwoTops());
         tags.Sort = TagSortMode.Manual;
@@ -245,7 +245,7 @@ public class ManageAddAndSortTests
     });
 
     [Fact]
-    public Task 属性のドラッグは_名前順では動かさず_候補の並べ替えのときだけ動く() => TestApp.Run(async app =>
+    public Task 属性のドラッグは_名前順では動かさず_手動順のときだけ動く() => TestApp.Run(async app =>
     {
         var attributes = await OpenAttributesAsync(app, new AttributeMaster
         {

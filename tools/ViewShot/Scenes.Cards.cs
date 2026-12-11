@@ -102,11 +102,25 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("attribute-manage-pie-cards", "属性の管理：値をグラフで出したカード（縦｜横は押せない）", async context =>
+        // 縦横と数値／グラフは見出しの「…」の中（ユーザ判断 2026-12-11・§8）。メニューは画面に出さず、項目の印と押せるかだけ確かめる
+        new Scene("attribute-manage-pie-cards", "属性の管理：値をグラフで出したカード。見出しの「…」の中の縦横は押せず、グラフに印", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: true, PieValue);
             context.Screen<AttributeManageViewModel>().ValuesAsPie = true;
             await context.SettleAsync();
+
+            var button = Look.All<System.Windows.Controls.Button>(root)
+                .First(entry => System.Windows.Automation.AutomationProperties.GetAutomationId(entry) == "AttributeItemsMenu");
+            var menu = button.ContextMenu ?? throw new InvalidOperationException("「…」にメニューがありません。");
+            menu.DataContext = button.DataContext;
+            await context.SettleAsync();
+            var items = menu.Items.OfType<System.Windows.Controls.MenuItem>().ToList();
+            var expected = new[] { ("縦に並べる", false, false), ("横に並べる", false, true), ("値を数値で表示", true, false), ("値をグラフで表示", true, true) };
+            if (!items.Select(entry => ((string)entry.Header, entry.IsEnabled, entry.IsChecked)).SequenceEqual(expected))
+            {
+                throw new InvalidOperationException("「…」の項目の並び・押せるか・印が違います：" + string.Join("／", items.Select(entry => $"{entry.Header} {entry.IsEnabled} {entry.IsChecked}")));
+            }
+
             return new Shot(root);
         }),
 
@@ -131,8 +145,8 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 並べ替えのつかみ（六点）は「候補の並べ替え」のときだけ出す（2026-10-02）。名前順の絵（tag-manage-typed-new など）と見比べる
-        new Scene("tag-manage-manual", "タグの管理：表示順を「候補の並べ替え」にした所。左の一覧の行に並べ替えのつかみが出る", async context =>
+        // 並べ替えのつかみ（六点）は「手動順」のときだけ出す（2026-10-02）。名前順の絵（tag-manage-typed-new など）と見比べる
+        new Scene("tag-manage-manual", "タグの管理：表示順を「手動順」にした所。左の一覧の行に並べ替えのつかみが出る", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
             context.Screen<TagManageViewModel>().Sort = TagSortMode.Manual;

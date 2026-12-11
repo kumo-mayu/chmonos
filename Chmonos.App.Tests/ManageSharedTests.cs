@@ -190,7 +190,7 @@ public class ManageSharedTests
     });
 
     [Fact]
-    public Task 並べ方の既定は_タグが名前順_属性が候補の並べ替え() => TestApp.Run(async app =>
+    public Task 並べ方の既定は_タグが名前順_属性が手動順() => TestApp.Run(async app =>
     {
         var tags = await OpenTagsAsync(app, TaggedItem("作り物の甲"), OneTop());
         Assert.True(tags.SortsByName);
