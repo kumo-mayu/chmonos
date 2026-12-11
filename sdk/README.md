@@ -47,6 +47,7 @@ Chmonos を2つ以上動かしている時は、保存先を選ぶ（Python は 
 2. 名乗り（**manifest**：名前・求める許可・メニューの項目・起動のしかた）を送る。初回は `POST /v1/clients/request` で、人が許すとソフト専用の**トークン**を1回だけ受け取る。
 3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json` に保存先ごとに控え、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
 4. 以後の呼び出しは `Authorization: Bearer <トークン>` を付けて `http://127.0.0.1:<ポート>` へ。
+5. `run`（C# は `RunAsync`）で待っている間に、Chmonos が閉じた・起動し直した（ポートが変わってもよい）・トークンが取り消された（401）時は、止まらずに 1 から繰り返す。つながらない間は3秒から倍ずつ、30秒まで間を空けて探し直す。トークンが効かなければ許可の窓がもう一度出る。つなぎ直したら `on_reconnect`（C# は `onReconnected`）を呼ぶ。
 
 決まり：
 
@@ -124,7 +125,7 @@ def on_menu(event):                      # 押されたら呼ばれる。返し�
         print(event.answers["pkg"]["entry"], event.answers["memo"])
     return "{} 件を受け取りました".format(len(event.items))
 
-client.run(on_menu)                      # Ctrl+C まで待ち続け、終わる時に Chmonos へ知らせる
+client.run(on_menu)                      # Ctrl+C まで待ち続け、終わる時に Chmonos へ知らせる。Chmonos を閉じても止まらず、起動し直せばつなぎ直す
 ```
 
 - `where`（出す場所）：`item`（商品の右クリック・商品ページの「プラグイン ▾」）・`selection`（複数選択の「その他 ▾」）・`file`・`unityPackage`・`modification`・`avatar`・`shop`
@@ -133,16 +134,20 @@ client.run(on_menu)                      # Ctrl+C まで待ち続け、終わる
 - `ask` の `type`：`unityPackage`・`image`・`file`（その商品から1つ。1件を選んだ時だけ押せる）・`text`・`number`・`choice`
 - 項目は16個まで（下の段も合わせて32個）・ラベルは40字まで・`id` は英数字と `- _ .`
 - ソフトが動いていない（最後に取りに来てから60秒）と項目は灰色。`launch_args` を書くと、押した時に Chmonos がソフトを起動する（Unity では書かない）
-- 返す文は100字まで。例外を投げると「失敗しました：…」と出る
+- 返す文は100字まで。例外を投げると「失敗しました：…」と出る。返す前に Chmonos が起動し直した時などは、その1件の返事だけ届かずに次を待つ
 
 ## 知らせを受ける
 
 ```python
-client.subscribe("itemOpened", "selectionChanged")      # watch の許可が要る
-client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]))
+def subscribe():
+    client.subscribe("itemOpened", "selectionChanged")  # watch の許可が要る
+
+subscribe()
+client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnect=subscribe)
 ```
 
-出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。Chmonos が起動し直した時はクライアントが manifest を送り直すので、購読も送り直してください。
+出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。
+購読は Chmonos のメモリにだけあり、起動し直すと消えます。`run` はつなぎ直した時に `on_reconnect` を呼ぶので、そこで購読を送り直してください（C# は `RunAsync(onMenu, stopToken, onOther, onReconnected: () => client.SubscribeAsync("itemOpened"))`）。起動し直している間の知らせは届きません。今の選択が要るなら `on_reconnect` で `get_current()` も読み直します。
 保存されたデータの変化（タグが変わったなど）は `GET /v1/changes?since=` で分かります。
 
 ## エラーの読み方
@@ -152,7 +157,7 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]))
 | status | よくある code | 意味と直し方 |
 |---|---|---|
 | 400 | `unknownUserTag`・`unknownAttribute`・`invalidRequest`・`invalidLabel` など | 送った値の誤り。タグ・属性は一覧に無い名前なら `createMissing=true`。manifest の誤りは `part` に欄の名前 |
-| 401 | `unauthorized` | トークンが取り消された。動かし直せばクライアントが許可を求め直す |
+| 401 | `unauthorized` | トークンが取り消された。`run` の中ならクライアントが許可を求め直す。ほかの所では動かし直せば求め直す |
 | 403 | `scopeNotGranted` | 許可が足りない（上の「許可」） |
 | 403 | `requestBlocked` | ［拒否］が続いて止められた。Chmonos の設定の「止めているソフト」で外す |
 | 404 | `itemNotFound` など | 無い ID |
