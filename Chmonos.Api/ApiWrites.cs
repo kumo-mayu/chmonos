@@ -58,33 +58,34 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     /// <summary>
     /// 書いてよいかを確かめる。だめなら誤りの答えを投げる。
     /// api.json のトークン（古い1本）は今までどおり「ほかのアプリからの変更を許す」（<c>allowWrites</c>）で決め、
-    /// ソフトごとのトークンは、そのソフトに人が許した書き込みの種類（<paramref name="scope"/>）で決める（plan 31。allowWrites は見ない）
+    /// ソフトごとのトークンは、そのソフトに人が許した許可（<see cref="ApiWriteKind.Scope"/>）で決める（plan 31。allowWrites は見ない）
     /// </summary>
-    /// <param name="scope">この道の書き込みの種類（<see cref="Core.Models.ApiScopes"/>）。省けない：入れ忘れた道が黙って通らないように。</param>
-    public void Guard(HttpContext context, string scope)
+    /// <param name="kind">この道の書き込み（<see cref="ApiWriteKinds"/>）。省けない：入れ忘れた道が黙って通らないように。</param>
+    public void Guard(HttpContext context, ApiWriteKind kind)
     {
         var caller = ApiCallerInfo.Of(context);
 
         // api.json のトークンには名前空間が無いので、外のソフトの情報は書かせない（読むのは許す。spec「付け先の変化・守り・ほかの口」）
-        if (caller.Client is null && scope == Core.Models.ApiScopes.Extensions)
+        if (caller.Client is null && kind.Scope is null)
         {
             throw new QueryException(403, "scopeNotGranted", "ソフトの情報を書くには、ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
         }
 
-        // 古い1本に渡さない種類（2026-12-04 からの新しい種類。ApiScopes.LegacyWrites）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
-        // （allowWrites だけで通すと、版を上げただけで黙って広がる）
-        if (caller.Client is null && !Core.Models.ApiScopes.LegacyWrites.Contains(scope, StringComparer.Ordinal))
+        // 古い1本に渡さない道（v1.2.0 に無かった道）は、allowWrites でも書かせない。人が許しの窓で選んだソフトだけ
+        // （allowWrites だけで通すと、版を上げただけで黙って広がる。許可を5つにまとめても、古い1本で書ける道は前と同じに保つ）
+        if (caller.Client is null && !kind.Legacy)
         {
             throw new QueryException(403, "scopeNotGranted",
-                $"「{Core.Models.ApiScopes.Label(scope)}」の変更には、ソフトごとの許しが要ります（POST /v1/clients/request で {scope} を求めてください）。");
+                $"この変更には、ソフトごとの許しが要ります（POST /v1/clients/request で {kind.Scope} を求めてください）。");
         }
 
+        // 自分の置き場（Scope が null）は許可を問わない。承認したソフトなら書け、名乗った名前空間かは道の側で見る
         if (caller.Client is { } client)
         {
-            if (!client.Scopes.Contains(scope, StringComparer.Ordinal))
+            if (kind.Scope is { } scope && !client.Scopes.Contains(scope, StringComparer.Ordinal))
             {
                 throw new QueryException(403, "scopeNotGranted",
-                    $"このソフトには「{Core.Models.ApiScopes.Label(scope)}」の変更が許されていません（{scope}）。Chmonos の設定の「API」の「つないでいるソフト」で許してください。");
+                    $"このソフトには「{Core.Models.ApiScopes.Label(scope)}」が許されていません（{scope}）。Chmonos の設定の「API」の「つないでいるソフト」で許してください。");
             }
         }
         else if (!state.AllowWrites)
@@ -109,9 +110,9 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     /// 入口で1回見るだけだと、見た後に開いた編集画面が古い値を読み、後の保存で API の分を消した（点検37）
     /// </summary>
     /// <param name="checkEditing">編集画面で開いているかも見るか（商品の記録を書くとき。足跡のように商品の記録の外へ書くときは見ない）。</param>
-    public IDisposable GuardItem(HttpContext context, string itemId, string scope, bool checkEditing = true)
+    public IDisposable GuardItem(HttpContext context, string itemId, ApiWriteKind kind, bool checkEditing = true)
     {
-        Guard(context, scope);
+        Guard(context, kind);
         if (!state.Snapshot.ItemsById.ContainsKey(itemId))
         {
             throw QueryException.NotFound("itemNotFound", $"商品 {itemId} は見つかりません。");
@@ -266,4 +267,34 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
         // 錠を待つ間に取り込みが始まったら、差し替えずに戻る。そのときは「受け付けた」で答える（点検37）
         return (await sync.ApplyPendingAsync(cancellationToken) ? null : sync.Busy ?? "write", result);
     }
+}
+
+/// <summary>
+/// 書き込みの道の種類。人が許す許可（<paramref name="Scope"/>。5つにまとめた <see cref="Core.Models.ApiScopes"/>）と、
+/// api.json のトークン（古い1本）にも許す道か（<paramref name="Legacy"/>）を組にする。
+/// 許可をまとめても古い1本で書ける道を広げないため、道ごとの印を許可と別に持つ
+/// </summary>
+/// <param name="Scope">要る許可。null は自分の置き場（許可を問わず、承認したソフトの名前空間だけ）。</param>
+/// <param name="Legacy">v1.2.0 の api.json のトークンで書けた道か。</param>
+internal sealed record ApiWriteKind(string? Scope, bool Legacy);
+
+/// <summary>書き込みの道の一覧（名前はまとめる前の種類。どの許可に入るかと、古い1本に許すかをここで決める）。</summary>
+internal static class ApiWriteKinds
+{
+    public static ApiWriteKind Marks { get; } = new(Core.Models.ApiScopes.Edit, Legacy: true);
+    public static ApiWriteKind Recent { get; } = new(Core.Models.ApiScopes.Edit, Legacy: true);
+    public static ApiWriteKind Notifications { get; } = new(Core.Models.ApiScopes.Edit, Legacy: true);
+    public static ApiWriteKind Tags { get; } = new(Core.Models.ApiScopes.Edit, Legacy: true);
+    public static ApiWriteKind Avatars { get; } = new(Core.Models.ApiScopes.Edit, Legacy: true);
+    public static ApiWriteKind Modifications { get; } = new(Core.Models.ApiScopes.Organize, Legacy: true);
+    public static ApiWriteKind Unity { get; } = new(Core.Models.ApiScopes.Unity, Legacy: true);
+    public static ApiWriteKind Open { get; } = new(Core.Models.ApiScopes.Open, Legacy: true);
+
+    // 2026-12-04 からの道。古い1本には許さない（許しの窓で人が選んだソフトだけ）
+    public static ApiWriteKind Variations { get; } = new(Core.Models.ApiScopes.Edit, Legacy: false);
+    public static ApiWriteKind SavedSearches { get; } = new(Core.Models.ApiScopes.Edit, Legacy: false);
+    public static ApiWriteKind Organize { get; } = new(Core.Models.ApiScopes.Organize, Legacy: false);
+
+    /// <summary>自分の置き場（外のソフトの情報）。許可のチェックは無いが、名前空間の無い api.json のトークンには許さない。</summary>
+    public static ApiWriteKind Extensions { get; } = new(null, Legacy: false);
 }

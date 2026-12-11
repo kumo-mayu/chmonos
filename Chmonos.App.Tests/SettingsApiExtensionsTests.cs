@@ -20,7 +20,7 @@ public sealed class SettingsApiExtensionsTests
         Id = id,
         Name = name,
         ExePath = @"C:\作り物\" + name + ".exe",
-        Scopes = [ApiScopes.Marks],
+        Scopes = [ApiScopes.Edit],
         TokenHash = new string('0', 63) + id[^1],
         GrantedAt = new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.FromHours(9)),
         Namespace = ns,

@@ -34,7 +34,7 @@ public sealed class ApiExtensionIncludeTests : IAsyncLifetime
             [
                 new ApiClientRecord
                 {
-                    Id = "a", Name = "作り物の道具a", TokenHash = ApiClientBook.HashOf(TokenA), Scopes = [ApiScopes.Extensions],
+                    Id = "a", Name = "作り物の道具a", TokenHash = ApiClientBook.HashOf(TokenA), Scopes = [],
                     Namespace = "outfit-checker", GrantedAt = DateTimeOffset.UnixEpoch,
                 },
             ],

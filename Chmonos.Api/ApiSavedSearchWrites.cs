@@ -9,7 +9,7 @@ using Chmonos.Query.Search;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 保存した検索の書き込み（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 2。docs/spec/local-api-saved-searches.md）。種類は <see cref="ApiScopes.SavedSearches"/>。
+/// 保存した検索の書き込み（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 2。docs/spec/local-api-saved-searches.md）。種類は <see cref="ApiWriteKinds.SavedSearches"/>。
 /// 書き込みは全部 <see cref="UiCommand.ChangeSavedSearches"/>（画面と同じ。変え方を関数で渡し、錠の中で今の並びに当てる）。
 /// 「同じ名前か」「まだあるか」も**その関数の中で**見る：<see cref="SavedSearches.Add"/> は同じ名前を置き換え、<see cref="SavedSearches.Rename"/> は重なると黙って何もしないので、
 /// 錠の外で確かめただけだと、確かめた後に同じ名前ができた時に、足すが確かめの無い上書きになる（画面の輪の断りと同じ形）。
@@ -32,7 +32,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/saved-searches", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.SavedSearchAddRequest);
-            writer.Guard(context, ApiScopes.SavedSearches);
+            writer.Guard(context, ApiWriteKinds.SavedSearches);
             var name = SavedSearchName(body.Name, "name");
             var folder = string.IsNullOrWhiteSpace(body.Folder) ? null : SavedSearchName(body.Folder, "folder");
             if (body.Sort is { ValueKind: not JsonValueKind.Null })
@@ -86,7 +86,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/saved-searches/name", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.SavedSearchRenameRequest);
-            writer.Guard(context, ApiScopes.SavedSearches);
+            writer.Guard(context, ApiWriteKinds.SavedSearches);
             var name = SavedSearchName(body.Name, "name");
             var newName = SavedSearchName(body.NewName, "newName");
             var current = RequireSaved(state.Store.SavedSearches.Load().Entries, name).Name!.Trim();
@@ -117,7 +117,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/saved-searches/folder", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.SavedSearchFolderRequest);
-            writer.Guard(context, ApiScopes.SavedSearches);
+            writer.Guard(context, ApiWriteKinds.SavedSearches);
             var name = SavedSearchName(body.Name, "name");
             var folder = string.IsNullOrWhiteSpace(body.Folder) ? null : SavedSearchName(body.Folder, "folder");
             RequireSaved(state.Store.SavedSearches.Load().Entries, name);
@@ -136,7 +136,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/saved-searches/order", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.SavedSearchNamesRequest);
-            writer.Guard(context, ApiScopes.SavedSearches);
+            writer.Guard(context, ApiWriteKinds.SavedSearches);
             var names = SavedSearchNamesOf(body.Names, batch: false);
             var stored = state.Store.SavedSearches.Load().Entries;
             foreach (var name in names)
@@ -155,7 +155,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/saved-searches/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.SavedSearchNamesRequest);
-            writer.Guard(context, ApiScopes.SavedSearches);
+            writer.Guard(context, ApiWriteKinds.SavedSearches);
             var names = SavedSearchNamesOf(body.Names, batch: true);
             var stored = state.Store.SavedSearches.Load().Entries;
 
@@ -163,7 +163,7 @@ internal static partial class ApiEndpoints
             var seen = names.ToDictionary(name => name, name => Print(RequireSaved(stored, name)), StringComparer.Ordinal);
             var lines = names.Select(name => SavedDeleteLine(stored, RequireSaved(stored, name))).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.SavedSearches,
+                requests, context, ApiWriteKinds.SavedSearches,
                 $"次の {names.Count} 件の保存した検索を削除します。元に戻せません。", lines,
                 () =>
                 {

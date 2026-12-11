@@ -19,7 +19,7 @@ public sealed class ApiApprovalManifestTests
     private static PluginManifest Manifest()
     {
         using var document = JsonDocument.Parse("""
-            { "manifestVersion": 1, "name": "作り物の道具", "version": "0.4.0", "namespace": "outfit-checker", "scopes": ["extensions"],
+            { "manifestVersion": 1, "name": "作り物の道具", "version": "0.4.0", "namespace": "outfit-checker", "scopes": [],
               "schema": { "label": "作り物の欄", "fields": [ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true }, { "key": "note", "label": "メモ", "type": "text" } ] },
               "menu": { "items": [ { "id": "preview", "label": "確認", "where": ["item"], "needs": ["name"] } ] },
               "launch": { "args": ["-File", "C:/作り物/台本 置き場/run.ps1"] } }
@@ -28,13 +28,13 @@ public sealed class ApiApprovalManifestTests
     }
 
     private static ApiClientApprovalViewModel Model(string? exe, string? origin = null, PluginManifest? manifest = null)
-        => new(new ApiClientRequestInfo("作り物の道具", exe, origin, [ApiScopes.Extensions], Replaces: false, Namespace: "outfit-checker", Manifest: manifest ?? Manifest()));
+        => new(new ApiClientRequestInfo("作り物の道具", exe, origin, [], Replaces: false, Namespace: "outfit-checker", Manifest: manifest ?? Manifest()));
 
     [Fact]
     public void 押した時に聞く項目は詳細の渡す情報の後ろに聞く事を並べる()
     {
         using var document = JsonDocument.Parse("""
-            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": ["extensions"],
+            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": [],
               "menu": { "items": [
                 { "id": "try", "label": "試着", "where": ["item"],
                   "ask": [ { "id": "pkg", "type": "unityPackage", "label": "入れる物" }, { "id": "shot", "type": "image" },
@@ -157,7 +157,7 @@ public sealed class ApiApprovalManifestTests
         var row = new ApiClientRecord
         {
             Id = "row", Name = "作り物の道具", ExePath = Exe, Namespace = "outfit-checker",
-            Scopes = [ApiScopes.Tags, ApiScopes.Extensions], AskedScopes = [ApiScopes.Tags, ApiScopes.Extensions], Menu = PluginMenus.ToRecords(before),
+            Scopes = [ApiScopes.Edit], AskedScopes = [ApiScopes.Edit], Menu = PluginMenus.ToRecords(before),
         };
         var change = PluginManifestUpdates.Compare(row, before, approvedLaunch ?? manifest.Launch, manifest, exeAfter);
         return new(new ApiClientRequestInfo(row.Name, row.ExePath, null, change.AddedScopes, Replaces: false, Manifest: manifest, Change: change));
@@ -169,7 +169,7 @@ public sealed class ApiApprovalManifestTests
     public void 送り直しの窓は_増えた所だけを出し_ほかは前のままと言う()
     {
         var model = UpdateModel(
-            [ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.WatchItemOpened],
+            [ApiScopes.Edit, ApiScopes.Watch],
             $$"""[ {{PreviewItem}}, { "id": "open", "label": "開く", "where": ["item"] } ]""");
 
         Assert.True(model.IsUpdate);
@@ -177,9 +177,9 @@ public sealed class ApiApprovalManifestTests
 
         // 増えた見張りだけを選ばせ、前から許している種類は1行に
         Assert.False(model.ShowsWriteSection);
-        Assert.Equal([ApiScopes.WatchItemOpened], model.Watches.Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Watch], model.Watches.Select(choice => choice.Scope));
         Assert.True(model.HasKept);
-        Assert.Equal("許可済み：タグ・属性・メモ・ソフトの情報の置き場", model.KeptText);
+        Assert.Equal("許可済み：商品・分類の編集", model.KeptText);
 
         // 足した項目だけ。欄（聞かない）・置き場（変わらない）・起動（変わらない）は出さない
         Assert.Equal("開く", Assert.Single(model.MenuItems).Label);
@@ -190,23 +190,23 @@ public sealed class ApiApprovalManifestTests
         Assert.False(model.Replaces);
 
         // 許すと、増えた種類のうち選んだ物だけを答える
-        Assert.Equal([ApiScopes.WatchItemOpened], model.Approve().Scopes);
+        Assert.Equal([ApiScopes.Watch], model.Approve().Scopes);
     }
 
     [Fact]
     public void 送り直しで増えた書き込みがあれば_変更の節に増えた物だけを出す()
     {
-        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]");
+        var model = UpdateModel([ApiScopes.Edit, ApiScopes.Organize], $"[ {PreviewItem} ]");
 
         Assert.True(model.ShowsWriteSection);
-        Assert.Equal([ApiScopes.Marks], model.Scopes.Select(choice => choice.Scope));
+        Assert.Equal([ApiScopes.Organize], model.Scopes.Select(choice => choice.Scope));
         Assert.False(model.HasMenu);
     }
 
     [Fact]
     public void 送り直しで名前を変えたら_見出しは前の名前のまま_名前の節に前と今を並べる()
     {
-        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions], $"[ {PreviewItem} ]", name: "作り物の道具 Pro");
+        var model = UpdateModel([ApiScopes.Edit], $"[ {PreviewItem} ]", name: "作り物の道具 Pro");
 
         Assert.Equal("「作り物の道具」 0.5.0 の許可の変更", model.Heading);
         Assert.True(model.HasRename);
@@ -221,13 +221,13 @@ public sealed class ApiApprovalManifestTests
 
     [Fact]
     public void 送り直しで名前が同じなら名前の節を出さない()
-        => Assert.False(UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]").HasRename);
+        => Assert.False(UpdateModel([ApiScopes.Edit, ApiScopes.Organize], $"[ {PreviewItem} ]").HasRename);
 
     [Fact]
     public void 送り直しで起動のexeが変わったら_前と今を並べる()
     {
         const string moved = @"C:\作り物\新しい場所\pwsh.exe";
-        var model = UpdateModel([ApiScopes.Tags, ApiScopes.Extensions], $"[ {PreviewItem} ]", exeAfter: moved);
+        var model = UpdateModel([ApiScopes.Edit], $"[ {PreviewItem} ]", exeAfter: moved);
 
         Assert.True(model.HasLaunch);
         Assert.Equal(moved + " --from-chmonos", model.LaunchCommandLine);
@@ -239,7 +239,7 @@ public sealed class ApiApprovalManifestTests
     [Fact]
     public Task 送り直しの窓は_ほかは前のままの1行を出し_初回の窓は出さない() => UiThread.Run(async () =>
     {
-        foreach (var (model, shown) in new[] { (UpdateModel([ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.Marks], $"[ {PreviewItem} ]"), true), (Model(Exe), false) })
+        foreach (var (model, shown) in new[] { (UpdateModel([ApiScopes.Edit, ApiScopes.Organize], $"[ {PreviewItem} ]"), true), (Model(Exe), false) })
         {
             var window = new ApiClientApprovalDialog(model, owner: null);
             try
@@ -272,7 +272,7 @@ public sealed class ApiApprovalManifestTests
     [Fact]
     public void 欄もメニューも起動も無いmanifestは_その節を出さない()
     {
-        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["marks"] }""");
+        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["organize"] }""");
         var model = Model(Exe, manifest: PluginManifests.Check(document.RootElement));
 
         Assert.Null(model.Version);
@@ -285,7 +285,7 @@ public sealed class ApiApprovalManifestTests
     public void 見出しは名前と版から作り_版が無ければ名前だけにする()
     {
         Assert.Equal("「作り物の道具」 0.4.0 のAPI利用許可", Model(Exe).Heading);
-        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["marks"] }""");
+        using var document = JsonDocument.Parse("""{ "manifestVersion": 1, "name": "作り物の道具", "scopes": ["organize"] }""");
         Assert.Equal("「作り物の道具」のAPI利用許可", Model(Exe, manifest: PluginManifests.Check(document.RootElement)).Heading);
     }
 
@@ -318,7 +318,7 @@ public sealed class ApiApprovalManifestTests
     public void 欄の要約は編集可が無ければ括弧を付けず_詳細は入れる物がある時だけ出す()
     {
         using var document = JsonDocument.Parse("""
-            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": ["extensions"],
+            { "manifestVersion": 1, "name": "作り物の道具", "namespace": "outfit-checker", "scopes": [],
               "schema": { "label": "作り物の欄", "fields": [ { "key": "note", "label": "メモ", "type": "text" } ] } }
             """);
         Assert.Equal("専用の欄を1個", Model(Exe, manifest: PluginManifests.Check(document.RootElement)).FieldsText);
@@ -332,7 +332,7 @@ public sealed class ApiApprovalManifestTests
         => Assert.Equal(
             ("読み取りだけを許可します。", "変更は求めていません。"),
             (new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [], Replaces: false)).NoScopesText,
-             new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.WatchItemOpened], Replaces: false)).NoScopesText));
+             new ApiClientApprovalViewModel(new ApiClientRequestInfo("作り物の道具", null, null, [ApiScopes.Watch], Replaces: false)).NoScopesText));
 
     [Fact]
     public Task 許しの窓のメニューの節は共通の部品で_自分では送らず窓全体で送る() => UiThread.Run(async () =>

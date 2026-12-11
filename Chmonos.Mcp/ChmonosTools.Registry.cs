@@ -40,7 +40,7 @@ internal static partial class ChmonosTools
                 "owned": { "type": "boolean", "description": "手で「持っている」にする（true）・外す（false）" },
                 "memo": { "type": "string", "description": "メモ（空文字で消す）" }
             } }
-            """, ApiScopes.Avatars, UpdateAvatarAsync),
+            """, ApiScopes.Edit, UpdateAvatarAsync),
 
         new("set_avatar_base", "アバターの共通素体",
             "アバターを共通素体に入れる（action: set。一覧にある素体だけ）か、外す（action: remove。名前から推して入っていた物も外れる）。素体を新しく作るのは edit_avatar_base。",
@@ -50,7 +50,7 @@ internal static partial class ChmonosTools
                 "base_name": { "type": "string", "description": "共通素体の名前（list_avatar_bases の name）" },
                 "action": { "type": "string", "enum": ["set", "remove"] }
             } }
-            """, ApiScopes.Avatars, SetAvatarBaseAsync),
+            """, ApiScopes.Edit, SetAvatarBaseAsync),
 
         new("edit_avatar_base", "共通素体を足す・名前を変える・画像を付ける",
             "共通素体を足す（action: add）・名前を変える（action: rename。new_name が既にある素体の名前なら断る。1つにまとめるのは Chmonos の画面で）・"
@@ -62,7 +62,7 @@ internal static partial class ChmonosTools
                 "new_name": { "type": "string", "description": "rename の新しい名前" },
                 "image_path": { "type": "string", "description": "set_image の画像ファイル（png・jpg・webp・gif。20MB まで）の完全なパス" }
             } }
-            """, ApiScopes.Avatars, EditAvatarBaseAsync),
+            """, ApiScopes.Edit, EditAvatarBaseAsync),
 
         new("set_shop_memo", "ショップのメモ",
             "ショップのメモを書く（空文字で消す。星は変えない）。shop は list_classifications の shops の key。",
@@ -71,7 +71,7 @@ internal static partial class ChmonosTools
                 "shop": { "type": "string", "description": "ショップの key" },
                 "memo": { "type": "string", "description": "メモ（空文字で消す）" }
             } }
-            """, ApiScopes.Tags, ShopMemoAsync),
+            """, ApiScopes.Edit, ShopMemoAsync),
 
         new("set_file_variations", "ファイルのバリエーション",
             "商品の手元のファイルが、どのバリエーション（BOOTH の種類）の物かを付け直す。variations はファイルのハッシュ → バリエーション ID（外すなら null）。"
@@ -81,7 +81,7 @@ internal static partial class ChmonosTools
                 "item_id": { "type": "string", "description": "商品の ID" },
                 "variations": { "type": "object", "additionalProperties": { "type": ["integer", "null"] }, "description": "例：{\"<ファイルのハッシュ>\": 12345}" }
             } }
-            """, ApiScopes.Variations, FileVariationsAsync),
+            """, ApiScopes.Edit, FileVariationsAsync),
     ];
 
     private static async Task<string> StatsAsync(ToolCall call)

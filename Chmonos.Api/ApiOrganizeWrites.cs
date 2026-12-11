@@ -6,7 +6,7 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// ユーザータグと属性の整理（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 1。docs/spec/local-api-organize-tags.md）。種類は <see cref="ApiScopes.Organize"/>。
+/// ユーザータグと属性の整理（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 1。docs/spec/local-api-organize-tags.md）。種類は <see cref="ApiWriteKinds.Organize"/>。
 /// 名前の変更は、今ある名前を指すと 409 で断り、まとめない（命令の <see cref="UiCommand.RenameUserTag"/>・<see cref="UiCommand.RenameAttribute"/> は
 /// 今ある名前を指すと統合になるので、API の側で分ける）。まとめるのは <c>into</c> を書く別の道にし、消す・大分類の入れ子と同じく元に戻せないので確かめの窓を通す。
 /// 名前の比べ方は命令の側と同じ（大文字と小文字は同じ名前。<see cref="StringComparison.CurrentCultureIgnoreCase"/>）。違う比べ方で「今ある名前か」を見ると、
@@ -36,7 +36,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/user-tags/name", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagRenameRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var top = RequiredName(body.Top, "top");
             var sub = OptionalName(body.Sub, "sub");
             var newName = RequiredName(body.NewName, "newName");
@@ -72,7 +72,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/user-tags/merge", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagMergeRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var merges = TagMergesOf(body.Merges);
             CheckTagMerges(state, state.Store.UserTags.Load(), merges, conflict: false);
 
@@ -87,7 +87,7 @@ internal static partial class ApiEndpoints
                     : $"「{top}／{TagSpelling(state, master, merge.Top, merge.Sub)}」→「{top}／{TagSpelling(state, master, merge.Top, merge.Into)}」（商品 {count} 件）";
             }).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Organize,
+                requests, context, ApiWriteKinds.Organize,
                 $"次の {merges.Count} 件のユーザータグを統合します。付けていた商品と保存した検索の名前も書き換わり、元に戻せません。", lines,
                 () =>
                 {
@@ -112,7 +112,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/user-tags/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagDeleteRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var targets = TagTargetsOf(body.Tags);
             var master = state.Store.UserTags.Load();
             foreach (var (top, sub) in targets)
@@ -133,7 +133,7 @@ internal static partial class ApiEndpoints
                 return $"「{top}」（商品 {count} 件" + (subs > 0 ? $"・小分類 {subs} 個も消える）" : "）");
             }).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Organize,
+                requests, context, ApiWriteKinds.Organize,
                 $"次の {targets.Count} 件のユーザータグを削除します。付けていた商品からも外れ、元に戻せません。", lines,
                 () =>
                 {
@@ -159,7 +159,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/user-tags/move", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagMoveRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var top = RequiredName(body.Top, "top");
             var sub = RequiredName(body.Sub, "sub");
             var toTop = RequiredName(body.ToTop, "toTop");
@@ -208,7 +208,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/user-tags/nest", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagNestRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var nests = NestsOf(body.Nests);
             var master = state.Store.UserTags.Load();
             CheckNests(state, master, nests, conflict: false);
@@ -220,7 +220,7 @@ internal static partial class ApiEndpoints
                     + (merging ? "・同じ名前の小分類とまとまる）" : "）");
             }).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Organize,
+                requests, context, ApiWriteKinds.Organize,
                 $"次の {nests.Count} 件の大分類を、別の大分類の小分類にします。付けていた商品と保存した検索も書き換わり、元に戻せません。", lines,
                 () =>
                 {
@@ -241,7 +241,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/user-tags/memo", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagMemoRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var top = RequiredName(body.Top, "top");
             var sub = OptionalName(body.Sub, "sub");
             RequireListedTag(state.Store.UserTags.Load(), top, sub);
@@ -253,7 +253,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/user-tags/order", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.UserTagOrderRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var top = OptionalName(body.Top, "top");
             var names = OrderOf(body.Names);
             var master = state.Store.UserTags.Load();
@@ -277,7 +277,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/attributes/name", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeRenameRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var name = RequiredName(body.Name, "name");
             var newName = RequiredName(body.NewName, "newName");
             await Organizing.WaitAsync(context.RequestAborted);
@@ -312,7 +312,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/attributes/merge", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeMergeRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var merges = AttributeMergesOf(body.Merges);
             var master = state.Store.Attributes.Load();
             CheckAttributeMerges(state, master, merges, conflict: false);
@@ -325,7 +325,7 @@ internal static partial class ApiEndpoints
                     + (conflicts > 0 ? $"・値が食い違う {conflicts} 件は「{(merge.Keep == AttributeMergeValue.UseSource ? from : into)}」の値を残す）" : "）");
             }).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Organize,
+                requests, context, ApiWriteKinds.Organize,
                 $"次の {merges.Count} 件の属性を統合します。付けていた商品・カードの属性・保存した検索の名前も書き換わり、元に戻せません。", lines,
                 () =>
                 {
@@ -349,7 +349,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/attributes/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeNamesRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var names = NamesOf(body.Names);
             var master = state.Store.Attributes.Load();
             foreach (var name in names)
@@ -359,7 +359,7 @@ internal static partial class ApiEndpoints
 
             var lines = names.Select(name => $"「{AttributeSpelling(state, master, name)}」（商品 {ItemsRated(state, name).Count} 件）").ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Organize,
+                requests, context, ApiWriteKinds.Organize,
                 $"次の {names.Count} 件の属性を削除します。付けていた商品からも値が外れ、元に戻せません。", lines,
                 () =>
                 {
@@ -386,7 +386,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/attributes/memo", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeMemoRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var name = RequireListedAttribute(state.Store.Attributes.Load(), RequiredName(body.Name, "name"));
             var memo = string.IsNullOrWhiteSpace(body.Memo) ? null : body.Memo;
             return await RunOrganizeAsync(writer, new UiCommand.SetAttributeMemo(name, memo), "attributes", [], [state.Paths.AttributesFile], context, () => AttributesAnswer(state));
@@ -396,7 +396,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/attributes/default", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeDefaultRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var name = RequireListedAttribute(state.Store.Attributes.Load(), RequiredName(body.Name, "name"));
             if (body.IsDefault is not { } isDefault)
             {
@@ -410,7 +410,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/attributes/order", async (ApiState state, ApiWriter writer, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.AttributeNamesRequest);
-            writer.Guard(context, ApiScopes.Organize);
+            writer.Guard(context, ApiWriteKinds.Organize);
             var names = OrderOf(body.Names);
             var master = state.Store.Attributes.Load();
             foreach (var name in names)

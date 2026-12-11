@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Chmonos.Core.Models;
 
 namespace Chmonos.Mcp;
 
@@ -10,7 +11,7 @@ namespace Chmonos.Mcp;
 /// </summary>
 internal static class ChmonosOrganizeTools
 {
-    private const string Scope = "organize";
+    private const string Scope = ApiScopes.Organize;
 
     private const string NameTaken = "今ある名前を指すと断る（まとめない。まとめるときは merge_ の道具を使う）。";
 

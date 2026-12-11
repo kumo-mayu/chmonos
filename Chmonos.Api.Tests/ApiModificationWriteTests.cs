@@ -48,7 +48,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("granted", Granted, ApiScopes.Modifications), Client("readonly", ReadOnly, ApiScopes.Tags), Client("other", Other, ApiScopes.Modifications)],
+            Clients = [Client("granted", Granted, ApiScopes.Organize), Client("readonly", ReadOnly, ApiScopes.Edit), Client("other", Other, ApiScopes.Organize)],
         });
         JsonStore.Write(_store.Paths.AvatarRegistryFile, new AvatarRegistry { Entries = [new AvatarRegistryEntry { ItemId = AvatarId, BoothName = "作り物のアバター" }] });
         await _store.Modifications.SaveAsync(new ModificationRecord { Id = "mod-0001", AvatarItemId = AvatarId, Name = "作り物の改変" });
@@ -203,14 +203,20 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task api_jsonのトークンは_整理と保存した検索の種類を持たない()
+    public async Task api_jsonのトークンは_改変は書けても_タグの整理と保存した検索は書けない()
     {
+        // 許可を5つにまとめても、古い1本で書ける道は v1.2.0 と同じに保つ（改変は organize に入ったが、タグの整理・保存した検索は 2026-12-04 からの道）
         Use(Legacy);
+        foreach (var (method, path) in new[] { (HttpMethod.Put, "/v1/user-tags/order"), (HttpMethod.Put, "/v1/saved-searches/name") })
+        {
+            var refused = await _client.SendAsync(new HttpRequestMessage(method, path) { Content = new StringContent("{}", Encoding.UTF8, "application/json") });
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            Assert.Equal("scopeNotGranted", (await BodyOf(refused)).GetProperty("code").GetString());
+        }
+
+        // /v1/clients/me は許可の名前で答える（一部の道は上のとおり断る。docs/spec/api-clients.md）
         var me = await BodyOf(await _client.GetAsync("/v1/clients/me"));
-        var scopes = me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()).ToList();
-        Assert.Contains(ApiScopes.Modifications, scopes);
-        Assert.DoesNotContain(ApiScopes.Organize, scopes);
-        Assert.DoesNotContain(ApiScopes.SavedSearches, scopes);
+        Assert.Contains(ApiScopes.Organize, me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()));
     }
 
     [Fact]
@@ -402,7 +408,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
 
         // 取り消さずに残す1件（窓を閉じた後に、これだけが窓に出て行われる）
         var ran = false;
-        var kept = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Modifications, "残す", ["行"], () => Task.CompletedTask, () =>
+        var kept = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Organize, "残す", ["行"], () => Task.CompletedTask, () =>
         {
             ran = true;
             return Task.FromResult<string?>(null);
@@ -458,7 +464,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         _approvals.Hold = null;
         _approvals.Next = new ApiConfirmDecision(true);
         var requests = _app!.Services.GetRequiredService<ApiClientRequests>();
-        var granted = new ApiCallerInfo(Client("granted", Granted, ApiScopes.Modifications));
+        var granted = new ApiCallerInfo(Client("granted", Granted, ApiScopes.Organize));
         Assert.NotNull(requests.CancelConfirm(head, granted));
 
         // 記録が壊れたままの間に番が来て終わる（HTTP は鍵の確かめで記録を読むので、列の部品へ直に聞く）
@@ -484,7 +490,7 @@ public sealed class ApiModificationWriteTests : IAsyncLifetime
         ApiConfirmedWork work = () => Task.FromResult<string?>(payload.Length.ToString());
         try
         {
-            var status = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Modifications, "取り消す", ["行"], () => Task.CompletedTask, work)!;
+            var status = requests.RequestConfirm(ApiCallerInfo.Legacy, ApiScopes.Organize, "取り消す", ["行"], () => Task.CompletedTask, work)!;
             Assert.NotNull(requests.CancelConfirm(status.ConfirmId, ApiCallerInfo.Legacy));
         }
         catch (Chmonos.Query.QueryException problem) when (problem.Status == 429)

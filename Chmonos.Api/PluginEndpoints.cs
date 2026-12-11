@@ -98,15 +98,14 @@ internal static class PluginEndpoints
             var client = RequireClient(context);
 
             // 今の画面も、流れの screenChanged と同じ許しで見せる（人が窓で選んだ物だけを外へ出す）
-            if (!client.Scopes.Contains(ApiScopes.WatchScreen, StringComparer.Ordinal))
+            if (!client.Scopes.Contains(ApiScopes.Watch, StringComparer.Ordinal))
             {
                 throw new QueryException(403, "scopeNotGranted",
-                    $"このソフトには「{ApiScopes.Label(ApiScopes.WatchScreen)}」を見ることが許されていません（{ApiScopes.WatchScreen}）。もう一度許可を求めるか、Chmonos の設定の「API」の「つないでいるソフト」で許してください。");
+                    $"このソフトには「{ApiScopes.Label(ApiScopes.Watch)}」が許されていません（{ApiScopes.Watch}）。もう一度許可を求めるか、Chmonos の設定の「API」の「つないでいるソフト」で許してください。");
             }
 
-            // 選択は選択の見張りを許したソフトにだけ載せる（画面の許しだけで、選んだ商品まで見せない）
-            var withSelection = client.Scopes.Contains(ApiScopes.WatchSelectionChanged, StringComparer.Ordinal);
-            var answer = await hub.CurrentAsync(client.Id, withSelection)
+            // 選択も同じ許可で載せる（操作の知らせは1つにまとめた。ユーザ判断 2026-12-11）
+            var answer = await hub.CurrentAsync(client.Id, withSelection: true)
                 ?? throw new QueryException(503, "screenUnavailable", "Chmonos の画面がまだ開いていません。画面が開いてから、もう一度読んでください。");
 
             // 中身は使う人の操作なので、間に入る物に残させない（出来事の流れと同じ）

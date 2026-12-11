@@ -147,11 +147,10 @@ public static class PluginManifests
             return null;
         }
 
-        // 欄は自分の名前空間に書く物なので、書く許し（extensions）を求めていないなら宣言できない。
-        // extensions には名前空間が要る（CheckRequest が確かめる）ので、これで名前空間も揃う
-        if (ns is null || !scopes.Contains(ApiScopes.Extensions))
+        // 欄は自分の名前空間に書く物なので、名前空間を名乗っていないなら宣言できない（自分の置き場は許可を問わない）
+        if (ns is null)
         {
-            throw Invalid(PartSchema, "extensionsRequired", "schema を書くときは、namespace に名前空間を書き、scopes に extensions を入れてください。");
+            throw Invalid(PartSchema, "namespaceRequired", "schema を書くときは、namespace に名前空間を書いてください。");
         }
 
         ExtensionSchemaRequest body;

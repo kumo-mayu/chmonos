@@ -23,7 +23,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 
     private const string Fields = """[ { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true } ]""";
     private const string Menu = """[ { "id": "preview", "label": "確認", "where": ["item"], "needs": ["name"] } ]""";
-    private static readonly string[] AllScopes = [ApiScopes.Tags, ApiScopes.Extensions, ApiScopes.WatchItemOpened];
+    private static readonly string[] AllScopes = [ApiScopes.Edit, ApiScopes.Watch];
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
     private readonly Approvals _approvals = new();
@@ -99,13 +99,13 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     {
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
-        var (status, body) = await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions], menu: "[]"));
+        var (status, body) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(0, _approvals.Pending);
         var row = Assert.Single(_state.Clients.All);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.Scopes);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.AskedScopes);
+        Assert.Equal([ApiScopes.Edit], row.Scopes);
+        Assert.Equal([ApiScopes.Edit], row.AskedScopes);
         Assert.Null(row.Menu);
         Assert.Empty(body.GetProperty("menu").EnumerateArray());
     }
@@ -126,7 +126,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 権限が増えたら_増えた種類だけを窓で聞き_許すと足す()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
 
         var (status, body) = await PutAsync(token, ManifestOf(AllScopes));
         Assert.Equal(HttpStatusCode.Accepted, status);
@@ -134,14 +134,14 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var asked = await _approvals.NextAsync();
 
         // 窓には増えた種類だけ。前から許している種類は「許可済み」に回す
-        Assert.Equal([ApiScopes.WatchItemOpened], asked.Info.Scopes);
-        Assert.Equal([ApiScopes.WatchItemOpened], asked.Info.Change!.AddedScopes);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], asked.Info.Change.KeptScopes);
+        Assert.Equal([ApiScopes.Watch], asked.Info.Scopes);
+        Assert.Equal([ApiScopes.Watch], asked.Info.Change!.AddedScopes);
+        Assert.Equal([ApiScopes.Edit], asked.Info.Change.KeptScopes);
         Assert.Null(asked.Info.Change.Menu);
         Assert.False(asked.Info.Replaces);
         Assert.Equal("pending", (await GetAsync(token)).GetProperty("state").GetString());
 
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.WatchItemOpened]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Watch]));
         var after = await WaitStateAsync(token, "approved");
 
         Assert.Equal(["read", .. AllScopes], after.GetProperty("scopes").EnumerateArray().Select(value => value.GetString()));
@@ -193,7 +193,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 
         // 見張りを求めなくなった（減る）・項目を入れ替えた（増える・消える）・欄を足した（聞かない）
         var fields = """[ { "key": "fitsWell", "label": "よく合う", "type": "bool" }, { "key": "note", "label": "ひとこと", "type": "text" } ]""";
-        var (status, _) = await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions], menu: menu, fields: fields));
+        var (status, _) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: menu, fields: fields));
         Assert.Equal(HttpStatusCode.Accepted, status);
         var asked = await _approvals.NextAsync();
 
@@ -219,13 +219,13 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     public async Task 人が窓で外した権限は_同じ物を求め直されても聞き直さない()
     {
         // 初回の窓で見張りを外した
-        var token = await GrantAsync(ManifestOf(AllScopes), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf(AllScopes), [ApiScopes.Edit]);
 
         var (status, _) = await PutAsync(token, ManifestOf(AllScopes));
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(0, _approvals.Pending);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], Assert.Single(_state.Clients.All).Scopes);
+        Assert.Equal([ApiScopes.Edit], Assert.Single(_state.Clients.All).Scopes);
     }
 
     [Fact]
@@ -234,11 +234,11 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
         // 欄の無い前の行（askedScopes が空で、控えた印も無い）で、許しているのは tags と extensions
-        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Tags, ApiScopes.Extensions], AskedScopes = [], AskedScopesRecorded = false });
+        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Edit], AskedScopes = [], AskedScopesRecorded = false });
         _state.Clients.Reload();
 
         // 許した種類と同じ物は聞かない
-        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Edit]))).Status);
         Assert.Equal(0, _approvals.Pending);
 
         // 行は求めた種類を控えたので、もう一度空にしてから、見張りを足して送る：増えたのは見張りだけ
@@ -246,24 +246,24 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         _state.Clients.Reload();
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
         var asked = await _approvals.NextAsync();
-        Assert.Equal([ApiScopes.WatchItemOpened], asked.Info.Scopes);
+        Assert.Equal([ApiScopes.Watch], asked.Info.Scopes);
         asked.Answer(ApiClientDecision.Dismissed);
     }
 
     [Fact]
     public async Task 窓の間に行が変わったら書かない()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
         var asked = await _approvals.NextAsync();
 
         // 窓を出している間に、人が設定で項目を外した（索引は読み直さない：錠の中の照らし直しが拾う事を確かめる）
         await ChangeRowAsync(row => row with { Menu = null });
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.WatchItemOpened]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Watch]));
         await WaitStateAsync(token, "denied");
 
         var row = _store.ApiClients.Load().Clients.Single();
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.Scopes);
+        Assert.Equal([ApiScopes.Edit], row.Scopes);
         Assert.Null(row.Menu);
     }
 
@@ -301,7 +301,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 型を変えた欄は_ほかが増えていても窓を出さずに409()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
         var before = RowText();
 
         using var response = await SendPutAsync(token, ManifestOf(AllScopes, fields: """[ { "key": "fitsWell", "label": "よく合う", "type": "number" } ]"""));
@@ -368,13 +368,13 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 名前と権限が一緒に変わったら1つの窓で聞き_許すと両方を書く()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
 
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, Renamed(ManifestOf(AllScopes)))).Status);
         var asked = await _approvals.NextAsync();
         Assert.True(asked.Info.Change!.NameChanged);
-        Assert.Equal([ApiScopes.WatchItemOpened], asked.Info.Scopes);
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.WatchItemOpened]));
+        Assert.Equal([ApiScopes.Watch], asked.Info.Scopes);
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Watch]));
         await WaitStateAsync(token, "approved");
 
         var row = Assert.Single(_state.Clients.All);
@@ -406,7 +406,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
         // 同じ exe（台本の通訳など）で、新しい名前の別のソフトを許してある
-        var other = await GrantAsync(ManifestOf([ApiScopes.Extensions], ns: "other-tool").Replace("作り物の道具", NewName, StringComparison.Ordinal), [ApiScopes.Extensions]);
+        var other = await GrantAsync(ManifestOf([], ns: "other-tool").Replace("作り物の道具", NewName, StringComparison.Ordinal), []);
         Assert.NotEqual(token, other);
         var before = RowText();
 
@@ -534,7 +534,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 増えた所を聞けない時は_止めているなら403_画面が無ければ503()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
 
         _approvals.CanAskNow = false;
         using (var response = await SendPutAsync(token, ManifestOf(AllScopes)))
@@ -555,7 +555,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         }
 
         // 減るだけなら、止めていても聞かずに書ける（人に聞かないので、止めの対象にしない）
-        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions], menu: "[]"))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"))).Status);
     }
 
     [Fact]
@@ -564,15 +564,15 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
 
         // 人が設定で、求められていない「お気に入り・非表示」を許した
-        await ChangeRowAsync(row => row with { Scopes = [.. row.Scopes, ApiScopes.Marks] });
+        await ChangeRowAsync(row => row with { Scopes = [.. row.Scopes, ApiScopes.Organize] });
         _state.Clients.Reload();
 
         // 見張りを求めなくなった（減るだけ）
-        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Edit]))).Status);
 
         var row = _store.ApiClients.Load().Clients.Single();
-        Assert.Equal(ApiScopes.All.Where(new[] { ApiScopes.Marks, ApiScopes.Tags, ApiScopes.Extensions }.Contains), row.Scopes);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.AskedScopes);
+        Assert.Equal(ApiScopes.All.Where(new[] { ApiScopes.Organize, ApiScopes.Edit }.Contains), row.Scopes);
+        Assert.Equal([ApiScopes.Edit], row.AskedScopes);
     }
 
     [Fact]
@@ -584,14 +584,14 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         var token = await GrantAsync(readOnly, []);
 
         // 人が設定で、求められていない「タグ」を許した
-        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Tags] });
+        await ChangeRowAsync(row => row with { Scopes = [ApiScopes.Edit] });
         _state.Clients.Reload();
 
         Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, readOnly)).Status);
         Assert.Equal(0, _approvals.Pending);
 
         var row = _store.ApiClients.Load().Clients.Single();
-        Assert.Equal([ApiScopes.Tags], row.Scopes);
+        Assert.Equal([ApiScopes.Edit], row.Scopes);
         Assert.Empty(row.AskedScopes);
     }
 
@@ -604,27 +604,27 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         await ChangeRowAsync(row => row with { AskedScopes = [], AskedScopesRecorded = false });
         _state.Clients.Reload();
 
-        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, ManifestOf([ApiScopes.Edit]))).Status);
 
         var row = _store.ApiClients.Load().Clients.Single();
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.Scopes);
-        Assert.Equal([ApiScopes.Tags, ApiScopes.Extensions], row.AskedScopes);
+        Assert.Equal([ApiScopes.Edit], row.Scopes);
+        Assert.Equal([ApiScopes.Edit], row.AskedScopes);
         Assert.True(row.AskedScopesRecorded);
     }
 
     [Fact]
     public async Task 列で待つ間に聞く所が無くなり_書けなかった送り直しは_pendingのまま残さない()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
 
         // 1つ目の窓を出したままにして、2つ目の送り直しを列に並べる
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
         var first = await _approvals.NextAsync();
-        var marks = ManifestOf([ApiScopes.Marks, ApiScopes.Tags, ApiScopes.Extensions]);
+        var marks = ManifestOf([ApiScopes.Organize, ApiScopes.Edit]);
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, marks)).Status);
 
         // 並んでいる間に、人が設定で「お気に入り・非表示」を許した（2つ目は聞く所が無くなる）。控えは書けなくする
-        await ChangeRowAsync(row => row with { Scopes = [.. row.Scopes, ApiScopes.Marks] });
+        await ChangeRowAsync(row => row with { Scopes = [.. row.Scopes, ApiScopes.Organize] });
         var file = _store.Paths.ApiClientsFile;
         File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly);
         try
@@ -641,12 +641,12 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 列で待つ間に画面を閉じたら_拒否ではなく聞けなかったと返し_数えない()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
 
         // 1つ目の窓を出したままにして、2つ目の送り直しを列に並べる。答える前に画面が閉じた
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
         var first = await _approvals.NextAsync();
-        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf([ApiScopes.Marks, ApiScopes.Tags, ApiScopes.Extensions]))).Status);
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf([ApiScopes.Organize, ApiScopes.Edit]))).Status);
         _approvals.CanAskNow = false;
         first.Answer(ApiClientDecision.Dismissed);
 
@@ -658,17 +658,17 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     [Fact]
     public async Task 欄の宣言を書く所が何を投げても_その求めだけ失敗で答え_窓の流れは止まらない()
     {
-        var token = await GrantAsync(ManifestOf([ApiScopes.Tags, ApiScopes.Extensions]), [ApiScopes.Tags, ApiScopes.Extensions]);
+        var token = await GrantAsync(ManifestOf([ApiScopes.Edit]), [ApiScopes.Edit]);
         _app!.Services.GetRequiredService<ApiClientRequests>().WriteSchema = (_, _, _) => throw new InvalidOperationException("作り物の失敗");
 
         // 窓で許した後の宣言（列の流れの中）が投げた
         Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf(AllScopes))).Status);
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.WatchItemOpened]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Watch]));
         var answer = await WaitStateAsync(token, "approved");
         Assert.Equal("writeFailed", answer.GetProperty("schemaCode").GetString());
 
         // 流れは生きていて、次の送り直しも聞ける
-        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf([.. AllScopes, ApiScopes.Marks]))).Status);
+        Assert.Equal(HttpStatusCode.Accepted, (await PutAsync(token, ManifestOf([.. AllScopes, ApiScopes.Organize]))).Status);
         (await _approvals.NextAsync()).Answer(ApiClientDecision.Dismissed);
         await WaitStateAsync(token, "denied");
 

@@ -7,7 +7,7 @@ namespace Chmonos.Api;
 
 /// <summary>
 /// 改変の名前の変更・複製・削除と写真（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 4。docs/spec/local-api-organize.md）。
-/// 種類は今の <see cref="ApiScopes.Modifications"/>。元に戻せない物（改変の削除・写真を外す）は、1回の要求に何件でも入れられる形にし、
+/// 種類は今の <see cref="ApiWriteKinds.Modifications"/>。元に戻せない物（改変の削除・写真を外す）は、1回の要求に何件でも入れられる形にし、
 /// 行う前に確かめの窓を1回だけ出す（<see cref="ConfirmedAsync"/>。要求は待たせず 202 と confirmId で答える）。名前の変更・複製・写真の追加と並べ替えは戻せるので窓を出さない。
 /// 写真は本文の画像のバイトで受ける（ローカルのパスで受けると、ブラウザのページを含むどのソフトにも、使う人のファイルを Chmonos に読ませる口になる）
 /// </summary>
@@ -26,7 +26,7 @@ internal static partial class ApiEndpoints
         app.MapPut("/v1/modifications/{id}/name", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.NameRequest);
-            writer.Guard(context, ApiScopes.Modifications);
+            writer.Guard(context, ApiWriteKinds.Modifications);
             var name = body.Name?.Trim();
             if (string.IsNullOrEmpty(name))
             {
@@ -95,7 +95,7 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/modifications/delete", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context) =>
         {
             var body = await ReadAsync(context.Request, json.IdsRequest);
-            writer.Guard(context, ApiScopes.Modifications);
+            writer.Guard(context, ApiWriteKinds.Modifications);
             var ids = BatchOf(body.Ids, "ids", "改変の ID");
             var records = await CurrentModificationsAsync(state, ids, context.RequestAborted);
 
@@ -105,7 +105,7 @@ internal static partial class ApiEndpoints
                 $"{record.Name}（{avatars.GetValueOrDefault(record.AvatarItemId) ?? record.AvatarItemId}）"
                 + (record.Images.Count > 0 ? $"・写真 {record.Images.Count} 枚" : string.Empty)).ToList();
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Modifications, $"次の {records.Count} 件の改変を削除します。貼った写真も消え、元に戻せません。", lines,
+                requests, context, ApiWriteKinds.Modifications, $"次の {records.Count} 件の改変を削除します。貼った写真も消え、元に戻せません。", lines,
                 // 窓の前後で消えた改変があれば、どれも消さずに断る（人が見た物と違う物を消さない）
                 () => CurrentModificationsAsync(state, ids, CancellationToken.None, conflict: true),
                 () => writer.RunManyAsync(
@@ -154,12 +154,12 @@ internal static partial class ApiEndpoints
         app.MapPost("/v1/modifications/{id}/images/remove", async (ApiState state, ApiWriter writer, ApiClientRequests requests, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.ModificationImagesRemoveRequest);
-            writer.Guard(context, ApiScopes.Modifications);
+            writer.Guard(context, ApiWriteKinds.Modifications);
             var names = BatchOf(body.Names, "names", "写真のファイル名");
             var record = await GuardModificationAsync(writer, state, context, id);
             RequireImages(record, names);
             return await ConfirmedAsync(
-                requests, context, ApiScopes.Modifications, $"改変「{record.Name}」の写真 {names.Count} 枚を削除します。元に戻せません。", names,
+                requests, context, ApiWriteKinds.Modifications, $"改変「{record.Name}」の写真 {names.Count} 枚を削除します。元に戻せません。", names,
                 async () =>
                 {
                     var current = await state.Store.Modifications.LoadAsync(id, CancellationToken.None)

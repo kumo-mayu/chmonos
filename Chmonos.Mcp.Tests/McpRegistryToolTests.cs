@@ -48,7 +48,7 @@ public sealed class McpRegistryToolTests : IAsyncLifetime
     [Fact]
     public async Task 許された種類で_書き込みの道具がAPIの道へ届く()
     {
-        var client = await ConnectAsync([ApiScopes.Avatars, ApiScopes.Tags, ApiScopes.Variations]);
+        var client = await ConnectAsync([ApiScopes.Edit]);
 
         var (isError, text) = await McpHarness.CallAsync(client, "update_avatar", new { id = AvatarId, name = "新しい名前", add_aliases = new[] { "べつめい" }, memo = "" });
         Assert.False(isError, text);
@@ -90,7 +90,7 @@ public sealed class McpRegistryToolTests : IAsyncLifetime
     [Fact]
     public async Task 許されていない種類と_隠した商品と_おかしな引数は断る()
     {
-        var client = await ConnectAsync([ApiScopes.Tags]);
+        var client = await ConnectAsync([ApiScopes.Organize]);
 
         var (isError, text) = await McpHarness.CallAsync(client, "update_avatar", new { id = AvatarId, owned = true });
         Assert.True(isError);

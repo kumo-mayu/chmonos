@@ -251,7 +251,7 @@ internal static partial class Scenes
                         new Chmonos.Core.Models.ApiClientRecord
                         {
                             Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
-                            Scopes = [Chmonos.Core.Models.ApiScopes.Marks, Chmonos.Core.Models.ApiScopes.Tags],
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Edit, Chmonos.Core.Models.ApiScopes.Organize],
                             TokenHash = new string('0', 64), GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
                         },
                         new Chmonos.Core.Models.ApiClientRecord
@@ -259,7 +259,7 @@ internal static partial class Scenes
                             Id = "b2", Name = "作り物のWebページ", Origin = "http://localhost:5173",
 
                             // 知らせる操作だけを許したページ（plan 44）
-                            Scopes = [Chmonos.Core.Models.ApiScopes.WatchItemOpened, Chmonos.Core.Models.ApiScopes.WatchSelectionChanged, Chmonos.Core.Models.ApiScopes.WatchScreen],
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Watch],
                             TokenHash = new string('1', 64), GrantedAt = DateTimeOffset.Now.AddDays(-1),
                         },
                     ],
@@ -312,7 +312,7 @@ internal static partial class Scenes
                         new Chmonos.Core.Models.ApiClientRecord
                         {
                             Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
-                            Scopes = [Chmonos.Core.Models.ApiScopes.Marks],
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
                             TokenHash = new string('0', 64), GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
                             Menu =
                             [
@@ -331,7 +331,7 @@ internal static partial class Scenes
                         new Chmonos.Core.Models.ApiClientRecord
                         {
                             Id = "b2", Name = "作り物のWebページ", Origin = "http://localhost:5173",
-                            Scopes = [Chmonos.Core.Models.ApiScopes.WatchItemOpened],
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Watch],
                             TokenHash = new string('1', 64), GrantedAt = DateTimeOffset.Now.AddDays(-1),
                         },
                     ],
@@ -360,7 +360,7 @@ internal static partial class Scenes
         {
             Chmonos.Core.Models.ApiClientRecord Client(string id, string name, string exe) => new()
             {
-                Id = id, Name = name, ExePath = exe, Scopes = [Chmonos.Core.Models.ApiScopes.Tags],
+                Id = id, Name = name, ExePath = exe, Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
                 TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
             };
             Chmonos.Core.Storage.JsonStore.Write(
@@ -399,7 +399,7 @@ internal static partial class Scenes
             Chmonos.Core.Models.ApiClientRecord Client(string id, string name) => new()
             {
                 Id = id, Name = name, ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
-                Scopes = [Chmonos.Core.Models.ApiScopes.Marks],
+                Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
                 TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
             };
             Chmonos.Core.Storage.JsonStore.Write(
@@ -436,7 +436,7 @@ internal static partial class Scenes
             Chmonos.Core.Models.ApiClientRecord Client(string id, string name, string? exe, string? ns) => new()
             {
                 Id = id, Name = name, ExePath = exe, Namespace = ns,
-                Scopes = [Chmonos.Core.Models.ApiScopes.Marks],
+                Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
                 TokenHash = new string('0', 63) + id[^1], GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
             };
             Chmonos.Core.Storage.JsonStore.Write(

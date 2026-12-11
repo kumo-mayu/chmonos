@@ -135,19 +135,23 @@ public sealed class ApiClientTests : IAsyncLifetime
     private Task<HttpResponseMessage> AddUserTagAsync(string token)
         => _client.SendAsync(With(HttpMethod.Post, "/v1/user-tags", token, """{"top":"作り物の分類"}"""));
 
+    /// <summary>改変とタグの整理（organize）の書き込み。許可で断るかだけを見る（本文の中身は問わない）。</summary>
+    private Task<HttpResponseMessage> ReorderUserTagsAsync(string token)
+        => _client.SendAsync(With(HttpMethod.Put, "/v1/user-tags/order", token, "{}"));
+
     [Fact]
     public async Task 許すと_そのソフトだけのトークンを1回だけ返し_控えにはハッシュだけ書く()
     {
         await StartAsync();
-        var requestId = await RequestIdAsync("作り物の道具", "marks");
+        var requestId = await RequestIdAsync("作り物の道具", "edit");
 
         var asked = await _approvals.NextAsync();
         Assert.Equal(("作り物の道具", FakeExe, (string?)null, false), (asked.Info.Name, asked.Info.ExePath, asked.Info.Origin, asked.Info.Replaces));
-        Assert.Equal([ApiScopes.Marks], asked.Info.Scopes);
+        Assert.Equal([ApiScopes.Edit], asked.Info.Scopes);
 
         // 決まる前は pending（待たずに聞くと、すぐ答える）
         Assert.Equal("pending", (await ResultAsync(requestId, wait: 0)).GetProperty("state").GetString());
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Marks]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
 
         var first = await ResultAsync(requestId);
         var token = first.GetProperty("token").GetString()!;
@@ -163,7 +167,7 @@ public sealed class ApiClientTests : IAsyncLifetime
         var saved = Assert.Single(_store.ApiClients.Load().Clients);
         Assert.Equal(ApiClientBook.HashOf(token), saved.TokenHash);
         Assert.Equal(("作り物の道具", FakeExe), (saved.Name, saved.ExePath));
-        Assert.Equal([ApiScopes.Marks], saved.Scopes);
+        Assert.Equal([ApiScopes.Edit], saved.Scopes);
 
         // 読むのはいつもできる
         Assert.Equal(HttpStatusCode.OK, (await _client.SendAsync(With(HttpMethod.Get, $"/v1/items/{ItemId}", token))).StatusCode);
@@ -173,7 +177,7 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 拒否すると_トークンを返さず_控えにも書かない()
     {
         await StartAsync();
-        var requestId = await RequestIdAsync("作り物の道具", "marks");
+        var requestId = await RequestIdAsync("作り物の道具", "edit");
         (await _approvals.NextAsync()).Answer(ApiClientDecision.Refusal);
 
         var result = await ResultAsync(requestId);
@@ -186,19 +190,19 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task ソフトのトークンは_許した種類だけ書け_allowWritesに左右されない()
     {
         await StartAsync(allowWrites: false);
-        var token = await GrantAsync("作り物の道具", ["marks", "tags"], [ApiScopes.Marks]);
+        var token = await GrantAsync("作り物の道具", ["edit", "organize"], [ApiScopes.Edit]);
 
         Assert.Equal(HttpStatusCode.OK, (await PutFavoriteAsync(token)).StatusCode);
         Assert.Contains("ソフト「作り物の道具」", _callerLabels);
 
         // 求めたが人が外した種類は書けない
-        var tags = await AddUserTagAsync(token);
+        var tags = await ReorderUserTagsAsync(token);
         Assert.Equal(HttpStatusCode.Forbidden, tags.StatusCode);
         Assert.Equal("scopeNotGranted", await CodeOf(tags));
 
         var me = await BodyOf(await _client.SendAsync(With(HttpMethod.Get, "/v1/clients/me", token)));
         Assert.Equal("client", me.GetProperty("kind").GetString());
-        Assert.Equal(["read", "marks"], me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()));
+        Assert.Equal(["read", "edit"], me.GetProperty("scopes").EnumerateArray().Select(scope => scope.GetString()));
     }
 
     [Fact]
@@ -237,9 +241,9 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 名前空間を名乗って許すと_持ち主の記録に名前とexeを書き_求め直して置き換えると前の名前空間に取り消した日時を付ける()
     {
         await StartAsync();
-        var first = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": ["extensions"], "namespace": "outfit-checker" }"""));
+        var first = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": [], "namespace": "outfit-checker" }"""));
         var firstId = (await BodyOf(first)).GetProperty("requestId").GetString()!;
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         Assert.Equal("approved", (await ResultAsync(firstId)).GetProperty("state").GetString());
 
         var owner = Assert.Single(_store.ApiClients.Load().NamespaceOwners);
@@ -248,9 +252,9 @@ public sealed class ApiClientTests : IAsyncLifetime
 
         // 同じソフトが別の名前空間で求め直した：前の名前空間の値は残るので、記録も残す
         _now = _now.AddHours(1);
-        var second = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": ["extensions"], "namespace": "outfit-checker-2" }"""));
+        var second = await _client.PostAsync("/v1/clients/request", Json("""{ "name": "作り物の道具", "scopes": [], "namespace": "outfit-checker-2" }"""));
         var secondId = (await BodyOf(second)).GetProperty("requestId").GetString()!;
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Extensions]));
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         Assert.Equal("approved", (await ResultAsync(secondId)).GetProperty("state").GetString());
 
         var owners = _store.ApiClients.Load().NamespaceOwners;
@@ -261,7 +265,7 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 取り消したら_そのトークンは使えない()
     {
         await StartAsync();
-        var token = await GrantAsync("作り物の道具", ["marks"], [ApiScopes.Marks]);
+        var token = await GrantAsync("作り物の道具", ["edit"], [ApiScopes.Edit]);
         Assert.Equal(HttpStatusCode.OK, (await PutFavoriteAsync(token)).StatusCode);
 
         // 設定の画面の取り消しと同じ書き方（命令の口は Core の試験が見る。ここは控えから消えたら効くか）
@@ -291,7 +295,7 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 権限を外したら_その種類はすぐ書けなくなる()
     {
         await StartAsync();
-        var token = await GrantAsync("作り物の道具", ["marks"], [ApiScopes.Marks]);
+        var token = await GrantAsync("作り物の道具", ["edit"], [ApiScopes.Edit]);
         await _store.ApiClients.UpdateAsync(list => list with { Clients = list.Clients.Select(client => client with { Scopes = [] }).ToList() });
         _state.Clients.Reload();
 
@@ -304,7 +308,7 @@ public sealed class ApiClientTests : IAsyncLifetime
         await StartAsync();
         _approvals.CanAsk = false;
 
-        var response = await RequestAsync("作り物の道具", "marks");
+        var response = await RequestAsync("作り物の道具", "edit");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("approvalUnavailable", await CodeOf(response));
         Assert.Equal(0, _approvals.AskedCount);
@@ -323,9 +327,9 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 同じソフトの重ねた求めは1つにまとめ_窓は1つずつ出す()
     {
         await StartAsync();
-        var first = await RequestIdAsync("作り物の道具", "marks");
-        var again = await RequestIdAsync("作り物の道具", "marks");
-        var other = await RequestIdAsync("別の作り物", "tags");
+        var first = await RequestIdAsync("作り物の道具", "edit");
+        var again = await RequestIdAsync("作り物の道具", "edit");
+        var other = await RequestIdAsync("別の作り物", "organize");
         Assert.Equal(first, again);
         Assert.NotEqual(first, other);
 
@@ -378,7 +382,7 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 止めるときは_結果を待っている問い合わせを解いて_すぐ止まる()
     {
         await StartAsync();
-        var requestId = await RequestIdAsync("作り物の道具", "marks");
+        var requestId = await RequestIdAsync("作り物の道具", "edit");
         await _approvals.NextAsync();
 
         // 人が答えないまま、道具が30秒待つ問い合わせを出している
@@ -403,7 +407,7 @@ public sealed class ApiClientTests : IAsyncLifetime
     /// <summary>求めて、窓に <paramref name="decision"/> で答え、結果（denied など）まで取る。窓に出た物を返す。</summary>
     private async Task<ApiClientRequestInfo> AnswerAsync(string name, ApiClientDecision decision)
     {
-        var requestId = await RequestIdAsync(name, "marks");
+        var requestId = await RequestIdAsync(name, "edit");
         var asked = await _approvals.NextAsync();
         asked.Answer(decision);
         await ResultAsync(requestId);
@@ -426,14 +430,14 @@ public sealed class ApiClientTests : IAsyncLifetime
         var saved = Assert.Single(Refusals);
         Assert.Equal((3, _now, (DateTimeOffset?)_now, FakeExe), (saved.Count, saved.LastRefusedAt, saved.BlockedAt, saved.ExePath));
 
-        var response = await RequestAsync("作り物の道具", "marks");
+        var response = await RequestAsync("作り物の道具", "edit");
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("requestBlocked", await CodeOf(response));
         Assert.Equal(3, _approvals.AskedCount);
 
         // 画面を出していないときも、止めているほうを答える（画面を開いても窓は出ないので）
         _approvals.CanAsk = false;
-        Assert.Equal("requestBlocked", await CodeOf(await RequestAsync("作り物の道具", "marks")));
+        Assert.Equal("requestBlocked", await CodeOf(await RequestAsync("作り物の道具", "edit")));
         _approvals.CanAsk = true;
 
         // 別のソフト（名前が違う）は止めない
@@ -453,10 +457,10 @@ public sealed class ApiClientTests : IAsyncLifetime
         Assert.Equal(2, Assert.Single(Refusals).Count);
 
         // トークンを受け取りに来なくても、人が許した時点で0に戻す
-        var requestId = await RequestIdAsync("作り物の道具", "marks");
+        var requestId = await RequestIdAsync("作り物の道具", "edit");
         var asked = await _approvals.NextAsync();
         Assert.Equal(1, asked.Info.RefusalsLeft);
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Marks]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
         await WaitForAsync(() => Refusals.Count == 0);
 
         await ResultAsync(requestId);
@@ -476,7 +480,7 @@ public sealed class ApiClientTests : IAsyncLifetime
             await AnswerAsync("作り物の道具", ApiClientDecision.Refusal);
         }
 
-        Assert.Equal("requestBlocked", await CodeOf(await RequestAsync("作り物の道具", "marks")));
+        Assert.Equal("requestBlocked", await CodeOf(await RequestAsync("作り物の道具", "edit")));
 
         // 設定の画面と同じ道：控えから記録を消して、API に読み直させる
         await _store.ApiClients.UpdateAsync(list => list with { Refusals = [] });
@@ -507,7 +511,7 @@ public sealed class ApiClientTests : IAsyncLifetime
             Refusals = [new ApiClientRefusal { Name = "作り物の道具", ExePath = FakeExe, Count = 3, LastRefusedAt = _now, BlockedAt = _now }],
         });
         _state.Clients.Reload();
-        Assert.Equal(HttpStatusCode.Accepted, (await RequestAsync("作り物の道具", "marks")).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await RequestAsync("作り物の道具", "edit")).StatusCode);
     }
 
     [Fact]
@@ -539,9 +543,9 @@ public sealed class ApiClientTests : IAsyncLifetime
         await StartAsync();
 
         // 別のソフトの窓を開いている間に求めが列に並び、その窓に答える前に画面が閉じた
-        var other = await RequestIdAsync("別の作り物", "tags");
+        var other = await RequestIdAsync("別の作り物", "organize");
         var otherAsked = await _approvals.NextAsync();
-        var queued = await RequestIdAsync("作り物の道具", "marks");
+        var queued = await RequestIdAsync("作り物の道具", "edit");
         _approvals.CanAsk = false;
         otherAsked.Answer(ApiClientDecision.Dismissed);
         await ResultAsync(other);
@@ -558,16 +562,16 @@ public sealed class ApiClientTests : IAsyncLifetime
         await StartAsync();
 
         // 同じソフトから答える前に重ねて来た求めは1つにまとめるので、1回の拒否は1回に数える
-        var first = await RequestIdAsync("作り物の道具", "marks");
-        Assert.Equal(first, await RequestIdAsync("作り物の道具", "marks"));
+        var first = await RequestIdAsync("作り物の道具", "edit");
+        Assert.Equal(first, await RequestIdAsync("作り物の道具", "edit"));
         (await _approvals.NextAsync()).Answer(ApiClientDecision.Refusal);
         await ResultAsync(first);
         Assert.Equal(1, Assert.Single(Refusals).Count);
 
         // 別のソフトの窓を開いている間に、作り物の道具の求めが列に並ぶ。その間に止まった（設定や別の道で）
-        var other = await RequestIdAsync("別の作り物", "tags");
+        var other = await RequestIdAsync("別の作り物", "organize");
         var otherAsked = await _approvals.NextAsync();
-        var queued = await RequestIdAsync("作り物の道具", "marks");
+        var queued = await RequestIdAsync("作り物の道具", "edit");
         await _store.ApiClients.UpdateAsync(list => list with
         {
             Refusals = [new ApiClientRefusal { Name = "作り物の道具", ExePath = FakeExe, Count = 3, LastRefusedAt = _now, BlockedAt = _now }],
@@ -639,7 +643,7 @@ public sealed class ApiClientTests : IAsyncLifetime
         }
 
         Assert.DoesNotContain("PUT", await MethodsAsync());
-        await GrantAsync("作り物の道具", ["marks"], [ApiScopes.Marks]);
+        await GrantAsync("作り物の道具", ["edit"], [ApiScopes.Edit]);
         Assert.Contains("PUT", await MethodsAsync());
     }
 
@@ -647,12 +651,12 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 同じソフトが求め直して許すと_前の行を置き換え_前のトークンは使えない()
     {
         await StartAsync();
-        var old = await GrantAsync("作り物の道具", ["marks"], [ApiScopes.Marks]);
+        var old = await GrantAsync("作り物の道具", ["edit"], [ApiScopes.Edit]);
 
-        var requestId = await RequestIdAsync("作り物の道具", "marks");
+        var requestId = await RequestIdAsync("作り物の道具", "edit");
         var asked = await _approvals.NextAsync();
         Assert.True(asked.Info.Replaces);
-        asked.Answer(new ApiClientDecision(true, [ApiScopes.Marks]));
+        asked.Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
         var renewed = (await ResultAsync(requestId)).GetProperty("token").GetString()!;
 
         Assert.Single(_store.ApiClients.Load().Clients);
@@ -674,9 +678,9 @@ public sealed class ApiClientTests : IAsyncLifetime
         await StartAsync();
 
         // 前の求めを許したが、ソフトは受け取らずに求め直した（受け取っていない許しと、新しい求めが並ぶ）
-        var stale = await RequestIdAsync("作り物の道具", "marks", "tags");
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Marks, ApiScopes.Tags]));
-        var renewed = await RequestIdAsync("作り物の道具", "marks");
+        var stale = await RequestIdAsync("作り物の道具", "edit", "organize");
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit, ApiScopes.Organize]));
+        var renewed = await RequestIdAsync("作り物の道具", "edit");
         (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, []));
         var token = (await ResultAsync(renewed)).GetProperty("token").GetString()!;
 
@@ -690,9 +694,9 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 受け取っていない前の許しは_後で許した行を取り消した後に受け取っても_トークンを出さない()
     {
         await StartAsync();
-        var stale = await RequestIdAsync("作り物の道具", "marks");
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Marks]));
-        await GrantAsync("作り物の道具", ["marks"], []);
+        var stale = await RequestIdAsync("作り物の道具", "edit");
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
+        await GrantAsync("作り物の道具", ["edit"], []);
 
         // 設定の画面の取り消しと同じ書き方
         await _store.ApiClients.UpdateAsync(list => list with { Clients = [] });
@@ -709,8 +713,8 @@ public sealed class ApiClientTests : IAsyncLifetime
         await GrantAsync("作り物の道具", [], []);
 
         // 求め直しを許した後、受け取る前に人が設定で前の行を取り消した（人の後の操作を勝たせる）
-        var pending = await RequestIdAsync("作り物の道具", "marks");
-        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Marks]));
+        var pending = await RequestIdAsync("作り物の道具", "edit");
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit]));
         await _store.ApiClients.UpdateAsync(list => list with { Clients = [] });
         _state.Clients.Reload();
 
@@ -722,9 +726,9 @@ public sealed class ApiClientTests : IAsyncLifetime
     public async Task 人が求められていない種類を返しても_許さない()
     {
         await StartAsync();
-        var token = await GrantAsync("作り物の道具", ["marks"], [ApiScopes.Marks, ApiScopes.Tags]);
-        Assert.Equal([ApiScopes.Marks], Assert.Single(_store.ApiClients.Load().Clients).Scopes);
-        Assert.Equal(HttpStatusCode.Forbidden, (await AddUserTagAsync(token)).StatusCode);
+        var token = await GrantAsync("作り物の道具", ["edit"], [ApiScopes.Edit, ApiScopes.Organize]);
+        Assert.Equal([ApiScopes.Edit], Assert.Single(_store.ApiClients.Load().Clients).Scopes);
+        Assert.Equal(HttpStatusCode.Forbidden, (await ReorderUserTagsAsync(token)).StatusCode);
     }
 
     [Fact]

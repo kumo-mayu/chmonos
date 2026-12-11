@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Chmonos.Core.Models;
 
 namespace Chmonos.Mcp;
 
@@ -10,7 +11,7 @@ namespace Chmonos.Mcp;
 /// </summary>
 internal static class ChmonosSavedSearchTools
 {
-    private const string Scope = "savedSearches";
+    private const string Scope = ApiScopes.Edit;
 
     public static IReadOnlyList<Tool> All { get; } =
     [

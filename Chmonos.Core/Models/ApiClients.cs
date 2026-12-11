@@ -394,28 +394,25 @@ public sealed record PluginMenuWhen
 }
 
 /// <summary>
-/// 書き込みの種類（ソフトごとに人が選んで許す）。今ある書き込みの道（docs/spec/local-api.md の 3a・3b・3c・段4）を、使う人に分かる粒で分けた。
+/// 許可の種類（ソフトごとに人が選んで許す）。使う人が窓で選び分けられる粒にまとめた5つ（ユーザ判断 2026-12-11。前は16個）。
 /// 名前は API と保存のファイルで変えない英字。画面の名前は <see cref="Label"/>。
+/// 自分の置き場（外のソフトの情報。docs/spec/local-api-extensions.md）は種類に入れない：承認したソフトなら、名乗った名前空間にだけ書ける。
+/// 控えに残った知らない名前（まとめる前の名前など）は読む時に捨てる（許しを広げない側に倒れる）
 /// </summary>
 public static class ApiScopes
 {
-    /// <summary>お気に入り・非表示の印。</summary>
-    public const string Marks = "marks";
+    /// <summary>
+    /// 商品・分類の編集：お気に入り・非表示の印、「使った」の足跡、通知の既読・解消、タグ・属性・メモ、対応アバター・共通素体、
+    /// ファイルのバリエーション、保存した検索。どれも取り返しのつく、商品と分類への書き込み
+    /// </summary>
+    public const string Edit = "edit";
 
-    /// <summary>「使った」の足跡。</summary>
-    public const string Recent = "recent";
-
-    /// <summary>通知の既読・解消。</summary>
-    public const string Notifications = "notifications";
-
-    /// <summary>タグ・属性・メモ（商品に付ける・一覧に足す）。</summary>
-    public const string Tags = "tags";
-
-    /// <summary>対応アバター・共通素体の紐付け。</summary>
-    public const string Avatars = "avatars";
-
-    /// <summary>改変（作る・名前・複製・削除・写真・メモ・blueprint ID・Unity プロジェクト・使った物）。</summary>
-    public const string Modifications = "modifications";
+    /// <summary>
+    /// 改変とタグの整理：改変（作る・名前・複製・削除・写真・メモ・blueprint ID・Unity プロジェクト・使った物）と、
+    /// ユーザータグ・属性の整理（名前の変更・まとめる・消す・付け替え・並べ替え。docs/spec/local-api-organize.md）。
+    /// 元に戻せない消す・まとめるを含む物をここに集め、<see cref="Edit"/> だけを許したソフトには届かないようにする
+    /// </summary>
+    public const string Organize = "organize";
 
     /// <summary>Unity へ送る（止めるも）。</summary>
     public const string Unity = "unity";
@@ -424,58 +421,16 @@ public static class ApiScopes
     public const string Open = "open";
 
     /// <summary>
-    /// 外のソフトの情報（拡張データ）を、自分の名前空間に書く（docs/spec/local-api-extensions.md）。
-    /// 名前空間の無い api.json のトークンには許さない（読むのは許す）
+    /// 操作の知らせ：商品ページを開いた・選んだ商品が変わった・取り込みが終わった・開いている画面（GET /v1/plugin/current も）を、ソフトへ知らせる
+    /// （plan 44・docs/spec/plugins.md）。書き込みではないが、使う人の操作を外へ出すので人が選んで許す（ユーザ判断 2026-11-12）
     /// </summary>
-    public const string Extensions = "extensions";
-
-    /// <summary>
-    /// 見張り：商品ページを開いた、をソフトへ知らせる（plan 44・docs/spec/plugins.md）。見張りは書き込みではないが、使う人の操作を外へ出すので人が選んで許す
-    /// （ユーザ判断 2026-11-12「選ばせましょう」）。名前は <c>watch.</c> と出来事の種類（<c>/v1/plugin/subscriptions</c> の <c>kinds</c>）
-    /// </summary>
-    public const string WatchItemOpened = WatchPrefix + "itemOpened";
-
-    /// <summary>見張り：検索・フォルダの右側・ショップの複数選択が変わった。</summary>
-    public const string WatchSelectionChanged = WatchPrefix + "selectionChanged";
-
-    /// <summary>見張り：取り込みが終わった。</summary>
-    public const string WatchImportFinished = WatchPrefix + "importFinished";
-
-    /// <summary>
-    /// 見張り：開いている画面と、そこで開いている物（screenChanged・GET /v1/plugin/current。docs/spec/plugins.md「開いた画面に付いていく」）。
-    /// 名前は種類（screenChanged）ではなく <c>watch.screen</c>（ユーザ判断 2026-11-27。今の画面を読む口も同じ許しで使う）
-    /// </summary>
-    public const string WatchScreen = WatchPrefix + "screen";
-
-    /// <summary>
-    /// ユーザータグと属性の整理（名前の変更・まとめる・消す・付け替え・メモ・並べ替え。docs/spec/local-api-organize.md）。
-    /// <see cref="Tags"/> と分ける：許し済みのソフトの権限が、版を上げただけで黙って広がらないように（ユーザ判断 2026-12-04）
-    /// </summary>
-    public const string Organize = "organize";
-
-    /// <summary>保存した検索の書き込み（足す・名前の変更・消す・並べ替え。ユーザ判断 2026-12-04 で分けた）。</summary>
-    public const string SavedSearches = "savedSearches";
-
-    /// <summary>
-    /// ファイルとバリエーションの対応（商品のファイルが、どの種類の物か。2026-12-04）。タグ・属性・メモ（<see cref="Tags"/>）に混ぜないのは、
-    /// 許し済みのソフトの権限が黙って広がるのを避けるためと、対応アバターの絞り込み（持っていない種類の分を外す）に効く書き込みだから
-    /// </summary>
-    public const string Variations = "variations";
-
-    public const string WatchPrefix = "watch.";
+    public const string Watch = "watch";
 
     /// <summary>書き込みの種類（画面に並べる順。軽い物から）。</summary>
-    public static IReadOnlyList<string> Writes { get; } = [Marks, Recent, Notifications, Tags, Avatars, Modifications, Unity, Open, Extensions, Variations, Organize, SavedSearches];
-
-    /// <summary>api.json のトークン（古い1本）に、書き込みを許した時に渡る種類。名前空間を持たないので、外のソフトの情報は入れない。</summary>
-    /// <remarks>
-    /// 2026-12-04 から足す新しい種類（<see cref="Variations"/>・<see cref="Organize"/>・<see cref="SavedSearches"/>）も入れない：許しの窓で人が選んだソフトだけに渡す
-    /// （まとめ役の判断。古い1本は「書き込みを許す」1つで決まるので、入れると版を上げただけで、人が見ていない書き込みが黙って増える）
-    /// </remarks>
-    public static IReadOnlyList<string> LegacyWrites { get; } = [.. Writes.Where(scope => scope is not (Extensions or Variations or Organize or SavedSearches))];
+    public static IReadOnlyList<string> Writes { get; } = [Edit, Organize, Unity, Open];
 
     /// <summary>見張りの種類（画面に並べる順）。</summary>
-    public static IReadOnlyList<string> Watches { get; } = [WatchItemOpened, WatchSelectionChanged, WatchImportFinished, WatchScreen];
+    public static IReadOnlyList<string> Watches { get; } = [Watch];
 
     /// <summary>
     /// 控えに書ける種類の全部（書き込み → 見張りの順）。権限を書き換えるときもこの順で並べ直す
@@ -490,30 +445,19 @@ public static class ApiScopes
     public static bool IsWatch(string scope) => Watches.Contains(scope, StringComparer.Ordinal);
 
     /// <summary>
-    /// 出来事の種類（<c>itemOpened</c> など）を見るのに要る許しの名前。ふつうは <c>watch.</c> と種類だが、<c>screenChanged</c> だけは
-    /// <see cref="WatchScreen"/>（今の画面を読む口と1つの許しにしたため）。購読と、許しを外した時に列から除く所の両方がここを通る
+    /// 出来事の種類（<c>itemOpened</c> など）を見るのに要る許しの名前。どの種類も <see cref="Watch"/> 1つ。
+    /// 購読と、許しを外した時に列から除く所の両方がここを通る（種類ごとに分け直す時はここだけ変える）
     /// </summary>
-    public static string WatchOf(string kind) => kind == "screenChanged" ? WatchScreen : WatchPrefix + kind;
+    public static string WatchOf(string kind) => Watch;
 
     /// <summary>画面に出す名前（窓と設定の一覧）。</summary>
     public static string Label(string scope) => scope switch
     {
-        Marks => "お気に入り・非表示",
-        Recent => "「使った」の記録",
-        Notifications => "通知の既読・解消",
-        Tags => "タグ・属性・メモ",
-        Avatars => "対応アバター・共通素体",
-        Modifications => "改変",
+        Edit => "商品・分類の編集",
+        Organize => "改変とタグの整理",
         Unity => "Unityへ送る",
         Open => "画面・エクスプローラで開く",
-        Extensions => "ソフトの情報の置き場",
-        Variations => "ファイルのバリエーション",
-        Organize => "タグと属性の整理",
-        SavedSearches => "保存した検索",
-        WatchItemOpened => "商品ページを開いたこと",
-        WatchSelectionChanged => "選んだ商品",
-        WatchImportFinished => "取り込みが終わったこと",
-        WatchScreen => "開いている画面",
+        Watch => "操作の知らせ",
         _ => scope,
     };
 }

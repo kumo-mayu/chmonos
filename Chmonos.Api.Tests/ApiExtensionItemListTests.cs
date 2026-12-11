@@ -48,7 +48,7 @@ public sealed class ApiExtensionItemListTests : IAsyncLifetime
         JsonStore.Write(_store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
         JsonStore.Write(_store.Paths.ApiClientsFile, new ApiClientList
         {
-            Clients = [Client("a", TokenA, Ns, ApiScopes.Extensions), Client("b", TokenB, Other, ApiScopes.Extensions)],
+            Clients = [Client("a", TokenA, Ns), Client("b", TokenB, Other)],
         });
         foreach (var id in new[] { "9800001", "9800002", "9800003", "9800004", "9800005" })
         {
