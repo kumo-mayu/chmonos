@@ -530,6 +530,88 @@
                         </StackPanel>
 
                         <!--
+                            変換の左の切り替え（ユーザ判断 2026-12-11・A2）：プロファイルの商品と追加した組を分けて見る。作法は設定のカテゴリ一覧・統計のタブと同じ横並びの一覧で、
+                            選んだタブはアプリを閉じるまで覚える。プロファイルの中は 2026-11-09 の群分け（決めていない→途中→決めた→扱わない）のまま。探す欄は両方に効く
+                        -->
+                        <StackPanel DockPanel.Dock="Top" Margin="14,10,14,0"
+                                    Visibility="{Binding IsConversionMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                                <ListBox x:Name="ConversionTabList" ItemsSource="{Binding ConversionTabs}"
+                                         SelectedValuePath="Key" SelectedValue="{Binding ConversionTab, Mode=TwoWay}"
+                                         BorderThickness="0" Background="Transparent" Padding="0,2"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         PreviewKeyDown="ConversionTabs_PreviewKeyDown"
+                                         AutomationProperties.AutomationId="AvatarsConversionTabs" AutomationProperties.Name="変換で見る物">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                            <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作） -->
+                                            <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                            <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:AvatarsTabRow}">
+                                            <TextBlock Margin="6,4" Text="{Binding Label}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Border>
+                            <StackPanel DataContext="{Binding ConversionPairs}"
+                                        Visibility="{Binding DataContext.IsPairsTab, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource SmallButton}"
+                                        Command="{Binding DataContext.TogglePairAddCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" Click="PairAdd_Click"
+                                        AutomationProperties.AutomationId="AvatarsConversionPairAddOpen">
+                                    <Button.Content>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="＋ 組を追加" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding DataContext.IsPairAddOpen, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                            <Setter Property="Text" Value="組の追加を閉じる" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button.Content>
+                                </Button>
+                            <!--
+                                組を追加：一覧の中には埋め込まず、上の「＋ 組を追加」で開く（ユーザ判断 2026-12-11・A2）。元と先を候補付きの欄で選び（左の欄は狭いので縦に積む）、「追加」を押した時だけ足す（ユーザ判断 2026-11-20）。
+                                候補を決めても足さないので、欄に CommitCommand を付けない。Enter は「追加」と同じ（候補が出ている間の Enter は候補を決めるだけ）
+                            -->
+                            <StackPanel Margin="0,8,0,0" AutomationProperties.AutomationId="AvatarsConversionPairAddArea"
+            Visibility="{Binding DataContext.ShowsPairAddArea, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                <StackPanel.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
+                                </StackPanel.InputBindings>
+                                
+                                <controls:SuggestBox Source="{Binding Suggestions}" Text="{Binding FromText, Mode=TwoWay}"
+                                                     IconSelector="{Binding IconSelector}" HoverIconSelector="{Binding HoverIconSelector}" InfoSelector="{Binding InfoSelector}"
+                                                     GroupHeadings="{Binding GroupHeadings}"
+                                                     x:Name="PairFromBox" AllowNew="False" KeepsCommittedText="True" Placeholder="元のアバターか共通素体"
+                                                     AutomationProperties.AutomationId="AvatarsConversionPairFrom" />
+                                <TextBlock Text="↓" HorizontalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,2" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="追加" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
+                                            Command="{Binding AddCommand}" AutomationProperties.AutomationId="AvatarsConversionPairAdd"
+                                            ToolTip="元の衣装を先に着せられる組を追加します。" />
+                                    <controls:SuggestBox Source="{Binding Suggestions}" Text="{Binding ToText, Mode=TwoWay}"
+                                                         IconSelector="{Binding IconSelector}" HoverIconSelector="{Binding HoverIconSelector}" InfoSelector="{Binding InfoSelector}"
+                                                         GroupHeadings="{Binding GroupHeadings}"
+                                                         AllowNew="False" KeepsCommittedText="True" Placeholder="先のアバターか共通素体"
+                                                         AutomationProperties.AutomationId="AvatarsConversionPairTo" />
+                                </DockPanel>
+                            </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!--
                             まとめて確認済みにして書けなかった時の1行。ボタンはプロファイルの商品の群の見出しにある（ユーザ判断 2026-11-20・④）。
                             見出しは書いた後に作り直されるので、知らせは一覧の上に残す
                         -->
@@ -845,43 +927,13 @@
                         -->
                         <DataTemplate DataType="{x:Type vm:ConversionPairsSection}">
                         <StackPanel>
-                        <Expander DataContext="{Binding Pairs}"
-                                  Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
-                                  AutomationProperties.Name="追加した組" AutomationProperties.AutomationId="AvatarsConversionPairs">
-                            <Expander.Header>
-                                <TextBlock Text="{Binding HeaderText}" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
-                            </Expander.Header>
+                        <!-- 組の側のタブの頭（A2）。組だけの一覧になったので畳まない -->
+                        <StackPanel DataContext="{Binding Pairs}" AutomationProperties.Name="追加した組" AutomationProperties.AutomationId="AvatarsConversionPairs">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="2,0,0,6"
                                            Visibility="{Binding HasRows, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}"
                                            Text="プロファイルが無くても、元のアバター用の衣装を先に着せられる組を追加できます。" />
 
-                                <!--
-                                    組を追加：元と先を候補付きの欄で選び（左の欄は狭いので縦に積む）、「追加」を押した時だけ足す（ユーザ判断 2026-11-20）。
-                                    候補を決めても足さないので、欄に CommitCommand を付けない。Enter は「追加」と同じ（候補が出ている間の Enter は候補を決めるだけ）
-                                -->
-                                <StackPanel Margin="0,4,0,0" AutomationProperties.AutomationId="AvatarsConversionPairAddArea">
-                                    <StackPanel.InputBindings>
-                                        <KeyBinding Key="Enter" Command="{Binding AddCommand}" />
-                                    </StackPanel.InputBindings>
-                                    <TextBlock Text="組を追加" Style="{StaticResource Caption}" Margin="2,2,0,4" />
-                                    <controls:SuggestBox Source="{Binding Suggestions}" Text="{Binding FromText, Mode=TwoWay}"
-                                                         IconSelector="{Binding IconSelector}" HoverIconSelector="{Binding HoverIconSelector}" InfoSelector="{Binding InfoSelector}"
-                                                         GroupHeadings="{Binding GroupHeadings}"
-                                                         AllowNew="False" KeepsCommittedText="True" Placeholder="元のアバターか共通素体"
-                                                         AutomationProperties.AutomationId="AvatarsConversionPairFrom" />
-                                    <TextBlock Text="↓" HorizontalAlignment="Center" Foreground="{DynamicResource TextMuted}" Margin="0,2" />
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="追加" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
-                                                Command="{Binding AddCommand}" AutomationProperties.AutomationId="AvatarsConversionPairAdd"
-                                                ToolTip="元の衣装を先に着せられる組を追加します。" />
-                                        <controls:SuggestBox Source="{Binding Suggestions}" Text="{Binding ToText, Mode=TwoWay}"
-                                                             IconSelector="{Binding IconSelector}" HoverIconSelector="{Binding HoverIconSelector}" InfoSelector="{Binding InfoSelector}"
-                                                             GroupHeadings="{Binding GroupHeadings}"
-                                                             AllowNew="False" KeepsCommittedText="True" Placeholder="先のアバターか共通素体"
-                                                             AutomationProperties.AutomationId="AvatarsConversionPairTo" />
-                                    </DockPanel>
-                                </StackPanel>
                                 <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                            AutomationProperties.AutomationId="AvatarsConversionPairNotice" />
 
@@ -903,7 +955,7 @@
                                             Command="{Binding ClearQueryCommand}" />
                                 </StackPanel>
                             </StackPanel>
-                        </Expander>
+                        </StackPanel>
 
                         </StackPanel>
                         </DataTemplate>

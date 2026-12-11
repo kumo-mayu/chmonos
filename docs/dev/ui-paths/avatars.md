@@ -136,6 +136,8 @@ flowchart LR
 | アバター（n） | 切り替え（つながったボタン） | 押す | アバターの見方へ | いつも | AvatarsAvatarMode |
 | 共通素体（n） | 切り替え（つながったボタン） | 押す | 共通素体の見方へ | いつも | AvatarsBaseMode |
 | 変換（n。決めていない数） | 切り替え（つながったボタン） | 押す | 変換の見方へ | いつも | AvatarsConversionMode |
+| プロファイル（n）／変換の組（n） | 左の一覧の上（探す欄の下） | 押す・←→・Enter | 一覧の中身を商品か組に替える（右もその側の物に）。Enter で一覧へ | 変換の時 | AvatarsConversionTabs・AvatarsConversionTab.profiles・.pairs |
+| ＋ 組を追加（開いている時は「組の追加を閉じる」） | 変換の組のタブの上 | 押す | 組を足す欄（元・先・追加）を開く・閉じる。開くと元の欄へ | 変換の組の時 | AvatarsConversionPairAddOpen |
 | 名前・ID・呼び方で探す（変換） | 左の一覧の上 | 打つ | 追加した組を元・先の名前・商品ID・正式名・呼び方（共通素体は名前）で絞る | 変換の時 | AvatarsConversionPairSearch |
 | 探す所：両方／元／先 | 左の一覧の上 | 押す | 語を当てる端を選ぶ（既定は両方） | 変換の時 | AvatarsConversionPairSearchBoth・From・To |
 | 絞り込みを消す（追加した組） | 追加した組の中（0件の時） | 押す | 組を探す欄を空に | 組を探して0件の時 | AvatarsConversionPairNoMatch |

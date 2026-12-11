@@ -48,9 +48,10 @@ public sealed partial class AvatarsViewModel
                 if (value)
                 {
                     IsBaseMode = false;
+                    SettleConversionTab();
 
-                    // 組を選んで離れた（元・先へ移った）なら、戻った時に組の選びを残す（右はどちらか1つ）
-                    if (_conversionPairs?.SelectedRow is null)
+                    // 組を選んで離れた（元・先へ移った）なら、戻った時に組の選びを残す（右はどちらか1つ）。組の側のタブなら商品は選ばない
+                    if (_conversionPairs?.SelectedRow is null && !IsPairsTab)
                     {
                         SelectedConversion ??= FirstUndecided();
                     }
@@ -65,6 +66,7 @@ public sealed partial class AvatarsViewModel
                 }
 
                 RaiseModes();
+                OnPropertyChanged(nameof(ShowsPairAddArea));
                 CloseRightItemIfLeftMoved();
             }
         }
@@ -91,6 +93,7 @@ public sealed partial class AvatarsViewModel
         {
             _conversionPairCount = count;
             OnPropertyChanged(nameof(ConversionPairsTabText));
+            RefreshConversionTabLabels();
         }
     }
 
@@ -130,7 +133,7 @@ public sealed partial class AvatarsViewModel
     public bool HasConversionItems => _conversionItems.Count > 0;
 
     /// <summary>変換を見ているのに1件も無いとき。空欄ではなく、何をすれば並ぶかを出す。</summary>
-    public bool ShowsNoConversionItems => IsConversionMode && !HasConversionItems;
+    public bool ShowsNoConversionItems => IsConversionMode && IsProfilesTab && !HasConversionItems;
 
     public bool ShowsConversionDetail => IsConversionMode && SelectedConversion is not null;
 
@@ -158,6 +161,13 @@ public sealed partial class AvatarsViewModel
                 if (value is not null && _conversionPairs is { } pairs)
                 {
                     pairs.SelectedRow = null;
+                }
+
+                // 商品を選んだ（検索のバッジ・商品ページから来た）なら、左もプロファイルの側のタブにする
+                if (value is not null && IsPairsTab)
+                {
+                    s_conversionTab = ProfilesTab;
+                    ApplyConversionTab();
                 }
 
                 OnPropertyChanged(nameof(SelectedConversionEntry));
@@ -226,7 +236,17 @@ public sealed partial class AvatarsViewModel
         };
 
         // 組の見出しと行は外の一覧（ConversionList）の行として平らに並べる。組の欄の出し入れを流れへ写す
-        editor.Entries.CollectionChanged += (_, _) => SyncPairFlow();
+        editor.Entries.CollectionChanged += (_, _) =>
+        {
+            SyncPairFlow();
+
+            if (_pickFirstPairWhenListed && IsConversionMode && IsPairsTab && editor.SelectedRow is null
+                && editor.Entries.OfType<ConversionPairRow>().FirstOrDefault() is { } first)
+            {
+                _pickFirstPairWhenListed = false;
+                editor.SelectedRow = first;
+            }
+        };
         return editor;
     }
 
@@ -238,6 +258,13 @@ public sealed partial class AvatarsViewModel
     {
         if (row is not null)
         {
+            // 組を選んだ（右クリックの「開く」・アバターの詳細から来た）なら、左も組の側のタブにする
+            if (!IsPairsTab)
+            {
+                s_conversionTab = PairsTab;
+                ApplyConversionTab();
+            }
+
             _clearingConversion = true;
             try
             {
@@ -248,7 +275,7 @@ public sealed partial class AvatarsViewModel
                 _clearingConversion = false;
             }
         }
-        else if (IsConversionMode && SelectedConversion is null)
+        else if (IsConversionMode && !IsPairsTab && SelectedConversion is null)
         {
             SelectedConversion = FirstUndecided();
         }
@@ -301,7 +328,12 @@ public sealed partial class AvatarsViewModel
 
     /// <summary>アバターの詳細の「変換の組」（読むだけ）。「変換で編集」で「変換」の見方へ移る。</summary>
     public ConversionPairSummary ConversionPairSummary => _conversionPairSummary ??= new ConversionPairSummary(
-        _services, () => IsConversionMode = true);
+        _services, () =>
+        {
+            // 組の編集は組の側のタブで（A2）。先にタブを替えておくと、変換に入った時に商品を選ばない
+            ConversionTab = PairsTab;
+            IsConversionMode = true;
+        });
 
     private ConversionPairSummary? _conversionPairSummary;
 
@@ -624,11 +656,12 @@ public sealed partial class AvatarsViewModel
                         _selectedConversion = null;
                         // 組を選んでいる間は、読み直しで商品へ選びを奪わない（右はどちらか1つ）
                         SelectedConversion = _conversionItems.FirstOrDefault(row => row.ItemId == keepId)
-                            ?? (IsConversionMode && _conversionPairs?.SelectedRow is null ? FirstUndecided() : null);
+                            ?? (IsConversionMode && !IsPairsTab && _conversionPairs?.SelectedRow is null ? FirstUndecided() : null);
                         // 組の欄の行は空の組を飛ばすので、ファイルから数える時も同じく飛ばす
                         _conversionPairCount = _services.Store.ConversionPairs.Load().Pairs.Count(pair => !pair.IsEmpty);
                         OnPropertyChanged(nameof(ConversionModeText));
                         OnPropertyChanged(nameof(ConversionPairsTabText));
+                        RefreshConversionTabLabels();
                         OnPropertyChanged(nameof(HasConversionItems));
                         RaiseBulk();
                         RaiseModes();
@@ -675,6 +708,7 @@ public sealed partial class AvatarsViewModel
     {
         // 書いた後は群が替わるので、決めていない数も読み直させる
         OnPropertyChanged(nameof(ConversionModeText));
+        RefreshConversionTabLabels();
         _conversionItems = _conversionItems
             .OrderBy(row => row.GroupRank)
             .ThenBy(row => row.Name, StringComparer.CurrentCulture)
@@ -734,7 +768,7 @@ public sealed partial class AvatarsViewModel
     }
 
     /// <summary>プロファイルの商品はあるのに、探す欄の語に当てはまる商品が無い（一覧の代わりに1行で言う。追加した組と同じ）。</summary>
-    public bool ShowsNoMatchingConversionItems => IsConversionMode && HasConversionItems && _shownConversionItems.Count == 0;
+    public bool ShowsNoMatchingConversionItems => IsConversionMode && IsProfilesTab && HasConversionItems && _shownConversionItems.Count == 0;
 
     /// <summary>群は見出しの物（群の名前と数・ボタン）で分ける。並びは先に群の順にしてあるので、見出しもその順に出る。</summary>
     private static ListCollectionView Grouped(List<ConversionItemRowViewModel> rows)
@@ -747,9 +781,13 @@ public sealed partial class AvatarsViewModel
     /// <summary>左の欄の流れ：先頭に追加した組の節、組の見出しと行、商品が見えない時の1行、続けて商品の行（群は節の群と、行の見出し）。</summary>
     private ListCollectionView Listed(List<ConversionItemRowViewModel> rows)
     {
+        // 左の上のタブで、組の側（節と組）かプロファイルの側（商品）のどちらかだけを流す（ユーザ判断 2026-12-11・A2。前は節・組・商品を1つの流れに
+        // 続けていた：2026-11-20・①）。ListBox は1つのまま中身を替えるので、見える行だけ作るのと選びの保ち方（12-05）はそのまま効く
         var pairs = PairFlowEntries();
-        _conversionFlow = new System.Collections.ObjectModel.ObservableCollection<object>(
-            [PairsSection, .. pairs, .. rows.Count == 0 ? new object[] { ConversionListEnd.Instance } : [], .. rows]);
+        _conversionFlow = IsPairsTab
+            ? new System.Collections.ObjectModel.ObservableCollection<object>([PairsSection, .. pairs])
+            : new System.Collections.ObjectModel.ObservableCollection<object>(
+                [.. rows.Count == 0 ? new object[] { ConversionListEnd.Instance } : [], .. rows]);
         _flowPairCount = pairs.Count;
         var view = new ListCollectionView(_conversionFlow);
         view.GroupDescriptions.Add(new ConversionListGrouping(PairsSection));
@@ -763,7 +801,7 @@ public sealed partial class AvatarsViewModel
 
     /// <summary>流れに出す組の物：節を開いていれば、まとまりの見出しと開いたまとまりの組の行（組の欄の <see cref="ConversionPairEditor.Entries"/> と同じ）。</summary>
     private List<object> PairFlowEntries()
-        => _conversionPairs is { IsExpanded: true } pairs ? [.. pairs.Entries] : [];
+        => IsPairsTab && _conversionPairs is { } pairs ? [.. pairs.Entries] : [];
 
     /// <summary>
     /// 組の欄の出し入れ（畳む・広げる・並び替え・絞り・足す・外す・節の開閉）を、流れの組の所へ差分で写す。

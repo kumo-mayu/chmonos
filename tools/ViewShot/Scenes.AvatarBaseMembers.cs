@@ -113,7 +113,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("avatars-conversion-pairs-edit", "アバターの管理：変換の一覧の上の「追加した組」（上に組を追加の行と「追加」、並び、元でまとめた見出し（絵・名前・組の数・1つは畳んだ所）、元と先の絵付きの行と短いメモ。共通素体を元にした組を含む）", async context =>
+        new Scene("avatars-conversion-pairs-edit", "アバターの管理：変換の「変換の組」のタブ（「＋ 組を追加」で開いた欄と「追加」、並び、元でまとめた見出し（絵・名前・組の数・1つは畳んだ所）、元と先の絵付きの行と短いメモ。共通素体を元にした組を含む）", async context =>
         {
             await SeedConversionPairsAsync(context, withFolded: true);
 
@@ -121,6 +121,9 @@ internal static partial class Scenes
             await context.Fake.ItemAsync("9900602", "作り物のアバター「アオイ」", images: 1);
             var (avatars, root) = await OpenBaseMembersAsync(context);
             avatars.ShowConversionModeCommand.Execute(null);
+            // 組は左の上の「変換の組」のタブ、足す欄は「＋ 組を追加」で開く（A2）
+            avatars.ConversionTab = AvatarsViewModel.PairsTab;
+            avatars.IsPairAddOpen = true;
             await context.SettleAsync();
             avatars.ConversionPairs.Groups.Single(group => group.Name == "コハク").IsExpanded = false;
             avatars.ConversionPairs.FromText = "ツムギ";

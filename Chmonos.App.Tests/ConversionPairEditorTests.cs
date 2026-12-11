@@ -105,8 +105,9 @@ public class ConversionPairEditorTests
         Assert.Equal("変換の組（1）", avatars.ConversionPairsTabText);
         Assert.Equal("変換（0）", avatars.ConversionModeText);
 
-        // 商品が無い時の空表示は、組があっても前のまま出す（組の節の下に「プロファイルの商品はありません」の類）
+        // 商品が無い時の空表示は、プロファイルの側で出す（組の側には出さない。A2）
         Assert.False(avatars.HasConversionItems);
+        avatars.ConversionTab = AvatarsViewModel.ProfilesTab;
         Assert.True(avatars.ShowsNoConversionItems);
     });
 

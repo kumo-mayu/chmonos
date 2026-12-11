@@ -10,7 +10,7 @@ namespace Chmonos.App.Tests;
 /// <summary>
 /// 「変換」の左の流れに、組のまとまりの見出しと組の行を、外の一覧（<see cref="AvatarsViewModel.ConversionList"/>）の行として平らに並べる
 /// （ユーザ判断 2026-11-20「組は大きくなる箇所なので b で」。節の中の入れ子の一覧だと組の数だけ行を全部作った）。
-/// 選び（組か商品のどちらか1つ）・キーの渡り・畳む・並び替え・絞り・商品が無い時の1行。名前・ID は作り物
+/// 左の上のタブ（プロファイル／変換の組。A2）で流れの中身を出し分ける。選び（組か商品のどちらか1つ）・キーの渡り・畳む・並び替え・絞り・商品が無い時の1行。名前・ID は作り物
 /// </summary>
 public class ConversionListFlowTests
 {
@@ -55,28 +55,91 @@ public class ConversionListFlowTests
 
     private static IReadOnlyList<ConversionItemRowViewModel> Items(AvatarsViewModel avatars) => [.. Flow(avatars).OfType<ConversionItemRowViewModel>()];
 
+    /// <summary>組の側のタブへ（A2：左の上の切り替え）。</summary>
+    private static void ShowPairs(AvatarsViewModel avatars) => avatars.ConversionTab = AvatarsViewModel.PairsTab;
+
     [Fact]
-    public Task 組の見出しと行は_節の後ろに外の一覧の行として並び_商品の行が続く() => TestApp.Run(async app =>
+    public Task 左の切り替えでプロファイルの側は商品の行だけ_組の側は節と組の物だけを1つの一覧に流す() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
         var pairs = avatars.ConversionPairs;
+
+        // 決めていない商品があるので、プロファイルの側から始まる（2026-11-09 の群分けのまま）
+        Assert.True(avatars.IsProfilesTab);
+        Assert.Equal(["プロファイル（2）", "変換の組（3）"], avatars.ConversionTabs.Select(tab => tab.Label));
+        Assert.Equal(avatars.ConversionItems.Cast<object>(), Flow(avatars));
+        Assert.Empty(PairPart(avatars));
+        Assert.DoesNotContain(avatars.PairsSection, Flow(avatars));
+        Assert.Equal(["決めていない（2）"],
+            avatars.ConversionList.Groups.Cast<System.Windows.Data.CollectionViewGroup>().Select(group => group.Name.ToString()));
+
+        ShowPairs(avatars);
         var flow = Flow(avatars);
-
         Assert.Same(avatars.PairsSection, flow[0]);
-        Assert.Equal(pairs.Entries, flow.Skip(1).Take(pairs.Entries.Count));
+        Assert.Equal(pairs.Entries, flow.Skip(1));
         Assert.Equal(5, pairs.Entries.Count); // 見出し2つと組の行3つ
-        Assert.Equal(avatars.ConversionItems.Cast<object>(), flow.Skip(1 + pairs.Entries.Count));
-        Assert.DoesNotContain(ConversionListEnd.Instance, flow);
-
-        // 組の物は節の群（見出しを出さない群）に入り、商品の群は今のまま
-        Assert.Equal(["追加した組", "決めていない（2）"],
+        Assert.Empty(Items(avatars));
+        Assert.Equal(["追加した組"],
             avatars.ConversionList.Groups.Cast<System.Windows.Data.CollectionViewGroup>().Select(group => group.Name.ToString()));
     });
 
     [Fact]
-    public Task 見出しを畳むと中の組の行が一覧から消え_広げると同じ所に戻る_節を畳むと組の物が全部消える() => TestApp.Run(async app =>
+    public Task タブを替えると右も替わり_組を選ぶと組の側へ_商品を選ぶとプロファイルの側へ移る() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
+        var pairs = avatars.ConversionPairs;
+        Assert.NotNull(avatars.SelectedConversion);
+
+        // 組の側へ：商品の選びを外して最初の組を選ぶ（右に商品が残ると左と食い違う）
+        ShowPairs(avatars);
+        Assert.Null(avatars.SelectedConversion);
+        Assert.Same(pairs.Entries.OfType<ConversionPairRow>().First(), pairs.SelectedRow);
+        Assert.True(avatars.ShowsConversionPairDetail);
+        Assert.False(avatars.ShowsConversionDetail);
+
+        // プロファイルの側へ：組の選びを外して決めていない商品を選ぶ
+        avatars.ConversionTab = AvatarsViewModel.ProfilesTab;
+        Assert.Null(pairs.SelectedRow);
+        Assert.NotNull(avatars.SelectedConversion);
+        Assert.True(avatars.ShowsConversionDetail);
+
+        // 組を選ぶ（右クリックの「開く」など）と、左も組の側へ
+        pairs.SelectedRow = pairs.Rows[1];
+        Assert.True(avatars.IsPairsTab);
+        Assert.Null(avatars.SelectedConversion);
+
+        // 商品を選ぶ（検索から来たなど）と、左もプロファイルの側へ
+        avatars.SelectedConversion = avatars.ConversionItems.Cast<ConversionItemRowViewModel>().Last();
+        Assert.True(avatars.IsProfilesTab);
+        Assert.Null(pairs.SelectedRow);
+    });
+
+    [Fact]
+    public Task 選んだタブは画面を開き直しても覚え_組を足す欄はボタンで開く() => TestApp.Run(async app =>
+    {
+        var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
+        Assert.False(avatars.ShowsPairAddArea);
+        avatars.TogglePairAddCommand.Execute(null);
+        Assert.True(avatars.ShowsPairAddArea);
+
+        // プロファイルの側では出さない
+        avatars.ConversionTab = AvatarsViewModel.ProfilesTab;
+        Assert.False(avatars.ShowsPairAddArea);
+        ShowPairs(avatars);
+
+        // 別の画面へ行って戻っても（新しい ViewModel）組の側のまま。アプリを閉じるまで覚える
+        app.Main.ShowSearchCommand.Execute(null);
+        app.Main.ShowAvatarsCommand.Execute(null);
+        var again = Assert.IsType<AvatarsViewModel>(app.Main.CurrentViewModel);
+        Assert.True(again.IsPairsTab);
+    });
+
+    [Fact]
+    public Task 組の側では見出しを畳むと中の組の行が一覧から消え_広げると同じ所に戻る() => TestApp.Run(async app =>
+    {
+        var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
         var pairs = avatars.ConversionPairs;
         var aoi = pairs.Groups.Single(group => group.From.AvatarItemId == Aoi);
 
@@ -88,20 +151,13 @@ public class ConversionListFlowTests
         aoi.IsExpanded = true;
         Assert.Equal(5, PairPart(avatars).Count);
         Assert.Equal(pairs.Entries, PairPart(avatars));
-
-        pairs.IsExpanded = false;
-        Assert.Empty(PairPart(avatars));
-        Assert.Same(avatars.PairsSection, Flow(avatars)[0]);
-        Assert.Equal(avatars.ConversionItems.Cast<object>(), Flow(avatars).Skip(1));
-
-        pairs.IsExpanded = true;
-        Assert.Equal(pairs.Entries, PairPart(avatars));
     });
 
     [Fact]
     public Task 並び替えと絞りは_流れの組の所にも同じ順で当たる() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
         var pairs = avatars.ConversionPairs;
 
         pairs.SelectedSortChoice = ConversionPairSortChoice.All.Single(choice => choice.Sort == ConversionPairSort.NameDescending);
@@ -110,7 +166,7 @@ public class ConversionListFlowTests
 
         pairs.Query = "モモ";
         Assert.Equal(pairs.Entries, PairPart(avatars));
-        Assert.Equal(pairs.Entries, Flow(avatars).Skip(1).Take(pairs.Entries.Count));
+        Assert.Equal(pairs.Entries, Flow(avatars).Skip(1));
 
         pairs.Query = string.Empty;
         Assert.Equal(pairs.Entries, PairPart(avatars));
@@ -118,9 +174,10 @@ public class ConversionListFlowTests
     });
 
     [Fact]
-    public Task 組の行を選ぶと右は組_商品の行を選ぶと右は商品_見出しと節は選ばない() => TestApp.Run(async app =>
+    public Task 組の行を選ぶと右は組_見出しと節は選ばない() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
         var pairs = avatars.ConversionPairs;
         var row = pairs.Rows[0];
 
@@ -135,20 +192,13 @@ public class ConversionListFlowTests
         avatars.SelectedConversionEntry = pairs.Groups[0];
         avatars.SelectedConversionEntry = avatars.PairsSection;
         Assert.Same(row, pairs.SelectedRow);
-
-        var item = Items(avatars)[1];
-        avatars.SelectedConversionEntry = item;
-        Assert.Same(item, avatars.SelectedConversion);
-        Assert.Null(pairs.SelectedRow);
-        Assert.True(avatars.ShowsConversionDetail);
-        Assert.False(avatars.ShowsConversionPairDetail);
-        Assert.Same(item, avatars.SelectedConversionEntry);
     });
 
     [Fact]
     public Task 組を選んだまま語を打っても_一覧が書き戻すnullで右が商品へ替わらない() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
         var pairs = avatars.ConversionPairs;
         var row = pairs.Rows.First(other => other.FromName == "アオイ");
         avatars.SelectedConversionEntry = row;
@@ -165,51 +215,33 @@ public class ConversionListFlowTests
     });
 
     [Fact]
-    public Task キーは組の見出し_組の行_商品の行を1つの並びとして渡り_組から商品へ移ると右が商品になる() => TestApp.Run(async app =>
+    public Task キーは組の見出しと組の行を渡り_端で止まる() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
+        ShowPairs(avatars);
         var pairs = avatars.ConversionPairs;
-        var lastPair = pairs.Entries[^1];
-        var firstItem = Items(avatars)[0];
 
         // 先頭の見出しの上で ↑ は止まる（回り込まない）。見出しから ↓ で組の行を選ぶ
         Assert.Null(avatars.MoveConversionEntry(pairs.Entries[0], -1));
         Assert.Same(pairs.Entries[1], avatars.MoveConversionEntry(pairs.Entries[0], 1));
         Assert.Same(pairs.Entries[1], pairs.SelectedRow);
 
-        // 最後の組の行から ↓ で最初の商品の行へ渡り、右は商品になる
-        avatars.SelectedConversionEntry = lastPair;
-        Assert.Same(firstItem, avatars.MoveConversionEntry(lastPair, 1));
-        Assert.Same(firstItem, avatars.SelectedConversion);
-        Assert.Null(pairs.SelectedRow);
-        Assert.True(avatars.ShowsConversionDetail);
-        Assert.False(avatars.ShowsConversionPairDetail);
-
-        // 最初の商品の行から ↑ で最後の組の行へ戻る（商品の間は ListBox の既定に任せ、組の物へ移る時だけ受ける）
-        Assert.Same(lastPair, avatars.ConversionEntryTarget(firstItem, -1));
-        Assert.Same(pairs.Entries[0], avatars.ConversionEntryTarget(firstItem, -1, toEdge: true));
-        Assert.IsType<ConversionItemRowViewModel>(avatars.ConversionEntryTarget(firstItem, 1));
-
-        // 最後の組のまとまりを畳むと、その見出しから ↓ で商品へ渡る
-        var lastGroup = pairs.Groups[^1];
-        lastGroup.IsExpanded = false;
-        Assert.Same(firstItem, avatars.ConversionEntryTarget(lastGroup, 1));
+        // 最後の組の行の下に商品は無い（プロファイルは別のタブ）
+        Assert.Null(avatars.MoveConversionEntry(pairs.Entries[^1], 1));
+        Assert.True(avatars.IsPairsTab);
     });
 
     [Fact]
-    public Task 商品が1件も見えない時だけ_組の行の後ろに空表示の1行を置く() => TestApp.Run(async app =>
+    public Task 商品が1件も見えない時だけ_プロファイルの側に空表示の1行を置く() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app);
         var pairs = avatars.ConversionPairs;
         Assert.DoesNotContain(ConversionListEnd.Instance, Flow(avatars));
 
-        // 組には当たるが商品には当たらない語：組の行の後ろ、商品の行が来る所に1行
+        // 組には当たるが商品には当たらない語：商品の行が来る所に1行
         pairs.Query = "モモ";
         await UiThread.Until(() => avatars.ShowsNoMatchingConversionItems, "商品が絞りで0件になる");
-        var flow = Flow(avatars);
-        Assert.Same(ConversionListEnd.Instance, flow[^1]);
-        Assert.Equal(pairs.Entries, flow.Skip(1).Take(pairs.Entries.Count));
-        Assert.Equal(1 + pairs.Entries.Count + 1, flow.Count);
+        Assert.Equal([ConversionListEnd.Instance], Flow(avatars));
 
         pairs.Query = string.Empty;
         await UiThread.Until(() => !avatars.ShowsNoMatchingConversionItems, "絞りを消す");
@@ -217,16 +249,18 @@ public class ConversionListFlowTests
     });
 
     [Fact]
-    public Task 商品が無くても組の行は並び_空表示の1行は組の後ろ() => TestApp.Run(async app =>
+    public Task 決めていない商品が無く組がある時は_組の側から始まり_プロファイルの側は空表示() => TestApp.Run(async app =>
     {
         var avatars = await OpenAsync(app, withItems: false);
         var pairs = avatars.ConversionPairs;
-        var flow = Flow(avatars);
 
+        Assert.True(avatars.IsPairsTab);
+        Assert.False(avatars.ShowsNoConversionItems);
+        Assert.Equal(pairs.Entries, Flow(avatars).Skip(1));
+
+        avatars.ConversionTab = AvatarsViewModel.ProfilesTab;
         Assert.True(avatars.ShowsNoConversionItems);
-        Assert.Same(avatars.PairsSection, flow[0]);
-        Assert.Equal(pairs.Entries, flow.Skip(1).Take(pairs.Entries.Count));
-        Assert.Same(ConversionListEnd.Instance, flow[^1]);
+        Assert.Equal([ConversionListEnd.Instance], Flow(avatars));
     });
 
     [Fact]
