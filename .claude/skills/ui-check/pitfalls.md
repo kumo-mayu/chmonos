@@ -43,7 +43,7 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前の起動の分（�
   ナビのボタンは `Nav.Search`・`Nav.Import`・`Nav.Settings`…（`Nav.<画面>`。戻る・進む・開閉は `Nav.Back`・`Nav.Forward`・`Nav.Toggle`）、
   改変の画面の上の切り替えは `ModificationHubLevel.Project`／`.Avatar`／`.Modification`、
   左の一覧の行は `FolderTreeRow`・`TagTopRow`・`AttributeRow`・`AvatarRow`・`AvatarBaseRow`・`ModificationMemberRow`（名前＝行の名前）、
-  ショップの星は `ShopFavorite`（ショップ画面）・`ShopCardFavorite`（一覧のカード）、統計の行は `StatsShopRow`・`StatsCategoryRow`（こちらは「容量・整理」のタブの中。先にタブ `StatsTab.storage` を選ぶ。2026-12-11 の3タブ化）、商品ページのショップ名は `ItemShopLink`。
+  ショップの星は `ShopFavorite`（ショップ画面）・`ShopCardFavorite`（一覧のカード）、統計の行は `StatsShopRow`・`StatsCategoryRow`、商品ページのショップ名は `ItemShopLink`。
   **畳む欄の見出しの押す所（商品説明・BOOTHのタグ・対応アバター・動画など）は、名前が状態で替わる**：「商品説明を開く」⇄「商品説明を折りたたむ」。
   欄そのもの（`ItemDescriptionExpander` など。名前は「商品説明」のまま）を `Set-ChmonosToggleById` で開閉するのが確実。
   リストの行は `ItemListRow`、未確定の行は `ResolveFileRow`、未確定の上の検索欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`（2026-09-30 に付けた）
