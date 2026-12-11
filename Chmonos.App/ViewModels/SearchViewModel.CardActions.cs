@@ -148,7 +148,7 @@ public sealed partial class SearchViewModel
     public RelayCommand CardSelectInUnityCommand { get; }
 
     /// <summary>右クリックのメニューの命令（IItemCardHost）。検索画面は自分の命令そのもの。ほかの画面はこれを借りて差し替える。</summary>
-    public CardMenuCommands MenuCommands => _menuCommands ??= CardMenuCommands.BorrowedFrom(this);
+    public CardMenuCommands MenuCommands => _menuCommands ??= CardMenuCommands.BorrowedFrom(this) with { CanSelect = true };
 
     private CardMenuCommands? _menuCommands;
 

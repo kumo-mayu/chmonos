@@ -58,7 +58,8 @@ public partial class ModificationView : UserControl
 
     /// <summary>
     /// 使ったものの「Unity ▾」。押すと、インポートと選択の2択を下に出す（ユーザ指示 2026-09-14：「開く」がエクスプローラなのか
-    /// Unity なのか分かりにくかった）。項目はボタンの ContextMenu に置き、左クリックでも開く（右クリックでも同じ物が出る）
+    /// Unity なのか分かりにくかった）。項目はボタンの ContextMenu に置き、左クリックでも開く（右クリックでも同じ物が出る）。
+    /// 「移動 ▾」「更新 ▾」と行の終わりの「…」（使ったファイルの選び直し）も同じ開き方
     /// </summary>
     private void OnUnityMenuClick(object sender, RoutedEventArgs e) => Controls.MenuButton.OpenBelow(sender, e);
 

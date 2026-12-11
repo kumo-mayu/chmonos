@@ -203,8 +203,9 @@
                     <!-- ローカルファイル -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                         <StackPanel>
-                            <!-- 畳める（ユーザ指示 2026-09-19）。件数と容量は畳んでも見出しに出す -->
-                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11">
+                            <!-- 畳める（ユーザ指示 2026-09-19）。件数と容量は畳んでも見出しに出す。見出しの帯のどこを押しても開閉し、中のボタンでは開閉しない（ユーザ判断 2026-12-11・P4） -->
+                            <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11"
+                                    Background="Transparent" controls:HeaderClickToggle.IsEnabled="True">
                                 <!--
                                     左（三角・題）と右（件数と容量・ボタン）は SplitRowPanel。前は列の無い Grid に重ねていて、
                                     編集画面の左の列（最小 300）で題が件数の上に乗った（Gemini のレビュー E3・確かめ 2026-12-11）。入り切らなければ右を次の行の右端へ送る

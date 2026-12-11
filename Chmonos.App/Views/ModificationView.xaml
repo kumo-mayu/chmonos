@@ -494,24 +494,19 @@
                                                                         </Button.ContextMenu>
                                                                     </Button>
                                                                     <!--
-                                                                        Unity へのインポートと選択（ユーザ指示 2026-09-14。「開く」はやめ、商品ページはカードを押すと開く）と、
-                                                                        使ったファイルの選び直し（ユーザ指示 2026-11-12：選び直す画面は「Unity ▾」にまとめてよい。前は使ったファイルの字の隣の「選び直す…」）。
-                                                                        外した行も選び直せるので、外した行にも出し、送る・選択だけを隠す
+                                                                        Unity へのインポートと選択（ユーザ指示 2026-09-14。「開く」はやめ、商品ページはカードを押すと開く）。
+                                                                        使ったファイルの選び直しは行の終わりの「…」（ユーザ判断 2026-12-11・H2。前はこの中）。外した行では送れないので出さない
                                                                     -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberUnityMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のUnityのメニュー}" Content="Unity ▾" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
                                                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                            ToolTip="Unityへ送る・選択と、使ったファイルの選び直しをします">
+                                                                            Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                                            ToolTip="Unityへ送るか、Unityで選択します">
                                                                         <Button.ContextMenu>
                                                                             <ContextMenu>
                                                                                 <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Send" Header="Unityへ送る" CommandParameter="{Binding}"
-                                                                                          Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                           Command="{Binding PlacementTarget.Tag.ImportMemberCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                                 <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Select" Header="Unityで選択" CommandParameter="{Binding}"
-                                                                                          Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                           Command="{Binding PlacementTarget.Tag.SelectMemberInUnityCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                                                                <Separator Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                                                <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Repick" Header="使ったファイルを選び直す…" CommandParameter="{Binding}"
-                                                                                          Command="{Binding PlacementTarget.Tag.RepickMemberFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                             </ContextMenu>
                                                                         </Button.ContextMenu>
                                                                     </Button>
@@ -550,6 +545,20 @@
                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                             Command="{Binding DataContext.DeleteMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                             CommandParameter="{Binding}" />
+                                                                    <!--
+                                                                        使ったファイルの選び直し（ユーザ判断 2026-12-11・H2。前は「Unity ▾」の中（ユーザ指示 2026-11-12）で、送る操作と混ざっていた）。
+                                                                        外した行も選び直せるので、どの行にも出す
+                                                                    -->
+                                                                    <Button AutomationProperties.AutomationId="ModificationMemberMoreMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のその他の操作}" Content="…" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
+                                                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                            ToolTip="その他の操作を表示します。">
+                                                                        <Button.ContextMenu>
+                                                                            <ContextMenu>
+                                                                                <MenuItem AutomationProperties.AutomationId="ModificationMemberMoreMenu.Repick" Header="使ったファイルを選び直す…" CommandParameter="{Binding}"
+                                                                                          Command="{Binding PlacementTarget.Tag.RepickMemberFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                            </ContextMenu>
+                                                                        </Button.ContextMenu>
+                                                                    </Button>
                                                                 </WrapPanel>
                                                             </StackPanel>
                                                         </DataTemplate>
@@ -673,21 +682,17 @@
                                                                                             </ContextMenu>
                                                                                         </Button.ContextMenu>
                                                                                     </Button>
-                                                                                    <!-- カードと同じ。外した行にも出し、選び直しだけを残す -->
+                                                                                    <!-- カードと同じ。外した行では出さない（選び直しは行の終わりの「…」） -->
                                                                                     <Button AutomationProperties.AutomationId="ModificationMemberUnityMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のUnityのメニュー}" Content="Unity ▾" Style="{StaticResource SmallButton}" Margin="0,0,4,0" Click="OnUnityMenuClick"
                                                                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                                            ToolTip="Unityへ送る・選択と、使ったファイルの選び直しをします">
+                                                                                            Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                                                            ToolTip="Unityへ送るか、Unityで選択します">
                                                                                         <Button.ContextMenu>
                                                                                             <ContextMenu>
                                                                                                 <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Send" Header="Unityへ送る" CommandParameter="{Binding}"
-                                                                                                          Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                                           Command="{Binding PlacementTarget.Tag.ImportMemberCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                                                 <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Select" Header="Unityで選択" CommandParameter="{Binding}"
-                                                                                                          Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                                           Command="{Binding PlacementTarget.Tag.SelectMemberInUnityCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                                                                                <Separator Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                                                                <MenuItem AutomationProperties.AutomationId="ModificationMemberUnityMenu.Repick" Header="使ったファイルを選び直す…" CommandParameter="{Binding}"
-                                                                                                          Command="{Binding PlacementTarget.Tag.RepickMemberFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                                                                             </ContextMenu>
                                                                                         </Button.ContextMenu>
                                                                                     </Button>
@@ -722,6 +727,20 @@
                                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                             Command="{Binding DataContext.DeleteMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                                             CommandParameter="{Binding}" />
+                                                                                    <!--
+                                                                                        使ったファイルの選び直し（ユーザ判断 2026-12-11・H2。前は「Unity ▾」の中（ユーザ指示 2026-11-12）で、送る操作と混ざっていた）。
+                                                                                        外した行も選び直せるので、どの行にも出す
+                                                                                    -->
+                                                                                    <Button AutomationProperties.AutomationId="ModificationMemberMoreMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のその他の操作}" Content="…" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
+                                                                                            Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                            ToolTip="その他の操作を表示します。">
+                                                                                        <Button.ContextMenu>
+                                                                                            <ContextMenu>
+                                                                                                <MenuItem AutomationProperties.AutomationId="ModificationMemberMoreMenu.Repick" Header="使ったファイルを選び直す…" CommandParameter="{Binding}"
+                                                                                                          Command="{Binding PlacementTarget.Tag.RepickMemberFilesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                                                                            </ContextMenu>
+                                                                                        </Button.ContextMenu>
+                                                                                    </Button>
                                                                                 </WrapPanel>
                                                                             </controls:SplitRowPanel>
                                                                         </DataTemplate>

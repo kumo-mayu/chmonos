@@ -31,25 +31,37 @@ internal static partial class Scenes
             };
         }),
 
-        new Scene("card-menu", "商品のカードの右クリックのメニュー：ファイルのある商品（6つの群と区切り。更新が無いので更新の2つはグレー）", async context =>
+        new Scene("card-menu", "商品のカードの右クリックのメニュー：検索のカード（左：ふだん。更新通知の群は出ない／右：選んでいる最中で未読の更新あり。商品ページを開くが一番上）", async context =>
         {
-            await SeedLibraryAsync(context, count: 1);
+            await SeedLibraryAsync(context, count: 2);
             var main = await context.StartAsync();
-            await SceneContext.UntilAsync(() => main.Search.TotalCount == 1, "商品を読み終える");
-            var card = main.Search.ListItems.First();
+            await SceneContext.UntilAsync(() => main.Search.TotalCount == 2, "商品を読み終える");
+            var plain = main.Search.ListItems[0];
+            var updated = main.Search.ListItems[1];
+            updated.ShowUpdateCommand = new Chmonos.App.ViewModels.RelayCommand(() => { });
+            updated.MarkUpdateReadCommand = new Chmonos.App.ViewModels.RelayCommand(() => { });
+            updated.HasUpdate = true;
+            updated.IsSelectionMode = true;
 
-            // 項目は1つのメニューの子なので、別に組んだ資源のメニューから外して下の段の入れ物へ移す
-            var original = (ContextMenu)new ItemCardResources()["CardMenu"];
-            var items = original.Items.Cast<object>().ToList();
-            original.Items.Clear();
-            var menu = new MenuItem { Header = "右クリック", DataContext = card };
-            foreach (var item in items)
+            // 項目は1つのメニューの子なので、別に組んだ資源のメニューから外して下の段の入れ物へ移す。出し分けは開いたときと同じ道で
+            static MenuItem Menu(object card)
             {
-                menu.Items.Add(item);
+                var original = (ContextMenu)new ItemCardResources()["CardMenu"];
+                var items = original.Items.Cast<object>().ToList();
+                original.Items.Clear();
+                var menu = new MenuItem { Header = "右クリック", DataContext = card };
+                foreach (var item in items)
+                {
+                    menu.Items.Add(item);
+                }
+
+                ItemCardResources.ApplyCardMenuVisibility(menu, card, hostCanSelect: true);
+                return menu;
             }
 
             var host = new StackPanel { Orientation = Orientation.Horizontal };
-            host.Children.Add(Column("商品のカードの右クリック", Detach(menu)));
+            host.Children.Add(Column("ふだん", Detach(Menu(plain))));
+            host.Children.Add(Column("選んでいる最中・更新あり", Detach(Menu(updated))));
             var shot = SceneContext.OnSurface(host, 20);
             await context.PresentAsync(shot);
             await context.SettleAsync();

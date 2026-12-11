@@ -110,7 +110,7 @@ flowchart LR
 | 商品のカード・行 | 一覧 | 押す・Enter・Space・矢印・Ctrl/Shift+クリック | 商品ページへ／選んでいる最中は選ぶ切り替え／隣へ／選ぶ | いつも | CardList・ShopView.xaml:295・ItemCardResources.xaml:346 |
 | カードの星・選ぶ箱・「中を見る」・札「更新あり」 | 一覧 | 押す | 検索の画面と同じ（search.md の部品の一覧「一覧」） | 検索と同じ | ItemCardResources.xaml |
 | 右クリック（BOOTHで開く・リンクをコピー・商品ページを開く・ショップを開く・編集画面を開く・選ぶ・お気に入りに追加／外す・改変に追加…・更新通知を開く・既読にする・開く ▸・Unity ▸・非表示にする・プラグイン） | 右クリック | 押す | 検索と同じ命令を借りる。違うのは「改変に追加…」（選んだ物の上なら選んだ全部）と「非表示にする」（この一覧からもその場で消す） | 検索と同じ | ItemCardResources.xaml:29-128・ShopViewModel.cs:686 |
-| （目的なし）右クリック「ショップを開く」 | 右クリック | 押す | 今のショップをもう一度開く [推測：開き直しで位置が先頭に戻る] | いつも | CardMenu.OpenShop・ItemCardResources.xaml:46 |
+| （目的なし）右クリック「ショップを開く」 | 右クリック | 押す | 今のショップをもう一度開く [推測：開き直しで位置が先頭に戻る] | いつも | CardMenu.OpenShop・ItemCardResources.xaml:79 |
 | 選択の帯（すべて選択・選択を解除・お気に入りに追加・改変に追加…・Unityへ送る…・ファイルを割り振る・まとめて編集する・既読にする・プラグイン ▾・中止） | 選択の帯 | 押す | 検索と同じ（search.md の部品の一覧「一覧」） | 1件以上選んだ時か Unity へ送っている時 | ShopView.xaml:59・ItemCardResources.xaml:652 |
 | 大きさのつまみ（「カードの大きさ」／「行の高さ」） | 大きさ | ドラッグ | カードの大きさ・行の高さ | カードの時／リストの時 | ItemCardSize／ItemListRowHeight・ShopView.xaml:56・ItemCardResources.xaml:800 |
 | 1行の見出しの星 | 1行の見出し | 押す | 名前の段の星と同じ | 名前の段が隠れるまで流した時 | ShopCompactFavorite・ShopView.xaml:366 |

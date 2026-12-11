@@ -6,10 +6,11 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 商品のカード・行の右クリック（`ItemCardResources` の `CardMenu`）の、項目ごとの「押せるか」と吹き出しの文。
+/// 商品のカード・行の右クリック（`ItemCardResources` の `CardMenu`）の、項目ごとの「出すか」「押せるか」と吹き出しの文。
 ///
-/// **項目はいつも全部出し、要る物が無いときは押せなくして理由を言う**（ユーザ判断 2026-10-04・メモ20-①。前は項目を隠していて、
-/// 画面ごと・商品ごとに並びが変わり、なぜ無いのかも分からなかった）。
+/// **画面の作りで有り得ない項目は出さず、商品の状態で今できない項目は出したまま押せなくして理由を言う**
+/// （<see cref="IsShown"/> と <see cref="IsEnabled"/>。ユーザ判断 2026-12-11。前は全部出していて、選ぶ帯の無い画面の「選ぶ」や
+/// 通知の無い商品の「更新通知を開く」が、いつも薄いまま場所を取っていた）。
 /// 要る物は2種類：**商品の JSON**（カードを持つこと。名前が挙がっただけで商品が手元に無いアバターの行は持たない）と、
 /// **手元のファイル**（ファイルかフォルダを1つ以上持つこと＝所持の定義）。使った記録を残すだけの項目はファイルを要らない。
 /// </summary>
@@ -89,6 +90,25 @@ internal static class CardMenuState
     {
         ["OpenParent"] = ["Reveal", "Unpack"],
         ["UnityParent"] = ["SendToUnity", "SendToUnityWithRecord", "SelectInUnity"],
+        ["CopyParent"] = ["CopyLink", "CopyId"],
+    };
+
+    /// <summary>
+    /// 項目を出すか。<paramref name="key"/> は項目の AutomationId の「CardMenu.」の後ろ。出し分けるのは画面の作りと通知の有無だけで、
+    /// 商品の状態（ファイル・BOOTH のページの有無）では隠さない（<see cref="IsEnabled"/> で薄くする）。
+    /// <paramref name="hostCanSelect"/> はメニューを開いた画面が選ぶ帯を持つか（<see cref="CardMenuCommands.CanSelect"/>）
+    /// </summary>
+    internal static bool IsShown(string key, object? target, bool hostCanSelect) => key switch
+    {
+        // 選んでいる最中はカードを押すと選びの切り替えになるので、商品ページへの出口を一番上へ上げる。ふだんは左クリックで開ける
+        "OpenItemTop" => target is ItemCardViewModel { IsSelectionMode: true },
+        "OpenItem" => target is not ItemCardViewModel { IsSelectionMode: true },
+        // 選ぶ箱を持つのはカードそのもので、選ぶ帯を持つ画面だけ（行の一覧・アバターの管理・タグの管理などは選べない）
+        "Select" => hostCanSelect && target is ItemCardViewModel { CanSelect: true },
+        // 更新通知の2つは、未読の更新がある商品のカードで、その道を渡した画面だけ
+        "ShowUpdate" => target is ItemCardViewModel { HasUpdate: true, ShowUpdateCommand: not null },
+        "MarkUpdateRead" => target is ItemCardViewModel { CanMarkUpdateRead: true },
+        _ => true,
     };
 
     /// <summary>項目が押せるか。<paramref name="key"/> は項目の名前（<see cref="Tip"/> と同じ）。</summary>
@@ -111,10 +131,6 @@ internal static class CardMenuState
             "SelectInUnity" => card is not null && (HasSendablePackage(card.Item) || HasSelectableImage(card.Item)),
             _ when NeedsPackage(key) => card is not null && HasSendablePackage(card.Item),
             _ when NeedsFiles(key) => card is not null && HasFiles(card) && !card.Item.HasAllFilesMissing,
-            // 選ぶ箱を持つのはカードそのものだけ（行の一覧は選びを持たない）
-            "Select" => target is ItemCardViewModel,
-            "ShowUpdate" => target is ItemCardViewModel { HasUpdate: true, ShowUpdateCommand: not null },
-            "MarkUpdateRead" => target is ItemCardViewModel { CanMarkUpdateRead: true },
             _ => true,
         };
     }
@@ -153,11 +169,6 @@ internal static class CardMenuState
             };
         }
 
-        if (key == "Select")
-        {
-            return "この一覧では選べません";
-        }
-
         if (card is null)
         {
             return NoJsonTip;
@@ -168,9 +179,6 @@ internal static class CardMenuState
             "OpenBooth" => card.OpenBoothTip,
             "CopyLink" => card.CopyLinkTip,
             "OpenShop" => card.OpenShopTip,
-            "ShowUpdate" or "MarkUpdateRead" => target is ItemCardViewModel { HasUpdate: false }
-                ? "未読の更新の通知はありません"
-                : "この画面では使えません",
             _ when NeedsFiles(key) && !HasFiles(card) => NoFilesTip,
             _ when NeedsFiles(key) && card.Item.HasAllFilesMissing => AllMissingTip,
             // zip を持っているのに全部見つからない（フォルダは在る）商品と、そもそも zip を持たない商品を言い分ける（ユーザ判断 2026-10-05）
