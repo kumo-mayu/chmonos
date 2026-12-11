@@ -260,4 +260,21 @@ public sealed class CandidateRow
 
     /// <summary>BOOTH に商品ページがあるか。「BOOTHに無い商品」（仮のID）が候補に出るのは、同じ場所にあった商品のときだけ。</summary>
     public bool HasBoothPage => !LocalItemId.IsLocal(ItemId);
+
+    /// <summary>ショップ名・カテゴリ・価格・公開日。自動検索の控えと手元の記録から分かる分だけ（問い合わせない）。</summary>
+    public string? InfoText { get; init; }
+
+    public bool HasInfo => !string.IsNullOrEmpty(InfoText);
+
+    /// <summary>手元のライブラリに既にある商品か。登録は BOOTH へ行かず、その商品にファイルを足すだけになる。</summary>
+    public bool IsOwned { get; init; }
+
+    /// <summary>
+    /// 行の「登録」で使う、控えから組んだ下見。**商品名が分かっている候補だけ**持つ（2026-12-11・ユーザ判断 F）。
+    /// IDしか分からない候補・BOOTHから一度も取れていない候補・「無い」と言われたIDは null にして、従来どおり「情報を確認」で何の商品か見てから登録させる
+    /// （見ずに結ぶ事故と、非公開の名前・画像の欄を飛ばす事を防ぐ）
+    /// </summary>
+    public Chmonos.Core.Services.ItemPreview? Direct { get; init; }
+
+    public bool CanRegisterDirectly => Direct is not null;
 }

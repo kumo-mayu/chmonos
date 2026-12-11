@@ -142,6 +142,9 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         // 取得中は押せないようにする。他のボタンには入っていて、ここだけ抜けていた
         PreviewCommand = new RelayCommand(() => PreviewAsync(ItemIdInput).Forget(), () => CanPreview && !IsBusy);
         UseCandidateCommand = new RelayCommand(parameter => UseCandidateAsync(parameter).Forget(), parameter => parameter is CandidateRow);
+        RegisterCandidateCommand = new RelayCommand(
+            parameter => RegisterCandidateAsync(parameter).Forget(),
+            parameter => parameter is CandidateRow { CanRegisterDirectly: true } && (HasChecked || (HasSelection && !IsBlockedByListedZip)) && !IsBusy && !IsTargetQueued);
         // どれも今の対象に効く（ResolveViewModel.Target.cs）。チェックした物は、元のzipが未確定にある中身が混ざっていれば押したときに理由を言って止める。
         // 登録の列にいる物は押せない（2回積まない・登録の途中で外さない。ほかの行は押せる。メモ60）
         // BOOTHで見つからなかったIDのまま登録する形のときも、同じボタンで登録する（名前が要る。ResolveViewModel.Unpublished.cs）
@@ -316,6 +319,9 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public RelayCommand PreviewCommand { get; }
 
     public RelayCommand UseCandidateCommand { get; }
+
+    /// <summary>候補の行の「登録」。商品名が分かっている候補だけ（<see cref="CandidateRow.Direct"/>）。</summary>
+    public RelayCommand RegisterCandidateCommand { get; }
 
     public RelayCommand AssignCommand { get; }
 
@@ -1066,7 +1072,21 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             return;
         }
 
-        if (Preview is null || (Selected is null && !HasChecked))
+        if (Preview is null)
+        {
+            return;
+        }
+
+        await AssignPreviewAsync(Preview);
+    }
+
+    /// <summary>
+    /// 確かめた商品（下見、または候補の行が控えから組んだ物）に今の対象を登録する。「このIDで登録」と候補の行の「登録」で同じ道を通す
+    /// （止める条件・持っている商品はその場で・チェックした物は窓で聞く、を分けて書くとずれる）
+    /// </summary>
+    private async Task AssignPreviewAsync(ItemPreview preview)
+    {
+        if (Selected is null && !HasChecked)
         {
             return;
         }
@@ -1085,11 +1105,11 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             return;
         }
 
-        var itemId = Preview.Id;
+        var itemId = preview.Id;
         if (fromChecked)
         {
             var answer = Services.Notice.Show(
-                $"{TargetSubject(targets, fromChecked)} を「{Preview.Name}」（ID {itemId}）のファイルとして登録します。\n\n"
+                $"{TargetSubject(targets, fromChecked)} を「{preview.Name}」（ID {itemId}）のファイルとして登録します。\n\n"
                 + "同じ商品のファイルであることを確認してください。",
                 "このIDで登録",
                 System.Windows.MessageBoxButton.OKCancel,
@@ -1104,11 +1124,11 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
         // 手元に無い商品は BOOTH から取るので、列に積んで1件ずつ流す（メモ60）。画面は止めず、ほかの行はそのまま扱える。
         // 持っている商品へ足すだけなら問い合わせが無く数十msで終わるので、今までどおりその場で済ませる
-        if (!Preview.IsAlreadyOwned)
+        if (!preview.IsAlreadyOwned)
         {
             // 非公開と思って添えた画像は、聞き直して公開されていたIDの登録にだけ持っていく（ほかのIDの登録には「BOOTHに無い商品」の欄の画像を混ぜない）
             var images = itemId == _overturnedItemId ? LocalImages.Select(image => image.Path).ToList() : [];
-            EnqueueRegistration(targets, Preview, fromChecked, images);
+            EnqueueRegistration(targets, preview, fromChecked, images);
             return;
         }
 

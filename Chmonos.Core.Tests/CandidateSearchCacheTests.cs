@@ -136,6 +136,31 @@ public sealed class CandidateSearchCacheTests : IDisposable
     }
 
     [Fact]
+    public async Task 候補の行に出す商品の情報は書いて読み戻せ_前の版の控えはその欄なしで読める()
+    {
+        var published = new DateTimeOffset(2026, 3, 4, 0, 0, 0, TimeSpan.FromHours(9));
+        var proposal = new ResolutionProposal(
+            [new ResolutionCandidate { ItemId = "100", Name = "作り物の商品", ShopName = "作り物の店", Score = 8, CategoryText = "3Dモデル / 3D衣装", Price = 1500, PublishedAt = published }],
+            BoothUnreachable: false);
+        await _cache.AddIfMissingAsync(@"D:\dl\衣装.zip", ["h1"], proposal, First);
+
+        var written = Assert.Single(_cache.Find(@"D:\dl\衣装.zip")!.Candidates);
+        Assert.Equal("3Dモデル / 3D衣装", written.CategoryText);
+        Assert.Equal(1500, written.Price);
+        Assert.Equal(published, written.PublishedAt);
+
+        // 前の版（2026-12-10 まで）が書いた形。カテゴリ・価格・公開日の欄が無い
+        File.WriteAllText(_paths.UnresolvedSearchesFile,
+            """{ "formatVersion": 2, "searches": [ { "target": "D:\\dl\\a.zip", "files": [ "h1" ], "searchedAt": "2026-11-01T09:00:00+09:00", "candidates": [ { "itemId": "200", "name": "前の商品", "shopName": "前の店", "score": 8, "reasons": [ "商品名の語" ], "layoutPoints": 0 } ] } ] }""");
+
+        var old = Assert.Single(_cache.Find(@"D:\dl\a.zip")!.Candidates);
+        Assert.Equal("前の商品", old.Name);
+        Assert.Null(old.CategoryText);
+        Assert.Null(old.Price);
+        Assert.Null(old.PublishedAt);
+    }
+
+    [Fact]
     public void 壊れた控えは控えなしとして読み_投げない()
     {
         File.WriteAllText(_paths.UnresolvedSearchesFile, "{");

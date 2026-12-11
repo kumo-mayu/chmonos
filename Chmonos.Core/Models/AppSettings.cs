@@ -695,6 +695,13 @@ public sealed record ShortcutSettings
 
     /// <summary>表示の大きさを 100% に戻す。Ctrl＋0（テンキーの0でも働く）。</summary>
     public string ZoomReset { get; init; } = "Ctrl+D0";
+
+    /// <summary>
+    /// 未確定の「除外する」（2026-12-11・ユーザ判断 G）。登録の Ctrl+Enter と対の「この1件を片付けて次へ」。
+    /// **入力欄の中では効かない**（欄の Ctrl+Delete は「後ろの1語を消す」。Delete は欄に譲るキー：<c>Shortcuts.YieldsToText</c>）。欄から出るのは Esc。
+    /// 前の版の設定には無いので、無ければこの既定で読む
+    /// </summary>
+    public string ResolveExclude { get; init; } = "Ctrl+Delete";
 }
 
 /// <summary>

@@ -5,7 +5,7 @@
              xmlns:controls="clr-namespace:Chmonos.App.Controls"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d"
+             mc:Ignorable="d" KeyDown="OnViewKeyDown"
              d:DataContext="{d:DesignInstance Type=vm:ResolveViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -285,7 +285,7 @@
                     </Border>
 
                     <!-- 束の見出しの中のボタン（まとめて扱う・元zipで登録・このフォルダを選択）は、素の ListBox だと束が開いている間は読み上げ・自動操作に出ない（GroupedListBox） -->
-                    <controls:GroupedListBox x:Name="FilesList" ItemsSource="{Binding FilesView}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                    <controls:GroupedListBox x:Name="FilesList" PreviewKeyDown="OnFilesListPreviewKeyDown" ItemsSource="{Binding FilesView}" SelectedItem="{Binding Selected, Mode=TwoWay}"
                              PreviewMouseRightButtonDown="OnFileRowRightClick"
                              BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -1006,15 +1006,28 @@
                                                 Padding="12,10" Margin="0,0,0,7" Background="Transparent"
                                                 controls:MiddleClick.Command="{Binding OpenBoothCommand}">
                                             <Grid>
-                                                <StackPanel Margin="0,0,200,0">
-                                                    <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap"
-                                                               AutomationProperties.AutomationId="ResolveCandidateTitle" />
+                                                <!-- 文の列は残りの幅。前はボタンの分を右の余白 200 で空けていたので、狭い幅で商品名が1字ずつ折り返した -->
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                    <!-- 手元にある商品は登録しても BOOTH へ行かず、ファイルを足すだけ。下見と同じチップで先に言う（2026-12-11・ユーザ判断 F） -->
+                                                    <WrapPanel>
+                                                        <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,8,0"
+                                                                   AutomationProperties.AutomationId="ResolveCandidateTitle" />
+                                                        <Border Style="{StaticResource BadgeGood}" VerticalAlignment="Center"
+                                                                Visibility="{Binding IsOwned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                            <TextBlock Text="ライブラリにあり" AutomationProperties.AutomationId="ResolveCandidateOwned" />
+                                                        </Border>
+                                                    </WrapPanel>
+                                                    <!-- ショップ・カテゴリ・価格・公開日。自動検索の控えに残した分（前の版の控えはショップだけ） -->
+                                                    <TextBlock Text="{Binding InfoText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                               AutomationProperties.AutomationId="ResolveCandidateInfo"
+                                                               Visibility="{Binding HasInfo, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}"
                                                                TextWrapping="Wrap" Margin="0,3,0,0" />
                                                     <TextBlock Text="{Binding Source}" Style="{StaticResource Caption}" Margin="0,3,0,0"
                                                                AutomationProperties.AutomationId="ResolveCandidateSource" />
                                                 </StackPanel>
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <!-- 候補を出す以上、それが目当てのものか確かめる手段が要る。BOOTHに無い商品（仮のID）には開くページが無いので出さない -->
                                                     <!-- 候補の数だけ並ぶので、どの候補のボタンかを名前に入れる -->
                                                     <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
@@ -1023,9 +1036,23 @@
                                                             ToolTip="この候補の商品ページをブラウザで開きます。アプリの外へ出ます。"
                                                             Visibility="{Binding HasBoothPage, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding OpenBoothCommand}" />
-                                                    <Button Content="これで確認" Style="{StaticResource SmallButton}"
+                                                    <!--
+                                                        商品名が分かっている候補は、行から1回で登録の列へ積む（2026-12-11・ユーザ判断 F。前の「これで確認」→「このIDで登録」の2回と問い合わせを省く）。
+                                                        IDしか分からない候補は、何の商品か見ずに結ばないよう「情報を確認」で下見してから下の「このIDで登録」
+                                                    -->
+                                                    <Button Content="{Binding DataContext.CandidateRegisterText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            Style="{StaticResource SmallButton}"
+                                                            AutomationProperties.AutomationId="ResolveCandidateRegister"
+                                                            AutomationProperties.Name="{Binding Title, StringFormat={}{0}に登録}"
+                                                            ToolTip="この商品のファイルとして登録します。登録を待つ間はやめられます。"
+                                                            Visibility="{Binding CanRegisterDirectly, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                            Command="{Binding DataContext.RegisterCandidateCommand,
+                                                                      RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" />
+                                                    <Button Content="情報を確認" Style="{StaticResource SmallButton}"
                                                             AutomationProperties.AutomationId="ResolveCandidateUse"
-                                                            AutomationProperties.Name="{Binding Title, StringFormat={}{0}で確認}"
+                                                            AutomationProperties.Name="{Binding Title, StringFormat={}{0}の情報を確認}"
+                                                            Visibility="{Binding CanRegisterDirectly, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding DataContext.UseCandidateCommand,
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />

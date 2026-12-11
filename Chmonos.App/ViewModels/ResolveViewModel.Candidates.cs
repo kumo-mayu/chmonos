@@ -45,6 +45,8 @@ public sealed partial class ResolveViewModel
                 Title = known ? name! : $"商品ID {id}",
                 Detail = $"前に同じ場所にあった{what}を、この商品に登録していました",
                 Source = "手元の商品の記録",
+                IsOwned = known,
+                Direct = known ? DirectPreview(id, name) : null,
             }));
         }
     }
@@ -91,12 +93,15 @@ public sealed partial class ResolveViewModel
                 detail += "　BOOTHからは情報を取れていません";
             }
 
+            // BOOTHから一度も取れていない項目は、行から直に積むと登録で「無い」と言われることがある。情報を確認してから登録させる
             Candidates.Add(WithBooth(new CandidateRow
             {
                 ItemId = candidate.ItemId,
                 Title = candidate.Name,
                 Detail = detail,
                 Source = "手元のアバター登録簿",
+                IsOwned = _itemNames.ContainsKey(candidate.ItemId),
+                Direct = candidate.NeverFetched ? null : DirectPreview(candidate.ItemId, candidate.Name),
             }));
         }
     }
@@ -384,15 +389,78 @@ public sealed partial class ResolveViewModel
         }
     }
 
-    private static CandidateRow ToRow(ResolutionCandidate candidate) => WithBooth(new CandidateRow
+    private CandidateRow ToRow(ResolutionCandidate candidate) => WithBooth(new CandidateRow
     {
         ItemId = candidate.ItemId,
         Title = candidate.Name ?? $"商品ID {candidate.ItemId}",
-        Detail = string.Join("　", new[] { candidate.ShopName, string.Join(" / ", candidate.Reasons) }
-            .Where(part => !string.IsNullOrEmpty(part))),
+        Detail = string.Join(" / ", candidate.Reasons),
         Source = candidate.IsStrong ? $"検索・確度が高い（{candidate.Score}）" : $"検索（{candidate.Score}）",
         IsStrong = candidate.IsStrong,
+        InfoText = InfoTextOf(candidate.ShopName, candidate.CategoryText, candidate.Price, candidate.PublishedAt),
+        IsOwned = _itemNames.ContainsKey(candidate.ItemId),
+        Direct = DirectPreview(candidate.ItemId, candidate.Name, candidate.ShopName, candidate.CategoryText, candidate.Price, candidate.PublishedAt),
     });
+
+    /// <summary>候補の行の2行目。下見の行（<see cref="PreviewDetail"/>）と同じ並び・書き方にする。</summary>
+    internal static string InfoTextOf(string? shopName, string? categoryText, int? price, DateTimeOffset? publishedAt)
+        => string.Join("　", new[]
+        {
+            shopName,
+            categoryText,
+            price is { } yen ? $"¥{yen:N0}" : null,
+            publishedAt is { } published ? $"公開 {published:yyyy-MM-dd}" : null,
+        }.Where(part => !string.IsNullOrEmpty(part)));
+
+    /// <summary>
+    /// 控えから組んだ登録の見込みの問い合わせの数（商品JSON・商品ページ・1枚目の画像）。ショップのアイコンが要るかは控えから分からないので数えない
+    /// （「開始まで約 n 分」の目安が1件分少なく出ることがある。目安のためだけに問い合わせない）
+    /// </summary>
+    private const int RequestsToRegisterFromCandidate = 3;
+
+    /// <summary>
+    /// 候補の行の「登録」が使う下見を、控えと手元の記録から組む（問い合わせない）。名前が分からない・BOOTHから「無い」と言われたIDは null
+    /// （何の商品か見ずに結ばない。「無い」IDは名前と画像の欄を出すため「情報を確認」の道に残す）
+    /// </summary>
+    private ItemPreview? DirectPreview(
+        string itemId, string? name, string? shopName = null, string? categoryText = null, int? price = null, DateTimeOffset? publishedAt = null)
+    {
+        var owned = _itemNames.TryGetValue(itemId, out var ownedName);
+        if ((name ?? ownedName) is not { } shownName
+            || (LocalItemId.IsLocal(itemId) && !owned)
+            || string.Equals(Selected?.NotOnBoothItemId, itemId, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return new ItemPreview
+        {
+            Id = itemId,
+            Name = owned ? ownedName! : shownName,
+            ShopName = shopName,
+            CategoryText = categoryText,
+            Price = price,
+            PublishedAt = publishedAt,
+            IsAlreadyOwned = owned,
+            RequestsToRegister = owned ? null : RequestsToRegisterFromCandidate,
+        };
+    }
+
+    /// <summary>
+    /// 候補の行の「登録」（2026-12-11・ユーザ判断 F）。「情報を確認」→「このIDで登録」の2回と問い合わせを省き、控えの情報のまま登録の列へ積む。
+    /// 押し間違えても、登録を待っている間は「登録をやめる」で取り消せる。止める条件・窓は「このIDで登録」と同じ（<see cref="AssignPreviewAsync"/>）
+    /// </summary>
+    private async Task RegisterCandidateAsync(object? parameter)
+    {
+        if (parameter is CandidateRow { Direct: { } direct })
+        {
+            await AssignPreviewAsync(direct);
+        }
+    }
+
+    /// <summary>候補の行の登録ボタンの名前。対象が2件以上なら件数を入れる（押すと何件が結ばれるかを押す前に見せる）。</summary>
+    public string CandidateRegisterText => RegisterTargetCount > 1 ? $"{RegisterTargetCount} 件を登録" : "登録";
+
+    private int RegisterTargetCount => HasChecked ? CheckedCount : ActiveRows.Count;
 
     /// <summary>候補にBOOTHを開くコマンドを付ける。候補を出す以上、確かめる手段が要る。</summary>
     internal static CandidateRow WithBooth(CandidateRow row)
@@ -408,7 +476,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 「商品IDで登録」の欄を見せてほしいとき（候補の「これで確認」・商品ページを落としたとき）。
+    /// 「商品IDで登録」の欄を見せてほしいとき（候補の「情報を確認」・商品ページを落としたとき）。
     /// 候補は決める欄より下にあるので、押した結果が画面の外に出て、何も起きなかったように見える（ユーザ判断 2026-09-17）。
     /// </summary>
     public event Action? DecisionFocusRequested;

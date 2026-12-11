@@ -35,6 +35,34 @@ public sealed class ResolutionCandidate
     public int LayoutPoints { get; init; }
 
     /// <summary>
+    /// 点数付けで取った商品の JSON から残す、カテゴリ（「親 / 子」）・最安の価格・公開日。
+    /// 未確定の候補の行に出し、行の「登録」で下見（<c>PreviewItem</c>）の問い合わせを省くため（ユーザ判断 2026-12-11「自動で取ってくる時にどうせ取得している情報」）。
+    /// **新しく問い合わせて足さない**：点数付けで取った応答から写すだけ。前の版の控えには無いので null のことがある（行は名前とショップだけ出す）
+    /// </summary>
+    public string? CategoryText { get; init; }
+
+    /// <inheritdoc cref="CategoryText"/>
+    public int? Price { get; init; }
+
+    /// <inheritdoc cref="CategoryText"/>
+    public DateTimeOffset? PublishedAt { get; init; }
+
+    /// <summary>点数付けの後で情報や点を足すとき、ほかの値を落とさずに写す（足した欄を写し忘れると、その候補だけ情報が消える）。</summary>
+    internal ResolutionCandidate With(int addedPoints = 0, IEnumerable<string>? addedReasons = null, Services.ItemPreview? info = null) => new()
+    {
+        ItemId = ItemId,
+        Name = Name,
+        ShopName = ShopName,
+        ShopSubdomain = ShopSubdomain,
+        Score = Score + addedPoints,
+        LayoutPoints = LayoutPoints + addedPoints,
+        Reasons = addedReasons is null ? Reasons : [.. Reasons, .. addedReasons],
+        CategoryText = info is null ? CategoryText : info.CategoryText,
+        Price = info is null ? Price : info.Price,
+        PublishedAt = info is null ? PublishedAt : info.PublishedAt,
+    };
+
+    /// <summary>
     /// 自動で確定してよい水準の裏付けがあるか。
     ///
     /// 閾値を7にしているのは実測の結果。5にすると、同じ作者の別商品
@@ -559,16 +587,7 @@ public sealed partial class FallbackResolver
 
         return points == 0
             ? candidate
-            : new ResolutionCandidate
-            {
-                ItemId = candidate.ItemId,
-                Name = candidate.Name,
-                ShopName = candidate.ShopName,
-                ShopSubdomain = candidate.ShopSubdomain,
-                Score = candidate.Score + points,
-                LayoutPoints = candidate.LayoutPoints + points,
-                Reasons = [.. candidate.Reasons, .. reasons],
-            };
+            : candidate.With(points, reasons);
     }
 
     /// <summary>
@@ -645,6 +664,7 @@ public sealed partial class FallbackResolver
             ? null
             : ReadingMatch.Find(query, booth.Name, _bridge, _readings, FileNameQuery.UndividedTokens(filePath));
 
+        // 取った応答から行に出す情報も残す（問い合わせは増えない）
         return Score(
             itemId,
             booth.Name,
@@ -655,7 +675,7 @@ public sealed partial class FallbackResolver
             rank,
             direct.Contains(itemId),
             FileNameQuery.SignificantNumbers(filePath).Concat(FileNameQuery.SeriesNumbers(filePath)).Distinct().ToList(),
-            readingMatch);
+            readingMatch).With(info: Services.ItemService.ToPreview(itemId, booth, isAlreadyOwned: false));
     }
 
     /// <summary>候補の点数付け。UIで根拠をそのまま見せられるよう、理由も一緒に組み立てる。</summary>

@@ -252,6 +252,75 @@ public class ResolveKeyboardTests
         Assert.Null(resolve.AssignKeyHint);
     });
 
+    // ---- 除外のキー（2026-12-11・ユーザ判断 G・§5） ----
+
+    [Fact]
+    public Task 除外のキーで今の対象を除外すると_次の行が選ばれ_フォーカスは欄でなく一覧に置く() => TestApp.Run(async app =>
+    {
+        var (main, resolve) = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip");
+        var itemIdFocus = new List<ItemIdFocusReason>();
+        var listFocus = 0;
+        resolve.ItemIdFocusRequested += itemIdFocus.Add;
+        resolve.ListFocusRequested += () => listFocus++;
+        app.Answer = _ => System.Windows.MessageBoxResult.OK;
+
+        Assert.True(main.RunShortcut(ShortcutAction.ResolveExclude));
+        await app.SettleAsync();
+
+        Assert.Equal("second.zip", Assert.Single(resolve.Files).FileName);
+        Assert.Equal("second.zip", resolve.Selected!.FileName);
+        Assert.Empty(itemIdFocus);
+        Assert.Equal(1, listFocus);
+        Assert.Empty(app.Booth.Requests);
+
+        // ボタンで除外したときは、今までどおり次の行の欄へ戻す（キーで除外した印が残らない）
+        resolve.ExcludeCommand.Execute(null);
+        await app.SettleAsync();
+        Assert.Empty(resolve.Files);
+    });
+
+    [Fact]
+    public Task 除外のキーは_選んでいるファイルが無ければ受け取らない() => TestApp.Run(async app =>
+    {
+        var (main, resolve) = await OpenResolveAsync(app, @"a\first.zip");
+        resolve.Selected = null;
+
+        Assert.False(main.RunShortcut(ShortcutAction.ResolveExclude));
+    });
+
+    [Fact]
+    public void 除外のキーは既定でCtrlDeleteで_入力欄の中では欄に譲る()
+    {
+        var settings = new Chmonos.Core.Models.ShortcutSettings();
+        Assert.Equal("Ctrl+Delete", Shortcuts.GestureOf(settings, ShortcutAction.ResolveExclude));
+        Assert.Equal("未確定で除外する", Shortcuts.ActionLabel(ShortcutAction.ResolveExclude));
+
+        // 欄の Ctrl+Delete は「後ろの1語を消す」。主の窓は欄にいる間このキーを欄へ渡す（MainWindow.TryShortcut）
+        Assert.True(Shortcuts.YieldsToText(System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Control));
+    }
+
+    [Fact]
+    public void 前の版の設定には除外のキーが無く_既定のCtrlDeleteで読む()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<Chmonos.Core.Models.ShortcutSettings>(
+            """{ "SaveAndNext": "Ctrl+Enter", "Skip": "Ctrl+N" }""")!;
+
+        Assert.Equal("Ctrl+Delete", old.ResolveExclude);
+        Assert.Equal("Ctrl+Enter", old.SaveAndNext);
+    }
+
+    [Fact]
+    public Task 入力欄でEscを押すと_一覧へ戻す知らせが出る() => TestApp.Run(async app =>
+    {
+        var (_, resolve) = await OpenResolveAsync(app, @"a\first.zip");
+        var listFocus = 0;
+        resolve.ListFocusRequested += () => listFocus++;
+
+        resolve.LeaveInput();
+
+        Assert.Equal(1, listFocus);
+    });
+
     [Fact]
     public void 設定の行は_編集画面と未確定の両方で使うことを言う()
         => Assert.Equal("編集画面で保存して次へ・未確定で登録", Shortcuts.ActionLabel(ShortcutAction.SaveAndNext));

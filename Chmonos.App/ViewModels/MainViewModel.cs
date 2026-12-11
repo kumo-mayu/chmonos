@@ -1077,6 +1077,10 @@ public sealed partial class MainViewModel : ViewModelBase
             case ShortcutAction.SaveAndNext when (CurrentViewModel as ResolveViewModel
                                                   ?? (CurrentViewModel as FolderViewModel)?.Detail as ResolveViewModel) is { } resolve:
                 return resolve.AssignByShortcut();
+            // 未確定の「除外する」（ユーザ判断 2026-12-11・G）。入力欄の中では欄に譲る（MainWindow.TryShortcut）。組み込んだ未確定も同じ
+            case ShortcutAction.ResolveExclude when (CurrentViewModel as ResolveViewModel
+                                                     ?? (CurrentViewModel as FolderViewModel)?.Detail as ResolveViewModel) is { } resolve:
+                return resolve.ExcludeByShortcut();
             case ShortcutAction.Skip when CurrentViewModel is EditViewModel edit:
                 return Run(edit.SkipCommand);
             case ShortcutAction.Previous when CurrentViewModel is EditViewModel edit:

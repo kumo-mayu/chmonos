@@ -18,6 +18,7 @@ public partial class ResolveView : UserControl
                 _model.DecisionFocusRequested -= OnDecisionFocusRequested;
                 _model.CandidatesFocusRequested -= OnCandidatesFocusRequested;
                 _model.ItemIdFocusRequested -= OnItemIdFocusRequested;
+                _model.ListFocusRequested -= OnListFocusRequested;
                 _model.PropertyChanged -= OnModelPropertyChanged;
             }
 
@@ -27,6 +28,7 @@ public partial class ResolveView : UserControl
                 _model.DecisionFocusRequested += OnDecisionFocusRequested;
                 _model.CandidatesFocusRequested += OnCandidatesFocusRequested;
                 _model.ItemIdFocusRequested += OnItemIdFocusRequested;
+                _model.ListFocusRequested += OnListFocusRequested;
                 _model.PropertyChanged += OnModelPropertyChanged;
             }
         };
@@ -189,6 +191,69 @@ public partial class ResolveView : UserControl
 
             FocusItemIdBox();
         }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+    /// <summary>
+    /// 一覧で Delete：選んだ行（チェックがあればチェックした物）を除外する（2026-12-11・ユーザ判断 G）。一覧にいるときだけ——入力欄の Delete は文字を消すキー。
+    /// 修飾キー付きは見ない（Ctrl+Delete は設定のショートカットとして窓で受ける）
+    /// </summary>
+    private void OnFilesListPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Delete && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None
+            && e.OriginalSource is not TextBox && _model?.ExcludeByShortcut() == true)
+        {
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>
+    /// 入力欄で Esc：一覧の選んだ行へ戻る（2026-12-11・ユーザ判断 §5「Escで外には出られるよね？」。除外の Ctrl+Delete は欄の外でだけ効くため）。
+    /// 上へ浮かぶ方で受ける：候補の吹き出しなど、欄の中で Esc を使う物が先に受けて止めたときは動かない
+    /// </summary>
+    private void OnViewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Escape && e.OriginalSource is TextBox && _model is { HasSelection: true } model)
+        {
+            model.LeaveInput();
+            e.Handled = true;
+        }
+    }
+
+    private void OnListFocusRequested()
+        => Dispatcher.BeginInvoke(() =>
+        {
+            if (!FilesList.IsVisible)
+            {
+                return;
+            }
+
+            // 束で分けた一覧は、行の入れ物が束の中にあり、一覧の生成器からは引けない。見えている行から探す
+            if (FilesList.SelectedItem is { } selected && FindRow(FilesList, selected) is { } row)
+            {
+                row.Focus();
+                return;
+            }
+
+            FilesList.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+
+    private static ListBoxItem? FindRow(DependencyObject parent, object item)
+    {
+        for (var index = 0; index < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, index);
+            if (child is ListBoxItem row && ReferenceEquals(row.DataContext, item))
+            {
+                return row;
+            }
+
+            if (FindRow(child, item) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
 
     private void FocusItemIdBox()
     {
