@@ -25,6 +25,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     private ApiState _state = null!;
     private DataStore _store = null!;
     private string _baseUrl = null!;
+    private int _port;
 
     public async Task InitializeAsync()
     {
@@ -33,11 +34,25 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         await _store.Items.SaveAsync(new ItemRecord { Id = Item, Booth = new BoothBlock { Name = "作り物の上着" } });
         await _store.UserTags.SaveAsync(new UserTagMaster { Tops = [new UserTagTop { Name = "作り物" }] });
 
+        await StartHostAsync(_hub, 0);
+    }
+
+    // API を起こす。Chmonos を起動し直した時と同じく、同じ保存先に新しい知らせの口（通番と epoch が新しい）で起こし直せる
+    private async Task StartHostAsync(PluginEventHub hub, int port)
+    {
         var writes = new ApiWriteHooks(ExecuteAsync, Approvals: _approvals);
         (_app, _state, _) = await ApiHost.BuildAsync(new ApiHostOptions(
-            _root, 0, LegacyToken, [], Watch: false, Store: _store, Writes: writes, Owners: new Owners(), Plugins: _hub));
+            _root, port, LegacyToken, [], Watch: false, Store: _store, Writes: writes, Owners: new Owners(), Plugins: hub));
         await _app.StartAsync();
-        _baseUrl = $"http://127.0.0.1:{new Uri(_app.Urls.Single()).Port}";
+        _port = new Uri(_app.Urls.Single()).Port;
+        _baseUrl = $"http://127.0.0.1:{_port}";
+    }
+
+    private async Task StopHostAsync()
+    {
+        await _app!.StopAsync();
+        await _app.DisposeAsync();
+        _app = null;
     }
 
     public async Task DisposeAsync()
@@ -108,7 +123,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         var saved = await _store.Items.LoadAsync(Item);
         Assert.Equal("作り物", Assert.Single(saved!.Local!.UserTags).Top);
 
-        // 止めると bye を送り、次に取りに来るまで応答していない扱いになる。結果を返す所で誤りが出ていれば RunAsync が投げる
+        // 止めると bye を送り、次に取りに来るまで応答していない扱いになる
         stop.Cancel();
         await running.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.False(_hub.IsResponding(clientId));
@@ -155,10 +170,207 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         await Assert.ThrowsAsync<ArgumentException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = "http://example.invalid:1" }));
     }
 
+    [Fact]
+    public async Task Chmonosを閉じて起動し直すと_札を探し直してつなぎ直し_押された項目を受けられる()
+    {
+        var runningDir = Path.Combine(_root, "running");
+        var badge = WriteBadge(runningDir, _port);
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { RunningDir = runningDir, TokenFile = Path.Combine(_root, "sdk", "tokens.json"), Log = Log });
+        Assert.Equal(_root, chmonos.Store);
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+
+        using var stop = new CancellationTokenSource();
+        var pressed = System.Threading.Channels.Channel.CreateUnbounded<ChmonosEvent>();
+        var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(e =>
+        {
+            pressed.Writer.TryWrite(e);
+            return Task.FromResult("受けました");
+        }, stop.Token, onReconnected: () =>
+        {
+            reconnected.TrySetResult();
+            return Task.CompletedTask;
+        });
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        // 閉じる（札も消える）。つながらないので、まず3秒待つ
+        await StopHostAsync();
+        File.Delete(badge);
+        Assert.Equal(TimeSpan.FromSeconds(3), await waits.NextAsync());
+
+        // 探しても札が無いので、待ちを延ばして探し続ける（例外で終わらない）
+        waits.Go();
+        Assert.Equal(TimeSpan.FromSeconds(6), await waits.NextAsync());
+        Assert.False(running.IsCompleted);
+
+        // 起動し直す（ポートは選び直される）。札を読み直して新しいポートへつなぐ
+        var hub = new PluginEventHub(() => DateTimeOffset.Now);
+        await StartHostAsync(hub, 0);
+        WriteBadge(runningDir, _port);
+        waits.Go();
+        await reconnected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        await WaitUntilAsync(() => hub.IsResponding(clientId));
+        Assert.True((await hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        var e = await pressed.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("add-tag", e.MenuId);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal([TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6)], waits.All);
+    }
+
+    [Fact]
+    public async Task 起動し直しをresetで知ると_返せない結果は諦めて_待たずにつなぎ直して購読し直す()
+    {
+        var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile, Log = Log });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+
+        using var stop = new CancellationTokenSource();
+        var pressed = System.Threading.Channels.Channel.CreateUnbounded<ChmonosEvent>();
+        var others = System.Threading.Channels.Channel.CreateUnbounded<ChmonosEvent>();
+        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reconnected = 0;
+        var count = 0;
+        var running = chmonos.RunAsync(async e =>
+        {
+            pressed.Writer.TryWrite(e);
+            // 1件目は、試験が Chmonos を起動し直すまで処理を終えない（結果を返す先が新しい Chmonos になる）
+            return Interlocked.Increment(ref count) == 1 ? await release.Task : "受けました";
+        }, stop.Token, onOther: e =>
+        {
+            others.Writer.TryWrite(e);
+            return Task.CompletedTask;
+        }, onReconnected: async () =>
+        {
+            Interlocked.Increment(ref reconnected);
+            await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        });
+
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        await WaitUntilAsync(() => _hub.IsResponding(clientId));
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        await pressed.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        // 処理の間に同じポートで起動し直す。次の問い合わせは古い epoch なので reset が返る
+        var port = _port;
+        await StopHostAsync();
+        var hub = new PluginEventHub(() => DateTimeOffset.Now);
+        await StartHostAsync(hub, port);
+        release.SetResult("付けました");
+
+        // 購読し直したので、新しい Chmonos の知らせが届く
+        await WaitUntilAsync(() => hub.Watches(PluginEventHub.ItemOpened));
+        hub.PublishItemOpened(Item);
+        var opened = await others.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(PluginEventHub.ItemOpened, opened.Kind);
+
+        // 新しい Chmonos で押された項目も受ける
+        Assert.True((await hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        Assert.Equal("add-tag", (await pressed.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10))).MenuId);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, reconnected);
+        // Chmonos は動いていたので待っていない
+        Assert.Empty(waits.All);
+        var token = ChmonosJson.Str((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl);
+        lock (_log)
+        {
+            Assert.Contains(_log, line => line.Contains("諦めて"));
+            Assert.DoesNotContain(_log, line => line.Contains(token));
+        }
+    }
+
+    [Fact]
+    public async Task つながらずに待っている間でも_止めるとすぐ抜ける()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        // 本物の長さで待つ（止めなければ抜けない）
+        chmonos.Delay = (wait, cancellationToken) =>
+        {
+            waiting.TrySetResult();
+            return Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        };
+
+        using var stop = new CancellationTokenSource();
+        var reconnected = false;
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token, onReconnected: () =>
+        {
+            reconnected = true;
+            return Task.CompletedTask;
+        });
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        await StopHostAsync();
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(reconnected);
+    }
+
+    [Fact]
+    public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+
+        using var stop = new CancellationTokenSource();
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token,
+            onOther: _ => throw new IOException("作り物のファイルの誤り"));
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        _hub.PublishItemOpened(Item);
+        var error = await Assert.ThrowsAsync<IOException>(() => running.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("作り物のファイルの誤り", error.Message);
+        Assert.Empty(waits.All);
+    }
+
+    private void Log(string line)
+    {
+        lock (_log)
+        {
+            _log.Add(line);
+        }
+    }
+
+    private async Task<ChmonosClient> ConnectApprovedAsync(ChmonosOptions options)
+    {
+        var connecting = ChmonosClient.ConnectAsync(Manifest(), options);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit, ApiScopes.Watch]));
+        return await connecting.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    // 動いている Chmonos の札。プロセスは試験のプロセス自身（生きていて始まった時刻が合う）にして、ポートだけ作り物の API に向ける
+    private string WriteBadge(string dir, int port)
+    {
+        Directory.CreateDirectory(dir);
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        var path = Path.Combine(dir, "test.json");
+        File.WriteAllText(path, ChmonosJson.Write(new Dictionary<string, object?>
+        {
+            ["processId"] = (long)me.Id,
+            ["startedAt"] = me.StartTime.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture),
+            ["storeRoot"] = _root,
+            ["port"] = (long)port,
+            ["version"] = "0.0.0",
+        }));
+        return path;
+    }
+
     private static ChmonosManifest Manifest()
     {
         var manifest = new ChmonosManifest("作り物の道具") { Version = "0.1.0" };
         manifest.Scopes.Add("edit");
+        manifest.Scopes.Add("watch");
         manifest.MenuItems.Add(ChmonosManifest.MenuItem("add-tag", "タグを付ける", ["item"], ["name"]));
         return manifest;
     }
@@ -208,6 +420,30 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         }
 
         public async Task<Asked> NextAsync() => await _asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    /// <summary>作り物の待ち：待つ長さを控え、試験が Go するまで（または止めるまで）返さない。</summary>
+    private sealed class Waits
+    {
+        private readonly System.Threading.Channels.Channel<TimeSpan> _asked = System.Threading.Channels.Channel.CreateUnbounded<TimeSpan>();
+        private readonly SemaphoreSlim _go = new(0);
+
+        public List<TimeSpan> All { get; } = [];
+
+        public async Task DelayAsync(TimeSpan wait, CancellationToken cancellationToken)
+        {
+            lock (All)
+            {
+                All.Add(wait);
+            }
+
+            _asked.Writer.TryWrite(wait);
+            await _go.WaitAsync(cancellationToken);
+        }
+
+        public async Task<TimeSpan> NextAsync() => await _asked.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+
+        public void Go() => _go.Release();
     }
 
     private sealed class Asked(ApiClientRequestInfo info)

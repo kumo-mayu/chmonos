@@ -19,6 +19,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -151,10 +152,17 @@ namespace Chmonos.Sdk
         // 許可の結果は 0〜30 秒まで待てる。道具の時間切れに当たらないよう少し短く
         private const int ApprovalWait = 25;
 
-        private readonly HttpClient _http;
+        // つながらない時に探し直すまでの待ち。初めは3秒：Chmonos を起動し直すと、札とポートが出るまで数秒かかり、
+        // それより短く探しても空振りするだけ。倍ずつ延ばして上限30秒：項目は最後に取りに来てから60秒で灰色になるので
+        // （plugins.md）、起動し直した Chmonos で押せるようになるまでをその半分に収める。探すのは手元の札と 127.0.0.1 だけ
+        private static readonly TimeSpan RetryFirst = TimeSpan.FromSeconds(3);
+        private static readonly TimeSpan RetryMax = TimeSpan.FromSeconds(30);
+
+        // つなぎ直す時、Chmonos が別のポートで起動し直していれば差し替える
+        private HttpClient _http;
         private readonly ChmonosManifest _manifest;
         private readonly ChmonosOptions _options;
-        private readonly string _storeKey;
+        private string _storeKey;
         private long _after;
         private string _epoch = "";
         private bool _closed;
@@ -170,6 +178,9 @@ namespace Chmonos.Sdk
         /// <summary>つないだ先の保存先（BaseUrl で直につないだ時はその URL）。</summary>
         public string Store { get { return _storeKey; } }
 
+        // 探し直すまでの待ち方。試験が差し替えて、速く決まった動きにする
+        internal Func<TimeSpan, CancellationToken, Task> Delay = Task.Delay;
+
         /// <summary>
         /// Chmonos を探してつなぐ。控えたトークンがあれば manifest を送り直し、無い・使えなければ許可を求める
         /// （Chmonos に窓が出て、人が［許可］を押すまで待つ）。
@@ -180,24 +191,8 @@ namespace Chmonos.Sdk
             options = options ?? new ChmonosOptions();
 
             string baseUrl, storeKey;
-            if (options.BaseUrl != null)
-            {
-                baseUrl = options.BaseUrl.TrimEnd('/');
-                storeKey = options.Store ?? baseUrl;
-            }
-            else
-            {
-                var instance = FindRunning(options.Store, options.RunningDir);
-                baseUrl = "http://127.0.0.1:" + instance.Port.Value.ToString(CultureInfo.InvariantCulture);
-                storeKey = instance.StoreRoot;
-            }
-
-            // 待つのは 127.0.0.1 だけ（docs/spec/local-api.md「守り」）。ほかへトークンを送らない
-            var uri = new Uri(baseUrl);
-            if (!uri.IsLoopback || uri.Scheme != "http") throw new ArgumentException("Chmonos の API は http://127.0.0.1:<ポート> だけです。");
-
-            // プロキシの設定があってもトークンを外へ通さない
-            var http = new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = uri, Timeout = HttpTimeout };
+            Locate(options, out baseUrl, out storeKey);
+            var http = CreateHttp(baseUrl);
             var client = new ChmonosClient(http, manifest, options, storeKey);
             try
             {
@@ -209,6 +204,30 @@ namespace Chmonos.Sdk
                 http.Dispose();
                 throw;
             }
+        }
+
+        private static void Locate(ChmonosOptions options, out string baseUrl, out string storeKey)
+        {
+            if (options.BaseUrl != null)
+            {
+                baseUrl = options.BaseUrl.TrimEnd('/');
+                storeKey = options.Store ?? baseUrl;
+                return;
+            }
+
+            var instance = FindRunning(options.Store, options.RunningDir);
+            baseUrl = "http://127.0.0.1:" + instance.Port.Value.ToString(CultureInfo.InvariantCulture);
+            storeKey = instance.StoreRoot;
+        }
+
+        private static HttpClient CreateHttp(string baseUrl)
+        {
+            // 待つのは 127.0.0.1 だけ（docs/spec/local-api.md「守り」）。ほかへトークンを送らない
+            var uri = new Uri(baseUrl);
+            if (!uri.IsLoopback || uri.Scheme != "http") throw new ArgumentException("Chmonos の API は http://127.0.0.1:<ポート> だけです。");
+
+            // プロキシの設定があってもトークンを外へ通さない
+            return new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = uri, Timeout = HttpTimeout };
         }
 
         /// <summary>動いている Chmonos を探す（札のうち、プロセスが生きていて始まった時刻が合う物だけ）。</summary>
@@ -452,26 +471,38 @@ namespace Chmonos.Sdk
 
         /// <summary>
         /// 出来事を取る（最長 wait 秒待つ）。前に取った続きから返す。Chmonos が起動し直していたら manifest を送り直し、
-        /// 購読は呼んだ側が送り直す（reset が true の時）
+        /// 購読は呼んだ側が送り直す（RunAsync を使えば onReconnected で知らせる）
         /// </summary>
         public async Task<List<ChmonosEvent>> PollEventsAsync(int wait = 30, CancellationToken cancellationToken = default)
         {
-            var path = "/v1/plugin/events?after=" + _after.ToString(CultureInfo.InvariantCulture)
-                + "&wait=" + wait.ToString(CultureInfo.InvariantCulture) + "&epoch=" + Uri.EscapeDataString(_epoch);
-            var answer = await GetAsync(path, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
-            var epoch = ChmonosJson.Str(answer, "epoch");
-            if (ChmonosJson.Bool(answer, "reset") && _epoch.Length > 0)
+            var poll = await PollCoreAsync(wait, cancellationToken).ConfigureAwait(false);
+            if (poll.Reset)
             {
                 // 通番が数え直された。manifest を送り直す（同じ内容なら聞かれない）
                 Say("Chmonos が起動し直しました。つなぎ直します。");
                 await AuthorizeAsync(cancellationToken).ConfigureAwait(false);
             }
 
+            return poll.Events;
+        }
+
+        private sealed class Poll
+        {
+            public List<ChmonosEvent> Events = new List<ChmonosEvent>();
+            // 前に取った続きがある時に、Chmonos が通番を数え直していたか（初めての問い合わせでは立てない）
+            public bool Reset;
+        }
+
+        private async Task<Poll> PollCoreAsync(int wait, CancellationToken cancellationToken)
+        {
+            var path = "/v1/plugin/events?after=" + _after.ToString(CultureInfo.InvariantCulture)
+                + "&wait=" + wait.ToString(CultureInfo.InvariantCulture) + "&epoch=" + Uri.EscapeDataString(_epoch);
+            var answer = await GetAsync(path, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            var poll = new Poll { Reset = ChmonosJson.Bool(answer, "reset") && _epoch.Length > 0 };
             _after = ChmonosJson.Long(answer, "last");
-            _epoch = epoch ?? "";
-            var list = new List<ChmonosEvent>();
-            foreach (var e in ChmonosJson.Objs(answer, "events")) list.Add(new ChmonosEvent(e, _epoch));
-            return list;
+            _epoch = ChmonosJson.Str(answer, "epoch") ?? "";
+            foreach (var e in ChmonosJson.Objs(answer, "events")) poll.Events.Add(new ChmonosEvent(e, _epoch));
+            return poll;
         }
 
         /// <summary>押された項目の結果を返す。Chmonos の下の帯の文が message に替わる（100字まで）。</summary>
@@ -483,53 +514,187 @@ namespace Chmonos.Sdk
 
         /// <summary>
         /// 止めるまで（cancellationToken）出来事を待ち、項目が押されたら onMenu を呼んで、返した文を結果として返す。
-        /// onMenu が例外を投げたら「失敗しました」で返す。ほかの出来事は onOther へ（null なら捨てる）。終わる時に bye を送る
+        /// onMenu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
+        /// その1件だけ諦めて続ける。ほかの出来事は onOther へ（null なら捨てる）。
+        /// Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
+        /// 動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
+        /// 購読は Chmonos のメモリにしか無いので、onReconnected で送り直す。止める（cancellationToken）とすぐ抜けて、bye を送る。
+        /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる。
+        /// onOther・onReconnected が投げた誤りは、つなぎ直さずにそのまま外へ出す
         /// </summary>
-        public async Task RunAsync(Func<ChmonosEvent, Task<string>> onMenu, CancellationToken cancellationToken, Func<ChmonosEvent, Task> onOther = null)
+        public async Task RunAsync(Func<ChmonosEvent, Task<string>> onMenu, CancellationToken cancellationToken,
+            Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null)
         {
+            // つなぎ直す理由。null の間はつながっている
+            string trouble = null;
+            var waitFirst = false;
+            // つなぎ直した直後の1回目の問い合わせ。ここで reset が来ても、つなぎ直しは済んでいるので重ねない
+            var fresh = false;
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    List<ChmonosEvent> events;
                     try
                     {
-                        events = await PollEventsAsync(30, cancellationToken).ConfigureAwait(false);
+                        if (trouble != null)
+                        {
+                            await RecoverAsync(trouble, waitFirst, cancellationToken).ConfigureAwait(false);
+                            trouble = null;
+                            fresh = true;
+                            if (onReconnected != null) await CallAsync(onReconnected, cancellationToken).ConfigureAwait(false);
+                        }
+
+                        var poll = await PollCoreAsync(30, cancellationToken).ConfigureAwait(false);
+                        if (poll.Reset && !fresh)
+                        {
+                            // 新しい Chmonos の頭から取り直す（epoch は新しい物になっているので、次は reset にならない）
+                            _after = 0;
+                            trouble = "Chmonos が起動し直しました。つなぎ直します。";
+                            waitFirst = false;
+                            continue;
+                        }
+
+                        fresh = false;
+                        foreach (var e in poll.Events)
+                        {
+                            if (e.Kind != "menu")
+                            {
+                                if (onOther != null) await CallAsync(() => onOther(e), cancellationToken).ConfigureAwait(false);
+                                continue;
+                            }
+
+                            await HandleMenuAsync(e, onMenu).ConfigureAwait(false);
+                        }
+                    }
+                    catch (CallbackFailure e)
+                    {
+                        ExceptionDispatchInfo.Capture(e.InnerException).Throw();
                     }
                     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                     {
                         break;
                     }
-
-                    foreach (var e in events)
+                    catch (ChmonosException e) when (e.Status == 401)
                     {
-                        if (e.Kind != "menu")
-                        {
-                            if (onOther != null) await onOther(e).ConfigureAwait(false);
-                            continue;
-                        }
-
-                        bool ok;
-                        string message;
-                        try
-                        {
-                            message = await onMenu(e).ConfigureAwait(false) ?? "終わりました";
-                            ok = true;
-                        }
-                        catch (Exception ex)
-                        {
-                            ok = false;
-                            message = "失敗しました：" + ex.Message;
-                        }
-
-                        await ReplyAsync(e, ok, message, CancellationToken.None).ConfigureAwait(false);
+                        // 取り消された。Chmonos は動いているので待たずに求め直す。つなぎ直した直後にまた断られたら、窓を出し続けないよう待つ
+                        trouble = "トークンが使えなくなりました。もう一度許可を求めます。";
+                        waitFirst = fresh;
+                    }
+                    catch (Exception e) when (IsUnreachable(e, cancellationToken))
+                    {
+                        trouble = "Chmonos とつながりません（" + e.Message + "）。";
+                        waitFirst = true;
                     }
                 }
             }
             finally
             {
+                // つながっていない時は bye を送らない（送り先が無い。Windows は閉じたポートへの接続が断られるまで2秒ほどかかり、止めるのが遅れる）
+                if (trouble != null) _closed = true;
                 await CloseAsync().ConfigureAwait(false);
             }
+        }
+
+        private async Task HandleMenuAsync(ChmonosEvent e, Func<ChmonosEvent, Task<string>> onMenu)
+        {
+            bool ok;
+            string message;
+            try
+            {
+                message = await onMenu(e).ConfigureAwait(false) ?? "終わりました";
+                ok = true;
+            }
+            catch (Exception ex)
+            {
+                ok = false;
+                message = "失敗しました：" + ex.Message;
+            }
+
+            try
+            {
+                // 止めた後でも、済ませた処理の結果は返したいので止めの合図を渡さない
+                await ReplyAsync(e, ok, message, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (ChmonosException ex) when (ex.Status == 400 || ex.Status == 404)
+            {
+                Say("結果を返せませんでした（" + ex.Message + "）。この1件は諦めて続けます。");
+            }
+        }
+
+        // 待っても直る見込みのある誤り：通信の誤り（Chmonos が閉じた）・HttpClient の時間切れ（止めの合図とは別に TaskCanceledException で来る）・
+        // 起動の途中（札が無い・API がオフ・2つ動いている）・窓が閉じている／保存先を運んでいる（503）。
+        // 利用者の処理が投げた誤りはここへ来ない（CallAsync が包んで外へ出す）
+        private static bool IsUnreachable(Exception e, CancellationToken cancellationToken)
+        {
+            if (e is HttpRequestException) return true;
+            if (e is TaskCanceledException) return !cancellationToken.IsCancellationRequested;
+            var chmonos = e as ChmonosException;
+            return chmonos != null && (chmonos.Status == 0 || chmonos.Status == 503);
+        }
+
+        // 利用者の処理（onOther・onReconnected）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む
+        private sealed class CallbackFailure : Exception
+        {
+            public CallbackFailure(Exception inner) : base(inner.Message, inner) { }
+        }
+
+        private static async Task CallAsync(Func<Task> callback, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await callback().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception e)
+            {
+                throw new CallbackFailure(e);
+            }
+        }
+
+        // 動いている Chmonos を探し直して manifest を送り直す（トークンが効かなければ許可を求め直す）。
+        // つながるまで待ちを延ばしながら繰り返し、待っても直らない誤りだけを投げる
+        private async Task RecoverAsync(string reason, bool waitFirst, CancellationToken cancellationToken)
+        {
+            Say(reason);
+            var wait = RetryFirst;
+            var attempt = !waitFirst;
+            while (true)
+            {
+                if (attempt)
+                {
+                    try
+                    {
+                        Relocate();
+                        await AuthorizeAsync(cancellationToken).ConfigureAwait(false);
+                        Say("つなぎ直しました：" + _storeKey);
+                        return;
+                    }
+                    catch (Exception e) when (IsUnreachable(e, cancellationToken))
+                    {
+                        Say("まだつながりません（" + e.Message + "）。");
+                    }
+                }
+
+                Say(((int)wait.TotalSeconds).ToString(CultureInfo.InvariantCulture) + "秒後に探し直します。");
+                await Delay(wait, cancellationToken).ConfigureAwait(false);
+                wait = TimeSpan.FromTicks(Math.Min(wait.Ticks * 2, RetryMax.Ticks));
+                attempt = true;
+            }
+        }
+
+        // 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）
+        private void Relocate()
+        {
+            string baseUrl, storeKey;
+            Locate(_options, out baseUrl, out storeKey);
+            _storeKey = storeKey;
+            if (new Uri(baseUrl) == _http.BaseAddress) return;
+            var old = _http;
+            _http = CreateHttp(baseUrl);
+            old.Dispose();
         }
 
         /// <summary>

@@ -14,6 +14,8 @@ import datetime
 import json
 import os
 import re
+import socket
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,6 +26,11 @@ __all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "list_running"]
 _HTTP_TIMEOUT = 60
 # 許可の結果は 0〜30 秒まで待てる。道具の時間切れに当たらないよう少し短く
 _APPROVAL_WAIT = 25
+# つながらない時に探し直すまでの待ち（秒）。初めは3秒：Chmonos を起動し直すと、札とポートが出るまで数秒かかり、
+# それより短く探しても空振りするだけ。倍ずつ延ばして上限30秒：項目は最後に取りに来てから60秒で灰色になるので
+# （plugins.md）、起動し直した Chmonos で押せるようになるまでをその半分に収める。探すのは手元の札と 127.0.0.1 だけ
+_RETRY_FIRST = 3
+_RETRY_MAX = 30
 # Windows のファイル名に使えない文字（トークンの控えのフォルダ名を名前から作る時に置き換える）
 _INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
@@ -170,15 +177,65 @@ def _find_running(store, running_dir):
     return found[0]
 
 
+def _locate(base_url, store, running_dir):
+    """つなぐ先の URL と保存先。base_url が無ければ動いている Chmonos の札から探す。"""
+    if base_url is None:
+        badge = _find_running(store, running_dir)
+        base_url = "http://127.0.0.1:{}".format(badge["port"])
+        store_key = badge["storeRoot"]
+    else:
+        base_url = base_url.rstrip("/")
+        store_key = store or base_url
+    # 待つのは 127.0.0.1 だけ（docs/spec/local-api.md「守り」）。ほかへトークンを送らない
+    host = urllib.parse.urlparse(base_url).hostname
+    if not base_url.startswith("http://") or host not in ("127.0.0.1", "localhost"):
+        raise ValueError("Chmonos の API は http://127.0.0.1:<ポート> だけです。")
+    return base_url, store_key
+
+
+# 通信の誤り：接続を断られた・切れた・時間切れ。OSError 全体にすると利用者の処理のファイルの誤りまで
+# 「つながらない」と取り違えるので、通信の物だけにする
+_NETWORK_ERRORS = (urllib.error.URLError, ConnectionError, socket.timeout)
+
+
+def _unreachable(error):
+    """待っても直る見込みのある誤りか：通信の誤り（Chmonos が閉じた・時間切れ）・起動の途中（札が無い・API がオフ・
+    2つ動いている）・窓が閉じている／保存先を運んでいる（503）。"""
+    if isinstance(error, ChmonosError):
+        return error.status in (0, 503)
+    return isinstance(error, _NETWORK_ERRORS)
+
+
+class _CallbackFailure(Exception):
+    """利用者の処理（on_other・on_reconnect）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む。"""
+
+    def __init__(self, error):
+        super().__init__(str(error))
+        self.error = error
+
+
+def _call(callback, *args):
+    try:
+        return callback(*args)
+    except Exception as e:
+        raise _CallbackFailure(e) from e
+
+
 class Chmonos:
     """Chmonos のローカル API の口。connect() でつなぐ。"""
 
-    def __init__(self, base_url, manifest, store_key, token_file, log):
+    def __init__(self, base_url, manifest, store_key, token_file, log, fixed_base_url=None, store=None, running_dir=None):
         self.base_url = base_url
         self.store = store_key
         self._manifest = manifest
         self._token_file = token_file
         self._log = log
+        # つなぎ直す時に探し直す条件（connect に渡した物）
+        self._fixed_base_url = fixed_base_url
+        self._store_wanted = store
+        self._running_dir = running_dir
+        # 探し直すまでの待ち方。試験で差し替えられるように持つ
+        self._sleep = time.sleep
         self._token = None
         self._after = 0
         self._epoch = ""
@@ -196,21 +253,12 @@ class Chmonos:
         token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}\\tokens.json）
         log: 進み具合の知らせを受ける関数（トークンは決して渡さない）。黙らせるなら None
         """
-        if base_url is None:
-            badge = _find_running(store, running_dir)
-            base_url = "http://127.0.0.1:{}".format(badge["port"])
-            store_key = badge["storeRoot"]
-        else:
-            base_url = base_url.rstrip("/")
-            store_key = store or base_url
-        # 待つのは 127.0.0.1 だけ（docs/spec/local-api.md「守り」）。ほかへトークンを送らない
-        host = urllib.parse.urlparse(base_url).hostname
-        if not base_url.startswith("http://") or host not in ("127.0.0.1", "localhost"):
-            raise ValueError("Chmonos の API は http://127.0.0.1:<ポート> だけです。")
+        fixed = base_url
+        base_url, store_key = _locate(fixed, store, running_dir)
         if token_file is None:
             safe = _INVALID_NAME_CHARS.sub("_", manifest.name)
             token_file = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ChmonosPlugins", safe, "tokens.json")
-        client = cls(base_url, manifest, store_key, token_file, log)
+        client = cls(base_url, manifest, store_key, token_file, log, fixed, store, running_dir)
         client._authorize()
         return client
 
@@ -342,42 +390,125 @@ class Chmonos:
     # ---- 知らせを受ける ----
 
     def poll_events(self, wait=30):
-        """出来事を取る（最長 wait 秒待つ）。前に取った続きから返す。Chmonos が起動し直していたら manifest を送り直す。"""
-        query = urllib.parse.urlencode({"after": self._after, "wait": wait, "epoch": self._epoch})
-        answer = self.get("/v1/plugin/events?" + query)
-        if answer.get("reset") and self._epoch:
-            # 通番が数え直された。manifest を送り直す（同じ内容なら聞かれない）。購読は呼んだ側が送り直す
+        """出来事を取る（最長 wait 秒待つ）。前に取った続きから返す。Chmonos が起動し直していたら manifest を送り直す。
+
+        購読は呼んだ側が送り直す（run を使えば on_reconnect で知らせる）
+        """
+        events, reset = self._poll(wait)
+        if reset:
+            # 通番が数え直された。manifest を送り直す（同じ内容なら聞かれない）
             self._say("Chmonos が起動し直しました。つなぎ直します。")
             self._authorize()
+        return events
+
+    def _poll(self, wait):
+        """出来事と、前に取った続きがある時に Chmonos が通番を数え直していたか（初めての問い合わせでは立てない）。"""
+        query = urllib.parse.urlencode({"after": self._after, "wait": wait, "epoch": self._epoch})
+        answer = self.get("/v1/plugin/events?" + query)
+        reset = bool(answer.get("reset")) and bool(self._epoch)
         self._after = answer.get("last", 0)
         self._epoch = answer.get("epoch") or ""
-        return [Event(e, self._epoch) for e in answer.get("events") or []]
+        return [Event(e, self._epoch) for e in answer.get("events") or []], reset
 
     def reply(self, event, ok, message):
         """押された項目の結果を返す。Chmonos の下の帯の文が message に替わる（100字まで）。"""
         return self.post("/v1/plugin/events/{}/result".format(event.seq), {"ok": ok, "message": message, "epoch": event.epoch})
 
-    def run(self, on_menu, on_other=None):
+    def run(self, on_menu, on_other=None, on_reconnect=None):
         """Ctrl+C で止めるまで出来事を待ち、項目が押されたら on_menu(event) を呼んで、返した文を結果として返す。
 
-        on_menu が例外を投げたら「失敗しました」で返す。ほかの出来事は on_other へ（None なら捨てる）。終わる時に bye を送る
+        on_menu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
+        その1件だけ諦めて続ける。ほかの出来事は on_other へ（None なら捨てる）。
+        Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
+        動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
+        購読は Chmonos のメモリにしか無いので、on_reconnect で送り直す。Ctrl+C ですぐ抜けて、bye を送る。
+        許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる。
+        on_other・on_reconnect が投げた誤りは、つなぎ直さずにそのまま外へ出す
         """
+        # つなぎ直す理由。None の間はつながっている
+        trouble = None
+        wait_first = False
+        # つなぎ直した直後の1回目の問い合わせ。ここで reset が来ても、つなぎ直しは済んでいるので重ねない
+        fresh = False
         try:
             while True:
-                for event in self.poll_events(30):
-                    if event.kind != "menu":
-                        if on_other:
-                            on_other(event)
+                try:
+                    if trouble is not None:
+                        self._recover(trouble, wait_first)
+                        trouble = None
+                        fresh = True
+                        if on_reconnect:
+                            _call(on_reconnect)
+                    events, reset = self._poll(30)
+                    if reset and not fresh:
+                        # 新しい Chmonos の頭から取り直す（epoch は新しい物になっているので、次は reset にならない）
+                        self._after = 0
+                        trouble, wait_first = "Chmonos が起動し直しました。つなぎ直します。", False
                         continue
-                    try:
-                        message, ok = on_menu(event) or "終わりました", True
-                    except Exception as e:  # ソフトの処理の誤りは Chmonos の帯に出して、待ち続ける
-                        message, ok = "失敗しました：{}".format(e), False
-                    self.reply(event, ok, message)
+                    fresh = False
+                    for event in events:
+                        if event.kind != "menu":
+                            if on_other:
+                                _call(on_other, event)
+                            continue
+                        self._handle_menu(event, on_menu)
+                except _CallbackFailure as e:
+                    # 利用者の処理の誤りは、つなぎ直さずに元の誤りのまま外へ出す
+                    raise e.error from None
+                except ChmonosError as e:
+                    if e.status == 401:
+                        # 取り消された。Chmonos は動いているので待たずに求め直す。つなぎ直した直後にまた断られたら、窓を出し続けないよう待つ
+                        trouble, wait_first = "トークンが使えなくなりました。もう一度許可を求めます。", fresh
+                    elif _unreachable(e):
+                        trouble, wait_first = "Chmonos とつながりません（{}）。".format(e), True
+                    else:
+                        raise
+                except _NETWORK_ERRORS as e:
+                    trouble, wait_first = "Chmonos とつながりません（{}）。".format(e), True
         except KeyboardInterrupt:
             pass
         finally:
+            # つながっていない時は bye を送らない（送り先が無い。Windows は閉じたポートへの接続が断られるまで2秒ほどかかり、止めるのが遅れる）
+            if trouble is not None:
+                self._closed = True
             self.close()
+
+    def _handle_menu(self, event, on_menu):
+        try:
+            message, ok = on_menu(event) or "終わりました", True
+        except Exception as e:  # ソフトの処理の誤りは Chmonos の帯に出して、待ち続ける
+            message, ok = "失敗しました：{}".format(e), False
+        try:
+            self.reply(event, ok, message)
+        except ChmonosError as e:
+            if e.status not in (400, 404):
+                raise
+            self._say("結果を返せませんでした（{}）。この1件は諦めて続けます。".format(e))
+
+    def _recover(self, reason, wait_first):
+        """動いている Chmonos を探し直して manifest を送り直す（トークンが効かなければ許可を求め直す）。
+
+        つながるまで待ちを延ばしながら繰り返し、待っても直らない誤りだけを投げる
+        """
+        self._say(reason)
+        wait = _RETRY_FIRST
+        attempt = not wait_first
+        while True:
+            if attempt:
+                try:
+                    # 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）
+                    self.base_url, self.store = _locate(self._fixed_base_url, self._store_wanted, self._running_dir)
+                    self._authorize()
+                    self._say("つなぎ直しました：" + self.store)
+                    return
+                except (ChmonosError,) + _NETWORK_ERRORS as e:
+                    if not _unreachable(e):
+                        raise
+                    self._say("まだつながりません（{}）。".format(e))
+            self._say("{}秒後に探し直します。".format(wait))
+            self._sleep(wait)
+            wait = min(wait * 2, _RETRY_MAX)
+            attempt = True
 
     def close(self):
         """終わる事を Chmonos に知らせる（POST /v1/plugin/bye）。知らせないと、最後に取りに来てから60秒は動いている扱いで、
