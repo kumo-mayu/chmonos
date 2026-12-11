@@ -234,29 +234,29 @@ public class ResolveLocalCheckedTests
     });
 
     [Fact]
-    public Task 候補の欄を畳んだまま自動検索を押すと開き_開閉は画面を開き直しても覚えている() => TestApp.Run(async app =>
+    public void ファイル情報のzipの中身は三角の中にあり_壊れたzipの枠とボタンは畳む所の外にある()
     {
-        var (main, resolve) = await OpenResolveAsync(app, @"a\作り物の衣装.zip");
-        try
-        {
-            // 畳んだ状態は画面を作り直しても残る（アプリを閉じるまで。ユーザ判断 2026-11-18）
-            resolve.IsCandidatesExpanded = false;
-            main.ShowResolveCommand.Execute(null);
-            await app.SettleAsync();
-            var reopened = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
-            Assert.False(reopened.IsCandidatesExpanded);
+        // 既定で畳む（2026-12-11・ユーザ判断 D）。壊れたzipの赤い枠は畳まず先頭に出す
+        var xaml = XDocument.Load(ResolveViewPath());
+        var expander = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == "ResolveContentsExpander");
+        Assert.Equal("Expander", expander.Name.LocalName);
+        Assert.Equal("{Binding IsContentsExpanded, Mode=TwoWay}", (string?)expander.Attribute("IsExpanded"));
+        Assert.Contains(expander.Descendants(), element => (string?)element.Attribute("ItemsSource") == "{Binding SelectedContents}");
 
-            // 畳んだままだと、押した結果が見えない
-            reopened.Selected = reopened.Files.First();
-            reopened.ProposeCommand.Execute(null);
-            await app.SettleAsync();
-            Assert.True(reopened.IsCandidatesExpanded);
-        }
-        finally
+        var broken = Assert.Single(xaml.Descendants(), element => ((string?)element.Attribute("Visibility") ?? "").Contains("Selected.IsBrokenArchive"));
+        Assert.DoesNotContain(broken.Ancestors(), ancestor => ancestor.Name.LocalName == "Expander");
+        foreach (var id in new[] { "ResolveCopyFileName", "ResolveReveal" })
         {
-            // 覚える値はプロセスで1つ。ほかの試験へ持ち越さない
-            resolve.IsCandidatesExpanded = true;
+            var button = Assert.Single(xaml.Descendants(), element => (string?)element.Attribute("AutomationProperties.AutomationId") == id);
+            Assert.DoesNotContain(button.Ancestors(), ancestor => ancestor.Name.LocalName == "Expander");
         }
+    }
+
+    [Fact]
+    public Task ファイル情報のzipの中身は既定で畳んでいる() => TestApp.Run(async app =>
+    {
+        var (_, resolve) = await OpenResolveAsync(app, @"a\作り物の衣装.zip");
+        Assert.False(resolve.IsContentsExpanded);
     });
 
     private static string ResolveViewPath([CallerFilePath] string here = "")

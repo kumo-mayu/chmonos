@@ -6,7 +6,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 未確定の「このファイルについて分かっていること」に、フォルダの札と同じ「ほかに n か所」「見つかりません」を出す（open.md 97・ユーザ判断 2026-11-19 案A）。
+/// 未確定の「ファイル情報」に、フォルダの札と同じ「ほかに n か所」「見つかりません」を出す（open.md 97・ユーザ判断 2026-11-19 案A）。
 /// </summary>
 public class ResolvePresenceTests
 {

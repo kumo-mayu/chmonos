@@ -22,7 +22,7 @@ public sealed partial class ResolveViewModel
         Local,
 
         /// <summary>
-        /// フォルダのまま登録。ボタンは元のzipが残っていれば「分かっていること」、zipが無ければ「その他」にあり、
+        /// フォルダのまま登録。ボタンは元のzipが残っていれば「ファイル情報」、zipが無ければ「その他」にあり、
         /// どちらか一方しか出ない（元のzipが残っているかで分かれる）ので、両方に同じ帯を置く。
         /// </summary>
         Folder,

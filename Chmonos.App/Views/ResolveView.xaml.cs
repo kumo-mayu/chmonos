@@ -168,8 +168,12 @@ public partial class ResolveView : UserControl
             ? System.Windows.Media.VisualTreeHelper.GetParent(node)
             : LogicalTreeHelper.GetParent(node);
 
-    /// <summary>「商品IDで登録」の欄を画面に入れる。候補は欄より下にあり、押した結果が見えなかった（ユーザ判断 2026-09-17）。</summary>
-    private void OnDecisionFocusRequested() => DecisionCard.BringIntoView();
+    /// <summary>
+    /// 「商品IDで登録」の欄を画面に入れる。候補は欄より下にあり、押した結果が見えなかった（ユーザ判断 2026-09-17）。
+    /// 別のタブから商品IDのタブへ切り替えた直後は欄がまだ並んでいないので、並べ終えてから送る
+    /// </summary>
+    private void OnDecisionFocusRequested()
+        => Dispatcher.BeginInvoke(() => DecisionCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>「候補」の欄を画面に入れる。自動検索のボタンは上にあり、進み具合と結果は下の候補の欄に出る（ユーザ指示 2026-09-29）。</summary>
     private void OnCandidatesFocusRequested() => CandidatesCard.BringIntoView();

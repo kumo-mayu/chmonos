@@ -36,7 +36,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence", "未確定：分かっていることの「見つかりません」「同じ中身がほかに n か所」の行", async context =>
+        new Scene("resolve-known-presence", "未確定：ファイル情報の「見つかりません」「同じ中身がほかに n か所」の行", async context =>
         {
             // 書いた場所にファイルを置かない（移した・消した物）
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -57,7 +57,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence-others", "未確定：分かっていることの「同じ中身がほかに 2 か所」", async context =>
+        new Scene("resolve-known-presence-others", "未確定：ファイル情報の「同じ中身がほかに 2 か所」", async context =>
         {
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
             var copy = Fake.Zip(@"バックアップ\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -197,7 +197,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("resolve-unpacked-folder", "未確定：元zipの無い展開物（長いフォルダ名）を選んだ右の欄（上の帯・見出しの横のボタン・その他のフォルダのまま登録）", async context =>
+        new Scene("resolve-unpacked-folder", "未確定：元zipの無い展開物（長いフォルダ名）を選んだ右の欄（上の帯・見出しの横のボタン・フォルダのまま登録のタブと下のバー）", async context =>
         {
             // 展開物の根は、中身がそのフォルダしか無い親まで遡る。取り込み元に別の物も置き、根を展開したフォルダで止める
             const string folder = @"展開物だけ\とても長い名前の衣装セット_v2.1_フルパッケージ版_PSD付き";
@@ -219,16 +219,16 @@ internal static partial class Scenes
             var screen = context.Screen<ResolveViewModel>();
             await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未確定の一覧が並ぶ");
             screen.Selected = screen.Files.First(row => row.IsArchiveContent);
+            screen.IsFolderTab = true;
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         })
         {
-            // 右の欄を下の「その他」まで1枚に収める
             Height = 1900,
         },
 
-        new Scene("resolve-checked-local", "未確定：「このフォルダを選択」で選んだときの右の欄（まとめ操作の3つのボタン・その他の「選択した n 件をこの名前で登録する」）", async context =>
+        new Scene("resolve-checked-local", "未確定：束の見出しのチェックで選んだときの右の欄（BOOTHに無い商品のタブと下のバー）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -246,6 +246,7 @@ internal static partial class Scenes
             var screen = context.Screen<ResolveViewModel>();
             await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未確定の一覧が並ぶ");
             screen.ToggleGroupChecksCommand.Execute(screen.Files.First(row => row.FileName == "ribbon_body.psd").GroupKey);
+            screen.IsLocalTab = true;
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
@@ -278,6 +279,8 @@ internal static partial class Scenes
             var big = screen.Files.First(row => row.File.Contents.Count == count);
             var small = screen.Files.First(row => row.File.Contents.Count == 1);
 
+            // 中身は既定で畳む（2026-12-11・設計 D）。畳んだままでは一覧を作らないので、開いて測る（場面はプロセスごとなので戻さない）
+            screen.IsContentsExpanded = true;
             screen.Selected = small;
             await context.SettleAsync();
             var before = Memory();
@@ -488,6 +491,7 @@ internal static partial class Scenes
             Fake.Image(pictures, "back.png", "back");
             var (root, screen) = await OpenResolveAsync(context, 1);
             screen.Selected = screen.Files[0];
+            screen.IsLocalTab = true;
             screen.AddLocalImages([Path.Combine(pictures, "front.png"), Path.Combine(pictures, "back.png")]);
             await context.SettleAsync();
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };

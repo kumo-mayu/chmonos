@@ -546,6 +546,26 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     public string ContentsSummary => $"zipの中身 {SelectedContents.Count} 件";
 
+    /// <summary>
+    /// 「ファイル情報」の zip の中身を開いているか（2026-12-11・ユーザ判断 D：既定は畳む）。
+    /// 仕分けの大半は中身を見ずに決まり、開いたままだと出口のタブが下へ押される。
+    /// 開いたら次のファイルでも開いたままにしたいので、アプリを閉じるまで static で覚える（設定には書かない）
+    /// </summary>
+    private static bool s_contentsExpanded;
+
+    public bool IsContentsExpanded
+    {
+        get => s_contentsExpanded;
+        set
+        {
+            if (s_contentsExpanded != value)
+            {
+                s_contentsExpanded = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public string? ZoneText => Selected?.File.ZoneHostUrl;
 
     public bool HasZone => !string.IsNullOrEmpty(ZoneText);
@@ -876,6 +896,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             OnPropertyChanged(nameof(HasFilterText));
             FilesView.Refresh();
         }
+
+        ResetExitTab();
 
         // 前の行の束はいったん外す。下の ApplyZipUnit が、選んだ行の zip やフォルダの単位で束を立て直す
         ActiveGroup = null;
