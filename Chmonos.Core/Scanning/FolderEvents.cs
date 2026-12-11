@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Scanning;
 
 /// <summary>
-/// 1つの監視フォルダの変化の出来事（plan 49・ユーザ判断 2026-11-13）。
+/// 1つの監視フォルダの変化の出来事（ユーザ判断）。
 ///
 /// **出来事の中身は信じない。**「何かが変わった・探し直すきっかけ」にだけ使い、新しいかは <see cref="FolderWatch"/> の判定で決め直す。
 /// Windows の見張り（<see cref="System.IO.FileSystemWatcher"/>）は、あふれると出来事を落とし、改名を削除と作成に分けて届けることがあり、
@@ -35,7 +35,7 @@ public sealed class FileSystemFolderEvents : IFolderEvents
     /// <summary>
     /// 見張りの受け皿の大きさ。既定の 8KB は、zip を展開したフォルダを置くような一度に数百の出来事で溢れる。
     /// 64KB は許される上限（「4 KB or larger, but it must not exceed 64 KB」。受け皿はページに出せないメモリから取る。
-    /// https://learn.microsoft.com/dotnet/api/system.io.filesystemwatcher.internalbuffersize ）。溢れても探し直すので正しさは変わらない。
+    /// https://learn.microsoft.com/dotnet/api/system.io.filesystemwatcher.internalbuffersize）。溢れても探し直すので正しさは変わらない。
     /// フォルダを切り取って貼ると、中身ではなくフォルダの改名だけが届く（同じ文書の FileSystemWatcher の注意）が、探し直しが中を走査するので拾える
     /// </summary>
     private const int BufferBytes = 64 * 1024;

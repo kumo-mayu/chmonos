@@ -7,7 +7,7 @@ public sealed record LiveWatchFile(string Path, string Fingerprint, bool Arrived
 /// <summary>
 /// 1回の探し直しで渡す新着（全部）と、それを見つけた見張りの世代。
 /// 呼び手は画面のスレッドへ預けてから処理するので、その間に張り直すと古い見張りの結果が後から届く。
-/// 受け取る時に <see cref="LiveFolderWatch.IsCurrent"/> で照らす（外したフォルダの物で帯・自動の取り込みを始めない。W4）
+/// 受け取る時に <see cref="LiveFolderWatch.IsCurrent"/> で照らす（外したフォルダの物で帯・自動の取り込みを始めない）
 /// </summary>
 public sealed class LiveWatchBatch(IReadOnlyList<LiveWatchFile> files, long generation) : IReadOnlyList<LiveWatchFile>
 {
@@ -22,7 +22,7 @@ public sealed class LiveWatchBatch(IReadOnlyList<LiveWatchFile> files, long gene
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }
 
-/// <summary>待ち時間（plan 49）。数字の根拠は各欄に書く。試験は待ちと時計を差し替える。</summary>
+/// <summary>待ち時間。数字の根拠は各欄に書く。試験は待ちと時計を差し替える。</summary>
 public sealed record LiveFolderWatchTiming
 {
     /// <summary>
@@ -52,7 +52,7 @@ public sealed record LiveFolderWatchTiming
 }
 
 /// <summary>
-/// アプリを開いている間、監視フォルダを見張る（plan 49・ユーザ判断 2026-11-13）。設定で入れたときだけ主画面が作る。
+/// アプリを開いている間、監視フォルダを見張る（ユーザ判断）。設定で入れたときだけ主画面が作る。
 ///
 /// - **出来事は「探し直すきっかけ」だけ。**新しいかは起動時と同じ <see cref="FolderWatch.FindNewAsync"/> で決め直す
 ///   （走査の控え・外した物・まだ取り込んでいない物。<c>docs/spec/import.md</c>）。あふれ・取りこぼしがあっても、次の探し直しで拾える。
@@ -203,7 +203,7 @@ public sealed class LiveFolderWatch : IDisposable
     /// （捨てると、預けた物・書いている途中だった物が新しい控えに入り、「現れた物」でなくなって自動の取り込みから黙って落ちる）。
     /// 控えを取り直すのは、前の見張りの範囲（控えを取り終えたフォルダとその中）に入っていなかったフォルダの分だけ。
     /// 張り直したら、控えを取り終えた後に1回探し直す（取り込み中なら終わってから）。前の見張りが静けさ・書き終わりの確かめ・確かめ直しを
-    /// 待っていた物や、画面へ預けて捨てられた結果は、止めると失われ、新しい見張りは次の出来事まで探さないため（ユーザ判断 2026-11-13「A」）。
+    /// 待っていた物や、画面へ預けて捨てられた結果は、止めると失われ、新しい見張りは次の出来事まで探さないため（ユーザ判断「A」）。
     /// 最初に張るときは探さない（起動時の確かめと重ねない）
     /// </summary>
     public void Start(IReadOnlyList<string> folders)
@@ -223,7 +223,7 @@ public sealed class LiveFolderWatch : IDisposable
         List<string> covered;
         lock (_baselineLock)
         {
-            // 世代を進めるのは控えと同じ錠の中：止めた見張りの遅れた控えが、ここより後に混ざらないように（W5）
+            // 世代を進めるのは控えと同じ錠の中：止めた見張りの遅れた控えが、ここより後に混ざらないように
             generation = ++_generation;
             if (previous is null)
             {
@@ -232,7 +232,7 @@ public sealed class LiveFolderWatch : IDisposable
             }
 
             // 親を見張っている間に足した子は、もう範囲の中（控えも取ってある）。完全一致で決めると子を新しく扱い、
-            // 取り込み中で預けていた子の中の新着を控えに入れて「前からあった物」にしてしまう（W6）
+            // 取り込み中で預けていた子の中の新着を控えに入れて「前からあった物」にしてしまう
             var before = _baselineFolders.ToList();
             fresh = unique.Where(folder => !before.Any(done => Covers(done, folder))).ToList();
 
@@ -295,7 +295,7 @@ public sealed class LiveFolderWatch : IDisposable
 
     /// <summary>
     /// 控えを足す。止めた・張り直した前の見張りの読み取りが遅れて終わった物は捨てる
-    /// （所有者共通の控えに混ざると、張り直した見張りの新着が「前からあった物」になって自動の取り込みから落ちる。W5）。
+    /// （所有者共通の控えに混ざると、張り直した見張りの新着が「前からあった物」になって自動の取り込みから落ちる）。
     /// 捨てても、張り直した見張りはそのフォルダを控えを取っていない物として取り直す
     /// </summary>
     private void AddBaseline(long generation, IEnumerable<string> folders, IEnumerable<string> fingerprints)
@@ -354,7 +354,7 @@ public sealed class LiveFolderWatch : IDisposable
 
     /// <summary>
     /// 書き終わった物だけを返す（見張りが渡す前と同じ確かめ：大きさと更新日時を <see cref="LiveFolderWatchTiming.Settle"/> を空けて2回見る）。
-    /// 帯の［取り込む］は押した時に探し直すので、帯を出した後に置かれ始めた物（コピーの途中）が混ざる。それを取り込みに渡さない（W1）。
+    /// 帯の［取り込む］は押した時に探し直すので、帯を出した後に置かれ始めた物（コピーの途中）が混ざる。それを取り込みに渡さない。
     /// 途中の物・消えた物は返さない
     /// </summary>
     public async Task<IReadOnlyList<string>> SettledAsync(IReadOnlyList<string> paths, CancellationToken token = default)
@@ -500,7 +500,7 @@ public sealed class LiveFolderWatch : IDisposable
         /// <summary>
         /// 取り込み中なので預ける。印を立てた後に取り込み中かを見直し、終わっていれば探し直しを予約する。
         /// 「取り込み中」と読んでから印を立てるまでに取り込みが終わると、終わりの知らせ（<see cref="Kick"/>）は印の無いうちに来て何もせず、
-        /// 次の出来事まで放っておかれる（W7）。取り込みは「終わった」を立ててから知らせるので、見直して中なら知らせはこの後に来る。
+        /// 次の出来事まで放っておかれる。取り込みは「終わった」を立ててから知らせるので、見直して中なら知らせはこの後に来る。
         /// 知らせと見直しの両方が来ても、印を下ろす方が1つなので探し直しは1回
         /// </summary>
         public void MarkDeferred()
@@ -558,7 +558,7 @@ public sealed class LiveFolderWatch : IDisposable
                 return;
             }
 
-            // 足跡は置いてから帯までの内訳を見るため（plan 50）。ファイルの名前は書かない（利用者のファイル名をログに残さない）
+            // 足跡は置いてから帯までの内訳を見るため。ファイルの名前は書かない（利用者のファイル名をログに残さない）
             Services.UiTrace.Write("監視", "出来事を受けた");
             Nudge();
         }

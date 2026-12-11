@@ -7,7 +7,7 @@ namespace Chmonos.Core.Scanning;
 
 // 取り込みの走査と ID の特定：フォルダを並べてハッシュを取り（ScanFolders）、手掛かりから商品 ID を決める（ResolveAsync）。
 //
-// ImportPipeline（約2,200行）を段ごとのファイルに分けた（点検24・ユーザ判断 2026-10-08）。クラスの説明は ImportPipeline.cs にある
+// ImportPipeline（約2,200行）を段ごとのファイルに分けた（ユーザ判断）。クラスの説明は ImportPipeline.cs にある
 public sealed partial class ImportPipeline
 {
     private ScanOutcome ScanFolders(
@@ -33,7 +33,7 @@ public sealed partial class ImportPipeline
             unseen.AddRange(result.UnreadableFolders);
             unseen.AddRange(result.NotRead);
 
-            // たどらなかったリンクは数を結果に出し、どれかはログに残す（見つからない・移動の点検 15）。
+            // たどらなかったリンクは数を結果に出し、どれかはログに残す。
             // リンクの先を勝手にたどらないのは、ループと二重読みを避けるため。入れたい人はリンク先を取り込み元に足す
             links += result.Links.Count;
             foreach (var link in result.Links)
@@ -44,7 +44,7 @@ public sealed partial class ImportPipeline
             skippedUnpacked += result.SkippedInsideUnpackedFolders;
             unreadable += result.Unreadable;
 
-            // 中を並べられなかったフォルダは数を結果に出し、どれかはログに残す（ハッシュを取れなかったファイルと同じ・大容量の確かめ #5）
+            // 中を並べられなかったフォルダは数を結果に出し、どれかはログに残す（ハッシュを取れなかったファイルと同じ）
             unreadableFolders += result.UnreadableFolders.Count;
             foreach (var denied in result.UnreadableFolders)
             {
@@ -52,7 +52,7 @@ public sealed partial class ImportPipeline
             }
 
             // 中身が手元に無いクラウドのファイルは、読むとダウンロードが始まるので飛ばした。
-            // 数は結果に出す（ユーザ判断 2026-09-23）。結果は全体の数だけなので、どのフォルダで何件かはログに残す
+            // 数は結果に出す（ユーザ判断）。結果は全体の数だけなので、どのフォルダで何件かはログに残す
             onlineOnly += result.OnlineOnly;
             if (result.OnlineOnly > 0)
             {
@@ -184,7 +184,7 @@ public sealed partial class ImportPipeline
                 {
                     // 書き込み中のダウンロードや、ほかのアプリが開いているファイルがここに来る。
                     // 黙って飛ばしていたので、取り込んだつもりの物が入っていないことに気付けなかった。
-                    // 走査で読めなかった物（E4）と同じ数に入れて結果に出し、どれかはログに残す
+                    // 走査で読めなかった物と同じ数に入れて結果に出し、どれかはログに残す
                     Diagnostics.AppLog.Warn("取り込みでファイルを読む", $"{file.Path}：{exception.Message}");
                     unreadable++;
                     unhashed.Add(file.Path);
@@ -229,7 +229,7 @@ public sealed partial class ImportPipeline
                 continue;
             }
 
-            // **持っている zip は開かない**（2026-09-24）。取り込み直すたびに持っているファイル全部の zip を開き直していた。
+            // **持っている zip は開かない**。取り込み直すたびに持っているファイル全部の zip を開き直していた。
             // 中身の一覧は商品が持ち、ID の手掛かりは走査の控えがハッシュと一緒に持つ（どちらも中身だけで決まる）。
             // 商品の一覧が空の物（手で付けた等）は、前と同じく開いて一覧を取る
             IReadOnlyList<BoothClue> clues;
@@ -244,7 +244,7 @@ public sealed partial class ImportPipeline
             }
             else
             {
-                // zip の中身読みは同期なので、画面のスレッドへ戻ってから走っていた（C19）。
+                // zip の中身読みは同期なので、画面のスレッドへ戻ってから走っていた。
                 // ハッシュ計算だけが本当に非同期で、その直後にここで引っかかる
                 var inspected = await Task.Run(() => InspectFile(file), cancellationToken);
                 clues = inspected.Clues;
@@ -252,7 +252,7 @@ public sealed partial class ImportPipeline
                 broken = inspected.Broken;
                 if (broken && brokenArchives.Add(hash))
                 {
-                    // 前は握りつぶしていて、途中で切れたダウンロードが普通の未確定と見分けられなかった（大容量の確かめ 問題4）。
+                    // 前は握りつぶしていて、途中で切れたダウンロードが普通の未確定と見分けられなかった。
                     // 印は未確定の行にも商品のファイルの行にも出るが、結果の文が名前を言うのは商品1つだけなので、どれかはここにも残す
                     Diagnostics.AppLog.Warn("取り込みで zip を開く", $"{file.Path}：zip として開けなかった（壊れているか、zip ではない）");
                 }
@@ -272,17 +272,17 @@ public sealed partial class ImportPipeline
 
             var zone = ZoneIdentifierReader.Read(file.Path);
 
-            // 商品のファイルの行に残す分（ユーザ判断 2026-11-10）。印は写す・解くと消えるので、読んだこの時に残す
+            // 商品のファイルの行に残す分（ユーザ判断）。印は写す・解くと消えるので、読んだこの時に残す
             var downloadSource = Services.DownloadSources.From(zone);
 
             // このファイルの場所を、記録にまだ持っていない持ち主へ足す予定に積む（書くのは RelinkMovedFilesAsync）。
-            // **開けなかった印が今の答えと違う持ち主にも積む**（ユーザ判断 2026-09-30）：手で結んだ壊れた zip は場所が変わらないので、
+            // **開けなかった印が今の答えと違う持ち主にも積む**（ユーザ判断）：手で結んだ壊れた zip は場所が変わらないので、
             // 積まないと印を書く機会が無い。逆（印があるのに今回は開けた）は、開けて中身の一覧が取れたときだけ——
             // ほかのアプリが開いていて読めなかった回に、壊れていないことにしない
             void Relink(IEnumerable<FileOwner> holders)
             {
                 // 場所は綴りまで同じかで見る。大文字小文字だけ違う（名前の大文字小文字だけを変えた）物も積み、
-                // 足すときに記録の綴りを今の名前に合わせる（LocalFileMerger。2026-10-05・点検の14）
+                // 足すときに記録の綴りを今の名前に合わせる（LocalFileMerger）
                 foreach (var holder in holders.Where(holder =>
                              !holder.Paths.Contains(file.Path, StringComparer.Ordinal)
                              || (holder.ArchiveBroken != broken && (broken || contents.Count > 0))))
@@ -342,7 +342,7 @@ public sealed partial class ImportPipeline
 
                 list.Add(record);
 
-                // **手掛かりで決まっても、同じ中身を持つほかの商品へ新しい場所を足す**（ユーザ判断 2026-09-30）。
+                // **手掛かりで決まっても、同じ中身を持つほかの商品へ新しい場所を足す**（ユーザ判断）。
                 // 同じ zip を2つの商品が持つ（片方は手掛かり、もう片方は人が手で結んだ）とき、前は決まった商品にだけ足し、
                 // 手で結んだ方は古い場所のまま「見つかりません」になっていた。手掛かりで決まらないとき（下）は両方へ足すので、
                 // 手掛かりの有無で結果が分かれていた。決まった商品そのものは「手元にある商品」の道（FetchAsync）が足す
@@ -357,7 +357,7 @@ public sealed partial class ImportPipeline
                 // 毎回ここへ落ちてくる。既にitemが持っていると分かっているものを
                 // 作業として出し直すのは嘘なので、未確定には出さない。
                 //
-                // ただし**記録に無い場所で見つかったら、その商品に足す**（大容量の確かめ A・2026-09-30）。
+                // ただし**記録に無い場所で見つかったら、その商品に足す**。
                 // 同一性はハッシュなので、別の取り込み元へ移した・写しを置いただけなら同じ物と言える。
                 // 前は黙って飛ばしていたので、移した後は商品の記録が古い場所のまま「見つからない」になっていた。
                 // 同じ中身を2つの商品が持つなら両方へ足す（どちらの物かは人が決めたことで、場所は中身の場所）

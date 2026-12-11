@@ -6,7 +6,7 @@ namespace Chmonos.Core.Scanning;
 // 取り込みの1周の初め：ライブラリが既に持っている物を読み（OwnedSnapshot）、走査の前に記録の側を今のディスクに合わせる
 // （上書きで置き換わった場所を外す・移したファイルを結び直す・見つからない印・登録したフォルダの zip が手に入った知らせ）。
 //
-// ImportPipeline（約2,200行）を段ごとのファイルに分けた（点検24・ユーザ判断 2026-10-08）。クラスの説明は ImportPipeline.cs にある
+// ImportPipeline（約2,200行）を段ごとのファイルに分けた（ユーザ判断）。クラスの説明は ImportPipeline.cs にある
 public sealed partial class ImportPipeline
 {
     /// <summary>
@@ -15,7 +15,7 @@ public sealed partial class ImportPipeline
     /// （数えるのは列挙だけでハッシュは計算しないので速い）。
     /// </summary>
     /// <param name="remeasure">
-    /// 登録したフォルダを測り直し、zip が手に入っていないかを見るか。**取り込み1回につき最初の周回だけ**（2026-09-24）。
+    /// 登録したフォルダを測り直し、zip が手に入っていないかを見るか。**取り込み1回につき最初の周回だけ**。
     /// 周回は積むたびに増え、そのたびに登録したフォルダの中を全部並べ直していた。測った値は容量の表示に使うだけで、
     /// 同じ取り込みの中で何度測っても変わらない。
     /// </param>
@@ -55,7 +55,7 @@ public sealed partial class ImportPipeline
             }
         }
 
-        // 起動時の見回り（MissingMarksSweep）と番を合わせる。同じフォルダを同時に見て、同じ商品を二度書かないように（ユーザ判断 2026-10-05）
+        // 起動時の見回り（MissingMarksSweep）と番を合わせる。同じフォルダを同時に見て、同じ商品を二度書かないように（ユーザ判断）
         using var sweeping = await _missingMarks.EnterAsync(cancellationToken);
 
         // 在るかは見回りと同じ部品で見る（ドライブごとに根を1回・3秒で打ち切る。spec background-and-network.md）。
@@ -67,11 +67,11 @@ public sealed partial class ImportPipeline
         {
             var measured = new Dictionary<string, FolderSurvey>(StringComparer.OrdinalIgnoreCase);
 
-            // 「無い」と見たフォルダと、また見つかったフォルダ（LocalFolderRecord.MissingSince・ユーザ判断 2026-10-04）
+            // 「無い」と見たフォルダと、また見つかったフォルダ（LocalFolderRecord.MissingSince・ユーザ判断）
             var missingNow = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var seenAgain = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            // 在ると見た、ディスクの通し番号がまだ無い登録 → 今そこに来ているディスク（点検の3。在ると見たときに書き足す）
+            // 在ると見た、ディスクの通し番号がまだ無い登録 → 今そこに来ているディスク（在ると見たときに書き足す）
             var volumes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var changed = false;
 
@@ -117,8 +117,8 @@ public sealed partial class ImportPipeline
                     archivesFound.Add((item, folder.Path, archive));
                 }
 
-                // 中の unitypackage も同じ1回の列挙で拾う（右クリックの「Unityへ送る」を、開くたびにフォルダを並べずに決めるため。メモ65-③）
-                // 読めなかったら前の値を残す（0件として書くと、正しい値が消える。外部の点検 2026-10-06）
+                // 中の unitypackage も同じ1回の列挙で拾う（右クリックの「Unityへ送る」を、開くたびにフォルダを並べずに決めるため）
+                // 読めなかったら前の値を残す（0件として書くと、正しい値が消える）
                 if (RegisteredFolderSet.Survey(folder.Path, cancellationToken) is not { } survey)
                 {
                     continue;
@@ -197,7 +197,7 @@ public sealed partial class ImportPipeline
             {
                 foreach (var path in file.Paths)
                 {
-                    // 記録が別のディスクの上の場所なら、今その場所に在る物は上書きではない（2台の外付けが同じ文字を使う。点検の3）。
+                    // 記録が別のディスクの上の場所なら、今その場所に在る物は上書きではない（2台の外付けが同じ文字を使う）。
                     // 入れると、Bの上の同じ名前の別の中身を見て、Aの上の記録から場所を外していた
                     if (PlaceVolumes.Of(file, path) is { } recorded
                         && probe.Volumes.SerialAt(path) is { } now
@@ -222,7 +222,7 @@ public sealed partial class ImportPipeline
 
     /// <summary>
     /// 記録しているファイルの場所を全部見て、見つからなくなった日時（<see cref="LocalFileRecord.MissingSince"/>）を付け外しする
-    /// （ユーザ判断 2026-10-04。フォルダの <see cref="LocalFolderRecord.MissingSince"/> と同じく取り込みのたびに見る）。
+    /// （ユーザ判断。フォルダの <see cref="LocalFolderRecord.MissingSince"/> と同じく取り込みのたびに見る）。
     /// </summary>
     /// <remarks>
     /// 前は取り込みがその商品のファイルを扱ったときにしか「無い」が記録に残らず、手で zip を消してもカードの印・検索の条件・統計に出なかった。
@@ -237,7 +237,7 @@ public sealed partial class ImportPipeline
 
     /// <summary>
     /// 1周の初めに読む、ライブラリが既に持っている物（<see cref="LoadOwnedAsync"/>）。**1周の間だけ使う**——周回ごとに読み直すのは、
-    /// 前の周回で増えた商品を次の周回が知っている必要があるため（点検26：6つの値を組で返していたのを、生きる長さの分かる型にまとめた）
+    /// 前の周回で増えた商品を次の周回が知っている必要があるため（6つの値を組で返していたのを、生きる長さの分かる型にまとめた）
     /// </summary>
     /// <param name="Registered">登録したフォルダ（走査で中を見ない所）。</param>
     /// <param name="Owned">持っているハッシュと、その zip の中身の一覧（持っている zip を開かずに済ませる）。</param>
@@ -260,14 +260,14 @@ public sealed partial class ImportPipeline
     private sealed record RecordedFile(string ItemId, string Hash, bool Owned);
 
     /// <summary>
-    /// 記録が指す場所に、別の中身が来ていたら、その場所を記録から外す（ユーザ判断 2026-09-30「3A」）。
+    /// 記録が指す場所に、別の中身が来ていたら、その場所を記録から外す（ユーザ判断「3A」）。
     ///
     /// 外さないと、古い中身の記録が「その場所に在る」ままになる（<see cref="LocalFileMerger"/> は場所に何かが在るかしか見ない）。
     /// 更新版を同じ名前で上書きすると商品ページに同じ名前の行が2つ並び、壊れた zip は落とし直しても「壊れたzip」が消えなかった。
     /// 未確定は取り込みのたびに一覧を作り直すので、同じことは起きない。
     ///
     /// **場所が1つも残らなくなった記録は残し、古い版の印（<see cref="LocalFileRecord.Replaced"/>）を付ける**（商品ページで「古い版」の行になる。
-    /// 「見つかりません」には数えない・2026-10-05・点検の8）。種類の結び付きや、手で結んだ事実を失わないため。
+    /// 「見つかりません」には数えない）。種類の結び付きや、手で結んだ事実を失わないため。
     /// **壊れた zip の記録だけは記録ごと落とす**——同じ場所に落とし直したのだから、壊れた方はもうどこにも無く、残しても取り戻す物が無い。
     /// 外した印の行からも場所は外す（そこに在るのは別の中身で、「この商品に戻す」相手ではない）。
     ///
@@ -305,7 +305,7 @@ public sealed partial class ImportPipeline
                         }
                         else if (!file.ArchiveBroken)
                         {
-                            // 場所が残らなかった記録は「古い版」と印を付ける（2026-10-05・点検の8）。印が無いと「見つかりません」と
+                            // 場所が残らなかった記録は「古い版」と印を付ける。印が無いと「見つかりません」と
                             // 数えられ続け、探しても見つからない。どこで置き換わったかは行の名前に使う（場所はもう空なので）
                             files.Add(file with
                             {
@@ -324,7 +324,7 @@ public sealed partial class ImportPipeline
     }
 
     /// <summary>
-    /// 同じ中身を商品が持っているファイルの場所を、その商品に足す（大容量の確かめ A・2026-09-30）。
+    /// 同じ中身を商品が持っているファイルの場所を、その商品に足す。
     /// 対象は、手掛かりから決まらないファイルの持ち主全部と、手掛かりで別の商品に決まったファイルのほかの持ち主。
     /// 実在しなくなった場所は <see cref="LocalFileMerger"/> が落とすので、移した物は新しい場所に置き換わる。
     ///
@@ -362,7 +362,7 @@ public sealed partial class ImportPipeline
     ///
     /// 行き先は読んだ時点の外した印で決めるが、書くのは後。その間に人が「この商品から外す」を押すと、
     /// 外した行に見つけた物を重ねることになり、<see cref="LocalFileMerger.Merge"/> の「両方が外していた時だけ残す」で
-    /// 印が下りて、人の判断を取り込みが覆していた（2026-10-05・見つからない・移動の点検 1。<see cref="RelinkMovedFilesAsync"/> と同じ考え）。
+    /// 印が下りて、人の判断を取り込みが覆していた（見つからない。<see cref="RelinkMovedFilesAsync"/> と同じ考え）。
     /// 外した物の場所は「この商品から外す」が未確定へ移している。
     /// </summary>
     private static List<LocalFileRecord> NotDetachedIn(LocalBlock current, IEnumerable<LocalFileRecord> discovered)

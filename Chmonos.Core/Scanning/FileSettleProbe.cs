@@ -5,7 +5,7 @@ namespace Chmonos.Core.Scanning;
 public readonly record struct FileSettle(long SizeBytes, DateTime ModifiedAtUtc, bool Ready);
 
 /// <summary>
-/// 監視フォルダに置かれたファイルが書き終わったかを見る（plan 49）。試験は作り物に差し替える。
+/// 監視フォルダに置かれたファイルが書き終わったかを見る。試験は作り物に差し替える。
 /// </summary>
 public interface IFileSettleProbe
 {

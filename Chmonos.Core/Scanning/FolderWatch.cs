@@ -15,7 +15,7 @@ namespace Chmonos.Core.Scanning;
 /// 1件あたり十数秒かかる。起動した瞬間に黙って始めると、
 /// ユーザがこれからやろうとしていた操作と行列を取り合う。
 ///
-/// 開いている間の見張り（<see cref="LiveFolderWatch"/>・plan 49）も、新しいかの判定はこれを使う（出来事の中身は信じない）。
+/// 開いている間の見張り（<see cref="LiveFolderWatch"/>）も、新しいかの判定はこれを使う（出来事の中身は信じない）。
 /// 自動で取り込むのは、使う人が設定で入れたときだけ（既定は帯で知らせて押させる）。
 /// </summary>
 public sealed class FolderWatch
@@ -72,7 +72,7 @@ public sealed class FolderWatch
                 // 外付けを外している間は「増えていない」と見なす。
                 // 消えたことにして監視から外すと、つなぎ直したときに戻す手が要る。
                 // ドライブは在ってフォルダだけが無い（名前を変えた・移した）なら、待っても戻らないので言う
-                // （見つからない・移動の点検 9・2026-10-05。前は外付けと同じに黙っていた）。監視からは外さない
+                // （。前は外付けと同じに黙っていた）。監視からは外さない
                 if (presence == Services.FilePresence.Missing)
                 {
                     missingFolders.Add(folder);
@@ -84,12 +84,12 @@ public sealed class FolderWatch
             seenFolders.Add(folder);
 
             // 保存先の中へは降りない。保存先が監視フォルダの中にあると、アプリが保存した商品の画像まで新着に数え、
-            // 起動時の知らせ・取り込み画面の件数・開いている間の自動の取り込みに出していた（W2）
+            // 起動時の知らせ・取り込み画面の件数・開いている間の自動の取り込みに出していた
             var result = _scanner.ScanExcluding(folder, _store.Paths.Root, cancellationToken);
             foreach (var file in result.Files)
             {
                 // 外したパスでも、控えと大きさ・更新日時が合わなければ（落とし直した更新版）新しいと数える。
-                // 外したのは中身で、場所ではない（ユーザ判断 2026-09-23）。数えないと起動時の取り込みが拾わない
+                // 外したのは中身で、場所ではない（ユーザ判断）。数えないと起動時の取り込みが拾わない
                 if (exclusions.IsExcludedWithoutHashing(file, cache) || registered.Contains(file.Path))
                 {
                     continue;

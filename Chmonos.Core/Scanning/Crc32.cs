@@ -1,7 +1,7 @@
 namespace Chmonos.Core.Scanning;
 
 /// <summary>
-/// zip が各ファイルに記録している CRC-32（IEEE 802.3）を、ディスクのファイルから計算する（点検29：展開先フォルダを消す前に、中身まで照らすため）。
+/// zip が各ファイルに記録している CRC-32（IEEE 802.3）を、ディスクのファイルから計算する（展開先フォルダを消す前に、中身まで照らすため）。
 /// System.IO.Hashing を足さずに済むよう、ここで表を引く形で書く（照らすのは人が押した削除のときだけで、速さは要らない）
 /// </summary>
 internal static class Crc32
