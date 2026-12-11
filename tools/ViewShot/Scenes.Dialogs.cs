@@ -84,6 +84,24 @@ internal static partial class Scenes
             Height = null,
         },
 
+        // 詳細を開いた姿（長い exe のパスとオリジンは詳細に入る）
+        new Scene("api-client-approval-details", "APIの利用の許可の窓：長い exe のパス・オリジン（詳細を開いた）", context =>
+        {
+            var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
+                "作り物の整理ツール",
+                @"C:\Users\Example\AppData\Local\Programs\VeryLongFolderNameWithoutAnySpaces\SampleOrganizer\SampleOrganizer.exe",
+                "http://localhost:5173",
+                [Chmonos.Core.Models.ApiScopes.Marks],
+                Replaces: false, Namespace: "sample-organizer"));
+            var window = new Chmonos.App.Views.ApiClientApprovalDialog(model, owner: null);
+            ((System.Windows.Controls.Expander)window.FindName("Details")).IsExpanded = true;
+            return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
+
         // exe を確かめられず、変更を求めていない（読み取りだけ）。2回拒否されていて、次の拒否で止まる
         new Scene("api-client-approval-readonly", "APIの利用の許可の窓：exe を確かめられなかった・読み取りだけ・あと1回拒否すると止める", context =>
         {

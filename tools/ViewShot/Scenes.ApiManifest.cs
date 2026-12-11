@@ -46,9 +46,24 @@ internal static partial class Scenes
                 { "id": "export", "label": "書き出す", "children": [ { "id": "csv", "label": "CSV", "where": ["selection"], "needs": ["name"] } ] } ] } }
             """),
 
+        ManifestApproval("api-client-approval-manifest-details", "APIの利用の許可の窓：初回の manifest（詳細を開いた）", ManifestExe, null, """
+            { "manifestVersion": 1, "name": "作り物の着せ替え確認", "version": "1.2.0", "namespace": "outfit-checker",
+              "scopes": ["extensions", "marks", "watch.itemOpened"],
+              "schema": { "label": "着せ替え確認", "fields": [
+                { "key": "fitsWell", "label": "よく合う", "type": "bool", "editable": true },
+                { "key": "checkedAt", "label": "確かめた日", "type": "date" },
+                { "key": "note", "label": "確認のメモ", "type": "text" } ] },
+              "menu": { "items": [
+                { "id": "preview", "label": "衣装をプレビュー", "where": ["item", "selection"], "needs": ["name", "files", "avatars"] },
+                { "id": "export", "label": "書き出す", "children": [ { "id": "csv", "label": "CSV", "where": ["selection"], "needs": ["name"] } ] } ] },
+              "launch": { "args": ["-NoProfile", "-File", "C:/Users/Example/Documents/作り物 の 台本/export-tool.ps1"] } }
+            """, expandDetails: true),
+
         // 上限いっぱい：項目32個・欄64個・起動あり。いちばん狭い画面の8割で、全体が送られ、ボタンが外に残るか（上の端と下の端）
         ManifestApproval("api-client-approval-manifest-many", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・上の端）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight),
         ManifestApproval("api-client-approval-manifest-many-end", "APIの利用の許可の窓：項目32個・欄64個・起動あり（狭い画面の8割・下の端まで送った）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight, scrollToEnd: true),
+
+        ManifestApproval("api-client-approval-manifest-many-details", "APIの利用の許可の窓：項目32個・欄64個・起動あり（詳細を開いた・狭い画面の8割・下の端まで送った）", PwshExe, null, ManyManifest(), maxHeight: SmallScreenMaxHeight, scrollToEnd: true, expandDetails: true),
 
         // 起動あり：通訳の exe（pwsh）と、空白を含む台本の場所。コマンドライン全体を出す
         ManifestApproval("api-client-approval-manifest-launch", "APIの利用の許可の窓：押した時の起動（pwsh の台本・空白を含む引数）", PwshExe, null, """
@@ -167,21 +182,24 @@ internal static partial class Scenes
             Height = null,
         };
 
-    private static Scene ManifestApproval(string name, string title, string? exe, string? origin, string json, double? maxHeight = null, bool scrollToEnd = false)
+    private static Scene ManifestApproval(string name, string title, string? exe, string? origin, string json, double? maxHeight = null, bool scrollToEnd = false, bool expandDetails = false)
         => new(name, title, context =>
         {
             var manifest = ParseManifest(json);
             var request = new ApiClientRequestInfo(manifest.Name, exe, origin, manifest.Scopes, Replaces: false, Namespace: manifest.Namespace, Manifest: manifest);
-            return Task.FromResult(ManifestShot(request, maxHeight, scrollToEnd));
+            return Task.FromResult(ManifestShot(request, maxHeight, scrollToEnd, expandDetails));
         })
         {
             Width = null,
             Height = null,
         };
 
-    private static Shot ManifestShot(ApiClientRequestInfo request, double? maxHeight, bool scrollToEnd)
+    private static Shot ManifestShot(ApiClientRequestInfo request, double? maxHeight, bool scrollToEnd, bool expandDetails = false)
     {
         var window = new Chmonos.App.Views.ApiClientApprovalDialog(new ApiClientApprovalViewModel(request), owner: null);
+
+        // 「詳細を見る」は既定で畳むので、開いた姿は場面で開いて撮る
+        ((Expander)window.FindName("Details")).IsExpanded = expandDetails;
 
         // 窓を出さないので DialogFit の頭打ち（窓ができた所で入れる）が来ない。上限を先に入れて、Unwrap に写させる
         if (maxHeight is { } max)

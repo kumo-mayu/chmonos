@@ -20,6 +20,14 @@
         manifest（docs/spec/plugin-manifest.md「窓」）は欄・メニューの項目・起動の節を足し、項目32個・欄64個まで並ぶ。
         ボタンの上までを1つの縦の送りに入れ、ボタンは送りの外に置く（どれだけ並んでも押せる）。窓の高さは作業領域の8割まで（コードの DialogFit）
     -->
+    <Window.Resources>
+        <ResourceDictionary>
+            <!-- 詳細を畳む三角（TriangleExpander）は管理の画面と共通の資源にある -->
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ManageResources.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
     <!-- 送る本文を先に書く（Tab の順を、チェックからボタンへの今の順のままにする） -->
     <Grid>
     <Grid.RowDefinitions>
@@ -30,42 +38,24 @@
     <StackPanel Margin="22,20,22,0">
         <TextBlock Text="{Binding Heading}" FontWeight="Bold" FontSize="14" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="ApiApproval.Heading" />
-        <TextBlock Text="名前はソフトが自分で付けたものです。心当たりが無ければ拒否してください。"
-                   Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,7,0,0" />
+        <!-- 送り直しで名前を変えた（ユーザ判断 2026-12-01）。名前もソフトが自分で付けた物なので、警告として基本に出す。見出しは許した時の名前のまま -->
+        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,12,0,0"
+                Visibility="{Binding HasRename, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="名前" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding RenameText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="ApiApproval.Rename" />
+            </StackPanel>
+        </Border>
 
-        <!-- ソフトが名乗った版（manifest の version）。名前と同じく本人の確かめにならないので、名前の注意の下に置く -->
-        <StackPanel Visibility="{Binding HasVersion, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="バージョン" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding Version}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="ApiApproval.Version" />
-        </StackPanel>
-
-        <!-- 送り直しで名前を変えた（ユーザ判断 2026-12-01）。名前もソフトが自分で付けた物なので、上の注意の下に置く -->
-        <StackPanel Visibility="{Binding HasRename, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="名前" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding RenameText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="ApiApproval.Rename" />
-        </StackPanel>
-
-        <TextBlock Text="実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-        <TextBlock Text="{Binding ExePathText}" Style="{StaticResource Mono}" TextWrapping="Wrap"
-                   AutomationProperties.AutomationId="ApiApproval.ExePath"
-                   Visibility="{Binding HasExePath, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-        <TextBlock Text="{Binding ExePathText}" Style="{StaticResource FieldWarning}" TextWrapping="Wrap"
-                   Visibility="{Binding HasExePath, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-
-        <StackPanel Visibility="{Binding HasOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="オリジン" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
-            <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="ApiApproval.Origin" />
-        </StackPanel>
-
-        <!-- ソフトが情報を書く名前空間（docs/spec/local-api-extensions.md「名前空間」）。名乗らなければ節ごと出さない -->
-        <StackPanel Visibility="{Binding HasNamespace, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-            <TextBlock Text="ソフトの情報の置き場" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
-            <TextBlock Text="{Binding Namespace}" Style="{StaticResource Mono}" TextWrapping="Wrap"
-                       AutomationProperties.AutomationId="ApiApproval.Namespace" />
-        </StackPanel>
+        <!-- 身元：基本はファイル名だけ（フルパス・オリジンは詳細）。exe が無くオリジンがあるブラウザのページはオリジン。確かめられない時は注意の色 -->
+        <TextBlock Text="{Binding IdentityLabel}" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
+        <TextBlock Text="{Binding IdentityText}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                   AutomationProperties.AutomationId="ApiApproval.Identity"
+                   Visibility="{Binding IdentityVerified, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+        <TextBlock Text="{Binding IdentityText}" Style="{StaticResource FieldWarning}" TextWrapping="Wrap"
+                   Visibility="{Binding IdentityVerified, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
         <!--
             名前空間の知らせ（ユーザ判断 2026-11-27・11-29。別の窓を重ねず、この窓の中に段を足す）。
@@ -93,7 +83,7 @@
                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding MovedAfter}" Style="{StaticResource Mono}" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="ApiApproval.MovedAfter" />
                 </Grid>
-                <TextBlock Text="入れ直したなら許可してください。許可すると前のトークンは使えなくなります。"
+                <TextBlock Text="入れ直したなら許可してください。"
                            Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0" />
             </StackPanel>
         </Border>
@@ -122,12 +112,25 @@
             </StackPanel>
         </Border>
 
+        <!-- 送り直しで起動する exe が変わった：前の exe と今の exe を並べる（入れ直したのか、別の物かを人が見分ける） -->
+        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,14,0,0"
+                AutomationProperties.AutomationId="ApiApproval.LaunchExeNotice"
+                Visibility="{Binding HasLaunchExeBefore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="起動する実行ファイルが前と変わりました。" FontWeight="Bold" Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
+                <TextBlock Text="前に許可した実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,6,0,2" />
+                <TextBlock Text="{Binding LaunchExeBefore}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="ApiApproval.LaunchExeBefore" />
+                <TextBlock Text="今の実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,6,0,2" />
+                <TextBlock Text="{Binding LaunchExeAfter}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="ApiApproval.LaunchExeAfter" />
+            </StackPanel>
+        </Border>
+
         <!-- 送り直し（IsUpdate）は、増えた書き込みがある時だけ節を出し、増えた種類だけを並べる -->
         <StackPanel Visibility="{Binding ShowsWriteSection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="許可する変更" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="データの読み取りは、許可するといつでもできます。"
-                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
-                       Visibility="{Binding ShowsReadNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
             <TextBlock Text="{Binding NoScopesText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        Visibility="{Binding HasScopes, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
             <controls:ContentItemsControl ItemsSource="{Binding Scopes}"
@@ -146,8 +149,6 @@
         <!-- 見られる操作（plan 44）。データを変えないので「変更」とは分けて並べる。求めていなければ節ごと出さない -->
         <StackPanel Visibility="{Binding HasWatches, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="知らせる操作" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="チェックした操作をしたとき、このソフトに知らせます。"
-                       Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6" />
             <controls:ContentItemsControl ItemsSource="{Binding Watches}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:ApiScopeChoice}">
@@ -165,65 +166,23 @@
                    AutomationProperties.AutomationId="ApiApproval.Kept"
                    Visibility="{Binding HasKept, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!--
-            manifest の欄の宣言。チェックは無い（欄はソフトの置き場の中だけで、権限を増やさない）。
-            人が直せる欄（editable）だけ右に添える：人の入力とソフトの書き込みが同じ欄に入るので、許す前に分かるように
-        -->
+        <!-- このソフトが置く欄は、基本は1行の要約だけ（一覧は詳細へ。欄はソフトの置き場の中だけで、権限を増やさない） -->
         <StackPanel Visibility="{Binding HasFields, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="このソフトが置く情報" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding FieldsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,6"
+            <TextBlock Text="{Binding FieldsText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="ApiApproval.FieldsText" />
-            <controls:ContentItemsControl ItemsSource="{Binding Fields}" AutomationProperties.AutomationId="ApiApproval.Fields">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:ApiClientApprovalField}">
-                        <DockPanel Margin="0,0,0,4">
-                            <TextBlock DockPanel.Dock="Right" Text="編集画面で入力できます" Style="{StaticResource Caption}" Margin="12,0,0,0"
-                                       VerticalAlignment="Center"
-                                       Visibility="{Binding Editable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
-                        </DockPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </controls:ContentItemsControl>
         </StackPanel>
 
-        <!-- メニューの項目は「メニューの項目の許可」の窓と同じ部品。窓全体も送るので、並びは 200 で送り始める（ほかの節が隠れすぎないように） -->
+        <!-- メニューの項目は「メニューの項目の許可」の窓と同じ部品（基本は項目名と表示する場所だけ。渡す情報は詳細）。窓全体も送るので、並びは 200 で送り始める（ほかの節が隠れすぎないように） -->
         <Border Margin="0,4,0,0" Visibility="{Binding HasMenu, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <local:PluginMenuChangeView x:Name="MenuChange" DataContext="{Binding MenuLines}" ScrollsOwnList="False" AddedHeading="メニューに追加する項目" />
         </Border>
 
-        <!--
-            押した時の起動。台本の通訳（pwsh・python）でも、起動する物の全体を見せて人に委ねる（中身は Chmonos に確かめられない）。
-            起動できない行は、コマンドを出さずに、自分で起動してから使うよう言う
-        -->
-        <StackPanel Visibility="{Binding HasLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+        <!-- 押した時の起動：起動できる時だけ1行（引数は詳細）。起動できない行は何も出さない -->
+        <StackPanel Visibility="{Binding CanLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="押した時の起動" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
-            <!-- ほかの節の説明（「データの読み取りは…」）と同じ字の大きさ。型を付けないと見出しのように大きく太く出た（2026-12-03 に画面で見た） -->
-            <TextBlock Text="{Binding LaunchText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+            <TextBlock Text="{Binding LaunchText}" Foreground="{DynamicResource Text}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="ApiApproval.LaunchText" />
-            <!-- 1行目は実行ファイル、2行目からは引数を1つずつ字下げして並べる（引数の途中で折り返さず、切れ目を読み違えない） -->
-            <ItemsControl ItemsSource="{Binding LaunchCommandLines}" Margin="0,6,0,0"
-                          AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine"
-                          Visibility="{Binding CanLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた。2026-12-03） -->
-                        <TextBlock x:Name="Line" Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap"
-                                   AutomationProperties.Name="{Binding Text}" />
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsArgument}" Value="True">
-                                <Setter TargetName="Line" Property="Margin" Value="16,0,0,0" />
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <!-- 送り直しで起動する exe が変わった：前の exe も並べる（入れ直したのか、別の物かを人が見分ける） -->
-            <StackPanel Visibility="{Binding HasLaunchExeBefore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                <TextBlock Text="前に許可した実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,8,0,2" />
-                <TextBlock Text="{Binding LaunchExeBefore}" Style="{StaticResource Mono}" TextWrapping="Wrap"
-                           AutomationProperties.AutomationId="ApiApproval.LaunchExeBefore" />
-            </StackPanel>
         </StackPanel>
 
         <!-- 送り直しの窓は変わった所だけを出すので、出していない所がどうなるかを1行で言う -->
@@ -231,7 +190,7 @@
                    AutomationProperties.AutomationId="ApiApproval.Unchanged"
                    Visibility="{Binding IsUpdate, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <TextBlock Text="前に許可したソフトです。許可すると、前のトークンは使えなくなります。"
+        <TextBlock Text="前に許可したソフトです。"
                    Style="{StaticResource FieldWarning}" TextWrapping="Wrap" Margin="0,12,0,0"
                    Visibility="{Binding Replaces, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
@@ -241,7 +200,85 @@
                    AutomationProperties.AutomationId="ApiApproval.LastRefusal"
                    Visibility="{Binding LastRefusal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <TextBlock Text="許可した後も、設定の「API」で変更や取り消しができます。"
+        <!--
+            詳細（既定は畳む。ユーザ判断 2026-12-11：基本は許すかを決める物だけにし、確かめたい人がここで見る）。
+            畳む印は他の画面と同じ三角（TriangleExpander）で、Tab で寄せて Space・Enter で開ける
+        -->
+        <Expander x:Name="Details" Style="{StaticResource TriangleExpander}" Margin="0,16,0,0"
+                  AutomationProperties.Name="詳細" AutomationProperties.AutomationId="ApiApproval.Details"
+                  Visibility="{Binding HasDetails, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <Expander.Header>
+                <TextBlock Text="詳細を見る" Style="{StaticResource SectionLabel}" />
+            </Expander.Header>
+            <StackPanel Margin="0,4,0,0">
+                <StackPanel Visibility="{Binding ShowsExePathDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="実行ファイルの場所" Style="{StaticResource SectionLabel}" Margin="0,8,0,4" />
+                    <TextBlock Text="{Binding ExePathText}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.ExePath" />
+                </StackPanel>
+
+                <StackPanel Visibility="{Binding ShowsOriginDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="オリジン" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                    <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.Origin" />
+                </StackPanel>
+
+                <!-- ソフトが情報を書く名前空間（docs/spec/local-api-extensions.md「名前空間」）。名乗らなければ出さない -->
+                <StackPanel Visibility="{Binding HasNamespace, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="ソフトの情報の置き場" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                    <TextBlock Text="{Binding Namespace}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.Namespace" />
+                </StackPanel>
+
+                <!-- 欄の一覧。人が直せる欄（editable）だけ右に添える：人の入力とソフトの書き込みが同じ欄に入るので、許す前に分かるように -->
+                <StackPanel Visibility="{Binding HasFields, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="このソフトが置く欄" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                    <controls:ContentItemsControl ItemsSource="{Binding Fields}" AutomationProperties.AutomationId="ApiApproval.Fields">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ApiClientApprovalField}">
+                                <DockPanel Margin="0,0,0,4">
+                                    <TextBlock DockPanel.Dock="Right" Text="編集画面で入力できます" Style="{StaticResource Caption}" Margin="12,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Visibility="{Binding Editable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </controls:ContentItemsControl>
+                </StackPanel>
+
+                <!-- メニューの項目ごとの渡す情報（項目名と表示する場所は基本に出している） -->
+                <StackPanel Visibility="{Binding HasMenuNeeds, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="メニューの項目が渡す情報" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                    <controls:ContentItemsControl ItemsSource="{Binding MenuNeedsLines}" AutomationProperties.AutomationId="ApiApproval.MenuNeeds">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:PluginMenuApprovalLine}">
+                                <StackPanel Margin="0,0,0,7">
+                                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="12,1,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </controls:ContentItemsControl>
+                </StackPanel>
+
+                <!-- 起動のコマンドの引数。1行ずつ並べ、引数の途中では折り返さない（「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断 2026-12-01）。実行ファイルは上と同じ物なので繰り返さない -->
+                <StackPanel Visibility="{Binding HasLaunchArgs, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="起動のコマンドの引数" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
+                    <ItemsControl ItemsSource="{Binding LaunchArgLines}" AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた。2026-12-03） -->
+                                <TextBlock Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                                           AutomationProperties.Name="{Binding Text}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </Expander>
+
+        <TextBlock Text="後から設定の「API」で取り消せます。"
                    Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0" />
     </StackPanel>
     </ScrollViewer>
