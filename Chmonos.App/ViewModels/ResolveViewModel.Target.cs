@@ -162,7 +162,13 @@ public sealed partial class ResolveViewModel
     public string FolderStatusText
     {
         get => _folderStatusText;
-        private set => SetField(ref _folderStatusText, value);
+        private set
+        {
+            if (SetField(ref _folderStatusText, value))
+            {
+                OnPropertyChanged(nameof(FolderBarText));
+            }
+        }
     }
 
     private void RaiseTargetChanged()

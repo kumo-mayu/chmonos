@@ -174,7 +174,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         // 取り込みで未確定が増えたときに読み直す。画面ごと作り直すのが一番確実
         ReloadCommand = new RelayCommand(_main.ShowResolve);
         SelectAllCommand = new RelayCommand(SelectAll);
-        RegisterFolderOfCommand = new RelayCommand(parameter => RegisterFolderOfAsync(parameter).Forget(), parameter => parameter is string && !IsBusy);
+        RegisterFolderOfCommand = new RelayCommand(parameter => RegisterFolderOfAsync(parameter).Forget(), parameter => parameter is string && HasPreview && !IsBusy);
         UseOriginZipCommand = new RelayCommand(UseOriginZip, () => CanUseOriginZip);
         UndoExcludeCommand = new RelayCommand(() => UndoExcludeAsync().Forget(), () => HasUndoExclude && !IsBusy);
         OpenExclusionsCommand = new RelayCommand(() => OpenExclusionsAsync().Forget(), () => HasExcluded && !IsBusy);
@@ -451,6 +451,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
                 OnPropertyChanged(nameof(HasAssignOutcome));
                 OnPropertyChanged(nameof(CanRegisterFolder));
                 OnPropertyChanged(nameof(RegisterFolderText));
+                OnPropertyChanged(nameof(RegisterFolderToolTip));
+                OnPropertyChanged(nameof(FolderBarText));
                 OnPropertyChanged(nameof(RegisterTargetSummary));
                 OnPropertyChanged(nameof(RegisterTargetFolder));
                 RelayCommand.RaiseCanExecuteChanged();

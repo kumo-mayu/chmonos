@@ -705,20 +705,20 @@
                                    AutomationProperties.AutomationId="ResolveLocalStatusText" />
                     </DockPanel>
                     <!--
-                        ボタンの名前にフォルダの名前が入るので、長いと欄からはみ出して切れていた（幅900。担当PREと確かめで見つけた）。
-                        名前はボタンの幅で「…」に切り、全部は吹き出しで読む
+                        ボタンの名前にフォルダの名前が入るので、長いと欄からはみ出して切れていた（幅900）。名前はボタンの幅で「…」に切り、全部は吹き出しで読む。
+                        文（押せない理由・誤り）はボタンの上に出す。横に並べると、右の欄が狭い幅900で文の幅が無くなり1文字ずつ折り返す
                     -->
-                    <DockPanel Visibility="{Binding IsFolderTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" MaxWidth="320"
-                                VerticalAlignment="Center" ToolTip="{Binding RegisterFolderText}"
+                    <StackPanel Visibility="{Binding IsFolderTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                        <TextBlock Text="{Binding FolderBarText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
+                                   TextWrapping="Wrap" Margin="0,0,0,6"
+                                   AutomationProperties.AutomationId="ResolveFolderStatusText" />
+                        <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" MaxWidth="320"
+                                ToolTip="{Binding RegisterFolderToolTip}" ToolTipService.ShowOnDisabled="True"
                                 AutomationProperties.AutomationId="ResolveRegisterFolder" AutomationProperties.Name="{Binding RegisterFolderText}"
                                 Command="{Binding RegisterFolderOfCommand}" CommandParameter="{Binding Selected.GroupKey}">
                             <TextBlock Text="{Binding RegisterFolderText}" TextTrimming="CharacterEllipsis" />
                         </Button>
-                        <TextBlock Text="{Binding FolderStatusText}" Style="{StaticResource Caption}" Foreground="{DynamicResource Warn}"
-                                   TextWrapping="Wrap" VerticalAlignment="Center"
-                                   AutomationProperties.AutomationId="ResolveFolderStatusText" />
-                    </DockPanel>
+                    </StackPanel>
                     <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
                                     Visibility="{Binding IsRegisteringInDecision, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"

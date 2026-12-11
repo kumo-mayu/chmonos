@@ -57,8 +57,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// フォルダのまま商品として登録する。商品IDが要るので、まだ確かめていなければ確かめる欄へ案内する
-    /// （押せない顔にすると、何をすれば押せるのかが分からない）。
+    /// フォルダのまま商品として登録する。商品IDが要るので、確かめるまでボタンは押せない（理由は <see cref="FolderBarText"/> で言う）。
     /// </summary>
     private async Task RegisterFolderOfAsync(object? parameter)
     {
@@ -69,8 +68,6 @@ public sealed partial class ResolveViewModel
 
         if (!HasPreview)
         {
-            // 押したボタンの横で言う（前は「商品IDで登録」の欄へ画面を送っていた。押した所から飛ぶ作りはやめた。メモ22）
-            FolderStatusText = "先に「商品IDで登録」で商品IDを確認してください。";
             return;
         }
 
@@ -235,6 +232,15 @@ public sealed partial class ResolveViewModel
     public string RegisterTargetName => Path.GetFileName(RegisterTargetFolder ?? string.Empty);
 
     public bool CanRegisterFolder => RegisterTargetFolder is not null && HasPreview && !IsBusy;
+
+    /// <summary>商品IDを確かめるまでフォルダのボタンを押せない理由（バー・押せない時の吹き出し・タブの中で同じ文を使う）。</summary>
+    public const string FolderNeedsPreviewText = "先に「商品IDで登録」で商品IDを確認してください。";
+
+    /// <summary>バーの文：登録の誤りなどがあればそれ、無くて押せない間は理由。</summary>
+    public string FolderBarText => FolderStatusText.Length > 0 ? FolderStatusText : HasPreview ? string.Empty : FolderNeedsPreviewText;
+
+    /// <summary>ボタンの吹き出し：押せない間は理由、押せる時は登録の名前。</summary>
+    public string RegisterFolderToolTip => HasPreview ? RegisterFolderText : FolderNeedsPreviewText;
 
     public string RegisterFolderText => RegisterTargetName.Length > 0
         ? $"「{RegisterTargetName}」を商品として登録"
