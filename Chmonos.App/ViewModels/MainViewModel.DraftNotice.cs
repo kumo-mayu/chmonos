@@ -17,7 +17,7 @@ public sealed partial class MainViewModel
     /// <summary>控えが全部無くなった（保存した・元に戻した）後まで「控えました」と言い続けない。</summary>
     public bool HasDraftNotice => _draftNotice && Drafts.HasAny;
 
-    public string DraftNoticeText => $"保存していない入力を控えました。ナビの「編:{Drafts.Count}」が控えている商品の数です。";
+    public string DraftNoticeText => $"保存していない入力を下書きにしました。ナビの「編:{Drafts.Count}」が下書きのある商品の数です。";
 
     public RelayCommand DismissDraftNoticeCommand => _dismissDraftNotice ??= new RelayCommand(() => SetDraftNotice(false));
 
