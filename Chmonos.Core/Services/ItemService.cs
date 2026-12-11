@@ -758,7 +758,7 @@ public sealed class ItemService : IItemService
         => 2 + Math.Min(booth.Images.Count, 1)
             + (booth.Shop is { } shop && _images.NeedsShopIcon(shop.Subdomain, shop.ThumbnailUrl) ? 1 : 0);
 
-    private static ItemPreview ToPreview(
+    internal static ItemPreview ToPreview(
         string itemId, BoothBlock booth, bool isAlreadyOwned, string? name = null, int? requestsToRegister = null) => new()
     {
         RequestsToRegister = requestsToRegister,

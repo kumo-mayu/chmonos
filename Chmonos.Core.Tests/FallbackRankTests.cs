@@ -81,6 +81,25 @@ public sealed class FallbackRankTests : IDisposable
         Assert.Contains("検索結果の1位", top.Reasons);
     }
 
+    [Fact]
+    public async Task 候補には点数付けで取ったJSONのカテゴリ_価格_公開日が残り_問い合わせは増えない()
+    {
+        var zip = ZipWithBundledUrl("111");
+        var client = new FakeClient(searchIds: ["222"]);
+        var proposal = await new FallbackResolver(client).ProposeAsync(zip);
+
+        Assert.NotEmpty(proposal.Candidates);
+        Assert.All(proposal.Candidates, candidate =>
+        {
+            Assert.Equal("3Dモデル / 3D衣装", candidate.CategoryText);
+            Assert.Equal(800, candidate.Price);
+            Assert.NotNull(candidate.PublishedAt);
+        });
+
+        // 下見のために聞き直さない：JSON は候補1件につき1回だけ
+        Assert.Equal(client.JsonRequests.Count, client.JsonRequests.Distinct().Count());
+    }
+
     private sealed class FakeClient(IReadOnlyList<string> searchIds) : IBoothClient
     {
         public Task<BoothFetchResult<string>> SearchAsync(string query, CancellationToken cancellationToken = default)
@@ -92,7 +111,9 @@ public sealed class FallbackRankTests : IDisposable
         public Task<BoothFetchResult<string>> GetItemJsonAsync(string itemId, CancellationToken cancellationToken = default)
             => Record(itemId) ?? Task.FromResult(BoothFetchResult<string>.Success($$"""
                 { "id": {{itemId}}, "name": "別の商品 {{itemId}}", "url": "https://booth.pm/ja/items/{{itemId}}",
-                  "images": [], "variations": [] }
+                  "images": [], "published_at": "2026-03-04T00:00:00.000+09:00",
+                  "category": { "id": 1, "name": "3D衣装", "parent": { "name": "3Dモデル" } },
+                  "variations": [ { "id": 1, "price": 1200 }, { "id": 2, "price": 800 } ] }
                 """));
 
         private Task<BoothFetchResult<string>>? Record(string itemId)
