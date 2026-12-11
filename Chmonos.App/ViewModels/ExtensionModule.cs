@@ -83,8 +83,6 @@ public sealed class ExtensionModule : SearchModule
     private bool _integral;
     private double? _outlierFence;
     private bool _ignoreOutliers = true;
-    private RelayCommand? _clearMin;
-    private RelayCommand? _clearMax;
     private RelayCommand? _addContains;
 
     // 積んだ値と AND（選択肢・文字の一覧・avatarList の札、文字・URL の「含む」の字）。中の部品ではなくここが正本
@@ -255,39 +253,36 @@ public sealed class ExtensionModule : SearchModule
         set => SetText(ref _maxText, value, nameof(MaxText), nameof(HasMax), nameof(HighPosition));
     }
 
+    /// <summary>欄に字があるか（空欄の側は制限しない・価格と同じ。空のときは欄に薄く「なし」を出す）。</summary>
     public bool HasMin => !string.IsNullOrEmpty(_minText);
 
     public bool HasMax => !string.IsNullOrEmpty(_maxText);
 
-    public bool MinEnabled
+    /// <summary>読み上げで、つまみの値として言う文（位置の 0〜100 ではなく数）。</summary>
+    public string MinValueText => _minEnabled && ExtensionCondition.ParseDouble(_minText) is { } min ? Format(min) + Unit : "下限なし";
+
+    public string MaxValueText => _maxEnabled && ExtensionCondition.ParseDouble(_maxText) is { } max ? Format(max) + Unit : "上限なし";
+
+    /// <summary>
+    /// 数の欄は**空欄＝制限なし**で、片側を切るチェックは無い（ユーザ判断 2026-12-11・Q3。価格・スキ数と同じ）。
+    /// 前の版は片側をチェックで切れたので、切った側に字の残った状態がある。その字は本体（<see cref="ExtensionCondition"/>）も使っていないので、
+    /// 数の欄と分かった時に消して効く側にそろえる（当たり方は変わらない。指紋も切った側・字の無い側を入れないので変わらない）。
+    /// 型が分かるまでは触らない（日付の欄は「始まり」「終わり」のチェックを今も持ち、同じ Min・Max を使う）
+    /// </summary>
+    private void NormalizeNumberBounds()
     {
-        get => _minEnabled;
-        set
+        if (!_minEnabled)
         {
-            if (SetField(ref _minEnabled, value))
-            {
-                OnPropertyChanged(nameof(SummaryText));
-                NotifyChanged();
-            }
+            _minText = null;
+            _minEnabled = true;
+        }
+
+        if (!_maxEnabled)
+        {
+            _maxText = null;
+            _maxEnabled = true;
         }
     }
-
-    public bool MaxEnabled
-    {
-        get => _maxEnabled;
-        set
-        {
-            if (SetField(ref _maxEnabled, value))
-            {
-                OnPropertyChanged(nameof(SummaryText));
-                NotifyChanged();
-            }
-        }
-    }
-
-    public RelayCommand ClearMinCommand => _clearMin ??= new(() => MinText = null);
-
-    public RelayCommand ClearMaxCommand => _clearMax ??= new(() => MaxText = null);
 
     /// <summary>スライダの端（宣言の min・max、無ければ記録のある値の最小・最大）。値が無ければ 0〜0。</summary>
     public string MinimumLabel => Format(Bounds.Low);
@@ -299,6 +294,9 @@ public sealed class ExtensionModule : SearchModule
     public string MinHint => "この数以上の商品を表示します。" + ScaleHint;
 
     public string MaxHint => "この数以下の商品を表示します。" + ScaleHint;
+
+    /// <summary>スライダーの吹き出し（目盛りの配り方。直線なら出さない）。</summary>
+    public string? SliderHint => ScaleHint.Length == 0 ? null : ScaleHint.Trim();
 
     /// <summary>目盛りの配り方の説明（畳んでいる事・対数である事を、触る前に分かるように。価格・スキ数と同じ言い方）。直線なら何も足さない。</summary>
     private string ScaleHint => !IsNumber || !LogScale ? string.Empty
@@ -346,17 +344,20 @@ public sealed class ExtensionModule : SearchModule
 
     private double? OutlierFence => Bounds.Low <= Bounds.High ? _outlierFence : null;
 
-    /// <summary>下のスライダの位置（0〜100。宣言の目盛りで配る：<see cref="PositionOf"/>）。空の下限は左端。</summary>
+    /// <summary>
+    /// 下のつまみの位置（0〜100。宣言の目盛りで配る：<see cref="PositionOf"/>）。空の下限は左端。
+    /// **左端へ寄せたら空欄（下限なし）にする**（価格と同じ・Q3）。上のつまみも右端へ寄せたら空欄
+    /// </summary>
     public double LowPosition
     {
         get => ExtensionCondition.ParseDouble(_minText) is { } min ? PositionOf(min) : 0;
-        set => MinText = Format(ValueAt(value));
+        set => MinText = value <= 0 ? null : Format(ValueAt(value));
     }
 
     public double HighPosition
     {
         get => ExtensionCondition.ParseDouble(_maxText) is { } max ? PositionOf(max) : SliderSpan;
-        set => MaxText = Format(ValueAt(value));
+        set => MaxText = value >= SliderSpan ? null : Format(ValueAt(value));
     }
 
     /// <summary>
@@ -508,6 +509,10 @@ public sealed class ExtensionModule : SearchModule
         _field = searchable ? field : null;
         _bounds = null;
         _histogram = null;
+        if (FieldType == ExtensionFieldTypes.Number)
+        {
+            NormalizeNumberBounds();
+        }
         if (_field is not null)
         {
             _lastLabel = _softwareLabel is null ? null : Label;
@@ -567,7 +572,8 @@ public sealed class ExtensionModule : SearchModule
             nameof(IsDate), nameof(IsTextList), nameof(IsAvatarList), nameof(IsText),
             nameof(ShowsRecordToggles), nameof(Label), nameof(Description), nameof(HasDescription), nameof(Hint), nameof(SpokenLabel), nameof(Unit),
             nameof(MinimumLabel), nameof(MaximumLabel), nameof(LowPosition), nameof(HighPosition), nameof(Histogram), nameof(HasHistogram),
-            nameof(SupportsOutliers), nameof(OutliersApply), nameof(OutlierLabel), nameof(MinHint), nameof(MaxHint),
+            nameof(SupportsOutliers), nameof(OutliersApply), nameof(OutlierLabel), nameof(MinHint), nameof(MaxHint), nameof(SliderHint),
+            nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinValueText), nameof(MaxValueText),
             nameof(IsActive), nameof(SummaryText), nameof(CollapsedSummary),
         })
         {
@@ -613,7 +619,7 @@ public sealed class ExtensionModule : SearchModule
 
         foreach (var name in new[]
         {
-            nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
+            nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinValueText), nameof(MaxValueText),
             nameof(LowPosition), nameof(HighPosition), nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord),
             nameof(ContainsMatchAll), nameof(SummaryText), nameof(IgnoreOutliers), nameof(MinimumLabel), nameof(MaximumLabel),
             nameof(Histogram), nameof(HasHistogram), nameof(OutlierLabel),
@@ -708,7 +714,7 @@ public sealed class ExtensionModule : SearchModule
 
         foreach (var name in new[]
         {
-            nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinEnabled), nameof(MaxEnabled),
+            nameof(Reference), nameof(MinText), nameof(MaxText), nameof(HasMin), nameof(HasMax), nameof(MinValueText), nameof(MaxValueText),
             nameof(SelectedBool), nameof(ShowMatched), nameof(ShowUnspecified), nameof(SelectedRecord), nameof(ContainsMatchAll),
             nameof(IgnoreOutliers),
         })
@@ -1111,6 +1117,8 @@ public sealed class ExtensionModule : SearchModule
         OnPropertyChanged(name);
         OnPropertyChanged(has);
         OnPropertyChanged(position);
+        OnPropertyChanged(nameof(MinValueText));
+        OnPropertyChanged(nameof(MaxValueText));
         OnPropertyChanged(nameof(SummaryText));
         NotifyChangedSoon();
     }
