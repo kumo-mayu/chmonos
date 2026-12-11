@@ -1157,7 +1157,7 @@
                         AutomationProperties.AutomationId="Settings.SectionApi" AutomationProperties.Name="API">
                     <StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
-                                       Text="開発者向けの機能です。ほかのアプリや自作のツールから、このアプリのデータを読めるようにします。" />
+                                       Text="ほかのアプリや自作のツールから、このアプリのデータを読めるようにします。" />
                             <!-- 使い方の章へ（ユーザ判断 2026-11-18）。先は配った版の印のマニュアル（UpdateCheck.ManualPage）。押して開け、なぞって選べる -->
                             <StackPanel Orientation="Horizontal" Margin="0,-6,0,12">
                                 <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="使い方は" />
