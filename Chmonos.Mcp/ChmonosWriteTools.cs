@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// 改変を変える道具（ユーザ判断 2026-12-04「足した書き込みは全部 MCP の道具にも出す」。docs/spec/mcp.md「書き込みの道具」）。種類は API の <c>modifications</c>。
+/// 改変を変える道具（docs/spec/mcp.md「書き込みの道具」）。種類は API の <c>modifications</c>。
 /// 元に戻せない物（削除・写真を外す）は、API が Chmonos の画面に確かめの窓を出して 202 と確かめの ID で答えるので、通訳の中で結果を問い合わせ直し、
 /// AI からは1回の呼び出しで結果が返る形にする。待ちきれなければ「まだ待っている」と ID を返し、<c>get_confirm</c> で問い合わせ直してもらう。
 /// 表示の設定で隠したアバターの改変は、読むときと同じく答えない・変えない

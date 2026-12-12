@@ -9,8 +9,7 @@ namespace Chmonos.Mcp;
 internal static class AnswerShaper
 {
     /// <summary>
-    /// 答えの JSON の書き方。日本語を <c>\uXXXX</c> にしない（既定の書き方は ASCII の外を全部逃がすので、AI が読むと字数が6倍になり、読みにくい）。
-    /// 答えは MCP の文字の答えの中身で、HTML に埋めないので、逃がさなくてよい。
+    /// 答えの JSON の書き方。日本語を <c>\uXXXX</c> にしない（既定は ASCII の外を全部逃がし、AI が読むと字数が6倍になる）。
     /// 全角空白・絵文字は <c>UnsafeRelaxedJsonEscaping</c> でも逃げるので、自前の <see cref="PlainJsonEncoder"/> を使う
     /// </summary>
     public static readonly System.Text.Json.JsonSerializerOptions Json = new()
@@ -19,8 +18,8 @@ internal static class AnswerShaper
     };
 
     /// <summary>
-    /// 1つの答えの文字数の上限。Claude Code は道具の答えが1万トークンを超えると警告を出す（公式の文書 code.claude.com/docs/en/mcp）。
-    /// 日本語は1字が1トークン近くになるので、字数で8千に抑えて、日本語ばかりの答えでも警告の手前に収める
+    /// 1つの答えの文字数の上限。Claude Code は道具の答えが1万トークンを超えると警告を出す（公式 code.claude.com/docs/en/mcp）。
+    /// 日本語は1字が1トークン近くなので、字数で8千に抑える
     /// </summary>
     public const int MaxAnswerChars = 8_000;
 
@@ -31,9 +30,8 @@ internal static class AnswerShaper
     public const int MaxNestedItems = 30;
 
     /// <summary>
-    /// AI に渡さない欄。絵の場所（AI は手元の絵を開けず、場所だけで文脈を食う）と、説明文の HTML（同じ中身の素の文を別に返す）。
-    /// 改変の blueprint ID も落とす：API が返すのは「同じ PC の道具には隠しても守りにならない」から（local-api.md・2026-11-02）で、
-    /// AI に渡すと AI の提供元へ出ていく。それは別の話なので、使う人が決めるまで安全側に倒す（docs/spec/mcp.md）
+    /// AI に渡さない欄。絵の場所（AI は手元の絵を開けず、文脈を食うだけ）と、説明文の HTML（同じ中身の素の文を別に返す）。
+    /// 改変の blueprint ID も落とす：AI に渡すと AI の提供元へ出ていくので、使う人が決めるまで安全側に倒す（docs/spec/mcp.md・local-api.md）
     /// </summary>
     private static readonly HashSet<string> Dropped = new(StringComparer.Ordinal) { "thumbnail", "imagePath", "images", "html", "blueprintId" };
 
@@ -82,7 +80,7 @@ internal static class AnswerShaper
     /// <summary>
     /// 1つの物（商品の詳細など）を <paramref name="budget"/> 字に収める。入れ子の一覧を段々に短くし、それでも長ければ文字列も短くする。
     /// どの段でも JSON として読める形を保つ（途中で切った文字列を返さない）。
-    /// 一番短い段でも収まらない（欄が数百ある横に広い答えなど。2026-11-13 の点検 M3）ときは、中身を写さない省略の答えにする。
+    /// 一番短い段でも収まらない（欄が数百ある横に広い答えなど）ときは、中身を写さない省略の答えにする。
     /// 隠す決まり（<see cref="Dropped"/>・呼び手の <c>Visibility.Scrub</c>）は削る前に当たり、省略の答えは元の欄名も値も持たないので、隠した物は出ない
     /// </summary>
     /// <param name="retryHint">省いたときに、どう引き直せば収まるか（道具ごとに違う。無ければ言わない）。</param>
@@ -101,15 +99,14 @@ internal static class AnswerShaper
     }
 
     /// <summary>
-    /// 道具の答えの共通の出口（<see cref="ChmonosMcpServer"/>）。各道具は自分で上限に収めるが、収め損ねた答えも AI に渡さない最後の網。
-    /// 文字列を途中で切ると JSON が壊れ、続きの印も合わなくなるので、切らずに省略の答えに置き換える
+    /// 道具の答えの共通の出口（<see cref="ChmonosMcpServer"/>）。各道具は自分で上限に収めるが、収め損ねた答えを AI に渡さない最後の網。
+    /// 文字列を途中で切ると JSON が壊れるので、切らずに省略の答えに置き換える
     /// </summary>
     public static string Guard(string text) => text.Length <= MaxAnswerChars ? text : Omitted();
 
     /// <summary>
     /// 上限に収まらない答えの代わり。元の答えの欄も値も写さない（何が入っていても短く、隠す物を漏らさない）。
-    /// 引き直し方は道具ごとに渡す（ユーザ判断 2026-11-13）。前はどの道具でも「件数（limit）を減らして」と言い、limit の無い道具（商品1件など）で
-    /// AI が無い引数を付けて呼び直しかねなかった。一覧はここへ来る前に件数を1件まで減らしているので、limit を減らしても収まらない
+    /// 引き直し方は道具ごとに渡す（ユーザ判断）。一覧はここへ来る前に件数を1件まで減らしているので、limit を減らせとは言えない
     /// </summary>
     public static string Omitted(string? retryHint = null)
         => new JsonObject
@@ -164,8 +161,7 @@ internal static class AnswerShaper
     public const int ListDefaultLimit = 30;
 
     /// <summary>
-    /// <c>search_items</c> の1回の件数の上限。検索の要約は1件およそ200字あり、8,000字に収まるのは30件ほど（ユーザ判断 2026-11-13）。
-    /// 前は50で、本物の要約では収まらず件数を半分にして引き直し、ほぼ25件で返っていた（50と頼んで25件が来るのは AI に分かりにくい）。
+    /// <c>search_items</c> の1回の件数の上限。検索の要約は1件およそ200字あり、8,000字に収まるのは30件ほど（ユーザ判断）。
     /// ツールの説明（<c>ChmonosTools</c> の入力の形）の maximum も同じ値にそろえる
     /// </summary>
     public const int SearchMaxLimit = 30;
@@ -173,7 +169,7 @@ internal static class AnswerShaper
     /// <summary>
     /// 1件にしても上限を超える一覧の答えで、その1件だけを縮める。続きの印（<c>nextCursor</c>・<c>nextOffset</c>）と件数の欄は削らない
     /// （封筒ごと <see cref="Fit"/> に通すと、長い続きの印が切られて続きを引けなくなる）。
-    /// 1件に使える字数は、上限から封筒の長さを引いた残り（1件の分だけ縮めて上限ぎりぎりにすると、封筒を足して超える）
+    /// 1件に使える字数は、上限から封筒の長さを引いた残り
     /// </summary>
     public static string FitSingle(JsonObject answer)
     {

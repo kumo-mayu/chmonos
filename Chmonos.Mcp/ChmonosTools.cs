@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// AI に出す道具（docs/spec/mcp.md「道具」。2026-12-04 から書き込みの道具もある：登録簿などは docs/spec/mcp-registry.md、
+/// AI に出す道具（docs/spec/mcp.md「道具」。登録簿などは docs/spec/mcp-registry.md、
 /// 改変を変える道具は <see cref="ChmonosWriteTools"/> で mcp.md「変える道具」）。名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、
 /// AI は日本語の説明も読める。言葉を揃えると、答えの欄の名前と説明の言葉が食い違わない）。
 /// 説明と例には作り物の名前だけを書く。
@@ -157,16 +157,16 @@ internal static partial class ChmonosTools
             } }
             """, null, ClassificationsAsync),
 
-        // ---- 2026-12-04 に足した物（統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション。ChmonosTools.Registry.cs） ----
+        // ---- 統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（ChmonosTools.Registry.cs） ----
         .. RegistryTools,
 
-        // 改変を変える道具（2026-12-04。ChmonosWriteTools）
+        // 改変を変える道具（ChmonosWriteTools）
         .. ChmonosWriteTools.All,
 
-        // ユーザータグと属性を整理する道具（2026-12-04。ChmonosOrganizeTools）
+        // ユーザータグと属性を整理する道具（ChmonosOrganizeTools）
         .. ChmonosOrganizeTools.All,
 
-        // 保存した検索を変える道具（2026-12-04。ChmonosSavedSearchTools）
+        // 保存した検索を変える道具（ChmonosSavedSearchTools）
         .. ChmonosSavedSearchTools.All,
     ];
 
@@ -245,7 +245,7 @@ internal static partial class ChmonosTools
                 ["nextCursor"] = page?["nextCursor"]?.DeepClone(),
 
                 // 1件ずつ削る。配列ごと Slim に渡すと、入れ子の一覧の上限（30件）で最上位も切り、
-                // API が進めた続きの印と食い違って、切った分を続きで取れなくなる（2026-11-13 の点検 M4。上限が50だった時に limit 31〜50 で起きた）
+                // API が進めた続きの印と食い違って、切った分を続きで取れなくなる
                 ["items"] = new JsonArray(items.Select(item => AnswerShaper.Slim(item)).ToArray()),
             };
             if (omitted > 0)
@@ -365,7 +365,7 @@ internal static partial class ChmonosTools
         var start = Math.Min(offset, whole.Length);
         var name = item?["name"] is JsonValue value && value.TryGetValue<string>(out var full) ? AnswerShaper.Cut(full, AnswerShaper.MaxStringChars) : null;
 
-        // max_chars は本文の字数だが、制御文字は JSON で \uXXXX の6字になり、6,000字の本文が3万字を超えた（2026-11-13 の点検 M3）。
+        // max_chars は本文の字数だが、制御文字は JSON で \uXXXX の6字になり、6,000字の本文が3万字を超え得る。
         // JSON にした後の長さで上限に収まる一番長い区切りを二分で探し、nextOffset は実際に返した本文の長さから出す
         string Answer(int length)
             => new JsonObject

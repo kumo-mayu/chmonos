@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// 保存した検索を読む・変える道具（ユーザ判断 2026-12-04「足した書き込みは全部 MCP の道具にも出す」「進めましょう」。docs/spec/mcp-saved-searches.md）。書く種類は API の <c>savedSearches</c>。
+/// 保存した検索を読む・変える道具（docs/spec/mcp-saved-searches.md）。書く種類は API の <c>savedSearches</c>。
 /// 消すは改変の削除と同じく、通訳の中で確かめの結果を問い合わせて待つ（<see cref="ChmonosWriteTools.ConfirmedAsync"/>）。
 /// 条件（<c>search</c>）は <see cref="SavedSearchShaper"/> で、表示の設定で隠す物を指す条件を印に替えて渡す（読む道具と、足す・名前の変更・フォルダの答え）。
 /// 要約 <c>summary</c> と検索文字列 <c>text</c> は渡さない（条件の言い直しなので、伏せた条件が漏れる）。並べ替えの答えは名前・フォルダ・形だけ

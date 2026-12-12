@@ -118,11 +118,11 @@ internal sealed class ChmonosBridge : IDisposable
     public Task<ApiAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellationToken)
         => SendAsync(HttpMethod.Post, path, () => JsonContent(body), cancellationToken);
 
-    /// <summary>書き込みの道具が JSON を送る（PUT・PATCH・POST。2026-12-04）。</summary>
+    /// <summary>書き込みの道具が JSON を送る（PUT・PATCH・POST）。</summary>
     public Task<ApiAnswer> WriteAsync(HttpMethod method, string path, JsonNode body, CancellationToken cancellationToken)
         => SendAsync(method, path, () => JsonContent(body), cancellationToken);
 
-    /// <summary>書き込みの道具がバイト列を送る（素体の画像・改変の写真。API はバイトで受ける。2026-12-04）。</summary>
+    /// <summary>書き込みの道具がバイト列を送る（素体の画像・改変の写真。API はバイトで受ける）。</summary>
     public Task<ApiAnswer> WriteBytesAsync(HttpMethod method, string path, byte[] bytes, string contentType, CancellationToken cancellationToken)
         => SendAsync(method, path, () => new ByteArrayContent(bytes) { Headers = { ContentType = new MediaTypeHeaderValue(contentType) } }, cancellationToken);
 
@@ -137,7 +137,7 @@ internal sealed class ChmonosBridge : IDisposable
             return ApiAnswer.Fail(((FindResult.Problem)find).Message);
         }
 
-        // 札の PID と開始時刻が合っていても、ポートは別のプロセスが使っているかもしれない（点検 M5）。
+        // 札の PID と開始時刻が合っていても、ポートは別のプロセスが使っているかもしれない。
         // トークンも許しの求め（名乗り）も、ポートの持ち主が札の本人と分かってから送る。
         // 別のプロセスなら、Chmonos がポートを変えて札を書き直した直後かもしれないので、札を1度だけ読み直す
         var check = CheckListener(found);
@@ -161,7 +161,7 @@ internal sealed class ChmonosBridge : IDisposable
             case Listener.Unknown:
                 return ApiAnswer.Fail(ListenerUnknown, found.Instance);
             case Listener.Nobody:
-                // 前はつなぎに行って断られていた所。同じ文で返す
+                // 誰も待ち受けていない。つながらない時と同じ文で返す
                 return ApiAnswer.Fail(Disconnected, found.Instance);
         }
 
