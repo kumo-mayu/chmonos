@@ -153,11 +153,10 @@
             狭いと説明文が右の選択欄の下に潜っていたので、入り切らないときは選択欄を次の段へ送る（SplitRowPanel。2026-10-02 メモ6-④）。
             MinLeftWidth は説明文が省略されずに読める幅。これより左が狭くなる幅では送る
         -->
-        <Border DockPanel.Dock="Top" MinHeight="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-            <controls:SplitRowPanel Margin="24,8" MinLeftWidth="480" Gap="8" VerticalAlignment="Center">
+        <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}">
+            <controls:SplitRowPanel Margin="20,8" MinLeftWidth="480" Gap="8" VerticalAlignment="Center">
                 <DockPanel VerticalAlignment="Center" MinHeight="35">
-                    <TextBlock Text="統計" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                    <TextBlock Text="統計" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
                     <!-- 何を数えているかを最初に断る。件数の意味を取り違えると読み方が全部ずれる -->
                     <TextBlock Text="ファイルを持っている商品だけを集計しています。"
                                Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center"
@@ -270,7 +269,7 @@
                            Style="{StaticResource EmptyNote}" Margin="0,7,0,0" />
             </StackPanel>
 
-            <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24"
+            <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24"
                           Visibility="{Binding HasData, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <!--
                     3つのタブ（2026-12-11・UI/UX 改善 §6）。選んでいないタブは隠すだけで、中の一覧は見えるまで並べない（WPF は隠した物を配置しない）。

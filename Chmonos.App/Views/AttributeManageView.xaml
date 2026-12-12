@@ -22,8 +22,7 @@
 
     <DockPanel Background="{DynamicResource Bg}">
 
-        <Border DockPanel.Dock="Top" Height="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
             <Grid Margin="20,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- 戻る（V3）。ほかの画面と同じ見た目・同じ出し方 -->
@@ -33,7 +32,7 @@
                                 BorderThickness="0" Background="Transparent" />
                         <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     </StackPanel>
-                    <TextBlock Text="属性の管理" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Text="属性の管理" Style="{StaticResource ScreenHeaderTitle}" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
                 </StackPanel>

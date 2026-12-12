@@ -58,11 +58,10 @@
 
     <DockPanel Background="{DynamicResource Bg}">
 
-        <Border DockPanel.Dock="Top" Height="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-            <Grid Margin="24,0">
+        <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
+            <Grid Margin="20,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="設定" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock Text="設定" Style="{StaticResource ScreenHeaderTitle}" />
                     <!-- 保存ボタンを置かない理由をその場に書く -->
                     <TextBlock Text="変更するとすぐに保存されます" Style="{StaticResource Caption}"
                                Margin="14,0,0,0" VerticalAlignment="Center" />
@@ -83,7 +82,7 @@
             左の一覧は当たったカテゴリだけにして、今のカテゴリに当たりが無ければ当たった最初のカテゴリへ移る（ユーザ判断 2026-12-11）。候補は付けない（探す欄）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,10">
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="20,10">
             <Grid Width="360" HorizontalAlignment="Left">
                 <TextBox x:Name="SettingsSearchBox" controls:ScreenSearchBox.IsTarget="True" MaxLength="200" Padding="9,6,30,6"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
@@ -142,7 +141,7 @@
                 </ListBox>
             </Border>
 
-        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24">
             <StackPanel x:Name="SectionsPanel" MaxWidth="{StaticResource ReadingMaxWidth}">
 
                 <!-- 探して0件のとき（ui-empty-and-errors.md の「探して0件」：当てはまらなかったことと、直し方） -->

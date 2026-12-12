@@ -188,6 +188,24 @@
         </Style>
 
         <!--
+            画面の上の見出しの帯（題・件数・説明・操作の1段）。画面をまたいで高さ・左右の余白・題の大きさを揃える（Gemini の画面のレビュー §4）。
+            1段で 52。右の操作が入り切らない帯は SplitRowPanel で2段に伸ばすので MinHeight。左右の余白は中身の Margin の 20（下の中身の左端と揃える）。
+            1行の見出し（Controls/CompactHeader）は設定で高さが変わる別の物なので、この型を使わない
+        -->
+        <Style x:Key="ScreenHeaderBar" TargetType="Border">
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="Background" Value="{DynamicResource Surface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <!-- 画面の題。16 は字の段（FontSize*）の外。本文の 13・欄の見出しの 14 より上で、帯 52 に戻るボタンと並ぶ大きさ -->
+        <Style x:Key="ScreenHeaderTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!--
             木の行の畳む印。行を選ばずに開け閉めする。行の中身の CanExpand・IsExpanded に結ぶ
             （フォルダビューの木と「Unityで選択」の木で共用。写すと片方だけ直る）
         -->
