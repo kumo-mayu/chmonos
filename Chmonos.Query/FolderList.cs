@@ -22,8 +22,8 @@ public sealed record FolderEntryRef(
 public sealed record FolderPage(IReadOnlyList<FolderEntryRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 商品として登録したフォルダ（各商品の <c>LocalFolders</c>）を全部の商品から並べる道（2026-11-27 に出すと決めた物）。
-/// 「登録したフォルダ」は商品のフォルダの方で、設定の取り込み元の履歴・監視するフォルダではない（設定は出さない決まり。最初の案 2026-10-12 も「商品として登録したフォルダ」）。
+/// 商品として登録したフォルダ（各商品の <c>LocalFolders</c>）を全部の商品から並べる道。
+/// 「登録したフォルダ」は商品のフォルダの方で、設定の取り込み元の履歴・監視するフォルダではない（設定は出さない決まり）。
 /// 商品ごとの答えと同じ値にするため、1つの形は <see cref="ItemMapper.Folder"/>・状態は <see cref="ItemMapper.FolderState"/> から作る。
 /// </summary>
 public static class FolderList

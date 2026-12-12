@@ -1,6 +1,6 @@
 namespace Chmonos.Query;
 
-// 2026-12-04 に足した書き込みの要求（改変の名前・複製・削除・写真、タグと属性の整理、保存した検索。docs/spec/local-api-organize.md）
+// 書き込みの要求（改変の名前・複製・削除・写真、タグと属性の整理、保存した検索。docs/spec/local-api-organize.md）
 
 /// <summary>書き込みの要求：改変を複製する。名前を省くと「〇〇のコピー」、アバターを省くと複製元と同じアバター。</summary>
 public sealed record ModificationDuplicateRequest(string? Name, string? AvatarId);

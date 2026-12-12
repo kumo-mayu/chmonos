@@ -382,14 +382,14 @@ public static class Catalogs
         foreach (var file in item.Local.OwnedFiles.Where(file => !file.IsRecordedMissing))
         {
             // 単体の unitypackage（zip に入っていない物）は、そのファイルがそのまま送る物（送る側の UnityHandoff.PlacesOf と同じ）。
-            // 前は数えず、送れるのに一覧と hasUnityPackage から漏れた（点検40）
+            // 数えないと、送れるのに一覧と hasUnityPackage から漏れる
             if (UnityHandoff.IsStandalonePackage(file))
             {
                 yield return new UnityPackageEntryRef(item.Id, item.DisplayName, "file", file.Paths[0], Path.GetFileName(file.Paths[0]), [], avatars);
                 continue;
             }
 
-            // 要約がまだ書かれていない zip も、中身の一覧から出す（入る先は空）。前は要約だけを見ていて、取り込みの裏が読むまで一覧から漏れた
+            // 要約がまだ書かれていない zip も、中身の一覧から出す（入る先は空）。要約だけを見ると、取り込みの裏が読むまで一覧から漏れる
             foreach (var package in UnityHandoff.RecordedPackagesIn(file))
             {
                 yield return new UnityPackageEntryRef(item.Id, item.DisplayName, "file", file.Paths[0], package.Entry, package.Roots, avatars);

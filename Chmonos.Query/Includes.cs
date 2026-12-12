@@ -1,7 +1,7 @@
 namespace Chmonos.Query;
 
 /// <summary>
-/// 商品1件の答えに、頼まれたときだけ足す物（<c>?include=avatarLinks,allFiles</c>）。2026-10-12・ユーザ判断：
+/// 商品1件の答えに、頼まれたときだけ足す物（<c>?include=avatarLinks,allFiles</c>）。ユーザ判断：
 /// 既定の答えは結果だけにし、どう決まったか・人が何を打ち消したか・長くなる一覧は頼まれたときだけ返す。
 /// </summary>
 [Flags]

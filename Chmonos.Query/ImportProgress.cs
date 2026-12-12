@@ -10,7 +10,7 @@ namespace Chmonos.Query;
 public sealed record ImportProgressRef(int Done, int Total);
 
 /// <summary>
-/// 取り込みの進み具合を、取り込みが残す記録（<c>import-state.json</c>）から読む（2026-11-27 に出すと決めた物の③）。
+/// 取り込みの進み具合を、取り込みが残す記録（<c>import-state.json</c>）から読む。
 ///
 /// 出すのは「済んだ数／全体」だけ（docs/spec/local-api-shapes.md。続きに要る対象や取れなかった商品は出さない）。
 /// 記録は取り込みが①の1件ごとに書くので、API は数え直さずにそれを読む。小さなファイルで、

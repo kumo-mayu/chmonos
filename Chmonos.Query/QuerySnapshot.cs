@@ -40,7 +40,7 @@ public sealed class QuerySnapshot
     private Core.Services.ConversionScan? _conversionScan;
 
     /// <summary>
-    /// 読めた商品の全部（ID の順）。**説明文（本文と見出しごとの文）は落としてある**（2026-10-12・ユーザ判断。アプリと控えを共有するときは落とさない：<see cref="SharesItemCache"/>）：
+    /// 読めた商品の全部（ID の順）。**説明文（本文と見出しごとの文）は落としてある**（ユーザ判断。アプリと控えを共有するときは落とさない：<see cref="SharesItemCache"/>）：
     /// 一覧・検索の既定の対象・条件のどれも使わないのに、2,000 件で専用のメモリの約3割（143MB のうち 43MB）を占めていた。
     /// 本文を探すとき（<see cref="HaystackOf"/>）だけ、その商品の JSON をファイルから読む。動画のリンクは落とす前に拾っておく（<see cref="Videos"/>）
     /// </summary>
@@ -267,7 +267,7 @@ public sealed class QuerySnapshot
         var notifications = Need(StorePart.Notifications) ? store.Notifications.Load() : previous!.Notifications;
         var recent = Need(StorePart.Recent) ? TimesOf(store.Recent.Load()) : previous!.Recent;
         // 改変の読み込みは、開けなかった・壊れたファイルを内側で受け止めて「読めなかった ID」に入れるだけで、投げない。
-        // 黙って一覧から消すと、読み直しが成功したように見え、部分の印も確定して二度と読み直されない（点検31）。
+        // 黙って一覧から消すと、読み直しが成功したように見え、部分の印も確定して二度と読み直されない。
         // 読めなかった改変は前の写しの記録を残し、この部分を読み終えていない物として知らせる（API は印を確定せず、次の見比べで読み直す）
         var incomplete = new HashSet<StorePart>();
         ModificationUsage modifications;
@@ -362,7 +362,7 @@ public sealed class QuerySnapshot
     /// <summary>
     /// 商品のファイルを並べ、前の写しと大きさか日時が違うファイルだけを読む。
     ///
-    /// **Core の <c>ItemRepository</c> の控えを使わない**（2026-10-12）：あちらは読んだ記録を説明文ごと控えるので、
+    /// **Core の <c>ItemRepository</c> の控えを使わない**：あちらは読んだ記録を説明文ごと控えるので、
     /// 写しで説明文を落としても、控えの側に全部が残る。ここでは印と説明文を落とした記録だけを持つ。
     /// 読めないファイル（壊れた JSON）は読めなかった商品として知らせ、書きかけで開けないファイルは前の記録のまま残す（一瞬消えて見えないように）。
     /// </summary>

@@ -6,7 +6,7 @@ namespace Chmonos.Query.Search;
 
 /// <summary>
 /// まだ読めていない拡張の欄1つ（一覧・検索・件数の答えの <c>extensionsUnavailable</c>。docs/spec/local-api-extensions-search.md「メモリに持つ欄」）。
-/// 読めていない欄は値を省き・条件に当てず・0件で数えるので、この印が無いと「値が無い」と見分けられない（ユーザ判断 2026-12-03）
+/// 読めていない欄は値を省き・条件に当てず・0件で数えるので、この印が無いと「値が無い」と見分けられない（ユーザ判断）
 /// </summary>
 /// <param name="Field">畳んだ <c>名前空間/欄</c>（facets でも <c>extension:</c> を付けない）。</param>
 /// <param name="Reason">

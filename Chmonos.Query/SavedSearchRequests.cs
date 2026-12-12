@@ -3,7 +3,7 @@ using Chmonos.Query.Search;
 
 namespace Chmonos.Query;
 
-// 保存した検索の書き込みの要求（2026-12-04。docs/spec/local-api-saved-searches.md）
+// 保存した検索の書き込みの要求（docs/spec/local-api-saved-searches.md）
 
 /// <summary>書き込みの要求：保存した検索を足す（末尾。同じ名前があれば 409）。</summary>
 /// <param name="Name">名前（前後の空白は落とす。大文字と小文字は同じ名前）。</param>

@@ -13,7 +13,7 @@ public sealed record ItemsBatchAnswer(IReadOnlyList<ItemDetail> Items, IReadOnly
 /// <param name="Status"><c>ok</c>（答えられる）・<c>tooNew</c>（保存の形がこの API より新しい）。</param>
 /// <param name="FailedItemCount">
 /// 読めなかった商品（手で壊した JSON など）の数。黙って減らさず知らせる。ID はトークンの要る <c>/v1/failed-items</c> で返す
-/// （health はトークンなしで答えるので、保存先の中身を入れない。点検30）。
+/// （health はトークンなしで答えるので、保存先の中身を入れない）。
 /// </param>
 public sealed record HealthAnswer(string Status, DateTimeOffset LoadedAt, int ItemCount, int FailedItemCount);
 
@@ -37,11 +37,11 @@ public sealed record VersionAnswer(string Api, string App, int StoreFormat, int 
 /// <param name="SendId">Unity へ送る送りの ID（<c>kind: unity</c> のときだけ。<c>/v1/unity/sends/{sendId}</c> で結果を引く）。</param>
 /// <param name="ChangedBy">
 /// ソフトの情報の値を書いた側（<c>kind: extensions</c> の値の知らせだけ）。ソフトが書いた時はその名前空間、人が編集画面で直した時は <c>user</c>、
-/// Chmonos が付け先に付いて移した時は <c>chmonos</c>（ユーザ判断 2026-11-29。ソフトが自分の書き込みを見分けて、読み直しを省けるように）
+/// Chmonos が付け先に付いて移した時は <c>chmonos</c>（ユーザ判断。ソフトが自分の書き込みを見分けて、読み直しを省けるように）
 /// </param>
 /// <param name="Keys">
 /// まとめて書いた（<c>POST /v1/extensions/{ns}/batch</c>）値の知らせで、商品以外の付け先（改変・ファイル・ショップ）に書いた鍵。
-/// 知らせは付け先の種類ごとに1件で parts は <c>[ns, 種類]</c> なので、鍵が無いと受け手はどれを読み直すか決められない（ユーザ判断 2026-12-01「Bにしましょう」）。
+/// 知らせは付け先の種類ごとに1件で parts は <c>[ns, 種類]</c> なので、鍵が無いと受け手はどれを読み直すか決められない（ユーザ判断）。
 /// 商品は <see cref="ItemIds"/> に載せ、ここには入れない。ほかの知らせでは省く
 /// </param>
 public sealed record ChangeEventRef(
@@ -395,7 +395,7 @@ public sealed record BatchEntryError(int Index, int Status, string Code, string 
 
 public static class ServiceText
 {
-    /// <summary>注意の文面（ユーザ判断 2026-10-12「注意は入れましょう」。根拠は docs/research/booth-terms.md §5）。</summary>
+    /// <summary>注意の文面（ユーザ判断。根拠は docs/research/booth-terms.md §5）。</summary>
     public const string Notice =
         "この API が返す BOOTH の商品の情報（商品名・説明文・画像など）の権利は、それぞれの作者にあります。"
         + "自分で使うための物なので、他の人に渡したり、公開したりしないでください。"

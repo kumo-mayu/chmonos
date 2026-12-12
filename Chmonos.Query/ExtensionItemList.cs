@@ -9,7 +9,7 @@ namespace Chmonos.Query;
 /// <param name="NextCursor">続きの印（無ければ null）。</param>
 /// <param name="OrphanedIds">
 /// 持ち主が <c>?include=orphaned</c> を付けた時だけ：商品はもう無いのに値かメモ欄のファイルが残った ID（ID の文字の順・ページに分けず全部）。
-/// 付けない時は欄ごと出さない（今までの答えを1文字も変えない）
+/// 付けない時は欄ごと出さない（答えを1文字も変えない）
 /// </param>
 public sealed record ExtensionItemPage(
     string Namespace,
@@ -48,7 +48,7 @@ public static class ExtensionItemList
 
     /// <summary>
     /// 残った値の ID：写しに無く、商品の記録のファイルも無い物（<see cref="IsOrphaned"/>）。ページに分けないのは、
-    /// 外す片付けが途中で止まった分だけで普段は0件に近く、続きの印を2本持たせるより1回で全部返す方が使う側も迷わないため [仮] 2026-11-28
+    /// 外す片付けが途中で止まった分だけで普段は0件に近く、続きの印を2本持たせるより1回で全部返す方が使う側も迷わないため
     /// </summary>
     private static IReadOnlyList<string> OrphanedIds(QuerySnapshot snapshot, ExtensionRepository repository, string ns)
         => [.. repository.ItemIdsWithFiles(ns).Where(id => IsOrphaned(snapshot, repository, ExtensionTarget.Item(id)!))];

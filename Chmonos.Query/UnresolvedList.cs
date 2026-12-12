@@ -37,7 +37,7 @@ public sealed record NotOnBoothRef(string ItemId, DateTimeOffset CheckedAt);
 public sealed record UnresolvedPage(IReadOnlyList<UnresolvedRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 商品が決まっていないファイル（<c>unresolved.json</c>）を読む道（2026-11-27 に出すと決めた物の③）。
+/// 商品が決まっていないファイル（<c>unresolved.json</c>）を読む道。
 ///
 /// **写しに持たず、初めて頼まれたときに読んで、ファイルの大きさと日時が同じ間は使い回す**（<see cref="ArchivedNotifications"/> と同じ作り）：
 /// 記録は大きくなり得る（8万件で 35MB：docs/research/large-files-2026-09-30.md）ので、使わない人の API の起動と読み直しを重くしない。

@@ -13,7 +13,7 @@ namespace Chmonos.Query;
 /// 照合と同じ時に読んだ物で、API は読み直さない
 /// </param>
 /// <param name="VpmHistory">
-/// VPM ごとの履歴（ユーザ判断 2026-11-12）。外した物も残る。**null は履歴なし**（この欄を足す前の控えで、まだ調べ直していない）。
+/// VPM ごとの履歴（ユーザ判断）。外した物も残る。**null は履歴なし**（この欄を足す前の控えで、まだ調べ直していない）。
 /// </param>
 public sealed record UnityScanRef(
     string Project, DateTimeOffset SavedAt, IReadOnlyList<UnityScanItemRef> Items, IReadOnlyList<UnityScanImageRef> Images, IReadOnlyList<UnityScanVpmRef>? Vpm,

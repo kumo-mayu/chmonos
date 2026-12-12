@@ -35,8 +35,8 @@ public sealed record SavedSearchRef(
 public sealed record SavedSearchPage(IReadOnlyList<SavedSearchRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 保存した検索（<c>saved-searches.json</c>）を読む道（2026-11-27 に出すと決めた物の⑤。docs/spec/local-api-internal.md）。
-/// 足す・名前の変更・フォルダ・並べ替え・消すは別の道（2026-12-04。Api の ApiSavedSearchWrites・送られた式は <see cref="SavedSearchImport"/> で戻す）。上書きは画面に残す。記録は写しの <see cref="QuerySnapshot.SavedSearches"/>（見張りの部分 <see cref="StorePart.SavedSearches"/>）から取る。
+/// 保存した検索（<c>saved-searches.json</c>）を読む道（docs/spec/local-api-internal.md）。
+/// 足す・名前の変更・フォルダ・並べ替え・消すは別の道（Api の ApiSavedSearchWrites・送られた式は <see cref="SavedSearchImport"/> で戻す）。上書きは画面に残す。記録は写しの <see cref="QuerySnapshot.SavedSearches"/>（見張りの部分 <see cref="StorePart.SavedSearches"/>）から取る。
 /// 保存の形（<see cref="SearchModuleState"/>）はそのまま出さず、API の検索の式へ戻して出す（中を直しても外の約束が壊れないように。<see cref="SavedSearchExport"/>）
 /// </summary>
 public static class SavedSearchApiList

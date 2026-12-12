@@ -20,7 +20,7 @@ public sealed record ConversionPairRef(ConversionEndRef From, ConversionEndRef T
 public sealed record ConversionPairPage(IReadOnlyList<ConversionPairRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 人が足した変換の組（<c>conversion-pairs.json</c>）を読む道（2026-11-27 に出すと決めた物の④。docs/spec/local-api-internal.md）。
+/// 人が足した変換の組（<c>conversion-pairs.json</c>）を読む道（docs/spec/local-api-internal.md）。
 /// 読むだけで、足す・外すのは画面に残す。組は商品ではなくアバター・共通素体どうしの事実なので、商品の答えには入れず1本の一覧にする。
 /// 記録は写しの <see cref="QuerySnapshot.ConversionPairs"/>（見張りの部分 <see cref="StorePart.ConversionPairs"/>）から取る。
 /// 記録のまま全部の行を返す（端が空の行・元と先が同じ行も。計算に使わない行かは、外の道具が端を見て分かる）。

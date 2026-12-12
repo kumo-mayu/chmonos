@@ -98,7 +98,7 @@ public static class FileLocations
         return new FileLocationsAnswer(found, missing);
     }
 
-    /// <summary>送られた値の一覧。null・空の物は入力の誤り（点検32と同じ）。</summary>
+    /// <summary>送られた値の一覧。null・空の物は入力の誤り。</summary>
     private static IReadOnlyList<string> Keys(IReadOnlyList<string?>? values, string name)
     {
         if (values is null)
