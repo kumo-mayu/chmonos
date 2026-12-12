@@ -9,7 +9,10 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
 - 暗黙の `Button` の型を写して色だけ変えない（写すと土台を直しても届かない）。乗せたときの地・枠の色は添付プロパティ `ButtonColors.HoverBackground`・`HoverBorderBrush` を `BasedOn` したスタイルで差し替える（`PrimaryButton`。2026-11-10）
 - **字の大きさは段の資源を使う**（ユーザ判断 2026-11-10。`App.xaml` の `FontSize*`）：札 `FontSizeBadge` 10・注記 `FontSizeCaption` 11・小さめの本文 `FontSizeSmall` 12・本文 `FontSizeBody` 13（TextBlock の既定）・見出し `FontSizeHeading` 14・画面の題 `FontSizeTitle` 20。
   新しく書く所と、用事で触った画面から寄せる（直書きが 10〜14 に9段あった。全画面をいっぺんには寄せない）。段に無い 10.5・11.5・12.5 は、触ったときに役目で近い段へ寄せる。決まった型（`SmallButton` の 11.5 など）は型の中で直す
-- **画面をまたいで同じ役目の部品は1つの型を使う**（Gemini の画面のレビュー §4・2026-12-12）。カード／リストの切り替えは `ItemViewModeSwitch`（`ItemCardResources.xaml`）を `ContentControl` に載せる。列の見出しの無いリスト（タグ・属性の管理・アバター）は `Tag` に「リスト」の吹き出しを渡す。見出しのお気に入りの星は `FavoriteStar`（名前の段の横・22）と `FavoriteStarCompact`（1行の見出し・17）（`App.xaml`）。カードの星は Tab で止めないので入れない
+- **画面をまたいで同じ役目の部品は1つの型を使う**（Gemini の画面のレビュー §4・2026-12-12）。カード／リストの切り替えは `ItemViewModeSwitch`（`ItemCardResources.xaml`）を `ContentControl` に載せる。列の見出しの無いリスト（タグ・属性の管理・アバター）は `Tag` に「リスト」の吹き出しを渡す。見出しのお気に入りの星は `FavoriteStar`（名前の段の横・22）と `FavoriteStarCompact`（1行の見出し・17）（`App.xaml`）。カードの星は Tab で止めないので入れない。
+  開閉の三角の絵は `Controls/ExpandMark`（型は `Themes/Controls.xaml`）。丸付き 22 が欄・束・組の見出し、`IsSmall` の丸無し 6×9 が木の行（フォルダ・「Unityで選択」・改変の木）。開閉・乗せた（見出し全体）は置く側から `IsExpanded`・`IsHot` で渡す。
+  押す部品（`Expander`・`ExpandToggle`・木の `Button`）は替えない：設定の検索（`SettingsSearchFilter`）が `Expander` の型で欄を見分け、入れ子の `Expander` の結び付けを外して開くため。見出しの三角と文字は `ExpanderHeaderToggle`（`TriangleExpander`・暗黙の `Expander`・`Expander` を使わない見出しで共用）。
+  左の欄や絞り込みを畳むつまみ（`PaneCollapseToggle`・検索の `IconExpand`）は役目が違うので山形のまま
 - `DockPanel` の子は既定で `Dock="Left"` に落ちる。`Dock="Bottom"` の子は**書いた順に下から積む**（ナビの帯が「設定」の下に出た。帯は「設定」のボタンより後に書く）
 - `ContentControl` に見た目（`ContentTemplate`）を当てる前に中身を渡すと、型の名前を出す文字の部品が作られて見える
 - **リストの行の型は `ListRowBase` を `BasedOn` で継ぐ**（`ItemListRowStyle`・`MemberListRowStyle`）。写して増やさない。押す動き（`EventSetter`）は継ぐ側に残す：改変の行は名前と右端のボタンだけが押せるので、行全体の押す動きまで共有しない。

@@ -177,7 +177,7 @@ flowchart LR
 | 大きさのつまみ | 右下 | ドラッグ | カード・行の大きさ | 使ったものがある時 | ModificationView.xaml:115 |
 | 左の列と右の列の境目 | 改変 | ドラッグ | 左の列の幅 | 広げられる時 | ModificationView.xaml:136 |
 | 使ったものを商品名で探して追加 | 改変の左の列（写真の下・「使ったもの」の上） | 打つ・選ぶ | 足す（ファイルが2つ以上なら窓） | いつも | ModificationAddMember |
-| 使ったもの（見出しの山形）・見つかった商品 n 件 | 改変の左の列 | 押す | 一覧を畳む・開く（アプリを閉じるまで覚える） | 使ったもの：いつも、見つかった商品：調べて1件以上の時 | ModificationMembersToggle・ModificationFoundToggle |
+| 使ったもの（見出しの三角）・見つかった商品 n 件 | 改変の左の列 | 押す | 一覧を畳む・開く（アプリを閉じるまで覚える） | 使ったもの：いつも、見つかった商品：調べて1件以上の時 | ModificationMembersToggle・ModificationFoundToggle |
 | プロジェクトの中を調べる／候補の「追加」 | 改変の左の列（下） | 押す | プロジェクトのファイルと手元を比べる／足す | プロジェクトを紐付けた時 | ModificationCandidateAdd・ModificationView.xaml:549・595 |
 | アバターの名前 | 改変の右の列 | 押す | アバターの管理で開く | いつも | ModificationOpenAvatar・ModificationView.xaml:620 |
 | 改変の名前 | 改変の右の列 | 打つ | 打ち終えると残る | いつも | ModificationView.xaml:648 |

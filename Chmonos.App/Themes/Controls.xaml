@@ -1111,29 +1111,88 @@
         <Setter Property="BorderThickness" Value="0" />
     </Style>
 
-    <!-- ===== 畳める欄（自前の見た目を持たないもの）。見出しの左に山形を置く ===== -->
-    <Style x:Key="ExpanderHeaderToggle" TargetType="ToggleButton">
+    <!--
+        ===== 開閉の三角の絵（Controls/ExpandMark）。全画面の畳む印はこの型1つで描く（Gemini の画面のレビュー §4・2026-12-12） =====
+        三角は文字ではなく図形で描く（文字の ▸▾ は字を大きくしても小さい字形のままだった）。閉じて右、開いて下を向く。
+        丸付き（22）は欄・束の見出し。小さくて押しにくかったので丸で囲んだ（ユーザ指摘 2026-09-18）。
+        小（IsSmall。丸無し 6×9）は木の行：改変の木は幅 18 の真ん中に三角を置き、縦の線を真下へ下ろしているので丸が入らない。
+        小は 9×9 の枠に置き、開閉で三角の真ん中が動かないようにする。
+        押せない物は消さずに薄くして、押せないことを見せる（ユーザ指示 2026-09-19）
+    -->
+    <Style TargetType="controls:ExpandMark">
+        <Setter Property="Width" Value="22" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:ExpandMark">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Ring" Fill="{DynamicResource SurfaceAlt}" Stroke="{DynamicResource Border}" StrokeThickness="1" />
+                        <Path x:Name="Mark" Data="M0,0 L8,6 L0,12 Z" Fill="{DynamicResource TextMuted}"
+                              Width="8" Height="12" Stretch="Fill" Margin="2,0,0,0"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Mark" Property="Data" Value="M0,0 L12,0 L6,8 Z" />
+                            <Setter TargetName="Mark" Property="Width" Value="12" />
+                            <Setter TargetName="Mark" Property="Height" Value="8" />
+                            <Setter TargetName="Mark" Property="Margin" Value="0" />
+                        </Trigger>
+                        <Trigger Property="IsSmall" Value="True">
+                            <Setter TargetName="Ring" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Mark" Property="Width" Value="6" />
+                            <Setter TargetName="Mark" Property="Height" Value="9" />
+                            <Setter TargetName="Mark" Property="Margin" Value="0" />
+                            <Setter Property="Width" Value="9" />
+                            <Setter Property="Height" Value="9" />
+                        </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsSmall" Value="True" />
+                                <Condition Property="IsExpanded" Value="True" />
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Mark" Property="Width" Value="9" />
+                            <Setter TargetName="Mark" Property="Height" Value="6" />
+                        </MultiTrigger>
+                        <Trigger Property="IsHot" Value="True">
+                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" />
+                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Accent}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Border}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        ===== 畳める欄の見出し（三角＋見出しの文字。見出し全体が押せる所） =====
+        三角の Expander（TriangleExpander）・暗黙の Expander の型の中と、Expander を使わずに畳む見出し（改変の詳細の「見つかった商品」「使ったもの」）で共用する。
+        前は Expander を使わない見出しだけ山形の線（閉じて下・開いて上）で、三角と向きの意味が逆だった（§4・2026-12-12）。
+        暗黙の ToggleButton の見た目を継ぐのは文字の色のため（型は差し替えるので地と枠は描かない）
+    -->
+    <Style x:Key="ExpanderHeaderToggle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <Setter Property="Cursor" Value="Hand" />
+        <!-- Windows の既定の見た目は ToggleButton に余白 1 を持たせる。0 にしないと、余白を指定しない見出し（TriangleExpander）が上下に 1 ずつ太る -->
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="19" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Path x:Name="Arrow" Data="M 1,1.5 L 4.5,5 L 8,1.5" Stroke="{DynamicResource TextMuted}" StrokeThickness="1.5"
-                                  HorizontalAlignment="Left" VerticalAlignment="Center" SnapsToDevicePixels="False" />
-                            <ContentPresenter Grid.Column="1" Margin="4,0,0,0"
-                                              HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
+                    <!-- 囲みは Border にしない。見出しの文字から上の Border を探す所（撮る台の場面）が、欄の枠ではなく見出しで止まる -->
+                    <Grid Background="Transparent">
+                        <DockPanel Margin="{TemplateBinding Padding}">
+                            <controls:ExpandMark Margin="0,0,8,0" IsExpanded="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"
+                                                 IsHot="{TemplateBinding IsMouseOver}" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Arrow" Property="Data" Value="M 1,4.5 L 4.5,1 L 8,4.5" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Arrow" Property="Stroke" Value="{DynamicResource Accent}" />
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

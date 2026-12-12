@@ -64,28 +64,11 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid Background="Transparent">
-                        <Ellipse x:Name="Ring" Width="22" Height="22" Fill="{DynamicResource SurfaceAlt}"
-                                 Stroke="{DynamicResource Border}" StrokeThickness="1" />
-                        <Path x:Name="Mark" Data="M0,0 L8,6 L0,12 Z" Fill="{DynamicResource TextMuted}"
-                              Width="8" Height="12" Stretch="Fill" Margin="2,0,0,0"
-                              HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    </Grid>
+                    <controls:ExpandMark IsExpanded="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"
+                                         IsHot="{TemplateBinding IsMouseOver}" />
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Mark" Property="Data" Value="M0,0 L12,0 L6,8 Z" />
-                            <Setter TargetName="Mark" Property="Width" Value="12" />
-                            <Setter TargetName="Mark" Property="Height" Value="8" />
-                            <Setter TargetName="Mark" Property="Margin" Value="0" />
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" />
-                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Accent}" />
-                        </Trigger>
-                        <!-- 中身の無い物。消さずに薄くして、押せないことを見せる（ユーザ指示 2026-09-19） -->
+                        <!-- 中身の無い物。三角は薄くなる（ExpandMark）。押せないので指の形も出さない -->
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
-                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Border}" />
                             <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -95,7 +78,7 @@
     </Style>
 
     <!--
-        見出しの左に TagToggle と同じ三角を出す Expander（ユーザ判断 2026-09-27：商品ページの畳む印が
+        見出しの左に全画面共通の三角（Controls/ExpandMark）を出す Expander（ユーザ判断 2026-09-27：商品ページの畳む印が
         WPF の既定の山形と三角の2種類混ざっていたのを、三角に揃える）。
         既定と同じく見出し全体（三角と見出しの文字）が押せる所。開閉の状態・UI Automation の開閉は Expander のまま。
         地・枠・内の余白は Expander の指定を描く（未確定の束は地の色と下の線を Expander に持たせている。ユーザ判断 2026-09-29 で三角を全画面に広げた）。
@@ -120,41 +103,11 @@
 
                             名前は、押すと起きることを状態から作る（ExpandToggle：「（欄）を開く」⇄「（欄）を折りたたむ」。2026-09-30）。
                             前は欄の名前だけで、開いていても畳んでいても同じに読まれた（商品ページのローカルファイルとバリエーションの三角だけが替わっていた）。
-                            暗黙の見た目（ToggleButton）は継いだ型には当たらないので、名指しで引く
+                            見出しの見た目（三角と文字）は改変の詳細の畳む見出しと共用の ExpanderHeaderToggle（Themes/Controls.xaml）を名指しで引く
                         -->
-                        <controls:ExpandToggle DockPanel.Dock="Top" Cursor="Hand" Style="{StaticResource {x:Type ToggleButton}}"
+                        <controls:ExpandToggle DockPanel.Dock="Top" Style="{StaticResource ExpanderHeaderToggle}"
                                       Subject="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="ToggleButton">
-                                    <DockPanel Background="Transparent">
-                                        <Grid Width="22" Height="22" Margin="0,0,8,0" VerticalAlignment="Center">
-                                            <Ellipse x:Name="Ring" Fill="{DynamicResource SurfaceAlt}" Stroke="{DynamicResource Border}" StrokeThickness="1" />
-                                            <Path x:Name="Mark" Data="M0,0 L8,6 L0,12 Z" Fill="{DynamicResource TextMuted}"
-                                                  Width="8" Height="12" Stretch="Fill" Margin="2,0,0,0"
-                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                        </Grid>
-                                        <ContentPresenter VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <ControlTemplate.Triggers>
-                                        <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="Mark" Property="Data" Value="M0,0 L12,0 L6,8 Z" />
-                                            <Setter TargetName="Mark" Property="Width" Value="12" />
-                                            <Setter TargetName="Mark" Property="Height" Value="8" />
-                                            <Setter TargetName="Mark" Property="Margin" Value="0" />
-                                        </Trigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}" />
-                                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Accent}" />
-                                        </Trigger>
-                                        <Trigger Property="IsEnabled" Value="False">
-                                            <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
-                                            <Setter TargetName="Mark" Property="Fill" Value="{DynamicResource Border}" />
-                                            <Setter Property="Cursor" Value="Arrow" />
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
                             <ContentPresenter
                                               Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" />
                         </controls:ExpandToggle>
@@ -363,17 +316,11 @@
                         -->
                         <!-- 押せる範囲は行の高さいっぱい（ユーザ指摘 2026-10-04「当たり判定が感覚より小さい」）。以前は改変の行で、上に寄せて下げた三角の枠だけ（18×9）が押せた。枠を行の高さに伸ばし、三角の位置だけ Padding で下げる -->
                         <Border Background="Transparent" Padding="{TemplateBinding Padding}">
-                            <Path x:Name="Mark" Data="M0,0 L6,4.5 L0,9 Z" Fill="{DynamicResource TextMuted}"
-                                  Width="6" Height="9" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  Visibility="{Binding HasGlyph, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <controls:ExpandMark IsSmall="True" HorizontalAlignment="Center" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                 IsExpanded="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"
+                                                 IsHot="{TemplateBinding IsMouseOver}"
+                                                 Visibility="{Binding HasGlyph, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Mark" Property="Data" Value="M0,0 L9,0 L4.5,6 Z" />
-                                <Setter TargetName="Mark" Property="Width" Value="9" />
-                                <Setter TargetName="Mark" Property="Height" Value="6" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
