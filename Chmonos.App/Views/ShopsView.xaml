@@ -14,11 +14,10 @@
             （2026-10-02：「更新があるものだけ」を足したら、幅900の窓で表示順の欄まで切れた。前から画面の名前と「読み直す」は隠れていた）。
             高さは1段のときに前と同じ52
         -->
-        <Border DockPanel.Dock="Top" MinHeight="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}">
             <controls:SplitRowPanel Margin="20,8" MinLeftWidth="120" Gap="8" VerticalAlignment="Center">
                 <DockPanel VerticalAlignment="Center" MinHeight="35">
-                    <TextBlock DockPanel.Dock="Left" Text="ショップ" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Text="ショップ" Style="{StaticResource ScreenHeaderTitle}" />
                     <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock DockPanel.Dock="Left" Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
                     <!-- 数え方を隠さない。件数の意味が変わってしまう。狭いときは「…」で詰め、全文はツールチップで読む -->

@@ -382,13 +382,12 @@
 
     <DockPanel Background="{DynamicResource Bg}">
 
-        <Border DockPanel.Dock="Top" Height="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+        <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
             <!--
                 左は残りの幅だけを使い、説明は入り切らなければ「…」で切る。横の StackPanel だと幅を測らずに伸び、
                 幅900で説明が右の「対応アバターを検出する」の下に潜っていた（2026-11-20。統計の見出しと同じ省き方）
             -->
-            <Grid Margin="24,0">
+            <Grid Margin="20,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -400,7 +399,7 @@
                         <Button Content="{Binding BackText}" Command="{Binding BackCommand}" BorderThickness="0" Background="Transparent" />
                         <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     </StackPanel>
-                    <TextBlock Text="アバターの管理" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" DockPanel.Dock="Left" />
+                    <TextBlock Text="アバターの管理" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
                     <TextBlock Text="対応アバターの名前と共通素体、変換ツールのプロファイルを管理します"
                                Style="{StaticResource Caption}" Margin="14,0,0,0" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
@@ -424,7 +423,7 @@
             出ていない間は場所を取らない。出るのは検出を押したときなど、人が押した直後の1回だけ
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="24,7"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="20,7"
                 Visibility="{Binding HasStatus, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="AvatarsStatus" />

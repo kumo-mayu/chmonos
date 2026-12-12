@@ -311,12 +311,11 @@
     <DockPanel Background="{DynamicResource Bg}">
 
         <!-- 狭いと見出し・件数・チェックが重なっていたので、入り切らないとき右の操作を次の段へ送る（SplitRowPanel。2026-10-02 メモ6-④） -->
-        <Border DockPanel.Dock="Top" MinHeight="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
+        <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}"
                 Visibility="{Binding IsArchiveMode, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
             <controls:SplitRowPanel Margin="20,8" MinLeftWidth="320" Gap="8" VerticalAlignment="Center">
                 <DockPanel VerticalAlignment="Center" MinHeight="35">
-                    <TextBlock DockPanel.Dock="Left" Text="通知" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Text="通知" Style="{StaticResource ScreenHeaderTitle}" />
                     <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     <TextBlock DockPanel.Dock="Left" Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding RetentionText}" ToolTip="{Binding RetentionText}" Style="{StaticResource Caption}"
@@ -341,8 +340,7 @@
         </Border>
 
         <!-- 保管した通知の見方の上の段：戻る・件数（左）と、月・商品名で絞る（右） -->
-        <Border DockPanel.Dock="Top" MinHeight="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
+        <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}"
                 Visibility="{Binding IsArchiveMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <controls:SplitRowPanel Margin="20,8" MinLeftWidth="320" Gap="8" VerticalAlignment="Center">
                 <DockPanel VerticalAlignment="Center" MinHeight="35">
@@ -350,7 +348,7 @@
                             AutomationProperties.AutomationId="InboxLeaveArchive"
                             Command="{Binding LeaveArchiveCommand}" VerticalAlignment="Center" />
                     <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
-                    <TextBlock DockPanel.Dock="Left" Text="保管した通知" FontWeight="Bold" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Left" Text="保管した通知" Style="{StaticResource ScreenHeaderTitle}" />
                     <Border DockPanel.Dock="Left" Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0"
                             Visibility="{Binding Archive.HasMonths, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}" />
                     <TextBlock Text="{Binding Archive.CountText}" Style="{StaticResource Mono}" VerticalAlignment="Center"

@@ -29,12 +29,11 @@
     </UserControl.Resources>
 
     <DockPanel Background="{DynamicResource Bg}">
-        <Border DockPanel.Dock="Top" Height="52" Background="{DynamicResource Surface}"
-                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-            <TextBlock Text="隠したもの" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Margin="24,0" />
+        <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
+            <TextBlock Text="隠したもの" Style="{StaticResource ScreenHeaderTitle}" Margin="20,0" />
         </Border>
 
-        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+        <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24">
             <Border Style="{StaticResource Card}" Padding="22,18" MaxWidth="{StaticResource ReadingMaxWidth}"
                     AutomationProperties.AutomationId="Settings.SectionHidden" AutomationProperties.Name="隠したもの">
                 <StackPanel>
