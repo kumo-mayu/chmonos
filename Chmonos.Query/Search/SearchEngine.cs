@@ -13,8 +13,8 @@ public sealed class SearchRequest
     public SearchExpression? Where { get; init; }
 
     // set にしている：コードから作る JSON の読み方は、init の欄を「来なかった欄も既定の値（false）で埋める」形で組み、= true が効かなかった
-    // （2026-10-14。省くと非表示の商品が外れた。試験 省いた非表示とR18の指定は_既定のtrueで読む）
-    /// <summary>非表示にした商品も返すか（既定 true。返した物には <c>isHidden</c> の印が付く。ユーザ判断 2026-10-12）。</summary>
+    // （省くと非表示の商品が外れた。試験 省いた非表示とR18の指定は_既定のtrueで読む）
+    /// <summary>非表示にした商品も返すか（既定 true。返した物には <c>isHidden</c> の印が付く。ユーザ判断）。</summary>
     public bool IncludeHidden { get; set; } = true;
 
     /// <summary>R-18 の商品も返すか（既定 true。同上）。</summary>
@@ -112,7 +112,7 @@ public static class SearchEngine
     public const int MaxLeaves = 200;
 
     /// <summary>
-    /// 式の段（枝も葉も）の数の上限。葉だけを数えると、空の and・or を大量に並べて上限を越えられた（点検30）。
+    /// 式の段（枝も葉も）の数の上限。葉だけを数えると、空の and・or を大量に並べて上限を越えられる。
     /// 葉の上限 200 に、それを組む枝を足しても十分に収まる数
     /// </summary>
     public const int MaxNodes = 500;
@@ -348,7 +348,7 @@ public static class SearchEngine
         int depth,
         ExtensionAvailability? availability)
     {
-        // and・or の中の null は入力の誤り（点検32：読む所で落ち、内部の誤りとして 500 を返していた）
+        // and・or の中の null は入力の誤り（読む所で落ちて内部の誤り 500 になるので、入力の誤りとして断る）
         if (expression is null)
         {
             throw QueryException.Invalid("invalidExpression", "式に null は書けません。");

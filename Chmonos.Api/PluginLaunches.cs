@@ -44,8 +44,8 @@ public static class PluginLaunches
     public const string Removed = "removed";
 
     /// <summary>
-    /// 答えの <c>launch</c> を行から決める（Gemini の点検 P2・2026-12-01）。前は unavailable の時しか返さず、
-    /// 設定で起動を外されたソフトが同じ manifest を送り直すと 200 で何も無く、起動が効くと取り違えた。
+    /// 答えの <c>launch</c> を行から決める。unavailable の時しか返さないと、設定で起動を外されたソフトが同じ manifest を送り直しても
+    /// 200 で何も無く、起動が効くと取り違える。
     /// この接続で起動できないと分かっている時（<paramref name="unavailable"/>）はそれを先にする。起動を宣言していない・控えていない行は null
     /// </summary>
     public static string? StateOf(ApiClientRecord? row, bool unavailable = false)
@@ -114,7 +114,7 @@ public static class PluginLaunches
     /// <summary>
     /// 確かめた <paramref name="verified"/> が、今の行の起動と同じかを照らす（起動の直前。exe は読まない）。
     /// 確かめている間（exe を読む間）に、設定で起動を外す・manifest の送り直しで exe・引数・指紋が変わると、
-    /// 前の物で起動してしまうため（Codex の点検・2026-12-01）。exe・引数・指紋（ハッシュと大きさ）のどれかが違えば別物とする：
+    /// 前の物で起動してしまうため。exe・引数・指紋（ハッシュと大きさ）のどれかが違えば別物とする：
     /// 引数は人が許した起動の一部で、指紋は許した exe そのもの。行が無い・許していなければ（<see cref="IsAllowed"/>）合わない
     /// </summary>
     public static bool Matches(ApiClientRecord? row, PluginLaunchTarget verified)

@@ -3,9 +3,9 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// 使う人の表示の設定に AI の答えも従う（docs/spec/mcp.md「表示の設定」・2026-11-13）。
+/// 使う人の表示の設定に AI の答えも従う（docs/spec/mcp.md「表示の設定」）。
 /// 非表示にした商品と、設定の「R-18 を表示しない」のときの R-18 は、AI に渡さない（画面で見せない物を、AI の答えで見せない）。
-/// ただし人が設定の「つないでいるソフト」でこの通訳に「AI に見せる」を許した分は伏せない（ユーザ判断 2026-12-04。許しは非表示と R-18 で別々）。
+/// ただし人が設定の「つないでいるソフト」でこの通訳に「AI に見せる」を許した分は伏せない（ユーザ判断。許しは非表示と R-18 で別々）。
 /// 設定と許しは呼び出しのたびに読む（変えたらすぐ効く）。
 /// </summary>
 internal sealed class Visibility
@@ -42,7 +42,7 @@ internal sealed class Visibility
     /// </summary>
     public static async Task<(bool ShowHidden, bool ShowAdult)> ShownAsync(ChmonosBridge bridge, CancellationToken cancellationToken)
     {
-        // 表示の設定は今まで通り、型の違う答えを道具の誤りにする（壊れた答えを黙って「表示しない」と読まない。AbnormalApiReplyTests）
+        // 表示の設定は、型の違う答えを道具の誤りにする（壊れた答えを黙って「表示しない」と読まない。AbnormalApiReplyTests）
         var showAdult = (await Tool.CallAsync(bridge.GetAsync("/v1/display-settings", cancellationToken)))?["showAdult"]?.GetValue<bool>() ?? false;
         JsonNode? me;
         try
@@ -51,7 +51,7 @@ internal sealed class Visibility
         }
         catch (ToolProblemException)
         {
-            // 許しが読めなければ許していないとして伏せる（答え全体は断らない。今まで通りの伏せた答えを返す）
+            // 許しが読めなければ許していないとして伏せる（答え全体は断らない）
             me = null;
         }
 
@@ -63,7 +63,7 @@ internal sealed class Visibility
     /// <summary>
     /// 設定と許しと、隠す商品の ID を読む（商品の ID を含む答えから落とすため）。
     /// 集めきれなかったら（上限の頁で続きが残る・<c>items</c> が欠ける・ID が読めない・続きの印が変）断る
-    /// （fail-closed。集めた分だけで決めると、集めそこねた隠す商品を見せる。2026-11-13 の点検 M2）
+    /// （fail-closed。集めた分だけで決めると、集めそこねた隠す商品を見せる）
     /// </summary>
     public static async Task<Visibility> LoadAsync(ChmonosBridge bridge, CancellationToken cancellationToken)
     {
@@ -173,7 +173,7 @@ internal sealed class Visibility
     private static readonly HashSet<string> IdListKeys = new(StringComparer.Ordinal) { "avatarIds", "members", "avatars", "rejectedAvatars" };
 
     /// <summary>
-    /// 入れ子のどこにあっても、隠す商品への参照を落とす（2026-11-13 の点検 M1。欄の形ごとに当てる）：
+    /// 入れ子のどこにあっても、隠す商品への参照を落とす（欄の形ごとに当てる）：
     /// 配列の中で <c>itemId</c>・<c>avatarId</c> が隠す ID の行は行ごと、<c>avatarIds</c>・<c>members</c> の文字列は1つずつ。落とした数を返す。
     /// 配列の外の1つの値（改変1件の <c>avatarId</c>・共通素体の <c>itemId</c>）は、欄の意味が答えごとに違うので呼び手が扱う
     /// </summary>

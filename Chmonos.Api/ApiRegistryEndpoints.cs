@@ -6,12 +6,12 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 統計を読む道と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道（2026-12-04。ユーザ「1-7は全部足しても良い」の 3・5・6・7。
+/// 統計を読む道と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道（ユーザ判断。
 /// docs/spec/local-api-registry.md）。
 ///
 /// 出すのは取り返しのつく物だけ：素体を消す（<see cref="UiCommand.DeleteBase"/>）・画像を外す・名前を変えて別の素体と1つにする（統合）は、
 /// 確かめの窓が API に入るまで出さない（取り消せない。後で足す）。名前の変更は、変えた先の名前が既にあれば 409 で断る（統合にしない）。
-/// 書く前の確かめは保存先の今の登録簿で行う（写しは取り込みの間は古い。対応アバターの道と同じ・点検38）。答えは写しから作る
+/// 書く前の確かめは保存先の今の登録簿で行う（写しは取り込みの間は古い。対応アバターの道と同じ）。答えは写しから作る
 /// </summary>
 internal static partial class ApiEndpoints
 {
@@ -177,7 +177,7 @@ internal static partial class ApiEndpoints
             // 変えた先の名前が既にある（消した素体も）なら断る。統合は取り消せないので画面に残す。
             // 大文字小文字だけを変えるのは同じ素体なので通す。
             // ここは早く断るための確かめで、決め手は命令（NoMerge）が登録簿の錠の中で行う確かめ。ここを通った後に別の要求が
-            // 同じ名前へ改名しても、統合にはならずに 409 になる（Codex の点検 2026-12-06・1件目）
+            // 同じ名前へ改名しても、統合にはならずに 409 になる
             if (!AvatarBaseNames.Same(oldName, newName)
                 && state.Store.Avatars.Load().BaseGroups.Any(group => AvatarBaseNames.Same(group.Name, newName)))
             {

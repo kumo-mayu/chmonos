@@ -6,7 +6,7 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// ユーザータグと属性の整理（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 1。docs/spec/local-api-organize-tags.md）。種類は <see cref="ApiWriteKinds.Organize"/>。
+/// ユーザータグと属性の整理（ユーザ判断。docs/spec/local-api-organize-tags.md）。種類は <see cref="ApiWriteKinds.Organize"/>。
 /// 名前の変更は、今ある名前を指すと 409 で断り、まとめない（命令の <see cref="UiCommand.RenameUserTag"/>・<see cref="UiCommand.RenameAttribute"/> は
 /// 今ある名前を指すと統合になるので、API の側で分ける）。まとめるのは <c>into</c> を書く別の道にし、消す・大分類の入れ子と同じく元に戻せないので確かめの窓を通す。
 /// 名前の比べ方は命令の側と同じ（大文字と小文字は同じ名前。<see cref="StringComparison.CurrentCultureIgnoreCase"/>）。違う比べ方で「今ある名前か」を見ると、

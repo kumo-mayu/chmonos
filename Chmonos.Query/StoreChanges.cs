@@ -20,7 +20,7 @@ public enum StorePart
     Settings,
     VideoTitles,
 
-    /// <summary>保存した検索（saved-searches.json）。条件「保存した検索」が今の中身で当てる（2026-11-27）。</summary>
+    /// <summary>保存した検索（saved-searches.json）。条件「保存した検索」が今の中身で当てる。</summary>
     SavedSearches,
 
     /// <summary>管理から外したファイル（excluded.json）。<c>/v1/excluded</c> が読む。</summary>

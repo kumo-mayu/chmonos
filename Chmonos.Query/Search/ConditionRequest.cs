@@ -10,7 +10,7 @@ namespace Chmonos.Query.Search;
 /// 種類ごとに使う欄だけを書く。**保存の形（<see cref="SearchModuleState"/>）をそのまま外へ出さない**：中を直しても外の約束が壊れないよう、
 /// ここで受けて保存の形へ変換し、判定は画面と同じ <see cref="SearchModuleConditions"/> で作る。
 /// 「除く」は式の <c>not</c> で書く（値の分からない商品も外す決まりは、画面の「除く」と同じに効く）。
-/// 書くときは値のある欄だけ（<c>/v1/saved-searches</c> の <c>search</c> で書く。答えの「null も省かない」決まりの例外・ユーザ判断 2026-11-27）。
+/// 書くときは値のある欄だけ（<c>/v1/saved-searches</c> の <c>search</c> で書く。答えの「null も省かない」決まりの例外・ユーザ判断）。
 /// </summary>
 public sealed class ConditionRequest
 {
@@ -180,7 +180,7 @@ public sealed class ConditionRequest
 }
 
 /// <summary>属性の範囲。省いた側は端まで（min は 0・max は 100。属性の値は 0〜100）。</summary>
-/// <remarks>前は省けない数の欄で、省くと 0 と読んで 0〜0 を探し、黙って0件になった（2026-10-14・使い手の試作で見つかった）。値段の範囲と同じく片側を省ける</remarks>
+/// <remarks>省けない数の欄だと、省くと 0 と読んで 0〜0 を探し、黙って0件になる。値段の範囲と同じく片側を省ける</remarks>
 public sealed record AttributeRangeRequest(string Name, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Min = null, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Max = null);
 
 /// <param name="Subs">小分類（どれか・すべてかは <paramref name="Match"/>）。</param>

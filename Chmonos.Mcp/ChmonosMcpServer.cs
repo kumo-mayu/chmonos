@@ -20,8 +20,8 @@ internal static class ChmonosMcpServer
         tools ??= ChmonosTools.All;
         var byName = tools.ToDictionary(tool => tool.Name, StringComparer.Ordinal);
 
-        // 書き込みの道具の種類を許しで求める（2026-12-04 から avatars・tags・variations・modifications。窓で人が選ぶ。
-        // 前に読むだけで許したトークンには無いので、その道具は 403 で「つないでいるソフト」で許すよう言う）
+        // 書き込みの道具の種類（avatars・tags・variations・modifications）を許しで求める（窓で人が選ぶ）。
+        // 読むだけで許したトークンには無いので、その道具は 403 で「つないでいるソフト」で許すよう言う
         bridge.Scopes = tools.Select(tool => tool.WriteScope).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
 
         var listed = tools.Select(tool => new ModelContextProtocol.Protocol.Tool
@@ -65,7 +65,7 @@ internal static class ChmonosMcpServer
                         var arguments = request.Params?.Arguments is { } values
                             ? values.ToDictionary(pair => pair.Key, pair => pair.Value)
                             : null;
-                        // 道具ごとに上限へ収めるが、収め損ねた答えも上限を超えて AI の文脈を食わないよう、出口で JSON の長さを確かめる（点検 M3）
+                        // 道具ごとに上限へ収めるが、収め損ねた答えも上限を超えて AI の文脈を食わないよう、出口で JSON の長さを確かめる
                         var text = AnswerShaper.Guard(await tool.Run(new ToolCall(bridge, new ToolArgs(arguments), cancellationToken)));
                         return new CallToolResult { Content = [new TextContentBlock { Text = text }] };
                     }
@@ -92,7 +92,7 @@ internal static class ChmonosMcpServer
 
     /// <summary>
     /// 誤りの答え。API の断りの文（problem+json の detail）は相手の書いたままで長さの決まりが無いので、誤りの道も上限で切る
-    /// （素の文で JSON ではないので、途中で切っても壊れない。点検 M3 の共通の出口を誤りにも当てる）
+    /// （素の文で JSON ではないので、途中で切っても壊れない）
     /// </summary>
     private static CallToolResult Error(string message)
         => new() { IsError = true, Content = [new TextContentBlock { Text = AnswerShaper.Cut(message, AnswerShaper.MaxAnswerChars - 40) }] };

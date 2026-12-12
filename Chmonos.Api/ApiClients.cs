@@ -15,7 +15,7 @@ public enum NamespaceClaim
     /// <summary>名乗れる（誰も使っていない・同じソフト・前の持ち主と同じソフト）。</summary>
     Free,
 
-    /// <summary>名前の違う別のソフトの今の許しがある（断る。ユーザ判断 2026-11-29）。</summary>
+    /// <summary>名前の違う別のソフトの今の許しがある（断る。ユーザ判断）。</summary>
     Held,
 
     /// <summary>今の許しは無いが、前の持ち主と違うソフト（持ち主が分からないのも）の値が残っている（窓で知らせ、許せば引き継ぐ）。</summary>
@@ -103,7 +103,7 @@ public sealed record ApiClientDecision(bool Approved, IReadOnlyList<string> Scop
 public interface IApiClientApprovals
 {
     /// <summary>
-    /// 今、窓を出して聞けるか。画面を出さない起動で窓が無いときは false（すぐ断る。待たせない。まとめ役の判断 2026-11-11）。
+    /// 今、窓を出して聞けるか。画面を出さない起動で窓が無いときは false（すぐ断る。待たせない。まとめ役の判断）。
     /// 起動の引数ではなく今の窓の有無で答えるので、通知領域から窓を開いた後は聞ける
     /// </summary>
     bool CanAsk { get; }
@@ -119,7 +119,7 @@ public interface IApiClientApprovals
         => Task.FromResult(ApiClientDecision.Dismissed);
 
     /// <summary>
-    /// 元に戻せない書き込み（消す・まとめるなど）を、行う前に人に確かめる（ユーザ判断 2026-12-04・docs/spec/local-api-organize.md）。
+    /// 元に戻せない書き込み（消す・まとめるなど）を、行う前に人に確かめる（ユーザ判断・docs/spec/local-api-organize.md）。
     /// 既定は聞かずに「答えなかった」（窓を持たない口は、元に戻せない書き込みを通さない）
     /// </summary>
     Task<ApiConfirmDecision> AskConfirmAsync(ApiConfirmRequestInfo request, CancellationToken cancellationToken)
@@ -210,7 +210,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// <summary>
     /// 消えるだけの宣言を、錠の中で今のメニューに対して確かめ直してから書く。書いたら true。
     /// 錠の外の控え（<see cref="MenuOf"/>）で「消えるだけ」と見ても、その間に人が設定で項目を外していれば、
-    /// 宣言で置き換えると外した項目が許し直し無しに戻る（Codex の点検 2026-11-19 の2回目の 2・ユーザ判断 2026-11-20）。
+    /// 宣言で置き換えると外した項目が許し直し無しに戻る（ユーザ判断）。
     /// 今のメニューに対しても消えるだけでなければ書かずに false を返し、呼び手は人に聞く道へ進む
     /// </summary>
     public async Task<bool> SetMenuIfOnlyRemovesAsync(string clientId, IReadOnlyList<PluginMenuItemRef> items)
@@ -460,7 +460,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
     /// <summary>
     /// 名乗れるかを決める（入口・窓を出す直前・受け取る時の錠の中で同じ物を使い、控えと照らす形をそろえる）。
-    /// 今の許しの行に名前の違うソフトがあれば <see cref="NamespaceClaim.Held"/>（断る。ユーザ判断 2026-11-29）。
+    /// 今の許しの行に名前の違うソフトがあれば <see cref="NamespaceClaim.Held"/>（断る。ユーザ判断）。
     /// 同じ名前の行が1つだけで、exe かオリジンが違う・どちらも引けない（同じとみなす手掛かりが無い）なら <see cref="NamespaceClaim.Moved"/>
     /// （入れ直した見込みなので窓で知らせる。名前はソフトが自由に付けるので、名前が同じでも黙って置き換えない）。同じ名前の行が2つ以上は手で書いた控えなので断る。
     /// 行が無く値かメモ欄が残っていれば、前の持ち主の記録と同じソフト（オリジンか exe。引けなければ同じとみなさない）の時だけ黙って名乗れ、
@@ -500,7 +500,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
     /// <summary>
     /// 拒否が続いて止めているソフトか（窓を出さずに断る）。上限が0のときは止めない
-    /// （0 にすると設定の画面が止めの記録も消すが、手で書いた控えでも、0 は「今までと同じに毎回聞く」にそろえる）
+    /// （0 にすると設定の画面が止めの記録も消すが、手で書いた控えでも、0 は「毎回聞く」にそろえる）
     /// </summary>
     public bool IsBlocked(string name, string? exePath, string? origin)
     {
@@ -554,7 +554,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
         Reload();
     }
 
-    /// <summary>許可したら、そのソフトの拒否の記録を消す（回数を0に戻す。ユーザの言葉 2026-11-11「一度許可したらカウントリセット」）。</summary>
+    /// <summary>許可したら、そのソフトの拒否の記録を消す（回数を0に戻す。ユーザ判断）。</summary>
     public async Task ForgetRefusalsAsync(string name, string? exePath, string? origin)
     {
         // 記録が無ければ書かない（許すたびに控えを書いて、見張りに読み直させない）
@@ -641,7 +641,7 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
     /// <summary>
     /// 同じソフトの行を ID と権限で表す。ID だけで照らすと、設定の画面がチェックを外しても行の ID は変わらない（Scopes だけ書き換える）ので、
-    /// 外す前に許した結果を後から受け取ると、外した権限が戻っていた（Codex の点検 2026-11-13 の A1）。権限は索引と同じく知っている物だけを
+    /// 外す前に許した結果を後から受け取ると、外した権限が戻る。権限は索引と同じく知っている物だけを
     /// 決まった順にそろえる（控えは索引から、照らす相手は生の控えから取るので、形をそろえないと毎回食い違う）。
     /// 最後に使った日時・項目の宣言の書き込みは権限を変えないので、古い許しを失効させない
     /// </summary>
@@ -1565,7 +1565,7 @@ internal sealed partial class ApiClientRequests
                 catch (Exception exception)
                 {
                     // 流れは1本だけで、作り直さない。1件の思わぬ例外で終わると、後の確かめ・許しの求め・メニュー・manifest が
-                    // 全部 pending のまま残り、API を止めて起こし直すまで戻らない（Codex の点検 2026-12-06 の5・6件目：壊れた・null の行の
+                    // 全部 pending のまま残り、API を止めて起こし直すまで戻らない（壊れた・null の行の
                     // 混ざった api-clients.json で起きた）。その1件だけを終えて、次へ進む
                     Core.Diagnostics.AppLog.Error("外から使う API の、列の1件を聞く", exception);
                     EndQueuedAfterFailure(queued);

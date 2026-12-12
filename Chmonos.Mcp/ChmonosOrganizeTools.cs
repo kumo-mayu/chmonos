@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// ユーザータグと属性を整理する道具（ユーザ判断 2026-12-04「足した書き込みは全部 MCP の道具にも出す」。docs/spec/mcp.md「整理の道具」）。種類は API の <c>organize</c>。
+/// ユーザータグと属性を整理する道具（docs/spec/mcp.md「整理の道具」）。種類は API の <c>organize</c>。
 /// AI が表記揺れを何十件もまとめて直す使い方を考え、まとめる・消す・入れ子は1回の呼び出しに何件でも入れる（窓は1回）。
 /// 窓の要る道具は改変の削除と同じく、通訳の中で確かめの結果を問い合わせて待つ（<see cref="ChmonosWriteTools.ConfirmedAsync"/>）。
 /// 分類の名前は商品ごとの物ではないので、表示の設定で隠す物は無い（読む道具 list_classifications も隠さない）

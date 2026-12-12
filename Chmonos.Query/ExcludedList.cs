@@ -15,7 +15,7 @@ public sealed record ExcludedRef(string Hash, IReadOnlyList<string> Paths, DateT
 public sealed record ExcludedPage(IReadOnlyList<ExcludedRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 管理から外したファイル（<c>excluded.json</c>）を読む道（2026-11-27 に出すと決めた物）。読むだけで、戻すのは画面に残す。
+/// 管理から外したファイル（<c>excluded.json</c>）を読む道。読むだけで、戻すのは画面に残す。
 /// 記録は写しの <see cref="QuerySnapshot.Excluded"/>（見張りの部分 <see cref="StorePart.Excluded"/>）から取り、要求のたびに読み直さない
 /// （記録は外すほど大きくなる。2万件で読むのに約 57ms：docs/research/large-files-2026-09-30.md）。
 /// </summary>

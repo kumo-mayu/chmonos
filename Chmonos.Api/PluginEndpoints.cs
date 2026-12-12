@@ -57,7 +57,7 @@ internal static class PluginEndpoints
                     throw QueryException.Invalid("unknownKind", $"kinds に知らない種類があります。使えるのは {string.Join("・", PluginEventHub.Kinds)} です。");
                 }
 
-                // 見られる操作は許しの窓で人が選ぶ（ユーザ判断 2026-11-12「選ばせましょう」）。許していない種類は購読させない
+                // 見られる操作は許しの窓で人が選ぶ（ユーザ判断）。許していない種類は購読させない
                 var scope = ApiScopes.WatchOf(kind);
                 if (!client.Scopes.Contains(scope, StringComparer.Ordinal))
                 {
@@ -104,7 +104,7 @@ internal static class PluginEndpoints
                     $"このソフトには「{ApiScopes.Label(ApiScopes.Watch)}」が許されていません（{ApiScopes.Watch}）。もう一度許可を求めるか、Chmonos の設定の「API」の「つないでいるソフト」で許してください。");
             }
 
-            // 選択も同じ許可で載せる（操作の知らせは1つにまとめた。ユーザ判断 2026-12-11）
+            // 選択も同じ許可で載せる（操作の知らせは1つにまとめた。ユーザ判断）
             var answer = await hub.CurrentAsync(client.Id, withSelection: true)
                 ?? throw new QueryException(503, "screenUnavailable", "Chmonos の画面がまだ開いていません。画面が開いてから、もう一度読んでください。");
 
@@ -145,7 +145,7 @@ internal static class PluginEndpoints
             var current = state.Clients.MenuOf(client.Id);
             NoStore(context);
 
-            // 同じ宣言の送り直しは聞かない（ソフトは起動のたびに送ってよい。ユーザ判断 2026-11-12）。聞いている途中の別の宣言も取り下げる
+            // 同じ宣言の送り直しは聞かない（ソフトは起動のたびに送ってよい。ユーザ判断）。聞いている途中の別の宣言も取り下げる
             if (PluginMenus.Same(current, items))
             {
                 requests.WithdrawMenu(client.Id);
@@ -197,7 +197,7 @@ internal static class PluginEndpoints
                 throw QueryException.Invalid("invalidRequest", "ok に true か false を書いてください。");
             }
 
-            // epoch は必ず書かせる（Gemini の点検 P4・2026-12-01、配る前に決めた）。通番は起動ごとに1からなので、無いと前の起動の結果が
+            // epoch は必ず書かせる（配る前に決めた）。通番は起動ごとに1からなので、無いと前の起動の結果が
             // 今の別の出来事の帯に出得る。ソフトは出来事を取った答えで必ず epoch を受けているので、書く手間は無い
             if (string.IsNullOrEmpty(body.Epoch))
             {

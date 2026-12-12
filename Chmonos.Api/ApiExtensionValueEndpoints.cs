@@ -22,7 +22,7 @@ internal static partial class ApiEndpoints
     private static void MapExtensionValues(WebApplication app)
     {
         // 付け先ごとの URL。鍵は写しで引いた物自身の鍵に直してから場所を組む（URL の文字のまま組まない）
-        // Leftover は、商品はもう無いのに値が残った付け先を持ち主に読ませる・消させる時の鍵の作り方（商品だけ。ユーザ判断 2026-11-28）。
+        // Leftover は、商品はもう無いのに値が残った付け先を持ち主に読ませる・消させる時の鍵の作り方（商品だけ。ユーザ判断）。
         // 改変などには付けない：残った値の一覧（include=orphaned）が商品だけなので、見つけられない物を消す道だけ開けても使われない
         (string Prefix, Func<QuerySnapshot, string, ExtensionTarget> Resolve, Func<string, ExtensionTarget?>? Leftover)[] targets =
         [
@@ -252,7 +252,7 @@ internal static partial class ApiEndpoints
     /// 付け先の種類と鍵を続ける（全体は <c>[ns, "global"]</c>）。商品なら itemIds にも載せる（商品の知らせを見ている道具が拾えるように）。
     /// メモ欄は持ち主しか読めないので流さない。
     /// 呼ぶのは置き場の出来事（<see cref="ExtensionRepository.ValuesChanged"/>）だけ：API の書き込みも画面からの書き込みも移す処理も
-    /// そこを通るので、書く道ごとに呼ぶと二重に流れる（2026-11-29 に書く道ごとの呼び出しを消した）。
+    /// そこを通るので、書く道ごとに呼ぶと二重に流れる。
     /// まとめて書く口だけは命令の ChangedBy を null にして置き場の出来事を止め、種類ごとに1件にまとめて自分で流す（<see cref="PublishBatchValues"/>）
     /// </summary>
     internal static void PublishValues(ChangeFeed feed, ExtensionValueChange change, DateTimeOffset at)
@@ -276,7 +276,7 @@ internal static partial class ApiEndpoints
     /// <summary>メモ欄は持ち主のソフトだけが読める（spec「メモ欄」：秘密を入れてもほかのソフトへ漏れない）。api.json のトークンは名前空間を持たない。</summary>
     private static void RequireMemoReader(HttpContext context, string ns, string? message = null)
     {
-        // 古いトークンは、書く口と同じ scopeNotGranted で断る（口によって名前が変わると、頼んだ側が「許しを求め直せば通る」と見分けられない。ユーザ判断 2026-11-28）
+        // 古いトークンは、書く口と同じ scopeNotGranted で断る（口によって名前が変わると、頼んだ側が「許しを求め直せば通る」と見分けられない。ユーザ判断）
         if (ApiCallerInfo.Of(context).Client is null)
         {
             throw new QueryException(403, "scopeNotGranted", "持ち主のソフトだけが読める物です。ソフトごとの許しが要ります（POST /v1/clients/request で namespace を名乗って求めてください）。");
@@ -290,7 +290,7 @@ internal static partial class ApiEndpoints
 
     /// <summary>
     /// 付け先を引く。持ち主のソフトが、商品はもう無いのに値かメモ欄のファイルが残った商品を名指しした時だけ、写しに無くても通す
-    /// （読む・消すの道だけが呼ぶ。書く道は <c>resolve</c> のままで 404 にし、無い商品に値を溜めない。ユーザ判断 2026-11-28）。
+    /// （読む・消すの道だけが呼ぶ。書く道は <c>resolve</c> のままで 404 にし、無い商品に値を溜めない。ユーザ判断）。
     /// ファイルが無ければ持ち主にも今どおり 404（どんな ID にも 200 を返して「在る」と取り違えさせない）。
     /// ほかのソフトには、ファイルの有無で答えを変えない（在る事を見せない）
     /// </summary>

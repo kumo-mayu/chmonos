@@ -293,7 +293,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         lock (_lock)
         {
             // 入口でトークンを確かめた後、ここに来るまでに許しを取り消されると、消した控えを作り直して取り消したソフトを
-            // 最長30秒待たせ、控えも残していた（試験を並べた負荷で 11-27・11-30・12-01 に1回ずつ現れた）。錠の中で行が残っているかを見る。
+            // 最長30秒待たせ、控えも残していた（試験を並べた負荷で断続的に現れた）。錠の中で行が残っているかを見る。
             // 取り消しの読み直し（OnClientsChanged）も同じ錠を取るので、この後に取り消されれば、そちらが控えを外して起こす
             if (_book is { } book && book.ById(clientId) is null)
             {
@@ -450,26 +450,26 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             var subscriber = SubscriberOf(clientId);
             subscriber.SaidBye = true;
 
-            // 残っている待ちを空で返す。終わるソフトが待ちの終わりを待ってから閉じる作りだと、最長30秒閉じられない（Gemini の点検 P6・2026-12-01）
+            // 残っている待ちを空で返す。終わるソフトが待ちの終わりを待ってから閉じる作りだと、最長30秒閉じられない
             Wake(subscriber);
         }
 
         MenusChanged?.Invoke();
     }
 
-    /// <summary>起動を待つ時間。.NET・Python のソフトが起動してつなぐまで数秒の見込みで、長く待つ問い合わせの最長と同じ（ユーザ判断 2026-11-30）。</summary>
+    /// <summary>起動を待つ時間。.NET・Python のソフトが起動してつなぐまで数秒の見込みで、長く待つ問い合わせの最長と同じ（ユーザ判断）。</summary>
     public static readonly TimeSpan LaunchWait = TimeSpan.FromSeconds(MaxWaitSeconds);
 
     /// <summary>
     /// そのソフトの列に残る出来事を、起動待ちの有無を見ずに捨てる。捨てた数を返す（App が起動する時は <see cref="DropQueuedForLaunch"/> を使う）。
-    /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断 2026-11-30 の 15 A）。
+    /// 応答していないソフトの列は前の操作で、起動し直したソフトが頭から受けると古い操作が走る（ユーザ判断）。
     /// 捨てた分は、ソフトが次に取りに来た時の <c>dropped</c> に数える（あふれと同じ）。結果を受けられる押しも忘れる
     /// </summary>
     public int DropQueued(string clientId) => DropQueued(clientId, onlyWhileHeld: false);
 
     /// <summary>
     /// 起動の直前（起動待ちを持ち、起動すると決まった後）に、そのソフトの列に残る出来事を捨てる。起動待ちをまだ列へ積んでいない時だけ捨てる
-    /// （review-2026-12-04 の残りの3か所の5）。持つ前に捨てると、持てずに起動しなかった時も列を失う。
+    /// 持つ前に捨てると、持てずに起動しなかった時も列を失う。
     /// 持った後・捨てる前にソフトが取りに来ると、起動待ちの押しが列に積まれているので、それごと捨てないよう同じ錠の中で確かめる
     /// </summary>
     public int DropQueuedForLaunch(string clientId) => DropQueued(clientId, onlyWhileHeld: true);
@@ -821,7 +821,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         long seq;
         lock (_lock)
         {
-            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す。review-2026-12-04 の残りの3か所の6）
+            // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）
             if (_book is not { } now || !StillDeclared(now, clientId, menuId, where, item))
             {
                 return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
@@ -926,7 +926,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
                 }
 
                 // 外れた種類は、今購読している種類からではなく、見張りの種類すべてから今の権限で決める：購読を止めて（kinds: []）から
-                // 権限を外すと、購読中の種類には現れないまま、止める前に積んだ出来事が列に残って取れていた（Codex の点検 2026-11-13 の A2）
+                // 権限を外すと、購読中の種類には現れないまま、止める前に積んだ出来事が列に残って取れていた
                 var removed = Kinds.Where(kind => !client.Scopes.Contains(ApiScopes.WatchOf(kind))).ToList();
                 if (removed.Count == 0)
                 {

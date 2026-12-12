@@ -35,9 +35,9 @@ internal delegate Task ApiConfirmCheck();
 internal delegate Task<string?> ApiConfirmedWork();
 
 /// <summary>
-/// 元に戻せない書き込みの確かめ（ユーザ判断 2026-12-04「まとめて一回の窓だが、このソフトを信頼するのようなボタンで次からは聞かなくすることもできるようにしよう」）。
+/// 元に戻せない書き込みの確かめ（ユーザ判断：まとめて1回の窓にし、「信頼する」で次からは聞かなくできる）。
 /// 窓は許しの窓と同じ1本の列で1つずつ出す（窓を重ねない）。要求は窓を待たせず 202 と確かめの ID で答え、ソフトは <c>GET /v1/confirms/{id}</c> で結果を問い合わせる
-/// （ユーザ判断 2026-12-04「Bにしましょう」。人が答えるまで1本の要求を待たせると道具の時間切れに当たる。許しの求め・Unity へ送るのと揃える）。
+/// （ユーザ判断。人が答えるまで1本の要求を待たせると道具の時間切れに当たる。許しの求め・Unity へ送るのと揃える）。
 /// 人が許した事は列の流れの中で1つずつ行う（窓の後の照らし直しと行う事の間に、次の確かめの実行が割り込まない）。
 /// 信頼は許しの控えの行（<see cref="ApiClientRecord.Trusted"/>）に覚え、索引ではなく控えのファイルの行から読む（設定で外した直後も窓を出すように）
 /// </summary>
@@ -51,7 +51,7 @@ internal sealed partial class ApiClientRequests
 
     /// <summary>
     /// 列に積んで、まだ流れが取り出していない札の数（取り消した物の札も数える）。取り消しは札を列から抜けないので、
-    /// <see cref="_confirms"/> だけで断ると、先頭の窓を開いたまま送っては取り消す繰り返しで列が限りなく伸びる（Codex の点検 2026-12-06 の3件目）
+    /// <see cref="_confirms"/> だけで断ると、先頭の窓を開いたまま送っては取り消す繰り返しで列が限りなく伸びる
     /// </summary>
     private int _confirmTickets;
 
@@ -317,7 +317,7 @@ internal sealed partial class ApiClientRequests
                 catch (Exception exception)
                 {
                     // 許したソフトの記録（api-clients.json）を読めない（手で書き換えて壊した、など）。例外を抜けさせると、ただ1本の
-                    // 列の流れ（AskLoopAsync）が終わり、後の確かめ・許しの求め・メニューが全部止まる（Codex の点検 2026-12-06 の5件目）。
+                    // 列の流れ（AskLoopAsync）が終わり、後の確かめ・許しの求め・メニューが全部止まる。
                     // 許しを確かめられないので行わず、この確かめだけを終える
                     Core.Diagnostics.AppLog.Error("外から使う API の、確かめの前にソフトの許しを読み直す", exception);
                     Finish(entry, ConfirmStates.Failed, "commandFailed", "このソフトの許しを確認できなかったので、何も変えていません。Chmonos のログを見てください。");

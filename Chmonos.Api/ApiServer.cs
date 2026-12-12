@@ -6,9 +6,9 @@ namespace Chmonos.Api;
 
 /// <summary>
 /// 外から使う API を、アプリと同じプロセスで動かす（docs/history/headless-core-2026-10-13.md 段2）。アプリが設定でオンのときに始め、オフで止める。
-/// 前は別の実行ファイル（<c>Chmonos.Api.exe</c>）で、アプリの書き込みの門・商品の錠をすり抜けずに書き込みを足せなかった。
+/// 別の実行ファイル（<c>Chmonos.Api.exe</c>）だと、アプリの書き込みの門・商品の錠をすり抜けずに書き込みを足せない。
 /// 同じプロセスなら、商品の記録はアプリの控えと共有し（<see cref="QuerySnapshot.SharesItemCache"/>）、取り込み中の知らせも直に受ける。
-/// 外の道具はポートとトークンを <c>api.json</c> から読む（今までどおり）。
+/// 外の道具はポートとトークンを <c>api.json</c> から読む。
 /// </summary>
 public sealed class ApiServer : IAsyncDisposable
 {
@@ -50,8 +50,8 @@ public sealed class ApiServer : IAsyncDisposable
         var (app, state, sync) = await ApiHost.BuildAsync(
             new ApiHostOptions(paths.Root, settings.Port, token, settings.AllowedOrigins, Store: store, Writes: writes, Plugins: plugins),
             cancellationToken);
-        // 待ち受けを始めてから記録を書き終えるまでを1つの失敗の扱いで覆う。前は記録の保存が失敗すると、動いている待ち受けを
-        // 誰も持たないまま残し、オフにしても止まらず、古いトークンで答え続けた（点検36）
+        // 待ち受けを始めてから記録を書き終えるまでを1つの失敗の扱いで覆う。記録の保存が失敗すると、動いている待ち受けを
+        // 誰も持たないまま残し、オフにしても止まらず、古いトークンで答え続ける
         var started = false;
         try
         {
@@ -86,7 +86,7 @@ public sealed class ApiServer : IAsyncDisposable
 
     /// <summary>
     /// トークンを作り直して <c>api.json</c> に書く（止めてから呼ぶ。次に始めたときから新しいトークンで答える）。
-    /// 前は別の実行ファイルの <c>--new-token</c> だった。外の道具は api.json から読み直す
+    /// 外の道具は api.json から読み直す
     /// </summary>
     public static void RenewToken(AppPaths paths)
     {

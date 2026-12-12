@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// 保存した検索を AI に渡す形にする（docs/spec/mcp-saved-searches.md「隠した物を指す条件」・2026-12-04）。
+/// 保存した検索を AI に渡す形にする（docs/spec/mcp-saved-searches.md「隠した物を指す条件」）。
 /// 保存した検索の条件には、表示の設定で隠している商品（アバター）の ID が入り得る。ID だけ抜くと条件の意味が変わり（たいてい広がる）、
 /// AI がそれを送り返すと壊れた保存ができるので、**隠した物を指す条件はひとまとまりごと印 <see cref="MarkerKey"/> に置き換える**。
 /// 印の中は理由と条件の種類だけ（ID・名前・値を写さない）。印は API の式として読めないので、送り返されても通訳が先に断る（<see cref="RejectWithheld"/>）
@@ -14,7 +14,7 @@ internal sealed class SavedSearchShaper
     public const string MarkerKey = "withheld";
 
     /// <summary>
-    /// 中を見て隠す物を探せる条件の種類（API の <c>ConditionKinds</c> と同じ並び。2026-12-04）。ここに無い種類は伏せる（fail-closed）：
+    /// 中を見て隠す物を探せる条件の種類（API の <c>ConditionKinds</c> と同じ並び）。ここに無い種類は伏せる（fail-closed）：
     /// 後から商品の ID を持つ種類が足されたときに、見ずに通して漏らさないため
     /// </summary>
     private static readonly HashSet<string> KnownKinds = new(StringComparer.Ordinal)

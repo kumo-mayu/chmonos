@@ -119,7 +119,7 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
             : await QuerySnapshot.LoadAsync(sharedStore, cancellationToken, sharesItemCache: true);
         LoadedAt = Clock();
 
-        // 読み終えていない部分は印を空にしておく（次の見比べで印が違うと見て読み直す。点検31）
+        // 読み終えていない部分は印を空にしておく（次の見比べで印が違うと見て読み直す）
         foreach (var part in _snapshot.IncompleteParts)
         {
             _stamps[part] = null;
@@ -130,7 +130,7 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
 
     /// <summary>
     /// 読み込みの途中で出たごみ（JSON の読み込み・説明文を落とす前の記録）を片付けて、使っていないメモリを OS へ返す。
-    /// 2,000 件で専用が 120 → 111MB（2026-10-12 に測った）。全部を読んだときだけ行う（止まる時間は問題にならない）。
+    /// 2,000 件で専用が 120 → 111MB（実測）。全部を読んだときだけ行う（止まる時間は問題にならない）。
     /// アプリと同じプロセスでは行わない（画面のスレッドも止まる。読み込みのごみはアプリのふつうの片付けに任せる）
     /// </summary>
     private void Compact()
@@ -153,7 +153,7 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
             effective.Add(StoreChangeSet.Everything());
         }
 
-        // 新しい印は、読み直しが成功してから確定する（点検30）。先に確定すると、読み直しに失敗したとき
+        // 新しい印は、読み直しが成功してから確定する。先に確定すると、読み直しに失敗したとき
         // 「確かめ済み」になって、2分ごとの見比べでも読み直されず、次にファイルが変わるまで古いまま残る
         var stamps = new Dictionary<StorePart, string?>();
         foreach (var part in changes.Parts)
@@ -212,7 +212,7 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
         var reported = snapshotParts.Where(part => part is not (StorePart.Items or StorePart.Images)).ToList();
 
         // 改変も中身が変わったときだけ知らせる。読めない改変が残ると、印を確定しないので見比べのたびに読み直す。
-        // そのたびに知らせると、外の道具が同じ一覧を2分ごとに取り直し、直近1000件の記録も埋まる（点検32）
+        // そのたびに知らせると、外の道具が同じ一覧を2分ごとに取り直し、直近1000件の記録も埋まる
         if (reported.Contains(StorePart.Modifications) && SameModifications(before, after))
         {
             reported.Remove(StorePart.Modifications);
@@ -238,7 +238,7 @@ internal sealed class ApiState(AppPaths paths, Func<DateTimeOffset> clock, DataS
         LoadedAt = Clock();
         foreach (var part in snapshotParts)
         {
-            // 読み終えていない部分（読めなかったファイルを前の写しの記録で埋めた）は確定しない。次の見比べで読み直す（点検31）
+            // 読み終えていない部分（読めなかったファイルを前の写しの記録で埋めた）は確定しない。次の見比べで読み直す
             if (after.IncompleteParts.Contains(part))
             {
                 _stamps[part] = null;
@@ -320,7 +320,7 @@ internal static class ApiHost
         var sync = new StoreSync(state, feed, options.Watch);
 
         // ソフトの情報の値は見張り（items/ と直下のファイルだけ）に入らないので、置き場の出来事で流す。画面から直した値と、
-        // 商品 ID の付け替え・ショップの紐付けで移した値も同じ道で流れる（v1.3.0 の前に直す残り。ユーザ判断 2026-11-28・11-29）
+        // 商品 ID の付け替え・ショップの紐付けで移した値も同じ道で流れる（ユーザ判断）
         void OnExtensionValuesChanged(ExtensionValueChange change) => ApiEndpoints.PublishValues(feed, change, state.Clock());
         state.Store.Extensions.ValuesChanged += OnExtensionValuesChanged;
         // 仕様書（OpenAPI）はコードから作る（手で書くとコードとずれる）。答えの型の書き方は答えと同じ source generator の物
@@ -331,7 +331,7 @@ internal static class ApiHost
             document.Info.Version = ApiVersion;
             document.Info.Description = ServiceText.Notice;
 
-            // トークン（Bearer）が要ることを仕様書に載せる。仕様書から作った道具が、トークンの付け方を機械的に読めるように（点検30）。
+            // トークン（Bearer）が要ることを仕様書に載せる。仕様書から作った道具が、トークンの付け方を機械的に読めるように。
             // トークンなしで答える URL（OpenPaths）には付けない
             document.Components ??= new Microsoft.OpenApi.OpenApiComponents();
             document.Components.SecuritySchemes ??= new Dictionary<string, Microsoft.OpenApi.IOpenApiSecurityScheme>();
@@ -433,16 +433,16 @@ internal static class ApiHost
 
             context.Response.Headers.AccessControlAllowOrigin = origin.ToString();
 
-            // ページの fetch から ETag を読めるようにする（見せないと、条件付きで取り直せない。点検31）
+            // ページの fetch から ETag を読めるようにする（見せないと、条件付きで取り直せない）
             context.Response.Headers.AccessControlExposeHeaders = "ETag";
             context.Response.Headers.Vary = "Origin";
             if (HttpMethods.IsOptions(request.Method))
             {
-                // 書き込みを許しているときだけ、書く方法（PUT・PATCH・DELETE）も許す（許可したオリジンのページからは書ける。ユーザ判断 2026-10-13）
+                // 書き込みを許しているときだけ、書く方法（PUT・PATCH・DELETE）も許す（許可したオリジンのページからは書ける。ユーザ判断）
                 // 事前の確かめにはトークンが付かないので誰か分からない。古いトークンの許しか、許したソフトが1つでもあれば許す
                 // （本当に書けるかは本番の要求でトークンの権限を見る）。読み取りだけのソフトも、項目の宣言を PUT で送る（plan 44 の②）
                 context.Response.Headers.AccessControlAllowMethods = state.AllowWrites || state.Clients.All.Count > 0 ? "GET, POST, PUT, PATCH, DELETE" : "GET, POST";
-                // If-Match は拡張データの書き込みで上書きを防ぐ印（412）。許したページから送れないと、ブラウザが事前の確かめで止める（Codex 点検 2026-12-01 の 6）
+                // If-Match は拡張データの書き込みで上書きを防ぐ印（412）。許したページから送れないと、ブラウザが事前の確かめで止める
                 context.Response.Headers.AccessControlAllowHeaders = "Authorization, Content-Type, Last-Event-ID, If-None-Match, If-Match";
                 context.Response.Headers.AccessControlMaxAge = "600";
                 context.Response.StatusCode = StatusCodes.Status204NoContent;
@@ -536,7 +536,7 @@ internal static class ApiHost
 
     /// <summary>
     /// 答えの JSON（型ごとの書き方は source generator の物。実行時に型を調べない）。中身から ETag を付け、
-    /// If-None-Match が同じなら 304 を返す（外の道具が変わったかを安く確かめられるように。docs/spec/local-api.md「共通の決まり」・点検30）。
+    /// If-None-Match が同じなら 304 を返す（外の道具が変わったかを安く確かめられるように。docs/spec/local-api.md「共通の決まり」）。
     /// </summary>
     /// <param name="tag">中身から作らずに使う印（外のソフトの情報の値：答えに隠した欄を入れたかで変わらない印にし、If-Match と同じ物にする）。</param>
     public static IResult Json<T>(T value, JsonTypeInfo<T> type, string? tag = null) => new TaggedJson<T>(value, type, tag);
@@ -564,7 +564,7 @@ internal static class ApiHost
 
         /// <summary>
         /// If-None-Match の比べ方（弱い比べ方。RFC 9110 §13.1.2）：<c>W/</c> の付いた印も中身が同じなら同じと見る。<c>*</c> は何にでも当たる。
-        /// 304 を返すのは GET と HEAD だけ（POST の検索・batch には条件付きの取り直しを用意していない。点検31）。
+        /// 304 を返すのは GET と HEAD だけ（POST の検索・batch には条件付きの取り直しを用意していない）。
         /// </summary>
         private static bool Matches(Microsoft.Extensions.Primitives.StringValues header, string tag)
         {

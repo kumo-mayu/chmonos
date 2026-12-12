@@ -15,7 +15,7 @@ public sealed record RecentRef(string ItemId, string? ItemName, DateTimeOffset? 
 public sealed record RecentPage(IReadOnlyList<RecentRef> Items, int Total, string? NextCursor);
 
 /// <summary>
-/// 「最近」の足跡（<c>recent.json</c>）を読む道。書く口（<c>POST /v1/items/{id}/recent</c>）はあるのに読めなかった（2026-11-27 に出すと決めた）。
+/// 「最近」の足跡（<c>recent.json</c>）を読む道。書く口（<c>POST /v1/items/{id}/recent</c>）はあるのに読めなかった。
 /// 値は写しの <see cref="QuerySnapshot.Recent"/>＝検索の条件「最近」と同じ <see cref="RecentActivity.Times"/> で組んだ物（同じ商品の行が2つあれば新しい方）。
 /// ファイルを読み直さない：写しは recent.json の変化を見張って読み直しているので、条件の答えとこの一覧が食い違わない。
 /// </summary>

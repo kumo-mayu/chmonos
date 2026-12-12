@@ -7,7 +7,7 @@ namespace Chmonos.Query.Search;
 /// <summary>
 /// 検索の式（docs/spec/local-api-shapes.md「検索の式」）。どれか1つだけを書く：
 /// 枝は <see cref="And"/>・<see cref="Or"/>・<see cref="Not"/>、葉は <see cref="Text"/>（検索欄の記法）と <see cref="Condition"/>（画面の絞り込みの条件1つ）。
-/// 画面は条件を AND で並べるが、API はプログラムが組むので木にする（ユーザ判断 2026-10-12）。
+/// 画面は条件を AND で並べるが、API はプログラムが組むので木にする（ユーザ判断）。
 /// </summary>
 public sealed class SearchExpression
 {
@@ -30,8 +30,8 @@ public sealed class SearchExpression
 /// <summary>検索欄の記法の照らし方（画面の「対象」と大文字・小文字などの区別）。送らなければ画面の既定と同じ。</summary>
 /// <param name="Targets">探す対象（<c>name</c>・<c>shop</c>・<c>memo</c> など。検索欄の前置きと同じ名前）。</param>
 /// <param name="KanaSensitive">
-/// 既定は区別する（画面の <see cref="Core.Services.SearchOptions"/> と同じ）。前は false で、textOptions を丸ごと省けば区別するのに、
-/// targets だけ書くと黙って区別しなくなっていた（2026-11-28 の試験の点検で見つけ、ユーザ判断「おすすめで良い」で画面に揃えた）。
+/// 既定は区別する（画面の <see cref="Core.Services.SearchOptions"/> と同じ）。false だと、textOptions を丸ごと省けば区別するのに、
+/// targets だけ書くと黙って区別しなくなる（ユーザ判断で画面に揃えた）。
 /// </param>
 public sealed record TextOptionsRequest([property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Targets = null, bool CaseSensitive = false, bool WidthSensitive = false, bool KanaSensitive = true);
 

@@ -20,8 +20,8 @@ public static class PluginMenus
     public const string WhereShop = "shop";
 
     /// <summary>
-    /// 出せる場所。最初は item・selection の2つ（ユーザ判断 2026-11-12「おすすめに賛成します」）。
-    /// 2026-11-27 に file・unityPackage・modification・avatar・shop を足した（docs/spec/plugins.md「開いた画面に付いていく」）
+    /// 出せる場所。最初は item・selection の2つ（ユーザ判断）。
+    /// file・unityPackage・modification・avatar・shop もある（docs/spec/plugins.md「開いた画面に付いていく」）
     /// </summary>
     public static IReadOnlyList<string> Wheres { get; } = [WhereItem, WhereSelection, WhereFile, WhereUnityPackage, WhereModification, WhereAvatar, WhereShop];
 
@@ -465,7 +465,7 @@ public static class PluginMenus
                 }
 
                 // 商品の記録が無いアバター（名指しされただけ）は、ファイルも unitypackage も対応アバターもカテゴリも無い商品として条件に当てる。
-                // 記録が無いのを「読み込みの途中」として返すと、待っても記録は来ないので、ずっと押せないままになる（review-2026-12-04 の残りの3か所の4）
+                // 記録が無いのを「読み込みの途中」として返すと、待っても記録は来ないので、ずっと押せないままになる
                 return snapshot.ItemsById.ContainsKey(spot.Key!) ? Check(when, [spot.Key!], snapshot) : CheckWithoutRecord(when);
             case WhereFile:
                 if (spot.ItemIds.Count != 1 || !snapshot.ItemsById.TryGetValue(spot.ItemIds[0], out var owner)

@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.Mcp;
 
 /// <summary>
-/// 2026-12-04 に足した道具（docs/spec/mcp-registry.md）：統計を読む道具と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道具。
+/// 統計を読む道具と、アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーションを書く道具（docs/spec/mcp-registry.md）。
 /// 書き込みの道具は API の書き込みの種類（<see cref="Tool.WriteScope"/>）を持ち、許しを求めるときにその種類も求める。
 /// 表示の設定で隠す商品（非表示・隠す R-18）は、読む道具と同じく答えに出さず、書き込みでも名指しさせない（隠した物を AI が触れないように）
 /// </summary>

@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.Query.Search;
 
 /// <summary>
-/// 外から送られた検索の式（<c>GET /v1/saved-searches</c> の <c>search</c> と同じ形）を、保存した検索の1件へ戻す（外から使う API の保存した検索の書き込み・2026-12-04。
+/// 外から送られた検索の式（<c>GET /v1/saved-searches</c> の <c>search</c> と同じ形）を、保存した検索の1件へ戻す（外から使う API の保存した検索の書き込み。
 /// docs/spec/local-api-saved-searches.md）。<see cref="SavedSearchExport"/> の逆向き。
 ///
 /// **<see cref="SavedSearchExport"/> が出す形だけを受ける。**保存の形は「文字1つと条件の並びを AND でつなぐ」だけで、木を持たない。
