@@ -979,10 +979,15 @@
                         <!-- 透かしは欄そのものの文字で出し分ける。Query は Delay=200 の後に変わるので、それで決めると打ってから 200ms 透かしが文字に重なる -->
                         <Grid>
                             <TextBox x:Name="HubQueryBox" controls:ScreenSearchBox.IsTarget="True" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}" Height="30"
-                                     VerticalContentAlignment="Center" Padding="7,0"
+                                     VerticalContentAlignment="Center" Padding="7,0,30,0"
                                      AutomationProperties.Name="{Binding QueryPlaceholder}" />
                             <TextBlock Text="{Binding QueryPlaceholder}" Margin="10,0,0,0" Style="{StaticResource InputPlaceholder}"
                                        Visibility="{Binding Text.IsEmpty, ElementName=HubQueryBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                            <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                            <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
+                                    controls:ClearTextButton.Target="{Binding ElementName=HubQueryBox}"
+                                    ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
+                                    AutomationProperties.AutomationId="HubClearQuery" />
                         </Grid>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Content="閉じる" Style="{StaticResource SmallButton}" Height="30"

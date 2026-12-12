@@ -893,6 +893,10 @@
         置き場所は一覧の上の帯（検索・ショップ・フォルダ）か見出しの行（改変）。一覧の右下に浮かせていたときは
         影を付けていたが、狭い窓でカードの上に重なったので帯へ移した（点検 2026-09-23）。帯の中では影は要らない
     -->
+    <!--
+        どの画面の切り替えもこれ1つ（タグ・属性の管理・アバターも。2026-12-12 §4）。列の見出しの無いリスト（管理の画面・アバター）は、
+        置く ContentControl の Tag に「リスト」の吹き出しを渡す（無い画面で「列の幅をドラッグ」と言わないため）
+    -->
     <DataTemplate x:Key="ItemViewModeSwitch">
         <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6">
             <StackPanel Orientation="Horizontal">
@@ -906,7 +910,8 @@
                 <Border Width="1" Background="{DynamicResource BorderStrong}" />
                 <controls:CommandRadioButton Content="リスト" Style="{StaticResource ItemViewModeSegment}" IsChecked="{Binding IsListMode, Mode=OneWay}"
                              AutomationProperties.AutomationId="ItemViewMode.List"
-                             Command="{Binding ShowListCommand}" ToolTip="1行ずつ並べます。列の幅は見出しの境目をドラッグで変えられます">
+                             Command="{Binding ShowListCommand}"
+                             ToolTip="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}, TargetNullValue=1行ずつ並べます。列の幅は見出しの境目をドラッグで変えられます}">
                     <controls:CommandRadioButton.Tag>
                         <CornerRadius>0,5,5,0</CornerRadius>
                     </controls:CommandRadioButton.Tag>

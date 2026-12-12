@@ -404,7 +404,7 @@
                     </Grid>
                     <Grid Width="220"
                           Visibility="{Binding Archive.ShowsNameFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                        <TextBox x:Name="ArchiveFilterBox" controls:ScreenSearchBox.IsTarget="True" Padding="6,3" VerticalAlignment="Center"
+                        <TextBox x:Name="ArchiveFilterBox" controls:ScreenSearchBox.IsTarget="True" Padding="6,3,28,3" VerticalAlignment="Center"
                                  AutomationProperties.AutomationId="InboxArchiveFilter" AutomationProperties.Name="商品名で絞る"
                                  Text="{Binding Archive.NameFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                         <TextBlock Text="商品名で絞る" IsHitTestVisible="False"
@@ -421,6 +421,11 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                        <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                        <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
+                                controls:ClearTextButton.Target="{Binding ElementName=ArchiveFilterBox}"
+                                ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
+                                AutomationProperties.AutomationId="InboxArchiveClearFilter" />
                     </Grid>
                 </StackPanel>
             </controls:SplitRowPanel>

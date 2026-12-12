@@ -66,11 +66,12 @@ public partial class SearchAddBox : UserControl
         set => SetValue(ShowsSyntaxHintProperty, value);
     }
 
-    // 「?」は幅 22＋右の空き 5。打った文字が「?」の下に潜らないよう、その分だけ右を空ける
+    // 「?」は幅 22＋右の空き 5、× は約 22。打った文字が「?」と × の下に潜らないよう、その分だけ右を空ける（× は「?」の左）
     private void ApplySyntaxHint(bool shows)
     {
         SyntaxHint.Visibility = shows ? Visibility.Visible : Visibility.Collapsed;
-        Input.Padding = shows ? new Thickness(8, 0, 32, 0) : new Thickness(8, 0, 8, 0);
+        ClearButton.Margin = shows ? new Thickness(0, 0, 30, 0) : new Thickness(0, 0, 5, 0);
+        Input.Padding = shows ? new Thickness(8, 0, 56, 0) : new Thickness(8, 0, 30, 0);
         Watermark.Margin = shows ? new Thickness(10, 0, 32, 0) : new Thickness(10, 0, 0, 0);
     }
 

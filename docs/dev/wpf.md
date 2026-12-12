@@ -9,6 +9,7 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
 - 暗黙の `Button` の型を写して色だけ変えない（写すと土台を直しても届かない）。乗せたときの地・枠の色は添付プロパティ `ButtonColors.HoverBackground`・`HoverBorderBrush` を `BasedOn` したスタイルで差し替える（`PrimaryButton`。2026-11-10）
 - **字の大きさは段の資源を使う**（ユーザ判断 2026-11-10。`App.xaml` の `FontSize*`）：札 `FontSizeBadge` 10・注記 `FontSizeCaption` 11・小さめの本文 `FontSizeSmall` 12・本文 `FontSizeBody` 13（TextBlock の既定）・見出し `FontSizeHeading` 14・画面の題 `FontSizeTitle` 20。
   新しく書く所と、用事で触った画面から寄せる（直書きが 10〜14 に9段あった。全画面をいっぺんには寄せない）。段に無い 10.5・11.5・12.5 は、触ったときに役目で近い段へ寄せる。決まった型（`SmallButton` の 11.5 など）は型の中で直す
+- **画面をまたいで同じ役目の部品は1つの型を使う**（Gemini の画面のレビュー §4・2026-12-12）。カード／リストの切り替えは `ItemViewModeSwitch`（`ItemCardResources.xaml`）を `ContentControl` に載せる。列の見出しの無いリスト（タグ・属性の管理・アバター）は `Tag` に「リスト」の吹き出しを渡す。見出しのお気に入りの星は `FavoriteStar`（名前の段の横・22）と `FavoriteStarCompact`（1行の見出し・17）（`App.xaml`）。カードの星は Tab で止めないので入れない
 - `DockPanel` の子は既定で `Dock="Left"` に落ちる。`Dock="Bottom"` の子は**書いた順に下から積む**（ナビの帯が「設定」の下に出た。帯は「設定」のボタンより後に書く）
 - `ContentControl` に見た目（`ContentTemplate`）を当てる前に中身を渡すと、型の名前を出す文字の部品が作られて見える
 - **リストの行の型は `ListRowBase` を `BasedOn` で継ぐ**（`ItemListRowStyle`・`MemberListRowStyle`）。写して増やさない。押す動き（`EventSetter`）は継ぐ側に残す：改変の行は名前と右端のボタンだけが押せるので、行全体の押す動きまで共有しない。
@@ -157,7 +158,7 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
 付け方の決まりは `docs/spec/ui-input.md`「読み上げの名前」。ここは踏んだ形（2026-09-30。どれも見えない窓に載せて、UI Automation の側から木を書き出して確かめた）。
 
 - **素の `Border`・`TextBlock` は、押す動き（`MouseLeftButtonUp`・`MouseBinding`）と `AutomationProperties.Name` を付けても UI Automation に出ない。**
-  名前だけ付いていて探せなかった（商品ページ・編集画面の星）。`Controls/PressableBorder` に替える——見た目は `Border` のままで、型が Button・Invoke を持つ部品として出る。
+  名前だけ付いていて探せなかった（商品ページ・編集画面の星）。`Controls/PressableBorder` に替える——見た目は `Border` のままで、型が Button・Invoke を持つ部品として出る（星はその後 2026-12-12 に `FavoriteStar` の型のボタンへ揃えた）。
   文字の ✕ は、大きさを持たない `PressableBorder` で包む（余白・手の形・吹き出しは枠へ移す）。コマンドが今は実行できないときは「押せない」と出る
 - **素の `ItemsControl` は行を「データの項目」として出し、名前は行の `ToString()`（行の型の名前）になる。値の等しい行は1つにまとめられ**、
   2つめ以降の中のボタンが見えない（同じ文字列3行で、見えたボタンは1つ。等しい `record` も同じ）。繰り返しの一覧は `Controls/ContentItemsControl`。

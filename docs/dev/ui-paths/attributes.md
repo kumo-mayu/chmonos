@@ -120,7 +120,7 @@ flowchart LR
 | 削除 | 右の札の右上 | クリック | 確認して削除 | 選んでいる時 | — `AttributeManageView.xaml:305` |
 | メモ | 右の札 | 打つ | 打ち止めて保存 | 選んでいる時 | — `AttributeManageView.xaml:315` |
 | 三角（この属性を持つ商品） | 商品の札 | クリック | 商品を開閉 | 評価が無いと押せない | `AttributeItemsToggle` `AttributeManageView.xaml:332` |
-| カード・リスト | 商品の札 | クリック | 商品の並べ方 | 評価が無いと押せない | — `AttributeManageView.xaml:343-348` |
+| カード・リスト | 商品の札 | クリック | 商品の並べ方（検索と同じ切り替えの部品） | 評価が無いと押せない | ItemViewMode.Cards／List `AttributeManageView.xaml:370` |
 | 高い順・低い順 | 商品の札 | クリック | 値の向き | 同上 | — `AttributeManageView.xaml:354-357` |
 | 「…」 | 商品の札の見出しの行 | クリック・↓ | 並び方と値の見せ方のメニュー（次の2行）。今の値に印 | 同上 | AttributeItemsMenu |
 | 「…」→ 縦に並べる・横に並べる | 「…」のメニュー | クリック | 並ぶ向き。カードの間は押せず、吹き出し「カードは横に並びます。リストにすると選べます。」 | 同上 | AttributeItemsFlowVertical・Horizontal |

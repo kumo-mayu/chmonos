@@ -51,7 +51,7 @@
                     -->
                     <Grid VerticalAlignment="Center">
                         <TextBox x:Name="ShopFilterBox" controls:ScreenSearchBox.IsTarget="True" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" MaxLength="500"
-                                 Width="130" Padding="9,5" BorderBrush="{DynamicResource BorderStrong}"
+                                 Width="130" Padding="9,5,30,5" BorderBrush="{DynamicResource BorderStrong}"
                                  AutomationProperties.Name="ショップを探す"
                                  ToolTip="スペースで両方、-で除く、&quot;&quot;でひとまとまり、ORでどちらか" />
                         <TextBlock Text="{Binding SearchPlaceholder}" Margin="12,0,0,0" VerticalAlignment="Center"
@@ -67,6 +67,11 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
+                        <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                        <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
+                                controls:ClearTextButton.Target="{Binding ElementName=ShopFilterBox}"
+                                ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
+                                AutomationProperties.AutomationId="ShopsClearFilter" />
                     </Grid>
                     <!--
                         探す対象（ユーザ指示 2026-09-16：ショップ名とメモ）。最後の1つは外せない。

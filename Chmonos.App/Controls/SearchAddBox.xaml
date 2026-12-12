@@ -14,7 +14,7 @@
                     Margin="6,0,0,0" Height="30" Click="OnAddClick" IsEnabled="False"
                     AutomationProperties.AutomationId="SearchAddBoxAdd" />
             <Grid>
-                <TextBox x:Name="Input" Height="30" VerticalContentAlignment="Center" Padding="8,0" MaxLength="500"
+                <TextBox x:Name="Input" Height="30" VerticalContentAlignment="Center" Padding="8,0,30,0" MaxLength="500"
                          BorderBrush="{DynamicResource BorderStrong}"
                          Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                          TextChanged="OnTextChanged" PreviewKeyDown="OnInputKeyDown" />
@@ -23,6 +23,11 @@
                 <!-- 書き方の「?」（ShowsSyntaxHint）。検索画面の欄と同じく欄の右端に置き、欄の文字はその幅だけ右を空ける -->
                 <controls:SearchSyntaxHint x:Name="SyntaxHint" IsButton="True" Visibility="Collapsed"
                                            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" />
+                <!-- 打った文字を消す ×（ほかの検索欄と同じ。「?」があるときはその左。位置は ApplySyntaxHint） -->
+                <Button x:Name="ClearButton" HorizontalAlignment="Right" Margin="0,0,5,0" FontSize="13"
+                        Style="{StaticResource ClearFieldButton}" controls:ClearTextButton.Target="{Binding ElementName=Input}"
+                        ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
+                        AutomationProperties.AutomationId="SearchAddBoxClear" />
             </Grid>
         </DockPanel>
 

@@ -157,7 +157,7 @@ flowchart LR
 | 「すべて折りたたむ」「すべて広げる」 | 「商品説明」の右上 | クリック | 全部の節 | 見出しのある説明 | ItemToggleAllSections・ItemView.xaml:501 |
 | 説明文・メモの字とリンク | 左の列・右の列 | クリック・なぞる・右クリック・中クリック | リンクを開く（中クリックはいつもブラウザ）・コピー・登録 | 説明・メモがある時 | —・Controls/TextMenu.cs |
 | 「動画」の三角・動画の絵 | 左の列 | クリック | 欄を開く・ブラウザで YouTube | 動画がある時 | ItemVideosExpander／ItemVideoOpen・ItemVideosPanel.xaml:25,41 |
-| 星 | 名前の枠 | クリック・Enter | お気に入り | いつも | ItemFavorite・ItemView.xaml:570 |
+| 星 | 名前の枠 | クリック・Enter | お気に入り | いつも | ItemFavorite・ItemView.xaml:602（型は App.xaml の FavoriteStar） |
 | 商品名 | 名前の枠 | なぞる | 選んで写す | いつも | ItemName・ItemView.xaml:590 |
 | ショップ名 | 名前の枠 | クリック・なぞる・中クリック | ショップの画面へ（中クリックは BOOTH のショップのページ） | いつも | ItemShopLink・ItemView.xaml:610 |
 | 「ID …」 | 名前の枠 | クリック・中クリック | ID をコピー（中クリックは BOOTH の商品ページ） | いつも | ItemIdCopy・ItemView.xaml:624 |
