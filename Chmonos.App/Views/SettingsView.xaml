@@ -141,7 +141,7 @@
                 </ListBox>
             </Border>
 
-        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24">
             <StackPanel x:Name="SectionsPanel" MaxWidth="{StaticResource ReadingMaxWidth}">
 
                 <!-- 探して0件のとき（ui-empty-and-errors.md の「探して0件」：当てはまらなかったことと、直し方） -->
