@@ -23,6 +23,18 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 幅 130 の狭い欄に字を入れたとき、右端の × が字に重ならず収まるか（§4 で全部の検索欄に × を付けた。2026-12-12）
+        new Scene("shops-filter-typed", "ショップ一覧：絞る欄に字を入れた所（右端の ×）", async context =>
+        {
+            var (main, root) = await OpenLibraryAsync(context);
+            main.ShowShops();
+            var shops = context.Screen<ShopsViewModel>();
+            await SceneContext.UntilAsync(() => shops.Rows.Sum(row => row.Cards.Count) == 2, "ショップのカードが並ぶ");
+            shops.FilterText = "作り物のショップの長い名前";
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         // ショップ画面（そのショップの商品のカード）の場面は作っていない。開くとショップのページを BOOTH へ取りに行く
         // （台は通信を止めてあるので届かないが、失敗が続いて画面が落ち着かず、同じ絵にならない）。一覧の作りは検索と同じ
 
