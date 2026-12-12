@@ -106,7 +106,8 @@
         <!-- ショップの見出しと集計 -->
         <Border x:Name="NameBorder" DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-            <Grid Margin="24,20">
+            <!-- 幅900で名前と集計が重なったので、入り切らなければ集計を次の行へ送る。名前は省略しないので左は全部の幅を要る扱いにする -->
+            <controls:SplitRowPanel Margin="24,20" MinLeftWidth="100000" Gap="16">
                 <StackPanel Orientation="Horizontal">
                     <Border Width="72" Height="72" CornerRadius="12" ClipToBounds="True"
                             Background="{DynamicResource AccentSoft}">
@@ -181,7 +182,7 @@
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>
-            </Grid>
+            </controls:SplitRowPanel>
         </Border>
 
         <!--
