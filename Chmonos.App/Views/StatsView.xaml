@@ -437,7 +437,7 @@
                                                                 年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
                                                             -->
                                                             <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
-                                                                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="10"
+                                                                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="{StaticResource FontSizeBadge}"
                                                                            Foreground="{DynamicResource TextMuted}" Canvas.Left="2" />
                                                             </Canvas>
                                                             <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" Height="18"
@@ -997,7 +997,7 @@
                                                                                     Background="{DynamicResource Accent}" />
                                                                         </Grid>
                                                                         <!-- 値ごとに1本のときだけ、棒の下に値を出す -->
-                                                                        <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource Caption}" FontSize="10"
+                                                                        <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource Caption}" FontSize="{StaticResource FontSizeBadge}"
                                                                                    HorizontalAlignment="Center" Margin="0,3,0,0"
                                                                                    Visibility="{Binding ValueLabel, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
                                                                     </StackPanel>

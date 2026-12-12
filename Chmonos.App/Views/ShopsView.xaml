@@ -226,7 +226,7 @@
                                                 <TextBlock Text="{Binding LastAcquiredText}" Style="{StaticResource Mono}"
                                                            FontSize="11.5" />
                                                 <!-- ファイルの日付で代えたものは、手入力と同じ顔で出さない -->
-                                                <TextBlock Text="※" FontSize="10" Foreground="{DynamicResource TextFaint}"
+                                                <TextBlock Text="※" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextFaint}"
                                                            Margin="3,0,0,0" VerticalAlignment="Center"
                                                            Visibility="{Binding LastAcquiredIsFallback, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                             </StackPanel>

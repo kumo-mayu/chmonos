@@ -267,7 +267,7 @@
                                                     <WrapPanel Style="{StaticResource FileRowFlow}" Margin="0,-2">
                                                         <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Margin="0,0,7,0">
-                                                            <TextBlock Text="フォルダ" FontSize="10" Foreground="{DynamicResource AccentText}" />
+                                                            <TextBlock Text="フォルダ" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}" />
                                                         </Border>
                                                         <!-- 名前を押すとエクスプローラで開く。場所は乗せたときに出す（ユーザ指示 2026-09-19） -->
                                                         <Button Content="{Binding Name}" Style="{StaticResource FileNameLink}" VerticalAlignment="Center" Margin="0,0,8,0"
@@ -308,7 +308,7 @@
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Margin="0,0,8,0"
                                                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                 ToolTip="移した場合は、「探す…」で移した先から探せます。">
-                                                            <TextBlock Text="見つかりません" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                            <TextBlock Text="見つかりません" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                         </Border>
                                                     </WrapPanel>
                                                     <!-- zipが入ったら教える。放っておくと容量が二重に数えられる -->
@@ -429,24 +429,24 @@
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             ToolTip="zipを開けませんでした。ダウンロードし直してください。"
                                                             Visibility="{Binding ShowsBrokenArchive, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="壊れたzip" FontSize="10" Foreground="{DynamicResource Bad}" />
+                                                        <TextBlock Text="壊れたzip" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Bad}" />
                                                     </Border>
                                                     <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             ToolTip="この商品から外したファイルです。所持や容量には数えません。"
                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="外したファイル" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                        <TextBlock Text="外したファイル" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             Visibility="{Binding HasVariationLabel, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="{Binding VariationLabel}" FontSize="10" Foreground="{DynamicResource AccentText}" />
+                                                        <TextBlock Text="{Binding VariationLabel}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}" />
                                                     </Border>
                                                     <TextBlock Text="{Binding SizeText}" Style="{StaticResource MonoDim}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center" />
                                                     <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             Visibility="{Binding HasMultiplePaths, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="{Binding DuplicateNote}" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                        <TextBlock Text="{Binding DuplicateNote}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
                                                         見つからないファイル（取り込みで読み直したら、記録の場所がどれも無かった）。直し方を言う（動線の点検 D7）。
@@ -456,7 +456,7 @@
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             ToolTip="{Binding MissingTip}">
-                                                        <TextBlock Text="見つかりません" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                        <TextBlock Text="見つかりません" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </Border>
                                                     <!--
                                                         つながっていないドライブの上にしか場所が無いファイル。取り込みがそこのパスを残すのと同じく、
@@ -466,7 +466,7 @@
                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Style="{StaticResource DetachedDim}" Margin="0,0,8,0"
                                                             Visibility="{Binding IsOnDetachedDrive, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             ToolTip="ドライブをつなぐと開けます。">
-                                                        <TextBlock Text="取り外しているドライブ" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                        <TextBlock Text="取り外しているドライブ" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
                                                         権限が無い・ドライブが答えないで、在るとも無いとも言えないファイル（2026-10-05・MB-B）。記録には「無い」と書かないので
@@ -477,7 +477,7 @@
                                                             Visibility="{Binding IsUnverifiable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             AutomationProperties.AutomationId="ItemFileUnverifiable"
                                                             ToolTip="フォルダを読む権限があるか確認してください。">
-                                                        <TextBlock Text="確認できません" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                        <TextBlock Text="確認できません" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </Border>
                                                     <!--
                                                         同じ場所で新しい版に置き換わった古い版（2026-10-05・点検の8）。探して見つかる物ではないので「見つかりません」と分け、
@@ -488,7 +488,7 @@
                                                             Visibility="{Binding IsOldVersion, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             AutomationProperties.AutomationId="ItemFileOldVersion"
                                                             ToolTip="同じ名前の新しい版で上書きされました。">
-                                                        <TextBlock Text="古い版" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                        <TextBlock Text="古い版" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
                                                         開く操作は名前のすぐ横に、1つのボタンにまとめる（ユーザ判断 2026-09-19：右端に並ぶと、名前を読んでから
@@ -536,7 +536,7 @@
                                                                         <ControlTemplate TargetType="ToggleButton">
                                                                             <Border x:Name="Face" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
                                                                                     BorderThickness="1" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                                                                <TextBlock Text="情報 ▾" FontSize="10" Foreground="{DynamicResource AccentText}" />
+                                                                                <TextBlock Text="情報 ▾" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}" />
                                                                             </Border>
                                                                             <ControlTemplate.Triggers>
                                                                                 <Trigger Property="IsMouseOver" Value="True">

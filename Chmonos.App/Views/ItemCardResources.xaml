@@ -177,7 +177,7 @@
             <!-- 区切りを絞っている場合でも、全体で何枚あるかが分かるようにする -->
             <Border Background="{DynamicResource ImageScrim}" CornerRadius="9" Padding="7,1"
                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8">
-                <TextBlock Text="{Binding CounterText}" FontSize="10" Foreground="{DynamicResource OnImage}" />
+                <TextBlock Text="{Binding CounterText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource OnImage}" />
                 <!-- 画像が1枚だと文字が空になり、余白だけの黒い丸が出ていた（U11）。空なら出さない -->
                 <Border.Style>
                     <Style TargetType="Border">
@@ -330,7 +330,7 @@
                     -->
                     <controls:StatusBadge x:Name="Frame" Background="{DynamicResource UnreadSoft}" BorderBrush="{DynamicResource UnreadBorder}"
                             BorderThickness="1" CornerRadius="9" Padding="7,1">
-                        <TextBlock Text="更新あり" FontSize="10" Foreground="{DynamicResource Unread}" />
+                        <TextBlock Text="更新あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Unread}" />
                     </controls:StatusBadge>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -351,12 +351,12 @@
         <Border Background="{DynamicResource PeekBack}" Padding="10,8">
             <StackPanel>
                 <StackPanel Visibility="{Binding HasTags, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="ユーザータグ" FontSize="10" Height="14" Foreground="{DynamicResource PeekLabel}" />
+                    <TextBlock Text="ユーザータグ" FontSize="{StaticResource FontSizeBadge}" Height="14" Foreground="{DynamicResource PeekLabel}" />
                     <TextBlock Text="{Binding TagsText}" FontSize="11" Foreground="{DynamicResource OnImage}" TextWrapping="Wrap"
                                LineHeight="15" LineStackingStrategy="BlockLineHeight" MaxHeight="30" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasBars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="属性" FontSize="10" Height="14" Foreground="{DynamicResource PeekLabel}" />
+                    <TextBlock Text="属性" FontSize="{StaticResource FontSizeBadge}" Height="14" Foreground="{DynamicResource PeekLabel}" />
                     <controls:ContentItemsControl ItemsSource="{Binding Bars}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -371,13 +371,13 @@
                                     <Border Grid.Column="1" Width="{Binding TrackWidth}" Height="5" CornerRadius="2.5" Background="{DynamicResource PeekTrack}" VerticalAlignment="Center">
                                         <Border Width="{Binding BarWidth}" HorizontalAlignment="Left" CornerRadius="2.5" Background="{DynamicResource PeekBar}" />
                                     </Border>
-                                    <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="10" Foreground="{DynamicResource OnImage}"
+                                    <TextBlock Grid.Column="2" Text="{Binding ValueText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource OnImage}"
                                                HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </controls:ContentItemsControl>
-                    <TextBlock Text="{Binding MoreText}" FontSize="10" Height="15" Foreground="{DynamicResource PeekLabel}"
+                    <TextBlock Text="{Binding MoreText}" FontSize="{StaticResource FontSizeBadge}" Height="15" Foreground="{DynamicResource PeekLabel}"
                                Visibility="{Binding HasMore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Height="15" Margin="0,6,0,0"
@@ -490,13 +490,13 @@
                                                     <controls:StatusBadge controls:BadgeOverflowPanel.Label="所持"
                                                             Style="{StaticResource BadgeGood}"
                                                             Visibility="{Binding IsOwned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="所持" FontSize="10" Foreground="{DynamicResource Good}" />
+                                                        <TextBlock Text="所持" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Good}" />
                                                     </controls:StatusBadge>
                                                     <controls:StatusBadge controls:BadgeOverflowPanel.Label="未編集"
                                                             Style="{StaticResource BadgeWarn}"
                                                             controls:BadgeOverflowPanel.Tip="まだユーザータグを付けていません"
                                                             Visibility="{Binding NeedsEdit, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="未編集" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                        <TextBlock Text="未編集" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </controls:StatusBadge>
                                                     <!-- 要確認に未読の更新がある。入れるのはショップの画面だけ（ユーザ判断 2026-09-27） -->
                                                     <Button controls:BadgeOverflowPanel.Label="更新あり" Style="{StaticResource UpdateBadgeButton}"
@@ -510,13 +510,13 @@
                                                             Style="{StaticResource BadgeAccent}"
                                                             controls:BadgeOverflowPanel.Tip="取り込みの途中です。対応アバターの検出が終わると編集できます"
                                                             Visibility="{Binding IsAwaitingDetection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="取り込み中" FontSize="10" Foreground="{DynamicResource Accent}" />
+                                                        <TextBlock Text="取り込み中" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Accent}" />
                                                     </controls:StatusBadge>
                                                     <controls:StatusBadge controls:BadgeOverflowPanel.Label="{Binding MissingBadgeText}"
                                                             Style="{StaticResource BadgeBad}"
                                                             controls:BadgeOverflowPanel.Tip="{Binding MissingBadgeTip}"
                                                             Visibility="{Binding HasMissingFile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="{Binding MissingBadgeText}" FontSize="10" Foreground="{DynamicResource Bad}" />
+                                                        <TextBlock Text="{Binding MissingBadgeText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Bad}" />
                                                     </controls:StatusBadge>
                                                 </controls:BadgeOverflowPanel>
                                             </Grid>
@@ -1232,16 +1232,16 @@
                 <!-- 左から字の少ない順（カードと同じ。未所持は所持と同じ所。ユーザ判断 2026-10-06）。リストは折り返すので丸にはしないが、読む順をカードとそろえる -->
                 <Border Style="{StaticResource BadgeGood}" Margin="0,1,4,1"
                         Visibility="{Binding IsOwned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="所持" FontSize="10" Foreground="{DynamicResource Good}" />
+                    <TextBlock Text="所持" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Good}" />
                 </Border>
                 <Border Style="{StaticResource BadgeBad}" Margin="0,1,4,1"
                         ToolTip="手元にファイルがありません"
                         Visibility="{Binding IsOwned, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未所持" FontSize="10" Foreground="{DynamicResource Bad}" />
+                    <TextBlock Text="未所持" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Bad}" />
                 </Border>
                 <Border Style="{StaticResource BadgeWarn}" Margin="0,1,4,1" ToolTip="まだユーザータグを付けていません"
                         Visibility="{Binding NeedsEdit, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未編集" FontSize="10" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="未編集" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <Button Style="{StaticResource UpdateBadgeButton}" Margin="0,1,4,1"
                         Command="{Binding ShowUpdateCommand}"
@@ -1252,18 +1252,18 @@
                 <Border Style="{StaticResource BadgeAccent}" Margin="0,1,4,1"
                         ToolTip="取り込みの途中です。対応アバターの検出が終わると編集できます"
                         Visibility="{Binding IsAwaitingDetection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="取り込み中" FontSize="10" Foreground="{DynamicResource Accent}" />
+                    <TextBlock Text="取り込み中" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Accent}" />
                 </Border>
                 <!-- カードの襷「取り外し中」と同じ意味。襷と同じ灰色（無くなったのではない）。所持のまま印だけ足すので、所持の札と並ぶ。字数順で取り込み中の次 -->
                 <Border Style="{StaticResource BadgeBase}" Margin="0,1,4,1" BorderBrush="{DynamicResource DetachedFill}"
                         ToolTip="手元のファイルが、今つながっていないドライブにあります"
                         Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="取り外し中" FontSize="10" Foreground="{DynamicResource DetachedFill}" />
+                    <TextBlock Text="取り外し中" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource DetachedFill}" />
                 </Border>
                 <Border Style="{StaticResource BadgeBad}" Margin="0,1,4,1"
                         ToolTip="{Binding MissingBadgeTip}"
                         Visibility="{Binding HasMissingFile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="{Binding MissingBadgeText}" FontSize="10" Foreground="{DynamicResource Bad}" />
+                    <TextBlock Text="{Binding MissingBadgeText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Bad}" />
                 </Border>
             </WrapPanel>
             <StackPanel Orientation="Horizontal"
@@ -1273,7 +1273,7 @@
                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
                         ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未確定あり" FontSize="10" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
             </StackPanel>
         </Grid>

@@ -95,7 +95,7 @@
                         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}" BorderThickness="1"
                                 CornerRadius="8" Padding="6,0" Margin="0,0,6,0" ToolTip="{Binding UnresolvedBadgeTip}"
                                 Visibility="{Binding HasUnresolvedBadge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <TextBlock Text="{Binding UnresolvedBadgeText}" FontSize="10" Foreground="{DynamicResource Warn}" />
+                            <TextBlock Text="{Binding UnresolvedBadgeText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                         </Border>
                         <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
                     </StackPanel>
@@ -124,7 +124,7 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Border Style="{StaticResource BadgeWarn}" CornerRadius="8" Padding="6,0"
                         Visibility="{Binding HasMissingText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="{Binding MissingText}" FontSize="10" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="{Binding MissingText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <!-- 押すと移る札（前の下線の文字と同じ命令・同じ ID） -->
                 <Button AutomationProperties.AutomationId="FolderRowShowOther" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のほかの場所へ移る}" Style="{StaticResource HubLink}" Margin="4,0,0,0"
@@ -132,7 +132,7 @@
                         Command="{Binding DataContext.ShowOtherCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                         CommandParameter="{Binding}" ToolTip="同じ中身のファイルが置いてある、もう1つの場所へ移ります">
                     <Border Style="{StaticResource BadgeAccent}" CornerRadius="8" Padding="6,0">
-                        <TextBlock Text="{Binding OthersText}" FontSize="10" Foreground="{DynamicResource Accent}" />
+                        <TextBlock Text="{Binding OthersText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Accent}" />
                     </Border>
                 </Button>
             </StackPanel>
@@ -171,7 +171,7 @@
                             CornerRadius="4" Background="{DynamicResource SurfaceAlt}" ClipToBounds="True"
                             ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right">
                         <Grid>
-                            <TextBlock Text="{Binding Initial}" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                            <TextBlock Text="{Binding Initial}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
                         </Grid>

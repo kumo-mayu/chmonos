@@ -60,7 +60,7 @@
                                             <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
                                                     ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                                                     Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <TextBlock Text="未確定あり" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                             </Border>
                                         </WrapPanel>
                                     </StackPanel>
@@ -94,11 +94,11 @@
                 <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                         ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未確定あり" FontSize="10" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0"
                         Visibility="{Binding IsOffline, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="取り外しているか、見つかりません" FontSize="11" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="取り外しているか、見つかりません" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource Warn}" />
                 </Border>
             </StackPanel>
 

@@ -41,7 +41,7 @@
                         ToolTip="{Binding StateTip}"
                         AutomationProperties.AutomationId="EditVariationTargetState"
                         Visibility="{Binding StateText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}">
-                    <TextBlock Text="{Binding StateText}" FontSize="10" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="{Binding StateText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <controls:SuggestBox DockPanel.Dock="Right" Width="210" Source="{Binding Suggestions}" CommitCommand="{Binding AddCommand}"
                                      IconSelector="{Binding IconSelector}" HoverIconSelector="{Binding HoverIconSelector}" InfoSelector="{Binding InfoSelector}" GroupHeadings="{Binding GroupHeadings}"
@@ -67,7 +67,7 @@
                                             <Border.InputBindings>
                                                 <MouseBinding MouseAction="LeftClick" Command="{Binding RemoveCommand}" />
                                             </Border.InputBindings>
-                                            <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource ChipRemove}" />
+                                            <TextBlock Text="✕" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource ChipRemove}" />
                                         </controls:PressableBorder>
                                     </StackPanel>
                                 </Border>
@@ -827,7 +827,7 @@
                                                                                                 RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                                                       CommandParameter="{Binding}" />
                                                                     </Border.InputBindings>
-                                                                    <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource ChipRemove}" />
+                                                                    <TextBlock Text="✕" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource ChipRemove}" />
                                                                 </controls:PressableBorder>
                                                             </StackPanel>
                                                         </Border>
@@ -940,7 +940,7 @@
                                     <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                                             ToolTip="買ったバリエーションにチェックを付けてください。"
                                             Visibility="{Binding IsPurchaseUnselected, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <TextBlock Text="未選択" FontSize="11" Foreground="{DynamicResource Warn}" />
+                                        <TextBlock Text="未選択" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource Warn}" />
                                     </Border>
                                 </StackPanel>
                             </Expander.Header>
@@ -972,7 +972,7 @@
                                                             <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                                     BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0"
                                                                     Visibility="{Binding IsGone, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                <TextBlock Text="BOOTHに現存しない" FontSize="10" Foreground="{DynamicResource TextFaint}" />
+                                                                <TextBlock Text="BOOTHに現存しない" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextFaint}" />
                                                             </Border>
                                                             <!-- 畳んだ（買っていない）行は、チェック・名前・今の価格の1行（ユーザ判断 2026-12-11・E1）。開いた行は下の段に「現在」を出す -->
                                                             <TextBlock Text="{Binding ListPriceText, StringFormat=現在 {0}}" Style="{StaticResource Caption}"
@@ -1133,7 +1133,7 @@
                                     <Border DockPanel.Dock="Right" Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                                             ToolTip="ファイルごとにバリエーションを選んでください。"
                                             Visibility="{Binding IsFileSortUnselected, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <TextBlock Text="未選択" FontSize="11" Foreground="{DynamicResource Warn}" />
+                                        <TextBlock Text="未選択" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource Warn}" />
                                     </Border>
                                     <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="バリエーション分け" FontWeight="Bold" FontSize="13" /><Run Text="{Binding FileSortHeaderNote, Mode=OneWay}" FontSize="11" Foreground="{DynamicResource TextFaint}" /></TextBlock>
                                 </DockPanel>
@@ -1172,7 +1172,7 @@
                                                     <Border DockPanel.Dock="Left" Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                                             BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="0,2,7,0" VerticalAlignment="Top"
                                                             Visibility="{Binding IsUnassigned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <TextBlock Text="未指定" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                        <TextBlock Text="未指定" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </Border>
                                                     <!-- ファイル名は切らずに折り返す -->
                                                     <TextBlock Text="{Binding Name}" Style="{StaticResource Mono}" FontSize="11.5"
@@ -1245,7 +1245,7 @@
                                                                             <Border.InputBindings>
                                                                                 <MouseBinding MouseAction="LeftClick" Command="{Binding UnlinkCommand}" />
                                                                             </Border.InputBindings>
-                                                                            <TextBlock Text="✕" FontSize="10" Foreground="{DynamicResource ChipRemove}" />
+                                                                            <TextBlock Text="✕" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource ChipRemove}" />
                                                                         </controls:PressableBorder>
                                                                     </StackPanel>
                                                                 </Border>
@@ -1265,7 +1265,7 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,16" />
 
                         <!-- メモ・入手日・その他 -->
-                        <TextBlock Text="メモ" FontWeight="Bold" FontSize="13" Margin="0,0,0,8" />
+                        <TextBlock Text="メモ" FontWeight="Bold" Margin="0,0,0,8" />
                         <TextBox MaxLength="10000" Text="{Binding Memo, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
                                  AutomationProperties.AutomationId="EditMemo" AutomationProperties.Name="メモ"
                                  TextWrapping="Wrap" MinHeight="72" Padding="9,7" VerticalScrollBarVisibility="Auto" />

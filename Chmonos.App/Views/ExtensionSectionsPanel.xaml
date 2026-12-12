@@ -194,7 +194,7 @@
                                                                             <Border Background="{DynamicResource ChipBack}" BorderBrush="{DynamicResource ChipBorder}"
                                                                                     BorderThickness="1" CornerRadius="10" Padding="9,2" Margin="0,0,6,4" ToolTip="{Binding Tip}"
                                                                                     Visibility="{Binding IsPlain, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                                <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource ChipText}" />
+                                                                                <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource ChipText}" />
                                                                             </Border>
                                                                             <controls:PressableBorder Background="{DynamicResource ChipBack}" BorderBrush="{DynamicResource ChipBorder}"
                                                                                     BorderThickness="1" CornerRadius="10" Padding="9,2" Margin="0,0,6,4" Cursor="Hand"

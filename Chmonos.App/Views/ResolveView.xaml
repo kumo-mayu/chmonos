@@ -421,13 +421,13 @@
                                                                             BorderThickness="1" CornerRadius="9" Padding="7,0" Margin="0,0,7,0"
                                                                             VerticalAlignment="Center"
                                                                             Visibility="{Binding Items[0].HasOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                        <TextBlock Text="zipから展開" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                                        <TextBlock Text="zipから展開" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                                     </Border>
                                                                     <!-- 展開元のzipが無いフォルダ。畳んでいても分かるように見出しに出す -->
                                                                     <Border Style="{StaticResource BadgeWarn}" Margin="0,0,7,0"
                                                                             VerticalAlignment="Center"
                                                                             Visibility="{Binding Items[0].IsArchiveContent, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                        <TextBlock Text="zipが無い" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                                        <TextBlock Text="zipが無い" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                                     </Border>
                                                                     <TextBlock Text="{Binding ItemCount, StringFormat={}{0} 件}"
                                                                                Style="{StaticResource Mono}" FontSize="11"
@@ -497,7 +497,7 @@
                                                 <!-- 取り込んだときに手掛かりから見つかった商品IDの数（自動検索の候補は数えない）。0件は出さない（ユーザ指示 2026-09-17：ほぼ全部の行に並んで目が滑る） -->
                                                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" ToolTip="{Binding CandidateTip}"
                                                         Visibility="{Binding ShowsCandidateCount, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                    <TextBlock Text="{Binding CandidateText}" FontSize="10" Foreground="{DynamicResource Warn}"
+                                                    <TextBlock Text="{Binding CandidateText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}"
                                                                AutomationProperties.AutomationId="ResolveRowCandidateCount" />
                                                 </Border>
                                                 <!--
@@ -507,7 +507,7 @@
                                                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0"
                                                         ToolTip="読み取れた商品IDが、BOOTHで見つかりませんでした。"
                                                         Visibility="{Binding IsNotOnBooth, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                    <TextBlock Text="非公開" FontSize="10" Foreground="{DynamicResource Warn}"
+                                                    <TextBlock Text="非公開" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}"
                                                                AutomationProperties.AutomationId="ResolveRowNotOnBooth" />
                                                 </Border>
                                             </StackPanel>
@@ -555,7 +555,7 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="{Binding QueueBadge}" FontSize="10"
+                                                <TextBlock Text="{Binding QueueBadge}" FontSize="{StaticResource FontSizeBadge}"
                                                            AutomationProperties.AutomationId="ResolveRowQueueBadge">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
@@ -573,7 +573,7 @@
                                             <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}"
                                                     BorderThickness="1" CornerRadius="9" Padding="7,0" Margin="0,0,5,0"
                                                     Visibility="{Binding IsSearching, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <TextBlock Text="検索中" FontSize="10" Foreground="{DynamicResource Accent}"
+                                                <TextBlock Text="検索中" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Accent}"
                                                            AutomationProperties.AutomationId="ResolveRowSearching" />
                                             </Border>
                                             <!--
@@ -583,14 +583,14 @@
                                             <Border Style="{StaticResource BadgeBad}" Margin="0,0,5,0"
                                                     ToolTip="zipを開けませんでした。ダウンロードし直してください。"
                                                     Visibility="{Binding IsBrokenArchive, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <TextBlock Text="壊れたzip" FontSize="10" Foreground="{DynamicResource Bad}"
+                                                <TextBlock Text="壊れたzip" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Bad}"
                                                            AutomationProperties.AutomationId="ResolveRowBrokenZip" />
                                             </Border>
                                             <!-- 展開物の中身と判断したものは一覧でも分かるようにする -->
                                             <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}"
                                                     BorderThickness="1" CornerRadius="9" Padding="7,0" Margin="0,0,5,0"
                                                     Visibility="{Binding IsArchiveContent, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <TextBlock Text="展開" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                <TextBlock Text="展開" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}"
                                                            AutomationProperties.AutomationId="ResolveRowExpanded" />
                                             </Border>
                                         </WrapPanel>
@@ -965,7 +965,7 @@
                                         <!-- 状態はチップにする。文で出すと「だから登録できない」に読める -->
                                         <Border Style="{StaticResource BadgeGood}" Margin="8,0,0,0"
                                                 Visibility="{Binding IsPreviewOwned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                            <TextBlock Text="{Binding PreviewOwnedNote}" FontSize="10"
+                                            <TextBlock Text="{Binding PreviewOwnedNote}" FontSize="{StaticResource FontSizeBadge}"
                                                        Foreground="{DynamicResource Good}" />
                                         </Border>
                                     </StackPanel>
