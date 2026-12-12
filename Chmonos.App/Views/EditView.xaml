@@ -453,31 +453,12 @@
                                 押すとその場で保存する（右の入力の「保存して次へ」を待たない）
                             -->
                             <DockPanel x:Name="NameRow" Margin="0,6,0,0">
-                                <!-- 押せる枠は Border のままだと、名前を付けても読み上げ・自動操作に出ない。見た目はそのままで「押せるボタン」として出す -->
-                                <!-- Tab で止まり、Enter・Space で入れる・外す（点検 2026-10-01：商品ページの星と同じく、キーボードからは届かなかった） -->
-                                <controls:PressableBorder DockPanel.Dock="Left" DataContext="{Binding ItemPage}" VerticalAlignment="Top"
-                                        Margin="0,0,6,0" Padding="0,0,2,0"
-                                        Focusable="True" FocusVisualStyle="{StaticResource SmallFocusVisual}"
-                                        Background="Transparent" Cursor="Hand" ToolTip="{Binding FavoriteTip}"
+                                <!-- 星は商品ページ・ショップと同じ型（App.xaml の FavoriteStar） -->
+                                <Button DockPanel.Dock="Left" DataContext="{Binding ItemPage}" Style="{StaticResource FavoriteStar}"
+                                        VerticalAlignment="Top" Margin="0,0,6,0"
                                         Command="{Binding ToggleFavoriteCommand}"
                                         AutomationProperties.AutomationId="EditFavorite"
-                                        AutomationProperties.Name="{Binding FavoriteTip}">
-                                    <Border.InputBindings>
-                                        <MouseBinding MouseAction="LeftClick" Command="{Binding ToggleFavoriteCommand}" />
-                                    </Border.InputBindings>
-                                    <TextBlock Text="{Binding FavoriteGlyph}" FontSize="19">
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                        <Setter Property="Foreground" Value="{DynamicResource Star}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </controls:PressableBorder>
+                                        AutomationProperties.Name="{Binding FavoriteTip}" />
                                 <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
                             </DockPanel>
                             <!-- 商品ページの頭の段と同じく、押すと保存してあるショップの画面へ、中クリックで BOOTH のショップのページへ（ユーザ判断 2026-11-25）。

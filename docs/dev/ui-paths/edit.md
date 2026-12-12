@@ -115,7 +115,7 @@ flowchart LR
 | 境目 | 左の列と右の欄の間 | ドラッグ・ダブルクリック | 右の欄の幅を変える・戻す | 商品を開いている時 | EditView.xaml:395 |
 | 左の列の画像（＋・右クリックの「前へ移動」「後ろへ移動」「この画像をサムネイルにする」「サムネイルの指名を外す」役割 ▸「BOOTH」「改変例」「その他」「この画像を削除」「画像を追加…」・‹ ›・削除・画像取得を優先） | 左の列 | 押す・右クリック・ドロップ | 画像の追加・並べ替え・削除（その場で書く） | 商品を開いている時 | GalleryAdd・GalleryTile・GalleryRemoveImage・GalleryFetchImages・ItemGalleryPanel.xaml:92〜326 |
 | 編集／閉じる | 左の列の商品の札の右上 | 押す | 商品名・ショップ・カテゴリの欄を開く・閉じる | いつも | EditView.xaml:425 |
-| ★ | 左の列の商品名の前 | 押す・Enter・Space | お気に入りの切り替え（その場で書く） | いつも | EditFavorite・EditView.xaml:436 |
+| ★ | 左の列の商品名の前 | 押す・Enter・Space | お気に入りの切り替え（その場で書く） | いつも | EditFavorite・EditView.xaml:458（型は App.xaml の FavoriteStar） |
 | ★（左の上の1行） | 左の上の1行 | 押す | 同上 | 左の列を流して商品名が隠れた時 | EditCompactFavorite・ItemCompactBar.xaml:32 |
 | ID の字 | 左の列 | 押す・中クリック | IDをコピー（中クリックは BOOTH の商品ページ） | いつも | EditView.xaml:466 |
 | ショップ名（頭の段・上の1行） | 左の列 | 押す・中クリック | ショップの画面へ（保存してあるショップ）。中クリックは BOOTH のショップのページ。ショップが無い商品では何も起きない | いつも | EditView.xaml:467・EditView.xaml:730 |

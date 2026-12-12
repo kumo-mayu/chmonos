@@ -610,6 +610,41 @@
         </Style>
 
         <!--
+            見出しのお気に入りの星（商品ページ・編集・ショップと、その1行の見出し）。DataContext は FavoriteGlyph・IsFavorite・FavoriteTip を持つ物。
+            キーボードと読み上げから押せるようボタンにし、暗黙のボタンの枠・高さ・余白は付けない。Tab で止まり Enter・Space で入れる・外す（点検 2026-10-01）。
+            大きさは2段だけ：名前の段の横は 22、1行の見出しは 17（FavoriteStarCompact。Gemini の画面のレビュー §4 で 17・19・22 の3段を寄せた）。
+            カードの星はここに入れない：カードの一覧は Tab で1回だけ入って矢印で移るので、星を止まりにしない
+        -->
+        <Style x:Key="FavoriteStar" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{StaticResource SmallFocusVisual}" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Padding" Value="2,0" />
+            <Setter Property="ToolTip" Value="{Binding FavoriteTip}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <!-- 絵だけを下げる量は Tag で受ける（枠とフォーカスの縁は動かさない。StarNudgeCompact） -->
+                            <TextBlock x:Name="Glyph" Text="{Binding FavoriteGlyph}" FontSize="{TemplateBinding FontSize}"
+                                       Foreground="{DynamicResource TextFaint}"
+                                       RenderTransform="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={x:Static Transform.Identity}}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource Star}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="FavoriteStarCompact" TargetType="Button" BasedOn="{StaticResource FavoriteStar}">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="Tag" Value="{StaticResource StarNudgeCompact}" />
+        </Style>
+
+        <!--
             乗せたときだけ出すボタン（札の ×）。**その札にキーボードのフォーカスがあるときにも出す**（ユーザ判断 2026-09-30）。
             前は乗せたときだけ Visibility を出していたので、キーボードからは届かず、読み上げ・自動操作の既定の見方にも出なかった。
             隠すのは見た目だけにする（透明にして、マウスを通す）。Hidden だとフォーカスを受けられず、Tab で × に止まれない。

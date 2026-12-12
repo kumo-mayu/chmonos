@@ -28,29 +28,10 @@
 
             <!-- 名前が長いときは名前だけを詰め、星は名前の前に残す（左寄せの DockPanel は中身の幅までしか広がらない） -->
             <DockPanel Grid.Column="1" Margin="12,0,16,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <Button DockPanel.Dock="Left" DataContext="{Binding Page}" Command="{Binding ToggleFavoriteCommand}"
-                        Margin="0,0,6,0" Cursor="Hand" VerticalAlignment="Center" ToolTip="{Binding FavoriteTip}"
+                <Button Style="{StaticResource FavoriteStarCompact}" DockPanel.Dock="Left" DataContext="{Binding Page}" Command="{Binding ToggleFavoriteCommand}"
+                        Margin="0,0,6,0" VerticalAlignment="Center"
                         AutomationProperties.AutomationId="{Binding IdPrefix, RelativeSource={RelativeSource AncestorType=UserControl}, StringFormat={}{0}CompactFavorite}"
                         AutomationProperties.Name="{Binding FavoriteTip}">
-                    <Button.Template>
-                        <ControlTemplate TargetType="Button">
-                            <Border Background="Transparent" Padding="2,0">
-                                <ContentPresenter />
-                            </Border>
-                        </ControlTemplate>
-                    </Button.Template>
-                    <TextBlock Text="{Binding FavoriteGlyph}" FontSize="17" RenderTransform="{StaticResource StarNudgeCompact}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource Star}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
                 </Button>
                 <!-- 字の大きさはショップの1行の見出しの名前と揃える。
                      ショップ名は商品名のすぐ隣（ユーザ指示 2026-11-18）。商品名が長いときは商品名の方を「…」で縮め、ショップ名は幅の半分まで残す。

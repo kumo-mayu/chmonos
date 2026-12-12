@@ -125,8 +125,8 @@
                                 お気に入りのショップ（ユーザ判断 2026-09-16）。キーボードと読み上げから押せるようボタンにし、
                                 暗黙のボタンの枠と余白が付かないよう見た目は差し替える
                             -->
-                            <Button Command="{Binding ToggleFavoriteCommand}" Margin="0,0,10,0" Cursor="Hand"
-                                    VerticalAlignment="Center" ToolTip="{Binding FavoriteTip}"
+                            <Button Style="{StaticResource FavoriteStar}" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ShopFavorite">
                                 <!-- どのショップの星かを名前に入れる（カードの星と同じ言い方） -->
                                 <AutomationProperties.Name>
@@ -135,25 +135,6 @@
                                         <Binding Path="FavoriteTip" />
                                     </MultiBinding>
                                 </AutomationProperties.Name>
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="Transparent" Padding="2,0">
-                                            <ContentPresenter />
-                                        </Border>
-                                    </ControlTemplate>
-                                </Button.Template>
-                                <TextBlock Text="{Binding FavoriteGlyph}" FontSize="22">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                    <Setter Property="Foreground" Value="{DynamicResource Star}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
                             </Button>
                             <RichTextBox Style="{StaticResource SelectableBody}" controls:SelectableText.FitWidth="True" FontSize="21" FontWeight="Bold" Foreground="{DynamicResource Text}" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Name}" />
                         </StackPanel>
@@ -384,8 +365,8 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <DockPanel Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                    <Button DockPanel.Dock="Left" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,6,0" Cursor="Hand"
-                            VerticalAlignment="Center" ToolTip="{Binding FavoriteTip}"
+                    <Button Style="{StaticResource FavoriteStarCompact}" DockPanel.Dock="Left" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,6,0"
+                            VerticalAlignment="Center"
                             AutomationProperties.AutomationId="ShopCompactFavorite">
                         <AutomationProperties.Name>
                             <MultiBinding StringFormat="{}{0}を{1}">
@@ -393,26 +374,6 @@
                                 <Binding Path="FavoriteTip" />
                             </MultiBinding>
                         </AutomationProperties.Name>
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="Transparent" Padding="2,0">
-                                    <ContentPresenter />
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                        <!-- ★ の字は上下の中心が字の枠より上にあり、中央ぞろえにしても名前（日本語の字）より上に見える。枠は動かさず絵だけ下げる（メモ66） -->
-                        <TextBlock Text="{Binding FavoriteGlyph}" FontSize="17" RenderTransform="{StaticResource StarNudgeCompact}">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                            <Setter Property="Foreground" Value="{DynamicResource Star}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
                     </Button>
                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
