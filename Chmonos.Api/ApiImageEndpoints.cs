@@ -5,9 +5,9 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 画像の道（<c>/v1/images/{itemId}/{name}</c>・<c>/v1/modifications/{id}/images/{name}</c>）の <c>?format=</c>・<c>?size=</c>（2026-10-14）。
+/// 画像の道（<c>/v1/images/{itemId}/{name}</c>・<c>/v1/modifications/{id}/images/{name}</c>）の <c>?format=</c>・<c>?size=</c>。
 /// Unity の <c>Texture2D.LoadImage</c> は PNG と JPEG しか読めず、保存の形式（WebP）を読めない（Unity の API-GAPS 3-1）。
-/// どちらも省けば今までどおり元のファイルをそのまま返す（書き直さない。ブラウザは WebP を読める）
+/// どちらも省けば元のファイルをそのまま返す（書き直さない。ブラウザは WebP を読める）
 /// </summary>
 internal static partial class ApiEndpoints
 {

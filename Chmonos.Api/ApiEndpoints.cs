@@ -15,7 +15,7 @@ internal static partial class ApiEndpoints
     {
         var json = QueryJson.Context;
 
-        // トークンなしで答えるので、保存先の中身（読めなかった商品の ID）は入れない。数だけ（点検30）
+        // トークンなしで答えるので、保存先の中身（読めなかった商品の ID）は入れない。数だけ
         app.MapGet("/v1/health", (ApiState state) =>
         {
             var snapshot = state.Snapshot;
@@ -67,7 +67,7 @@ internal static partial class ApiEndpoints
                 json.SearchPage))
             .Answers<SearchPage>("商品の一覧（要約）。sort は wishCount:desc,name の形。include=extensions でメモリにある外のソフトの情報の値（search の欄だけ。読めていない欄は extensionsUnavailable）");
 
-        // どの URL も、写しは1回だけ取り、答えができるまでそれを使う（点検30：途中で差し替わると、古い商品と新しい登録簿を組み合わせる）
+        // どの URL も、写しは1回だけ取り、答えができるまでそれを使う（途中で差し替わると、古い商品と新しい登録簿を組み合わせる）
         app.MapGet("/v1/items/{id}", (ApiState state, string id, string? include) =>
         {
             var snapshot = state.Snapshot;
@@ -82,7 +82,7 @@ internal static partial class ApiEndpoints
             var includes = Includes.ParseItem(body.Include);
             var ids = body.Ids ?? [];
 
-            // 配列の中の null は入力の誤り（点検32：照らす所で落ち、内部の誤りとして 500 を返していた）
+            // 配列の中の null は入力の誤り（照らす所で落ちて内部の誤り 500 になるので断る）
             if (ids.Any(id => id is null))
             {
                 throw QueryException.Invalid("invalidIds", "ids に null は書けません。");
@@ -124,7 +124,7 @@ internal static partial class ApiEndpoints
         })
             .Takes<FlagRequest>().Answers<ItemDetail>("非表示にする・戻す（書き込み）");
 
-        // 「使った」の足跡。外の道具から Unity へ送ったときなど（ユーザ判断 2026-10-13：「使った」だけ。「見た」は画面が打つ）
+        // 「使った」の足跡。外の道具から Unity へ送ったときなど（ユーザ判断：「使った」だけ。「見た」は画面が打つ）
         app.MapPost("/v1/items/{id}/recent", async (ApiState state, ApiWriter writer, HttpContext context, string id) =>
         {
             var body = await ReadAsync(context.Request, json.RecentRequest);
@@ -452,7 +452,7 @@ internal static partial class ApiEndpoints
         response.Headers.CacheControl = "no-cache";
         var aborted = context.RequestAborted;
 
-        // 聞き始めと、その時点の通番は一緒に取る（点検30：別々に取ると、間に届いた変化を送り済みと見なして落とす）。
+        // 聞き始めと、その時点の通番は一緒に取る（別々に取ると、間に届いた変化を送り済みと見なして落とす）。
         // 取り直した分と重なった物は通番で落とす
         var (channel, sent) = feed.Listen();
         try
@@ -465,7 +465,7 @@ internal static partial class ApiEndpoints
                 if (replay is null)
                 {
                     // reloaded の通番は送り済みの境と同じにする（今の通番を付けると、その後に小さい通番の変化を送り、
-                    // 外の道具が控える Last-Event-ID が逆に戻った・点検31）。この通番より後の変化は待ち行列から続けて流れる
+                    // 外の道具が控える Last-Event-ID が逆に戻った）。この通番より後の変化は待ち行列から続けて流れる
                     await WriteEventAsync(response, feed.Epoch, new ChangeEventRef(sent, "reloaded", [], [], null, DateTimeOffset.Now), aborted);
                 }
                 else
@@ -518,7 +518,7 @@ internal static partial class ApiEndpoints
 
     /// <summary>
     /// 送り済みの通番 <paramref name="sent"/> の後に、待ち行列から出た変化を流すときに送る物。送り済みなら何も送らない。
-    /// **通番が飛んでいたら、先に reloaded を送る**（点検30）：受け手が遅れて待ち行列があふれ、古い変化が落ちた印。
+    /// **通番が飛んでいたら、先に reloaded を送る**：受け手が遅れて待ち行列があふれ、古い変化が落ちた印。
     /// 黙って続けると、外の道具の写しが古いまま残る。
     /// </summary>
     internal static IReadOnlyList<ChangeEventRef> Outgoing(long sent, ChangeEventRef change)

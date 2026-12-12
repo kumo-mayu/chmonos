@@ -5,7 +5,7 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// Unity へ送る道（ユーザ判断 2026-10-13：最初の一束に入れる）。送り終えるまで待たず 202 で返し、終わったら変化の知らせ（unity）で伝える。
+/// Unity へ送る道（ユーザ判断：最初の一束に入れる）。送り終えるまで待たず 202 で返し、終わったら変化の知らせ（unity）で伝える。
 ///
 /// 1回の送りに ID（sendId）を付け、頼んだ物（entry・zipHash）をそのまま返す。外の道具は最後の1件の時刻で自分の送りを見分けていた（API-GAPS 3-7）。
 /// 改変の使ったものをまとめて送る道は、画面の「使ったものを順にUnityへ送る」と同じ決め方（<see cref="ModificationSendPlan"/>）と同じ列で送る（3-8）。
@@ -114,7 +114,7 @@ internal static partial class ApiEndpoints
 
     /// <summary>
     /// 改変の送る行を決める。**改変も商品も保存先の今の記録から読む**（選んだ物を記録する命令は行そのもので指すので、写しの古い行では当たらない。
-    /// 写しは取り込みの間は古い。点検38 と同じ理由）
+    /// 写しは取り込みの間は古い）
     /// </summary>
     private static async Task<(ModificationRecord Record, IReadOnlyList<ModificationSendPlan.Row> Rows)> PlanAsync(
         ApiState state, string id, CancellationToken cancellationToken)
@@ -188,7 +188,7 @@ internal static partial class ApiEndpoints
     /// </summary>
     private static UnityModificationSend Resolve(ModificationRecord record, IReadOnlyList<ModificationSendPlan.Row> rows, ModificationSendRequest body)
     {
-        // 配列の中の null と entry の無い選び方は、要求の誤り（400）。前は null で落ちて 500 になった（点検40）。choices そのものを省くのはよい
+        // 配列の中の null と entry の無い選び方は、要求の誤り（400）。choices そのものを省くのはよい
         if (body.Choices is { } given && given.Any(choice => choice is null || string.IsNullOrWhiteSpace(choice.Entry)))
         {
             throw QueryException.Invalid("invalidChoice", "choices の中に、null か entry の無い物があります。{\"index\": 行の番号, \"entry\": \"…\"} の形で送ってください。");

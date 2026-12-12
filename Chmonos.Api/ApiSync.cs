@@ -48,7 +48,7 @@ internal sealed class ChangeFeed
 
     /// <summary>
     /// <paramref name="since"/> の後の変化と、その時点の通番。持っていない分があれば変化は null（全部を取り直してもらう）。
-    /// **一覧と通番は同じ錠の中で取る**（点検30）：別々に読むと、間に起きた変化が一覧に無いのに通番だけ進み、外の道具がそれを取りこぼす。
+    /// **一覧と通番は同じ錠の中で取る**：別々に読むと、間に起きた変化が一覧に無いのに通番だけ進み、外の道具がそれを取りこぼす。
     /// </summary>
     public (IReadOnlyList<ChangeEventRef>? Changes, long Sequence) Since(long since)
     {
@@ -66,7 +66,7 @@ internal sealed class ChangeFeed
 
     /// <summary>
     /// SSE の聞き手を足し、足した時点の通番を返す。それより後の変化が届く（それより前は <see cref="Since"/> で取る）。
-    /// **足すのと通番を読むのは同じ錠の中**（点検30）：足した後で通番を読むと、間に届いた変化を送り済みと見なして落とす。
+    /// **足すのと通番を読むのは同じ錠の中**：足した後で通番を読むと、間に届いた変化を送り済みと見なして落とす。
     /// 聞き手が遅れて待ち行列があふれると古い物から落ちるので、受け手は通番の飛びで気付く（<see cref="Capacity"/>）。
     /// </summary>
     public (Channel<ChangeEventRef> Channel, long Sequence) Listen(int capacity = Capacity)
@@ -91,7 +91,7 @@ internal sealed class ChangeFeed
 
     /// <summary>
     /// 止まるときに、聞き手の待ち行列を全部閉じる。SSE は届いている知らせ（「止まります」）を送り切ってから自分で終わる。
-    /// 閉じないと、SSE の要求が切れるまで待ち受けが止まらず、API がアプリと同じプロセスになってからはアプリの終了が待たされた（2026-10-13）
+    /// 閉じないと、SSE の要求が切れるまで待ち受けが止まらず、API がアプリと同じプロセスになってからはアプリの終了が待たされた
     /// </summary>
     public void CloseAll()
     {
@@ -230,7 +230,7 @@ internal sealed class StoreSync : IDisposable
     }
 
     /// <summary>
-    /// 読み直しを1つずつにする。同期の流れのほか、書き込みの API が書いた直後にも読み直す（書いた後の答えを新しい写しで返すため。2026-10-13）。
+    /// 読み直しを1つずつにする。同期の流れのほか、書き込みの API が書いた直後にも読み直す（書いた後の答えを新しい写しで返すため）。
     /// 2か所から同時に読み直すと、古い写しから作った新しい写しが、もう一方の結果を上書きし得る
     /// </summary>
     private readonly SemaphoreSlim _applying = new(1, 1);
@@ -238,7 +238,7 @@ internal sealed class StoreSync : IDisposable
     /// <summary>
     /// 貯まった変化を今すぐ読み直す（同期の流れ・書き込みの直後・試験）。まとめて書いている途中なら写しは差し替えない。
     /// 差し替えたか（読む物が無かったときも真）を返す。書き込みの API は、偽なら「受け付けた」（202）で答える
-    /// （前は錠を待つ間に取り込みが始まると、差し替えていないのに書けたと答えた。点検37）
+    /// （錠を待つ間に取り込みが始まると、差し替えていないのに書けたと答えかねない）
     /// </summary>
     public async Task<bool> ApplyPendingAsync(CancellationToken cancellationToken = default)
     {
@@ -273,7 +273,7 @@ internal sealed class StoreSync : IDisposable
         }
 
         // まとめて書いている途中は商品の写しを差し替えない。ただし守りの設定（書き込みの許し・許可するオリジン）は、その場で読み直す
-        // （前は取り込みが終わるまで、切った許しで書き込みを受け付けた。点検37）。変化は貯めたまま残すので、終わったら全部を読み直す
+        // 変化は貯めたまま残すので、終わったら全部を読み直す
         if (settingsWhileBusy)
         {
             _state.ApplySettings();
@@ -292,7 +292,7 @@ internal sealed class StoreSync : IDisposable
         catch
         {
             // 読み直しに失敗した（ファイルがほかのアプリに開かれていた・書き換えの途中）。取り出した変化を戻し、次の知らせか見比べで読み直す。
-            // 戻さないと、その部分は次にファイルが変わるまで古いまま残る（点検30）
+            // 戻さないと、その部分は次にファイルが変わるまで古いまま残る
             lock (_gate)
             {
                 changes.Add(_pending);

@@ -6,7 +6,7 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 改変の名前の変更・複製・削除と写真（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 4。docs/spec/local-api-organize.md）。
+/// 改変の名前の変更・複製・削除と写真（ユーザ判断。docs/spec/local-api-organize.md）。
 /// 種類は今の <see cref="ApiWriteKinds.Modifications"/>。元に戻せない物（改変の削除・写真を外す）は、1回の要求に何件でも入れられる形にし、
 /// 行う前に確かめの窓を1回だけ出す（<see cref="ConfirmedAsync"/>。要求は待たせず 202 と confirmId で答える）。名前の変更・複製・写真の追加と並べ替えは戻せるので窓を出さない。
 /// 写真は本文の画像のバイトで受ける（ローカルのパスで受けると、ブラウザのページを含むどのソフトにも、使う人のファイルを Chmonos に読ませる口になる）

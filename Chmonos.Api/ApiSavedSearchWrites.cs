@@ -9,7 +9,7 @@ using Chmonos.Query.Search;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 保存した検索の書き込み（ユーザ判断 2026-12-04「1-7は全部足しても良い」の 2。docs/spec/local-api-saved-searches.md）。種類は <see cref="ApiWriteKinds.SavedSearches"/>。
+/// 保存した検索の書き込み（ユーザ判断。docs/spec/local-api-saved-searches.md）。種類は <see cref="ApiWriteKinds.SavedSearches"/>。
 /// 書き込みは全部 <see cref="UiCommand.ChangeSavedSearches"/>（画面と同じ。変え方を関数で渡し、錠の中で今の並びに当てる）。
 /// 「同じ名前か」「まだあるか」も**その関数の中で**見る：<see cref="SavedSearches.Add"/> は同じ名前を置き換え、<see cref="SavedSearches.Rename"/> は重なると黙って何もしないので、
 /// 錠の外で確かめただけだと、確かめた後に同じ名前ができた時に、足すが確かめの無い上書きになる（画面の輪の断りと同じ形）。

@@ -5,7 +5,7 @@ using Chmonos.Query;
 namespace Chmonos.Api;
 
 /// <summary>
-/// Unity へ送る口（ユーザ判断 2026-10-13：最初の一束に入れる。取り出し・置き場・「使った」の足跡を Chmonos が受け持ち、
+/// Unity へ送る口（ユーザ判断：最初の一束に入れる。取り出し・置き場・「使った」の足跡を Chmonos が受け持ち、
 /// Unity の拡張などが同じ判断を別に持たない）。送るのは時間がかかる（Unity の取り込み画面で人が考える間を待つ）ので、始めたら返る
 /// </summary>
 public interface IApiUnity

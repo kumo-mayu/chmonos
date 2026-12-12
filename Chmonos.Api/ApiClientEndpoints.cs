@@ -56,22 +56,22 @@ internal static class ApiClientEndpoints
             var exePath = owners.ExePathOf(context.Connection.LocalPort, context.Connection.RemotePort);
             var origin = context.Request.Headers.Origin is { Count: > 0 } header ? header.ToString() : null;
 
-            // 人が拒否を続けたソフトは、窓を出さずに断る（2026-11-11。人が設定で止めを外せば、また聞く）。
+            // 人が拒否を続けたソフトは、窓を出さずに断る（人が設定で止めを外せば、また聞く）。
             // 名前空間より先に見る：止めているソフトに、名前空間の持ち主が居るかどうかを答えない（止めた事を先に伝える）
             if (state.Clients.IsBlocked(name, exePath, origin))
             {
                 throw new QueryException(403, "requestBlocked", "このソフトの求めは、拒否が続いたため止めています。Chmonos の設定の「API」で止めを外してから、もう一度求めてください。");
             }
 
-            // 画面を出していない（--headless で窓が無い）なら、待たせずに断る（まとめ役の判断 2026-11-11）
+            // 画面を出していない（--headless で窓が無い）なら、待たせずに断る
             if (!requests.CanAsk)
             {
                 throw new QueryException(503, "approvalUnavailable", "Chmonos の画面を開いてから、もう一度求めてください。");
             }
 
-            // 名前の違うソフトが今の許しを持つ名前空間は断る（ユーザ判断 2026-11-29）。2つのソフトが同じ置き場に書けるようにはしない。
+            // 名前の違うソフトが今の許しを持つ名前空間は断る（ユーザ判断）。2つのソフトが同じ置き場に書けるようにはしない。
             // exe の場所が変わった同じ名前のソフト（Moved）と、前の持ち主と違うソフトが名乗った値の残る名前空間（Left）は、
-            // 許しの窓で前の持ち主を見せて人が決める（ユーザ判断 2026-11-27・11-29。窓に出す中身は列が窓を出す直前に作り直す）
+            // 許しの窓で前の持ち主を見せて人が決める（ユーザ判断。窓に出す中身は列が窓を出す直前に作り直す）
             if (ns is not null && state.Clients.ClaimOf(ns, name, exePath, origin).Claim == NamespaceClaim.Held)
             {
                 throw new QueryException(409, "namespaceTaken",
@@ -165,7 +165,7 @@ internal static class ApiClientEndpoints
             {
                 using var document = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
 
-                // 初回の口（request）と同じく { "manifest": … } で包む（Gemini の点検 P3・2026-12-01、配る前に決めた）。
+                // 初回の口（request）と同じく { "manifest": … } で包む（配る前に決めた）。
                 // ソフトは同じ manifest を初回と2回目で同じ形で送れ、取り違えない。包みの外は今は何も読まない（後から足す余地）
                 if (document.RootElement is not { ValueKind: JsonValueKind.Object } root
                     || !root.TryGetProperty("manifest", out var element) || element.ValueKind != JsonValueKind.Object)
@@ -180,7 +180,7 @@ internal static class ApiClientEndpoints
                 throw QueryException.Invalid("invalidJson", "送られた JSON が読めません。");
             }
 
-            // 名前の変更は 409 にせず、比べで「聞く変更」にして窓で「旧 → 新」を聞く（ユーザ判断 2026-12-01。Gemini の点検 P1：名前空間を持つソフトは
+            // 名前の変更は 409 にせず、比べで「聞く変更」にして窓で「旧 → 新」を聞く（ユーザ判断。名前空間を持つソフトは
             // request で求め直すと別のソフトと見られ、人が設定で前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、
             // トークンの無い request の口は、名前が違えば別のソフトのまま（黙って通すと別の台本にトークンが渡る）
 

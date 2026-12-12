@@ -7,7 +7,7 @@ namespace Chmonos.Api;
 /// <summary>
 /// 分類の書き込み（タグ・属性・メモ。docs/history/headless-core-2026-10-13.md 段3b）。
 /// 名前は一覧（マスタ）の綴りに寄せる（大文字小文字・前後の空白の違いで別の名前を作らない。画面の「一覧に足す」と同じ比べ方）。
-/// 一覧に無い名前は既定で断る（参照先の無いタグを作らない）。<c>createMissing</c> なら一覧に足してから付ける（ユーザ判断 2026-10-13）
+/// 一覧に無い名前は既定で断る（参照先の無いタグを作らない）。<c>createMissing</c> なら一覧に足してから付ける（ユーザ判断）
 /// </summary>
 internal static class ApiClassify
 {
@@ -21,13 +21,13 @@ internal static class ApiClassify
     /// <summary>
     /// タグの名前を一覧に照らし、一覧の綴りにした付け方を返す。一覧に無い名前は、<paramref name="createMissing"/> なら一覧に足し、そうでなければ 400。
     /// 同じ大分類が2回来たら小分類をまとめる。
-    /// **一覧は保存先の今の物を読む**（API の写しは取り込みの間は古いまま。古い一覧で決めると、一覧と商品で綴りが分かれた。点検37）。
+    /// **一覧は保存先の今の物を読む**（API の写しは取り込みの間は古いまま。古い一覧で決めると、一覧と商品で綴りが分かれる）。
     /// 足した後は読み直して、一覧が決めた綴りで付ける（大文字小文字だけ違う名前が先に足されていれば、そちらに寄る）
     /// </summary>
     public static async Task<(IReadOnlyList<UserTagAssignment> Tags, bool AddedToMaster)> ResolveTagsAsync(
         Func<UserTagMaster> loadMaster, ApiWriter writer, IReadOnlyList<UserTagInput?> inputs, bool createMissing, CancellationToken cancellationToken)
     {
-        // 入力の確かめは、一覧を変える前にまとめて行う（null の要素は入力の誤り。前は 500 になった。点検37）
+        // 入力の確かめは、一覧を変える前にまとめて行う（null の要素は入力の誤り）
         var wanted = inputs.Select(input => input is null
                 ? throw QueryException.Invalid("invalidTags", "tags に null は書けません。")
                 : (Top: Required(input.Top, "top"), Subs: (input.Subs ?? []).Select(sub => Required(sub, "subs の名前")).ToList()))

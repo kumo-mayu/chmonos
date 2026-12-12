@@ -7,7 +7,7 @@ using Microsoft.OpenApi;
 namespace Chmonos.Api;
 
 /// <summary>
-/// 仕様書（OpenAPI）を、実際の受け方・答え方に合わせる（2026-10-14。Unity の使い手の試作が、仕様書から作ったコードで困った：API-GAPS 3-3〜3-5）。
+/// 仕様書（OpenAPI）を、実際の受け方・答え方に合わせる（Unity の使い手が仕様書から作ったコードで困った：API-GAPS 3-3〜3-5）。
 /// 仕様書はコードから作るが、作り手は record の引数を全部「必須」と見なし、書き込みの道の誤りの答えも知らない。
 /// </summary>
 internal static class ApiOpenApi
@@ -17,7 +17,7 @@ internal static class ApiOpenApi
 
     /// <summary>
     /// 要求の型と、その欄から辿れる入れ子の型（一覧の中身も）を登録する。最上位だけだと、改変の送りの <c>choices</c> の中の <c>zipHash</c> などが
-    /// 必須のまま残った（点検40）。辿るのは Chmonos の型だけ（文字列・数・日付などの中までは見ない）
+    /// 必須のまま残る。辿るのは Chmonos の型だけ（文字列・数・日付などの中までは見ない）
     /// </summary>
     public static void NoteRequestType(Type type)
     {

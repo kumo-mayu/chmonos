@@ -10,7 +10,7 @@ namespace Chmonos.Api;
 /// 外のソフトの情報の値をまとめて書く（<c>POST /v1/extensions/{ns}/batch</c>。docs/spec/local-api-extensions-api.md「まとめて書く」）。
 /// 1件ずつの PUT を何万回も受けると、ファイルの書き込み・変化の知らせ・画面の数え直しが同じ回数起きるため、1回で200件まで受ける。
 /// 変化の知らせは1回の batch につき付け先の種類ごとに1件（<see cref="PublishBatchValues"/>）。
-/// 先に全部を確かめ、1件でも誤りがあれば何も書かない（ユーザ判断 2026-11-28）。書くのは1件ずつ今の PUT・PATCH と同じ命令で、錠も1件ずつ取り直す
+/// 先に全部を確かめ、1件でも誤りがあれば何も書かない（ユーザ判断）。書くのは1件ずつ今の PUT・PATCH と同じ命令で、錠も1件ずつ取り直す
 /// </summary>
 internal static partial class ApiEndpoints
 {
@@ -76,7 +76,7 @@ internal static partial class ApiEndpoints
             return result;
         }
 
-        // 全体はいつも 400 invalidBatch にし、1件ずつの状態と code は errors に入れる（ユーザ判断 2026-11-28）。
+        // 全体はいつも 400 invalidBatch にし、1件ずつの状態と code は errors に入れる（ユーザ判断）。
         // 最初の1件の物で全体を返すと、同じ中身でも並べた順で 409 や 413 に変わり、状態で分けるソフトが迷う。
         // 404 を全体に出すと、URL を打ち間違えた時の 404 とも見分けられない。体そのものが大きすぎる 413 は読む前に返すので別
         var (_, first) = errors[0];
@@ -172,7 +172,7 @@ internal static partial class ApiEndpoints
     /// <summary>
     /// 1件ずつ、今の PUT・PATCH と同じ命令で書く（錠は1件ごとに取り直す。全部を1回の錠で抱えると、その間ほかの書き込みと商品を外す片付けが待たされる）。
     /// 変化の知らせは命令では流さず（<c>ChangedBy</c> を null にして置き場の出来事を止める）、最後に付け先の種類ごとに1件にまとめて流す
-    /// （ユーザ判断 2026-12-01）。止めるのはこの batch の命令だけなので、並んで来たほかの書き込みの知らせは今どおり1件ずつ流れる
+    /// （ユーザ判断）。止めるのはこの batch の命令だけなので、並んで来たほかの書き込みの知らせは今どおり1件ずつ流れる
     /// （batch の間だけ置き場の出来事を全部止める作りにすると、それを落とす）。途中で止まっても finally で流すので、書けた件の知らせを失わない。
     /// 画面への知らせも最後に1回。やりかけの記録には載せない：1件ずつは今の PUT と同じで、送り直せば同じ結果になる
     /// </summary>
@@ -228,7 +228,7 @@ internal static partial class ApiEndpoints
                 }
                 else if (refused is not null)
                 {
-                    // 確かめた後に宣言が変わった（欄を外した・消し始めた・型を変えた）。この件だけ書かずに続ける（ユーザ判断 2026-11-28）
+                    // 確かめた後に宣言が変わった（欄を外した・消し始めた・型を変えた）。この件だけ書かずに続ける（ユーザ判断）
                     failed.Add(new BatchEntryError(entry.Index, refused.Status, refused.Code, refused.Message));
                 }
                 else if (file is not null)
@@ -257,7 +257,7 @@ internal static partial class ApiEndpoints
     /// まとめて書いた値の知らせ。種類ごとに1件で、parts は鍵を省いた <c>[ns, 付け先の種類]</c>（「この種類のどれかが変わった」。全体は1件の時と同じ形）。
     /// 商品は書いた ID を itemIds に載せる：見張りの <c>changed</c> も1件の知らせに変わった商品の ID を全部載せるので、それにそろえた。
     /// 改変・ファイル・ショップは書いた鍵を keys に載せる：鍵が無いと受け手はどれを読み直すか決められず、値のある付け先を引く口も商品にしか無い
-    /// （ユーザ判断 2026-12-01「Bにしましょう」）。全体は鍵が1つなので載せない。
+    /// （ユーザ判断）。全体は鍵が1つなので載せない。
     /// 同じ batch で同じ付け先は2回書けないので、どちらも多くても200件。changedBy は1件の時と同じく名前空間。
     /// 設定の「情報を消す」も同じ形で流す（<see cref="PublishValues"/>。changedBy は user。鍵は値のあった付け先の全部で、200件を超え得る）
     /// </summary>

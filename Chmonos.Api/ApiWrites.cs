@@ -20,8 +20,8 @@ public sealed record ApiModificationMove(string Id, string From, string To, int 
 /// <param name="Execute">命令の口。書くのは必ずここから（書き込みは UiCommand を通す決まり）。アプリは起点を API にして呼ぶ（「人が押した」優先度を掛けない）。</param>
 /// <param name="Written">書いたことをアプリ（画面）へ知らせる。画面が無ければ何もしない。</param>
 /// <param name="ClaimItem">
-/// 商品へ書く札を取る。編集画面で開いていれば null（外から書かない。人が後から保存すると API の分が消える。ユーザ判断 2026-10-13）。
-/// 書き終えるまで札を持つ（その間に編集画面を開いても、読むのは書いた後になる。点検37）
+/// 商品へ書く札を取る。編集画面で開いていれば null（外から書かない。人が後から保存すると API の分が消える。ユーザ判断）。
+/// 書き終えるまで札を持つ（その間に編集画面を開いても、読むのは書いた後になる）
 /// </param>
 /// <param name="Unity">Unity へ送る口（アプリが持つ。Unity のエディタの窓を操作するのはアプリの部品）。無ければ送る URL は 503。</param>
 /// <param name="ShowItem">窓を開いて商品のページを表示する（段4。画面無しなら窓を作る）。表示できなければ false。無ければ 503。</param>
@@ -57,7 +57,7 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
 
     /// <summary>
     /// 書いてよいかを確かめる。だめなら誤りの答えを投げる。
-    /// api.json のトークン（古い1本）は今までどおり「ほかのアプリからの変更を許す」（<c>allowWrites</c>）で決め、
+    /// api.json のトークン（古い1本）は「ほかのアプリからの変更を許す」（<c>allowWrites</c>）で決め、
     /// ソフトごとのトークンは、そのソフトに人が許した許可（<see cref="ApiWriteKind.Scope"/>）で決める（plan 31。allowWrites は見ない）
     /// </summary>
     /// <param name="kind">この道の書き込み（<see cref="ApiWriteKinds"/>）。省けない：入れ忘れた道が黙って通らないように。</param>
@@ -107,7 +107,7 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
 
     /// <summary>
     /// 商品に書いてよいかを確かめ（在るか・編集画面で開いていないか）、書く札を返す。**書き終えるまで手放さない**（using で持つ）。
-    /// 入口で1回見るだけだと、見た後に開いた編集画面が古い値を読み、後の保存で API の分を消した（点検37）
+    /// 入口で1回見るだけだと、見た後に開いた編集画面が古い値を読み、後の保存で API の分を消す
     /// </summary>
     /// <param name="checkEditing">編集画面で開いているかも見るか（商品の記録を書くとき。足跡のように商品の記録の外へ書くときは見ない）。</param>
     public IDisposable GuardItem(HttpContext context, string itemId, ApiWriteKind kind, bool checkEditing = true)
@@ -169,7 +169,7 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
     }
 
     /// <summary>命令を流すだけ（続けて別の命令を流す前段。一覧に足してから商品に付ける、など）。失敗したら 500。</summary>
-    /// <param name="writtenKind">書いた物の種類（画面へ知らせる。一覧に足したら候補を作り直させる。点検37）。</param>
+    /// <param name="writtenKind">書いた物の種類（画面へ知らせる。一覧に足したら候補を作り直させる）。</param>
     public async Task ExecuteAsync(UiCommand command, CancellationToken cancellationToken, string? writtenKind = null)
     {
         if (await hooks!.Execute(command, cancellationToken) is CommandResult.Failed failed)
@@ -264,7 +264,7 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
             return (busy, result);
         }
 
-        // 錠を待つ間に取り込みが始まったら、差し替えずに戻る。そのときは「受け付けた」で答える（点検37）
+        // 錠を待つ間に取り込みが始まったら、差し替えずに戻る。そのときは「受け付けた」で答える
         return (await sync.ApplyPendingAsync(cancellationToken) ? null : sync.Busy ?? "write", result);
     }
 }
@@ -290,7 +290,7 @@ internal static class ApiWriteKinds
     public static ApiWriteKind Unity { get; } = new(Core.Models.ApiScopes.Unity, Legacy: true);
     public static ApiWriteKind Open { get; } = new(Core.Models.ApiScopes.Open, Legacy: true);
 
-    // 2026-12-04 からの道。古い1本には許さない（許しの窓で人が選んだソフトだけ）
+    // 古い1本には許さない（許しの窓で人が選んだソフトだけ）
     public static ApiWriteKind Variations { get; } = new(Core.Models.ApiScopes.Edit, Legacy: false);
     public static ApiWriteKind SavedSearches { get; } = new(Core.Models.ApiScopes.Edit, Legacy: false);
     public static ApiWriteKind Organize { get; } = new(Core.Models.ApiScopes.Organize, Legacy: false);

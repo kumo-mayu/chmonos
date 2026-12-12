@@ -16,7 +16,7 @@ namespace Chmonos.Api;
 /// <param name="ExeBefore">控えた起動の exe（無ければ行の exe。<see cref="ExeChanged"/> の時に前と今を並べる）。</param>
 /// <param name="ExeAfter">今の接続の exe。</param>
 /// <param name="NameBefore">行の名前（許した時の名前。省けば名前を比べていない）。</param>
-/// <param name="NameAfter">manifest の名前（行と違えば窓で「旧 → 新」を出して聞く。ユーザ判断 2026-12-01）。</param>
+/// <param name="NameAfter">manifest の名前（行と違えば窓で「旧 → 新」を出して聞く。ユーザ判断）。</param>
 public sealed record PluginManifestChange(
     IReadOnlyList<string> AddedScopes,
     IReadOnlyList<string> KeptScopes,
@@ -30,7 +30,7 @@ public sealed record PluginManifestChange(
 {
     /// <summary>
     /// 名前を変えた。トークンで本人と分かる送り直しの口だけで受ける（名前は人が窓で見て許した物なので、黙って変えず聞く）。
-    /// 前は 409 で断り request で求め直させたが、名前空間を持つソフトは名前が違うと別のソフトと見られ、求め直せなかった（Gemini の点検 P1）
+    /// 409 で断って request で求め直させると、名前空間を持つソフトは名前が違うと別のソフトと見られ、求め直せない
     /// </summary>
     public bool NameChanged => NameBefore is not null && NameAfter is not null && !string.Equals(NameBefore, NameAfter, StringComparison.Ordinal);
 
@@ -48,7 +48,7 @@ public static class PluginManifestUpdates
     /// <summary>
     /// 行と manifest を比べる。比べるのは求められた種類（人が窓で外した種類を、同じ物を求め直されても聞き直さない）に、
     /// 今許している種類（設定で後から許した物）を足した物。許している種類を足すので、<c>askedScopes</c> の無い前の行（空として読む）は
-    /// 許した種類を求められた種類とみなす事になる（ユーザ判断 2026-11-30。全部を「増えた」とすると、外していない種類まで聞き直す窓が出る）
+    /// 許した種類を求められた種類とみなす事になる（ユーザ判断。全部を「増えた」とすると、外していない種類まで聞き直す窓が出る）
     /// </summary>
     /// <param name="row">今の行（知っている種類だけに整えた物）。</param>
     /// <param name="menu">今の行のメニュー（<see cref="PluginMenus.FromRecords"/> で整えた物）。</param>
@@ -76,9 +76,9 @@ public static class PluginManifestUpdates
 
     /// <summary>
     /// 行に manifest を当てた物。許す種類は、今許している種類から「前に求めていて今回求めなくなった種類」だけを外し、増えた種類のうち人が選んだ物を足した物。
-    /// 求めていないのに許している種類（人が設定で後から許した物）は残す（ユーザが手で変えた設定を消さない。ユーザ判断 2026-11-30）。
+    /// 求めていないのに許している種類（人が設定で後から許した物）は残す（ユーザが手で変えた設定を消さない。ユーザ判断）。
     /// <c>askedScopes</c> の無い前の行（控えた印も無く空）は、許した種類を前に求めた種類とみなす（比べと同じ）。
-    /// 印のある空は「何も求めなかった」なので、外す種類は無い（読むだけで許した後に人が足した種類を、同じ送り直しで消さない。Codex の点検 2026-12-01 の 5）。
+    /// 印のある空は「何も求めなかった」なので、外す種類は無い（読むだけで許した後に人が足した種類を、同じ送り直しで消さない）。
     /// 印の無い中身のある行（印を足す前に書いた行）も、控えた物として扱う。
     /// 求めた種類は manifest のとおりに控え、印を立てる（次の比べの元）。menu が無い manifest はメニューに触らない。
     /// 名前空間は manifest のとおり（名乗るのをやめたら外す。持ち主の記録は書く所が取り消した日時を付けて残す）。

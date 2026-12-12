@@ -49,7 +49,7 @@ internal static partial class ApiEndpoints
 
             // 型を変えたかは錠の中で今の宣言に当てて決める（写しや錠の外で読んだ宣言で決めると、重なった置き換えを見落とす）
             ExtensionProblem? refused = null;
-            // 今の宣言が読めなければ、無い物として置き換える（壊れた宣言は宣言し直す外に直す道が無い。ユーザ判断 2026-12-04）
+            // 今の宣言が読めなければ、無い物として置き換える（壊れた宣言は宣言し直す外に直す道が無い。ユーザ判断）
             var command = new UiCommand.ChangeExtensionSchema(name, current =>
             {
                 var (file, problem) = ExtensionSchemas.Replace(current, label, owner.Name, fields!);
@@ -93,7 +93,7 @@ internal static partial class ApiEndpoints
 
             // 宣言から欄が外れた事を今知らせ、消し終えたら（宣言し直せるようになったら）もう一度知らせる。
             // 付け先ごとには流さない：数千件になると知らせの控え（1,000件）からあふれ、ほかの変化まで取りこぼさせる。
-            // ほかのソフトにはこの欄はもう見えないので、宣言の知らせで読み直せば足りる [仮] 2026-11-28
+            // ほかのソフトにはこの欄はもう見えないので、宣言の知らせで読み直せば足りる
             feed.Publish("extensions", [name, "schema"], [], null, state.Clock());
             _ = start.Completion!.ContinueWith(
                 _ => feed.Publish("extensions", [name, "schema"], [], null, state.Clock()),
@@ -117,9 +117,9 @@ internal static partial class ApiEndpoints
                 throw QueryException.NotFound("extensionNotFound", $"名前空間「{name}」の宣言はありません。");
             }
 
-            // 残った値は持ち主のソフトの保管物なので、持ち主にだけ見せる（ユーザ判断 2026-11-28）。ほかのソフトが付けたら
+            // 残った値は持ち主のソフトの保管物なので、持ち主にだけ見せる（ユーザ判断）。ほかのソフトが付けたら
             // 黙って外さずに断る：外すと「残った値は0件」と取り違える。code はメモ欄の GET とそろえた
-            // 知らない名前は断る（黙って無視すると、頼んだ側が「その欄は無い」と見分けられない。一覧と検索の include と同じ。ユーザ判断 2026-11-28）
+            // 知らない名前は断る（黙って無視すると、頼んだ側が「その欄は無い」と見分けられない。一覧と検索の include と同じ。ユーザ判断）
             if ((include ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .FirstOrDefault(asked => asked != "orphaned") is { } unknown)
             {
