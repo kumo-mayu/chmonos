@@ -2251,7 +2251,7 @@
                                                 ToolTip="{Binding Summary}">
                                             <StackPanel Orientation="Horizontal" Margin="10,4">
                                                 <!-- 名前を付けたものは件数で落とさないので、印で区別する -->
-                                                <TextBlock Text="★" FontSize="10" Margin="0,0,5,0"
+                                                <TextBlock Text="★" FontSize="{StaticResource FontSizeBadge}" Margin="0,0,5,0"
                                                            Foreground="{DynamicResource Accent}" VerticalAlignment="Center"
                                                            Visibility="{Binding IsNamed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                 <TextBlock Text="{Binding Summary}" FontSize="11.5" MaxWidth="240"
@@ -2265,7 +2265,7 @@
                                             アプリ全体の TextBlock の暗黙の型に負ける
                                         -->
                                         <Button Style="{StaticResource HistorySlotButton}"
-                                                FontSize="10" Padding="6,4" Command="{Binding RemoveCommand}"
+                                                FontSize="{StaticResource FontSizeBadge}" Padding="6,4" Command="{Binding RemoveCommand}"
                                                 AutomationProperties.AutomationId="SearchHistoryRemove"
                                                 AutomationProperties.Name="{Binding Summary, StringFormat={}{0}の履歴を削除}"
                                                 ToolTip="この履歴を削除します。検索の条件は変わりません。">

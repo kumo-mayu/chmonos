@@ -452,7 +452,7 @@
                                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
                                                                             ToolTip="この改変から外したものです。「戻す」で元に戻せます。"
                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                        <TextBlock Text="外した" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                                        <TextBlock Text="外した" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                                     </Border>
                                                                     <!-- 使ったファイルより新しい版が出ている行（docs/spec/used-updates.md・行ごと・ユーザ判断 2026-11-09） -->
                                                                     <Border DockPanel.Dock="Left" BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="6,1"
@@ -460,7 +460,7 @@
                                                                             AutomationProperties.AutomationId="ModificationMemberBehind"
                                                                             ToolTip="使ったファイルより新しい版があります。"
                                                                             Visibility="{Binding IsBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                        <TextBlock Text="新しい版あり" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                                        <TextBlock Text="新しい版あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                                     </Border>
                                                                     <TextBlock Text="{Binding SourceText}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                                                                TextTrimming="CharacterEllipsis" ToolTip="{Binding HoverText}" />
@@ -625,7 +625,7 @@
                                                                 <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}" HorizontalAlignment="Left"
                                                                         BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,3,0,0"
                                                                         Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                    <TextBlock Text="手元に無い" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                                    <TextBlock Text="手元に無い" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                                 </Border>
                                                                 <!-- 欄の中のファイル。番号は送る順。操作はファイルの右（入らない幅では下の段へ折り返す） -->
                                                                 <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
@@ -648,14 +648,14 @@
                                                                                                     BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,6,0"
                                                                                                     ToolTip="この改変から外したものです。「戻す」で元に戻せます。"
                                                                                                     Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                                                <TextBlock Text="外した" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                                                                                <TextBlock Text="外した" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                                                             </Border>
                                                                                             <!-- 新しい版の札（カードと同じ。リストに無く、どの行に新しい版があるか分からなかった・feedback 2026-11-18） -->
                                                                                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,6,0"
                                                                                                     AutomationProperties.AutomationId="ModificationMemberBehind"
                                                                                                     ToolTip="使ったファイルより新しい版があります。"
                                                                                                     Visibility="{Binding IsBehind, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                                                                <TextBlock Text="新しい版あり" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                                                                                <TextBlock Text="新しい版あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                                                             </Border>
                                                                                             <TextBlock Text="{Binding VariationText}" Style="{StaticResource Caption}"
                                                                                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding VariationText}"
@@ -980,7 +980,7 @@
                                                         <Border Grid.Column="1" Background="{DynamicResource AccentSoft}"
                                                                 CornerRadius="4" Padding="6,1" Margin="8,0,0,0"
                                                                 Visibility="{Binding IsOpen, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                            <TextBlock Text="開いています" FontSize="10"
+                                                            <TextBlock Text="開いています" FontSize="{StaticResource FontSizeBadge}"
                                                                        Foreground="{DynamicResource AccentSoftText}" />
                                                         </Border>
 
@@ -989,7 +989,7 @@
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1"
                                                                 Margin="8,0,0,0"
                                                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                            <TextBlock Text="見つかりません" FontSize="10"
+                                                            <TextBlock Text="見つかりません" FontSize="{StaticResource FontSizeBadge}"
                                                                        Foreground="{DynamicResource Warn}" />
                                                         </Border>
                                                     </Grid>
@@ -1099,7 +1099,7 @@
                                      VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                      AutomationProperties.Name="メモ"
                                      Text="{Binding MemoInput, UpdateSourceTrigger=PropertyChanged}"
-                                     ToolTip="貫通の直し方など、次に作るときに要ることを書けます。打ち終えると保存されます。" />
+                                     ToolTip="打ち終えると保存されます。" />
                         </StackPanel>
                     </Border>
 

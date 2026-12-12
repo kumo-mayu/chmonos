@@ -61,7 +61,7 @@
                                 <Border DockPanel.Dock="Right" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
                                         BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="7,0,0,0" VerticalAlignment="Center"
                                         Visibility="{Binding NewBadgeVisibility}">
-                                    <TextBlock Text="新規" FontSize="10" Foreground="{DynamicResource AccentText}" />
+                                    <TextBlock Text="新規" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}" />
                                 </Border>
                                 <!-- 残りの幅を名前が取る（最後の子が埋める）。入らなければ切る -->
                                 <!-- パスの候補は間を省き、末尾の名前を残す（TrimMiddle。省いたら吹き出しで全文） -->

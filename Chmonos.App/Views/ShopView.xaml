@@ -195,21 +195,7 @@
                 <Grid>
                     <TextBox MaxLength="10000" Text="{Binding Memo, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
                              TextWrapping="Wrap" MinHeight="40" MaxHeight="120" VerticalScrollBarVisibility="Auto"
-                             FontSize="12.5" Padding="6,4" AutomationProperties.Name="ショップのメモ" />
-                    <!-- 使い道を決めつけない（ユーザ指示 2026-09-16。メモ10-② 2026-10-02：用途の説明は無くし「メモ」だけにした） -->
-                    <TextBlock Text="メモ"
-                               Margin="10,6,0,0" IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Memo}" Value="">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                             Padding="6,4" AutomationProperties.Name="ショップのメモ" ToolTip="打ち終えると保存されます。" />
                 </Grid>
             </DockPanel>
         </Border>
@@ -378,7 +364,7 @@
                     <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                 </DockPanel>
-                <TextBlock Grid.Column="1" Text="{Binding MemoFirstLine}" Margin="14,0,0,0" FontSize="12.5"
+                <TextBlock Grid.Column="1" Text="{Binding MemoFirstLine}" Margin="14,0,0,0" FontSize="{StaticResource FontSizeSmall}"
                            Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                            Visibility="{Binding HasMemoLine, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                            AutomationProperties.AutomationId="ShopCompactMemo">
@@ -402,7 +388,7 @@
                         <Run Text="{Binding LastAcquiredText, Mode=OneWay}" FontFamily="Consolas, Cascadia Mono" FontWeight="Bold" />
                     </TextBlock>
                     <!-- 上の段と同じ※。吹き出しは※にだけ付ける（ほかの集計の上で出さない） -->
-                    <TextBlock Text="※" FontSize="10" Foreground="{DynamicResource TextFaint}"
+                    <TextBlock Text="※" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextFaint}"
                                Margin="3,0,0,0" VerticalAlignment="Center" ToolTip="{Binding LastAcquiredTooltip}"
                                Visibility="{Binding LastAcquiredIsFallback, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 </StackPanel>

@@ -94,7 +94,7 @@
                                     <Border Style="{StaticResource BadgeAccent}" VerticalAlignment="Center"
                                             ToolTip="今の商品と同じショップの商品です。"
                                             Visibility="{Binding IsSameShop, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                        <TextBlock Text="同じショップ" FontSize="10" Foreground="{DynamicResource AccentText}"
+                                        <TextBlock Text="同じショップ" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}"
                                                    AutomationProperties.AutomationId="ChangeItemIdSameShop" />
                                     </Border>
                                 </WrapPanel>

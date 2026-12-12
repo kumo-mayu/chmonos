@@ -350,7 +350,7 @@
                                                 </Border.ContextMenu>
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
-                                                    <TextBlock Text="共通素体" FontSize="10" Margin="7,0,0,0"
+                                                    <TextBlock Text="共通素体" FontSize="{StaticResource FontSizeBadge}" Margin="7,0,0,0"
                                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFaint}" />
                                                     <!-- 対応アバターと同じ形で消せる（X4）。乗せたときと、Tab で × に止まったときに出す（この札は押せないので、止まるのは × だけ） -->
                                                     <Button Content="×" ContentTemplate="{StaticResource CrossGlyph}" Margin="7,0,0,0" Padding="3,0" FontSize="11"
@@ -446,7 +446,7 @@
                                                         Padding="9,2" Margin="0,0,6,6">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
-                                                        <TextBlock Text="新規" FontSize="10" Margin="7,0,0,0"
+                                                        <TextBlock Text="新規" FontSize="{StaticResource FontSizeBadge}" Margin="7,0,0,0"
                                                                    VerticalAlignment="Center" Foreground="{DynamicResource TextFaint}"
                                                                    Visibility="{Binding IsNew, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                         <Button Content="追加" Style="{StaticResource SmallButton}" Margin="8,0,0,0"

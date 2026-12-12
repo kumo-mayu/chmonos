@@ -91,11 +91,9 @@
                         <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.AutomationId="TagSubMemo"
                                  AutomationProperties.Name="{Binding Name, StringFormat={}{0}のメモ}"
-                                 Padding="8,5" FontSize="11.5"
+                                 Padding="8,5" FontSize="{StaticResource FontSizeSmall}" ToolTip="打ち終えると保存されます。"
                                  BorderBrush="{DynamicResource Border}" />
-                        <TextBlock Text="メモ" Margin="10,0,0,0"
-                                   IsHitTestVisible="False" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource TextFaint}" FontSize="11.5"
+                        <TextBlock Text="メモ" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                    Visibility="{Binding MemoDraft, Converter={x:Static vm:EmptyToVisibilityConverter.Instance}}" />
                 </Grid>
 
@@ -416,7 +414,7 @@
                                                         <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,7,0"
                                                                 VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding KindText}" FontSize="10"
+                                                            <TextBlock Text="{Binding KindText}" FontSize="{StaticResource FontSizeBadge}"
                                                                        Foreground="{DynamicResource TextMuted}" />
                                                         </Border>
                                                         <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Medium"

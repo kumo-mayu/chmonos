@@ -125,14 +125,14 @@
                                         Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                         BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,7,0"
                                         Visibility="{Binding IsStrong, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <TextBlock Text="重要" FontSize="10" Foreground="{DynamicResource Warn}" />
+                                    <TextBlock Text="重要" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                 </Border>
                                 <!-- 用が済んだもの。消さずに印を付ける（ユーザ判断 2026-09-18） -->
                                 <Border DockPanel.Dock="Left" VerticalAlignment="Top"
                                         Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                         BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,7,0"
                                         Visibility="{Binding IsResolved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <TextBlock Text="解消済み" FontSize="10" Foreground="{DynamicResource TextMuted}" />
+                                    <TextBlock Text="解消済み" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                 </Border>
                                 <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12.5" Foreground="{DynamicResource Text}" controls:SelectableText.LineHeight="18" Command="{Binding OpenItemCommand}" OpensOnBlank="True" AutomationProperties.Name="{Binding Title}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Title}" />
                             </DockPanel>

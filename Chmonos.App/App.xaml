@@ -234,7 +234,7 @@
                 </Grid.ColumnDefinitions>
                 <Border x:Name="Face" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="0,1,7,0" VerticalAlignment="Top"
                         Background="{DynamicResource GoodSoft}" BorderBrush="{DynamicResource GoodBorder}">
-                    <TextBlock x:Name="Word" Text="{Binding Label}" FontSize="10" Foreground="{DynamicResource Good}" />
+                    <TextBlock x:Name="Word" Text="{Binding Label}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Good}" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="11.5" TextWrapping="Wrap" />
             </Grid>
@@ -724,7 +724,7 @@
             <Border BorderBrush="{DynamicResource ChipBorder}" BorderThickness="1" CornerRadius="12"
                     Padding="10,3" Margin="0,0,6,6" Background="{DynamicResource ChipBack}"
                     Visibility="{Binding IsShown, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                <TextBlock Text="{Binding Text}" FontSize="12" Foreground="{DynamicResource ChipText}" />
+                <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource ChipText}" />
             </Border>
         </DataTemplate>
         <!--

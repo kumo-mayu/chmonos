@@ -1665,7 +1665,7 @@
                                              VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                              MaxLength="10000" Text="{Binding MemoInput, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="メモ"
-                                             ToolTip="素体は同じだが体型が違う、といった検出では分からないことを残せます。" />
+                                             ToolTip="打ち終えると保存されます。" />
                                 </Grid>
                                 <TextBlock DataContext="{Binding MemoNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                            AutomationProperties.AutomationId="AvatarMemoNote" />
@@ -1918,7 +1918,7 @@
                                          MaxLength="2000" Text="{Binding MemoText, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.AutomationId="AvatarsConversionPairMemo"
                                          AutomationProperties.Name="{Binding Text, StringFormat={}{0}のメモ}"
-                                         ToolTip="直す所や使うツールなどを残せます。" />
+                                         ToolTip="打ち終えると保存されます。" />
                                 </Grid>
 
                                 <Button Content="この組を外す" Style="{StaticResource DangerButton}" HorizontalAlignment="Left" Margin="0,16,0,0"

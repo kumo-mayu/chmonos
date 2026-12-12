@@ -166,8 +166,8 @@
                                         Visibility="{Binding Path=(views:Nav.Badge), RelativeSource={RelativeSource TemplatedParent},
                                                              Converter={x:Static vm:ZeroToCollapsedConverter.Instance}}">
                                     <!-- 頭の名前（「未:」など）は、件数が2つ並ぶ項目にだけ付く。無い項目では空で、数字だけになる -->
-                                    <TextBlock x:Name="BadgeText" Foreground="{DynamicResource OnAccent}" FontSize="11" FontWeight="Bold"
-                                               FontFamily="Yu Gothic UI, Meiryo, Segoe UI"><Run Text="{Binding Path=(views:Nav.BadgePrefix), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text="{Binding Path=(views:Nav.Badge), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock>
+                                    <TextBlock x:Name="BadgeText" Foreground="{DynamicResource OnAccent}" FontSize="{StaticResource FontSizeCaption}" FontWeight="Bold"
+                                               ><Run Text="{Binding Path=(views:Nav.BadgePrefix), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text="{Binding Path=(views:Nav.Badge), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock>
                                 </Border>
 
                                 <!--
@@ -178,8 +178,8 @@
                                         Background="{Binding Path=(views:Nav.SubBadgeBrush), RelativeSource={RelativeSource TemplatedParent}}"
                                         Visibility="{Binding Path=(views:Nav.SubBadge), RelativeSource={RelativeSource TemplatedParent},
                                                              Converter={x:Static vm:ZeroToCollapsedConverter.Instance}}">
-                                    <TextBlock x:Name="SubBadgeText" Foreground="{DynamicResource OnAccent}" FontSize="11" FontWeight="Bold"
-                                               FontFamily="Yu Gothic UI, Meiryo, Segoe UI"><Run Text="{Binding Path=(views:Nav.SubBadgePrefix), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text="{Binding Path=(views:Nav.SubBadge), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock>
+                                    <TextBlock x:Name="SubBadgeText" Foreground="{DynamicResource OnAccent}" FontSize="{StaticResource FontSizeCaption}" FontWeight="Bold"
+                                               ><Run Text="{Binding Path=(views:Nav.SubBadgePrefix), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><Run Text="{Binding Path=(views:Nav.SubBadge), RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock>
                                 </Border>
                             </Grid>
                         </Border>
