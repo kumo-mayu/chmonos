@@ -622,15 +622,11 @@
 
 
                         <!-- 一覧をカードで見るかリストで見るか（ユーザ指示 2026-09-20・M4） -->
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="14,4,14,0"
-                                    Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <controls:CommandRadioButton Content="カード" GroupName="AvatarsView" Style="{StaticResource SegmentFirst}"
-                                         IsChecked="{Binding IsCardMode, Mode=OneWay}" Command="{Binding ShowCardsCommand}"
-                                         ToolTip="絵の大きなカードで並べます" />
-                            <controls:CommandRadioButton Content="リスト" GroupName="AvatarsView" Style="{StaticResource SegmentLast}"
-                                         IsChecked="{Binding IsListMode, Mode=OneWay}" Command="{Binding ShowListCommand}"
-                                         ToolTip="名前が読める詰まった行で並べます" />
-                        </StackPanel>
+                        <!-- 商品の一覧と同じ部品。リストに列の見出しは無い -->
+                        <ContentControl DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="14,4,14,0"
+                                        Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False"
+                                        Tag="1行ずつ並べます"
+                                        Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                         <Grid DockPanel.Dock="Top" Margin="14,12,14,10"
                               Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
