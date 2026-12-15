@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    sdk/python/chmonos.py の関数を本物の API に当てる確かめ（Python が要るので既定の試験スイートに入れない）。
+    使い方は Program.cs の頭。保存先は一時フォルダの作り物で、BOOTH へは問い合わせない
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Chmonos.Api\Chmonos.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <None Include="check.py" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SdkPythonCheck</AssemblyName>
+    <RootNamespace>SdkPythonCheck</RootNamespace>
+  </PropertyGroup>
+
+</Project>
