@@ -458,7 +458,8 @@ public sealed partial class ResolveViewModel
     /// <summary>候補の行の登録ボタンの名前。対象が2件以上なら件数を入れる（押すと何件が結ばれるかを押す前に見せる）。</summary>
     public string CandidateRegisterText => RegisterTargetCount > 1 ? $"{RegisterTargetCount} 件を登録" : "登録";
 
-    private int RegisterTargetCount => HasChecked ? CheckedCount : ActiveRows.Count;
+    // チェックした中身は登録で同じzip・フォルダの全件へ広がるので、広げた後の数で言う（チェックの数で言うと少なく見える）
+    private int RegisterTargetCount => HasChecked ? RegisterTargets().Rows.Count : ActiveRows.Count;
 
     /// <summary>候補にBOOTHを開くコマンドを付ける。候補を出す以上、確かめる手段が要る。</summary>
     internal static CandidateRow WithBooth(CandidateRow row)

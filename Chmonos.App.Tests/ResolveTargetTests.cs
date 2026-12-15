@@ -159,6 +159,24 @@ public class ResolveTargetTests
     });
 
     [Fact]
+    public Task 中身を1件チェックすると_登録は束の全件に広がる事を帯と候補のボタンで押す前に言う() => TestApp.Run(async app =>
+    {
+        var (_, resolve) = await OpenBundleAsync(app);
+        Row(resolve, "readme.txt").IsSelected = true;
+
+        Assert.Equal("選択した 1 件", resolve.TargetText);
+        Assert.Equal("登録は、同じzipやフォルダの分と合わせて 3 件になります。", resolve.BandNoticeText);
+        Assert.False(resolve.IsBandNoticeWarning);
+        Assert.Equal("3 件を登録", resolve.CandidateRegisterText);
+
+        // 束に入らないzipだけなら広がらないので、何も足さない
+        resolve.ClearChecksCommand.Execute(null);
+        Row(resolve, "shoes.zip").IsSelected = true;
+        Assert.Equal(string.Empty, resolve.BandNoticeText);
+        Assert.Equal("登録", resolve.CandidateRegisterText);
+    });
+
+    [Fact]
     public Task チェックした物があれば_帯はその件数になり_束の切り替えは出さず_選択を解除で戻る() => TestApp.Run(async app =>
     {
         var (_, resolve) = await OpenBundleAsync(app);

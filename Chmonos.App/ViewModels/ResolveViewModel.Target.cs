@@ -28,6 +28,24 @@ public sealed partial class ResolveViewModel
         ? parts
         : (string.Empty, TargetText, string.Empty);
 
+    /// <summary>
+    /// チェックした中身の1件から、登録だけは同じzip・フォルダの全件へ広げる（<see cref="ExpandToZipUnits"/>）。
+    /// 押す前に件数が増える事を言う（言わないと、1件を選んで押したのに3件が登録されたように見える）。除外は広げないので、登録の話として書く
+    /// </summary>
+    private string CheckedUnitNote
+    {
+        get
+        {
+            if (!HasChecked)
+            {
+                return string.Empty;
+            }
+
+            var count = RegisterTargets().Rows.Count;
+            return count > CheckedCount ? $"登録は、同じzipやフォルダの分と合わせて {count} 件になります。" : string.Empty;
+        }
+    }
+
     public string TargetBefore => TargetParts.Before;
 
     public string TargetName => TargetParts.Name;
@@ -153,7 +171,9 @@ public sealed partial class ResolveViewModel
             ? BlockedByZipText
             : IsOriginZipUnlisted && Selected?.Origin is { } origin
                 ? OriginZipUnlistedText(origin.ArchiveName)
-                : IsEmbedded ? ListNoticeText : string.Empty;
+                : CheckedUnitNote is { Length: > 0 } unitNote
+                    ? unitNote
+                    : IsEmbedded ? ListNoticeText : string.Empty;
 
     /// <summary>帯の3行目を注意の色で出すか（登録できない理由・元のzipが無い）。一覧の結果はふつうの色。</summary>
     public bool IsBandNoticeWarning => OriginZipNote.Length > 0 || IsTargetBlocked;

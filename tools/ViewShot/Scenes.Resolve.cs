@@ -623,6 +623,23 @@ internal static partial class Scenes
             Height = 1500,
         },
 
+        new Scene("resolve-target-checked-unit","未確定：元zipを消した中身3件のうち1件だけチェックしたとき（登録は3件に広がる事を帯で言う）", async context =>
+        {
+            var zip = Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage", "costume_4k.psd", "readme.txt");
+            await context.Seed.Unresolved.SaveAsync(
+            [
+                Fake.Unresolved(Fake.PlainFile(@"展開\costume_set_v2\costume.unitypackage"), originZip: zip),
+                Fake.Unresolved(Fake.PlainFile(@"展開\costume_set_v2\costume_4k.psd"), size: 310_000_000, originZip: zip),
+                Fake.Unresolved(Fake.PlainFile(@"展開\costume_set_v2\readme.txt"), size: 2_400, originZip: zip),
+                Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip"), contents: ["readme.txt"]),
+            ]);
+            System.IO.File.Delete(zip);
+            var (root, screen) = await OpenResolveAsync(context, 4);
+            screen.Files.First(row => row.FileName == "readme.txt").IsSelected = true;
+            screen.Selected = screen.Files.First(row => row.FileName == "readme.txt");
+            await context.SettleAsync();
+            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+        }),
         new Scene("resolve-target-checked","未確定：一覧で3件にチェックを入れたときの右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
