@@ -283,6 +283,52 @@ except chmonos.ChmonosError as e:
 looping._closed = True
 loop.shutdown()
 
+
+# 控えの複数：同じ名前の別のソフトのトークン（409 otherProgram）は飛ばすだけで消さず、使えない物（401）は捨てる
+def _shared(handler):
+    token = (handler.headers.get("Authorization") or "")[len("Bearer "):]
+    length = int(handler.headers.get("Content-Length") or 0)
+    if length:
+        handler.rfile.read(length)
+    if handler.command == "PUT" and token == "other-token":
+        status, data = 409, b'{"title":"other","code":"otherProgram"}'
+    elif handler.command == "PUT" and token in ("mine-token", "new-token"):
+        status, data = 200, b'{"state":"approved"}'
+    elif handler.command == "PUT":
+        status, data = 401, b'{"title":"unauthorized","code":"unauthorized"}'
+    elif handler.path == "/v1/clients/request":
+        status, data = 202, b'{"requestId":"r","state":"pending"}'
+    else:
+        status, data = 200, b'{"state":"approved","token":"new-token"}'
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+shared, shared_url, shared_seen = _stub(_shared)
+shared_tokens = os.path.join(os.path.dirname(token_file), "shared-tokens.json")
+
+
+def _shared_case(label, before, after, asks):
+    with open(shared_tokens, "w", encoding="utf-8") as f:
+        json.dump(before, f)
+    del shared_seen[:]
+    client = chmonos.Chmonos.connect(manifest, base_url=shared_url, token_file=shared_tokens, log=None)
+    client._closed = True
+    with open(shared_tokens, encoding="utf-8") as f:
+        saved = json.load(f)
+    asked = shared_seen.count(None) > 0
+    check("控えの複数（{}）".format(label), saved.get(shared_url) == after and asked == asks and client.manifest_state == "approved")
+
+
+_shared_case("別のソフトの物を飛ばし自分の物を使う・消さない", {shared_url: ["other-token", "mine-token"]}, ["other-token", "mine-token"], False)
+_shared_case("前の形の1つが別のソフトの物なら求め直して足す", {shared_url: "other-token", "別の保存先": "x"}, ["other-token", "new-token"], True)
+_shared_case("401 の物は捨て・別のソフトの物は残す", {shared_url: ["dead-token", "other-token", "mine-token"]}, ["other-token", "mine-token"], False)
+_shared_case("合わない値は無い物として求め直す", {shared_url: 12}, ["new-token"], True)
+shared.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

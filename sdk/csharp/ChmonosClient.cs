@@ -342,32 +342,50 @@ namespace Chmonos.Sdk
         private async Task AuthorizeAsync(CancellationToken cancellationToken)
         {
             var body = new Dictionary<string, object> { ["manifest"] = _manifest.ToJsonObject() };
-            var token = ReadToken();
-            if (token != null)
+            // 控えのファイルは名前ごとなので、同じ名前の別のソフト（例えば同じ名前の Python と Unity の道具）のトークンも並ぶ。
+            // 順に送り、別のソフトの物（409 otherProgram）は飛ばすだけで消さない（消すと相手が次に動いた時に同じ事が起き、互いに窓を出し合う）
+            var dead = new List<string>();
+            foreach (var saved in ReadTokens())
             {
-                SetToken(token);
+                SetToken(saved);
+                object sent;
                 try
                 {
-                    var sent = await SendAsync(new HttpMethod("PUT"), "/v1/clients/me/manifest", body, cancellationToken).ConfigureAwait(false);
-                    var state = ChmonosJson.Str(sent as Dictionary<string, object>, "state");
-                    ManifestState = state;
-                    // 202 pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
-                    if (state == "pending") Say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。");
-                    else if (state == "denied") Say("manifest の変更は許可されませんでした（前の内容のまま使えます）。");
-                    return;
+                    sent = await SendAsync(new HttpMethod("PUT"), "/v1/clients/me/manifest", body, cancellationToken).ConfigureAwait(false);
                 }
                 catch (ChmonosException e) when (IsTooOld(e))
                 {
                     throw TooOld(e.Status);
                 }
+                catch (ChmonosException e) when (e.Status == 409 && e.Code == "otherProgram")
+                {
+                    continue;
+                }
                 catch (ChmonosException e) when (e.Status == 401 || e.Status == 403)
                 {
-                    // 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す
-                    Say("控えたトークンが使えません。もう一度許可を求めます。");
-                    _http.DefaultRequestHeaders.Authorization = null;
+                    // 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す
+                    dead.Add(saved);
+                    continue;
                 }
+
+                if (dead.Count > 0) UpdateTokens(dead, null);
+                var state = ChmonosJson.Str(sent as Dictionary<string, object>, "state");
+                ManifestState = state;
+                // 202 pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
+                if (state == "pending") Say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。");
+                else if (state == "denied") Say("manifest の変更は許可されませんでした（前の内容のまま使えます）。");
+                return;
             }
 
+            _http.DefaultRequestHeaders.Authorization = null;
+            if (dead.Count > 0)
+            {
+                // 許されなかった時も、使えないトークンを次に送り直さないよう先に捨てる
+                UpdateTokens(dead, null);
+                Say("控えたトークンが使えません。もう一度許可を求めます。");
+            }
+
+            string token;
             Say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。");
             Dictionary<string, object> ask;
             try
@@ -396,7 +414,7 @@ namespace Chmonos.Sdk
             SetToken(token);
             // 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
             ManifestState = "approved";
-            WriteToken(token);
+            UpdateTokens(null, token);
         }
 
         // 許しの口が無い古い Chmonos の印の1つ（code の無い 404＝道が無い）。code のある 404 は API の答えなのでそのまま。
@@ -447,35 +465,52 @@ namespace Chmonos.Sdk
         }
 
         // トークンは保存先ごとに、自分のユーザーのフォルダ（%LOCALAPPDATA%）の下にだけ控える。
-        // 控えないと、起動のたびに許可の窓が出る。画面・ログ・プロジェクトのフォルダには出さない（Unity のプロジェクトに置くと共有や git に混ざる）
-        private string ReadToken()
+        // 控えないと、起動のたびに許可の窓が出る。画面・ログ・プロジェクトのフォルダには出さない（Unity のプロジェクトに置くと共有や git に混ざる）。
+        // 形は { 保存先: [トークン, …] }（同じ名前の別のソフトの分も並ぶ。sdk/python/chmonos.py と同じ形）
+        private Dictionary<string, object> ReadTokenFile()
         {
             try
             {
-                if (!File.Exists(TokenFile)) return null;
-                var tokens = ChmonosJson.Parse(File.ReadAllText(TokenFile, Encoding.UTF8)) as Dictionary<string, object>;
-                return ChmonosJson.Str(tokens, _storeKey);
+                if (File.Exists(TokenFile)) return ChmonosJson.Parse(File.ReadAllText(TokenFile, Encoding.UTF8)) as Dictionary<string, object> ?? new Dictionary<string, object>();
             }
             catch (Exception)
             {
-                return null;
+                // 壊れた控えは無い物として作り直す
             }
+
+            return new Dictionary<string, object>();
         }
 
-        private void WriteToken(string token)
+        // この保存先のトークン。前の形（保存先ごとに1つの文字列）も読み、合わない値は無い物とする
+        private List<string> ReadTokens()
         {
-            Dictionary<string, object> tokens = null;
-            try
+            object value;
+            var found = new List<string>();
+            if (!ReadTokenFile().TryGetValue(_storeKey, out value)) return found;
+            if (value is string single) value = new List<object> { single };
+            if (value is List<object> list)
             {
-                if (File.Exists(TokenFile)) tokens = ChmonosJson.Parse(File.ReadAllText(TokenFile, Encoding.UTF8)) as Dictionary<string, object>;
-            }
-            catch (Exception)
-            {
-                // 壊れた控えは作り直す
+                foreach (var item in list)
+                {
+                    if (item is string token && token.Length > 0) found.Add(token);
+                }
             }
 
-            tokens = tokens ?? new Dictionary<string, object>();
-            tokens[_storeKey] = token;
+            return found;
+        }
+
+        // 書く直前に読み直す（同じ名前の別のソフトが間に足したトークンを消さない）
+        private void UpdateTokens(ICollection<string> remove, string add)
+        {
+            var tokens = ReadTokenFile();
+            var here = new List<object>();
+            foreach (var token in ReadTokens())
+            {
+                if ((remove == null || !remove.Contains(token)) && token != add) here.Add(token);
+            }
+
+            if (add != null) here.Add(add);
+            tokens[_storeKey] = here;
             var path = TokenFile;
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
             // 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）。
