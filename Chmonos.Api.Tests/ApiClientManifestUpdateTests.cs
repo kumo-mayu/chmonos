@@ -96,6 +96,23 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 置き場所が変わって_otherProgram_の後に求め直すと_名前空間を持つソフトは前の行を置き換え_前のトークンは使えなくなる()
+    {
+        // ソフトを更新して置き場所が変わった（SDK は 409 の後に求め直す）。名前空間の持ち主は同じ名前で exe が違う Moved として窓で聞く
+        var old = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        _owners.Current = @"C:\作り物\新しい場所\Tool.exe";
+        Assert.Equal(HttpStatusCode.Conflict, (await PutAsync(old, ManifestOf(AllScopes))).Status);
+
+        var fresh = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        var row = Assert.Single(_store.ApiClients.Load().Clients);
+        Assert.Equal(@"C:\作り物\新しい場所\Tool.exe", row.ExePath);
+        Assert.Equal(Ns, row.Namespace);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(fresh, ManifestOf(AllScopes))).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PutAsync(old, ManifestOf(AllScopes))).Status);
+    }
+
+    [Fact]
     public async Task 行と同じ_exe_なら大小文字が違っても今まで通り書く()
     {
         var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);

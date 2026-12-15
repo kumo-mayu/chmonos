@@ -263,6 +263,23 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Equal(0, _approvals.Pending);
         Assert.Equal(tokens.Cast<string>(), ChmonosJson.List((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl).Cast<string>());
         Assert.Equal(before, JsonOfRows());
+
+        // 後のソフトが減らした manifest（聞かずに書かれる）を送っても、前のソフトの行は書き換わらない
+        var fewer = new ChmonosManifest("作り物の道具") { Version = "0.1.0" };
+        fewer.Scopes.Add("edit");
+        _owners.Exe = second;
+        using (var reduced = await ChmonosClient.ConnectAsync(fewer, options).WaitAsync(TimeSpan.FromSeconds(10)))
+        {
+            Assert.Equal("approved", reduced.ManifestState);
+        }
+
+        var after = _store.ApiClients.Load().Clients;
+        var firstRow = after.Single(row => row.ExePath == first);
+        Assert.Contains(ApiScopes.Watch, firstRow.Scopes);
+        Assert.NotNull(firstRow.Menu);
+        var secondRow = after.Single(row => row.ExePath == second);
+        Assert.DoesNotContain(ApiScopes.Watch, secondRow.Scopes);
+        Assert.Equal(0, _approvals.Pending);
     }
 
     [Fact]
