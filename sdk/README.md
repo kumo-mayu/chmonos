@@ -190,6 +190,9 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 保存されたデータの変化（タグが変わったなど）は `get_changes(since, epoch)` で分かります（次は答えの `sequence` と `epoch` を渡す。`reload` が true なら Chmonos が起動し直したので読み直す）。
 知らせは1つのソフトにつき256件まで溜まり、溢れると古い方から捨てられます。`run` は捨てられた数を `on_dropped(数)`（C# は `onDropped`）で知らせます（無ければ知らせ（log）に1行）。`poll_events` を直に使う時は、直前の問い合わせの `client.last_dropped`（捨てられた数）と `client.last_reset`（起動し直した。購読を送り直す。C# は `LastDropped`・`LastReset`）を見ます。取りこぼした・起動し直した後は、`get_current` と `get_changes` で今の状態を取り直してください。
 
+**止める時**：止めた後は新しい処理を始めません（取ってきた残りの知らせにも手を付けない）。C# は始めていた処理の結果を3秒だけ返そうとします。Python は Ctrl+C でその場で抜け、処理中の結果は返しません。確認の窓・Unity への送りは、待つのをやめても本体の側で続きます。
+C# の `CloseAsync` は Chmonos に終わりを知らせ（bye）、`Dispose` は通信の口を閉じるだけです（`RunAsync` は抜ける時に `CloseAsync` を呼ぶ）。
+
 ## エラーの読み方
 
 断られると `ChmonosError`（C# は `ChmonosException`）になります。`status`（HTTP）と `code`（機械向けの変わらない名前）と、文（日本語の説明）を持ちます。まとめて書く道の断りは `errors`（C# は `Errors`）に1件ずつの誤り。

@@ -534,6 +534,29 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 止めたら_取ってきた残りの項目には手を付けず_始めた処理の結果は返す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await chmonos.PollEventsAsync(0);
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        // 2つ押されてから取りに行く（1回の問い合わせで2つ届く）
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+
+        using var stop = new CancellationTokenSource();
+        var handled = 0;
+        var running = chmonos.RunAsync(_ =>
+        {
+            // 1つ目の処理の中で止める
+            Interlocked.Increment(ref handled);
+            stop.Cancel();
+            return Task.FromResult("受けました");
+        }, stop.Token);
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, handled);
+    }
+
+    [Fact]
     public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });

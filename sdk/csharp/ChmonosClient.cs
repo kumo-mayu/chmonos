@@ -1145,13 +1145,15 @@ namespace Chmonos.Sdk
 
                         foreach (var e in poll.Events)
                         {
+                            // 止めたら、取ってきた残りの知らせには手を付けない（新しい処理を始めない）
+                            if (cancellationToken.IsCancellationRequested) break;
                             if (e.Kind != "menu")
                             {
                                 if (onOther != null) await CallAsync(() => onOther(e), cancellationToken).ConfigureAwait(false);
                                 continue;
                             }
 
-                            await HandleMenuAsync(e, onMenu).ConfigureAwait(false);
+                            await HandleMenuAsync(e, onMenu, cancellationToken).ConfigureAwait(false);
                         }
                     }
                     catch (CallbackFailure e)
@@ -1183,7 +1185,11 @@ namespace Chmonos.Sdk
             }
         }
 
-        private async Task HandleMenuAsync(ChmonosEvent e, Func<ChmonosEvent, Task<string>> onMenu)
+        // 止めた後に、始めていた処理の結果を返そうとする長さ。返すのは 127.0.0.1 への小さな POST で普段は一瞬なので、
+        // bye（CloseAsync）と同じ3秒で足りる。これを超えて待つと、止めたソフトが HttpClient の時間切れ（60秒）まで終わらない
+        private static readonly TimeSpan ReplyAfterStop = TimeSpan.FromSeconds(3);
+
+        private async Task HandleMenuAsync(ChmonosEvent e, Func<ChmonosEvent, Task<string>> onMenu, CancellationToken stopToken)
         {
             bool ok;
             string message;
@@ -1198,14 +1204,22 @@ namespace Chmonos.Sdk
                 message = "失敗しました：" + ex.Message;
             }
 
-            try
+            // 止めた後でも、済ませた処理の結果は返したいので、止めの合図からさらに ReplyAfterStop だけ待つ
+            using (var replyStop = new CancellationTokenSource())
+            using (stopToken.Register(() => replyStop.CancelAfter(ReplyAfterStop)))
             {
-                // 止めた後でも、済ませた処理の結果は返したいので止めの合図を渡さない
-                await ReplyAsync(e, ok, message, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (ChmonosException ex) when (ex.Status == 400 || ex.Status == 404)
-            {
-                Say("結果を返せませんでした（" + ex.Message + "）。この1件は諦めて続けます。");
+                try
+                {
+                    await ReplyAsync(e, ok, message, replyStop.Token).ConfigureAwait(false);
+                }
+                catch (ChmonosException ex) when (ex.Status == 400 || ex.Status == 404)
+                {
+                    Say("結果を返せませんでした（" + ex.Message + "）。この1件は諦めて続けます。");
+                }
+                catch (OperationCanceledException) when (replyStop.IsCancellationRequested)
+                {
+                    Say("止めたので、結果を返すのをやめました。");
+                }
             }
         }
 
