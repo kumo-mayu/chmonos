@@ -71,25 +71,50 @@ manifest の `scopes` に書いた物を、人が窓で選んで許します。�
 
 ## よく使う呼び出し
 
-Python（C# は名前が `GetItemAsync`・`AddTagAsync` のように変わるだけで、同じ形）：
+Python の名前。C# は同じ意味の PascalCase＋`Async`（`set_favorite` → `SetFavoriteAsync`）で、引数も同じ順・同じ意味です。答えは辞書（C# は `Dictionary<string, object>`）、一覧はリスト。（ ）は要る許可。
+
+| 関数 | 道・中身 |
+|---|---|
+| `get_item(id)`・`get_items(ids, include=None)` | 商品1件・まとめて（`{items, missing}`。200件を超えたら分けて送る） |
+| `search_all(where=None, sort=None, max=None, options=None)` | 検索して全部（`POST /v1/search`。`sort` は `[{"field": "name", "order": "asc"}]`、`options` は `{"includeHidden": False}` など） |
+| `list_items(sort=None, max=None, has_unity_package=None)` | 商品の一覧を全部（`sort` は `"wishCount:desc,name"`） |
+| `fetch_all(path, body=None, max=None, key="items")` | ほかの一覧の道を続きの印で全部（`body` があれば POST） |
+| `set_favorite(id, value=True)`・`set_hidden(id, value=True)`・`set_memo(id, memo)` | お気に入り・非表示・メモ（edit） |
+| `add_tag(id, top, sub=None, create_missing=False)`・`remove_tag(id, top, sub=None)` | ユーザータグを1つ付ける・外す（edit） |
+| `set_attributes(id, values, create_missing=False)` | 属性（`{"かわいさ": 80}`。`None` で外す。edit） |
+| `add_avatar(id, avatar_id)`・`remove_avatar(id, avatar_id)` | 対応アバターを1体足す・消す（edit） |
+| `mark_used(id)`・`get_description(id)` | 「使った」の足跡（edit）・説明文 |
+| `show_item(id)`・`reveal_item(id, path=None)` | Chmonos の画面で開く・エクスプローラで開く（open） |
+| `send_to_unity(id, entry=None, zip_hash=None, project=None, wait=False)`・`wait_send(send_id)`・`cancel_send(send_id)` | Unity へ送る・終わりまで待つ・止める（unity） |
+| `list_user_tags()`・`list_attributes()`・`list_avatars()`・`get_avatar(id)`・`list_shops()`・`get_shop(key)` | 一覧 |
+| `list_modifications()`・`get_modification(id)`・`create_modification(avatar_id, name)`・`add_modification_item(mod_id, item_id)` | 改変（作る・足すは organize） |
+| `send_modification_to_unity(mod_id, project=None, choices=None, wait=False)`・`delete_modifications(ids)` | 改変を Unity へ送る（unity）・削除する（organize・確認の窓） |
+| `wait_confirm(confirm_id)`・`cancel_confirm(confirm_id)` | 確認の窓の結果を待つ・やめる |
+| `get_extension_values(ns, target, key=None)`・`write_extensions(ns, entries)` | 自分のソフトの情報の値を読む・まとめて書く（下の「自分の情報」） |
+| `get_changes(since=0, epoch=None)`・`get_current()`・`subscribe(*kinds)` | 変化・今選んでいる商品（watch）・知らせの購読（watch） |
 
 ```python
 import chmonos
 client = chmonos.Chmonos.connect(chmonos.Manifest("自分のソフト", scopes=["edit", "watch"]))
 
-item = client.get_item("1234567")                  # GET /v1/items/{id}
+item = client.get_item("1234567")
 print(item["name"], item["shop"]["name"], [t["top"] for t in item["userTags"]])
+client.add_tag("1234567", "衣装", sub="夏")
+client.set_favorite("1234567")
+client.set_attributes("1234567", {"かわいさ": 80})
 
-client.add_tag("1234567", "衣装", sub="夏")         # POST /v1/items/{id}/user-tags（一覧に無い名前は create_missing=True）
-client.put("/v1/items/1234567/favorite", {"value": True})
-client.patch("/v1/items/1234567/attributes", {"values": {"かわいさ": 80}})
-client.put("/v1/items/1234567/memo", {"memo": "メモ"})
-
-found = client.post("/v1/search", {"where": {"text": "パーカー"}, "limit": 50})   # 検索欄と同じ書き方。and・or・not・condition も組める
-for summary in found["items"]:
+for summary in client.search_all({"text": "パーカー"}, max=500):   # 検索欄と同じ書き方。and・or・not・condition も組める
     print(summary["id"], summary["name"])
 selected = client.get_current()["selection"]       # 今選んでいる商品（watch）。selection["itemIds"]
 ```
+
+- **ページ送り**：一覧の道は1回200件まで。`search_all`・`list_items`・`fetch_all` は `nextCursor` を辿って全部をリストで返す。多い時は `max` で切る。
+- **確認の窓**：消す・まとめるなど元に戻せない操作（`delete_modifications` と、`post` で呼ぶタグ・属性の `delete`・`merge` など）は、Chmonos に確認の窓が出て、人が答えるまで関数が待つ。
+  許されて終われば `{"state": "done", …}` を返す。［キャンセル］は `ChmonosError`（code `confirmationDenied`）、窓の間に対象が変わった・窓が閉じている・失敗も code 付きの `ChmonosError`。
+  `timeout=秒` で待つのをやめると `state` が `pending` の控えが返る（送り直すと窓がもう1つ出るので、`wait_confirm(控え["confirmId"])` で待ち直すか `cancel_confirm` でやめる）。
+  `post` で呼んだ道が 202 と `confirmId` を返した時も `wait_confirm` で待てる。窓で［信頼して実行］されたソフトは窓を待たず、すぐ `done` が返る。
+- **Unity へ送る**：`send_to_unity(id, wait=True)` は終わるまで待ち、終わりの状態を返す（`state` が `imported`・`alreadyPresent`・`cancelled`・`stopped`・`editorClosed`・`failed`。送れなかった時も例外にせず `problem` に理由）。
+  `wait=False` なら `sendId` が返るので、`wait_send(sendId)` で待つか `cancel_send` で止める。
 
 C#（`csharp/console/Program.cs` と同じ書き方。AI に C#・Unity を頼む時は雛形のファイルも一緒に渡す）：
 
@@ -105,7 +130,10 @@ using (var client = await ChmonosClient.ConnectAsync(manifest, new ChmonosOption
 }
 ```
 
-ほかの道も `client.get(path)`・`post`・`put`・`patch`・`delete`（C# は `GetAsync` など）で呼べます（答えは JSON を読んだ辞書・リスト）。どんな道があるかは `GET /v1/openapi.json`。
+表に無い道も `client.get(path)`・`post`・`put`・`patch`・`delete`（C# は `GetAsync` など）で呼べます（答えは JSON を読んだ辞書・リスト）。どんな道があるかは `GET /v1/openapi.json`。
+
+**自分の情報**：manifest に `namespace`（3〜40字の英小文字・数字・ハイフン）を書くと、そのソフトの情報の欄を商品などに付けられる（欄の宣言は `put("/v1/extensions/{ns}/schema", …)`。書けるのは持ち主のソフトだけ）。
+`write_extensions(ns, [{"target": "items", "key": "1234567", "values": {"note": "…"}}])` は200件まで。1件でも誤りがあれば何も書かず、`ChmonosError` の `errors` に1件ずつの誤りが入る。
 答えの欄は増えることがあります。知らない欄は無視してください。値が無い欄は省かれず `null` です。
 
 ## 右クリックの項目
@@ -148,11 +176,11 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 
 出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。
 購読は Chmonos のメモリにだけあり、起動し直すと消えます。`run` はつなぎ直した時に `on_reconnect` を呼ぶので、そこで購読を送り直してください（C# は `RunAsync(onMenu, stopToken, onOther, onReconnected: () => client.SubscribeAsync("itemOpened"))`）。起動し直している間の知らせは届きません。今の選択が要るなら `on_reconnect` で `get_current()` も読み直します。
-保存されたデータの変化（タグが変わったなど）は `GET /v1/changes?since=` で分かります。
+保存されたデータの変化（タグが変わったなど）は `get_changes(since, epoch)` で分かります（次は答えの `sequence` と `epoch` を渡す。`reload` が true なら Chmonos が起動し直したので読み直す）。
 
 ## エラーの読み方
 
-断られると `ChmonosError`（C# は `ChmonosException`）になります。`status`（HTTP）と `code`（機械向けの変わらない名前）と、文（日本語の説明）を持ちます。
+断られると `ChmonosError`（C# は `ChmonosException`）になります。`status`（HTTP）と `code`（機械向けの変わらない名前）と、文（日本語の説明）を持ちます。まとめて書く道の断りは `errors`（C# は `Errors`）に1件ずつの誤り。
 
 | status | よくある code | 意味と直し方 |
 |---|---|---|
@@ -162,6 +190,7 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 | 403 | `requestBlocked` | ［拒否］が続いて止められた。Chmonos の設定の「止めているソフト」で外す |
 | 404 | `itemNotFound` など | 無い ID |
 | 409 | `itemBeingEdited` | 使う人が編集画面で開いている。閉じてからもう一度 |
+| 409 | `confirmationDenied`・`changedWhileConfirming` | 確認の窓で［キャンセル］された・窓の間に対象が変わった（何も変わっていない） |
 | 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
 | 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
 | — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
