@@ -24,7 +24,7 @@ Chmonos（BOOTH で買ったアセットを手元で管理するアプリ）の*
 | `python/tag_plugin.py` | 雛形：右クリックに項目を足し、押されたら名前を出す・タグを付ける |
 | `csharp/ChmonosClient.cs` | C# のクライアント（1ファイル・外の NuGet なし。.NET の exe と Unity 2022.3 のエディタ拡張の両方で使う） |
 | `csharp/console/` | 雛形：C# の exe（`tag_plugin.py` と同じ事をする） |
-| `csharp/unity/Editor/ChmonosEditorSample.cs` | 雛形：Unity のメニューから、Chmonos で選んでいる商品を読む |
+| `csharp/unity/Editor/ChmonosEditorSample.cs` | 雛形：Unity のメニューから、Chmonos で選んでいる商品を読む・右クリックの項目を受ける（主スレッドへ渡す・組み直しと終わる時に止める） |
 
 クライアントのファイルを自分のフォルダへ写して使います（NuGet・PyPI には出していません）。
 
@@ -192,6 +192,13 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 
 **止める時**：止めた後は新しい処理を始めません（取ってきた残りの知らせにも手を付けない）。C# は始めていた処理の結果を3秒だけ返そうとします。Python は Ctrl+C でその場で抜け、処理中の結果は返しません。確認の窓・Unity への送りは、待つのをやめても本体の側で続きます。
 C# の `CloseAsync` は Chmonos に終わりを知らせ（bye）、`Dispose` は通信の口を閉じるだけです（`RunAsync` は抜ける時に `CloseAsync` を呼ぶ）。
+
+## 作る時の注意
+
+- **C# の処理が呼ばれるスレッド**：`RunAsync` の処理（`onMenu`・`onOther`・`onReconnected`・`onDropped`）は画面のスレッドとは限りません。Unity の API に触る所は主スレッドへ渡し、スクリプトの組み直し（`AssemblyReloadEvents.beforeAssemblyReload`）とエディタを閉じる時（`EditorApplication.quitting`）に止めます（例は `csharp/unity/Editor/ChmonosEditorSample.cs`）。WPF は `Dispatcher` へ渡します。
+- **長い処理**：処理の間は知らせを取りに行かないので、60秒を超えると Chmonos の項目が「応答していません」になります。自分で起動したソフトでは、その間に押すと2つ目が起動され得ます（Chmonos が起動したソフトは二重に起動しない）。結果を先に返し（「始めました」）、続きは後ろで行ってください。
+- **同じソフトを2つ動かさない**：同じトークンで2つ取りに来ると、両方に同じ知らせが届きます。1つだけ動かすのはソフトの役目です（例：控えのフォルダにロックファイルを置き、開けなければ終わる）。
+- **知らせと保存データ**：取り込みの終わり（`importFinished`）は、API から読めるデータの更新より先に届く事があります（`get_changes` も見る）。選択の ID は1000件まで（`count` と `truncated` で分かる）。知らせを取った事と処理し終えた事、つなぎ直しが済んだ事とソフトの中の取り直しが済んだ事は別です。
 
 ## エラーの読み方
 
