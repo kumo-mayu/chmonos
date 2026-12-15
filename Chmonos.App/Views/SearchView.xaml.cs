@@ -110,6 +110,25 @@ public partial class SearchView : UserControl
 
     private void OnModulesDrop(object sender, DragEventArgs e) => _reorder.OnDrop(sender, e);
 
+    // 範囲の欄は打っている途中に上下を合わせない（RangeModule.MinText）。打ち終えた所で合わせる
+    private void OnRangeTextFinished(object sender, KeyboardFocusChangedEventArgs e) => FinishRangeText(sender);
+
+    private void OnRangeTextKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            FinishRangeText(sender);
+        }
+    }
+
+    private static void FinishRangeText(object sender)
+    {
+        if (sender is FrameworkElement { DataContext: RangeModule module, Tag: string side })
+        {
+            module.FinishTyping(min: side == "Min");
+        }
+    }
+
     /// <summary>
     /// 検索履歴の帯をホイールで横に送る。帯はバーを出さない（ユーザ指示 2026-09-16）ので、ほかに送る手段が無い。
     /// 縦には送らない帯なので、縦のホイールをそのまま横に読み替える。

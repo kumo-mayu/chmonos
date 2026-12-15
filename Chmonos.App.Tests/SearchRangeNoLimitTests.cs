@@ -139,11 +139,41 @@ public class SearchRangeNoLimitTests
         var module = Price();
         module.MaxText = "1000";
         module.MinText = "2000";
+        module.FinishTyping(min: true);
         Assert.Equal("1000", module.MinText);
 
         module.MaxText = string.Empty;
         module.MinText = "5000";
+        module.FinishTyping(min: true);
         Assert.Equal("5000", module.MinText);
+    }
+
+    [Fact]
+    public void 打っている途中は上下を合わせず_打ち終えた所で打った側を合わせる()
+    {
+        // 下限 408 のまま上限に 2000 と打つと、前は「2」の時点で 408 にされ、続けて打つと 408000 になった
+        var module = Price();
+        module.MinText = "408";
+        foreach (var typed in new[] { "2", "20", "200", "2000" })
+        {
+            module.MaxText = typed;
+        }
+
+        module.FinishTyping(min: false);
+        Assert.Equal(("408", "2000"), (module.MinText, module.MaxText));
+
+        module.MaxText = "3";
+        module.FinishTyping(min: false);
+        Assert.Equal(("408", "408"), (module.MinText, module.MaxText));
+    }
+
+    [Fact]
+    public void つまみで動かしたときは_その場で相手を越えない()
+    {
+        var module = Price();
+        module.MaxText = "1000";
+        module.LowPosition = 100;
+        Assert.Equal("1000", module.MinText);
     }
 
     [Fact]

@@ -968,7 +968,7 @@
                                             <!-- 空欄の側は制限しないので、空のときは欄に「なし」を薄く出す（消すボタンは置かない。字を消せば制限なし） -->
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                 <Grid>
-                                                    <TextBox Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}"
+                                                    <TextBox Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" Tag="Min" LostKeyboardFocus="OnRangeTextFinished" KeyDown="OnRangeTextKeyDown"
                                                              Width="62" Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
                                                              AutomationProperties.Name="{Binding SpokenLabel, StringFormat={}{0}の下限}"
                                                              AutomationProperties.HelpText="空欄は下限なし"
@@ -980,7 +980,7 @@
                                                 </Grid>
                                                 <TextBlock Text="〜" VerticalAlignment="Center" Margin="4,0" Style="{StaticResource Caption}" />
                                                 <Grid>
-                                                    <TextBox Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}"
+                                                    <TextBox Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}" Tag="Max" LostKeyboardFocus="OnRangeTextFinished" KeyDown="OnRangeTextKeyDown"
                                                              Width="62" Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
                                                              AutomationProperties.Name="{Binding SpokenLabel, StringFormat={}{0}の上限}"
                                                              AutomationProperties.HelpText="空欄は上限なし"
@@ -1613,7 +1613,7 @@
                                         <!-- 空欄の側は制限しないので、空のときは欄に「なし」を薄く出す（消すボタンは置かない。字を消せば制限なし） -->
                                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                             <Grid>
-                                                <TextBox Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}"
+                                                <TextBox Text="{Binding MinText, UpdateSourceTrigger=PropertyChanged}" Tag="Min" LostKeyboardFocus="OnRangeTextFinished" KeyDown="OnRangeTextKeyDown"
                                                          Width="62" Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
                                                          AutomationProperties.Name="{Binding SpokenLabel, StringFormat={}{0}の下限}"
                                                          AutomationProperties.HelpText="空欄は下限なし"
@@ -1624,7 +1624,7 @@
                                             </Grid>
                                             <TextBlock Text="〜" VerticalAlignment="Center" Margin="4,0" Style="{StaticResource Caption}" />
                                             <Grid>
-                                                <TextBox Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}"
+                                                <TextBox Text="{Binding MaxText, UpdateSourceTrigger=PropertyChanged}" Tag="Max" LostKeyboardFocus="OnRangeTextFinished" KeyDown="OnRangeTextKeyDown"
                                                          Width="62" Height="26" FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
                                                          AutomationProperties.Name="{Binding SpokenLabel, StringFormat={}{0}の上限}"
                                                          AutomationProperties.HelpText="空欄は上限なし"

@@ -230,8 +230,8 @@ public sealed class RangeModule : SearchModule
         {
             if (SetField(ref _minText, value ?? string.Empty))
             {
-                // 下限は上限を越えられない（ユーザ判断 2026-09-16）。触った側を相手に合わせる
-                FixCrossing(moveMin: true);
+                // 打っている途中は越えたままにする（上限が 408 のとき下限に 2000 と打つと、2 で止められて 2000 にならない）。
+                // 合わせるのは欄を離れた時か Enter（FinishTyping）と、つまみを動かした時
                 OnMinChanged();
 
                 // ドラッグ中はここが1秒に数十回来る。数はすぐ出し、絞り直しは止まってから
@@ -247,7 +247,6 @@ public sealed class RangeModule : SearchModule
         {
             if (SetField(ref _maxText, value ?? string.Empty))
             {
-                FixCrossing(moveMin: false);
                 OnMaxChanged();
                 NotifyChangedSoon();
             }
@@ -285,11 +284,11 @@ public sealed class RangeModule : SearchModule
     /// 片側が空（制限なし）なら止める相手がいないので合わせない。同じ数は許す（ちょうどその数を指せる）。
     /// 名前の付いた欄（下限・上限）なので、小さい方を下限と読み替えると欄の名前と働きが食い違う。つまみも越えられない作り（<c>Controls/RangeSlider</c>）。
     /// </summary>
-    private void FixCrossing(bool moveMin)
+    private bool FixCrossing(bool moveMin)
     {
         if (ParseAmount(_minText) is not { } min || ParseAmount(_maxText) is not { } max || min <= max)
         {
-            return;
+            return false;
         }
 
         if (moveMin)
@@ -303,6 +302,17 @@ public sealed class RangeModule : SearchModule
             _maxText = min.ToString(CultureInfo.InvariantCulture);
             OnPropertyChanged(nameof(MaxText));
             OnMaxChanged();
+        }
+
+        return true;
+    }
+
+    /// <summary>欄を打ち終えた（欄を離れた・Enter）。打った側が相手を越えていたら、打った側を相手に合わせる。</summary>
+    public void FinishTyping(bool min)
+    {
+        if (FixCrossing(moveMin: min))
+        {
+            NotifyChangedSoon();
         }
     }
 
@@ -350,7 +360,11 @@ public sealed class RangeModule : SearchModule
     public double LowPosition
     {
         get => ToPosition(ParseAmount(_minText) ?? (long)SliderMinimum);
-        set => MinText = value <= 0 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
+        set
+        {
+            MinText = value <= 0 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
+            FixCrossing(moveMin: true);
+        }
     }
 
     /// <summary>
@@ -360,7 +374,11 @@ public sealed class RangeModule : SearchModule
     public double HighPosition
     {
         get => ToPosition(ParseAmount(_maxText) ?? (long)SliderMaximum);
-        set => MaxText = value >= 100 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
+        set
+        {
+            MaxText = value >= 100 ? string.Empty : ToNumber(value).ToString(CultureInfo.InvariantCulture);
+            FixCrossing(moveMin: false);
+        }
     }
 
     private double Span => Math.Max(1, SliderMaximum - SliderMinimum);
