@@ -30,6 +30,14 @@ public sealed partial class SdkFunctionParityTests
     }
 
     [Fact]
+    public void 両言語のSDKの版が同じ()
+    {
+        var match = PythonVersion().Match(File.ReadAllText(SdkFile("python", "chmonos.py")));
+        Assert.True(match.Success, "chmonos.py に SDK_VERSION がありません。");
+        Assert.Equal(Chmonos.Sdk.ChmonosClient.SdkVersion, match.Groups[1].Value);
+    }
+
+    [Fact]
     public async Task 関数が書いた道はopenapiにあり_道の文字列はファイルの中にある()
     {
         var root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
@@ -126,6 +134,9 @@ public sealed partial class SdkFunctionParityTests
 
         throw new FileNotFoundException("sdk のファイルが見つかりません。", name);
     }
+
+    [GeneratedRegex(@"^SDK_VERSION = ""([^""]+)""", RegexOptions.Multiline)]
+    private static partial Regex PythonVersion();
 
     [GeneratedRegex(@"^    def (\w+)\(", RegexOptions.Multiline)]
     private static partial Regex PythonDef();

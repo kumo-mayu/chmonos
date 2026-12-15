@@ -195,6 +195,13 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 | 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
 | 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
 | — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
+| 404 | `chmonosTooOld` | クライアントが出す誤り：Chmonos が古く、ソフトの許可の口が無い。Chmonos を新しくする（下の「版」） |
+
+## 版
+
+- SDK の版は Chmonos の版と同じ番号（Python は `chmonos.SDK_VERSION`、C# は `ChmonosClient.SdkVersion`。今は 1.3.0）。この版の Chmonos 以降で使える。
+- API は `/v1` の間、答えの項目が増えるだけで、減らしたり意味を変えたりしない。知らない欄は読み捨てる（クライアントは答えを辞書のまま返す）。
+- 古い Chmonos につなぐと `chmonosTooOld` で止まる。
 
 ## 詳しくは
 

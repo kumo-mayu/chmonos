@@ -231,6 +231,33 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(tokenFile)!, "*.tmp"));
     }
 
+    [Fact]
+    public async Task 許しの口が無い古いChmonosなら_chmonosTooOldで止まる()
+    {
+        // 本物の API でも、無い道は code の無い 404（古い Chmonos に許しの口が無い時と同じ形）
+        using (var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") }))
+        {
+            var missing = await Assert.ThrowsAsync<ChmonosException>(() => chmonos.GetAsync("/v1/no-such-route"));
+            Assert.Equal(404, missing.Status);
+            Assert.Null(missing.Code);
+        }
+
+        // 古い Chmonos：どの道も code の無い 404。控えたトークンがあっても無くても chmonosTooOld
+        await using var old = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 404;
+            return Task.CompletedTask;
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "old.json");
+        var first = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = old.Url, TokenFile = tokenFile }));
+        Assert.Equal("chmonosTooOld", first.Code);
+        Assert.Contains("v" + ChmonosClient.SdkVersion, first.Message);
+
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [old.Url] = "fake-token-0123456789" }));
+        var again = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = old.Url, TokenFile = tokenFile }));
+        Assert.Equal("chmonosTooOld", again.Code);
+    }
+
     [Theory]
     [InlineData("http://example.invalid/v1/items")]
     [InlineData("//example.invalid/v1/items")]

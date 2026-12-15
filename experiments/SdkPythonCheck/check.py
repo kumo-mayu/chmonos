@@ -205,6 +205,23 @@ except chmonos.ChmonosError as e:
 source.shutdown()
 target.shutdown()
 
+
+# 許しの口が無い古い Chmonos（どの道も code の無い 404）
+def _not_found(handler):
+    handler.send_response(404)
+    handler.send_header("Content-Length", "0")
+    handler.end_headers()
+
+
+old, old_url, _ = _stub(_not_found)
+try:
+    chmonos.Chmonos.connect(manifest, base_url=old_url, token_file=os.path.join(os.path.dirname(token_file), "old-tokens.json"), log=None)
+    check("古い Chmonos", False)
+except chmonos.ChmonosError as e:
+    check("古い Chmonos は chmonosTooOld（SDK_VERSION {}）".format(chmonos.SDK_VERSION),
+          e.code == "chmonosTooOld" and "v" + chmonos.SDK_VERSION in str(e))
+old.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

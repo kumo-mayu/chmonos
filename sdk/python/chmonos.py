@@ -22,7 +22,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "list_running"]
+__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "SDK_VERSION", "list_running"]
+
+# この SDK の版。Chmonos の版と同じ番号で、この版の Chmonos 以降で使える（/v1 の間は API の項目が増えるだけ。知らない欄は読み捨てる）。
+# C# の ChmonosClient.SdkVersion と同じ値（SdkFunctionParityTests が照らす）
+SDK_VERSION = "1.3.0"
 
 # 長く待つ問い合わせ（plugin/events・request/result）は最長30秒なので、それより長く待つ
 _HTTP_TIMEOUT = 60
@@ -250,6 +254,13 @@ def _token_folder_name(name):
     return "{}-{}".format(_INVALID_NAME_CHARS.sub("_", name), hashlib.sha256(name.encode("utf-8")).hexdigest()[:8])
 
 
+def _too_old(error):
+    """許しの口が無い（code の無い 404）古い Chmonos なら、分かる誤りに替える。code のある 404 は API の答えなのでそのまま。"""
+    if error.status == 404 and error.code is None:
+        return ChmonosError(404, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v{} 以降が要ります。Chmonos を新しくしてください。".format(SDK_VERSION))
+    return error
+
+
 def _check_path(path):
     """道は / で始まり、// や /\\ で始まらない物だけ。外の URL を渡されてもトークンを付けて外へ送らない
     （C# の HttpClient は絶対 URL・//host… を BaseAddress より優先する。両言語で同じに断る）。"""
@@ -348,12 +359,15 @@ class Chmonos:
             except ChmonosError as e:
                 # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す
                 if e.status not in (401, 403):
-                    raise
+                    raise _too_old(e) from None
                 self._say("控えたトークンが使えません。もう一度許可を求めます。")
                 self._token = None
 
         self._say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。")
-        ask = self.post("/v1/clients/request", body)
+        try:
+            ask = self.post("/v1/clients/request", body)
+        except ChmonosError as e:
+            raise _too_old(e) from None
         while True:
             # requestId は URL に入れず本文で送る（履歴とログに残さない）
             result = self.post("/v1/clients/request/result", {"requestId": ask["requestId"], "wait": _APPROVAL_WAIT})

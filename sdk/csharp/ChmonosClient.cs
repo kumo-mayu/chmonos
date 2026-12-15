@@ -150,6 +150,12 @@ namespace Chmonos.Sdk
     /// </summary>
     public sealed class ChmonosClient : IDisposable
     {
+        /// <summary>
+        /// この SDK の版。Chmonos の版と同じ番号で、この版の Chmonos 以降で使える（/v1 の間は API の項目が増えるだけ。知らない欄は読み捨てる）。
+        /// sdk/python/chmonos.py の SDK_VERSION と同じ値（SdkFunctionParityTests が照らす）
+        /// </summary>
+        public const string SdkVersion = "1.3.0";
+
         // 長く待つ問い合わせ（plugin/events・request/result）は最長30秒なので、それより長く待つ
         private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(60);
         // 許可の結果は 0〜30 秒まで待てる。道具の時間切れに当たらないよう少し短く
@@ -317,6 +323,10 @@ namespace Chmonos.Sdk
                     else if (state == "denied") Say("manifest の変更は許可されませんでした（前の内容のまま使えます）。");
                     return;
                 }
+                catch (ChmonosException e) when (IsTooOld(e))
+                {
+                    throw TooOld();
+                }
                 catch (ChmonosException e) when (e.Status == 401 || e.Status == 403)
                 {
                     // 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す
@@ -326,7 +336,15 @@ namespace Chmonos.Sdk
             }
 
             Say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。");
-            var ask = await SendAsync(HttpMethod.Post, "/v1/clients/request", body, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            Dictionary<string, object> ask;
+            try
+            {
+                ask = await SendAsync(HttpMethod.Post, "/v1/clients/request", body, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            }
+            catch (ChmonosException e) when (IsTooOld(e))
+            {
+                throw TooOld();
+            }
             var requestId = ChmonosJson.Str(ask, "requestId");
             while (true)
             {
@@ -345,6 +363,17 @@ namespace Chmonos.Sdk
             // 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
             ManifestState = "approved";
             WriteToken(token);
+        }
+
+        // 許しの口が無い（code の無い 404）古い Chmonos。code のある 404 は API の答えなのでそのまま
+        private static bool IsTooOld(ChmonosException e)
+        {
+            return e.Status == 404 && e.Code == null;
+        }
+
+        private static ChmonosException TooOld()
+        {
+            return new ChmonosException(404, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v" + SdkVersion + " 以降が要ります。Chmonos を新しくしてください。");
         }
 
         private void SetToken(string token)
