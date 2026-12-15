@@ -137,6 +137,16 @@ using (var client = await ChmonosClient.ConnectAsync(manifest, new ChmonosOption
 `write_extensions(ns, [{"target": "items", "key": "1234567", "values": {"note": "…"}}])` は200件まで。1件でも誤りがあれば何も書かず、`ChmonosError` の `errors` に1件ずつの誤りが入る。
 答えの欄は増えることがあります。知らない欄は無視してください。値が無い欄は省かれず `null` です。
 
+**状態とヘッダー**：ETag・`If-Match`（上書きを防ぐ。古ければ 412）・`If-None-Match`（変わっていなければ 304）を使う時は `send_raw`（C# は `SendRawAsync`）。HTTP の状態では誤りにせず、`status`・`header(名前)`・`body` を返します（`Authorization` は渡せない）。
+
+```python
+path = "/v1/items/1234567/extensions/my-tool"
+read = client.send_raw("GET", path)
+written = client.send_raw("PUT", path, {"values": {"note": "…"}}, headers={"If-Match": read.header("ETag")})
+if written.status == 412:
+    print("ほかで書き換わったので、読み直してから書く")
+```
+
 ## 右クリックの項目
 
 ```python

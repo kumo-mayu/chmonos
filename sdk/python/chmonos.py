@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "SDK_VERSION", "list_running"]
+__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "Response", "SDK_VERSION", "list_running"]
 
 # この SDK の版。Chmonos の版と同じ番号で、この版の Chmonos 以降で使える（/v1 の間は API の項目が増えるだけ。知らない欄は読み捨てる）。
 # C# の ChmonosClient.SdkVersion と同じ値（SdkFunctionParityTests が照らす）
@@ -84,6 +84,20 @@ def _with_query(path, **query):
     """値が None でない物だけを ?a=b で足す。"""
     pairs = [(k, "true" if v is True else "false" if v is False else v) for k, v in query.items() if v is not None]
     return path + ("?" + urllib.parse.urlencode(pairs) if pairs else "")
+
+
+class Response:
+    """send_raw の答え。status は HTTP の状態、headers はヘッダー（名前は小文字）、body は本文の JSON を読んだ物（無い・JSON でなければ None）。"""
+
+    def __init__(self, status, headers, body, reason=None):
+        self.status = status
+        self.headers = headers
+        self.body = body
+        self._reason = reason
+
+    def header(self, name):
+        """ヘッダーの値（名前の大小文字は問わない。無ければ None）。"""
+        return self.headers.get(name.lower())
 
 
 class Manifest:
@@ -420,32 +434,47 @@ class Chmonos:
 
     # ---- 呼び出し ----
 
-    def request(self, method, path, body=None, timeout=_HTTP_TIMEOUT):
-        """1回の呼び出し。答えの JSON を読んで返す（本文が無ければ None）。断られたら ChmonosError。
+    def send_raw(self, method, path, body=None, headers=None, timeout=_HTTP_TIMEOUT):
+        """1回の呼び出しを、状態とヘッダーごと返す（ETag・If-Match・If-None-Match を使う時に）。答えは Response。
 
-        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
-        path は / で始まる道だけ（http://… や //… は送らずに ValueError）。転送（3xx）には従わず ChmonosError
+        HTTP の状態では誤りにしない（304・412・404 なども status で返す。誤りにするのは request・get などの方）。
+        headers は足すヘッダー（{"If-Match": etag} など）。Authorization は渡せない（トークンはクライアントが付ける。ValueError）。
+        道の確かめ・トークン・転送に従わない事は request と同じ
         """
         _check_path(path)
+        if headers and any(str(name).lower() == "authorization" for name in headers):
+            raise ValueError("Authorization は渡せません（トークンはクライアントが付けます）。")
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(self.base_url + path, data=data, method=method)
+        for name, value in (headers or {}).items():
+            request.add_header(name, value)
         if data is not None:
             request.add_header("Content-Type", "application/json; charset=utf-8")
         if self._token:
             request.add_header("Authorization", "Bearer " + self._token)
         try:
             with self._opener.open(request, timeout=timeout) as response:
-                text = response.read().decode("utf-8")
+                status, reason, got, raw = response.status, response.reason, response.headers, response.read()
         except urllib.error.HTTPError as e:
-            try:
-                problem = json.loads(e.read().decode("utf-8"))
-            except ValueError:
-                problem = {}
-            if not isinstance(problem, dict):
-                problem = {}
-            message = problem.get("detail") or problem.get("title") or e.reason
-            raise ChmonosError(e.code, problem.get("code"), "{} {}".format(e.code, message), problem.get("part"), problem.get("errors")) from None
-        return json.loads(text) if text else None
+            status, reason, got, raw = e.code, e.reason, e.headers, e.read()
+        try:
+            parsed = json.loads(raw.decode("utf-8")) if raw else None
+        except ValueError:
+            parsed = None
+        return Response(status, {name.lower(): value for name, value in (got or {}).items()}, parsed, reason)
+
+    def request(self, method, path, body=None, timeout=_HTTP_TIMEOUT):
+        """1回の呼び出し。答えの JSON を読んで返す（本文が無ければ None）。2xx 以外は ChmonosError。
+
+        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
+        path は / で始まる道だけ（http://… や //… は送らずに ValueError）。転送（3xx）には従わず ChmonosError
+        """
+        answer = self.send_raw(method, path, body, timeout=timeout)
+        if 200 <= answer.status < 300:
+            return answer.body
+        problem = answer.body if isinstance(answer.body, dict) else {}
+        message = problem.get("detail") or problem.get("title") or answer._reason
+        raise ChmonosError(answer.status, problem.get("code"), "{} {}".format(answer.status, message), problem.get("part"), problem.get("errors"))
 
     def get(self, path):
         return self.request("GET", path)

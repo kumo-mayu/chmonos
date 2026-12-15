@@ -216,6 +216,33 @@ public sealed class SdkCsharpHelperTests : IAsyncLifetime
         Assert.Equal("unknownField", ChmonosJson.Str(Assert.Single(refused.Errors), "code"));
     }
 
+    [Fact]
+    public async Task SendRawAsyncでETagを読み_古いIf_Matchは412_同じIf_None_Matchは304を状態で返す()
+    {
+        var path = "/v1/items/" + Items[0] + "/extensions/" + Ns;
+        var body = new Dictionary<string, object> { ["values"] = new Dictionary<string, object> { ["note"] = "1回目" } };
+        Assert.Equal(200, (await _client.SendRawAsync(new HttpMethod("PUT"), path, body)).Status);
+
+        var read = await _client.SendRawAsync(HttpMethod.Get, path);
+        Assert.Equal(200, read.Status);
+        var etag = read.Header("etag");
+        Assert.False(string.IsNullOrEmpty(etag));
+        Assert.Equal("1回目", ChmonosJson.Str(ChmonosJson.Obj(read.Body as Dictionary<string, object>, "values"), "note"));
+        Assert.Equal(304, (await _client.SendRawAsync(HttpMethod.Get, path, headers: new Dictionary<string, string> { ["If-None-Match"] = etag })).Status);
+
+        // 読んだ時の ETag で書けば通り、同じ ETag でもう一度書くと（中身が変わったので）412
+        body["values"] = new Dictionary<string, object> { ["note"] = "2回目" };
+        Assert.Equal(200, (await _client.SendRawAsync(new HttpMethod("PUT"), path, body, new Dictionary<string, string> { ["If-Match"] = etag })).Status);
+        body["values"] = new Dictionary<string, object> { ["note"] = "3回目" };
+        var stale = await _client.SendRawAsync(new HttpMethod("PUT"), path, body, new Dictionary<string, string> { ["If-Match"] = etag });
+        Assert.Equal(412, stale.Status);
+        Assert.False(string.IsNullOrEmpty(ChmonosJson.Str(stale.Body as Dictionary<string, object>, "code")));
+
+        // トークンは上書きさせない・道の確かめも同じ
+        await Assert.ThrowsAsync<ArgumentException>(() => _client.SendRawAsync(HttpMethod.Get, path, headers: new Dictionary<string, string> { ["authorization"] = "Bearer x" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => _client.SendRawAsync(HttpMethod.Get, "//example.invalid" + path));
+    }
+
     private sealed class Owners : IConnectionOwners
     {
         public string? ExePathOf(int serverPort, int clientPort) => @"C:\作り物\道具\Tool.exe";

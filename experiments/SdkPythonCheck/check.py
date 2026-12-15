@@ -142,6 +142,20 @@ try:
     check("write_extensions（誤り）", False)
 except chmonos.ChmonosError as e:
     check("write_extensions（誤りは errors に1件ずつ）", e.code == "invalidBatch" and e.errors[0]["code"] == "unknownField")
+# send_raw：ETag・If-Match・If-None-Match を状態で受ける
+raw_path = "/v1/items/{}/extensions/{}".format(ITEMS[0], NS)
+read = client.send_raw("GET", raw_path)
+etag = read.header("ETag")
+check("send_raw（ETag を読む）", read.status == 200 and etag and read.body["values"]["note"] == "作り物の値")
+check("send_raw（If-None-Match は 304）", client.send_raw("GET", raw_path, headers={"If-None-Match": etag}).status == 304)
+first = client.send_raw("PUT", raw_path, {"values": {"note": "2回目"}}, headers={"If-Match": etag})
+stale = client.send_raw("PUT", raw_path, {"values": {"note": "3回目"}}, headers={"If-Match": etag})
+check("send_raw（読んだ ETag で書けて、古い If-Match は 412）", first.status == 200 and stale.status == 412 and stale.body.get("code"))
+try:
+    client.send_raw("GET", raw_path, headers={"authorization": "Bearer x"})
+    check("send_raw（Authorization を断る）", False)
+except ValueError:
+    check("send_raw（Authorization を断る）", True)
 changes = client.get_changes()
 check("get_changes", changes["sequence"] > 0)
 check("get_changes（since・epoch）", client.get_changes(changes["sequence"], changes["epoch"])["reload"] is False)

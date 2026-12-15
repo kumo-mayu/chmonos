@@ -119,6 +119,33 @@ namespace Chmonos.Sdk
         public List<Dictionary<string, object>> Errors { get; }
     }
 
+    /// <summary>SendRawAsync の答え（状態・ヘッダー・本文）。</summary>
+    public sealed class ChmonosResponse
+    {
+        internal ChmonosResponse(int status, Dictionary<string, string> headers, object body, string reason)
+        {
+            Status = status;
+            Headers = headers;
+            Body = body;
+            Reason = reason;
+        }
+
+        /// <summary>HTTP の状態（200・304・412 など）。</summary>
+        public int Status { get; }
+        /// <summary>ヘッダー（名前の大小文字は問わない）。</summary>
+        public Dictionary<string, string> Headers { get; }
+        /// <summary>本文の JSON を読んだ物（無い・JSON でなければ null）。</summary>
+        public object Body { get; }
+        internal string Reason { get; }
+
+        /// <summary>ヘッダーの値（名前の大小文字は問わない。無ければ null）。</summary>
+        public string Header(string name)
+        {
+            string value;
+            return Headers.TryGetValue(name, out value) ? value : null;
+        }
+    }
+
     /// <summary>ソフトへの出来事1つ（GET /v1/plugin/events の events の1つ）。</summary>
     public sealed class ChmonosEvent
     {
@@ -506,6 +533,24 @@ namespace Chmonos.Sdk
         /// </summary>
         public async Task<object> SendAsync(HttpMethod method, string path, object body, CancellationToken cancellationToken = default)
         {
+            var answer = await SendRawAsync(method, path, body, null, cancellationToken).ConfigureAwait(false);
+            if (answer.Status >= 200 && answer.Status < 300) return answer.Body;
+
+            var problem = answer.Body as Dictionary<string, object>;
+            var message = ChmonosJson.Str(problem, "detail") ?? ChmonosJson.Str(problem, "title") ?? answer.Reason;
+            throw new ChmonosException(answer.Status, ChmonosJson.Str(problem, "code"), answer.Status + " " + message, ChmonosJson.Str(problem, "part"),
+                problem != null && problem.ContainsKey("errors") ? ChmonosJson.Objs(problem, "errors") : null);
+        }
+
+        /// <summary>
+        /// 1回の呼び出しを、状態とヘッダーごと返す（ETag・If-Match・If-None-Match を使う時に）。
+        /// HTTP の状態では誤りにしない（304・412・404 なども Status で返す。誤りにするのは SendAsync・GetAsync などの方）。
+        /// headers は足すヘッダー（If-Match など）。Authorization は渡せない（トークンはクライアントが付ける。ArgumentException）。
+        /// 道の確かめ・トークン・転送に従わない事は SendAsync と同じ
+        /// </summary>
+        public async Task<ChmonosResponse> SendRawAsync(HttpMethod method, string path, object body = null, IDictionary<string, string> headers = null,
+            CancellationToken cancellationToken = default)
+        {
             // HttpRequestMessage は絶対 URL・//host… を BaseAddress より優先し、トークンを付けたままそちらへ送る。
             // /\host… も http では \ が / に読み替えられて //host… になり得るので断る
             if (path == null || path.Length == 0 || path[0] != '/' || (path.Length > 1 && (path[1] == '/' || path[1] == '\\')))
@@ -513,17 +558,34 @@ namespace Chmonos.Sdk
             using (var request = new HttpRequestMessage(method, path))
             {
                 if (body != null) request.Content = new StringContent(ChmonosJson.Write(body), Encoding.UTF8, "application/json");
+                if (headers != null)
+                {
+                    foreach (var pair in headers)
+                    {
+                        if (string.Equals(pair.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
+                            throw new ArgumentException("Authorization は渡せません（トークンはクライアントが付けます）。", nameof(headers));
+                        if (!request.Headers.TryAddWithoutValidation(pair.Key, pair.Value))
+                            throw new ArgumentException("要求のヘッダーに使えない名前です：" + pair.Key, nameof(headers));
+                    }
+                }
+
                 using (var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false))
                 {
                     var text = response.Content == null ? "" : await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (response.IsSuccessStatusCode) return text.Length == 0 ? null : ChmonosJson.Parse(text);
+                    object parsed = null;
+                    if (text.Length > 0)
+                    {
+                        try { parsed = ChmonosJson.Parse(text); } catch (FormatException) { }
+                    }
 
-                    Dictionary<string, object> problem = null;
-                    try { problem = ChmonosJson.Parse(text) as Dictionary<string, object>; } catch (FormatException) { }
-                    var status = (int)response.StatusCode;
-                    var message = ChmonosJson.Str(problem, "detail") ?? ChmonosJson.Str(problem, "title") ?? response.ReasonPhrase;
-                    throw new ChmonosException(status, ChmonosJson.Str(problem, "code"), status + " " + message, ChmonosJson.Str(problem, "part"),
-                        problem != null && problem.ContainsKey("errors") ? ChmonosJson.Objs(problem, "errors") : null);
+                    var got = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var header in response.Headers) got[header.Key] = string.Join(", ", header.Value);
+                    if (response.Content != null)
+                    {
+                        foreach (var header in response.Content.Headers) got[header.Key] = string.Join(", ", header.Value);
+                    }
+
+                    return new ChmonosResponse((int)response.StatusCode, got, parsed, response.ReasonPhrase);
                 }
             }
         }
