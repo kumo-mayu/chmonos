@@ -87,6 +87,29 @@ public class ResolveExcludeKeyTests
     });
 
     [Fact]
+    public Task 絞り込みで見えないチェックの行が混ざる時はキーでも窓で聞く() => TestApp.Run(async app =>
+    {
+        var resolve = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip");
+        resolve.Files.Single(row => row.FileName == "first.zip").IsSelected = true;
+        resolve.FilterText = "second";
+        await app.SettleAsync();
+        resolve.Selected = resolve.Files.Single(row => row.FileName == "second.zip");
+        var asked = 0;
+        app.Answer = _ =>
+        {
+            asked++;
+            return MessageBoxResult.Cancel;
+        };
+
+        Assert.True(resolve.ExcludeByShortcut());
+        await app.SettleAsync();
+
+        Assert.Equal(1, asked);
+        Assert.Empty(app.Store.Excluded.Load());
+        Assert.Equal(2, resolve.Files.Count);
+    });
+
+    [Fact]
     public Task ボタンでは今までどおり窓で聞き_やめれば除外しない() => TestApp.Run(async app =>
     {
         var resolve = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip");

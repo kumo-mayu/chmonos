@@ -1342,7 +1342,11 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     {
         if (useChecked && HasChecked)
         {
-            await ExcludeRowsAsync(CheckedRows, "管理対象から除外する", confirm: !_excludingByKey);
+            // キーは窓を出さないが、絞り込みで見えなくなったチェックの行が混ざる時は聞く。
+            // フォーカスのある行ではなく見えない行が外れるので、黙って進めると何が外れたか分からない
+            var checkedRows = CheckedRows;
+            var hidden = checkedRows.Any(row => !MatchesFilter(row));
+            await ExcludeRowsAsync(checkedRows, "管理対象から除外する", confirm: !_excludingByKey || hidden);
             return;
         }
 
