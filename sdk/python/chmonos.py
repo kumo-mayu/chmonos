@@ -202,7 +202,8 @@ def _find_running(store, running_dir):
     if store is not None:
         found = [b for b in found if str(b.get("storeRoot", "")).lower() == store.lower()]
     if not found:
-        raise ChmonosError(0, "notRunning", "Chmonos が見つかりません。Chmonos を起動してください。")
+        where = "保存先 {} の ".format(store) if store is not None else ""
+        raise ChmonosError(0, "notRunning", "{}Chmonos が見つかりません。Chmonos を起動してください。".format(where))
     if len(found) > 1:
         roots = " / ".join(b.get("storeRoot", "") for b in found)
         raise ChmonosError(0, "manyRunning", "Chmonos が {} つ動いています。store= で保存先を選んでください：{}".format(len(found), roots))
@@ -278,9 +279,10 @@ class Chmonos:
         self._manifest = manifest
         self._token_file = token_file
         self._log = log
-        # つなぎ直す時に探し直す条件（connect に渡した物）
+        # つなぎ直す時に探し直す条件。保存先を指定せずに探してつないだ時も、最初につないだ保存先に固定する
+        # （別の保存先の Chmonos へ黙って切り替えない。前に許していれば窓も出ずに別の保存先を書いてしまう）
         self._fixed_base_url = fixed_base_url
-        self._store_wanted = store
+        self._store_wanted = store if store is not None or fixed_base_url is not None else store_key
         self._running_dir = running_dir
         # 探し直すまでの待ち方。試験で差し替えられるように持つ
         self._sleep = time.sleep
@@ -297,7 +299,7 @@ class Chmonos:
         """Chmonos を探してつなぐ。控えたトークンがあれば manifest を送り直し、無い・使えなければ許可を求める
         （Chmonos に窓が出て、人が［許可］を押すまで待つ）。
 
-        store: Chmonos を2つ以上動かしている時に使う保存先のフォルダ
+        store: Chmonos を2つ以上動かしている時に使う保存先のフォルダ。指定しなくても、つなぎ直しは最初につないだ保存先の Chmonos だけを待つ
         base_url: 探さずに直につなぐ先（試験用。127.0.0.1 だけ）
         token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}\\tokens.json）
         log: 進み具合の知らせを受ける関数（トークンは決して渡さない）。黙らせるなら None
@@ -728,7 +730,7 @@ class Chmonos:
         on_menu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
         その1件だけ諦めて続ける。ほかの出来事は on_other へ（None なら捨てる）。
         Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
-        動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
+        最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
         購読は Chmonos のメモリにしか無いので、on_reconnect で送り直す。Ctrl+C ですぐ抜けて、bye を送る。
         許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる。
         on_other・on_reconnect が投げた誤りは、つなぎ直さずにそのまま外へ出す
@@ -812,7 +814,11 @@ class Chmonos:
                 except (ChmonosError,) + _NETWORK_ERRORS as e:
                     if not _unreachable(e):
                         raise
-                    self._say("まだつながりません（{}）。".format(e))
+                    if isinstance(e, ChmonosError) and e.code == "notRunning" and self._store_wanted is not None and self._fixed_base_url is None:
+                        # 別の保存先の Chmonos だけが動いている時もここ（つなぎ直しは最初の保存先だけ）
+                        self._say("{} の Chmonos を待っています。".format(self._store_wanted))
+                    else:
+                        self._say("まだつながりません（{}）。".format(e))
             self._say("{}秒後に探し直します。".format(wait))
             self._sleep(wait)
             wait = min(wait * 2, _RETRY_MAX)

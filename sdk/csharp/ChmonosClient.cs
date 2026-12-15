@@ -30,7 +30,7 @@ namespace Chmonos.Sdk
     /// </summary>
     public sealed class ChmonosOptions
     {
-        /// <summary>Chmonos を2つ以上動かしている時に、使う保存先のフォルダ（running の札の storeRoot と同じ文字列）。</summary>
+        /// <summary>Chmonos を2つ以上動かしている時に、使う保存先のフォルダ（running の札の storeRoot と同じ文字列）。指定しなくても、つなぎ直しは最初につないだ保存先の Chmonos だけを待つ。</summary>
         public string Store { get; set; }
 
         /// <summary>探さずに直につなぐ先（例 http://127.0.0.1:39847）。試験用。127.0.0.1 以外は断る。</summary>
@@ -166,6 +166,9 @@ namespace Chmonos.Sdk
         private readonly ChmonosManifest _manifest;
         private readonly ChmonosOptions _options;
         private string _storeKey;
+        // つなぎ直しで待つ保存先。保存先を指定せずに探してつないだ時も、最初につないだ保存先に固定する
+        // （別の保存先の Chmonos へ黙って切り替えない。前に許していれば窓も出ずに別の保存先を書いてしまう）。BaseUrl で直につないだ時は null
+        private readonly string _pinnedStore;
         private long _after;
         private string _epoch = "";
         private bool _closed;
@@ -176,6 +179,7 @@ namespace Chmonos.Sdk
             _manifest = manifest;
             _options = options;
             _storeKey = storeKey;
+            _pinnedStore = options.BaseUrl != null ? null : options.Store ?? storeKey;
         }
 
         /// <summary>つないだ先の保存先（BaseUrl で直につないだ時はその URL）。</summary>
@@ -194,7 +198,7 @@ namespace Chmonos.Sdk
             options = options ?? new ChmonosOptions();
 
             string baseUrl, storeKey;
-            Locate(options, out baseUrl, out storeKey);
+            Locate(options, options.Store, out baseUrl, out storeKey);
             var http = CreateHttp(baseUrl);
             var client = new ChmonosClient(http, manifest, options, storeKey);
             try
@@ -209,7 +213,7 @@ namespace Chmonos.Sdk
             }
         }
 
-        private static void Locate(ChmonosOptions options, out string baseUrl, out string storeKey)
+        private static void Locate(ChmonosOptions options, string store, out string baseUrl, out string storeKey)
         {
             if (options.BaseUrl != null)
             {
@@ -218,7 +222,7 @@ namespace Chmonos.Sdk
                 return;
             }
 
-            var instance = FindRunning(options.Store, options.RunningDir);
+            var instance = FindRunning(store, options.RunningDir);
             baseUrl = "http://127.0.0.1:" + instance.Port.Value.ToString(CultureInfo.InvariantCulture);
             storeKey = instance.StoreRoot;
         }
@@ -277,7 +281,7 @@ namespace Chmonos.Sdk
         {
             var all = ListRunning(runningDir);
             var list = store == null ? all : all.FindAll(i => string.Equals(i.StoreRoot, store, StringComparison.OrdinalIgnoreCase));
-            if (list.Count == 0) throw new ChmonosException(0, "notRunning", "Chmonos が見つかりません。Chmonos を起動してください。");
+            if (list.Count == 0) throw new ChmonosException(0, "notRunning", (store != null ? "保存先 " + store + " の " : "") + "Chmonos が見つかりません。Chmonos を起動してください。");
             if (list.Count > 1)
             {
                 var roots = string.Join(" / ", list.ConvertAll(i => i.StoreRoot));
@@ -951,7 +955,7 @@ namespace Chmonos.Sdk
         /// onMenu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
         /// その1件だけ諦めて続ける。ほかの出来事は onOther へ（null なら捨てる）。
         /// Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
-        /// 動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
+        /// 最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
         /// 購読は Chmonos のメモリにしか無いので、onReconnected で送り直す。止める（cancellationToken）とすぐ抜けて、bye を送る。
         /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる。
         /// onOther・onReconnected が投げた誤りは、つなぎ直さずにそのまま外へ出す
@@ -1108,7 +1112,9 @@ namespace Chmonos.Sdk
                     }
                     catch (Exception e) when (IsUnreachable(e, cancellationToken))
                     {
-                        Say("まだつながりません（" + e.Message + "）。");
+                        // 別の保存先の Chmonos だけが動いている時も notRunning（つなぎ直しは最初の保存先だけ）
+                        if (_pinnedStore != null && (e as ChmonosException)?.Code == "notRunning") Say(_pinnedStore + " の Chmonos を待っています。");
+                        else Say("まだつながりません（" + e.Message + "）。");
                     }
                 }
 
@@ -1119,11 +1125,11 @@ namespace Chmonos.Sdk
             }
         }
 
-        // 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）
+        // 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）。探すのは最初につないだ保存先だけ
         private void Relocate()
         {
             string baseUrl, storeKey;
-            Locate(_options, out baseUrl, out storeKey);
+            Locate(_options, _pinnedStore, out baseUrl, out storeKey);
             _storeKey = storeKey;
             if (new Uri(baseUrl) == _http.BaseAddress) return;
             var old = _http;

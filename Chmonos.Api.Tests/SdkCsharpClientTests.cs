@@ -265,6 +265,58 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 保存先を指定せずにつないでも_つなぎ直しは最初の保存先だけを待ち_別の保存先にはつながない()
+    {
+        var runningDir = Path.Combine(_root, "running");
+        var badge = WriteBadge(runningDir, _port);
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { RunningDir = runningDir, TokenFile = Path.Combine(_root, "sdk", "tokens.json"), Log = Log });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+
+        using var stop = new CancellationTokenSource();
+        var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token, onReconnected: () =>
+        {
+            reconnected.TrySetResult();
+            return Task.CompletedTask;
+        });
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        // 保存先 A を閉じ、別の保存先 B の Chmonos だけを起動する（札だけが別の保存先を指す、動いている API）
+        await StopHostAsync();
+        File.Delete(badge);
+        Assert.Equal(TimeSpan.FromSeconds(3), await waits.NextAsync());
+        await StartHostAsync(new PluginEventHub(() => DateTimeOffset.Now), 0);
+        var other = WriteBadge(runningDir, _port, Path.Combine(_root, "別の保存先"), "other.json");
+
+        // B にはつながず（許しも求めない）、A を待ち続ける
+        waits.Go();
+        Assert.Equal(TimeSpan.FromSeconds(6), await waits.NextAsync());
+        Assert.False(reconnected.Task.IsCompleted);
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal(_root, chmonos.Store);
+        lock (_log)
+        {
+            Assert.Contains(_log, line => line == _root + " の Chmonos を待っています。");
+        }
+
+        // A を起動し直すと A につなぐ（B の札は残したまま）
+        var hub = new PluginEventHub(() => DateTimeOffset.Now);
+        await StopHostAsync();
+        await StartHostAsync(hub, 0);
+        File.Delete(other);
+        WriteBadge(runningDir, _port);
+        WriteBadge(runningDir, 1, Path.Combine(_root, "別の保存先"), "other.json");
+        waits.Go();
+        await reconnected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(_root, chmonos.Store);
+        Assert.Equal(0, _approvals.Pending);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task 起動し直しをresetで知ると_返せない結果は諦めて_待たずにつなぎ直して購読し直す()
     {
         var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
@@ -392,16 +444,16 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     // 動いている Chmonos の札。プロセスは試験のプロセス自身（生きていて始まった時刻が合う）にして、ポートだけ作り物の API に向ける
-    private string WriteBadge(string dir, int port)
+    private string WriteBadge(string dir, int port, string? storeRoot = null, string file = "test.json")
     {
         Directory.CreateDirectory(dir);
         using var me = System.Diagnostics.Process.GetCurrentProcess();
-        var path = Path.Combine(dir, "test.json");
+        var path = Path.Combine(dir, file);
         File.WriteAllText(path, ChmonosJson.Write(new Dictionary<string, object?>
         {
             ["processId"] = (long)me.Id,
             ["startedAt"] = me.StartTime.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture),
-            ["storeRoot"] = _root,
+            ["storeRoot"] = storeRoot ?? _root,
             ["port"] = (long)port,
             ["version"] = "0.0.0",
         }));
