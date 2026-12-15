@@ -4,6 +4,8 @@ using Chmonos.Core.Models;
 using Chmonos.Core.Storage;
 using Chmonos.Sdk;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace Chmonos.Api.Tests;
 
@@ -168,6 +170,46 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     public async Task ループバック以外にはつながない()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = "http://example.invalid:1" }));
+    }
+
+    [Theory]
+    [InlineData("http://example.invalid/v1/items")]
+    [InlineData("//example.invalid/v1/items")]
+    [InlineData("/\\example.invalid/v1/items")]
+    [InlineData("v1/items")]
+    public async Task 道に外のURLを渡すと_送らずに断る(string path)
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await Assert.ThrowsAsync<ArgumentException>(() => chmonos.GetAsync(path));
+    }
+
+    [Fact]
+    public async Task 転送には従わず_転送先へトークンを送らない()
+    {
+        // 転送先：来た要求を数える
+        var reached = 0;
+        await using var target = await StartStubAsync(context =>
+        {
+            Interlocked.Increment(ref reached);
+            context.Response.StatusCode = 200;
+            return context.Response.WriteAsync("{\"state\":\"approved\"}");
+        });
+        // 転送元：何を聞かれても 302 で転送先へ
+        await using var source = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 302;
+            context.Response.Headers.Location = target.Url + context.Request.Path;
+            return Task.CompletedTask;
+        });
+
+        // 控えたトークンがあれば、初めの manifest の送り直しから Authorization が付く
+        var tokenFile = Path.Combine(_root, "sdk", "redirect.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [source.Url] = "fake-token-0123456789" }));
+
+        var error = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = source.Url, TokenFile = tokenFile }));
+        Assert.Equal(302, error.Status);
+        Assert.Equal(0, reached);
     }
 
     [Fact]
@@ -364,6 +406,28 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
             ["version"] = "0.0.0",
         }));
         return path;
+    }
+
+    // 決まった答えだけを返す作り物の口（127.0.0.1 の空いたポート）
+    private static async Task<Stub> StartStubAsync(RequestDelegate handle)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        app.Run(handle);
+        await app.StartAsync();
+        return new Stub(app, app.Urls.Single().Replace("localhost", "127.0.0.1").TrimEnd('/'));
+    }
+
+    private sealed class Stub(WebApplication app, string url) : IAsyncDisposable
+    {
+        public string Url { get; } = url;
+
+        public async ValueTask DisposeAsync()
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
     }
 
     private static ChmonosManifest Manifest()

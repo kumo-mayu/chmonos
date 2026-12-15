@@ -240,6 +240,20 @@ def _unreachable(error):
     return isinstance(error, _NETWORK_ERRORS)
 
 
+def _check_path(path):
+    """道は / で始まり、// や /\\ で始まらない物だけ。外の URL を渡されてもトークンを付けて外へ送らない
+    （C# の HttpClient は絶対 URL・//host… を BaseAddress より優先する。両言語で同じに断る）。"""
+    if not isinstance(path, str) or not path.startswith("/") or path[1:2] in ("/", "\\"):
+        raise ValueError("道は / で始まる Chmonos の中の道だけです（例 /v1/items/1234567）。")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """転送に従わない。None を返すと、3xx はそのまま HTTPError になる。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class _CallbackFailure(Exception):
     """利用者の処理（on_other・on_reconnect）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む。"""
 
@@ -274,8 +288,9 @@ class Chmonos:
         self._after = 0
         self._epoch = ""
         self._closed = False
-        # プロキシの設定（環境変数・Windows の設定）があってもトークンを外へ通さない
-        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # プロキシの設定（環境変数・Windows の設定）があってもトークンを外へ通さない。
+        # 転送（3xx）にも従わない：既定の opener は転送先へも Authorization を付けたまま送る
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
     @classmethod
     def connect(cls, manifest, store=None, base_url=None, token_file=None, running_dir=None, log=print):
@@ -363,8 +378,10 @@ class Chmonos:
     def request(self, method, path, body=None, timeout=_HTTP_TIMEOUT):
         """1回の呼び出し。答えの JSON を読んで返す（本文が無ければ None）。断られたら ChmonosError。
 
-        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない
+        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
+        path は / で始まる道だけ（http://… や //… は送らずに ValueError）。転送（3xx）には従わず ChmonosError
         """
+        _check_path(path)
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(self.base_url + path, data=data, method=method)
         if data is not None:

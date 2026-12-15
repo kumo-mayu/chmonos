@@ -4,7 +4,11 @@
 動いている Chmonos を探さない（base_url を渡す）。トークンは渡された一時の控えにだけ書く
 """
 
+import http.server
+import json
+import os
 import sys
+import threading
 
 base_url, token_file, sdk_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.path.insert(0, sdk_dir)
@@ -117,7 +121,65 @@ changes = client.get_changes()
 check("get_changes", changes["sequence"] > 0)
 check("get_changes（since・epoch）", client.get_changes(changes["sequence"], changes["epoch"])["reload"] is False)
 
+# 通信先の守り：外の URL を道に渡しても送らない・転送に従わない
+for bad in ["http://example.invalid/v1/items", "//example.invalid/v1/items", "/\\example.invalid/v1/items", "v1/items"]:
+    try:
+        client.get(bad)
+        check("道の確かめ {}".format(bad), False)
+    except ValueError:
+        check("道の確かめ（送らずに断る） {}".format(bad), True)
+
 client.close()
+
+
+def _stub(answer):
+    """127.0.0.1 の空いたポートで、来た要求を数えて answer(handler) で答える作り物の口。"""
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def _any(self):
+            seen.append(self.headers.get("Authorization"))
+            answer(self)
+
+        do_GET = do_POST = do_PUT = _any
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, "http://127.0.0.1:{}".format(server.server_address[1]), seen
+
+
+def _ok(handler):
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/json")
+    handler.end_headers()
+    handler.wfile.write(b'{"state":"approved"}')
+
+
+target, target_url, target_seen = _stub(_ok)
+
+
+def _redirect(handler):
+    handler.send_response(302)
+    handler.send_header("Location", target_url + handler.path)
+    handler.send_header("Content-Length", "0")
+    handler.end_headers()
+
+
+source, source_url, source_seen = _stub(_redirect)
+redirect_tokens = os.path.join(os.path.dirname(token_file), "redirect-tokens.json")
+with open(redirect_tokens, "w", encoding="utf-8") as f:
+    json.dump({source_url: "fake-token-0123456789"}, f)
+try:
+    chmonos.Chmonos.connect(manifest, base_url=source_url, token_file=redirect_tokens, log=None)
+    check("転送に従わない", False)
+except chmonos.ChmonosError as e:
+    check("転送に従わず 302 の誤り・転送先へ送らない", e.status == 302 and len(source_seen) == 1 and target_seen == [])
+source.shutdown()
+target.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

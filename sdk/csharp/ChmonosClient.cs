@@ -229,8 +229,8 @@ namespace Chmonos.Sdk
             var uri = new Uri(baseUrl);
             if (!uri.IsLoopback || uri.Scheme != "http") throw new ArgumentException("Chmonos の API は http://127.0.0.1:<ポート> だけです。");
 
-            // プロキシの設定があってもトークンを外へ通さない
-            return new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = uri, Timeout = HttpTimeout };
+            // プロキシの設定があってもトークンを外へ通さない。転送（3xx）にも従わない（転送先へ DefaultRequestHeaders のトークンが付く）
+            return new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { BaseAddress = uri, Timeout = HttpTimeout };
         }
 
         /// <summary>動いている Chmonos を探す（札のうち、プロセスが生きていて始まった時刻が合う物だけ）。</summary>
@@ -419,10 +419,15 @@ namespace Chmonos.Sdk
 
         /// <summary>
         /// 1回の呼び出し。2xx なら答えを読んで返し（本文が無ければ null）、ほかは ChmonosException。
-        /// 誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない
+        /// 誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
+        /// path は / で始まる道だけ（http://… や //… は送らずに ArgumentException）。転送（3xx）には従わず ChmonosException
         /// </summary>
         public async Task<object> SendAsync(HttpMethod method, string path, object body, CancellationToken cancellationToken = default)
         {
+            // HttpRequestMessage は絶対 URL・//host… を BaseAddress より優先し、トークンを付けたままそちらへ送る。
+            // /\host… も http では \ が / に読み替えられて //host… になり得るので断る
+            if (path == null || path.Length == 0 || path[0] != '/' || (path.Length > 1 && (path[1] == '/' || path[1] == '\\')))
+                throw new ArgumentException("道は / で始まる Chmonos の中の道だけです（例 /v1/items/1234567）。", nameof(path));
             using (var request = new HttpRequestMessage(method, path))
             {
                 if (body != null) request.Content = new StringContent(ChmonosJson.Write(body), Encoding.UTF8, "application/json");
