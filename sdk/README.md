@@ -195,7 +195,7 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 | 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
 | 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
 | — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
-| 404 | `chmonosTooOld` | クライアントが出す誤り：Chmonos が古く、ソフトの許可の口が無い。Chmonos を新しくする（下の「版」） |
+| 404・401 | `chmonosTooOld` | クライアントが出す誤り：Chmonos が古く（v1.3.0 より前）、ソフトの許可の口が無い。Chmonos を新しくする（下の「版」） |
 
 ## 版
 

@@ -256,6 +256,20 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [old.Url] = "fake-token-0123456789" }));
         var again = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = old.Url, TokenFile = tokenFile }));
         Assert.Equal("chmonosTooOld", again.Code);
+
+        // v1.2.0 の形：トークンの合わない要求（トークンなしも）は道を選ぶ前に 401 unauthorized
+        await using var v12 = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 401;
+            context.Response.ContentType = "application/problem+json";
+            return context.Response.WriteAsync("{\"title\":\"unauthorized\",\"code\":\"unauthorized\"}");
+        });
+        var v12Tokens = Path.Combine(_root, "sdk", "v12.json");
+        var fresh = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = v12.Url, TokenFile = v12Tokens }));
+        Assert.Equal("chmonosTooOld", fresh.Code);
+        File.WriteAllText(v12Tokens, ChmonosJson.Write(new Dictionary<string, object?> { [v12.Url] = "fake-token-0123456789" }));
+        var stale = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = v12.Url, TokenFile = v12Tokens }));
+        Assert.Equal("chmonosTooOld", stale.Code);
     }
 
     [Theory]

@@ -325,7 +325,7 @@ namespace Chmonos.Sdk
                 }
                 catch (ChmonosException e) when (IsTooOld(e))
                 {
-                    throw TooOld();
+                    throw TooOld(e.Status);
                 }
                 catch (ChmonosException e) when (e.Status == 401 || e.Status == 403)
                 {
@@ -341,9 +341,10 @@ namespace Chmonos.Sdk
             {
                 ask = await SendAsync(HttpMethod.Post, "/v1/clients/request", body, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
             }
-            catch (ChmonosException e) when (IsTooOld(e))
+            catch (ChmonosException e) when (IsTooOld(e) || e.Status == 401)
             {
-                throw TooOld();
+                // ここではトークンを付けていない（控えが無い・使えずに外した）。v1.2.0 はトークンなしの要求を 401 で断る
+                throw TooOld(e.Status);
             }
             var requestId = ChmonosJson.Str(ask, "requestId");
             while (true)
@@ -365,15 +366,17 @@ namespace Chmonos.Sdk
             WriteToken(token);
         }
 
-        // 許しの口が無い（code の無い 404）古い Chmonos。code のある 404 は API の答えなのでそのまま
+        // 許しの口が無い古い Chmonos の印の1つ（code の無い 404＝道が無い）。code のある 404 は API の答えなのでそのまま。
+        // もう1つの印、トークンなしの POST /v1/clients/request への 401（v1.2.0 は health・version・openapi.json の外を
+        // トークンなしで通さない。v1.3.0 からこの口は通る）は、呼ぶ所で見る
         private static bool IsTooOld(ChmonosException e)
         {
             return e.Status == 404 && e.Code == null;
         }
 
-        private static ChmonosException TooOld()
+        private static ChmonosException TooOld(int status)
         {
-            return new ChmonosException(404, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v" + SdkVersion + " 以降が要ります。Chmonos を新しくしてください。");
+            return new ChmonosException(status, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v" + SdkVersion + " 以降が要ります。Chmonos を新しくしてください。");
         }
 
         private void SetToken(string token)

@@ -222,6 +222,30 @@ except chmonos.ChmonosError as e:
           e.code == "chmonosTooOld" and "v" + chmonos.SDK_VERSION in str(e))
 old.shutdown()
 
+
+# v1.2.0 の形：トークンの合わない要求（トークンなしも）は道を選ぶ前に 401 unauthorized
+def _unauthorized(handler):
+    data = b'{"title":"unauthorized","code":"unauthorized"}'
+    handler.send_response(401)
+    handler.send_header("Content-Type", "application/problem+json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+v12, v12_url, _ = _stub(_unauthorized)
+v12_tokens = os.path.join(os.path.dirname(token_file), "v12-tokens.json")
+for label in ("控え無し", "控え有り"):
+    if label == "控え有り":
+        with open(v12_tokens, "w", encoding="utf-8") as f:
+            json.dump({v12_url: "fake-token-0123456789"}, f)
+    try:
+        chmonos.Chmonos.connect(manifest, base_url=v12_url, token_file=v12_tokens, log=None)
+        check("v1.2.0 の形（{}）".format(label), False)
+    except chmonos.ChmonosError as e:
+        check("v1.2.0 の形は chmonosTooOld（{}）".format(label), e.code == "chmonosTooOld")
+v12.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

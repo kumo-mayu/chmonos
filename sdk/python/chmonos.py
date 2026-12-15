@@ -254,10 +254,12 @@ def _token_folder_name(name):
     return "{}-{}".format(_INVALID_NAME_CHARS.sub("_", name), hashlib.sha256(name.encode("utf-8")).hexdigest()[:8])
 
 
-def _too_old(error):
-    """許しの口が無い（code の無い 404）古い Chmonos なら、分かる誤りに替える。code のある 404 は API の答えなのでそのまま。"""
-    if error.status == 404 and error.code is None:
-        return ChmonosError(404, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v{} 以降が要ります。Chmonos を新しくしてください。".format(SDK_VERSION))
+def _too_old(error, tokenless_request=False):
+    """許しの口が無い古い Chmonos なら、分かる誤りに替える。古い印は code の無い 404（道が無い）と、トークンなしの
+    POST /v1/clients/request への 401（v1.2.0 は health・version・openapi.json の外をトークンなしで通さない。
+    v1.3.0 からこの口はトークンなしで通るので 401 にならない）。code のある 404 は API の答えなのでそのまま"""
+    if (error.status == 404 and error.code is None) or (tokenless_request and error.status == 401):
+        return ChmonosError(error.status, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v{} 以降が要ります。Chmonos を新しくしてください。".format(SDK_VERSION))
     return error
 
 
@@ -367,7 +369,8 @@ class Chmonos:
         try:
             ask = self.post("/v1/clients/request", body)
         except ChmonosError as e:
-            raise _too_old(e) from None
+            # ここではトークンを付けていない（控えが無い・使えずに捨てた）
+            raise _too_old(e, tokenless_request=True) from None
         while True:
             # requestId は URL に入れず本文で送る（履歴とログに残さない）
             result = self.post("/v1/clients/request/result", {"requestId": ask["requestId"], "wait": _APPROVAL_WAIT})
