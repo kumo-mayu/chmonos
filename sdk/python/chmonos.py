@@ -533,9 +533,12 @@ class Chmonos:
             else:
                 page = self.post(path, dict(body, cursor=cursor, limit=limit))
             found.extend(page.get(key) or [])
-            cursor = page.get("nextCursor")
+            previous, cursor = cursor, page.get("nextCursor")
             if not cursor:
                 break
+            # 同じ印が返り続けると終わらないので止める（本体の誤りか、道の取り違え）
+            if cursor == previous:
+                raise ChmonosError(0, "cursorRepeated", "続きの印が前と同じで、ページ送りが進みません（道：{}）。".format(path))
         return found if max is None else found[:max]
 
     def search_all(self, where=None, sort=None, max=None, options=None):

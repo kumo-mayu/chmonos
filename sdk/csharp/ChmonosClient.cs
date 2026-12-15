@@ -704,8 +704,11 @@ namespace Chmonos.Sdk
                 }
 
                 found.AddRange(ChmonosJson.List(page, key));
+                var previous = cursor;
                 cursor = ChmonosJson.Str(page, "nextCursor");
                 if (string.IsNullOrEmpty(cursor)) break;
+                // 同じ印が返り続けると終わらないので止める（本体の誤りか、道の取り違え）
+                if (cursor == previous) throw new ChmonosException(0, "cursorRepeated", "続きの印が前と同じで、ページ送りが進みません（道：" + path + "）。");
             }
 
             if (max != null && found.Count > max.Value) found.RemoveRange(max.Value, found.Count - max.Value);

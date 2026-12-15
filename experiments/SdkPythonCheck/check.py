@@ -260,6 +260,29 @@ for label in ("控え無し", "控え有り"):
         check("v1.2.0 の形は chmonosTooOld（{}）".format(label), e.code == "chmonosTooOld")
 v12.shutdown()
 
+# ページ送りで前と同じ続きの印が返ったら止める
+def _same_cursor(handler):
+    data = b'{"state":"approved","items":[1],"nextCursor":"same"}'
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+loop, loop_url, loop_seen = _stub(_same_cursor)
+loop_tokens = os.path.join(os.path.dirname(token_file), "loop-tokens.json")
+with open(loop_tokens, "w", encoding="utf-8") as f:
+    json.dump({loop_url: "fake-token-0123456789"}, f)
+looping = chmonos.Chmonos.connect(manifest, base_url=loop_url, token_file=loop_tokens, log=None)
+try:
+    looping.fetch_all("/v1/items")
+    check("fetch_all（同じ続きの印）", False)
+except chmonos.ChmonosError as e:
+    check("fetch_all（同じ続きの印で止まる）", e.code == "cursorRepeated" and len(loop_seen) == 3)
+looping._closed = True
+loop.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

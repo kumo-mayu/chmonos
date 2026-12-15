@@ -208,7 +208,7 @@ C# の `CloseAsync` は Chmonos に終わりを知らせ（bye）、`Dispose` �
 | 409 | `confirmationDenied`・`changedWhileConfirming` | 確認の窓で［キャンセル］された・窓の間に対象が変わった（何も変わっていない） |
 | 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
 | 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
-| — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
+| — | `notRunning`・`apiOff`・`manyRunning`・`cursorRepeated` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている・ページ送りで前と同じ続きの印が返った |
 | 404・401 | `chmonosTooOld` | クライアントが出す誤り：Chmonos が古く（v1.3.0 より前）、ソフトの許可の口が無い。Chmonos を新しくする（下の「版」） |
 
 ## 版

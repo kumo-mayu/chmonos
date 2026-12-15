@@ -272,6 +272,28 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Equal("chmonosTooOld", stale.Code);
     }
 
+    [Fact]
+    public async Task ページ送りで前と同じ続きの印が返ったら_誤りにして止める()
+    {
+        // 何を聞かれても、同じ続きの印を返す作り物の口（manifest の送り直しにも approved で答える）
+        var asked = 0;
+        await using var loop = await StartStubAsync(context =>
+        {
+            Interlocked.Increment(ref asked);
+            context.Response.ContentType = "application/json";
+            return context.Response.WriteAsync("{\"state\":\"approved\",\"items\":[1],\"nextCursor\":\"same\"}");
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "loop.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [loop.Url] = "fake-token-0123456789" }));
+        using var chmonos = await ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = loop.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var error = await Assert.ThrowsAsync<ChmonosException>(() => chmonos.FetchAllAsync("/v1/items").WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("cursorRepeated", error.Code);
+        // 送り直し1回と、ページ2回だけ
+        Assert.Equal(3, asked);
+    }
+
     [Theory]
     [InlineData("http://example.invalid/v1/items")]
     [InlineData("//example.invalid/v1/items")]
