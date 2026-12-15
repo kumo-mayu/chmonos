@@ -71,26 +71,26 @@ manifest の `scopes` に書いた物を、人が窓で選んで許します。�
 
 ## よく使う呼び出し
 
-Python の名前。C# は同じ意味の PascalCase＋`Async`（`set_favorite` → `SetFavoriteAsync`）で、引数も同じ順・同じ意味です。答えは辞書（C# は `Dictionary<string, object>`）、一覧はリスト。（ ）は要る許可。
+Python の名前。C# は同じ意味の PascalCase＋`Async`（`set_favorite` → `SetFavoriteAsync`）で、引数も同じ順・同じ意味です。答えは辞書（C# は `Dictionary<string, object>`）、一覧はリスト。（ ）は要る許可。待つ関数の `timeout` は秒（C# は `TimeSpan?`）。
 
 | 関数 | 道・中身 |
 |---|---|
-| `get_item(id)`・`get_items(ids, include=None)` | 商品1件・まとめて（`{items, missing}`。200件を超えたら分けて送る） |
+| `get_item(item_id)`・`get_items(ids, include=None)` | 商品1件・まとめて（`{items, missing}`。200件を超えたら分けて送る） |
 | `search_all(where=None, sort=None, max=None, options=None)` | 検索して全部（`POST /v1/search`。`sort` は `[{"field": "name", "order": "asc"}]`、`options` は `{"includeHidden": False}` など） |
 | `list_items(sort=None, max=None, has_unity_package=None)` | 商品の一覧を全部（`sort` は `"wishCount:desc,name"`） |
 | `fetch_all(path, body=None, max=None, key="items")` | ほかの一覧の道を続きの印で全部（`body` があれば POST） |
-| `set_favorite(id, value=True)`・`set_hidden(id, value=True)`・`set_memo(id, memo)` | お気に入り・非表示・メモ（edit） |
-| `add_tag(id, top, sub=None, create_missing=False)`・`remove_tag(id, top, sub=None)` | ユーザータグを1つ付ける・外す（edit） |
-| `set_attributes(id, values, create_missing=False)` | 属性（`{"かわいさ": 80}`。`None` で外す。edit） |
-| `add_avatar(id, avatar_id)`・`remove_avatar(id, avatar_id)` | 対応アバターを1体足す・消す（edit） |
-| `mark_used(id)`・`get_description(id)` | 「使った」の足跡（edit）・説明文 |
-| `show_item(id)`・`reveal_item(id, path=None)` | Chmonos の画面で開く・エクスプローラで開く（open） |
-| `send_to_unity(id, entry=None, zip_hash=None, project=None, wait=False)`・`wait_send(send_id)`・`cancel_send(send_id)` | Unity へ送る・終わりまで待つ・止める（unity） |
-| `list_user_tags()`・`list_attributes()`・`list_avatars()`・`get_avatar(id)`・`list_shops()`・`get_shop(key)` | 一覧 |
-| `list_modifications()`・`get_modification(id)`・`create_modification(avatar_id, name)`・`add_modification_item(mod_id, item_id)` | 改変（作る・足すは organize） |
-| `send_modification_to_unity(mod_id, project=None, choices=None, wait=False)`・`delete_modifications(ids)` | 改変を Unity へ送る（unity）・削除する（organize・確認の窓） |
+| `set_favorite(item_id, value=True)`・`set_hidden(item_id, value=True)`・`set_memo(item_id, memo)` | お気に入り・非表示・メモ（edit） |
+| `add_tag(item_id, top, sub=None, create_missing=False)`・`remove_tag(item_id, top, sub=None)` | ユーザータグを1つ付ける・外す（edit） |
+| `set_attributes(item_id, values, create_missing=False)` | 属性（`{"かわいさ": 80}`。`None` で外す。edit） |
+| `add_avatar(item_id, avatar_id)`・`remove_avatar(item_id, avatar_id)` | 対応アバターを1体足す・消す（edit） |
+| `mark_used(item_id)`・`get_description(item_id)` | 「使った」の足跡（edit）・説明文 |
+| `show_item(item_id)`・`reveal_item(item_id, path=None)` | Chmonos の画面で開く・エクスプローラで開く（open） |
+| `send_to_unity(item_id, entry=None, zip_hash=None, project=None, wait=False)`・`wait_send(send_id)`・`cancel_send(send_id)` | Unity へ送る・終わりまで待つ・止める（unity） |
+| `list_user_tags()`・`list_attributes()`・`list_avatars()`・`get_avatar(avatar_id)`・`list_shops()`・`get_shop(key)` | 一覧 |
+| `list_modifications()`・`get_modification(modification_id)`・`create_modification(avatar_id, name)`・`add_modification_item(modification_id, item_id)` | 改変（作る・足すは organize） |
+| `send_modification_to_unity(modification_id, project=None, choices=None, wait=False)`・`delete_modifications(ids)` | 改変を Unity へ送る（unity）・削除する（organize・確認の窓） |
 | `wait_confirm(confirm_id)`・`cancel_confirm(confirm_id)` | 確認の窓の結果を待つ・やめる |
-| `get_extension_values(ns, target, key=None)`・`write_extensions(ns, entries)` | 自分のソフトの情報の値を読む・まとめて書く（下の「自分の情報」） |
+| `get_extension_values(namespace, target, key=None)`・`write_extensions(namespace, entries)` | 自分のソフトの情報の値を読む・まとめて書く（下の「自分の情報」） |
 | `get_changes(since=0, epoch=None)`・`get_current()`・`subscribe(*kinds)` | 変化・今選んでいる商品（watch）・知らせの購読（watch） |
 
 ```python
