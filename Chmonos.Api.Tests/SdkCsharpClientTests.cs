@@ -510,6 +510,30 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 溜まりすぎて捨てられた知らせの数を_onDroppedとLastDroppedで知る()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        await chmonos.PollEventsAsync(0);
+        Assert.Equal(0, chmonos.LastDropped);
+
+        // 列の上限（256件）を超えて溜める
+        for (var i = 0; i < 300; i++) _hub.PublishItemOpened(Item);
+
+        using var stop = new CancellationTokenSource();
+        var dropped = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token, onDropped: count =>
+        {
+            dropped.TrySetResult(count);
+            return Task.CompletedTask;
+        });
+        Assert.Equal(44, await dropped.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(chmonos.LastReset);
+    }
+
+    [Fact]
     public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });

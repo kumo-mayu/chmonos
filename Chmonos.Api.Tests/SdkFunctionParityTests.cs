@@ -29,6 +29,17 @@ public sealed partial class SdkFunctionParityTests
         }
     }
 
+    // 両言語で名前をそろえた読むだけの値（Python は self.名前 =、C# は public の読み取り）
+    [Theory]
+    [InlineData("manifest_state", "ManifestState")]
+    [InlineData("last_dropped", "LastDropped")]
+    [InlineData("last_reset", "LastReset")]
+    public void 両言語の状態の値がそろう(string python, string csharp)
+    {
+        Assert.Contains("self." + python + " = ", File.ReadAllText(SdkFile("python", "chmonos.py")));
+        Assert.NotNull(typeof(Chmonos.Sdk.ChmonosClient).GetProperty(csharp));
+    }
+
     [Fact]
     public void 両言語のSDKの版が同じ()
     {

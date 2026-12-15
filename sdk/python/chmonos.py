@@ -312,6 +312,10 @@ class Chmonos:
         # 最後に manifest を送った（許しを得た）時の Chmonos の答えの state：approved・pending（増えた所を人が窓で見ている。
         # 許すまで前の内容のまま）・denied（変更は許されず前のまま）・approvalUnavailable。今の値は GET /v1/clients/me/manifest
         self.manifest_state = None
+        # 直前の出来事の問い合わせの答え：溜まりすぎて捨てられた出来事の数（dropped）と、Chmonos が起動し直して
+        # 通番を数え直していたか（reset。購読は Chmonos のメモリにしか無いので送り直す要がある）。poll_events を直に使う人向け
+        self.last_dropped = 0
+        self.last_reset = False
         self._after = 0
         self._epoch = ""
         self._closed = False
@@ -755,6 +759,8 @@ class Chmonos:
         query = urllib.parse.urlencode({"after": self._after, "wait": wait, "epoch": self._epoch})
         answer = self.get("/v1/plugin/events?" + query)
         reset = bool(answer.get("reset")) and bool(self._epoch)
+        self.last_dropped = answer.get("dropped") or 0
+        self.last_reset = reset
         self._after = answer.get("last", 0)
         self._epoch = answer.get("epoch") or ""
         return [Event(e, self._epoch) for e in answer.get("events") or []], reset
@@ -763,7 +769,7 @@ class Chmonos:
         """押された項目の結果を返す。Chmonos の下の帯の文が message に替わる（100字まで）。"""
         return self.post("/v1/plugin/events/{}/result".format(event.seq), {"ok": ok, "message": message, "epoch": event.epoch})
 
-    def run(self, on_menu, on_other=None, on_reconnect=None):
+    def run(self, on_menu, on_other=None, on_reconnect=None, on_dropped=None):
         """Ctrl+C で止めるまで出来事を待ち、項目が押されたら on_menu(event) を呼んで、返した文を結果として返す。
 
         on_menu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
@@ -772,7 +778,8 @@ class Chmonos:
         最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
         購読は Chmonos のメモリにしか無いので、on_reconnect で送り直す。Ctrl+C ですぐ抜けて、bye を送る。
         許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる。
-        on_other・on_reconnect が投げた誤りは、つなぎ直さずにそのまま外へ出す
+        溜まりすぎて捨てられた出来事があれば on_dropped(数) を呼ぶ（None なら知らせ（log）に1行）。
+        on_other・on_reconnect・on_dropped が投げた誤りは、つなぎ直さずにそのまま外へ出す
         """
         # つなぎ直す理由。None の間はつながっている
         trouble = None
@@ -795,6 +802,11 @@ class Chmonos:
                         trouble, wait_first = "Chmonos が起動し直しました。つなぎ直します。", False
                         continue
                     fresh = False
+                    if self.last_dropped > 0:
+                        if on_dropped:
+                            _call(on_dropped, self.last_dropped)
+                        else:
+                            self._say("知らせを {} 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は get_current・get_changes で取り直してください。".format(self.last_dropped))
                     for event in events:
                         if event.kind != "menu":
                             if on_other:

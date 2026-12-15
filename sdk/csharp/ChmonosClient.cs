@@ -197,6 +197,12 @@ namespace Chmonos.Sdk
         /// </summary>
         public string ManifestState { get; private set; }
 
+        /// <summary>直前の出来事の問い合わせで、溜まりすぎて捨てられた出来事の数（dropped）。PollEventsAsync を直に使う人向け。</summary>
+        public long LastDropped { get; private set; }
+
+        /// <summary>直前の出来事の問い合わせで、Chmonos が起動し直して通番を数え直していたか（購読は Chmonos のメモリにしか無いので送り直す要がある）。</summary>
+        public bool LastReset { get; private set; }
+
         // 探し直すまでの待ち方。試験が差し替えて、速く決まった動きにする
         internal Func<TimeSpan, CancellationToken, Task> Delay = Task.Delay;
 
@@ -1009,6 +1015,8 @@ namespace Chmonos.Sdk
                 + "&wait=" + wait.ToString(CultureInfo.InvariantCulture) + "&epoch=" + Uri.EscapeDataString(_epoch);
             var answer = await GetAsync(path, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
             var poll = new Poll { Reset = ChmonosJson.Bool(answer, "reset") && _epoch.Length > 0 };
+            LastDropped = ChmonosJson.Long(answer, "dropped");
+            LastReset = poll.Reset;
             _after = ChmonosJson.Long(answer, "last");
             _epoch = ChmonosJson.Str(answer, "epoch") ?? "";
             foreach (var e in ChmonosJson.Objs(answer, "events")) poll.Events.Add(new ChmonosEvent(e, _epoch));
@@ -1030,10 +1038,11 @@ namespace Chmonos.Sdk
         /// 最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
         /// 購読は Chmonos のメモリにしか無いので、onReconnected で送り直す。止める（cancellationToken）とすぐ抜けて、bye を送る。
         /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる。
-        /// onOther・onReconnected が投げた誤りは、つなぎ直さずにそのまま外へ出す
+        /// 溜まりすぎて捨てられた出来事があれば onDropped(数) を呼ぶ（null なら知らせ（Log）に1行）。
+        /// onOther・onReconnected・onDropped が投げた誤りは、つなぎ直さずにそのまま外へ出す
         /// </summary>
         public async Task RunAsync(Func<ChmonosEvent, Task<string>> onMenu, CancellationToken cancellationToken,
-            Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null)
+            Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null, Func<long, Task> onDropped = null)
         {
             // つなぎ直す理由。null の間はつながっている
             string trouble = null;
@@ -1065,6 +1074,13 @@ namespace Chmonos.Sdk
                         }
 
                         fresh = false;
+                        if (LastDropped > 0)
+                        {
+                            var dropped = LastDropped;
+                            if (onDropped != null) await CallAsync(() => onDropped(dropped), cancellationToken).ConfigureAwait(false);
+                            else Say("知らせを " + dropped.ToString(CultureInfo.InvariantCulture) + " 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は GetCurrentAsync・GetChangesAsync で取り直してください。");
+                        }
+
                         foreach (var e in poll.Events)
                         {
                             if (e.Kind != "menu")
