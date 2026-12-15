@@ -370,11 +370,11 @@
                                     Command="{Binding ShowBrokenZipCommand}"
                                     Visibility="{Binding HasBrokenOnItemsResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                     ToolTip="壊れたzipがある商品だけを検索で表示します。ほかの条件は外します。" />
-                            <Button Content="取り込んだ商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,0,14"
+                            <Button Content="取り込み日の新しい順で検索を開く" Style="{StaticResource SmallButton}" Margin="0,0,0,14"
                                     AutomationProperties.AutomationId="ImportShowAdded"
                                     Command="{Binding ShowAddedCommand}"
                                     Visibility="{Binding HasAddedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                    ToolTip="取り込み日が新しい順に並べて、検索を開きます。ほかの条件は外します。" />
+                                    ToolTip="今回の分だけでなく、すべての商品を並べます。ほかの条件は外します。" />
                         </WrapPanel>
 
 
