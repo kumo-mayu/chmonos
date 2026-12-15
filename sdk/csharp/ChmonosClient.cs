@@ -1198,7 +1198,9 @@ namespace Chmonos.Sdk
             string message;
             try
             {
-                message = await onMenu(e).ConfigureAwait(false) ?? "終わりました";
+                // null も空も「終わりました」（Python の run と同じ。空の文では Chmonos の帯に何も出ない）
+                message = await onMenu(e).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(message)) message = "終わりました";
                 ok = true;
             }
             catch (Exception ex)

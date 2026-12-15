@@ -579,6 +579,26 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 項目の処理が空の文を返したら_終わりましたで返す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var results = new TaskCompletionSource<PluginMenuResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _hub.MenuResult += result => results.TrySetResult(result);
+        using var stop = new CancellationTokenSource();
+        var running = chmonos.RunAsync(_ => Task.FromResult(""), stop.Token);
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        await WaitUntilAsync(() => _hub.IsResponding(clientId));
+
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        var got = await results.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(got.Ok);
+        Assert.Equal("終わりました", got.Message);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
