@@ -21,6 +21,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
     private readonly Approvals _approvals = new();
+    private readonly Owners _owners = new();
     private readonly PluginEventHub _hub = new(() => DateTimeOffset.Now);
     private readonly List<string> _log = [];
     private WebApplication? _app;
@@ -44,7 +45,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     {
         var writes = new ApiWriteHooks(ExecuteAsync, Approvals: _approvals);
         (_app, _state, _) = await ApiHost.BuildAsync(new ApiHostOptions(
-            _root, port, LegacyToken, [], Watch: false, Store: _store, Writes: writes, Owners: new Owners(), Plugins: hub));
+            _root, port, LegacyToken, [], Watch: false, Store: _store, Writes: writes, Owners: _owners, Plugins: hub));
         await _app.StartAsync();
         _port = new Uri(_app.Urls.Single()).Port;
         _baseUrl = $"http://127.0.0.1:{_port}";
@@ -86,8 +87,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         using var chmonos = await connecting.WaitAsync(TimeSpan.FromSeconds(10));
 
         // トークンは控えのファイルにだけあり、知らせ（ログ）には出ない
-        var tokens = (Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile));
-        var token = ChmonosJson.Str(tokens, _baseUrl);
+        var token = SavedToken(tokenFile);
         Assert.False(string.IsNullOrEmpty(token));
         lock (_log)
         {
@@ -227,9 +227,82 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile });
         var tokens = (Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile));
         Assert.Equal("fake-token-other", ChmonosJson.Str(tokens, "作り物の別の保存先"));
-        Assert.False(string.IsNullOrEmpty(ChmonosJson.Str(tokens, _baseUrl)));
+        Assert.False(string.IsNullOrEmpty(SavedToken(tokenFile)));
         Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(tokenFile)!, "*.tmp"));
     }
+
+    [Fact]
+    public async Task 同じ名前の別のexeの2つのソフトは_同じ控えにそれぞれのトークンを足し_交互につないでも窓を出さず互いを書き換えない()
+    {
+        // 同じ名前の別のソフト（例えば同じ名前の Python と Unity の道具）は同じ控えのファイルを使う
+        var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
+        const string first = @"C:\作り物\道具\Tool.exe";
+        const string second = @"C:\作り物\別の道具\Unity.exe";
+        var options = new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile };
+
+        _owners.Exe = first;
+        (await ConnectApprovedAsync(options)).Dispose();
+        _owners.Exe = second;
+        // 前のソフトのトークンは otherProgram で飛ばし、自分の許可を求める（窓は1回）
+        (await ConnectApprovedAsync(options)).Dispose();
+
+        var tokens = ChmonosJson.List((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl);
+        Assert.Equal(2, tokens.Count);
+        var rows = _store.ApiClients.Load().Clients;
+        Assert.Equal(2, rows.Count);
+        var before = JsonOfRows();
+
+        // 交互につなぐ：どちらも控えの中の自分のトークンで、窓を出さない
+        foreach (var exe in new[] { first, second, first })
+        {
+            _owners.Exe = exe;
+            using var again = await ChmonosClient.ConnectAsync(Manifest(), options).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal("approved", again.ManifestState);
+        }
+
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal(tokens.Cast<string>(), ChmonosJson.List((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl).Cast<string>());
+        Assert.Equal(before, JsonOfRows());
+
+        // 後のソフトが減らした manifest（聞かずに書かれる）を送っても、前のソフトの行は書き換わらない
+        var fewer = new ChmonosManifest("作り物の道具") { Version = "0.1.0" };
+        fewer.Scopes.Add("edit");
+        _owners.Exe = second;
+        using (var reduced = await ChmonosClient.ConnectAsync(fewer, options).WaitAsync(TimeSpan.FromSeconds(10)))
+        {
+            Assert.Equal("approved", reduced.ManifestState);
+        }
+
+        var after = _store.ApiClients.Load().Clients;
+        var firstRow = after.Single(row => row.ExePath == first);
+        Assert.Contains(ApiScopes.Watch, firstRow.Scopes);
+        Assert.NotNull(firstRow.Menu);
+        var secondRow = after.Single(row => row.ExePath == second);
+        Assert.DoesNotContain(ApiScopes.Watch, secondRow.Scopes);
+        Assert.Equal(0, _approvals.Pending);
+    }
+
+    [Fact]
+    public async Task 控えの前の形_1つの文字列_も読み_取り消されたトークンは捨てて新しい物を足す()
+    {
+        var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [_baseUrl] = "fake-token-revoked" }));
+
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile });
+
+        var tokens = ChmonosJson.List((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl);
+        var token = Assert.IsType<string>(Assert.Single(tokens));
+        Assert.NotEqual("fake-token-revoked", token);
+    }
+
+    // 控えのこの保存先のトークン（1つだけのはず）
+    private string SavedToken(string tokenFile)
+        => Assert.IsType<string>(Assert.Single(ChmonosJson.List((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl)));
+
+    // 行の比べ（使った日時は要求のたびに書かれるので外す）
+    private string JsonOfRows()
+        => System.Text.Json.JsonSerializer.Serialize(_store.ApiClients.Load().Clients.Select(row => row with { LastUsedAt = null, LastPolledAt = null }).OrderBy(row => row.Id).ToList());
 
     [Fact]
     public async Task 許しの口が無い古いChmonosなら_chmonosTooOldで止まる()
@@ -495,7 +568,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Equal(1, reconnected);
         // Chmonos は動いていたので待っていない
         Assert.Empty(waits.All);
-        var token = ChmonosJson.Str((Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile)), _baseUrl);
+        var token = SavedToken(tokenFile);
         lock (_log)
         {
             Assert.Contains(_log, line => line.Contains("諦めて"));
@@ -705,7 +778,9 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
 
     private sealed class Owners : IConnectionOwners
     {
-        public string? ExePathOf(int serverPort, int clientPort) => @"C:\作り物\道具\Tool.exe";
+        public volatile string? Exe = @"C:\作り物\道具\Tool.exe";
+
+        public string? ExePathOf(int serverPort, int clientPort) => Exe;
     }
 
     /// <summary>作り物の聞く口：聞かれた物を並べ、試験が答えるまで待つ。</summary>

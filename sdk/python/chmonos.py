@@ -364,30 +364,41 @@ class Chmonos:
 
     def _authorize(self):
         body = {"manifest": self._manifest.to_json()}
-        token = self._read_token()
-        if token:
+        # 控えのファイルは名前ごとなので、同じ名前の別のソフト（例えば同じ名前の Python と Unity の道具）のトークンも並ぶ。
+        # 順に送り、別のソフトの物（409 otherProgram）は飛ばすだけで消さない（消すと相手が次に動いた時に同じ事が起き、互いに窓を出し合う）
+        dead = []
+        for token in self._read_tokens_here():
             self._token = token
             try:
                 sent = self.put("/v1/clients/me/manifest", body)
-                self.manifest_state = (sent or {}).get("state")
-                # pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
-                if self.manifest_state == "pending":
-                    self._say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。")
-                elif self.manifest_state == "denied":
-                    self._say("manifest の変更は許可されませんでした（前の内容のまま使えます）。")
-                return
             except ChmonosError as e:
-                # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す
+                if e.status == 409 and e.code == "otherProgram":
+                    continue
+                # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す
                 if e.status not in (401, 403):
                     raise _too_old(e) from None
-                self._say("控えたトークンが使えません。もう一度許可を求めます。")
-                self._token = None
+                dead.append(token)
+                continue
+            if dead:
+                self._update_tokens(dead, None)
+            self.manifest_state = (sent or {}).get("state")
+            # pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
+            if self.manifest_state == "pending":
+                self._say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。")
+            elif self.manifest_state == "denied":
+                self._say("manifest の変更は許可されませんでした（前の内容のまま使えます）。")
+            return
+        self._token = None
+        if dead:
+            # 許されなかった時も、使えないトークンを次に送り直さないよう先に捨てる
+            self._update_tokens(dead, None)
+            self._say("控えたトークンが使えません。もう一度許可を求めます。")
 
         self._say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。")
         try:
             ask = self.post("/v1/clients/request", body)
         except ChmonosError as e:
-            # ここではトークンを付けていない（控えが無い・使えずに捨てた）
+            # ここではトークンを付けていない（控えが無い・使えずに外した）
             raise _too_old(e, tokenless_request=True) from None
         while True:
             # requestId は URL に入れず本文で送る（履歴とログに残さない）
@@ -402,11 +413,12 @@ class Chmonos:
             self._token = result["token"]
             # 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
             self.manifest_state = "approved"
-            self._write_token(self._token)
+            self._update_tokens([], self._token)
             return
 
     # トークンは保存先ごとに、自分のユーザーのフォルダ（%LOCALAPPDATA%）の下にだけ控える。
-    # 控えないと、起動のたびに許可の窓が出る。画面・ログ・スクリプトのフォルダには出さない（共有や git に混ざる）
+    # 控えないと、起動のたびに許可の窓が出る。画面・ログ・スクリプトのフォルダには出さない（共有や git に混ざる）。
+    # 形は { 保存先: [トークン, …] }（同じ名前の別のソフトの分も並ぶ。sdk/csharp/ChmonosClient.cs と同じ形）
     def _read_tokens(self):
         try:
             with open(self._token_file, encoding="utf-8") as f:
@@ -415,12 +427,20 @@ class Chmonos:
         except (OSError, ValueError):
             return {}
 
-    def _read_token(self):
-        return self._read_tokens().get(self.store)
+    def _read_tokens_here(self):
+        # 前の形（保存先ごとに1つの文字列）も読む。合わない値は無い物とする
+        value = self._read_tokens().get(self.store)
+        if isinstance(value, str):
+            value = [value]
+        return [t for t in value if isinstance(t, str) and t] if isinstance(value, list) else []
 
-    def _write_token(self, token):
+    def _update_tokens(self, remove, add):
+        # 書く直前に読み直す（同じ名前の別のソフトが間に足したトークンを消さない）
         tokens = self._read_tokens()
-        tokens[self.store] = token
+        here = [t for t in self._read_tokens_here() if t not in remove and t != add]
+        if add:
+            here.append(add)
+        tokens[self.store] = here
         os.makedirs(os.path.dirname(os.path.abspath(self._token_file)), exist_ok=True)
         # 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）
         temp = "{}.{}.tmp".format(self._token_file, os.urandom(4).hex())

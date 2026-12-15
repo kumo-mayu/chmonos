@@ -27,6 +27,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
     private readonly Approvals _approvals = new();
+    private readonly Owners _owners = new();
     private WebApplication? _app;
     private ApiState _state = null!;
     private DataStore _store = null!;
@@ -40,7 +41,7 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         _handler = new CommandHandler(null!, null!) { ApiClients = _store.ApiClients, Extensions = _store.Extensions };
         var writes = new ApiWriteHooks((command, token) => _handler.ExecuteAsync(command, cancellationToken: token), Approvals: _approvals);
         (_app, _state, _) = await ApiHost.BuildAsync(new ApiHostOptions(
-            _root, 0, LegacyToken, [], Clock: () => new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.FromHours(9)), Watch: false, Store: _store, Writes: writes, Owners: new Owners()));
+            _root, 0, LegacyToken, [], Clock: () => new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.FromHours(9)), Watch: false, Store: _store, Writes: writes, Owners: _owners));
         await _app.StartAsync();
         _client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{new Uri(_app.Urls.Single()).Port}") };
     }
@@ -74,6 +75,80 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         Assert.Equal(0, _approvals.Pending);
         Assert.Equal(before, RowText());
         Assert.Equal(schemaTime, File.GetLastWriteTimeUtc(_store.Extensions.SchemaPath(Ns)));
+    }
+
+    [Fact]
+    public async Task 行と違う_exe_からの送り直しは_otherProgram_で断り_何も書かず窓も出さない()
+    {
+        // 同じ名前の別のソフトが、控えのファイルから相手のトークンを読んで送った（減るだけの manifest でも書かない）
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        var before = RowText();
+        var schemaTime = File.GetLastWriteTimeUtc(_store.Extensions.SchemaPath(Ns));
+        _owners.Current = @"C:\作り物\別の道具\Other.exe";
+
+        var (status, body) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"));
+
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.Equal("otherProgram", body.GetProperty("code").GetString());
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal(before, RowText());
+        Assert.Equal(schemaTime, File.GetLastWriteTimeUtc(_store.Extensions.SchemaPath(Ns)));
+    }
+
+    [Fact]
+    public async Task 置き場所が変わって_otherProgram_の後に求め直すと_名前空間を持つソフトは前の行を置き換え_前のトークンは使えなくなる()
+    {
+        // ソフトを更新して置き場所が変わった（SDK は 409 の後に求め直す）。名前空間の持ち主は同じ名前で exe が違う Moved として窓で聞く
+        var old = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        _owners.Current = @"C:\作り物\新しい場所\Tool.exe";
+        Assert.Equal(HttpStatusCode.Conflict, (await PutAsync(old, ManifestOf(AllScopes))).Status);
+
+        var fresh = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+
+        var row = Assert.Single(_store.ApiClients.Load().Clients);
+        Assert.Equal(@"C:\作り物\新しい場所\Tool.exe", row.ExePath);
+        Assert.Equal(Ns, row.Namespace);
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(fresh, ManifestOf(AllScopes))).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await PutAsync(old, ManifestOf(AllScopes))).Status);
+    }
+
+    [Fact]
+    public async Task 行と同じ_exe_なら大小文字が違っても今まで通り書く()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        _owners.Current = Exe.ToUpperInvariant();
+
+        var (status, _) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([ApiScopes.Edit], Assert.Single(_state.Clients.All).Scopes);
+    }
+
+    [Fact]
+    public async Task 送り直しの接続の_exe_が分からない時は今まで通り書く()
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        _owners.Current = null;
+
+        var (status, _) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([ApiScopes.Edit], Assert.Single(_state.Clients.All).Scopes);
+    }
+
+    [Fact]
+    public async Task 行の_exe_が分からない時は今まで通り書く()
+    {
+        // 許可を求めた接続の exe を引けなかった行（行の exePath が null）
+        _owners.Current = null;
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        Assert.Null(Assert.Single(_state.Clients.All).ExePath);
+        _owners.Current = Exe;
+
+        var (status, _) = await PutAsync(token, ManifestOf([ApiScopes.Edit], menu: "[]"));
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([ApiScopes.Edit], Assert.Single(_state.Clients.All).Scopes);
     }
 
     [Fact]
@@ -860,7 +935,9 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 
     private sealed class Owners : IConnectionOwners
     {
-        public string? ExePathOf(int serverPort, int clientPort) => Exe;
+        public volatile string? Current = Exe;
+
+        public string? ExePathOf(int serverPort, int clientPort) => Current;
     }
 
     /// <summary>作り物の聞く口：聞かれた物を並べ、試験が答えるまで待つ。</summary>
