@@ -814,7 +814,8 @@ namespace Chmonos.Sdk
             while (true)
             {
                 var wait = ConfirmWait;
-                if (deadline != null) wait = (int)Math.Max(0, Math.Min(ConfirmWait, (deadline.Value - DateTime.UtcNow).TotalSeconds));
+                // 残りは切り上げる（切り捨てると1秒未満の残りで wait=0 になり、期限まで間を空けずに問い合わせ続ける）
+                if (deadline != null) wait = (int)Math.Ceiling(Math.Max(0, Math.Min(ConfirmWait, (deadline.Value - DateTime.UtcNow).TotalSeconds)));
                 var path = Route("/v1/confirms/{confirmId}", confirmId) + "?wait=" + wait.ToString(CultureInfo.InvariantCulture);
                 var status = await ObjAsync(GetAsync(path, cancellationToken)).ConfigureAwait(false);
                 var state = ChmonosJson.Str(status, "state");

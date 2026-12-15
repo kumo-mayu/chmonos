@@ -12,6 +12,7 @@
 import ctypes
 import datetime
 import json
+import math
 import os
 import re
 import socket
@@ -627,7 +628,8 @@ class Chmonos:
         """
         deadline = None if timeout is None else time.monotonic() + timeout
         while True:
-            wait = _CONFIRM_WAIT if deadline is None else int(min(_CONFIRM_WAIT, max(0, deadline - time.monotonic())))
+            # 残りは切り上げる（切り捨てると1秒未満の残りで wait=0 になり、期限まで間を空けずに問い合わせ続ける）
+            wait = _CONFIRM_WAIT if deadline is None else int(math.ceil(min(_CONFIRM_WAIT, max(0, deadline - time.monotonic()))))
             status = self.get(_path("/v1/confirms/{confirmId}", confirm_id) + "?wait={}".format(wait))
             state = status.get("state")
             if state == "done":

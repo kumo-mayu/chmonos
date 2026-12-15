@@ -66,6 +66,8 @@ try
     var sdk = Path.GetFullPath(Path.Combine(FindRepo(), "sdk", "python"));
     var command = args.Length > 0 ? args : ["uv", "run", "--no-project", "--python", "3.12", "python"];
     var start = new ProcessStartInfo(command[0]) { UseShellExecute = false };
+    // sdk/python に __pycache__ を残さない（リポジトリの中に置かれる）
+    start.Environment["PYTHONDONTWRITEBYTECODE"] = "1";
     foreach (var arg in command.Skip(1).Concat([script, $"http://127.0.0.1:{port}", Path.Combine(root, "tokens.json"), sdk]))
     {
         start.ArgumentList.Add(arg);
