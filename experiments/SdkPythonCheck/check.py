@@ -26,7 +26,28 @@ def check(name, ok):
 
 
 manifest = chmonos.Manifest("作り物のSDKの確かめ", scopes=["edit", "organize", "unity", "open"], namespace=NS)
+# トークンの控えのフォルダ名（C# の SdkCsharpClientTests と同じ期待値。両言語で同じフォルダになる）
+FOLDERS = {
+    "作り物の道具": "作り物の道具-71d9556a",
+    "a:b": "a_b-6783a31e",
+    "a?b": "a_b-c2a7b64a",
+    "CON.tool": "CON_tool-79ff6cc9",
+    "..": "__-5ec1f7e7",
+    "abc. ": "abc_ -df7f2436",
+    "My Tool": "My Tool-2f28f300",
+}
+for name, folder in FOLDERS.items():
+    check("控えのフォルダ名 {!r}".format(name), chmonos._token_folder_name(name) == folder)
+
+# 控えに別の保存先のトークンがあっても、書き足す時に消さない（一時ファイルに書いて置き換える）
+with open(token_file, "w", encoding="utf-8") as f:
+    json.dump({"作り物の別の保存先": "fake-token-other"}, f)
 client = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
+with open(token_file, encoding="utf-8") as f:
+    saved = json.load(f)
+check("控えの書き足し（前の保存先を残し・一時ファイルを残さない）",
+      saved.get("作り物の別の保存先") == "fake-token-other" and saved.get(base_url)
+      and not [n for n in os.listdir(os.path.dirname(token_file)) if n.endswith(".tmp")])
 check("manifest_state（初回の許し）", client.manifest_state == "approved")
 again = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
 check("manifest_state（同じ manifest の送り直し）", again.manifest_state == "approved")

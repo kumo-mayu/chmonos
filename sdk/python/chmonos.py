@@ -11,6 +11,7 @@
 
 import ctypes
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -32,8 +33,10 @@ _APPROVAL_WAIT = 25
 # （plugins.md）、起動し直した Chmonos で押せるようになるまでをその半分に収める。探すのは手元の札と 127.0.0.1 だけ
 _RETRY_FIRST = 3
 _RETRY_MAX = 30
-# Windows のファイル名に使えない文字（トークンの控えのフォルダ名を名前から作る時に置き換える）
-_INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# トークンの控えのフォルダ名を名前から作る時に _ へ置き換える字：Windows のファイル名に使えない字と「.」
+# （「.」を残すと CON.tool の頭の CON が予約名に当たり、「.」「..」や末尾の「.」も Windows では別の意味になる）。
+# C# の ChmonosClient.TokenFolderName と同じ字の並び（両言語のソフトが同じ名前なら同じフォルダを使う）
+_INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*.\x00-\x1f]')
 # 一覧の1回の件数と、まとめて引く件数の上限（API の決まり：一覧は1回200件まで・items/batch も200件まで）
 _PAGE_MAX = 200
 # 確認の窓の結果を1回で待つ秒数。API は30秒まで待てるが、許しの結果と同じく道具の時間切れに当たらないよう少し短く
@@ -241,6 +244,12 @@ def _unreachable(error):
     return isinstance(error, _NETWORK_ERRORS)
 
 
+def _token_folder_name(name):
+    """トークンの控えのフォルダ名：使えない字を _ にした名前＋「-」＋元の名前（UTF-8）の SHA-256 の先頭8桁（16進の小文字）。
+    置き換えだけだと a:b と a?b が同じフォルダになり、相手のトークンで manifest を送ると相手の登録を置き換えてしまう"""
+    return "{}-{}".format(_INVALID_NAME_CHARS.sub("_", name), hashlib.sha256(name.encode("utf-8")).hexdigest()[:8])
+
+
 def _check_path(path):
     """道は / で始まり、// や /\\ で始まらない物だけ。外の URL を渡されてもトークンを付けて外へ送らない
     （C# の HttpClient は絶対 URL・//host… を BaseAddress より優先する。両言語で同じに断る）。"""
@@ -304,14 +313,14 @@ class Chmonos:
 
         store: Chmonos を2つ以上動かしている時に使う保存先のフォルダ。指定しなくても、つなぎ直しは最初につないだ保存先の Chmonos だけを待つ
         base_url: 探さずに直につなぐ先（試験用。127.0.0.1 だけ）
-        token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}\\tokens.json）
+        token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}-{名前の SHA-256 の先頭8桁}\\tokens.json。
+            名前の使えない字と「.」は _ にする）
         log: 進み具合の知らせを受ける関数（トークンは決して渡さない）。黙らせるなら None
         """
         fixed = base_url
         base_url, store_key = _locate(fixed, store, running_dir)
         if token_file is None:
-            safe = _INVALID_NAME_CHARS.sub("_", manifest.name)
-            token_file = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ChmonosPlugins", safe, "tokens.json")
+            token_file = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ChmonosPlugins", _token_folder_name(manifest.name), "tokens.json")
         client = cls(base_url, manifest, store_key, token_file, log, fixed, store, running_dir)
         client._authorize()
         return client
@@ -377,9 +386,16 @@ class Chmonos:
     def _write_token(self, token):
         tokens = self._read_tokens()
         tokens[self.store] = token
-        os.makedirs(os.path.dirname(self._token_file), exist_ok=True)
-        with open(self._token_file, "w", encoding="utf-8") as f:
-            json.dump(tokens, f, ensure_ascii=False)
+        os.makedirs(os.path.dirname(os.path.abspath(self._token_file)), exist_ok=True)
+        # 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）
+        temp = "{}.{}.tmp".format(self._token_file, os.urandom(4).hex())
+        try:
+            with open(temp, "w", encoding="utf-8") as f:
+                json.dump(tokens, f, ensure_ascii=False)
+            os.replace(temp, self._token_file)
+        finally:
+            if os.path.exists(temp):
+                os.remove(temp)
 
     # ---- 呼び出し ----
 

@@ -203,6 +203,34 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         await Assert.ThrowsAsync<ArgumentException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = "http://example.invalid:1" }));
     }
 
+    // 期待値は experiments/SdkPythonCheck/check.py と同じ（両言語のソフトが同じ名前なら同じフォルダを使う）
+    [Theory]
+    [InlineData("作り物の道具", "作り物の道具-71d9556a")]
+    [InlineData("a:b", "a_b-6783a31e")]
+    [InlineData("a?b", "a_b-c2a7b64a")]
+    [InlineData("CON.tool", "CON_tool-79ff6cc9")]
+    [InlineData("..", "__-5ec1f7e7")]
+    [InlineData("abc. ", "abc_ -df7f2436")]
+    [InlineData("My Tool", "My Tool-2f28f300")]
+    public void トークンの控えのフォルダ名は_使えない字を置き換えて名前のハッシュを添える(string name, string folder)
+    {
+        Assert.Equal(folder, ChmonosClient.TokenFolderName(name));
+    }
+
+    [Fact]
+    public async Task 控えに別の保存先のトークンがあっても_書き足す時に消さず_一時ファイルを残さない()
+    {
+        var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { ["作り物の別の保存先"] = "fake-token-other" }));
+
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile });
+        var tokens = (Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile));
+        Assert.Equal("fake-token-other", ChmonosJson.Str(tokens, "作り物の別の保存先"));
+        Assert.False(string.IsNullOrEmpty(ChmonosJson.Str(tokens, _baseUrl)));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(tokenFile)!, "*.tmp"));
+    }
+
     [Theory]
     [InlineData("http://example.invalid/v1/items")]
     [InlineData("//example.invalid/v1/items")]

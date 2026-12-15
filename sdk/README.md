@@ -45,7 +45,7 @@ Chmonos を2つ以上動かしている時は、保存先を選ぶ（Python は 
 
 1. `%LOCALAPPDATA%\Chmonos.Shared\running\*.json` から動いている Chmonos を探す（ポートと保存先が書いてある）。
 2. 名乗り（**manifest**：名前・求める許可・メニューの項目・起動のしかた）を送る。初回は `POST /v1/clients/request` で、人が許すとソフト専用の**トークン**を1回だけ受け取る。
-3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json` に保存先ごとに控え、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
+3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}-{8桁}\tokens.json` に保存先ごとに控え（`{名前}` はファイル名に使えない字と `.` を `_` にした物、`{8桁}` は元の名前の SHA-256 の先頭8桁。Python と C# で同じフォルダ。`token_file`・`TokenFile` で場所を変えられる）、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
 4. 以後の呼び出しは `Authorization: Bearer <トークン>` を付けて `http://127.0.0.1:<ポート>` へ。
 5. `run`（C# は `RunAsync`）で待っている間に、Chmonos が閉じた・起動し直した（ポートが変わってもよい）・トークンが取り消された（401）時は、止まらずに 1 から繰り返す。つながらない間は3秒から倍ずつ、30秒まで間を空けて探し直す。トークンが効かなければ許可の窓がもう一度出る。つなぎ直すのは**最初につないだ保存先の Chmonos だけ**で、別の保存先の Chmonos だけが動いていても「（保存先）の Chmonos を待っています」と出して待ち続ける（Chmonos で保存先を引っ越したら、ソフトを起動し直す）。つなぎ直したら `on_reconnect`（C# は `onReconnected`）を呼ぶ。
 

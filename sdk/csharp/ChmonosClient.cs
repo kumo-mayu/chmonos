@@ -36,7 +36,7 @@ namespace Chmonos.Sdk
         /// <summary>探さずに直につなぐ先（例 http://127.0.0.1:39847）。試験用。127.0.0.1 以外は断る。</summary>
         public string BaseUrl { get; set; }
 
-        /// <summary>トークンの控えの場所。既定は %LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json。</summary>
+        /// <summary>トークンの控えの場所。既定は %LOCALAPPDATA%\ChmonosPlugins\{名前}-{名前の SHA-256 の先頭8桁}\tokens.json（名前の使えない字と「.」は _ にする）。</summary>
         public string TokenFile { get; set; }
 
         /// <summary>動いている Chmonos の札の置き場。既定は CHMONOS_RUNNING_DIR か %LOCALAPPDATA%\Chmonos.Shared\running。</summary>
@@ -357,10 +357,28 @@ namespace Chmonos.Sdk
             get
             {
                 if (_options.TokenFile != null) return _options.TokenFile;
-                var safe = new StringBuilder();
-                foreach (var c in _manifest.Name) safe.Append(Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c);
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChmonosPlugins", safe.ToString(), "tokens.json");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChmonosPlugins", TokenFolderName(_manifest.Name), "tokens.json");
             }
+        }
+
+        // _ へ置き換える字：Windows のファイル名に使えない字と「.」（「.」を残すと CON.tool の頭の CON が予約名に当たり、
+        // 「.」「..」や末尾の「.」も Windows では別の意味になる）。Path.GetInvalidFileNameChars は OS で違い、Python と同じフォルダにならないので並べて持つ
+        private const string InvalidNameChars = "<>:\"/\\|?*.";
+
+        /// <summary>
+        /// トークンの控えのフォルダ名：使えない字を _ にした名前＋「-」＋元の名前（UTF-8）の SHA-256 の先頭8桁（16進の小文字）。
+        /// 置き換えだけだと a:b と a?b が同じフォルダになり、相手のトークンで manifest を送ると相手の登録を置き換えてしまう。
+        /// sdk/python/chmonos.py の _token_folder_name と同じ名前を返す
+        /// </summary>
+        internal static string TokenFolderName(string name)
+        {
+            var safe = new StringBuilder();
+            foreach (var c in name) safe.Append(c < 0x20 || InvalidNameChars.IndexOf(c) >= 0 ? '_' : c);
+            byte[] digest;
+            using (var sha = System.Security.Cryptography.SHA256.Create()) digest = sha.ComputeHash(Encoding.UTF8.GetBytes(name));
+            safe.Append('-');
+            for (var i = 0; i < 4; i++) safe.Append(digest[i].ToString("x2", CultureInfo.InvariantCulture));
+            return safe.ToString();
         }
 
         // トークンは保存先ごとに、自分のユーザーのフォルダ（%LOCALAPPDATA%）の下にだけ控える。
@@ -393,8 +411,21 @@ namespace Chmonos.Sdk
 
             tokens = tokens ?? new Dictionary<string, object>();
             tokens[_storeKey] = token;
-            Directory.CreateDirectory(Path.GetDirectoryName(TokenFile));
-            File.WriteAllText(TokenFile, ChmonosJson.Write(tokens), new UTF8Encoding(false));
+            var path = TokenFile;
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            // 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）。
+            // .NET Standard 2.1 には上書きする File.Move が無いので、有れば File.Replace・無ければ File.Move
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, ChmonosJson.Write(tokens), new UTF8Encoding(false));
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
 
         private void Say(string message)
