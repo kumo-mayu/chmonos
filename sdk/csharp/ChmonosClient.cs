@@ -101,11 +101,12 @@ namespace Chmonos.Sdk
     /// <summary>Chmonos が断った時の誤り（problem+json。code は変わらない機械向けの名前）。</summary>
     public sealed class ChmonosException : Exception
     {
-        public ChmonosException(int status, string code, string message, string part = null) : base(message)
+        public ChmonosException(int status, string code, string message, string part = null, List<Dictionary<string, object>> errors = null) : base(message)
         {
             Status = status;
             Code = code;
             Part = part;
+            Errors = errors;
         }
 
         /// <summary>HTTP の状態（400・401・403・404・409・503 など）。</summary>
@@ -114,6 +115,8 @@ namespace Chmonos.Sdk
         public string Code { get; }
         /// <summary>manifest の誤りなら、どの欄か（name・menu など）。</summary>
         public string Part { get; }
+        /// <summary>まとめて書く道（extensions の batch）が断った時の1件ずつの誤り（index・status・code・detail）。無ければ null。</summary>
+        public List<Dictionary<string, object>> Errors { get; }
     }
 
     /// <summary>ソフトへの出来事1つ（GET /v1/plugin/events の events の1つ）。</summary>
@@ -432,39 +435,465 @@ namespace Chmonos.Sdk
                     try { problem = ChmonosJson.Parse(text) as Dictionary<string, object>; } catch (FormatException) { }
                     var status = (int)response.StatusCode;
                     var message = ChmonosJson.Str(problem, "detail") ?? ChmonosJson.Str(problem, "title") ?? response.ReasonPhrase;
-                    throw new ChmonosException(status, ChmonosJson.Str(problem, "code"), status + " " + message, ChmonosJson.Str(problem, "part"));
+                    throw new ChmonosException(status, ChmonosJson.Str(problem, "code"), status + " " + message, ChmonosJson.Str(problem, "part"),
+                        problem != null && problem.ContainsKey("errors") ? ChmonosJson.Objs(problem, "errors") : null);
                 }
             }
         }
 
         // ---- よく使う物 ----
+        // この区切りの関数は sdk/python/chmonos.py と1対1（Python は snake_case）。summary の「道：」は使う道で、
+        // 試験（Chmonos.Api.Tests/SdkFunctionParityTests）が両言語のそろいと openapi にある事を照らす
 
-        /// <summary>商品1件（GET /v1/items/{id}）。名前は ["name"]。</summary>
-        public async Task<Dictionary<string, object>> GetItemAsync(string itemId, CancellationToken cancellationToken = default)
+        // 一覧の1回の件数と、まとめて引く件数の上限（API の決まり：一覧は1回200件まで・items/batch も200件まで）
+        private const int PageMax = 200;
+        // 確認の窓の結果を1回で待つ秒数。API は30秒まで待てるが、許しの結果と同じく道具の時間切れに当たらないよう少し短く
+        private const int ConfirmWait = 25;
+        // Unity へ送った結果を読み直す間。送りの状態の道には待つ口が無いので手元で間を空ける。
+        // 取り込みは Unity の窓で人が選ぶので数秒〜数分かかり、1秒より細かく見ても早くならない。手元の 127.0.0.1 への GET なので軽い
+        private static readonly TimeSpan SendPoll = TimeSpan.FromSeconds(1);
+
+        // 拡張の値を読む道（付け先の種類ごと。global は名前空間全体の値）
+        private static readonly Dictionary<string, string> ExtensionValuePaths = new Dictionary<string, string>
         {
-            return await GetAsync("/v1/items/" + Uri.EscapeDataString(itemId), cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            ["items"] = "/v1/items/{key}/extensions/{ns}",
+            ["modifications"] = "/v1/modifications/{key}/extensions/{ns}",
+            ["files"] = "/v1/files/{key}/extensions/{ns}",
+            ["shops"] = "/v1/shops/{key}/extensions/{ns}",
+        };
+
+        /// <summary>道のひな形の {…} を、前から順に値で埋める（値は URL 用にエスケープする）。</summary>
+        private static string Route(string template, params string[] values)
+        {
+            var next = 0;
+            return System.Text.RegularExpressions.Regex.Replace(template, @"\{[^}]+\}", _ => Uri.EscapeDataString(values[next++] ?? ""));
+        }
+
+        private static string Query(string path, string name, string value)
+        {
+            if (value == null) return path;
+            return path + (path.IndexOf('?') >= 0 ? "&" : "?") + name + "=" + Uri.EscapeDataString(value);
+        }
+
+        private static string Flag(bool? value)
+        {
+            return value == null ? null : value.Value ? "true" : "false";
+        }
+
+        private static List<Dictionary<string, object>> ObjList(object answer)
+        {
+            var list = new List<Dictionary<string, object>>();
+            if (answer is List<object> values)
+            {
+                foreach (var value in values)
+                {
+                    if (value is Dictionary<string, object> d) list.Add(d);
+                }
+            }
+
+            return list;
+        }
+
+        private async Task<Dictionary<string, object>> ObjAsync(Task<object> call)
+        {
+            return await call.ConfigureAwait(false) as Dictionary<string, object>;
+        }
+
+        /// <summary>商品1件。名前は ["name"]。道：GET /v1/items/{id}</summary>
+        public Task<Dictionary<string, object>> GetItemAsync(string itemId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Route("/v1/items/{id}", itemId), cancellationToken));
         }
 
         /// <summary>
-        /// 商品にユーザータグを1つ付ける（POST /v1/items/{id}/user-tags。許可 edit が要る）。
-        /// createMissing が true なら、タグの一覧に無い名前も一覧に足してから付ける
+        /// 商品にユーザータグを1つ付ける（edit）。createMissing が true なら、タグの一覧に無い名前も一覧に足してから付ける。
+        /// 道：POST /v1/items/{id}/user-tags
         /// </summary>
-        public async Task<Dictionary<string, object>> AddTagAsync(string itemId, string top, string sub = null, bool createMissing = false, CancellationToken cancellationToken = default)
+        public Task<Dictionary<string, object>> AddTagAsync(string itemId, string top, string sub = null, bool createMissing = false, CancellationToken cancellationToken = default)
         {
-            var path = "/v1/items/" + Uri.EscapeDataString(itemId) + "/user-tags" + (createMissing ? "?createMissing=true" : "");
-            return await PostAsync(path, new Dictionary<string, object> { ["top"] = top, ["sub"] = sub }, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            var path = Route("/v1/items/{id}/user-tags", itemId) + (createMissing ? "?createMissing=true" : "");
+            return ObjAsync(PostAsync(path, new Dictionary<string, object> { ["top"] = top, ["sub"] = sub }, cancellationToken));
         }
 
-        /// <summary>今開いている画面と選んだ商品（GET /v1/plugin/current。許可 watch が要る）。選んだ商品の ID は ["selection"]["itemIds"]。</summary>
-        public async Task<Dictionary<string, object>> GetCurrentAsync(CancellationToken cancellationToken = default)
+        /// <summary>今開いている画面と選んだ商品（watch）。選んだ商品の ID は ["selection"]["itemIds"]。道：GET /v1/plugin/current</summary>
+        public Task<Dictionary<string, object>> GetCurrentAsync(CancellationToken cancellationToken = default)
         {
-            return await GetAsync("/v1/plugin/current", cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            return ObjAsync(GetAsync("/v1/plugin/current", cancellationToken));
         }
 
-        /// <summary>画面の操作の知らせを受ける種類を選ぶ（itemOpened・selectionChanged・importFinished・screenChanged。許可 watch が要る）。</summary>
+        /// <summary>画面の操作の知らせを受ける種類を選ぶ（itemOpened・selectionChanged・importFinished・screenChanged。watch）。道：PUT /v1/plugin/subscriptions</summary>
         public Task<object> SubscribeAsync(params string[] kinds)
         {
             return PutAsync("/v1/plugin/subscriptions", new Dictionary<string, object> { ["kinds"] = kinds });
+        }
+
+        // ---- ページ送り ----
+
+        /// <summary>
+        /// 続きの印（cursor・nextCursor）を辿って、一覧の道の答えの key の欄を全部つないで返す。
+        /// body が null なら GET（cursor・limit を問い合わせに足す）、あれば POST（体に足す）。max で件数の上限を切る。
+        /// key は検索・/v1/items・/v1/recent が items、/v1/extensions/{ns}/items が ids
+        /// </summary>
+        public async Task<List<object>> FetchAllAsync(string path, Dictionary<string, object> body = null, int? max = null, string key = "items",
+            int pageSize = PageMax, CancellationToken cancellationToken = default)
+        {
+            var found = new List<object>();
+            string cursor = null;
+            while (max == null || found.Count < max.Value)
+            {
+                var limit = max == null ? pageSize : Math.Min(pageSize, max.Value - found.Count);
+                Dictionary<string, object> page;
+                if (body == null)
+                {
+                    var url = Query(Query(path, "limit", limit.ToString(CultureInfo.InvariantCulture)), "cursor", cursor);
+                    page = await ObjAsync(GetAsync(url, cancellationToken)).ConfigureAwait(false);
+                }
+                else
+                {
+                    var sent = new Dictionary<string, object>(body) { ["cursor"] = cursor, ["limit"] = limit };
+                    page = await ObjAsync(PostAsync(path, sent, cancellationToken)).ConfigureAwait(false);
+                }
+
+                found.AddRange(ChmonosJson.List(page, key));
+                cursor = ChmonosJson.Str(page, "nextCursor");
+                if (string.IsNullOrEmpty(cursor)) break;
+            }
+
+            if (max != null && found.Count > max.Value) found.RemoveRange(max.Value, found.Count - max.Value);
+            return found;
+        }
+
+        /// <summary>
+        /// 検索して当たった商品（要約）を全部返す。where は検索の式（{"text": "パーカー"} など）、sort は [{"field": "name", "order": "asc"}]。
+        /// options は体に足す欄（["includeHidden"] = false など）。道：POST /v1/search
+        /// </summary>
+        public async Task<List<Dictionary<string, object>>> SearchAllAsync(object where = null, object sort = null, int? max = null,
+            Dictionary<string, object> options = null, CancellationToken cancellationToken = default)
+        {
+            var body = options == null ? new Dictionary<string, object>() : new Dictionary<string, object>(options);
+            if (where != null) body["where"] = where;
+            if (sort != null) body["sort"] = sort;
+            return ObjList(await FetchAllAsync("/v1/search", body, max, cancellationToken: cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>商品の一覧（要約）を全部返す。sort は "wishCount:desc,name" の形。道：GET /v1/items</summary>
+        public async Task<List<Dictionary<string, object>>> ListItemsAsync(string sort = null, int? max = null, bool? hasUnityPackage = null,
+            CancellationToken cancellationToken = default)
+        {
+            var path = Query(Query("/v1/items", "sort", sort), "hasUnityPackage", Flag(hasUnityPackage));
+            return ObjList(await FetchAllAsync(path, null, max, cancellationToken: cancellationToken).ConfigureAwait(false));
+        }
+
+        // ---- 商品 ----
+
+        /// <summary>ID をまとめて詳細を引く。{"items": [...], "missing": [見つからない ID]}。200件を超えたら分けて送る。道：POST /v1/items/batch</summary>
+        public async Task<Dictionary<string, object>> GetItemsAsync(IEnumerable<string> ids, string include = null, CancellationToken cancellationToken = default)
+        {
+            var all = new List<string>(ids);
+            var items = new List<object>();
+            var missing = new List<object>();
+            for (var start = 0; start < all.Count; start += PageMax)
+            {
+                var body = new Dictionary<string, object> { ["ids"] = all.GetRange(start, Math.Min(PageMax, all.Count - start)) };
+                if (include != null) body["include"] = include;
+                var page = await ObjAsync(PostAsync("/v1/items/batch", body, cancellationToken)).ConfigureAwait(false);
+                items.AddRange(ChmonosJson.List(page, "items"));
+                missing.AddRange(ChmonosJson.List(page, "missing"));
+            }
+
+            return new Dictionary<string, object> { ["items"] = items, ["missing"] = missing };
+        }
+
+        /// <summary>お気に入りを付ける・外す（edit）。答えは書いた後の商品。道：PUT /v1/items/{id}/favorite</summary>
+        public Task<Dictionary<string, object>> SetFavoriteAsync(string itemId, bool value = true, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PutAsync(Route("/v1/items/{id}/favorite", itemId), new Dictionary<string, object> { ["value"] = value }, cancellationToken));
+        }
+
+        /// <summary>非表示にする・戻す（edit）。道：PUT /v1/items/{id}/hidden</summary>
+        public Task<Dictionary<string, object>> SetHiddenAsync(string itemId, bool value = true, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PutAsync(Route("/v1/items/{id}/hidden", itemId), new Dictionary<string, object> { ["value"] = value }, cancellationToken));
+        }
+
+        /// <summary>メモを書く（null か空で消す。edit）。道：PUT /v1/items/{id}/memo</summary>
+        public Task<Dictionary<string, object>> SetMemoAsync(string itemId, string memo, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PutAsync(Route("/v1/items/{id}/memo", itemId), new Dictionary<string, object> { ["memo"] = memo }, cancellationToken));
+        }
+
+        /// <summary>ユーザータグを1つ外す（sub を省くと大分類ごと。edit）。道：POST /v1/items/{id}/user-tags/remove</summary>
+        public Task<Dictionary<string, object>> RemoveTagAsync(string itemId, string top, string sub = null, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync(Route("/v1/items/{id}/user-tags/remove", itemId), new Dictionary<string, object> { ["top"] = top, ["sub"] = sub }, cancellationToken));
+        }
+
+        /// <summary>属性の値を書く（["かわいさ"] = 80。名指しした物だけ・null で外す。edit）。道：PATCH /v1/items/{id}/attributes</summary>
+        public Task<Dictionary<string, object>> SetAttributesAsync(string itemId, IDictionary<string, int?> values, bool createMissing = false,
+            CancellationToken cancellationToken = default)
+        {
+            var path = Route("/v1/items/{id}/attributes", itemId) + (createMissing ? "?createMissing=true" : "");
+            return ObjAsync(PatchAsync(path, new Dictionary<string, object> { ["values"] = values }, cancellationToken));
+        }
+
+        /// <summary>対応アバターを1つ手で足す（avatarId はアバターの商品 ID。edit）。道：POST /v1/items/{id}/avatars</summary>
+        public Task<Dictionary<string, object>> AddAvatarAsync(string itemId, string avatarId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync(Route("/v1/items/{id}/avatars", itemId), new Dictionary<string, object> { ["avatarId"] = avatarId }, cancellationToken));
+        }
+
+        /// <summary>対応アバターを1つ消す（次の検出でも戻らない印を残す。edit）。道：POST /v1/items/{id}/avatars/remove</summary>
+        public Task<Dictionary<string, object>> RemoveAvatarAsync(string itemId, string avatarId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync(Route("/v1/items/{id}/avatars/remove", itemId), new Dictionary<string, object> { ["avatarId"] = avatarId }, cancellationToken));
+        }
+
+        /// <summary>「使った」の足跡を打つ（edit）。道：POST /v1/items/{id}/recent</summary>
+        public Task MarkUsedAsync(string itemId, CancellationToken cancellationToken = default)
+        {
+            return PostAsync(Route("/v1/items/{id}/recent", itemId), new Dictionary<string, object> { ["kind"] = "used" }, cancellationToken);
+        }
+
+        /// <summary>説明文（見出しごとの文と表示用の HTML）。道：GET /v1/items/{id}/description</summary>
+        public Task<Dictionary<string, object>> GetDescriptionAsync(string itemId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Route("/v1/items/{id}/description", itemId), cancellationToken));
+        }
+
+        /// <summary>Chmonos の画面でこの商品のページを開く（open）。道：POST /v1/items/{id}/show</summary>
+        public Task ShowItemAsync(string itemId, CancellationToken cancellationToken = default)
+        {
+            return PostAsync(Route("/v1/items/{id}/show", itemId), null, cancellationToken);
+        }
+
+        /// <summary>商品のファイルかフォルダをエクスプローラで開く（場所が1つなら path を省ける。open）。道：POST /v1/items/{id}/reveal</summary>
+        public Task RevealItemAsync(string itemId, string path = null, CancellationToken cancellationToken = default)
+        {
+            return PostAsync(Route("/v1/items/{id}/reveal", itemId), new Dictionary<string, object> { ["path"] = path }, cancellationToken);
+        }
+
+        // ---- Unity へ送る ----
+
+        /// <summary>
+        /// 商品の unitypackage を開いている Unity へ送る（unity）。答えは送りの状態（sendId・state）。
+        /// entry・zipHash は unitypackage が1つなら、project は開いている Unity が1つなら省ける。
+        /// wait が true なら終わるまで待って終わりの状態を返す（WaitSendAsync と同じ）。道：POST /v1/items/{id}/send-to-unity
+        /// </summary>
+        public async Task<Dictionary<string, object>> SendToUnityAsync(string itemId, string entry = null, string zipHash = null, string project = null,
+            bool allowVpmOverlap = false, bool wait = false, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        {
+            var body = new Dictionary<string, object> { ["entry"] = entry, ["zipHash"] = zipHash, ["project"] = project, ["allowVpmOverlap"] = allowVpmOverlap };
+            var started = await ObjAsync(PostAsync(Route("/v1/items/{id}/send-to-unity", itemId), body, cancellationToken)).ConfigureAwait(false);
+            return wait ? await WaitSendAsync(ChmonosJson.Str(started, "sendId"), timeout, cancellationToken).ConfigureAwait(false) : started;
+        }
+
+        /// <summary>
+        /// 送りが終わるまで待ち、終わりの状態を返す（state が imported・alreadyPresent・cancelled・stopped・editorClosed・failed）。
+        /// 送れなかった時も例外にせず状態で返す（problem に理由）。timeout で待つのをやめた時は、その時の状態（sending など）を返す。
+        /// 道：GET /v1/unity/sends/{sendId}
+        /// </summary>
+        public async Task<Dictionary<string, object>> WaitSendAsync(string sendId, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        {
+            var deadline = timeout == null ? (DateTime?)null : DateTime.UtcNow + timeout.Value;
+            while (true)
+            {
+                var status = await ObjAsync(GetAsync(Route("/v1/unity/sends/{sendId}", sendId), cancellationToken)).ConfigureAwait(false);
+                var state = ChmonosJson.Str(status, "state");
+                if (state != "queued" && state != "sending") return status;
+                if (deadline != null && DateTime.UtcNow >= deadline.Value) return status;
+                await Task.Delay(SendPoll, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>送りを止める（unity）。止まれば state が stopped。Unity に残った取り込みの窓は閉じない。道：POST /v1/unity/sends/{sendId}/cancel</summary>
+        public Task<Dictionary<string, object>> CancelSendAsync(string sendId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync(Route("/v1/unity/sends/{sendId}/cancel", sendId), null, cancellationToken));
+        }
+
+        // ---- 一覧 ----
+
+        /// <summary>ユーザータグの一覧と件数。道：GET /v1/user-tags</summary>
+        public async Task<List<Dictionary<string, object>>> ListUserTagsAsync(CancellationToken cancellationToken = default)
+        {
+            return ObjList(await GetAsync("/v1/user-tags", cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>属性の一覧と評価した数。道：GET /v1/attributes</summary>
+        public async Task<List<Dictionary<string, object>>> ListAttributesAsync(CancellationToken cancellationToken = default)
+        {
+            return ObjList(await GetAsync("/v1/attributes", cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>アバターの登録簿。道：GET /v1/avatars</summary>
+        public async Task<List<Dictionary<string, object>>> ListAvatarsAsync(CancellationToken cancellationToken = default)
+        {
+            return ObjList(await GetAsync("/v1/avatars", cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>登録簿のアバター1つ。道：GET /v1/avatars/{id}</summary>
+        public Task<Dictionary<string, object>> GetAvatarAsync(string avatarId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Route("/v1/avatars/{id}", avatarId), cancellationToken));
+        }
+
+        /// <summary>ショップ（星・メモ・件数）。道：GET /v1/shops</summary>
+        public async Task<List<Dictionary<string, object>>> ListShopsAsync(CancellationToken cancellationToken = default)
+        {
+            return ObjList(await GetAsync("/v1/shops", cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>ショップ1つ（key は一覧の key）。道：GET /v1/shops/{key}</summary>
+        public Task<Dictionary<string, object>> GetShopAsync(string key, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Route("/v1/shops/{key}", key), cancellationToken));
+        }
+
+        /// <summary>改変の一覧。includeDetached で外した使ったものも入れる。道：GET /v1/modifications</summary>
+        public async Task<List<Dictionary<string, object>>> ListModificationsAsync(bool includeDetached = false, CancellationToken cancellationToken = default)
+        {
+            return ObjList(await GetAsync(Query("/v1/modifications", "include", includeDetached ? "detached" : null), cancellationToken).ConfigureAwait(false));
+        }
+
+        /// <summary>改変1つ。道：GET /v1/modifications/{id}</summary>
+        public Task<Dictionary<string, object>> GetModificationAsync(string modificationId, bool includeDetached = false, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Query(Route("/v1/modifications/{id}", modificationId), "include", includeDetached ? "detached" : null), cancellationToken));
+        }
+
+        // ---- 改変 ----
+
+        /// <summary>改変を作る（avatarId は登録簿のアバター。同じアバターに同じ名前があれば 409。organize）。道：POST /v1/modifications</summary>
+        public Task<Dictionary<string, object>> CreateModificationAsync(string avatarId, string name, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync("/v1/modifications", new Dictionary<string, object> { ["avatarId"] = avatarId, ["name"] = name }, cancellationToken));
+        }
+
+        /// <summary>改変の使ったものに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members</summary>
+        public Task<Dictionary<string, object>> AddModificationItemAsync(string modificationId, string itemId, long? variationId = null, string fileHash = null,
+            string package = null, CancellationToken cancellationToken = default)
+        {
+            var body = new Dictionary<string, object> { ["itemId"] = itemId, ["variationId"] = variationId, ["fileHash"] = fileHash, ["package"] = package };
+            return ObjAsync(PostAsync(Route("/v1/modifications/{id}/members", modificationId), body, cancellationToken));
+        }
+
+        /// <summary>
+        /// 改変の使ったものを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
+        /// wait が true なら終わるまで待つ（SendToUnityAsync と同じ）。道：POST /v1/modifications/{id}/send-to-unity
+        /// </summary>
+        public async Task<Dictionary<string, object>> SendModificationToUnityAsync(string modificationId, string project = null,
+            IList<Dictionary<string, object>> choices = null, bool allowVpmOverlap = false, bool wait = false, TimeSpan? timeout = null,
+            CancellationToken cancellationToken = default)
+        {
+            var body = new Dictionary<string, object> { ["project"] = project, ["choices"] = choices, ["allowVpmOverlap"] = allowVpmOverlap };
+            var started = await ObjAsync(PostAsync(Route("/v1/modifications/{id}/send-to-unity", modificationId), body, cancellationToken)).ConfigureAwait(false);
+            return wait ? await WaitSendAsync(ChmonosJson.Str(started, "sendId"), timeout, cancellationToken).ConfigureAwait(false) : started;
+        }
+
+        /// <summary>
+        /// 改変を削除する（200件まで。organize）。Chmonos に確認の窓が出て、人が答えるまで待つ（WaitConfirmAsync と同じ）。
+        /// 道：POST /v1/modifications/delete
+        /// </summary>
+        public async Task<Dictionary<string, object>> DeleteModificationsAsync(IEnumerable<string> ids, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        {
+            var answer = await PostAsync("/v1/modifications/delete", new Dictionary<string, object> { ["ids"] = new List<string>(ids) }, cancellationToken).ConfigureAwait(false);
+            return await ConfirmedAsync(answer, timeout, cancellationToken).ConfigureAwait(false);
+        }
+
+        // ---- 確認の窓 ----
+
+        /// <summary>
+        /// 確認の窓が要る書き込みの結果を待つ。done なら確かめの控え（confirmId・state "done"・trusted・busy など）を返す。
+        /// ［キャンセル］（confirmationDenied）・窓の間に対象が変わった（changedWhileConfirming）・窓が閉じている（approvalUnavailable）・
+        /// 失敗（commandFailed など）は ChmonosException（Code は控えの code）。timeout で待つのをやめた時は state が pending か running の控えを返す
+        /// （送り直すと窓がもう1つ出るので、続けて待つか CancelConfirmAsync でやめる）。道：GET /v1/confirms/{confirmId}
+        /// </summary>
+        public async Task<Dictionary<string, object>> WaitConfirmAsync(string confirmId, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        {
+            var deadline = timeout == null ? (DateTime?)null : DateTime.UtcNow + timeout.Value;
+            while (true)
+            {
+                var wait = ConfirmWait;
+                // 残りは切り上げる（切り捨てると1秒未満の残りで wait=0 になり、期限まで間を空けずに問い合わせ続ける）
+                if (deadline != null) wait = (int)Math.Ceiling(Math.Max(0, Math.Min(ConfirmWait, (deadline.Value - DateTime.UtcNow).TotalSeconds)));
+                var path = Route("/v1/confirms/{confirmId}", confirmId) + "?wait=" + wait.ToString(CultureInfo.InvariantCulture);
+                var status = await ObjAsync(GetAsync(path, cancellationToken)).ConfigureAwait(false);
+                var state = ChmonosJson.Str(status, "state");
+                if (state == "done") return status;
+                if (state != "pending" && state != "running")
+                {
+                    var code = ChmonosJson.Str(status, "code") ?? state;
+                    throw new ChmonosException(ConfirmErrorStatus(code), code, ChmonosJson.Str(status, "detail") ?? "行いませんでした（" + state + "）。");
+                }
+
+                if (deadline != null && DateTime.UtcNow >= deadline.Value) return status;
+            }
+        }
+
+        // 確認の窓が done 以外で終わった時の code を、その場で行った時に返る HTTP の状態へ写す（local-api-organize.md「答えの形」）。
+        // 表に無い code（confirmationDenied・changedWhileConfirming）は 409
+        private static int ConfirmErrorStatus(string code)
+        {
+            switch (code)
+            {
+                case "approvalUnavailable":
+                case "storeBusy": return 503;
+                case "scopeNotGranted": return 403;
+                case "commandFailed": return 500;
+                default: return 409;
+            }
+        }
+
+        /// <summary>確認の窓を待つ書き込みをやめる（人が答える前だけ。許した後は 409 confirmEnded）。道：POST /v1/confirms/{confirmId}/cancel</summary>
+        public Task<Dictionary<string, object>> CancelConfirmAsync(string confirmId, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(PostAsync(Route("/v1/confirms/{confirmId}/cancel", confirmId), null, cancellationToken));
+        }
+
+        // 確認の窓が要る道の答えを、窓を待った後の控えの形にそろえる。信頼したソフトは API がその場で行う（答えは 204・{busy}）
+        private async Task<Dictionary<string, object>> ConfirmedAsync(object answer, TimeSpan? timeout, CancellationToken cancellationToken)
+        {
+            var dict = answer as Dictionary<string, object>;
+            var confirmId = ChmonosJson.Str(dict, "confirmId");
+            if (!string.IsNullOrEmpty(confirmId)) return await WaitConfirmAsync(confirmId, timeout, cancellationToken).ConfigureAwait(false);
+            return new Dictionary<string, object> { ["confirmId"] = null, ["state"] = "done", ["trusted"] = true, ["busy"] = ChmonosJson.Str(dict, "busy") };
+        }
+
+        // ---- 拡張の欄（自分のソフトの情報） ----
+
+        /// <summary>
+        /// 付け先1つの、名前空間 ns の値（namespace・target・key・values）。
+        /// target は items・modifications・files・shops・global（global は key を省く）。道：GET /v1/items/{key}/extensions/{ns}
+        /// </summary>
+        public Task<Dictionary<string, object>> GetExtensionValuesAsync(string ns, string target, string key = null, CancellationToken cancellationToken = default)
+        {
+            if (target == "global") return ObjAsync(GetAsync(Route("/v1/extensions/{ns}/data", ns), cancellationToken));
+            string template;
+            if (target == null || !ExtensionValuePaths.TryGetValue(target, out template))
+            {
+                throw new ArgumentException("target は items・modifications・files・shops・global のどれかです。");
+            }
+
+            return ObjAsync(GetAsync(Route(template, key, ns), cancellationToken));
+        }
+
+        /// <summary>
+        /// 値をまとめて書く（持ち主だけ・200件まで）。entries は [{"target", "key", "mode": "patch" か "put", "values"}]。
+        /// 1件でも誤りがあれば何も書かず ChmonosException（Errors に1件ずつの誤り）。道：POST /v1/extensions/{ns}/batch
+        /// </summary>
+        public Task<Dictionary<string, object>> WriteExtensionsAsync(string ns, IEnumerable<Dictionary<string, object>> entries, CancellationToken cancellationToken = default)
+        {
+            var body = new Dictionary<string, object> { ["entries"] = new List<Dictionary<string, object>>(entries) };
+            return ObjAsync(PostAsync(Route("/v1/extensions/{ns}/batch", ns), body, cancellationToken));
+        }
+
+        /// <summary>
+        /// 前に見た通番 since より後の変化（epoch・sequence・reload・changes）。次は答えの sequence と epoch を渡す。
+        /// reload が true なら Chmonos が起動し直したので、読み直す。道：GET /v1/changes
+        /// </summary>
+        public Task<Dictionary<string, object>> GetChangesAsync(long since = 0, string epoch = null, CancellationToken cancellationToken = default)
+        {
+            return ObjAsync(GetAsync(Query(Query("/v1/changes", "since", since.ToString(CultureInfo.InvariantCulture)), "epoch", epoch), cancellationToken));
         }
 
         // ---- 知らせを受ける ----

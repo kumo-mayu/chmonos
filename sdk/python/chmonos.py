@@ -12,6 +12,7 @@
 import ctypes
 import datetime
 import json
+import math
 import os
 import re
 import socket
@@ -33,16 +34,49 @@ _RETRY_FIRST = 3
 _RETRY_MAX = 30
 # Windows のファイル名に使えない文字（トークンの控えのフォルダ名を名前から作る時に置き換える）
 _INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# 一覧の1回の件数と、まとめて引く件数の上限（API の決まり：一覧は1回200件まで・items/batch も200件まで）
+_PAGE_MAX = 200
+# 確認の窓の結果を1回で待つ秒数。API は30秒まで待てるが、許しの結果と同じく道具の時間切れに当たらないよう少し短く
+_CONFIRM_WAIT = 25
+# Unity へ送った結果を読み直す間（秒）。送りの状態の道には待つ口が無いので手元で間を空ける。
+# 取り込みは Unity の窓で人が選ぶので数秒〜数分かかり、1秒より細かく見ても早くならない。手元の 127.0.0.1 への GET なので軽い
+_SEND_POLL = 1
+# 確認の窓が done 以外で終わった時の code を、その場で行った時に返る HTTP の状態へ写す（local-api-organize.md「答えの形」）。
+# 表に無い code（confirmationDenied・changedWhileConfirming）は 409
+_CONFIRM_ERROR_STATUS = {"approvalUnavailable": 503, "storeBusy": 503, "scopeNotGranted": 403, "commandFailed": 500}
+# 拡張の値を読む道（付け先の種類ごと。global は名前空間全体の値）
+_EXTENSION_VALUE_PATHS = {
+    "items": "/v1/items/{key}/extensions/{ns}",
+    "modifications": "/v1/modifications/{key}/extensions/{ns}",
+    "files": "/v1/files/{key}/extensions/{ns}",
+    "shops": "/v1/shops/{key}/extensions/{ns}",
+}
 
 
 class ChmonosError(Exception):
-    """Chmonos が断った時の誤り（problem+json）。code は変わらない機械向けの名前（scopeNotGranted など）。"""
+    """Chmonos が断った時の誤り（problem+json）。code は変わらない機械向けの名前（scopeNotGranted など）。
 
-    def __init__(self, status, code, message, part=None):
+    errors は、まとめて書く道（extensions の batch）が断った時の1件ずつの誤り（[{index, status, code, detail}]。無ければ None）
+    """
+
+    def __init__(self, status, code, message, part=None, errors=None):
         super().__init__(message)
         self.status = status
         self.code = code
         self.part = part
+        self.errors = errors
+
+
+def _path(template, *values):
+    """道のひな形の {…} を、前から順に値で埋める（値は URL 用にエスケープする）。"""
+    rest = iter(values)
+    return re.sub(r"\{[^}]+\}", lambda _: urllib.parse.quote(str(next(rest)), safe=""), template)
+
+
+def _with_query(path, **query):
+    """値が None でない物だけを ?a=b で足す。"""
+    pairs = [(k, "true" if v is True else "false" if v is False else v) for k, v in query.items() if v is not None]
+    return path + ("?" + urllib.parse.urlencode(pairs) if pairs else "")
 
 
 class Manifest:
@@ -348,7 +382,7 @@ class Chmonos:
             if not isinstance(problem, dict):
                 problem = {}
             message = problem.get("detail") or problem.get("title") or e.reason
-            raise ChmonosError(e.code, problem.get("code"), "{} {}".format(e.code, message), problem.get("part")) from None
+            raise ChmonosError(e.code, problem.get("code"), "{} {}".format(e.code, message), problem.get("part"), problem.get("errors")) from None
         return json.loads(text) if text else None
 
     def get(self, path):
@@ -368,24 +402,281 @@ class Chmonos:
 
     # ---- よく使う物 ----
 
+    # この区切りの関数は C# の ChmonosClient と1対1（名前は PascalCase＋Async）。docstring の「道：」は使う道で、
+    # 試験（Chmonos.Api.Tests/SdkFunctionParityTests）が両言語のそろいと openapi にある事を照らす
+
     def get_item(self, item_id):
-        """商品1件（GET /v1/items/{id}）。名前は ["name"]。"""
-        return self.get("/v1/items/" + urllib.parse.quote(item_id, safe=""))
+        """商品1件。名前は ["name"]。道：GET /v1/items/{id}"""
+        return self.get(_path("/v1/items/{id}", item_id))
 
     def add_tag(self, item_id, top, sub=None, create_missing=False):
-        """商品にユーザータグを1つ付ける（許可 edit が要る）。create_missing なら一覧に無い名前も一覧に足してから付ける。"""
-        path = "/v1/items/" + urllib.parse.quote(item_id, safe="") + "/user-tags"
+        """商品にユーザータグを1つ付ける（edit）。create_missing なら一覧に無い名前も一覧に足してから付ける。道：POST /v1/items/{id}/user-tags"""
+        path = _path("/v1/items/{id}/user-tags", item_id)
         if create_missing:
             path += "?createMissing=true"
         return self.post(path, {"top": top, "sub": sub})
 
     def get_current(self):
-        """今開いている画面と選んだ商品（許可 watch が要る）。選んだ商品の ID は ["selection"]["itemIds"]（選択が無い画面では selection が None）。"""
+        """今開いている画面と選んだ商品（watch）。選んだ商品の ID は ["selection"]["itemIds"]（選択が無い画面では selection が None）。道：GET /v1/plugin/current"""
         return self.get("/v1/plugin/current")
 
     def subscribe(self, *kinds):
-        """画面の操作の知らせを受ける種類を選ぶ（itemOpened・selectionChanged・importFinished・screenChanged。許可 watch が要る）。"""
+        """画面の操作の知らせを受ける種類を選ぶ（itemOpened・selectionChanged・importFinished・screenChanged。watch）。道：PUT /v1/plugin/subscriptions"""
         return self.put("/v1/plugin/subscriptions", {"kinds": list(kinds)})
+
+    # ---- ページ送り ----
+
+    def fetch_all(self, path, body=None, max=None, key="items", page_size=_PAGE_MAX):
+        """続きの印（cursor・nextCursor）を辿って、一覧の道の答えの key の欄を全部つないで返す。
+
+        body が None なら GET（cursor・limit を問い合わせに足す）、あれば POST（体に足す）。max で件数の上限を切る。
+        key は検索・/v1/items・/v1/recent が items、/v1/extensions/{ns}/items が ids
+        """
+        found = []
+        cursor = None
+        while max is None or len(found) < max:
+            limit = page_size if max is None else min(page_size, max - len(found))
+            if body is None:
+                page = self.get(path + ("&" if "?" in path else "?") + urllib.parse.urlencode(
+                    [("limit", limit)] + ([("cursor", cursor)] if cursor else [])))
+            else:
+                page = self.post(path, dict(body, cursor=cursor, limit=limit))
+            found.extend(page.get(key) or [])
+            cursor = page.get("nextCursor")
+            if not cursor:
+                break
+        return found if max is None else found[:max]
+
+    def search_all(self, where=None, sort=None, max=None, options=None):
+        """検索して当たった商品（要約）を全部返す。where は検索の式（{"text": "パーカー"} など）、sort は [{"field": "name", "order": "asc"}]。
+
+        options は体に足す欄（{"includeHidden": False} など）。道：POST /v1/search
+        """
+        body = dict(options or {})
+        if where is not None:
+            body["where"] = where
+        if sort is not None:
+            body["sort"] = sort
+        return self.fetch_all("/v1/search", body, max=max)
+
+    def list_items(self, sort=None, max=None, has_unity_package=None):
+        """商品の一覧（要約）を全部返す。sort は "wishCount:desc,name" の形。道：GET /v1/items"""
+        return self.fetch_all(_with_query("/v1/items", sort=sort, hasUnityPackage=has_unity_package), max=max)
+
+    # ---- 商品 ----
+
+    def get_items(self, ids, include=None):
+        """ID をまとめて詳細を引く。{"items": [...], "missing": [見つからない ID]}。200件を超えたら分けて送る。道：POST /v1/items/batch"""
+        ids = list(ids)
+        answer = {"items": [], "missing": []}
+        for start in range(0, len(ids), _PAGE_MAX):
+            body = {"ids": ids[start:start + _PAGE_MAX]}
+            if include is not None:
+                body["include"] = include
+            page = self.post("/v1/items/batch", body)
+            answer["items"].extend(page.get("items") or [])
+            answer["missing"].extend(page.get("missing") or [])
+        return answer
+
+    def set_favorite(self, item_id, value=True):
+        """お気に入りを付ける・外す（edit）。答えは書いた後の商品。道：PUT /v1/items/{id}/favorite"""
+        return self.put(_path("/v1/items/{id}/favorite", item_id), {"value": value})
+
+    def set_hidden(self, item_id, value=True):
+        """非表示にする・戻す（edit）。道：PUT /v1/items/{id}/hidden"""
+        return self.put(_path("/v1/items/{id}/hidden", item_id), {"value": value})
+
+    def set_memo(self, item_id, memo):
+        """メモを書く（None か空で消す。edit）。道：PUT /v1/items/{id}/memo"""
+        return self.put(_path("/v1/items/{id}/memo", item_id), {"memo": memo})
+
+    def remove_tag(self, item_id, top, sub=None):
+        """ユーザータグを1つ外す（sub を省くと大分類ごと。edit）。道：POST /v1/items/{id}/user-tags/remove"""
+        return self.post(_path("/v1/items/{id}/user-tags/remove", item_id), {"top": top, "sub": sub})
+
+    def set_attributes(self, item_id, values, create_missing=False):
+        """属性の値を書く（{"かわいさ": 80}。名指しした物だけ・None で外す。edit）。道：PATCH /v1/items/{id}/attributes"""
+        path = _path("/v1/items/{id}/attributes", item_id)
+        if create_missing:
+            path += "?createMissing=true"
+        return self.patch(path, {"values": values})
+
+    def add_avatar(self, item_id, avatar_id):
+        """対応アバターを1つ手で足す（avatar_id はアバターの商品 ID。edit）。道：POST /v1/items/{id}/avatars"""
+        return self.post(_path("/v1/items/{id}/avatars", item_id), {"avatarId": avatar_id})
+
+    def remove_avatar(self, item_id, avatar_id):
+        """対応アバターを1つ消す（次の検出でも戻らない印を残す。edit）。道：POST /v1/items/{id}/avatars/remove"""
+        return self.post(_path("/v1/items/{id}/avatars/remove", item_id), {"avatarId": avatar_id})
+
+    def mark_used(self, item_id):
+        """「使った」の足跡を打つ（edit。答えは None）。道：POST /v1/items/{id}/recent"""
+        return self.post(_path("/v1/items/{id}/recent", item_id), {"kind": "used"})
+
+    def get_description(self, item_id):
+        """説明文（見出しごとの文と表示用の HTML）。道：GET /v1/items/{id}/description"""
+        return self.get(_path("/v1/items/{id}/description", item_id))
+
+    def show_item(self, item_id):
+        """Chmonos の画面でこの商品のページを開く（open。答えは None）。道：POST /v1/items/{id}/show"""
+        return self.post(_path("/v1/items/{id}/show", item_id))
+
+    def reveal_item(self, item_id, path=None):
+        """商品のファイルかフォルダをエクスプローラで開く（場所が1つなら path を省ける。open）。道：POST /v1/items/{id}/reveal"""
+        return self.post(_path("/v1/items/{id}/reveal", item_id), {"path": path})
+
+    # ---- Unity へ送る ----
+
+    def send_to_unity(self, item_id, entry=None, zip_hash=None, project=None, allow_vpm_overlap=False, wait=False, timeout=None):
+        """商品の unitypackage を開いている Unity へ送る（unity）。答えは送りの状態（sendId・state）。
+
+        entry・zip_hash は unitypackage が1つなら、project は開いている Unity が1つなら省ける。
+        wait=True なら終わるまで待って終わりの状態を返す（wait_send と同じ）。道：POST /v1/items/{id}/send-to-unity
+        """
+        body = {"entry": entry, "zipHash": zip_hash, "project": project, "allowVpmOverlap": allow_vpm_overlap}
+        started = self.post(_path("/v1/items/{id}/send-to-unity", item_id), body)
+        return self.wait_send(started["sendId"], timeout) if wait else started
+
+    def wait_send(self, send_id, timeout=None):
+        """送りが終わるまで待ち、終わりの状態を返す（state が imported・alreadyPresent・cancelled・stopped・editorClosed・failed）。
+
+        送れなかった時も例外にせず状態で返す（problem に理由）。timeout 秒で待つのをやめた時は、その時の状態（sending など）を返す。
+        道：GET /v1/unity/sends/{sendId}
+        """
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while True:
+            status = self.get(_path("/v1/unity/sends/{sendId}", send_id))
+            if status.get("state") not in ("queued", "sending"):
+                return status
+            if deadline is not None and time.monotonic() >= deadline:
+                return status
+            self._sleep(_SEND_POLL)
+
+    def cancel_send(self, send_id):
+        """送りを止める（unity）。止まれば state が stopped。Unity に残った取り込みの窓は閉じない。道：POST /v1/unity/sends/{sendId}/cancel"""
+        return self.post(_path("/v1/unity/sends/{sendId}/cancel", send_id))
+
+    # ---- 一覧 ----
+
+    def list_user_tags(self):
+        """ユーザータグの一覧と件数（リスト）。道：GET /v1/user-tags"""
+        return self.get("/v1/user-tags")
+
+    def list_attributes(self):
+        """属性の一覧と評価した数（リスト）。道：GET /v1/attributes"""
+        return self.get("/v1/attributes")
+
+    def list_avatars(self):
+        """アバターの登録簿（リスト）。道：GET /v1/avatars"""
+        return self.get("/v1/avatars")
+
+    def get_avatar(self, avatar_id):
+        """登録簿のアバター1つ。道：GET /v1/avatars/{id}"""
+        return self.get(_path("/v1/avatars/{id}", avatar_id))
+
+    def list_shops(self):
+        """ショップ（星・メモ・件数。リスト）。道：GET /v1/shops"""
+        return self.get("/v1/shops")
+
+    def get_shop(self, key):
+        """ショップ1つ（key は一覧の key）。道：GET /v1/shops/{key}"""
+        return self.get(_path("/v1/shops/{key}", key))
+
+    def list_modifications(self, include_detached=False):
+        """改変の一覧（リスト）。include_detached で外した使ったものも入れる。道：GET /v1/modifications"""
+        return self.get(_with_query("/v1/modifications", include="detached" if include_detached else None))
+
+    def get_modification(self, modification_id, include_detached=False):
+        """改変1つ。道：GET /v1/modifications/{id}"""
+        return self.get(_with_query(_path("/v1/modifications/{id}", modification_id), include="detached" if include_detached else None))
+
+    # ---- 改変 ----
+
+    def create_modification(self, avatar_id, name):
+        """改変を作る（avatar_id は登録簿のアバター。同じアバターに同じ名前があれば 409。organize）。道：POST /v1/modifications"""
+        return self.post("/v1/modifications", {"avatarId": avatar_id, "name": name})
+
+    def add_modification_item(self, modification_id, item_id, variation_id=None, file_hash=None, package=None):
+        """改変の使ったものに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members"""
+        body = {"itemId": item_id, "variationId": variation_id, "fileHash": file_hash, "package": package}
+        return self.post(_path("/v1/modifications/{id}/members", modification_id), body)
+
+    def send_modification_to_unity(self, modification_id, project=None, choices=None, allow_vpm_overlap=False, wait=False, timeout=None):
+        """改変の使ったものを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
+
+        wait=True なら終わるまで待つ（send_to_unity と同じ）。道：POST /v1/modifications/{id}/send-to-unity
+        """
+        body = {"project": project, "choices": choices, "allowVpmOverlap": allow_vpm_overlap}
+        started = self.post(_path("/v1/modifications/{id}/send-to-unity", modification_id), body)
+        return self.wait_send(started["sendId"], timeout) if wait else started
+
+    def delete_modifications(self, ids, timeout=None):
+        """改変を削除する（200件まで。organize）。Chmonos に確認の窓が出て、人が答えるまで待つ（wait_confirm と同じ）。
+
+        道：POST /v1/modifications/delete
+        """
+        return self._confirmed(self.post("/v1/modifications/delete", {"ids": list(ids)}), timeout)
+
+    # ---- 確認の窓 ----
+
+    def wait_confirm(self, confirm_id, timeout=None):
+        """確認の窓が要る書き込みの結果を待つ。done なら確かめの控え（{confirmId, state: "done", trusted, busy, …}）を返す。
+
+        ［キャンセル］（confirmationDenied）・窓の間に対象が変わった（changedWhileConfirming）・窓が閉じている（approvalUnavailable）・
+        失敗（commandFailed など）は ChmonosError（code は控えの code）。timeout 秒で待つのをやめた時は state が pending か running の控えを返す
+        （送り直すと窓がもう1つ出るので、続けて待つか cancel_confirm でやめる）。道：GET /v1/confirms/{confirmId}
+        """
+        deadline = None if timeout is None else time.monotonic() + timeout
+        while True:
+            # 残りは切り上げる（切り捨てると1秒未満の残りで wait=0 になり、期限まで間を空けずに問い合わせ続ける）
+            wait = _CONFIRM_WAIT if deadline is None else int(math.ceil(min(_CONFIRM_WAIT, max(0, deadline - time.monotonic()))))
+            status = self.get(_path("/v1/confirms/{confirmId}", confirm_id) + "?wait={}".format(wait))
+            state = status.get("state")
+            if state == "done":
+                return status
+            if state not in ("pending", "running"):
+                code = status.get("code") or state
+                raise ChmonosError(_CONFIRM_ERROR_STATUS.get(code, 409), code, status.get("detail") or "行いませんでした（{}）。".format(state))
+            if deadline is not None and time.monotonic() >= deadline:
+                return status
+
+    def cancel_confirm(self, confirm_id):
+        """確認の窓を待つ書き込みをやめる（人が答える前だけ。許した後は 409 confirmEnded）。道：POST /v1/confirms/{confirmId}/cancel"""
+        return self.post(_path("/v1/confirms/{confirmId}/cancel", confirm_id))
+
+    def _confirmed(self, answer, timeout):
+        """確認の窓が要る道の答えを、窓を待った後の控えの形にそろえる。信頼したソフトは API がその場で行う（答えは 204・{busy}）。"""
+        if isinstance(answer, dict) and answer.get("confirmId"):
+            return self.wait_confirm(answer["confirmId"], timeout)
+        busy = answer.get("busy") if isinstance(answer, dict) else None
+        return {"confirmId": None, "state": "done", "trusted": True, "busy": busy}
+
+    # ---- 拡張の欄（自分のソフトの情報） ----
+
+    def get_extension_values(self, namespace, target, key=None):
+        """付け先1つの、名前空間 namespace の値（{namespace, target, key, values}）。
+
+        target は items・modifications・files・shops・global（global は key を省く）。道：GET /v1/items/{key}/extensions/{ns}
+        """
+        if target == "global":
+            return self.get(_path("/v1/extensions/{ns}/data", namespace))
+        if target not in _EXTENSION_VALUE_PATHS:
+            raise ValueError("target は items・modifications・files・shops・global のどれかです。")
+        return self.get(_path(_EXTENSION_VALUE_PATHS[target], key, namespace))
+
+    def write_extensions(self, namespace, entries):
+        """値をまとめて書く（持ち主だけ・200件まで）。entries は [{"target", "key", "mode": "patch"|"put", "values"}]。
+
+        1件でも誤りがあれば何も書かず ChmonosError（errors に1件ずつの誤り）。道：POST /v1/extensions/{ns}/batch
+        """
+        return self.post(_path("/v1/extensions/{ns}/batch", namespace), {"entries": list(entries)})
+
+    def get_changes(self, since=0, epoch=None):
+        """前に見た通番 since より後の変化（{epoch, sequence, reload, changes}）。次は答えの sequence と epoch を渡す。
+
+        reload が True なら Chmonos が起動し直したので、読み直す。道：GET /v1/changes
+        """
+        return self.get(_with_query("/v1/changes", since=since, epoch=epoch))
 
     # ---- 知らせを受ける ----
 
