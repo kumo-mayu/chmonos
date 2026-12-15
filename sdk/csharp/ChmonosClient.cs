@@ -185,6 +185,12 @@ namespace Chmonos.Sdk
         /// <summary>つないだ先の保存先（BaseUrl で直につないだ時はその URL）。</summary>
         public string Store { get { return _storeKey; } }
 
+        /// <summary>
+        /// 最後に manifest を送った（許しを得た）時の Chmonos の答えの state：approved・pending（増えた所を人が窓で見ている。
+        /// 許すまで前の内容のまま）・denied（変更は許されず前のまま）・approvalUnavailable。今の値は GET /v1/clients/me/manifest。
+        /// </summary>
+        public string ManifestState { get; private set; }
+
         // 探し直すまでの待ち方。試験が差し替えて、速く決まった動きにする
         internal Func<TimeSpan, CancellationToken, Task> Delay = Task.Delay;
 
@@ -305,6 +311,7 @@ namespace Chmonos.Sdk
                 {
                     var sent = await SendAsync(new HttpMethod("PUT"), "/v1/clients/me/manifest", body, cancellationToken).ConfigureAwait(false);
                     var state = ChmonosJson.Str(sent as Dictionary<string, object>, "state");
+                    ManifestState = state;
                     // 202 pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
                     if (state == "pending") Say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。");
                     else if (state == "denied") Say("manifest の変更は許可されませんでした（前の内容のまま使えます）。");
@@ -335,6 +342,8 @@ namespace Chmonos.Sdk
             }
 
             SetToken(token);
+            // 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
+            ManifestState = "approved";
             WriteToken(token);
         }
 

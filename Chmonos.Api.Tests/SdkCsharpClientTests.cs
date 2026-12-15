@@ -137,6 +137,37 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task manifestで許可を増やすと_人が許すまでManifestStateがpending()
+    {
+        var options = new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") };
+        using (var first = await ConnectApprovedAsync(options))
+        {
+            Assert.Equal("approved", first.ManifestState);
+        }
+
+        // 同じ manifest なら聞かずに approved
+        using (var same = await ChmonosClient.ConnectAsync(Manifest(), options).WaitAsync(TimeSpan.FromSeconds(10)))
+        {
+            Assert.Equal("approved", same.ManifestState);
+        }
+
+        // 許可を増やすと窓の列に入り、つないだ時点では pending
+        var grown = Manifest();
+        grown.Scopes.Add("unity");
+        using var chmonos = await ChmonosClient.ConnectAsync(grown, options).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("pending", chmonos.ManifestState);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit, ApiScopes.Watch, ApiScopes.Unity]));
+
+        // 許した後の書き込みが終わるまで待つ（試験の後片付けでフォルダを消す時に、書きかけのファイルに当たらないよう）
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (ChmonosJson.Str(await chmonos.GetAsync("/v1/clients/me/manifest") as Dictionary<string, object>, "state") != "approved")
+        {
+            Assert.True(DateTime.UtcNow < until, "許した後の状態が approved になりませんでした。");
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
     public async Task 許可されなければ_ChmonosExceptionで止まり_トークンを控えない()
     {
         var tokenFile = Path.Combine(_root, "sdk", "denied.json");

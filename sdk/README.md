@@ -68,6 +68,7 @@ manifest の `scopes` に書いた物を、人が窓で選んで許します。�
 | `watch` | 開いた商品・選んだ商品・開いている画面の知らせ（`GET /v1/plugin/current`・購読） |
 
 足りない時は 403 `scopeNotGranted`。manifest の `scopes` に足して動かし直すと、増えた分だけ Chmonos が聞き直します。
+増やした許可・項目は、人が窓で許すまで使えません（その間は前の内容のまま。403 `scopeNotGranted` になり得る）。つないだ時の答えは `client.manifest_state`（C# は `ManifestState`）の `approved`・`pending`（人が窓で見ている）・`denied` で分かります（今の値は `GET /v1/clients/me/manifest`）。
 
 ## よく使う呼び出し
 

@@ -27,6 +27,10 @@ def check(name, ok):
 
 manifest = chmonos.Manifest("作り物のSDKの確かめ", scopes=["edit", "organize", "unity", "open"], namespace=NS)
 client = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
+check("manifest_state（初回の許し）", client.manifest_state == "approved")
+again = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
+check("manifest_state（同じ manifest の送り直し）", again.manifest_state == "approved")
+again.close()
 
 # ページ送り
 listed = client.fetch_all("/v1/items?sort=id", page_size=2)

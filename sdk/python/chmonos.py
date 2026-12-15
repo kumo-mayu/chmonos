@@ -287,6 +287,9 @@ class Chmonos:
         # 探し直すまでの待ち方。試験で差し替えられるように持つ
         self._sleep = time.sleep
         self._token = None
+        # 最後に manifest を送った（許しを得た）時の Chmonos の答えの state：approved・pending（増えた所を人が窓で見ている。
+        # 許すまで前の内容のまま）・denied（変更は許されず前のまま）・approvalUnavailable。今の値は GET /v1/clients/me/manifest
+        self.manifest_state = None
         self._after = 0
         self._epoch = ""
         self._closed = False
@@ -326,10 +329,11 @@ class Chmonos:
             self._token = token
             try:
                 sent = self.put("/v1/clients/me/manifest", body)
+                self.manifest_state = (sent or {}).get("state")
                 # pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
-                if sent.get("state") == "pending":
+                if self.manifest_state == "pending":
                     self._say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。")
-                elif sent.get("state") == "denied":
+                elif self.manifest_state == "denied":
                     self._say("manifest の変更は許可されませんでした（前の内容のまま使えます）。")
                 return
             except ChmonosError as e:
@@ -352,6 +356,8 @@ class Chmonos:
             if result.get("launch") == "unavailable":
                 self._say("この Chmonos からは起動してもらえません。項目を使う時は、このスクリプトを自分で動かしてください。")
             self._token = result["token"]
+            # 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
+            self.manifest_state = "approved"
             self._write_token(self._token)
             return
 
