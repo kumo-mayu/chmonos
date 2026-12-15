@@ -11,6 +11,7 @@
 
 import ctypes
 import datetime
+import hashlib
 import json
 import math
 import os
@@ -21,7 +22,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "list_running"]
+__all__ = ["Chmonos", "ChmonosError", "Event", "Manifest", "Response", "SDK_VERSION", "list_running"]
+
+# この SDK の版。Chmonos の版と同じ番号で、この版の Chmonos 以降で使える（/v1 の間は API の項目が増えるだけ。知らない欄は読み捨てる）。
+# C# の ChmonosClient.SdkVersion と同じ値（SdkFunctionParityTests が照らす）
+SDK_VERSION = "1.3.0"
 
 # 長く待つ問い合わせ（plugin/events・request/result）は最長30秒なので、それより長く待つ
 _HTTP_TIMEOUT = 60
@@ -32,8 +37,10 @@ _APPROVAL_WAIT = 25
 # （plugins.md）、起動し直した Chmonos で押せるようになるまでをその半分に収める。探すのは手元の札と 127.0.0.1 だけ
 _RETRY_FIRST = 3
 _RETRY_MAX = 30
-# Windows のファイル名に使えない文字（トークンの控えのフォルダ名を名前から作る時に置き換える）
-_INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# トークンの控えのフォルダ名を名前から作る時に _ へ置き換える字：Windows のファイル名に使えない字と「.」
+# （「.」を残すと CON.tool の頭の CON が予約名に当たり、「.」「..」や末尾の「.」も Windows では別の意味になる）。
+# C# の ChmonosClient.TokenFolderName と同じ字の並び（両言語のソフトが同じ名前なら同じフォルダを使う）
+_INVALID_NAME_CHARS = re.compile(r'[<>:"/\\|?*.\x00-\x1f]')
 # 一覧の1回の件数と、まとめて引く件数の上限（API の決まり：一覧は1回200件まで・items/batch も200件まで）
 _PAGE_MAX = 200
 # 確認の窓の結果を1回で待つ秒数。API は30秒まで待てるが、許しの結果と同じく道具の時間切れに当たらないよう少し短く
@@ -77,6 +84,20 @@ def _with_query(path, **query):
     """値が None でない物だけを ?a=b で足す。"""
     pairs = [(k, "true" if v is True else "false" if v is False else v) for k, v in query.items() if v is not None]
     return path + ("?" + urllib.parse.urlencode(pairs) if pairs else "")
+
+
+class Response:
+    """send_raw の答え。status は HTTP の状態、headers はヘッダー（名前は小文字）、body は本文の JSON を読んだ物（無い・JSON でなければ None）。"""
+
+    def __init__(self, status, headers, body, reason=None):
+        self.status = status
+        self.headers = headers
+        self.body = body
+        self._reason = reason
+
+    def header(self, name):
+        """ヘッダーの値（名前の大小文字は問わない。無ければ None）。"""
+        return self.headers.get(name.lower())
 
 
 class Manifest:
@@ -202,7 +223,8 @@ def _find_running(store, running_dir):
     if store is not None:
         found = [b for b in found if str(b.get("storeRoot", "")).lower() == store.lower()]
     if not found:
-        raise ChmonosError(0, "notRunning", "Chmonos が見つかりません。Chmonos を起動してください。")
+        where = "保存先 {} の ".format(store) if store is not None else ""
+        raise ChmonosError(0, "notRunning", "{}Chmonos が見つかりません。Chmonos を起動してください。".format(where))
     if len(found) > 1:
         roots = " / ".join(b.get("storeRoot", "") for b in found)
         raise ChmonosError(0, "manyRunning", "Chmonos が {} つ動いています。store= で保存先を選んでください：{}".format(len(found), roots))
@@ -240,6 +262,35 @@ def _unreachable(error):
     return isinstance(error, _NETWORK_ERRORS)
 
 
+def _token_folder_name(name):
+    """トークンの控えのフォルダ名：使えない字を _ にした名前＋「-」＋元の名前（UTF-8）の SHA-256 の先頭8桁（16進の小文字）。
+    置き換えだけだと a:b と a?b が同じフォルダになり、相手のトークンで manifest を送ると相手の登録を置き換えてしまう"""
+    return "{}-{}".format(_INVALID_NAME_CHARS.sub("_", name), hashlib.sha256(name.encode("utf-8")).hexdigest()[:8])
+
+
+def _too_old(error, tokenless_request=False):
+    """許しの口が無い古い Chmonos なら、分かる誤りに替える。古い印は code の無い 404（道が無い）と、トークンなしの
+    POST /v1/clients/request への 401（v1.2.0 は health・version・openapi.json の外をトークンなしで通さない。
+    v1.3.0 からこの口はトークンなしで通るので 401 にならない）。code のある 404 は API の答えなのでそのまま"""
+    if (error.status == 404 and error.code is None) or (tokenless_request and error.status == 401):
+        return ChmonosError(error.status, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v{} 以降が要ります。Chmonos を新しくしてください。".format(SDK_VERSION))
+    return error
+
+
+def _check_path(path):
+    """道は / で始まり、// や /\\ で始まらない物だけ。外の URL を渡されてもトークンを付けて外へ送らない
+    （C# の HttpClient は絶対 URL・//host… を BaseAddress より優先する。両言語で同じに断る）。"""
+    if not isinstance(path, str) or not path.startswith("/") or path[1:2] in ("/", "\\"):
+        raise ValueError("道は / で始まる Chmonos の中の道だけです（例 /v1/items/1234567）。")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """転送に従わない。None を返すと、3xx はそのまま HTTPError になる。"""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class _CallbackFailure(Exception):
     """利用者の処理（on_other・on_reconnect）が投げた誤り。つなぎ直さずに、元の誤りのまま外へ出すために包む。"""
 
@@ -264,34 +315,43 @@ class Chmonos:
         self._manifest = manifest
         self._token_file = token_file
         self._log = log
-        # つなぎ直す時に探し直す条件（connect に渡した物）
+        # つなぎ直す時に探し直す条件。保存先を指定せずに探してつないだ時も、最初につないだ保存先に固定する
+        # （別の保存先の Chmonos へ黙って切り替えない。前に許していれば窓も出ずに別の保存先を書いてしまう）
         self._fixed_base_url = fixed_base_url
-        self._store_wanted = store
+        self._store_wanted = store if store is not None or fixed_base_url is not None else store_key
         self._running_dir = running_dir
         # 探し直すまでの待ち方。試験で差し替えられるように持つ
         self._sleep = time.sleep
         self._token = None
+        # 最後に manifest を送った（許しを得た）時の Chmonos の答えの state：approved・pending（増えた所を人が窓で見ている。
+        # 許すまで前の内容のまま）・denied（変更は許されず前のまま）・approvalUnavailable。今の値は GET /v1/clients/me/manifest
+        self.manifest_state = None
+        # 直前の出来事の問い合わせの答え：溜まりすぎて捨てられた出来事の数（dropped）と、Chmonos が起動し直して
+        # 通番を数え直していたか（reset。購読は Chmonos のメモリにしか無いので送り直す要がある）。poll_events を直に使う人向け
+        self.last_dropped = 0
+        self.last_reset = False
         self._after = 0
         self._epoch = ""
         self._closed = False
-        # プロキシの設定（環境変数・Windows の設定）があってもトークンを外へ通さない
-        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        # プロキシの設定（環境変数・Windows の設定）があってもトークンを外へ通さない。
+        # 転送（3xx）にも従わない：既定の opener は転送先へも Authorization を付けたまま送る
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
     @classmethod
     def connect(cls, manifest, store=None, base_url=None, token_file=None, running_dir=None, log=print):
         """Chmonos を探してつなぐ。控えたトークンがあれば manifest を送り直し、無い・使えなければ許可を求める
         （Chmonos に窓が出て、人が［許可］を押すまで待つ）。
 
-        store: Chmonos を2つ以上動かしている時に使う保存先のフォルダ
+        store: Chmonos を2つ以上動かしている時に使う保存先のフォルダ。指定しなくても、つなぎ直しは最初につないだ保存先の Chmonos だけを待つ
         base_url: 探さずに直につなぐ先（試験用。127.0.0.1 だけ）
-        token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}\\tokens.json）
+        token_file: トークンの控えの場所（既定は %LOCALAPPDATA%\\ChmonosPlugins\\{名前}-{名前の SHA-256 の先頭8桁}\\tokens.json。
+            名前の使えない字と「.」は _ にする）
         log: 進み具合の知らせを受ける関数（トークンは決して渡さない）。黙らせるなら None
         """
         fixed = base_url
         base_url, store_key = _locate(fixed, store, running_dir)
         if token_file is None:
-            safe = _INVALID_NAME_CHARS.sub("_", manifest.name)
-            token_file = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ChmonosPlugins", safe, "tokens.json")
+            token_file = os.path.join(os.environ.get("LOCALAPPDATA", ""), "ChmonosPlugins", _token_folder_name(manifest.name), "tokens.json")
         client = cls(base_url, manifest, store_key, token_file, log, fixed, store, running_dir)
         client._authorize()
         return client
@@ -309,21 +369,26 @@ class Chmonos:
             self._token = token
             try:
                 sent = self.put("/v1/clients/me/manifest", body)
+                self.manifest_state = (sent or {}).get("state")
                 # pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
-                if sent.get("state") == "pending":
+                if self.manifest_state == "pending":
                     self._say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。")
-                elif sent.get("state") == "denied":
+                elif self.manifest_state == "denied":
                     self._say("manifest の変更は許可されませんでした（前の内容のまま使えます）。")
                 return
             except ChmonosError as e:
                 # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す
                 if e.status not in (401, 403):
-                    raise
+                    raise _too_old(e) from None
                 self._say("控えたトークンが使えません。もう一度許可を求めます。")
                 self._token = None
 
         self._say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。")
-        ask = self.post("/v1/clients/request", body)
+        try:
+            ask = self.post("/v1/clients/request", body)
+        except ChmonosError as e:
+            # ここではトークンを付けていない（控えが無い・使えずに捨てた）
+            raise _too_old(e, tokenless_request=True) from None
         while True:
             # requestId は URL に入れず本文で送る（履歴とログに残さない）
             result = self.post("/v1/clients/request/result", {"requestId": ask["requestId"], "wait": _APPROVAL_WAIT})
@@ -335,6 +400,8 @@ class Chmonos:
             if result.get("launch") == "unavailable":
                 self._say("この Chmonos からは起動してもらえません。項目を使う時は、このスクリプトを自分で動かしてください。")
             self._token = result["token"]
+            # 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
+            self.manifest_state = "approved"
             self._write_token(self._token)
             return
 
@@ -354,36 +421,60 @@ class Chmonos:
     def _write_token(self, token):
         tokens = self._read_tokens()
         tokens[self.store] = token
-        os.makedirs(os.path.dirname(self._token_file), exist_ok=True)
-        with open(self._token_file, "w", encoding="utf-8") as f:
-            json.dump(tokens, f, ensure_ascii=False)
+        os.makedirs(os.path.dirname(os.path.abspath(self._token_file)), exist_ok=True)
+        # 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）
+        temp = "{}.{}.tmp".format(self._token_file, os.urandom(4).hex())
+        try:
+            with open(temp, "w", encoding="utf-8") as f:
+                json.dump(tokens, f, ensure_ascii=False)
+            os.replace(temp, self._token_file)
+        finally:
+            if os.path.exists(temp):
+                os.remove(temp)
 
     # ---- 呼び出し ----
 
-    def request(self, method, path, body=None, timeout=_HTTP_TIMEOUT):
-        """1回の呼び出し。答えの JSON を読んで返す（本文が無ければ None）。断られたら ChmonosError。
+    def send_raw(self, method, path, body=None, headers=None, timeout=_HTTP_TIMEOUT):
+        """1回の呼び出しを、状態とヘッダーごと返す（ETag・If-Match・If-None-Match を使う時に）。答えは Response。
 
-        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない
+        HTTP の状態では誤りにしない（304・412・404 なども status で返す。誤りにするのは request・get などの方）。
+        headers は足すヘッダー（{"If-Match": etag} など）。Authorization は渡せない（トークンはクライアントが付ける。ValueError）。
+        道の確かめ・トークン・転送に従わない事は request と同じ
         """
+        _check_path(path)
+        if headers and any(str(name).lower() == "authorization" for name in headers):
+            raise ValueError("Authorization は渡せません（トークンはクライアントが付けます）。")
         data = None if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
         request = urllib.request.Request(self.base_url + path, data=data, method=method)
+        for name, value in (headers or {}).items():
+            request.add_header(name, value)
         if data is not None:
             request.add_header("Content-Type", "application/json; charset=utf-8")
         if self._token:
             request.add_header("Authorization", "Bearer " + self._token)
         try:
             with self._opener.open(request, timeout=timeout) as response:
-                text = response.read().decode("utf-8")
+                status, reason, got, raw = response.status, response.reason, response.headers, response.read()
         except urllib.error.HTTPError as e:
-            try:
-                problem = json.loads(e.read().decode("utf-8"))
-            except ValueError:
-                problem = {}
-            if not isinstance(problem, dict):
-                problem = {}
-            message = problem.get("detail") or problem.get("title") or e.reason
-            raise ChmonosError(e.code, problem.get("code"), "{} {}".format(e.code, message), problem.get("part"), problem.get("errors")) from None
-        return json.loads(text) if text else None
+            status, reason, got, raw = e.code, e.reason, e.headers, e.read()
+        try:
+            parsed = json.loads(raw.decode("utf-8")) if raw else None
+        except ValueError:
+            parsed = None
+        return Response(status, {name.lower(): value for name, value in (got or {}).items()}, parsed, reason)
+
+    def request(self, method, path, body=None, timeout=_HTTP_TIMEOUT):
+        """1回の呼び出し。答えの JSON を読んで返す（本文が無ければ None）。2xx 以外は ChmonosError。
+
+        誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
+        path は / で始まる道だけ（http://… や //… は送らずに ValueError）。転送（3xx）には従わず ChmonosError
+        """
+        answer = self.send_raw(method, path, body, timeout=timeout)
+        if 200 <= answer.status < 300:
+            return answer.body
+        problem = answer.body if isinstance(answer.body, dict) else {}
+        message = problem.get("detail") or problem.get("title") or answer._reason
+        raise ChmonosError(answer.status, problem.get("code"), "{} {}".format(answer.status, message), problem.get("part"), problem.get("errors"))
 
     def get(self, path):
         return self.request("GET", path)
@@ -442,9 +533,12 @@ class Chmonos:
             else:
                 page = self.post(path, dict(body, cursor=cursor, limit=limit))
             found.extend(page.get(key) or [])
-            cursor = page.get("nextCursor")
+            previous, cursor = cursor, page.get("nextCursor")
             if not cursor:
                 break
+            # 同じ印が返り続けると終わらないので止める（本体の誤りか、道の取り違え）
+            if cursor == previous:
+                raise ChmonosError(0, "cursorRepeated", "続きの印が前と同じで、ページ送りが進みません（道：{}）。".format(path))
         return found if max is None else found[:max]
 
     def search_all(self, where=None, sort=None, max=None, options=None):
@@ -697,6 +791,8 @@ class Chmonos:
         query = urllib.parse.urlencode({"after": self._after, "wait": wait, "epoch": self._epoch})
         answer = self.get("/v1/plugin/events?" + query)
         reset = bool(answer.get("reset")) and bool(self._epoch)
+        self.last_dropped = answer.get("dropped") or 0
+        self.last_reset = reset
         self._after = answer.get("last", 0)
         self._epoch = answer.get("epoch") or ""
         return [Event(e, self._epoch) for e in answer.get("events") or []], reset
@@ -705,16 +801,17 @@ class Chmonos:
         """押された項目の結果を返す。Chmonos の下の帯の文が message に替わる（100字まで）。"""
         return self.post("/v1/plugin/events/{}/result".format(event.seq), {"ok": ok, "message": message, "epoch": event.epoch})
 
-    def run(self, on_menu, on_other=None, on_reconnect=None):
+    def run(self, on_menu, on_other=None, on_reconnect=None, on_dropped=None):
         """Ctrl+C で止めるまで出来事を待ち、項目が押されたら on_menu(event) を呼んで、返した文を結果として返す。
 
         on_menu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
         その1件だけ諦めて続ける。ほかの出来事は on_other へ（None なら捨てる）。
         Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
-        動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
+        最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から on_reconnect() を呼ぶ。
         購読は Chmonos のメモリにしか無いので、on_reconnect で送り直す。Ctrl+C ですぐ抜けて、bye を送る。
         許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosError で終わる。
-        on_other・on_reconnect が投げた誤りは、つなぎ直さずにそのまま外へ出す
+        溜まりすぎて捨てられた出来事があれば on_dropped(数) を呼ぶ（None なら知らせ（log）に1行）。
+        on_other・on_reconnect・on_dropped が投げた誤りは、つなぎ直さずにそのまま外へ出す
         """
         # つなぎ直す理由。None の間はつながっている
         trouble = None
@@ -737,6 +834,11 @@ class Chmonos:
                         trouble, wait_first = "Chmonos が起動し直しました。つなぎ直します。", False
                         continue
                     fresh = False
+                    if self.last_dropped > 0:
+                        if on_dropped:
+                            _call(on_dropped, self.last_dropped)
+                        else:
+                            self._say("知らせを {} 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は get_current・get_changes で取り直してください。".format(self.last_dropped))
                     for event in events:
                         if event.kind != "menu":
                             if on_other:
@@ -795,7 +897,11 @@ class Chmonos:
                 except (ChmonosError,) + _NETWORK_ERRORS as e:
                     if not _unreachable(e):
                         raise
-                    self._say("まだつながりません（{}）。".format(e))
+                    if isinstance(e, ChmonosError) and e.code == "notRunning" and self._store_wanted is not None and self._fixed_base_url is None:
+                        # 別の保存先の Chmonos だけが動いている時もここ（つなぎ直しは最初の保存先だけ）
+                        self._say("{} の Chmonos を待っています。".format(self._store_wanted))
+                    else:
+                        self._say("まだつながりません（{}）。".format(e))
             self._say("{}秒後に探し直します。".format(wait))
             self._sleep(wait)
             wait = min(wait * 2, _RETRY_MAX)

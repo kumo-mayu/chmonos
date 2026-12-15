@@ -24,7 +24,7 @@ Chmonos（BOOTH で買ったアセットを手元で管理するアプリ）の*
 | `python/tag_plugin.py` | 雛形：右クリックに項目を足し、押されたら名前を出す・タグを付ける |
 | `csharp/ChmonosClient.cs` | C# のクライアント（1ファイル・外の NuGet なし。.NET の exe と Unity 2022.3 のエディタ拡張の両方で使う） |
 | `csharp/console/` | 雛形：C# の exe（`tag_plugin.py` と同じ事をする） |
-| `csharp/unity/Editor/ChmonosEditorSample.cs` | 雛形：Unity のメニューから、Chmonos で選んでいる商品を読む |
+| `csharp/unity/Editor/ChmonosEditorSample.cs` | 雛形：Unity のメニューから、Chmonos で選んでいる商品を読む・右クリックの項目を受ける（主スレッドへ渡す・組み直しと終わる時に止める） |
 
 クライアントのファイルを自分のフォルダへ写して使います（NuGet・PyPI には出していません）。
 
@@ -45,15 +45,15 @@ Chmonos を2つ以上動かしている時は、保存先を選ぶ（Python は 
 
 1. `%LOCALAPPDATA%\Chmonos.Shared\running\*.json` から動いている Chmonos を探す（ポートと保存先が書いてある）。
 2. 名乗り（**manifest**：名前・求める許可・メニューの項目・起動のしかた）を送る。初回は `POST /v1/clients/request` で、人が許すとソフト専用の**トークン**を1回だけ受け取る。
-3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json` に保存先ごとに控え、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
+3. トークンは `%LOCALAPPDATA%\ChmonosPlugins\{名前}-{8桁}\tokens.json` に保存先ごとに控え（`{名前}` はファイル名に使えない字と `.` を `_` にした物、`{8桁}` は元の名前の SHA-256 の先頭8桁。Python と C# で同じフォルダ。`token_file`・`TokenFile` で場所を変えられる）、2回目からはそれで `PUT /v1/clients/me/manifest` に送り直す（同じなら窓は出ない。項目や許可を増やした時だけ聞き直される）。
 4. 以後の呼び出しは `Authorization: Bearer <トークン>` を付けて `http://127.0.0.1:<ポート>` へ。
-5. `run`（C# は `RunAsync`）で待っている間に、Chmonos が閉じた・起動し直した（ポートが変わってもよい）・トークンが取り消された（401）時は、止まらずに 1 から繰り返す。つながらない間は3秒から倍ずつ、30秒まで間を空けて探し直す。トークンが効かなければ許可の窓がもう一度出る。つなぎ直したら `on_reconnect`（C# は `onReconnected`）を呼ぶ。
+5. `run`（C# は `RunAsync`）で待っている間に、Chmonos が閉じた・起動し直した（ポートが変わってもよい）・トークンが取り消された（401）時は、止まらずに 1 から繰り返す。つながらない間は3秒から倍ずつ、30秒まで間を空けて探し直す。トークンが効かなければ許可の窓がもう一度出る。つなぎ直すのは**最初につないだ保存先の Chmonos だけ**で、別の保存先の Chmonos だけが動いていても「（保存先）の Chmonos を待っています」と出して待ち続ける（Chmonos で保存先を引っ越したら、ソフトを起動し直す）。つなぎ直したら `on_reconnect`（C# は `onReconnected`）を呼ぶ。
 
 決まり：
 
 - **名前はソフトごとに変える**。Chmonos は「名前と実行ファイル」でソフトを見分けるので、Python のスクリプトどうし（どれも `python.exe`）・Unity のエディタ拡張どうし（どれも `Unity.exe`）で名前を重ねると、同じソフトとして許可を置き換える。
 - **トークンを表示・ログ・リポジトリに出さない**。クライアントは知らせ（`log`）にトークンを渡さず、誤りの文にも入れない。トークンを書いたファイルを共有しない。要らなくなったら控えのフォルダを消すか、Chmonos の設定の「つないでいるソフト」で取り消す。
-- つなぐ先は `127.0.0.1` だけ（クライアントはほかへつながない・プロキシを通さない）。
+- つなぐ先は `127.0.0.1` だけ（クライアントはほかへつながない・プロキシを通さない・転送（3xx）に従わない）。`get`・`post` などの道は `/v1/…` の形だけで、`http://…` や `//…` を渡すと送らずに断る（Python は `ValueError`、C# は `ArgumentException`）。
 
 ## 許可（5つ）
 
@@ -68,6 +68,7 @@ manifest の `scopes` に書いた物を、人が窓で選んで許します。�
 | `watch` | 開いた商品・選んだ商品・開いている画面の知らせ（`GET /v1/plugin/current`・購読） |
 
 足りない時は 403 `scopeNotGranted`。manifest の `scopes` に足して動かし直すと、増えた分だけ Chmonos が聞き直します。
+増やした許可・項目は、人が窓で許すまで使えません（その間は前の内容のまま。403 `scopeNotGranted` になり得る）。つないだ時の答えは `client.manifest_state`（C# は `ManifestState`）の `approved`・`pending`（人が窓で見ている）・`denied` で分かります（今の値は `GET /v1/clients/me/manifest`）。
 
 ## よく使う呼び出し
 
@@ -136,6 +137,16 @@ using (var client = await ChmonosClient.ConnectAsync(manifest, new ChmonosOption
 `write_extensions(ns, [{"target": "items", "key": "1234567", "values": {"note": "…"}}])` は200件まで。1件でも誤りがあれば何も書かず、`ChmonosError` の `errors` に1件ずつの誤りが入る。
 答えの欄は増えることがあります。知らない欄は無視してください。値が無い欄は省かれず `null` です。
 
+**状態とヘッダー**：ETag・`If-Match`（上書きを防ぐ。古ければ 412）・`If-None-Match`（変わっていなければ 304）を使う時は `send_raw`（C# は `SendRawAsync`）。HTTP の状態では誤りにせず、`status`・`header(名前)`・`body` を返します（`Authorization` は渡せない）。
+
+```python
+path = "/v1/items/1234567/extensions/my-tool"
+read = client.send_raw("GET", path)
+written = client.send_raw("PUT", path, {"values": {"note": "…"}}, headers={"If-Match": read.header("ETag")})
+if written.status == 412:
+    print("ほかで書き換わったので、読み直してから書く")
+```
+
 ## 右クリックの項目
 
 ```python
@@ -177,6 +188,17 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。
 購読は Chmonos のメモリにだけあり、起動し直すと消えます。`run` はつなぎ直した時に `on_reconnect` を呼ぶので、そこで購読を送り直してください（C# は `RunAsync(onMenu, stopToken, onOther, onReconnected: () => client.SubscribeAsync("itemOpened"))`）。起動し直している間の知らせは届きません。今の選択が要るなら `on_reconnect` で `get_current()` も読み直します。
 保存されたデータの変化（タグが変わったなど）は `get_changes(since, epoch)` で分かります（次は答えの `sequence` と `epoch` を渡す。`reload` が true なら Chmonos が起動し直したので読み直す）。
+知らせは1つのソフトにつき256件まで溜まり、溢れると古い方から捨てられます。`run` は捨てられた数を `on_dropped(数)`（C# は `onDropped`）で知らせます（無ければ知らせ（log）に1行）。`poll_events` を直に使う時は、直前の問い合わせの `client.last_dropped`（捨てられた数）と `client.last_reset`（起動し直した。購読を送り直す。C# は `LastDropped`・`LastReset`）を見ます。取りこぼした・起動し直した後は、`get_current` と `get_changes` で今の状態を取り直してください。
+
+**止める時**：止めた後は新しい処理を始めません（取ってきた残りの知らせにも手を付けない）。C# は始めていた処理の結果を3秒だけ返そうとします。Python は Ctrl+C でその場で抜け、処理中の結果は返しません。確認の窓・Unity への送りは、待つのをやめても本体の側で続きます。
+C# の `CloseAsync` は Chmonos に終わりを知らせ（bye）、`Dispose` は通信の口を閉じるだけです（`RunAsync` は抜ける時に `CloseAsync` を呼ぶ）。
+
+## 作る時の注意
+
+- **C# の処理が呼ばれるスレッド**：`RunAsync` の処理（`onMenu`・`onOther`・`onReconnected`・`onDropped`）は画面のスレッドとは限りません。Unity の API に触る所は主スレッドへ渡し、スクリプトの組み直し（`AssemblyReloadEvents.beforeAssemblyReload`）とエディタを閉じる時（`EditorApplication.quitting`）に止めます（例は `csharp/unity/Editor/ChmonosEditorSample.cs`）。WPF は `Dispatcher` へ渡します。
+- **長い処理**：処理の間は知らせを取りに行かないので、60秒を超えると Chmonos の項目が「応答していません」になります。自分で起動したソフトでは、その間に押すと2つ目が起動され得ます（Chmonos が起動したソフトは二重に起動しない）。結果を先に返し（「始めました」）、続きは後ろで行ってください。
+- **同じソフトを2つ動かさない**：同じトークンで2つ取りに来ると、両方に同じ知らせが届きます。1つだけ動かすのはソフトの役目です（例：控えのフォルダにロックファイルを置き、開けなければ終わる）。
+- **知らせと保存データ**：取り込みの終わり（`importFinished`）は、API から読めるデータの更新より先に届く事があります（`get_changes` も見る）。選択の ID は1000件まで（`count` と `truncated` で分かる）。知らせを取った事と処理し終えた事、つなぎ直しが済んだ事とソフトの中の取り直しが済んだ事は別です。
 
 ## エラーの読み方
 
@@ -193,7 +215,14 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 | 409 | `confirmationDenied`・`changedWhileConfirming` | 確認の窓で［キャンセル］された・窓の間に対象が変わった（何も変わっていない） |
 | 503 | `approvalUnavailable` | Chmonos の窓が閉じている（通知領域から開いてから、もう一度） |
 | 503 | `storeBusy` | 保存先を運んでいる途中。少し待ってから |
-| — | `notRunning`・`apiOff`・`manyRunning` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている |
+| — | `notRunning`・`apiOff`・`manyRunning`・`cursorRepeated` | クライアントが出す誤り：Chmonos が動いていない・API がオフ・2つ以上動いている・ページ送りで前と同じ続きの印が返った |
+| 404・401 | `chmonosTooOld` | クライアントが出す誤り：Chmonos が古く（v1.3.0 より前）、ソフトの許可の口が無い。Chmonos を新しくする（下の「版」） |
+
+## 版
+
+- SDK の版は Chmonos の版と同じ番号（Python は `chmonos.SDK_VERSION`、C# は `ChmonosClient.SdkVersion`。今は 1.3.0）。この版の Chmonos 以降で使える。
+- API は `/v1` の間、答えの項目が増えるだけで、減らしたり意味を変えたりしない。知らない欄は読み捨てる（クライアントは答えを辞書のまま返す）。
+- 古い Chmonos につなぐと `chmonosTooOld` で止まる。
 
 ## 詳しくは
 

@@ -4,6 +4,8 @@ using Chmonos.Core.Models;
 using Chmonos.Core.Storage;
 using Chmonos.Sdk;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 
 namespace Chmonos.Api.Tests;
 
@@ -135,6 +137,37 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task manifestで許可を増やすと_人が許すまでManifestStateがpending()
+    {
+        var options = new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") };
+        using (var first = await ConnectApprovedAsync(options))
+        {
+            Assert.Equal("approved", first.ManifestState);
+        }
+
+        // 同じ manifest なら聞かずに approved
+        using (var same = await ChmonosClient.ConnectAsync(Manifest(), options).WaitAsync(TimeSpan.FromSeconds(10)))
+        {
+            Assert.Equal("approved", same.ManifestState);
+        }
+
+        // 許可を増やすと窓の列に入り、つないだ時点では pending
+        var grown = Manifest();
+        grown.Scopes.Add("unity");
+        using var chmonos = await ChmonosClient.ConnectAsync(grown, options).WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal("pending", chmonos.ManifestState);
+        (await _approvals.NextAsync()).Answer(new ApiClientDecision(true, [ApiScopes.Edit, ApiScopes.Watch, ApiScopes.Unity]));
+
+        // 許した後の書き込みが終わるまで待つ（試験の後片付けでフォルダを消す時に、書きかけのファイルに当たらないよう）
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (ChmonosJson.Str(await chmonos.GetAsync("/v1/clients/me/manifest") as Dictionary<string, object>, "state") != "approved")
+        {
+            Assert.True(DateTime.UtcNow < until, "許した後の状態が approved になりませんでした。");
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact]
     public async Task 許可されなければ_ChmonosExceptionで止まり_トークンを控えない()
     {
         var tokenFile = Path.Combine(_root, "sdk", "denied.json");
@@ -168,6 +201,137 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     public async Task ループバック以外にはつながない()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = "http://example.invalid:1" }));
+    }
+
+    // 期待値は experiments/SdkPythonCheck/check.py と同じ（両言語のソフトが同じ名前なら同じフォルダを使う）
+    [Theory]
+    [InlineData("作り物の道具", "作り物の道具-71d9556a")]
+    [InlineData("a:b", "a_b-6783a31e")]
+    [InlineData("a?b", "a_b-c2a7b64a")]
+    [InlineData("CON.tool", "CON_tool-79ff6cc9")]
+    [InlineData("..", "__-5ec1f7e7")]
+    [InlineData("abc. ", "abc_ -df7f2436")]
+    [InlineData("My Tool", "My Tool-2f28f300")]
+    public void トークンの控えのフォルダ名は_使えない字を置き換えて名前のハッシュを添える(string name, string folder)
+    {
+        Assert.Equal(folder, ChmonosClient.TokenFolderName(name));
+    }
+
+    [Fact]
+    public async Task 控えに別の保存先のトークンがあっても_書き足す時に消さず_一時ファイルを残さない()
+    {
+        var tokenFile = Path.Combine(_root, "sdk", "tokens.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { ["作り物の別の保存先"] = "fake-token-other" }));
+
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile });
+        var tokens = (Dictionary<string, object>)ChmonosJson.Parse(File.ReadAllText(tokenFile));
+        Assert.Equal("fake-token-other", ChmonosJson.Str(tokens, "作り物の別の保存先"));
+        Assert.False(string.IsNullOrEmpty(ChmonosJson.Str(tokens, _baseUrl)));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(tokenFile)!, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task 許しの口が無い古いChmonosなら_chmonosTooOldで止まる()
+    {
+        // 本物の API でも、無い道は code の無い 404（古い Chmonos に許しの口が無い時と同じ形）
+        using (var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") }))
+        {
+            var missing = await Assert.ThrowsAsync<ChmonosException>(() => chmonos.GetAsync("/v1/no-such-route"));
+            Assert.Equal(404, missing.Status);
+            Assert.Null(missing.Code);
+        }
+
+        // 古い Chmonos：どの道も code の無い 404。控えたトークンがあっても無くても chmonosTooOld
+        await using var old = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 404;
+            return Task.CompletedTask;
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "old.json");
+        var first = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = old.Url, TokenFile = tokenFile }));
+        Assert.Equal("chmonosTooOld", first.Code);
+        Assert.Contains("v" + ChmonosClient.SdkVersion, first.Message);
+
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [old.Url] = "fake-token-0123456789" }));
+        var again = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = old.Url, TokenFile = tokenFile }));
+        Assert.Equal("chmonosTooOld", again.Code);
+
+        // v1.2.0 の形：トークンの合わない要求（トークンなしも）は道を選ぶ前に 401 unauthorized
+        await using var v12 = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 401;
+            context.Response.ContentType = "application/problem+json";
+            return context.Response.WriteAsync("{\"title\":\"unauthorized\",\"code\":\"unauthorized\"}");
+        });
+        var v12Tokens = Path.Combine(_root, "sdk", "v12.json");
+        var fresh = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = v12.Url, TokenFile = v12Tokens }));
+        Assert.Equal("chmonosTooOld", fresh.Code);
+        File.WriteAllText(v12Tokens, ChmonosJson.Write(new Dictionary<string, object?> { [v12.Url] = "fake-token-0123456789" }));
+        var stale = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = v12.Url, TokenFile = v12Tokens }));
+        Assert.Equal("chmonosTooOld", stale.Code);
+    }
+
+    [Fact]
+    public async Task ページ送りで前と同じ続きの印が返ったら_誤りにして止める()
+    {
+        // 何を聞かれても、同じ続きの印を返す作り物の口（manifest の送り直しにも approved で答える）
+        var asked = 0;
+        await using var loop = await StartStubAsync(context =>
+        {
+            Interlocked.Increment(ref asked);
+            context.Response.ContentType = "application/json";
+            return context.Response.WriteAsync("{\"state\":\"approved\",\"items\":[1],\"nextCursor\":\"same\"}");
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "loop.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [loop.Url] = "fake-token-0123456789" }));
+        using var chmonos = await ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = loop.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var error = await Assert.ThrowsAsync<ChmonosException>(() => chmonos.FetchAllAsync("/v1/items").WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal("cursorRepeated", error.Code);
+        // 送り直し1回と、ページ2回だけ
+        Assert.Equal(3, asked);
+    }
+
+    [Theory]
+    [InlineData("http://example.invalid/v1/items")]
+    [InlineData("//example.invalid/v1/items")]
+    [InlineData("/\\example.invalid/v1/items")]
+    [InlineData("v1/items")]
+    public async Task 道に外のURLを渡すと_送らずに断る(string path)
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await Assert.ThrowsAsync<ArgumentException>(() => chmonos.GetAsync(path));
+    }
+
+    [Fact]
+    public async Task 転送には従わず_転送先へトークンを送らない()
+    {
+        // 転送先：来た要求を数える
+        var reached = 0;
+        await using var target = await StartStubAsync(context =>
+        {
+            Interlocked.Increment(ref reached);
+            context.Response.StatusCode = 200;
+            return context.Response.WriteAsync("{\"state\":\"approved\"}");
+        });
+        // 転送元：何を聞かれても 302 で転送先へ
+        await using var source = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 302;
+            context.Response.Headers.Location = target.Url + context.Request.Path;
+            return Task.CompletedTask;
+        });
+
+        // 控えたトークンがあれば、初めの manifest の送り直しから Authorization が付く
+        var tokenFile = Path.Combine(_root, "sdk", "redirect.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [source.Url] = "fake-token-0123456789" }));
+
+        var error = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = source.Url, TokenFile = tokenFile }));
+        Assert.Equal(302, error.Status);
+        Assert.Equal(0, reached);
     }
 
     [Fact]
@@ -220,6 +384,58 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         stop.Cancel();
         await running.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal([TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(6)], waits.All);
+    }
+
+    [Fact]
+    public async Task 保存先を指定せずにつないでも_つなぎ直しは最初の保存先だけを待ち_別の保存先にはつながない()
+    {
+        var runningDir = Path.Combine(_root, "running");
+        var badge = WriteBadge(runningDir, _port);
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { RunningDir = runningDir, TokenFile = Path.Combine(_root, "sdk", "tokens.json"), Log = Log });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+
+        using var stop = new CancellationTokenSource();
+        var reconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token, onReconnected: () =>
+        {
+            reconnected.TrySetResult();
+            return Task.CompletedTask;
+        });
+        await WaitUntilAsync(() => _hub.IsResponding(Assert.Single(_state.Clients.All).Id));
+
+        // 保存先 A を閉じ、別の保存先 B の Chmonos だけを起動する（札だけが別の保存先を指す、動いている API）
+        await StopHostAsync();
+        File.Delete(badge);
+        Assert.Equal(TimeSpan.FromSeconds(3), await waits.NextAsync());
+        await StartHostAsync(new PluginEventHub(() => DateTimeOffset.Now), 0);
+        var other = WriteBadge(runningDir, _port, Path.Combine(_root, "別の保存先"), "other.json");
+
+        // B にはつながず（許しも求めない）、A を待ち続ける
+        waits.Go();
+        Assert.Equal(TimeSpan.FromSeconds(6), await waits.NextAsync());
+        Assert.False(reconnected.Task.IsCompleted);
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal(_root, chmonos.Store);
+        lock (_log)
+        {
+            Assert.Contains(_log, line => line == _root + " の Chmonos を待っています。");
+        }
+
+        // A を起動し直すと A につなぐ（B の札は残したまま）
+        var hub = new PluginEventHub(() => DateTimeOffset.Now);
+        await StopHostAsync();
+        await StartHostAsync(hub, 0);
+        File.Delete(other);
+        WriteBadge(runningDir, _port);
+        WriteBadge(runningDir, 1, Path.Combine(_root, "別の保存先"), "other.json");
+        waits.Go();
+        await reconnected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(_root, chmonos.Store);
+        Assert.Equal(0, _approvals.Pending);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
@@ -316,6 +532,73 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 溜まりすぎて捨てられた知らせの数を_onDroppedとLastDroppedで知る()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        await chmonos.PollEventsAsync(0);
+        Assert.Equal(0, chmonos.LastDropped);
+
+        // 列の上限（256件）を超えて溜める
+        for (var i = 0; i < 300; i++) _hub.PublishItemOpened(Item);
+
+        using var stop = new CancellationTokenSource();
+        var dropped = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token, onDropped: count =>
+        {
+            dropped.TrySetResult(count);
+            return Task.CompletedTask;
+        });
+        Assert.Equal(44, await dropped.Task.WaitAsync(TimeSpan.FromSeconds(10)));
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(chmonos.LastReset);
+    }
+
+    [Fact]
+    public async Task 止めたら_取ってきた残りの項目には手を付けず_始めた処理の結果は返す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        await chmonos.PollEventsAsync(0);
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        // 2つ押されてから取りに行く（1回の問い合わせで2つ届く）
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+
+        using var stop = new CancellationTokenSource();
+        var handled = 0;
+        var running = chmonos.RunAsync(_ =>
+        {
+            // 1つ目の処理の中で止める
+            Interlocked.Increment(ref handled);
+            stop.Cancel();
+            return Task.FromResult("受けました");
+        }, stop.Token);
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(1, handled);
+    }
+
+    [Fact]
+    public async Task 項目の処理が空の文を返したら_終わりましたで返す()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var results = new TaskCompletionSource<PluginMenuResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _hub.MenuResult += result => results.TrySetResult(result);
+        using var stop = new CancellationTokenSource();
+        var running = chmonos.RunAsync(_ => Task.FromResult(""), stop.Token);
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        await WaitUntilAsync(() => _hub.IsResponding(clientId));
+
+        Assert.True((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Sent);
+        var got = await results.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.True(got.Ok);
+        Assert.Equal("終わりました", got.Message);
+
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task 利用者の処理が通信と関係ない誤りを投げたら_つなぎ直さずにそのまま外へ出す()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
@@ -350,20 +633,42 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     // 動いている Chmonos の札。プロセスは試験のプロセス自身（生きていて始まった時刻が合う）にして、ポートだけ作り物の API に向ける
-    private string WriteBadge(string dir, int port)
+    private string WriteBadge(string dir, int port, string? storeRoot = null, string file = "test.json")
     {
         Directory.CreateDirectory(dir);
         using var me = System.Diagnostics.Process.GetCurrentProcess();
-        var path = Path.Combine(dir, "test.json");
+        var path = Path.Combine(dir, file);
         File.WriteAllText(path, ChmonosJson.Write(new Dictionary<string, object?>
         {
             ["processId"] = (long)me.Id,
             ["startedAt"] = me.StartTime.ToUniversalTime().ToString("o", System.Globalization.CultureInfo.InvariantCulture),
-            ["storeRoot"] = _root,
+            ["storeRoot"] = storeRoot ?? _root,
             ["port"] = (long)port,
             ["version"] = "0.0.0",
         }));
         return path;
+    }
+
+    // 決まった答えだけを返す作り物の口（127.0.0.1 の空いたポート）
+    private static async Task<Stub> StartStubAsync(RequestDelegate handle)
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        var app = builder.Build();
+        app.Run(handle);
+        await app.StartAsync();
+        return new Stub(app, app.Urls.Single().Replace("localhost", "127.0.0.1").TrimEnd('/'));
+    }
+
+    private sealed class Stub(WebApplication app, string url) : IAsyncDisposable
+    {
+        public string Url { get; } = url;
+
+        public async ValueTask DisposeAsync()
+        {
+            await app.StopAsync();
+            await app.DisposeAsync();
+        }
     }
 
     private static ChmonosManifest Manifest()

@@ -4,7 +4,11 @@
 動いている Chmonos を探さない（base_url を渡す）。トークンは渡された一時の控えにだけ書く
 """
 
+import http.server
+import json
+import os
 import sys
+import threading
 
 base_url, token_file, sdk_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 sys.path.insert(0, sdk_dir)
@@ -22,7 +26,32 @@ def check(name, ok):
 
 
 manifest = chmonos.Manifest("作り物のSDKの確かめ", scopes=["edit", "organize", "unity", "open"], namespace=NS)
+# トークンの控えのフォルダ名（C# の SdkCsharpClientTests と同じ期待値。両言語で同じフォルダになる）
+FOLDERS = {
+    "作り物の道具": "作り物の道具-71d9556a",
+    "a:b": "a_b-6783a31e",
+    "a?b": "a_b-c2a7b64a",
+    "CON.tool": "CON_tool-79ff6cc9",
+    "..": "__-5ec1f7e7",
+    "abc. ": "abc_ -df7f2436",
+    "My Tool": "My Tool-2f28f300",
+}
+for name, folder in FOLDERS.items():
+    check("控えのフォルダ名 {!r}".format(name), chmonos._token_folder_name(name) == folder)
+
+# 控えに別の保存先のトークンがあっても、書き足す時に消さない（一時ファイルに書いて置き換える）
+with open(token_file, "w", encoding="utf-8") as f:
+    json.dump({"作り物の別の保存先": "fake-token-other"}, f)
 client = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
+with open(token_file, encoding="utf-8") as f:
+    saved = json.load(f)
+check("控えの書き足し（前の保存先を残し・一時ファイルを残さない）",
+      saved.get("作り物の別の保存先") == "fake-token-other" and saved.get(base_url)
+      and not [n for n in os.listdir(os.path.dirname(token_file)) if n.endswith(".tmp")])
+check("manifest_state（初回の許し）", client.manifest_state == "approved")
+again = chmonos.Chmonos.connect(manifest, base_url=base_url, token_file=token_file, log=None)
+check("manifest_state（同じ manifest の送り直し）", again.manifest_state == "approved")
+again.close()
 
 # ページ送り
 listed = client.fetch_all("/v1/items?sort=id", page_size=2)
@@ -113,11 +142,147 @@ try:
     check("write_extensions（誤り）", False)
 except chmonos.ChmonosError as e:
     check("write_extensions（誤りは errors に1件ずつ）", e.code == "invalidBatch" and e.errors[0]["code"] == "unknownField")
+# send_raw：ETag・If-Match・If-None-Match を状態で受ける
+raw_path = "/v1/items/{}/extensions/{}".format(ITEMS[0], NS)
+read = client.send_raw("GET", raw_path)
+etag = read.header("ETag")
+check("send_raw（ETag を読む）", read.status == 200 and etag and read.body["values"]["note"] == "作り物の値")
+check("send_raw（If-None-Match は 304）", client.send_raw("GET", raw_path, headers={"If-None-Match": etag}).status == 304)
+first = client.send_raw("PUT", raw_path, {"values": {"note": "2回目"}}, headers={"If-Match": etag})
+stale = client.send_raw("PUT", raw_path, {"values": {"note": "3回目"}}, headers={"If-Match": etag})
+check("send_raw（読んだ ETag で書けて、古い If-Match は 412）", first.status == 200 and stale.status == 412 and stale.body.get("code"))
+try:
+    client.send_raw("GET", raw_path, headers={"authorization": "Bearer x"})
+    check("send_raw（Authorization を断る）", False)
+except ValueError:
+    check("send_raw（Authorization を断る）", True)
 changes = client.get_changes()
 check("get_changes", changes["sequence"] > 0)
 check("get_changes（since・epoch）", client.get_changes(changes["sequence"], changes["epoch"])["reload"] is False)
 
+# 通信先の守り：外の URL を道に渡しても送らない・転送に従わない
+for bad in ["http://example.invalid/v1/items", "//example.invalid/v1/items", "/\\example.invalid/v1/items", "v1/items"]:
+    try:
+        client.get(bad)
+        check("道の確かめ {}".format(bad), False)
+    except ValueError:
+        check("道の確かめ（送らずに断る） {}".format(bad), True)
+
 client.close()
+
+
+def _stub(answer):
+    """127.0.0.1 の空いたポートで、来た要求を数えて answer(handler) で答える作り物の口。"""
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def _any(self):
+            seen.append(self.headers.get("Authorization"))
+            answer(self)
+
+        do_GET = do_POST = do_PUT = _any
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, "http://127.0.0.1:{}".format(server.server_address[1]), seen
+
+
+def _ok(handler):
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/json")
+    handler.end_headers()
+    handler.wfile.write(b'{"state":"approved"}')
+
+
+target, target_url, target_seen = _stub(_ok)
+
+
+def _redirect(handler):
+    handler.send_response(302)
+    handler.send_header("Location", target_url + handler.path)
+    handler.send_header("Content-Length", "0")
+    handler.end_headers()
+
+
+source, source_url, source_seen = _stub(_redirect)
+redirect_tokens = os.path.join(os.path.dirname(token_file), "redirect-tokens.json")
+with open(redirect_tokens, "w", encoding="utf-8") as f:
+    json.dump({source_url: "fake-token-0123456789"}, f)
+try:
+    chmonos.Chmonos.connect(manifest, base_url=source_url, token_file=redirect_tokens, log=None)
+    check("転送に従わない", False)
+except chmonos.ChmonosError as e:
+    check("転送に従わず 302 の誤り・転送先へ送らない", e.status == 302 and len(source_seen) == 1 and target_seen == [])
+source.shutdown()
+target.shutdown()
+
+
+# 許しの口が無い古い Chmonos（どの道も code の無い 404）
+def _not_found(handler):
+    handler.send_response(404)
+    handler.send_header("Content-Length", "0")
+    handler.end_headers()
+
+
+old, old_url, _ = _stub(_not_found)
+try:
+    chmonos.Chmonos.connect(manifest, base_url=old_url, token_file=os.path.join(os.path.dirname(token_file), "old-tokens.json"), log=None)
+    check("古い Chmonos", False)
+except chmonos.ChmonosError as e:
+    check("古い Chmonos は chmonosTooOld（SDK_VERSION {}）".format(chmonos.SDK_VERSION),
+          e.code == "chmonosTooOld" and "v" + chmonos.SDK_VERSION in str(e))
+old.shutdown()
+
+
+# v1.2.0 の形：トークンの合わない要求（トークンなしも）は道を選ぶ前に 401 unauthorized
+def _unauthorized(handler):
+    data = b'{"title":"unauthorized","code":"unauthorized"}'
+    handler.send_response(401)
+    handler.send_header("Content-Type", "application/problem+json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+v12, v12_url, _ = _stub(_unauthorized)
+v12_tokens = os.path.join(os.path.dirname(token_file), "v12-tokens.json")
+for label in ("控え無し", "控え有り"):
+    if label == "控え有り":
+        with open(v12_tokens, "w", encoding="utf-8") as f:
+            json.dump({v12_url: "fake-token-0123456789"}, f)
+    try:
+        chmonos.Chmonos.connect(manifest, base_url=v12_url, token_file=v12_tokens, log=None)
+        check("v1.2.0 の形（{}）".format(label), False)
+    except chmonos.ChmonosError as e:
+        check("v1.2.0 の形は chmonosTooOld（{}）".format(label), e.code == "chmonosTooOld")
+v12.shutdown()
+
+# ページ送りで前と同じ続きの印が返ったら止める
+def _same_cursor(handler):
+    data = b'{"state":"approved","items":[1],"nextCursor":"same"}'
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+loop, loop_url, loop_seen = _stub(_same_cursor)
+loop_tokens = os.path.join(os.path.dirname(token_file), "loop-tokens.json")
+with open(loop_tokens, "w", encoding="utf-8") as f:
+    json.dump({loop_url: "fake-token-0123456789"}, f)
+looping = chmonos.Chmonos.connect(manifest, base_url=loop_url, token_file=loop_tokens, log=None)
+try:
+    looping.fetch_all("/v1/items")
+    check("fetch_all（同じ続きの印）", False)
+except chmonos.ChmonosError as e:
+    check("fetch_all（同じ続きの印で止まる）", e.code == "cursorRepeated" and len(loop_seen) == 3)
+looping._closed = True
+loop.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

@@ -30,13 +30,13 @@ namespace Chmonos.Sdk
     /// </summary>
     public sealed class ChmonosOptions
     {
-        /// <summary>Chmonos を2つ以上動かしている時に、使う保存先のフォルダ（running の札の storeRoot と同じ文字列）。</summary>
+        /// <summary>Chmonos を2つ以上動かしている時に、使う保存先のフォルダ（running の札の storeRoot と同じ文字列）。指定しなくても、つなぎ直しは最初につないだ保存先の Chmonos だけを待つ。</summary>
         public string Store { get; set; }
 
         /// <summary>探さずに直につなぐ先（例 http://127.0.0.1:39847）。試験用。127.0.0.1 以外は断る。</summary>
         public string BaseUrl { get; set; }
 
-        /// <summary>トークンの控えの場所。既定は %LOCALAPPDATA%\ChmonosPlugins\{名前}\tokens.json。</summary>
+        /// <summary>トークンの控えの場所。既定は %LOCALAPPDATA%\ChmonosPlugins\{名前}-{名前の SHA-256 の先頭8桁}\tokens.json（名前の使えない字と「.」は _ にする）。</summary>
         public string TokenFile { get; set; }
 
         /// <summary>動いている Chmonos の札の置き場。既定は CHMONOS_RUNNING_DIR か %LOCALAPPDATA%\Chmonos.Shared\running。</summary>
@@ -119,6 +119,33 @@ namespace Chmonos.Sdk
         public List<Dictionary<string, object>> Errors { get; }
     }
 
+    /// <summary>SendRawAsync の答え（状態・ヘッダー・本文）。</summary>
+    public sealed class ChmonosResponse
+    {
+        internal ChmonosResponse(int status, Dictionary<string, string> headers, object body, string reason)
+        {
+            Status = status;
+            Headers = headers;
+            Body = body;
+            Reason = reason;
+        }
+
+        /// <summary>HTTP の状態（200・304・412 など）。</summary>
+        public int Status { get; }
+        /// <summary>ヘッダー（名前の大小文字は問わない）。</summary>
+        public Dictionary<string, string> Headers { get; }
+        /// <summary>本文の JSON を読んだ物（無い・JSON でなければ null）。</summary>
+        public object Body { get; }
+        internal string Reason { get; }
+
+        /// <summary>ヘッダーの値（名前の大小文字は問わない。無ければ null）。</summary>
+        public string Header(string name)
+        {
+            string value;
+            return Headers.TryGetValue(name, out value) ? value : null;
+        }
+    }
+
     /// <summary>ソフトへの出来事1つ（GET /v1/plugin/events の events の1つ）。</summary>
     public sealed class ChmonosEvent
     {
@@ -150,6 +177,12 @@ namespace Chmonos.Sdk
     /// </summary>
     public sealed class ChmonosClient : IDisposable
     {
+        /// <summary>
+        /// この SDK の版。Chmonos の版と同じ番号で、この版の Chmonos 以降で使える（/v1 の間は API の項目が増えるだけ。知らない欄は読み捨てる）。
+        /// sdk/python/chmonos.py の SDK_VERSION と同じ値（SdkFunctionParityTests が照らす）
+        /// </summary>
+        public const string SdkVersion = "1.3.0";
+
         // 長く待つ問い合わせ（plugin/events・request/result）は最長30秒なので、それより長く待つ
         private static readonly TimeSpan HttpTimeout = TimeSpan.FromSeconds(60);
         // 許可の結果は 0〜30 秒まで待てる。道具の時間切れに当たらないよう少し短く
@@ -166,6 +199,9 @@ namespace Chmonos.Sdk
         private readonly ChmonosManifest _manifest;
         private readonly ChmonosOptions _options;
         private string _storeKey;
+        // つなぎ直しで待つ保存先。保存先を指定せずに探してつないだ時も、最初につないだ保存先に固定する
+        // （別の保存先の Chmonos へ黙って切り替えない。前に許していれば窓も出ずに別の保存先を書いてしまう）。BaseUrl で直につないだ時は null
+        private readonly string _pinnedStore;
         private long _after;
         private string _epoch = "";
         private bool _closed;
@@ -176,10 +212,23 @@ namespace Chmonos.Sdk
             _manifest = manifest;
             _options = options;
             _storeKey = storeKey;
+            _pinnedStore = options.BaseUrl != null ? null : options.Store ?? storeKey;
         }
 
         /// <summary>つないだ先の保存先（BaseUrl で直につないだ時はその URL）。</summary>
         public string Store { get { return _storeKey; } }
+
+        /// <summary>
+        /// 最後に manifest を送った（許しを得た）時の Chmonos の答えの state：approved・pending（増えた所を人が窓で見ている。
+        /// 許すまで前の内容のまま）・denied（変更は許されず前のまま）・approvalUnavailable。今の値は GET /v1/clients/me/manifest。
+        /// </summary>
+        public string ManifestState { get; private set; }
+
+        /// <summary>直前の出来事の問い合わせで、溜まりすぎて捨てられた出来事の数（dropped）。PollEventsAsync を直に使う人向け。</summary>
+        public long LastDropped { get; private set; }
+
+        /// <summary>直前の出来事の問い合わせで、Chmonos が起動し直して通番を数え直していたか（購読は Chmonos のメモリにしか無いので送り直す要がある）。</summary>
+        public bool LastReset { get; private set; }
 
         // 探し直すまでの待ち方。試験が差し替えて、速く決まった動きにする
         internal Func<TimeSpan, CancellationToken, Task> Delay = Task.Delay;
@@ -194,7 +243,7 @@ namespace Chmonos.Sdk
             options = options ?? new ChmonosOptions();
 
             string baseUrl, storeKey;
-            Locate(options, out baseUrl, out storeKey);
+            Locate(options, options.Store, out baseUrl, out storeKey);
             var http = CreateHttp(baseUrl);
             var client = new ChmonosClient(http, manifest, options, storeKey);
             try
@@ -209,7 +258,7 @@ namespace Chmonos.Sdk
             }
         }
 
-        private static void Locate(ChmonosOptions options, out string baseUrl, out string storeKey)
+        private static void Locate(ChmonosOptions options, string store, out string baseUrl, out string storeKey)
         {
             if (options.BaseUrl != null)
             {
@@ -218,7 +267,7 @@ namespace Chmonos.Sdk
                 return;
             }
 
-            var instance = FindRunning(options.Store, options.RunningDir);
+            var instance = FindRunning(store, options.RunningDir);
             baseUrl = "http://127.0.0.1:" + instance.Port.Value.ToString(CultureInfo.InvariantCulture);
             storeKey = instance.StoreRoot;
         }
@@ -229,8 +278,8 @@ namespace Chmonos.Sdk
             var uri = new Uri(baseUrl);
             if (!uri.IsLoopback || uri.Scheme != "http") throw new ArgumentException("Chmonos の API は http://127.0.0.1:<ポート> だけです。");
 
-            // プロキシの設定があってもトークンを外へ通さない
-            return new HttpClient(new HttpClientHandler { UseProxy = false }) { BaseAddress = uri, Timeout = HttpTimeout };
+            // プロキシの設定があってもトークンを外へ通さない。転送（3xx）にも従わない（転送先へ DefaultRequestHeaders のトークンが付く）
+            return new HttpClient(new HttpClientHandler { UseProxy = false, AllowAutoRedirect = false }) { BaseAddress = uri, Timeout = HttpTimeout };
         }
 
         /// <summary>動いている Chmonos を探す（札のうち、プロセスが生きていて始まった時刻が合う物だけ）。</summary>
@@ -277,7 +326,7 @@ namespace Chmonos.Sdk
         {
             var all = ListRunning(runningDir);
             var list = store == null ? all : all.FindAll(i => string.Equals(i.StoreRoot, store, StringComparison.OrdinalIgnoreCase));
-            if (list.Count == 0) throw new ChmonosException(0, "notRunning", "Chmonos が見つかりません。Chmonos を起動してください。");
+            if (list.Count == 0) throw new ChmonosException(0, "notRunning", (store != null ? "保存先 " + store + " の " : "") + "Chmonos が見つかりません。Chmonos を起動してください。");
             if (list.Count > 1)
             {
                 var roots = string.Join(" / ", list.ConvertAll(i => i.StoreRoot));
@@ -301,10 +350,15 @@ namespace Chmonos.Sdk
                 {
                     var sent = await SendAsync(new HttpMethod("PUT"), "/v1/clients/me/manifest", body, cancellationToken).ConfigureAwait(false);
                     var state = ChmonosJson.Str(sent as Dictionary<string, object>, "state");
+                    ManifestState = state;
                     // 202 pending：増えた所を Chmonos が人に聞いている（許すまでは前の内容のまま使える）
                     if (state == "pending") Say("Chmonos の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。");
                     else if (state == "denied") Say("manifest の変更は許可されませんでした（前の内容のまま使えます）。");
                     return;
+                }
+                catch (ChmonosException e) when (IsTooOld(e))
+                {
+                    throw TooOld(e.Status);
                 }
                 catch (ChmonosException e) when (e.Status == 401 || e.Status == 403)
                 {
@@ -315,7 +369,16 @@ namespace Chmonos.Sdk
             }
 
             Say("Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。");
-            var ask = await SendAsync(HttpMethod.Post, "/v1/clients/request", body, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            Dictionary<string, object> ask;
+            try
+            {
+                ask = await SendAsync(HttpMethod.Post, "/v1/clients/request", body, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
+            }
+            catch (ChmonosException e) when (IsTooOld(e) || e.Status == 401)
+            {
+                // ここではトークンを付けていない（控えが無い・使えずに外した）。v1.2.0 はトークンなしの要求を 401 で断る
+                throw TooOld(e.Status);
+            }
             var requestId = ChmonosJson.Str(ask, "requestId");
             while (true)
             {
@@ -331,7 +394,22 @@ namespace Chmonos.Sdk
             }
 
             SetToken(token);
+            // 初回の許しは manifest ごと許したので、送り直しの「聞かずに書いた」と同じ approved
+            ManifestState = "approved";
             WriteToken(token);
+        }
+
+        // 許しの口が無い古い Chmonos の印の1つ（code の無い 404＝道が無い）。code のある 404 は API の答えなのでそのまま。
+        // もう1つの印、トークンなしの POST /v1/clients/request への 401（v1.2.0 は health・version・openapi.json の外を
+        // トークンなしで通さない。v1.3.0 からこの口は通る）は、呼ぶ所で見る
+        private static bool IsTooOld(ChmonosException e)
+        {
+            return e.Status == 404 && e.Code == null;
+        }
+
+        private static ChmonosException TooOld(int status)
+        {
+            return new ChmonosException(status, "chmonosTooOld", "この Chmonos はソフトの許可の口がありません。Chmonos v" + SdkVersion + " 以降が要ります。Chmonos を新しくしてください。");
         }
 
         private void SetToken(string token)
@@ -344,10 +422,28 @@ namespace Chmonos.Sdk
             get
             {
                 if (_options.TokenFile != null) return _options.TokenFile;
-                var safe = new StringBuilder();
-                foreach (var c in _manifest.Name) safe.Append(Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c);
-                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChmonosPlugins", safe.ToString(), "tokens.json");
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ChmonosPlugins", TokenFolderName(_manifest.Name), "tokens.json");
             }
+        }
+
+        // _ へ置き換える字：Windows のファイル名に使えない字と「.」（「.」を残すと CON.tool の頭の CON が予約名に当たり、
+        // 「.」「..」や末尾の「.」も Windows では別の意味になる）。Path.GetInvalidFileNameChars は OS で違い、Python と同じフォルダにならないので並べて持つ
+        private const string InvalidNameChars = "<>:\"/\\|?*.";
+
+        /// <summary>
+        /// トークンの控えのフォルダ名：使えない字を _ にした名前＋「-」＋元の名前（UTF-8）の SHA-256 の先頭8桁（16進の小文字）。
+        /// 置き換えだけだと a:b と a?b が同じフォルダになり、相手のトークンで manifest を送ると相手の登録を置き換えてしまう。
+        /// sdk/python/chmonos.py の _token_folder_name と同じ名前を返す
+        /// </summary>
+        internal static string TokenFolderName(string name)
+        {
+            var safe = new StringBuilder();
+            foreach (var c in name) safe.Append(c < 0x20 || InvalidNameChars.IndexOf(c) >= 0 ? '_' : c);
+            byte[] digest;
+            using (var sha = System.Security.Cryptography.SHA256.Create()) digest = sha.ComputeHash(Encoding.UTF8.GetBytes(name));
+            safe.Append('-');
+            for (var i = 0; i < 4; i++) safe.Append(digest[i].ToString("x2", CultureInfo.InvariantCulture));
+            return safe.ToString();
         }
 
         // トークンは保存先ごとに、自分のユーザーのフォルダ（%LOCALAPPDATA%）の下にだけ控える。
@@ -380,8 +476,21 @@ namespace Chmonos.Sdk
 
             tokens = tokens ?? new Dictionary<string, object>();
             tokens[_storeKey] = token;
-            Directory.CreateDirectory(Path.GetDirectoryName(TokenFile));
-            File.WriteAllText(TokenFile, ChmonosJson.Write(tokens), new UTF8Encoding(false));
+            var path = TokenFile;
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
+            // 同じフォルダの一時ファイルに書いてから置き換える（書きかけで落ちても、ほかの保存先のトークンを失わない）。
+            // .NET Standard 2.1 には上書きする File.Move が無いので、有れば File.Replace・無ければ File.Move
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, ChmonosJson.Write(tokens), new UTF8Encoding(false));
+                if (File.Exists(path)) File.Replace(temp, path, null);
+                else File.Move(temp, path);
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
 
         private void Say(string message)
@@ -419,24 +528,64 @@ namespace Chmonos.Sdk
 
         /// <summary>
         /// 1回の呼び出し。2xx なら答えを読んで返し（本文が無ければ null）、ほかは ChmonosException。
-        /// 誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない
+        /// 誤りの文には Chmonos の title・detail・code だけを入れ、送った本文・トークンは入れない。
+        /// path は / で始まる道だけ（http://… や //… は送らずに ArgumentException）。転送（3xx）には従わず ChmonosException
         /// </summary>
         public async Task<object> SendAsync(HttpMethod method, string path, object body, CancellationToken cancellationToken = default)
         {
+            var answer = await SendRawAsync(method, path, body, null, cancellationToken).ConfigureAwait(false);
+            if (answer.Status >= 200 && answer.Status < 300) return answer.Body;
+
+            var problem = answer.Body as Dictionary<string, object>;
+            var message = ChmonosJson.Str(problem, "detail") ?? ChmonosJson.Str(problem, "title") ?? answer.Reason;
+            throw new ChmonosException(answer.Status, ChmonosJson.Str(problem, "code"), answer.Status + " " + message, ChmonosJson.Str(problem, "part"),
+                problem != null && problem.ContainsKey("errors") ? ChmonosJson.Objs(problem, "errors") : null);
+        }
+
+        /// <summary>
+        /// 1回の呼び出しを、状態とヘッダーごと返す（ETag・If-Match・If-None-Match を使う時に）。
+        /// HTTP の状態では誤りにしない（304・412・404 なども Status で返す。誤りにするのは SendAsync・GetAsync などの方）。
+        /// headers は足すヘッダー（If-Match など）。Authorization は渡せない（トークンはクライアントが付ける。ArgumentException）。
+        /// 道の確かめ・トークン・転送に従わない事は SendAsync と同じ
+        /// </summary>
+        public async Task<ChmonosResponse> SendRawAsync(HttpMethod method, string path, object body = null, IDictionary<string, string> headers = null,
+            CancellationToken cancellationToken = default)
+        {
+            // HttpRequestMessage は絶対 URL・//host… を BaseAddress より優先し、トークンを付けたままそちらへ送る。
+            // /\host… も http では \ が / に読み替えられて //host… になり得るので断る
+            if (path == null || path.Length == 0 || path[0] != '/' || (path.Length > 1 && (path[1] == '/' || path[1] == '\\')))
+                throw new ArgumentException("道は / で始まる Chmonos の中の道だけです（例 /v1/items/1234567）。", nameof(path));
             using (var request = new HttpRequestMessage(method, path))
             {
                 if (body != null) request.Content = new StringContent(ChmonosJson.Write(body), Encoding.UTF8, "application/json");
+                if (headers != null)
+                {
+                    foreach (var pair in headers)
+                    {
+                        if (string.Equals(pair.Key, "Authorization", StringComparison.OrdinalIgnoreCase))
+                            throw new ArgumentException("Authorization は渡せません（トークンはクライアントが付けます）。", nameof(headers));
+                        if (!request.Headers.TryAddWithoutValidation(pair.Key, pair.Value))
+                            throw new ArgumentException("要求のヘッダーに使えない名前です：" + pair.Key, nameof(headers));
+                    }
+                }
+
                 using (var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false))
                 {
                     var text = response.Content == null ? "" : await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                    if (response.IsSuccessStatusCode) return text.Length == 0 ? null : ChmonosJson.Parse(text);
+                    object parsed = null;
+                    if (text.Length > 0)
+                    {
+                        try { parsed = ChmonosJson.Parse(text); } catch (FormatException) { }
+                    }
 
-                    Dictionary<string, object> problem = null;
-                    try { problem = ChmonosJson.Parse(text) as Dictionary<string, object>; } catch (FormatException) { }
-                    var status = (int)response.StatusCode;
-                    var message = ChmonosJson.Str(problem, "detail") ?? ChmonosJson.Str(problem, "title") ?? response.ReasonPhrase;
-                    throw new ChmonosException(status, ChmonosJson.Str(problem, "code"), status + " " + message, ChmonosJson.Str(problem, "part"),
-                        problem != null && problem.ContainsKey("errors") ? ChmonosJson.Objs(problem, "errors") : null);
+                    var got = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var header in response.Headers) got[header.Key] = string.Join(", ", header.Value);
+                    if (response.Content != null)
+                    {
+                        foreach (var header in response.Content.Headers) got[header.Key] = string.Join(", ", header.Value);
+                    }
+
+                    return new ChmonosResponse((int)response.StatusCode, got, parsed, response.ReasonPhrase);
                 }
             }
         }
@@ -555,8 +704,11 @@ namespace Chmonos.Sdk
                 }
 
                 found.AddRange(ChmonosJson.List(page, key));
+                var previous = cursor;
                 cursor = ChmonosJson.Str(page, "nextCursor");
                 if (string.IsNullOrEmpty(cursor)) break;
+                // 同じ印が返り続けると終わらないので止める（本体の誤りか、道の取り違え）
+                if (cursor == previous) throw new ChmonosException(0, "cursorRepeated", "続きの印が前と同じで、ページ送りが進みません（道：" + path + "）。");
             }
 
             if (max != null && found.Count > max.Value) found.RemoveRange(max.Value, found.Count - max.Value);
@@ -928,6 +1080,8 @@ namespace Chmonos.Sdk
                 + "&wait=" + wait.ToString(CultureInfo.InvariantCulture) + "&epoch=" + Uri.EscapeDataString(_epoch);
             var answer = await GetAsync(path, cancellationToken).ConfigureAwait(false) as Dictionary<string, object>;
             var poll = new Poll { Reset = ChmonosJson.Bool(answer, "reset") && _epoch.Length > 0 };
+            LastDropped = ChmonosJson.Long(answer, "dropped");
+            LastReset = poll.Reset;
             _after = ChmonosJson.Long(answer, "last");
             _epoch = ChmonosJson.Str(answer, "epoch") ?? "";
             foreach (var e in ChmonosJson.Objs(answer, "events")) poll.Events.Add(new ChmonosEvent(e, _epoch));
@@ -946,13 +1100,14 @@ namespace Chmonos.Sdk
         /// onMenu が例外を投げたら「失敗しました」で返す。結果を Chmonos に断られた（400・404。時間が経った・起動し直したなど）時は、
         /// その1件だけ諦めて続ける。ほかの出来事は onOther へ（null なら捨てる）。
         /// Chmonos が閉じた（つながらない）・トークンが使えなくなった（401）・起動し直した（reset）時は、例外で終わらずに
-        /// 動いている Chmonos を探し直し、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
+        /// 最初につないだ保存先の Chmonos を探し直し（別の保存先の Chmonos にはつながない）、manifest を送り直して（トークンが効かなければ許可を求め直して）から onReconnected を呼ぶ。
         /// 購読は Chmonos のメモリにしか無いので、onReconnected で送り直す。止める（cancellationToken）とすぐ抜けて、bye を送る。
         /// 許可されなかった・manifest の誤りなど、待っても直らない時は ChmonosException で終わる。
-        /// onOther・onReconnected が投げた誤りは、つなぎ直さずにそのまま外へ出す
+        /// 溜まりすぎて捨てられた出来事があれば onDropped(数) を呼ぶ（null なら知らせ（Log）に1行）。
+        /// onOther・onReconnected・onDropped が投げた誤りは、つなぎ直さずにそのまま外へ出す
         /// </summary>
         public async Task RunAsync(Func<ChmonosEvent, Task<string>> onMenu, CancellationToken cancellationToken,
-            Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null)
+            Func<ChmonosEvent, Task> onOther = null, Func<Task> onReconnected = null, Func<long, Task> onDropped = null)
         {
             // つなぎ直す理由。null の間はつながっている
             string trouble = null;
@@ -984,15 +1139,24 @@ namespace Chmonos.Sdk
                         }
 
                         fresh = false;
+                        if (LastDropped > 0)
+                        {
+                            var dropped = LastDropped;
+                            if (onDropped != null) await CallAsync(() => onDropped(dropped), cancellationToken).ConfigureAwait(false);
+                            else Say("知らせを " + dropped.ToString(CultureInfo.InvariantCulture) + " 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は GetCurrentAsync・GetChangesAsync で取り直してください。");
+                        }
+
                         foreach (var e in poll.Events)
                         {
+                            // 止めたら、取ってきた残りの知らせには手を付けない（新しい処理を始めない）
+                            if (cancellationToken.IsCancellationRequested) break;
                             if (e.Kind != "menu")
                             {
                                 if (onOther != null) await CallAsync(() => onOther(e), cancellationToken).ConfigureAwait(false);
                                 continue;
                             }
 
-                            await HandleMenuAsync(e, onMenu).ConfigureAwait(false);
+                            await HandleMenuAsync(e, onMenu, cancellationToken).ConfigureAwait(false);
                         }
                     }
                     catch (CallbackFailure e)
@@ -1024,13 +1188,19 @@ namespace Chmonos.Sdk
             }
         }
 
-        private async Task HandleMenuAsync(ChmonosEvent e, Func<ChmonosEvent, Task<string>> onMenu)
+        // 止めた後に、始めていた処理の結果を返そうとする長さ。返すのは 127.0.0.1 への小さな POST で普段は一瞬なので、
+        // bye（CloseAsync）と同じ3秒で足りる。これを超えて待つと、止めたソフトが HttpClient の時間切れ（60秒）まで終わらない
+        private static readonly TimeSpan ReplyAfterStop = TimeSpan.FromSeconds(3);
+
+        private async Task HandleMenuAsync(ChmonosEvent e, Func<ChmonosEvent, Task<string>> onMenu, CancellationToken stopToken)
         {
             bool ok;
             string message;
             try
             {
-                message = await onMenu(e).ConfigureAwait(false) ?? "終わりました";
+                // null も空も「終わりました」（Python の run と同じ。空の文では Chmonos の帯に何も出ない）
+                message = await onMenu(e).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(message)) message = "終わりました";
                 ok = true;
             }
             catch (Exception ex)
@@ -1039,14 +1209,22 @@ namespace Chmonos.Sdk
                 message = "失敗しました：" + ex.Message;
             }
 
-            try
+            // 止めた後でも、済ませた処理の結果は返したいので、止めの合図からさらに ReplyAfterStop だけ待つ
+            using (var replyStop = new CancellationTokenSource())
+            using (stopToken.Register(() => replyStop.CancelAfter(ReplyAfterStop)))
             {
-                // 止めた後でも、済ませた処理の結果は返したいので止めの合図を渡さない
-                await ReplyAsync(e, ok, message, CancellationToken.None).ConfigureAwait(false);
-            }
-            catch (ChmonosException ex) when (ex.Status == 400 || ex.Status == 404)
-            {
-                Say("結果を返せませんでした（" + ex.Message + "）。この1件は諦めて続けます。");
+                try
+                {
+                    await ReplyAsync(e, ok, message, replyStop.Token).ConfigureAwait(false);
+                }
+                catch (ChmonosException ex) when (ex.Status == 400 || ex.Status == 404)
+                {
+                    Say("結果を返せませんでした（" + ex.Message + "）。この1件は諦めて続けます。");
+                }
+                catch (OperationCanceledException) when (replyStop.IsCancellationRequested)
+                {
+                    Say("止めたので、結果を返すのをやめました。");
+                }
             }
         }
 
@@ -1103,7 +1281,9 @@ namespace Chmonos.Sdk
                     }
                     catch (Exception e) when (IsUnreachable(e, cancellationToken))
                     {
-                        Say("まだつながりません（" + e.Message + "）。");
+                        // 別の保存先の Chmonos だけが動いている時も notRunning（つなぎ直しは最初の保存先だけ）
+                        if (_pinnedStore != null && (e as ChmonosException)?.Code == "notRunning") Say(_pinnedStore + " の Chmonos を待っています。");
+                        else Say("まだつながりません（" + e.Message + "）。");
                     }
                 }
 
@@ -1114,11 +1294,11 @@ namespace Chmonos.Sdk
             }
         }
 
-        // 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）
+        // 札を読み直して、つなぐ先を今の Chmonos に合わせる（起動し直すとポートが変わる）。探すのは最初につないだ保存先だけ
         private void Relocate()
         {
             string baseUrl, storeKey;
-            Locate(_options, out baseUrl, out storeKey);
+            Locate(_options, _pinnedStore, out baseUrl, out storeKey);
             _storeKey = storeKey;
             if (new Uri(baseUrl) == _http.BaseAddress) return;
             var old = _http;
