@@ -107,9 +107,30 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task 違う場所の_exe_からの送り直しは窓で聞き_許すと起動の_exe_だけを替える()
+    public async Task 行の_exe_と違う場所からの送り直しは_otherProgram_で断り_起動の控えも前のまま()
     {
+        // ソフトを更新して置き場所が変わった時も、別のソフトと同じく断る（SDK が求め直し、新しい行として窓で聞く。ユーザ判断 2026-12-15）
         var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        var before = JsonSerializer.Serialize(Row() with { LastUsedAt = null, LastPolledAt = null });
+        var moved = Path.Combine(_root, "新しい場所", "Tool.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
+        await File.WriteAllTextAsync(moved, "作り物の exe の別の場所");
+        _owners.Exe = moved;
+
+        var (status, body) = await PutAsync(token, ManifestOf("--serve"));
+
+        Assert.Equal(HttpStatusCode.Conflict, status);
+        Assert.Equal("otherProgram", body.GetProperty("code").GetString());
+        Assert.Equal(0, _approvals.Pending);
+        Assert.Equal(before, JsonSerializer.Serialize(Row() with { LastUsedAt = null, LastPolledAt = null }));
+    }
+
+    [Fact]
+    public async Task 行の_exe_が分からない行で_違う場所の_exe_からの送り直しは窓で聞き_許すと起動の_exe_だけを替える()
+    {
+        // 起動の exe だけが変わる比べは、行の exe で断らない行（exe を引けずに許した行）でだけ起きる
+        var (token, _) = await GrantAsync(ManifestOf("--serve"));
+        await ForgetRowExeAsync();
         var moved = Path.Combine(_root, "新しい場所", "Tool.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
         await File.WriteAllTextAsync(moved, "作り物の exe の別の場所");
@@ -130,7 +151,7 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
         Assert.Equal(PluginLaunches.FingerprintOf(moved)!.Sha256, Row().Launch!.ExeSha256);
 
         // 行の exe（同じソフトかの見分け）は動かさない
-        Assert.Equal(_exe, Row().ExePath);
+        Assert.Null(Row().ExePath);
     }
 
     [Fact]
@@ -186,6 +207,21 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(PluginLaunches.Unavailable, body.GetProperty("launch").GetString());
         Assert.Equal(before, JsonSerializer.Serialize(Row().Launch));
+    }
+
+    /// <summary>
+    /// 行の exe を分からない（null）にする（許可を求めた接続の exe を引けなかった行と同じ）。起動の exe は残す。
+    /// 行の exe と違う接続の送り直しは otherProgram で断るので、起動の exe だけが変わる比べはこの行で確かめる
+    /// </summary>
+    private async Task ForgetRowExeAsync()
+    {
+        var handler = new CommandHandler(null!, null!) { ApiClients = _store.ApiClients };
+        await handler.ExecuteAsync(new UiCommand.ChangeApiClients(list => list with
+        {
+            Clients = list.Clients.Select(client => client with { ExePath = null }).ToList(),
+        }));
+        _state.Clients.Reload();
+        Assert.Null(Row().ExePath);
     }
 
     /// <summary>設定の［起動を外す］と同じ印を、控えへ書いて読み直す（<see cref="UiCommand.ChangeApiClients"/>）。</summary>
@@ -250,6 +286,7 @@ public sealed class ApiClientLaunchTests : IAsyncLifetime
     {
         var (token, _) = await GrantAsync(ManifestOf("--serve"));
         await RemoveLaunchAsync();
+        await ForgetRowExeAsync();
         var moved = Path.Combine(_root, "新しい場所", "Tool.exe");
         Directory.CreateDirectory(Path.GetDirectoryName(moved)!);
         await File.WriteAllTextAsync(moved, "作り物の exe の別の場所");

@@ -180,6 +180,19 @@ internal static class ApiClientEndpoints
                 throw QueryException.Invalid("invalidJson", "送られた JSON が読めません。");
             }
 
+            // 送り直しの接続の exe（別のソフトの見分け・起動の比べ・指紋の控え直しに使う）。答えを返して接続が閉じると TCP の表から消えるので、ここで引く
+            var exePath = owners.ExePathOf(context.Connection.LocalPort, context.Connection.RemotePort);
+
+            // 行は求めた時に名前・exe・オリジンで分けたのに、送り直しはトークンだけで行を決める。同じ名前の別のソフトが同じ控えのファイルから
+            // 相手のトークンを読んで送ると、相手の登録を書き換えてしまう（減る所は聞かずに）。行の exe と接続の exe が両方分かって違えば、何も書かずに断り、
+            // 求め直させる（ソフトを更新して置き場所が変わった時も新しい行として窓で聞く：ユーザ判断 2026-12-15）。
+            // 分からない（null）・ブラウザのページ（オリジンで見分ける）は今のまま。大小文字は求めた時の見分け（ApiClientRecord.IsSame）と同じく分けない
+            if (client.Origin is null && client.ExePath is not null && exePath is not null
+                && !string.Equals(client.ExePath, exePath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new QueryException(409, "otherProgram", "このトークンは別のソフトの物です。許可を求め直してください。");
+            }
+
             // 名前の変更は 409 にせず、比べで「聞く変更」にして窓で「旧 → 新」を聞く（ユーザ判断。名前空間を持つソフトは
             // request で求め直すと別のソフトと見られ、人が設定で前の許可を取り消すまで名前を変えられなかった）。トークンで本人と分かるこの口だけで受け、
             // トークンの無い request の口は、名前が違えば別のソフトのまま（黙って通すと別の台本にトークンが渡る）
@@ -192,9 +205,7 @@ internal static class ApiClientEndpoints
 
             NoStore(context);
 
-            // 送り直しの接続の exe（起動の比べと指紋の控え直しに使う）。答えを返して接続が閉じると TCP の表から消えるので、ここで引く。
             // 起動を書いたが、この接続では起動できない（exe を引けない・UNC・ブラウザのページ）なら、全体は受けて答えに添える
-            var exePath = owners.ExePathOf(context.Connection.LocalPort, context.Connection.RemotePort);
             var launch = manifest.Launch is not null && !PluginLaunches.IsLaunchable(client.Origin, exePath) ? PluginLaunches.Unavailable : null;
 
             // 聞かずに書けるなら書く（何も変わらない・減るだけ・欄だけ）。錠の中で今の行と比べ直すので、錠の外で見た行が古くても許しを広げない
@@ -260,7 +271,7 @@ internal static class ApiClientEndpoints
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
-            .WithSummary("manifest を送り直す（ソフトのトークンで。本文は request と同じ { \"manifest\": … }。同じ・減るだけ・欄だけは聞かずに書く。名前・権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま）");
+            .WithSummary("manifest を送り直す（ソフトのトークンで。本文は request と同じ { \"manifest\": … }。同じ・減るだけ・欄だけは聞かずに書く。名前・権限・メニュー・名前空間・起動が増えた・変わった時（起動は実行ファイルが変わった時も）だけ人に聞き、許すまでは前のまま。接続の実行ファイルがトークンの行と違えば何も書かずに 409 otherProgram）");
     }
 
     public const string ManifestPath = "/v1/clients/me/manifest";
