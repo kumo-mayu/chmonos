@@ -89,4 +89,31 @@ public class ModificationNoticeTests
         Assert.False(modification.MembersNotice.IsWarning);
         Assert.Equal(string.Empty, modification.Status);
     });
+
+    /// <summary>書けなかった（別の所で改変が消された）時に「外しました」「削除しました」と言わず、失敗を警告で出す</summary>
+    [Fact]
+    public Task 外す_削除が失敗した時は_済んだと言わずに警告を出す() => TestApp.Run(async app =>
+    {
+        var modification = await OpenDetailAsync(app);
+        modification.AddMemberCommand.Execute("作り物の衣装");
+        await UiThread.Until(() => modification.Members.Count == 1, "足される");
+        modification.RemoveMemberCommand.Execute(modification.Members.Single());
+        await UiThread.Until(() => modification.Members.Single().IsDetached, "外れる");
+        var row = modification.Members.Single();
+
+        await app.Services.Commands.ExecuteAsync(new UiCommand.DeleteModification(modification.Record.Id));
+        modification.MembersNotice.Clear();
+
+        modification.RestoreMemberCommand.Execute(row);
+        await UiThread.Until(() => modification.MembersNotice.HasText, "戻すの結果が出る");
+        Assert.True(modification.MembersNotice.IsWarning);
+        Assert.DoesNotContain("戻しました", modification.MembersNotice.Text);
+
+        modification.MembersNotice.Clear();
+        app.Answer = _ => System.Windows.MessageBoxResult.OK;
+        modification.DeleteMemberCommand.Execute(row);
+        await UiThread.Until(() => modification.MembersNotice.HasText, "削除の結果が出る");
+        Assert.True(modification.MembersNotice.IsWarning);
+        Assert.DoesNotContain("削除しました", modification.MembersNotice.Text);
+    });
 }
