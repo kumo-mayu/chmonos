@@ -2,7 +2,7 @@
 
 `kumo-mayu.booth.pm` に出す Chmonos の商品ページ。**BOOTH には Markdown が効かない**ので、
 本文はそのまま貼れる素の文字で書いてある。`## ` 1つが BOOTH の「見出し付きセクション」1つ。
-最初の「本文」だけは見出しなしで、商品説明の欄に貼る。型は Paramroom の原稿（`D:\work\ClaudeCode\avatar-image-pad\docs\booth\item-page.md`）に倣った。
+最初の「本文」だけは見出しなしで、商品説明の欄に貼る。型は同じ作者の別の BOOTH 商品（Paramroom）の原稿に倣った。
 
 書き方と点検は `public-docs` スキル。版を出したら、zip（両方のバリエーション）・本文の版番号（「同梱物」「使い方」のファイル名）・「動作確認環境」・「更新履歴」を直す。
 

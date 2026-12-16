@@ -11,7 +11,7 @@
 | `Chmonos.Core.Tests/` | 既定のテスト一式（通信しない） |
 | `Chmonos.App.Tests/` | 画面の側（ViewModel・App の Services）の試験。ファイルの頭文字で3つのプロジェクトに分けて走らせる（I〜R は `Chmonos.App.Tests.IR/`、S〜Z は `Chmonos.App.Tests.SZ/`。どちらもファイルを持たず参照するだけ）。窓を出さず、一時フォルダの保存先と作り物の BOOTH で組む。書き方は `docs/dev/app-tests.md` |
 | `Chmonos.Query/` | 外から使う API の中身（読むだけの問い合わせ層。HTTP を持たない）：保存先の写し・答えの形・検索の式・選択肢の件数・読み直し（`docs/spec/local-api.md`） |
-| `Chmonos.Api/` | 外から使う API の実行ファイル（`Chmonos.Api.exe`。HTTP の口と守り・同期）。配る形は `Properties/PublishProfiles/win-x64.pubxml` |
+| `Chmonos.Api/` | 外から使う API のライブラリ（HTTP の口と守り・同期）。アプリ（`Chmonos.exe`）と同じプロセスで動く。前は別の実行ファイル `Chmonos.Api.exe` だった（2026-10-13 に廃止） |
 | `Chmonos.Query.Tests/`・`Chmonos.Api.Tests/` | 問い合わせ層の試験（答えの見本 `Golden/`）と、API を本当に待ち受けさせて叩く試験 |
 | `Chmonos.Mcp/`・`Chmonos.Mcp.Tests/` | AI（MCP の使い手）からローカル API への通訳（`Chmonos.exe --mcp`。stdio・読む道具と書き込みの道具・許し・答えの切り詰め）と、その試験（一時フォルダの保存先で API を立て、公式の MCP の使い手でつなぐ）。[mcp.md](spec/mcp.md) |
 | `BoothZipInspector/`・`BoothIdResolver/`（と `.Tests`） | zip の手掛かり読み・商品IDの特定のライブラリ（本体が使う） |

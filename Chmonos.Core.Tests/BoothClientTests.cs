@@ -75,6 +75,13 @@ public class BoothClientTests
 
         var sent = http.DefaultRequestHeaders.UserAgent.ToString();
 
+        // 版は Directory.Build.props の Version の上2つから作る。手書きに戻して古くなるのを防ぐ
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Directory.Build.props"))) dir = dir.Parent;
+        var props = File.ReadAllText(Path.Combine(dir!.FullName, "Directory.Build.props"));
+        var version = System.Text.RegularExpressions.Regex.Match(props, @"<Version>(\d+)\.(\d+)\.\d+</Version>");
+        Assert.True(version.Success);
+        Assert.StartsWith($"Chmonos/{version.Groups[1].Value}.{version.Groups[2].Value} ", sent);
         Assert.StartsWith("Chmonos/", sent);
         Assert.DoesNotContain("Mozilla", sent);
     }

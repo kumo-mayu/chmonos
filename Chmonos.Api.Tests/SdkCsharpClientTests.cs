@@ -345,6 +345,37 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Equal("chmonosTooOld", stale.Code);
     }
 
+    [Theory]
+    [InlineData("requestBlocked", false)]
+    [InlineData("clientTokenRequired", true)]
+    public async Task 控えのトークンへの403は_古い形だけ捨て_止められた物は残して誤りで返す(string code, bool dropped)
+    {
+        // 止められた（requestBlocked）トークンは有効なので、捨てると許可が消える
+        await using var stub = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 403;
+            context.Response.ContentType = "application/problem+json";
+            return context.Response.WriteAsync("{\"title\":\"x\",\"code\":\"" + code + "\"}");
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "forbidden-" + code + ".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [stub.Url] = "fake-token-0123456789" }));
+
+        if (!dropped)
+        {
+            var error = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = stub.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(code, error.Code);
+        }
+        else
+        {
+            // 捨てたあと求め直しの口も 403 を返すので、どのみち誤りになる。控えから消えた事だけ見る
+            await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = stub.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10)));
+        }
+
+        var kept = File.ReadAllText(tokenFile).Contains("fake-token-0123456789");
+        Assert.Equal(!dropped, kept);
+    }
+
     [Fact]
     public async Task ページ送りで前と同じ続きの印が返ったら_誤りにして止める()
     {
@@ -518,7 +549,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = tokenFile, Log = Log });
         var waits = new Waits();
         chmonos.Delay = waits.DelayAsync;
-        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        await chmonos.SubscribeAsync(new[] { PluginEventHub.ItemOpened });
 
         using var stop = new CancellationTokenSource();
         var pressed = System.Threading.Channels.Channel.CreateUnbounded<ChmonosEvent>();
@@ -538,7 +569,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         }, onReconnected: async () =>
         {
             Interlocked.Increment(ref reconnected);
-            await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+            await chmonos.SubscribeAsync(new[] { PluginEventHub.ItemOpened });
         });
 
         var clientId = Assert.Single(_state.Clients.All).Id;
@@ -608,7 +639,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     public async Task 溜まりすぎて捨てられた知らせの数を_onDroppedとLastDroppedで知る()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
-        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        await chmonos.SubscribeAsync(new[] { PluginEventHub.ItemOpened });
         await chmonos.PollEventsAsync(0);
         Assert.Equal(0, chmonos.LastDropped);
 
@@ -677,7 +708,7 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
         var waits = new Waits();
         chmonos.Delay = waits.DelayAsync;
-        await chmonos.SubscribeAsync(PluginEventHub.ItemOpened);
+        await chmonos.SubscribeAsync(new[] { PluginEventHub.ItemOpened });
 
         using var stop = new CancellationTokenSource();
         var running = chmonos.RunAsync(_ => Task.FromResult("受けました"), stop.Token,

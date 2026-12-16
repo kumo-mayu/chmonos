@@ -107,7 +107,10 @@ client.set_attributes("1234567", {"かわいさ": 80})
 
 for summary in client.search_all({"text": "パーカー"}, max=500):   # 検索欄と同じ書き方。and・or・not・condition も組める
     print(summary["id"], summary["name"])
-selected = client.get_current()["selection"]       # 今選んでいる商品（watch）。selection["itemIds"]
+current = client.get_current()
+selected = current["selection"]                    # 今選んでいる商品（watch）。何も選んでいない画面では None（null）
+if selected:
+    print(selected["itemIds"])
 ```
 
 - **ページ送り**：一覧の道は1回200件まで。`search_all`・`list_items`・`fetch_all` は `nextCursor` を辿って全部をリストで返す。多い時は `max` で切る。
@@ -187,7 +190,7 @@ client.run(on_menu, on_other=lambda e: print(e.kind, e.raw[e.kind]), on_reconnec
 ```
 
 出来事の中身は種類と同じ名前の欄にあります（`itemOpened: {itemId}`・`selectionChanged: {screen, itemIds, count, truncated}`・`importFinished`・`screenChanged`）。
-購読は Chmonos のメモリにだけあり、起動し直すと消えます。`run` はつなぎ直した時に `on_reconnect` を呼ぶので、そこで購読を送り直してください（C# は `RunAsync(onMenu, stopToken, onOther, onReconnected: () => client.SubscribeAsync("itemOpened"))`）。起動し直している間の知らせは届きません。今の選択が要るなら `on_reconnect` で `get_current()` も読み直します。
+購読は Chmonos のメモリにだけあり、起動し直すと消えます。`run` はつなぎ直した時に `on_reconnect` を呼ぶので、そこで購読を送り直してください（C# は `RunAsync(onMenu, stopToken, onOther, onReconnected: () => client.SubscribeAsync(new[] { "itemOpened" }))`）。起動し直している間の知らせは届きません。今の選択が要るなら `on_reconnect` で `get_current()` も読み直します。
 保存されたデータの変化（タグが変わったなど）は `get_changes(since, epoch)` で分かります（次は答えの `sequence` と `epoch` を渡す。`reload` が true なら Chmonos が起動し直したので読み直す）。
 知らせは1つのソフトにつき256件まで溜まり、溢れると古い方から捨てられます。`run` は捨てられた数を `on_dropped(数)`（C# は `onDropped`）で知らせます（無ければ知らせ（log）に1行）。`poll_events` を直に使う時は、直前の問い合わせの `client.last_dropped`（捨てられた数）と `client.last_reset`（起動し直した。購読を送り直す。C# は `LastDropped`・`LastReset`）を見ます。取りこぼした・起動し直した後は、`get_current` と `get_changes` で今の状態を取り直してください。
 
