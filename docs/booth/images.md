@@ -27,7 +27,7 @@ dotnet run --project tools/ViewShot -- shot showcase-search,showcase-search-hove
 メニュー（「Unity ▾」など）は別の窓に出るので描けない。Unity の Import Unity Package ウィンドウは Unity の実機で撮る。
 マウスの矢印も描けない。`showcase-search-hover` は「傘」のカードを乗せて2枚目にした姿（区切りと「2 / 3」）なので、矢印は載せる画像に足す。
 
-Unity の実機で撮るときは、空のプロジェクト `D:\work\vrchat\VRChatProjects\ChmonosShowcase`（2022.3.22f1）を使う。
+Unity の実機で撮るときは、空の Unity プロジェクト（名前は ChmonosShowcase。2022.3.22f1。置き場所は各自のもの）を使う。
 いつもの確かめのプロジェクトには実在のアバターとショップのフォルダがあり、画面に写る。
 「Unityで選択」はプロジェクトが Unity Hub か VCC の一覧に無いと断られる。ChmonosShowcase は VCC の一覧（`%LOCALAPPDATA%VRChatCreatorCompanionsettings.json` の `userProjects`）に足してある（2026-10-07）。
 
