@@ -17,8 +17,13 @@ using UnityEngine;
 [InitializeOnLoad]
 public static class ChmonosEditorSample
 {
-    private static ChmonosClient _client;
+    // つなぐ処理は Task 1本にまとめる。許可を待つ間にメニューをもう一度押されても、2本つながない
+    private static Task<ChmonosClient> _connecting;
     private static CancellationTokenSource _stop;
+    private static Task _running;
+    // Domain Reload を遅らせない上限。bye は 127.0.0.1 への小さな POST で普段は一瞬（SDK の CloseAsync の上限は3秒）なので、
+    // 間に合わなくても reload を優先する
+    private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(1);
     // エディタの主スレッド。RunAsync の処理（onMenu・onReconnected など）は主スレッドとは限らないので、
     // Unity の API（Selection・AssetDatabase・Debug 以外の多く）に触る所はここへ渡す
     private static readonly SynchronizationContext Main;
@@ -66,12 +71,12 @@ public static class ChmonosEditorSample
         {
             Debug.LogWarning("Chmonos：" + e.Message);
             // 許可が取り消された時などは、次にメニューを押した時につなぎ直す
-            DropClient();
+            if (_stop == null) DropClient();
         }
         catch (Exception e)
         {
             Debug.LogWarning("Chmonos とつながりませんでした：" + e.Message);
-            DropClient();
+            if (_stop == null) DropClient();
         }
     }
 
@@ -83,7 +88,7 @@ public static class ChmonosEditorSample
         try
         {
             var chmonos = await ConnectAsync();
-            await chmonos.RunAsync(async e =>
+            _running = chmonos.RunAsync(async e =>
             {
                 // ここは主スレッドとは限らない。Unity の API に触る所は主スレッドで行い、終わるのを待つ
                 var names = await OnMainThread(() =>
@@ -96,22 +101,28 @@ public static class ChmonosEditorSample
                 // 長い処理は先に結果を返し（「始めました」）、続きは後ろで行う（処理の間は知らせを取りに行かない）
                 return names + " 件をコンソールに出しました";
             }, _stop.Token);
+            await _running;
         }
         catch (Exception e)
         {
             Debug.LogWarning("Chmonos の受け取りを止めました：" + e.Message);
-            DropClient();
         }
         finally
         {
             _stop = null;
+            DropClient();
+            _running = null;
         }
     }
 
     [MenuItem("Tools/Chmonos/右クリックの受け取りを止める")]
     private static void Stop()
     {
-        if (_stop != null) _stop.Cancel();
+        if (_stop == null) return;
+        _stop.Cancel();
+        // RunAsync は止まる時に bye を送る。Domain Reload・終了で bye を送り終える前に消えないよう、短く待つ
+        try { if (_running != null) _running.Wait(StopWait); }
+        catch (Exception) { }
     }
 
     // 主スレッドで work を行い、その結果を待つ
@@ -126,22 +137,29 @@ public static class ChmonosEditorSample
         return done.Task;
     }
 
-    private static async Task<ChmonosClient> ConnectAsync()
+    private static Task<ChmonosClient> ConnectAsync()
     {
-        if (_client != null) return _client;
+        if (_connecting == null) _connecting = CreateClientAsync();
+        return _connecting;
+    }
+
+    private static async Task<ChmonosClient> CreateClientAsync()
+    {
         // 名前は Chmonos の窓に出る。同じ Unity.exe から使うほかのエディタ拡張と名前を重ねない
         var manifest = new ChmonosManifest("見本（Unity）") { Version = "0.1.0" };
         manifest.Scopes.Add("watch");
         manifest.MenuItems.Add(ChmonosManifest.MenuItem("log", "Unity のコンソールに出す", new[] { "item", "selection" }, new[] { "name" }));
         // launch は書かない（Chmonos が起動するのは Unity.exe になるため）
-        _client = await ChmonosClient.ConnectAsync(manifest, new ChmonosOptions { Log = Debug.Log });
-        return _client;
+        return await ChmonosClient.ConnectAsync(manifest, new ChmonosOptions { Log = Debug.Log });
     }
 
+    // 読む操作の失敗では、受け取り中は呼ばない（同じ client を RunAsync が使っており、Dispose すると受け取りまで止まる）。
+    // 受け取りが終わる時（StartReceiving の finally）と、受け取っていない時の失敗でだけ捨て、次の押下でつなぎ直す
     private static void DropClient()
     {
-        if (_client != null) _client.Dispose();
-        _client = null;
+        var connecting = _connecting;
+        _connecting = null;
+        if (connecting != null && connecting.Status == TaskStatus.RanToCompletion) connecting.Result.Dispose();
     }
 }
 #endif
