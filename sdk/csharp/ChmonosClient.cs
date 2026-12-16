@@ -707,9 +707,9 @@ namespace Chmonos.Sdk
         }
 
         /// <summary>画面の操作の知らせを受ける種類を選ぶ（itemOpened・selectionChanged・importFinished・screenChanged。watch）。道：PUT /v1/plugin/subscriptions</summary>
-        public Task<object> SubscribeAsync(params string[] kinds)
+        public Task<object> SubscribeAsync(IEnumerable<string> kinds, CancellationToken cancellationToken = default)
         {
-            return PutAsync("/v1/plugin/subscriptions", new Dictionary<string, object> { ["kinds"] = kinds });
+            return PutAsync("/v1/plugin/subscriptions", new Dictionary<string, object> { ["kinds"] = new List<string>(kinds) }, cancellationToken);
         }
 
         // ---- ページ送り ----
@@ -882,13 +882,13 @@ namespace Chmonos.Sdk
         /// </summary>
         public async Task<Dictionary<string, object>> WaitSendAsync(string sendId, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
         {
-            var deadline = timeout == null ? (DateTime?)null : DateTime.UtcNow + timeout.Value;
+            var clock = Stopwatch.StartNew();
             while (true)
             {
                 var status = await ObjAsync(GetAsync(Route("/v1/unity/sends/{sendId}", sendId), cancellationToken)).ConfigureAwait(false);
                 var state = ChmonosJson.Str(status, "state");
                 if (state != "queued" && state != "sending") return status;
-                if (deadline != null && DateTime.UtcNow >= deadline.Value) return status;
+                if (timeout != null && clock.Elapsed >= timeout.Value) return status;
                 await Task.Delay(SendPoll, cancellationToken).ConfigureAwait(false);
             }
         }
@@ -998,12 +998,12 @@ namespace Chmonos.Sdk
         /// </summary>
         public async Task<Dictionary<string, object>> WaitConfirmAsync(string confirmId, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
         {
-            var deadline = timeout == null ? (DateTime?)null : DateTime.UtcNow + timeout.Value;
+            var clock = Stopwatch.StartNew();
             while (true)
             {
                 var wait = ConfirmWait;
                 // 残りは切り上げる（切り捨てると1秒未満の残りで wait=0 になり、期限まで間を空けずに問い合わせ続ける）
-                if (deadline != null) wait = (int)Math.Ceiling(Math.Max(0, Math.Min(ConfirmWait, (deadline.Value - DateTime.UtcNow).TotalSeconds)));
+                if (timeout != null) wait = (int)Math.Ceiling(Math.Max(0, Math.Min(ConfirmWait, (timeout.Value - clock.Elapsed).TotalSeconds)));
                 var path = Route("/v1/confirms/{confirmId}", confirmId) + "?wait=" + wait.ToString(CultureInfo.InvariantCulture);
                 var status = await ObjAsync(GetAsync(path, cancellationToken)).ConfigureAwait(false);
                 var state = ChmonosJson.Str(status, "state");
@@ -1014,7 +1014,7 @@ namespace Chmonos.Sdk
                     throw new ChmonosException(ConfirmErrorStatus(code), code, ChmonosJson.Str(status, "detail") ?? "行いませんでした（" + state + "）。");
                 }
 
-                if (deadline != null && DateTime.UtcNow >= deadline.Value) return status;
+                if (timeout != null && clock.Elapsed >= timeout.Value) return status;
             }
         }
 
