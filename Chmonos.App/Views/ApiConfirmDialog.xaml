@@ -23,7 +23,7 @@
         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="4" Margin="0,10,0,0" Padding="10,6">
             <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <ItemsControl ItemsSource="{Binding Lines}" AutomationProperties.AutomationId="ApiConfirm.Lines">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding Lines}" AutomationProperties.AutomationId="ApiConfirm.Lines">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />

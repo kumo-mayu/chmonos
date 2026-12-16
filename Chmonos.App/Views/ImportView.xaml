@@ -747,7 +747,7 @@
                                                 </TextBlock>
                                             </DockPanel>
 
-                                            <ItemsControl ItemsSource="{Binding Candidates}" Margin="14,6,0,0">
+                                            <ItemsControl Focusable="False" ItemsSource="{Binding Candidates}" Margin="14,6,0,0">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Grid Margin="0,0,0,5">

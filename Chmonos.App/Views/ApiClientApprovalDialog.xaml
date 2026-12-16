@@ -315,7 +315,7 @@
                 <!-- 起動のコマンドの引数。1行ずつ並べ、引数の途中では折り返さない（「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断 2026-12-01）。実行ファイルは上と同じ物なので繰り返さない -->
                 <StackPanel Visibility="{Binding HasLaunchArgs, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="起動のコマンドの引数" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
-                    <ItemsControl ItemsSource="{Binding LaunchArgLines}" AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine">
+                    <ItemsControl Focusable="False" ItemsSource="{Binding LaunchArgLines}" AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた。2026-12-03） -->

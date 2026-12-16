@@ -1196,7 +1196,7 @@
                                        AutomationProperties.AutomationId="Settings.ApiClientsEmpty"
                                        Text="許可したソフトはありません。ソフトが許可を求めると、確認のウィンドウが開きます。"
                                        Visibility="{Binding HasApiClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                            <ItemsControl ItemsSource="{Binding ApiClients}" Margin="0,0,0,6">
+                            <ItemsControl Focusable="False" ItemsSource="{Binding ApiClients}" Margin="0,0,0,6">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ApiClientRow}">
                                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
@@ -1232,7 +1232,7 @@
                                                                 AutomationProperties.Name="{Binding Name, StringFormat={}{0}の変更する操作をすべて外す}"
                                                                 Command="{Binding ClearAllScopesCommand}" />
                                                     </StackPanel>
-                                                    <ItemsControl ItemsSource="{Binding Scopes}">
+                                                    <ItemsControl Focusable="False" ItemsSource="{Binding Scopes}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
                                                                 <WrapPanel />
@@ -1250,7 +1250,7 @@
                                                     <!-- 知らせる操作（plan 44）。データを変えないので、変更のチェックとは行を分ける。
                                                          許可は1つ（watch）なので「すべて許可・すべて外す」は置かない -->
                                                     <TextBlock Text="知らせる操作" Style="{StaticResource Caption}" Margin="0,2,0,3" />
-                                                    <ItemsControl ItemsSource="{Binding Watches}">
+                                                    <ItemsControl Focusable="False" ItemsSource="{Binding Watches}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
                                                                 <WrapPanel />
@@ -1283,7 +1283,7 @@
                                                                 <TextBlock Text="{Binding Title}" Style="{StaticResource Caption}" />
                                                             </Expander.Header>
                                                             <StackPanel Margin="22,4,0,0">
-                                                                <ItemsControl ItemsSource="{Binding Lines}">
+                                                                <ItemsControl Focusable="False" ItemsSource="{Binding Lines}">
                                                                     <ItemsControl.ItemTemplate>
                                                                         <DataTemplate DataType="{x:Type vm:PluginMenuApprovalLine}">
                                                                             <StackPanel Margin="0,0,0,6">
@@ -1372,7 +1372,7 @@
                                 許可を取り消したソフトの情報。取り消しても値は残すので、情報が残っている間は行を残す（名前・情報の量・「情報を消す」だけ）。
                                 名前は宣言のソフト名（無ければ表示名、名前空間）
                             -->
-                            <ItemsControl ItemsSource="{Binding ApiExtensionLeftovers}" Margin="0,0,0,6">
+                            <ItemsControl Focusable="False" ItemsSource="{Binding ApiExtensionLeftovers}" Margin="0,0,0,6">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ApiExtensionLeftoverRow}">
                                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
@@ -1475,7 +1475,7 @@
                                                AutomationProperties.AutomationId="Settings.ApiBlockedEmpty"
                                                Text="止めているソフトはありません。"
                                                Visibility="{Binding HasApiBlockedClients, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
-                                    <ItemsControl ItemsSource="{Binding ApiBlockedClients}" Margin="0,2,0,6">
+                                    <ItemsControl Focusable="False" ItemsSource="{Binding ApiBlockedClients}" Margin="0,2,0,6">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:ApiBlockedRow}">
                                                 <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,8">
@@ -1512,7 +1512,7 @@
                                                            NoticeText="{Binding ApiOriginNotice}" NoticeIsWarning="True"
                                                            AddCommand="{Binding AddApiOriginCommand}"
                                                            SubmitCommand="{Binding AddApiOriginCommand}" />
-                                    <ItemsControl ItemsSource="{Binding ApiOrigins}" Margin="0,8,0,0">
+                                    <ItemsControl Focusable="False" ItemsSource="{Binding ApiOrigins}" Margin="0,8,0,0">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type vm:ApiOriginRow}">
                                                 <Grid Margin="0,0,0,6">
