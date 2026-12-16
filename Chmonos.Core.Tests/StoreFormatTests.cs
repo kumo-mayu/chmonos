@@ -191,6 +191,22 @@ public class StoreFormatTests : IDisposable
         Assert.Equal(newer, File.ReadAllText(paths.UnityPackageFile(hash)));
     }
 
+    /// <summary>手で直した控えの "packages": null で投げず、空として読む（投げると読み手の catch に掛からず抜けていた）</summary>
+    [Fact]
+    public void unitypackageの控えのpackagesがnullなら空として読む()
+    {
+        var paths = new AppPaths(_root);
+        var store = new UnityPackagePathStore(paths);
+        var hash = new string('b', 64);
+        Directory.CreateDirectory(Path.GetDirectoryName(paths.UnityPackageFile(hash))!);
+        File.WriteAllText(paths.UnityPackageFile(hash), $"{{\"formatVersion\": {StoreFormat.Current}, \"packages\": null}}");
+
+        var loaded = store.Load(hash);
+
+        Assert.NotNull(loaded);
+        Assert.Empty(loaded);
+    }
+
     // --- 保存先ごとの版 ---
 
     [Fact]

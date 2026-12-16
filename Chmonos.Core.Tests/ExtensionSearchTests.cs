@@ -138,6 +138,29 @@ public sealed class ExtensionSearchTests : IDisposable
         Assert.False(Indexed("tags")!.IsFilled("9600004"));
     }
 
+    /// <summary>付け直した欄の裏の読み込みが予期しない例外で止まっても、失敗の印を付ける（「読み込んでいます」のままにしない）</summary>
+    [Fact]
+    public async Task 付け直した欄の読み込みが予期しない例外で止まっても_失敗の印を付ける()
+    {
+        await SeedAndLoadAsync();
+        await DeclareAsync(Fields(polySearch: false));
+        Assert.Null(Indexed("poly"));
+
+        Repo.AfterSearchIndexRead = _ => throw new InvalidOperationException("作り物の予期しない例外");
+        var failed = new TaskCompletionSource();
+        Repo.SearchIndex.Loaded += () =>
+        {
+            if (Indexed("poly") is { IsFailed: true })
+            {
+                failed.TrySetResult();
+            }
+        };
+        await DeclareAsync(Fields());
+        await failed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.False(Indexed("poly")!.IsLoaded);
+    }
+
     [Fact]
     public async Task 起動の読み込みの途中に書いた値を_古い値で上書きしない()
     {

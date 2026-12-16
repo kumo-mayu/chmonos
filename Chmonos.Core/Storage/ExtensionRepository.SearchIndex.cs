@@ -183,8 +183,9 @@ public sealed partial class ExtensionRepository
 
             await MarkFilledAsync(ns, fields);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception exception)
         {
+            // 捨てられた Task.Run の中なので、型を絞ると予期しない例外では印が付かず、画面が「読み込んでいます」のまま止まる
             await MarkFillFailedAsync(ns, fields, exception);
         }
     }
