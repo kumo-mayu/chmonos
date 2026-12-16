@@ -513,24 +513,24 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
         if (DeclaredItem(book, clientId, menuId, where) is not { } item)
         {
-            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+            return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
         }
 
         if (IsLaunchWaiting(clientId))
         {
-            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+            return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
         }
 
         var reason = PluginMenus.CheckItem(item, spot, snapshot);
         if (!reason.IsOk)
         {
-            return PluginLaunchHoldResult.Refused(client.Name, reason);
+            return PluginLaunchHoldResult.Refused(client.ShownName, reason);
         }
 
         var answers = await Task.Run(() => PluginMenuAsks.Answers(item.Ask, spot, snapshot, picks));
         if (item.Ask is not null && answers is null)
         {
-            return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.AskChanged));
+            return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.AskChanged));
         }
 
         var pressed = await Task.Run(() => PluginMenus.Pressed(item, spot, snapshot, answers));
@@ -541,14 +541,14 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）。聞いた項目は、聞いた時と同じ宣言の時だけ
             if (_book is not { } now || !StillDeclared(now, clientId, menuId, where, item))
             {
-                return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+                return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
             }
 
             // 詰める間に別の押しが起動待ちを持った
             var subscriber = SubscriberOf(clientId);
             if (subscriber.Launch is { } held && !Expired(held))
             {
-                return PluginLaunchHoldResult.Refused(client.Name, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
+                return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.LaunchWaiting));
             }
 
             subscriber.Launch?.Delivered.TrySetResult(null);
@@ -556,7 +556,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         }
 
         Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目を、起動を待って送る（{where}・{spot.Count}件）");
-        return new PluginLaunchHoldResult(true, client.Name, PluginMenuReason.Ok, delivered.Task);
+        return new PluginLaunchHoldResult(true, client.ShownName, PluginMenuReason.Ok, delivered.Task);
     }
 
     /// <summary>
@@ -735,7 +735,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             }
 
             var reason = responding || launches ? FirstReason(entries) : new PluginMenuReason(PluginMenuBlock.NotResponding);
-            result.Add(new PluginMenuSoftware(client.Id, client.Name, reason, entries, launches));
+            result.Add(new PluginMenuSoftware(client.Id, client.ShownName, reason, entries, launches));
         }
 
         return result;
@@ -793,25 +793,25 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
         if (DeclaredItem(book, clientId, menuId, where) is not { } item)
         {
-            return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+            return new PluginMenuSendResult(false, 0, client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
         }
 
         if (!IsResponding(clientId))
         {
-            return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.NotResponding));
+            return new PluginMenuSendResult(false, 0, client.ShownName, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
         var reason = PluginMenus.CheckItem(item, spot, snapshot);
         if (!reason.IsOk)
         {
-            return new PluginMenuSendResult(false, 0, client.Name, reason);
+            return new PluginMenuSendResult(false, 0, client.ShownName, reason);
         }
 
         // 答えの無い・合わない押しは積まない（ソフトは ask を書いたなら答えが来ると当てにしている）
         var answers = await Task.Run(() => PluginMenuAsks.Answers(item.Ask, spot, snapshot, picks));
         if (item.Ask is not null && answers is null)
         {
-            return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.AskChanged));
+            return new PluginMenuSendResult(false, 0, client.ShownName, new PluginMenuReason(PluginMenuBlock.AskChanged));
         }
 
         // 千件の詳細を作ると数十ms かかり得るので、画面のスレッドの外で詰める
@@ -824,7 +824,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             // 詰める間に取り消された・止めた・宣言から外れた（錠の前の確かめと同じ物を見直す）
             if (_book is not { } now || !StillDeclared(now, clientId, menuId, where, item))
             {
-                return new PluginMenuSendResult(false, 0, client.Name, new PluginMenuReason(PluginMenuBlock.Gone));
+                return new PluginMenuSendResult(false, 0, client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
             }
 
             var subscriber = SubscriberOf(clientId);
@@ -843,7 +843,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
         // ログには名前と数だけ（商品 ID・パスは書かない。中身をログに残さない決まり）
         Core.Diagnostics.AppLog.Note("外から使う API", $"ソフト「{client.Name}」の項目を押した（{where}・{spot.Count}件）");
-        return new PluginMenuSendResult(true, seq, client.Name, PluginMenuReason.Ok);
+        return new PluginMenuSendResult(true, seq, client.ShownName, PluginMenuReason.Ok);
     }
 
     /// <summary>
@@ -877,7 +877,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             }
         }
 
-        MenuResult?.Invoke(new PluginMenuResult(client.Id, client.Name, seq, ok, text));
+        MenuResult?.Invoke(new PluginMenuResult(client.Id, client.ShownName, seq, ok, text));
         return new PluginResultAnswer(seq, ok, text);
     }
 

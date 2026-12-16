@@ -105,6 +105,9 @@ public static class PluginManifestUpdates
             Namespace = manifest.Namespace,
             Launch = LaunchOf(row, manifest, change, exePath, fingerprint),
             LaunchRemoved = LaunchRemovedAfter(row, manifest, change),
+
+            // 版は一覧に出すだけなので、変わっても聞かずに書く
+            Version = manifest.Version,
         };
     }
 
@@ -164,5 +167,6 @@ public static class PluginManifestUpdates
             && string.Equals(a.ExePath, b.ExePath, StringComparison.OrdinalIgnoreCase)
             && string.Equals(a.Origin, b.Origin, StringComparison.OrdinalIgnoreCase)
             && SameLaunch(a.Launch, b.Launch)
-            && a.LaunchRemoved == b.LaunchRemoved;
+            && a.LaunchRemoved == b.LaunchRemoved
+            && string.Equals(a.Version, b.Version, StringComparison.Ordinal);
 }

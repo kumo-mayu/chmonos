@@ -146,7 +146,7 @@ internal sealed partial class ApiClientRequests
             throw new QueryException(503, "approvalUnavailable", UnavailableMessage);
         }
 
-        var info = new ApiConfirmRequestInfo(row?.Name ?? caller.Label, row?.ExePath, row?.Origin, heading, lines, CanTrust: row is not null);
+        var info = new ApiConfirmRequestInfo(row?.ShownName ?? caller.Label, row?.ExePath, row?.Origin, heading, lines, CanTrust: row is not null);
         lock (_lock)
         {
             ForgetConfirms();

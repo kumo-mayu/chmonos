@@ -31,6 +31,34 @@ public sealed record ApiClientList
     /// 今ある控えに無い欄なので、読むときは null を空として受け、許しの行にあって記録に無い名前空間は行から埋める（<see cref="ApiNamespaceOwners.Effective"/>）
     /// </summary>
     public IReadOnlyList<ApiNamespaceOwner> NamespaceOwners { get; init; } = [];
+
+    /// <summary>
+    /// 同じ名前の中で最後に振った番号（<see cref="ApiClientRecord.NameNumber"/>）。行を取り消しても番号を使い回さないために、行とは別に控える
+    /// （「〇〇 2」を取り消した後の「別のソフトとして許す」が、また「〇〇 2」になると取り違える）。
+    /// 今ある控えに無い欄なので、読むときは null を空として受ける（形式の版は上げない）
+    /// </summary>
+    public IReadOnlyList<ApiClientNameNumber> NameNumbers { get; init; } = [];
+
+    /// <summary>
+    /// <paramref name="name"/> の次の番号を振った後の控え（錠の中で呼ぶ）。番号の無い最初の行を 1 と数え、控えた最後の番号と今の行の番号の大きい方の次。
+    /// </summary>
+    public (ApiClientList List, int Number) NextNameNumber(string name)
+    {
+        var numbers = (NameNumbers ?? []).Where(entry => entry is not null).ToList();
+        var last = numbers.FirstOrDefault(entry => string.Equals(entry.Name, name, StringComparison.Ordinal))?.Last ?? 1;
+        var live = (Clients ?? []).Where(client => client is not null && string.Equals(client.Name, name, StringComparison.Ordinal))
+            .Select(client => client.NameNumber ?? 1).DefaultIfEmpty(1).Max();
+        var next = Math.Max(last, live) + 1;
+        return (this with { NameNumbers = [.. numbers.Where(entry => !string.Equals(entry.Name, name, StringComparison.Ordinal)), new ApiClientNameNumber { Name = name, Last = next }] }, next);
+    }
+}
+
+/// <summary>同じ名前の中で最後に振った番号1つ。</summary>
+public sealed record ApiClientNameNumber
+{
+    public string Name { get; init; } = string.Empty;
+
+    public int Last { get; init; }
 }
 
 /// <summary>名前空間の持ち主（今か前）1つ。トークンは無い。</summary>
@@ -277,6 +305,28 @@ public sealed record ApiClientRecord
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ShowAdultToAi { get; init; }
+
+    /// <summary>
+    /// 同じ名前の中の番号（人が許しの窓で「別のソフトとして許す」を選んだ行だけ 2・3…。最初の行と普段の行は null）。
+    /// 許した時に決めて後から変えない（片方を取り消しても付け直さない。名前を変えた時だけ、変えた先の名前で振り直す）。
+    /// 今ある控えに無い欄なので、無ければ null として読む（形式の版は上げない）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? NameNumber { get; init; }
+
+    /// <summary>
+    /// manifest に書いたソフトの版（設定の一覧に出すだけ。書いていなければ null）。送り直しで変われば聞かずに書き直す。
+    /// 今ある控えに無い欄なので、無ければ null として読む（形式の版は上げない）
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Version { get; init; }
+
+    /// <summary>人に見せる名前（番号があれば「〇〇 2」）。算出できるので控えに書かない。</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string ShownName => ShownNameOf(Name, NameNumber);
+
+    /// <summary>人に見せる名前を作る所（画面・窓・バーの文言はすべてここを通す）。</summary>
+    public static string ShownNameOf(string name, int? number) => number is { } n ? $"{name} {n}" : name;
 
     /// <summary>このソフトか（名前・exe・オリジンが同じ）。</summary>
     public bool IsSame(string name, string? exePath, string? origin)
