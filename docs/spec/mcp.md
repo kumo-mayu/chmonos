@@ -126,7 +126,7 @@
 | `rename_modification` | `PUT /v1/modifications/{id}/name` |
 | `duplicate_modification` | `POST …/{id}/duplicate`（`name`・`avatar_id` は省ける） |
 | `delete_modifications` | `POST /v1/modifications/delete`（`ids` 200件まで。確認の窓） |
-| `add_modification_image` | `path`（完全なパス）を**通訳が読み**、`POST …/{id}/images` にバイトで送る（20MB まで。読む前に大きさを見る） |
+| `add_modification_image` | `path`（完全なパス）を**通訳が読み**、`POST …/{id}/images` にバイトで送る（20MB まで。読む前に大きさを見る）。`\\`・`//` で始まるパス（UNC・`\\?\`）と画像の拡張子でない物は読む前に断る（`edit_avatar_base` の `set_image` も同じ。API の `PUT …/{id}/unity-project` も `\\` で始まる道を断る） |
 | `remove_modification_images` | `POST …/{id}/images/remove`（`names`。確認の窓） |
 | `move_modification_image` | `POST …/{id}/images/move`（`name`・`delta`） |
 | `get_confirm` | `GET /v1/confirms/{confirm_id}`（読むだけ。種類は要らない） |

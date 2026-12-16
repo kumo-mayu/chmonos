@@ -187,6 +187,9 @@ public sealed class ApiCurationTests
 
         Assert.Equal("notUnityProject", await CodeOf(await PutAsync(client, $"/v1/modifications/{id}/unity-project",
             JsonSerializer.Serialize(new { path = Path.GetDirectoryName(project) }))));
+        // \\ で始まる道は、在る所を指していても Assets を見る前に断る（UNC なら見るだけで別の PC へ繋ぎに行く）
+        Assert.Equal("notUnityProject", await CodeOf(await PutAsync(client, $"/v1/modifications/{id}/unity-project",
+            JsonSerializer.Serialize(new { path = @"\\?\" + project }))));
         Assert.Equal(HttpStatusCode.OK, (await PutAsync(client, $"/v1/modifications/{id}/unity-project", JsonSerializer.Serialize(new { path = project }))).StatusCode);
         Assert.Equal(project, (await app.Store.Modifications.LoadAsync(id))!.UnityProject);
 

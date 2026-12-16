@@ -21,6 +21,13 @@ internal sealed record Tool(
         var answer = await call;
         return answer.Failed ? throw new ToolProblemException(answer.Problem!) : answer.Body;
     }
+
+    /// <summary>
+    /// AI が渡したパスが、ネットワークやデバイスの道（<c>\\</c>・<c>//</c> で始まる。UNC・<c>\\?\UNC\</c>・<c>\\.\</c>）か。
+    /// ファイルに触る前に断る：有るかを見るだけでも別の PC へ繋ぎに行き、Windows の資格情報を渡してしまう
+    /// </summary>
+    public static bool IsNetworkOrDevicePath(string path)
+        => path.Length >= 2 && path[0] is '\\' or '/' && path[1] is '\\' or '/';
 }
 
 /// <summary>道具が答えられない理由（Chmonos が動いていない・許されていない・API が断った）。AI に渡す文を持つ。</summary>
