@@ -11,8 +11,7 @@
         <DockPanel>
             <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
-                <Button Content="← 一覧に戻る" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="20,4"
-                        BorderThickness="0" Background="Transparent"
+                <Button Style="{StaticResource BorderlessButton}" Content="← 一覧に戻る" Command="{Binding BackCommand}" HorizontalAlignment="Left" Margin="20,4"
                         AutomationProperties.AutomationId="RightPaneBack"
                         ToolTip="右の欄を、商品を開く前の一覧に戻します。" />
             </Border>

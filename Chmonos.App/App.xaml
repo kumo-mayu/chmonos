@@ -524,6 +524,17 @@
         </Style>
 
         <!--
+            枠なし・透明のボタン（上のバーの「← ○○に戻る」・札や行の端の × など。docs/spec/ui-rules.md「戻る」）。
+            土台の型は枠の太さを 1 に決め打ちしているので、BorderThickness="0" だけ書いても BorderStrong の枠が出る。枠の色を透明にして消す。
+            乗せたときの地（SurfaceAlt）とフォーカスの枠は土台のまま
+        -->
+        <Style x:Key="BorderlessButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <!--
             **消す・初期に戻す・外す操作のボタン**（V4。ユーザ判断 2026-09-20 で改変の「削除」から始め、2026-10-05 に
             「戻せるかに関わらず赤」へ広げた。対象と例外は docs/spec/ui-rules.md）。同じ強さの操作が普通の顔で並ぶと見分けられなかった。
             色は「見つからない」と同じ異常の色（`Bad`）に揃える
@@ -662,7 +673,7 @@
             透明な間にマウスで押せると、見えないボタンで札が消えるので、出ているときだけマウスを受ける。
             条件の「札」は、いちばん近い Border（PressableBorder も含む）。中の × やボタンにフォーカスが移っても、札の中にある間は消えない
         -->
-        <Style x:Key="RevealOnHoverOrFocusButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style x:Key="RevealOnHoverOrFocusButton" TargetType="Button" BasedOn="{StaticResource BorderlessButton}">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="FocusVisualStyle" Value="{StaticResource SmallFocusVisual}" />

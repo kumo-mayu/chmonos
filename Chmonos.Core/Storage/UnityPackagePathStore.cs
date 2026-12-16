@@ -85,7 +85,13 @@ public sealed class UnityPackagePathStore(AppPaths paths)
 
         try
         {
-            return JsonStore.Read<UnityPackagePathsFile>(paths.UnityPackageFile(hash))?.Packages
+            if (JsonStore.Read<UnityPackagePathsFile>(paths.UnityPackageFile(hash)) is not { } file)
+            {
+                return null;
+            }
+
+            // 手で直した控えの "packages": null は空として受ける（ToDictionary が投げると下の catch に掛からず、読み手まで抜ける）
+            return (file.Packages ?? [])
                 .ToDictionary(
                     pair => pair.Key,
                     // 手で直した控えの欠けた一覧（null）は空として受ける

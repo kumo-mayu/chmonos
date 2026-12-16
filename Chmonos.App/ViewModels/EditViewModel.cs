@@ -207,7 +207,17 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     public ItemViewModel? ItemPage
     {
         get => _itemPage;
-        private set => SetField(ref _itemPage, value);
+        private set
+        {
+            var leaving = _itemPage;
+            if (SetField(ref _itemPage, value))
+            {
+                // 次の商品へ進んだ・終えたら、前のページはもう出ない。待っている書き込みを今書き、見張りの購読などを外させる
+                // （組み込んだページは主画面の今の画面にならないので、伝えないと聞き続ける）
+                leaving?.FlushPendingWritesAsync().Forget();
+                leaving?.OnLeaving();
+            }
+        }
     }
 
     /// <summary>中に組み込んだ商品ページの待っている保存を拾う。</summary>
@@ -1291,6 +1301,9 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
         _hasLeft = true;
         StopReturnTimer();
         _services.EditGate.EndEdit(this);
+
+        // 中に組み込んだ商品ページは主画面からは見えないので、自分が伝える
+        ItemPage?.OnLeaving();
     }
 
     private void OnReturnTick(object? sender, EventArgs e)

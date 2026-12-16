@@ -122,6 +122,25 @@ public sealed class McpWriteToolTests : IAsyncLifetime
         Assert.Equal(1, CommandCount());
     }
 
+    /// <summary>ネットワークの道（UNC など）と画像でないファイルは、読む前に断る（有るかを見るだけで別の PC へ繋ぎに行く・鍵などを送らない）</summary>
+    [Theory]
+    [InlineData(@"\\作り物のサーバ\共有\写真.png", "ネットワーク")]
+    [InlineData(@"\\?\UNC\作り物のサーバ\共有\写真.png", "ネットワーク")]
+    [InlineData(@"\\.\C:\写真.png", "ネットワーク")]
+    [InlineData("//作り物のサーバ/共有/写真.png", "ネットワーク")]
+    [InlineData(@"C:\作り物\秘密.txt", "画像ファイル")]
+    public async Task 写真は_ネットワークの道と画像でないファイルを読まずに断る(string path, string expected)
+    {
+        var client = await ConnectAsync();
+        _ = _harness.Approvals.ApproveNextAsync("organize");
+
+        var (isError, text) = await McpHarness.CallAsync(client, "add_modification_image", new { id = "mod-0001", path });
+
+        Assert.True(isError);
+        Assert.Contains(expected, text);
+        Assert.Equal(0, CommandCount());
+    }
+
     [Fact]
     public async Task 読むだけで許したトークンは_変える道具でつないでいるソフトで許すよう言う()
     {

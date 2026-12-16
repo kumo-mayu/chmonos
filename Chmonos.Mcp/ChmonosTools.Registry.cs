@@ -313,6 +313,11 @@ internal static partial class ChmonosTools
             throw new ToolArgumentException("image_path は完全なパスで渡してください。");
         }
 
+        if (Tool.IsNetworkOrDevicePath(path))
+        {
+            throw new ToolArgumentException("image_path はこの PC のドライブにある画像ファイル（C:\\… など）にしてください。ネットワークの場所は読みません。");
+        }
+
         var file = new FileInfo(path);
         if (!file.Exists)
         {

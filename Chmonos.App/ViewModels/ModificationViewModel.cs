@@ -284,6 +284,9 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public void OnLeaving() => _leaving.Cancel();
 
+    /// <summary>試験用：離れた（読み込みを取り消した）か。</summary>
+    internal bool HasLeft => _leaving.IsCancellationRequested;
+
     private string _status = string.Empty;
 
     public ModificationViewModel(
@@ -2210,15 +2213,42 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             return;
         }
 
-        await _services.Commands.ExecuteAsync(
-            new UiCommand.SetModificationMemberDetached(Record.Id, row.Member, detached));
+        if (await RunMemberCommandAsync(
+                new UiCommand.SetModificationMemberDetached(Record.Id, row.Member, detached),
+                detached ? $"「{row.Name}」を外せませんでした。" : $"「{row.Name}」を戻せませんでした。"))
+        {
+            MembersNotice.Set(
+                detached
+                    ? $"「{row.Name}」を外しました。「戻す」で元に戻せます。"
+                    : $"「{row.Name}」を戻しました。",
+                false);
+        }
 
-        MembersNotice.Set(
-            detached
-                ? $"「{row.Name}」を外しました。「戻す」で元に戻せます。"
-                : $"「{row.Name}」を戻しました。",
-            false);
         await ReloadAsync();
+    }
+
+    /// <summary>
+    /// 使ったものの行の書き込みを通し、できたかを返す。失敗（Failed・例外）は一覧の近くに警告で出す：
+    /// 結果を見ずに「しました」と出すと、書けていないのに済んだと読める
+    /// </summary>
+    private async Task<bool> RunMemberCommandAsync(UiCommand command, string failedText)
+    {
+        try
+        {
+            if (await _services.Commands.ExecuteAsync(command) is CommandResult.Failed failed)
+            {
+                MembersNotice.Set(failed.Message, true);
+                return false;
+            }
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            Core.Diagnostics.AppLog.Error("改変の使ったものを書き換える", exception);
+            MembersNotice.Set(failedText + Core.Services.FailureText.Cause(exception), true);
+            return false;
+        }
     }
 
     /// <summary>
@@ -2248,10 +2278,13 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             return;
         }
 
-        await _services.Commands.ExecuteAsync(
-            new UiCommand.RemoveModificationMember(Record.Id, row.Member));
+        if (await RunMemberCommandAsync(
+                new UiCommand.RemoveModificationMember(Record.Id, row.Member),
+                $"「{row.Name}」を削除できませんでした。"))
+        {
+            MembersNotice.Set($"「{row.Name}」を削除しました。", false);
+        }
 
-        MembersNotice.Set($"「{row.Name}」を削除しました。", false);
         await ReloadAsync();
     }
 

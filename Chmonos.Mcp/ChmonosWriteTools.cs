@@ -158,6 +158,17 @@ internal static class ChmonosWriteTools
             throw new ToolArgumentException("path は画像ファイルの完全なパス（C:\\… など）で渡してください。");
         }
 
+        if (Tool.IsNetworkOrDevicePath(path))
+        {
+            throw new ToolArgumentException("path はこの PC のドライブにある画像ファイル（C:\\… など）にしてください。ネットワークの場所は読みません。");
+        }
+
+        // 画像でないファイル（鍵や設定など）を読んで送らない。拡張子の線は画面へのドロップと同じ
+        if (!Core.Services.DropRouting.LooksLikeImage(path))
+        {
+            throw new ToolArgumentException("path は画像ファイル（png・jpg・webp・gif・bmp）にしてください。");
+        }
+
         var visibility = await VisibleAsync(call, [id]);
 
         // 通訳の中で読む（API はバイトで受ける。パスで受けると、どのソフトにも使う人のファイルを Chmonos に読ませる口になる。

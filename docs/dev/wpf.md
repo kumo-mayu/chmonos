@@ -5,7 +5,8 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
 ## 見た目
 
 - 暗黙の `Button` スタイルは `ContentPresenter` の中央揃え・`BorderThickness="1"`・`Height=32` を持っている。
-  枠の太さは上書きしても効かない（左の色の帯のような飾りは中身の側に置く）。高さを中身に合わせたいときは `Height="Auto"` を明示する
+  枠の太さは上書きしても効かない（左の色の帯のような飾りは中身の側に置く）。高さを中身に合わせたいときは `Height="Auto"` を明示する。
+  枠なし・透明のボタン（戻る・札の × など）は `BorderThickness="0"` ではなく `Style="{StaticResource BorderlessButton}"` で書く（枠の色の既定 `BorderStrong` が残り 1px の枠が出る。`BorderlessButtonTests` が見張る）
 - 暗黙の `Button` の型を写して色だけ変えない（写すと土台を直しても届かない）。乗せたときの地・枠の色は添付プロパティ `ButtonColors.HoverBackground`・`HoverBorderBrush` を `BasedOn` したスタイルで差し替える（`PrimaryButton`。2026-11-10）
 - **字の大きさは段の資源を使う**（ユーザ判断 2026-11-10。`App.xaml` の `FontSize*`）：札 `FontSizeBadge` 10・注記 `FontSizeCaption` 11・小さめの本文 `FontSizeSmall` 12・本文 `FontSizeBody` 13（TextBlock の既定）・見出し `FontSizeHeading` 14・画面の題 `FontSizeTitle` 20。
   新しく書く所と、用事で触った画面から寄せる（直書きが 10〜14 に9段あった。全画面をいっぺんには寄せない）。段に無い 10.5・11.5・12.5 は、触ったときに役目で近い段へ寄せる。決まった型（`SmallButton` の 11.5 など）は型の中で直す

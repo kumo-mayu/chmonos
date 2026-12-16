@@ -68,8 +68,7 @@
             <Grid Margin="20,9">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- 改変の画面の右側に組み込んだときは出さない。左の一覧が行き来の役をする -->
-                    <Button Content="{Binding BackText}" Command="{Binding BackCommand}"
-                            BorderThickness="0" Background="Transparent"
+                    <Button Style="{StaticResource BorderlessButton}" Content="{Binding BackText}" Command="{Binding BackCommand}"
                             Visibility="{Binding ShowsBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <!-- アバターは右の列の「改変の名前」の上へ移した（ユーザ指示 2026-09-14） -->
                 </StackPanel>

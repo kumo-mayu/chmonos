@@ -176,7 +176,11 @@ internal static partial class ApiEndpoints
             await GuardModificationAsync(writer, state, context, id);
             // 検索の条件「Unity プロジェクト」が照らすときと同じ正規化（Unity の API-GAPS 3-11）
             var path = UnityProjectPath.Normalize(body.Path);
-            if (path is not null && (!Path.IsPathFullyQualified(path) || !Directory.Exists(Path.Combine(path, "Assets"))))
+            // ネットワークの道（\\ や // で始まる）は、Assets が有るかを見る前に断る（見るだけで別の PC へ繋ぎに行き、資格情報を渡す）
+            if (path is not null
+                && (!Path.IsPathFullyQualified(path)
+                    || path.Length >= 2 && path[0] is '\\' or '/' && path[1] is '\\' or '/'
+                    || !Directory.Exists(Path.Combine(path, "Assets"))))
             {
                 throw QueryException.Invalid("notUnityProject", "path には Unity プロジェクトのフォルダ（中に Assets がある所）を完全なパスで書いてください。");
             }

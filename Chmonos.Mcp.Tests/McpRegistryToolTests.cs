@@ -108,6 +108,14 @@ public sealed class McpRegistryToolTests : IAsyncLifetime
         (isError, text) = await McpHarness.CallAsync(client, "edit_avatar_base", new { action = "set_image", name = "作り物の素体", image_path = "画像.txt" });
         Assert.True(isError);
         Assert.Contains("png", text);
+
+        // ネットワークの道は、有るかを見る前に断る（見るだけで別の PC へ繋ぎに行く）
+        foreach (var unc in new[] { @"\\作り物のサーバ\共有\画像.png", @"\\?\UNC\作り物のサーバ\共有\画像.png" })
+        {
+            (isError, text) = await McpHarness.CallAsync(client, "edit_avatar_base", new { action = "set_image", name = "作り物の素体", image_path = unc });
+            Assert.True(isError);
+            Assert.Contains("ネットワーク", text);
+        }
     }
 
     [Fact]

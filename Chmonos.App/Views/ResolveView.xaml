@@ -122,8 +122,7 @@
                     <!-- 戻る（V3）。統計・取り込み・フォルダから飛んで来られるのに、戻る道が無かった -->
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left"
                                 Visibility="{Binding Main.CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <Button Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}"
-                                BorderThickness="0" Background="Transparent" />
+                        <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
                         <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     </StackPanel>
                     <TextBlock Text="未確定" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
@@ -159,7 +158,7 @@
                     <TextBlock Text="{Binding SettledText}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
                     <!-- 正しく結び付いたかを、その場で商品ページで確かめる（動線の点検 D3）。主役は「登録したものを編集する」なので、字だけの控えめなボタンにする（2026-12-11・設計 A） -->
-                    <Button Content="最後に登録した商品を開く" Margin="0,0,8,0" BorderThickness="0" Background="Transparent" FontSize="12"
+                    <Button Style="{StaticResource BorderlessButton}" Content="最後に登録した商品を開く" Margin="0,0,8,0" FontSize="12"
                             Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Command="{Binding OpenLastSettledCommand}"
                             AutomationProperties.AutomationId="ResolveOpenLastSettled"
                             ToolTip="最後に登録した商品のページを開きます。" />
