@@ -7,9 +7,11 @@
     2. 自分の manifest（名前・権限・メニュー・起動のしかた）を送る
        - 初回（トークンが控えに無い・使えない時）：POST /v1/clients/request に manifest を送る。
          Chmonos に「APIの利用の許可」の窓が出て、許されるとトークンを受け取り、
-         %LOCALAPPDATA%\ChmonosPluginSample\tokens.json に保存先ごとに控える（メニューと起動もこの窓でまとめて許される）
+         %LOCALAPPDATA%\ChmonosPluginSample\tokens.json に保存先ごとに控える（メニューと起動もこの窓でまとめて許される。
+         同じ名前の別のソフトの分も並べて持つ）
        - 2回目から：控えたトークンで PUT /v1/clients/me/manifest に同じ manifest を送る。
-         同じなら 200 で黙って通り、変わった所があれば 202 で Chmonos が人に聞く
+         同じなら 200 で黙って通り、変わった所があれば 202 で Chmonos が人に聞く。
+         別の場所の pwsh・台本の物なら 409 otherProgram で断られるので、そのトークンは残したまま許可を求め直す
     3. 商品の右クリックと複数選択の帯の「プラグイン ▸ Chmonos の見本」の項目が押されるのを待ち、
        押されたら次をして、結果を Chmonos の下の帯に返す
        - 「商品名をコピー」：選んだ商品の名前を1行ずつクリップボードへ
@@ -75,34 +77,73 @@ function Send-Json([string]$Uri, [string]$Method, [hashtable]$Headers, [string]$
     Invoke-RestMethod $Uri -Method $Method -Headers $Headers -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($Json))
 }
 
+# 控えの形は { 保存先: [トークン, …] }（SDK の sdk/python/chmonos.py・sdk/csharp/ChmonosClient.cs と同じ）。
+# 同じ名前の別のソフト（置き場所の違う同じ台本など）のトークンも並ぶ。前の形（保存先ごとに1つの文字列）も読む
 function Read-Tokens {
-    if (Test-Path $TokenFile) { return Get-Content $TokenFile -Raw | ConvertFrom-Json -AsHashtable }
-    return @{}
+    if (-not (Test-Path $TokenFile)) { return @{} }
+    try { $read = Get-Content $TokenFile -Raw | ConvertFrom-Json -AsHashtable } catch { return @{} }
+    if ($read -isnot [hashtable]) { return @{} }
+    return $read
+}
+
+function Get-TokensHere($StoreRoot) {
+    return @((Read-Tokens)[$StoreRoot] | Where-Object { $_ -is [string] -and $_ })
+}
+
+# 書く直前に読み直す（同じ名前の別のソフトが間に足したトークンを消さない）。
+# JSON は自分でつなぐ（ConvertTo-Json は要素が1つ・空の配列の形を崩すことがあるため。docs/dev/powershell.md）
+function Update-Tokens($StoreRoot, [string[]]$Remove, [string]$Add) {
+    $tokens = Read-Tokens
+    $here = @(Get-TokensHere $StoreRoot | Where-Object { $_ -notin $Remove -and $_ -ne $Add })
+    if ($Add) { $here += $Add }
+    $tokens[$StoreRoot] = $here
+    $json = '{' + (($tokens.Keys | ForEach-Object {
+        $list = @($tokens[$_] | Where-Object { $_ -is [string] -and $_ } | ForEach-Object { ConvertTo-Json -InputObject ([string]$_) -Compress })
+        (ConvertTo-Json -InputObject ([string]$_) -Compress) + ':[' + ($list -join ',') + ']'
+    }) -join ',') + '}'
+    New-Item -ItemType Directory -Force (Split-Path $TokenFile) | Out-Null
+    Set-Content $TokenFile $json -Encoding utf8
+}
+
+# 誤りの答えの code（本文の JSON。読めなければ null）
+function Get-ErrorCode($ErrorRecord) {
+    try { return ($ErrorRecord.ErrorDetails.Message | ConvertFrom-Json).code } catch { return $null }
 }
 
 # トークンを返す。控えがあれば、それで manifest を送り直す（2回目から）。
-# 控えが無い・使えない（401・403）ときと -Fresh のときは、窓で許してもらって取り直す（初回）
+# 控えが無い・使えない（401・403）・どれも別のソフトの物（409 otherProgram）のときと -Fresh のときは、窓で許してもらって取り直す（初回）
 function Get-Token($Base, $StoreRoot, [switch]$Fresh) {
-    $tokens = Read-Tokens
-    if (-not $Fresh -and $tokens[$StoreRoot]) {
-        $token = $tokens[$StoreRoot]
-        try {
-            $sent = Send-Json "$Base/v1/clients/me/manifest" Put @{ Authorization = "Bearer $token" } ('{"manifest":' + $Manifest + '}')
+    $dead = @()
+    if (-not $Fresh) {
+        foreach ($token in Get-TokensHere $StoreRoot) {
+            try {
+                $sent = Send-Json "$Base/v1/clients/me/manifest" Put @{ Authorization = "Bearer $token" } ('{"manifest":' + $Manifest + '}')
+            }
+            catch {
+                $status = $_.Exception.Response.StatusCode.value__
+                # 同じ名前の別のソフト（置き場所が変わる前のこの台本も）のトークン：飛ばすだけで消さない
+                # （消すと相手が次に動いた時に同じ事が起き、互いに許可の窓を出し合う）
+                if ($status -eq 409 -and (Get-ErrorCode $_) -eq 'otherProgram') { continue }
+                # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す。ほかの誤りは上へ
+                if ($status -ne 401 -and $status -ne 403) { throw }
+                $dead += $token
+                continue
+            }
+            if ($dead) { Update-Tokens $StoreRoot $dead $null }
             # 200 は同じ（または聞かずに通る変更）。202 は変わった所があり Chmonos が人に聞いている（許すまでは前の内容のまま）
             if ($sent.state -eq 'pending') { Write-Host 'Chmonos の許可の窓で、変わった所を確かめて［許可］を押してください（許すまでは前の内容のままです）。' }
             elseif ($sent.state -eq 'denied') { Write-Host 'manifest の変更は反映されませんでした（もう一度動かすと聞き直されます）。' }
             return $token
         }
-        catch {
-            $status = $_.Exception.Response.StatusCode.value__
-            # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えを捨てて求め直す。ほかの誤りは上へ
-            if ($status -ne 401 -and $status -ne 403) { throw }
+        if ($dead) {
+            Update-Tokens $StoreRoot $dead $null
             Write-Host '控えたトークンが使えません。もう一度許可を求めます。'
         }
     }
 
     Write-Host 'Chmonos に許可を求めています。Chmonos の窓で［許可］を押してください。'
-    # 初回は窓を必ず出す（トークンの無い求めを黙って通さないため）ので、manifest が前と同じでも聞かれる
+    # 初回は窓を必ず出す（トークンの無い求めを黙って通さないため）ので、manifest が前と同じでも聞かれる。
+    # 置き場所を変えた後なら、窓で前のソフトと置き換えるか、別のソフトとして許すかを選ぶ
     $ask = Send-Json "$Base/v1/clients/request" Post @{} ('{"manifest":' + $Manifest + '}')
     do {
         $result = Send-Json "$Base/v1/clients/request/result" Post @{} ('{"requestId":"' + $ask.requestId + '","wait":25}')
@@ -111,9 +152,7 @@ function Get-Token($Base, $StoreRoot, [switch]$Fresh) {
     # 起動の行が引けないとき（launch が unavailable）は、押した時に自分で起動してもらう事になる
     if ($result.launch -eq 'unavailable') { Write-Host 'この Chmonos からは起動できません。項目を使うときは、この台本を自分で動かしてください。' }
 
-    $tokens[$StoreRoot] = $result.token
-    New-Item -ItemType Directory -Force (Split-Path $TokenFile) | Out-Null
-    $tokens | ConvertTo-Json | Set-Content $TokenFile -Encoding utf8
+    Update-Tokens $StoreRoot @() $result.token
     return $result.token
 }
 
