@@ -658,6 +658,11 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 {
                     record = record with { NameNumber = again.NameNumber is >= 2 ? again.NameNumber : null };
                 }
+                else if (movedHolder is not null && clients.FirstOrDefault(client => client?.Id == movedHolder) is { } movedRow)
+                {
+                    // 名前空間の置き換えも前の行の番号を引き継ぐ（「〇〇 2」が置き場所を変えて「〇〇」になると、番号の無い行と同じ名前に見える）
+                    record = record with { NameNumber = movedRow.NameNumber is >= 2 ? movedRow.NameNumber : null };
+                }
 
                 // 窓を出している間に、名前空間の持ち主が変わった（別のソフトが許された・前の行が取り消された・値が残った・消えた）。
                 // 人が窓で見た相手と違うので、2つのソフトが同じ置き場に書けるようにも、見ていない持ち主の値を渡す事もしない（求め直してもらう）

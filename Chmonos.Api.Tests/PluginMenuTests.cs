@@ -52,7 +52,7 @@ public sealed class PluginMenuTests : IAsyncLifetime
         {
             Clients =
             [
-                new ApiClientRecord { Id = "tool", Name = "作り物の道具", ExePath = @"C:\作り物\Tool.exe", TokenHash = ApiClientBook.HashOf(ToolToken), GrantedAt = _now },
+                new ApiClientRecord { Id = "tool", Name = "作り物の道具", NameNumber = 2, ExePath = @"C:\作り物\Tool.exe", TokenHash = ApiClientBook.HashOf(ToolToken), GrantedAt = _now },
                 new ApiClientRecord { Id = "other", Name = "別の道具", TokenHash = ApiClientBook.HashOf(OtherToken), GrantedAt = _now },
             ],
         });
@@ -531,7 +531,10 @@ public sealed class PluginMenuTests : IAsyncLifetime
         var result = Assert.Single(results);
         Assert.Equal(PluginEventHub.MaxResultLength, result.Message.Length);
         Assert.EndsWith("…", result.Message);
-        Assert.Equal("作り物の道具", result.Name);
+        // 同じ名前の別のソフトとして許した行は、送った・結果の知らせとも番号付きの名前で出す
+        Assert.Equal("作り物の道具 2", sent.Name);
+        Assert.Equal("作り物の道具 2", result.Name);
+        Assert.Equal("作り物の道具 2", Assert.Single(_hub.MenusFor(PluginMenus.WhereItem, [WithPackage]), software => software.ClientId == "tool").Name);
 
         // 制御文字・ok の無い本文は断る
         Assert.Equal("invalidMessage", await CodeOf(await SendAsync(HttpMethod.Post, $"/v1/plugin/events/{sent.Seq}/result", ToolToken, $$"""{"ok":true,"message":"改行\nあり","epoch":"{{_hub.Epoch}}"}""")));

@@ -151,6 +151,21 @@ public sealed class ApiClientSameNameTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 番号の付いた行が名前空間の置き換えで場所を変えても番号を引き継ぐ()
+    {
+        await GrantAsync(ExeA, decision: null);
+        await GrantAsync(ExeB, decision: null, ns: "outfit-checker");
+
+        var (_, asked) = await GrantAsync(ExeC, decision: null, ns: "outfit-checker");
+
+        Assert.Equal(NamespaceClaim.Moved, asked.Claim?.Claim);
+        var rows = _store.ApiClients.Load().Clients;
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(2, rows.Single(row => row.ExePath == ExeC).NameNumber);
+        Assert.Null(rows.Single(row => row.ExePath == ExeA).NameNumber);
+    }
+
+    [Fact]
     public async Task 置き換える行が窓の間に取り消されたら_許しを渡さない()
     {
         await GrantAsync(ExeA, decision: null);
