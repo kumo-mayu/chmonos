@@ -58,6 +58,56 @@
                    Visibility="{Binding IdentityVerified, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
         <!--
+            名前が同じで場所の違う前のソフト（2026-12-16・docs/spec/api-clients.md「同じ名前のソフト」）。前と今の場所を並べ、置き換えか別のソフトかを下のボタンで人が選ぶ。
+            前のソフトが2つ以上なら、置き換えるソフトをラジオで1つ選ぶ（既定は最後に許可したソフト）
+        -->
+        <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,14,0,0"
+                AutomationProperties.AutomationId="ApiApproval.SameNameNotice"
+                Visibility="{Binding HasSameName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+            <StackPanel>
+                <TextBlock Text="{Binding SameNameText}" FontWeight="Bold" Foreground="{DynamicResource Warn}" TextWrapping="Wrap"
+                           AutomationProperties.AutomationId="ApiApproval.SameNameText" />
+                <Grid Margin="0,6,0,0" Visibility="{Binding HasManySameNames, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="前の実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,1,10,4" />
+                    <TextBlock Grid.Column="1" Text="{Binding SameNameBefore}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,0,0,4"
+                               AutomationProperties.AutomationId="ApiApproval.SameNameBefore" />
+                    <TextBlock Grid.Row="1" Text="今の実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,1,10,0" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ExePathText}" Style="{StaticResource Mono}" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="ApiApproval.SameNameAfter" />
+                </Grid>
+                <StackPanel Margin="0,6,0,0" Visibility="{Binding HasManySameNames, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock Text="置き換えるソフト" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+                    <ItemsControl ItemsSource="{Binding SameNames}" Focusable="False" AutomationProperties.AutomationId="ApiApproval.SameNames">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ApiClientSameNameChoice}">
+                                <RadioButton GroupName="ApiApprovalSameName" IsChecked="{Binding IsChecked}" Margin="0,0,0,4"
+                                             AutomationProperties.Name="{Binding Name}">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Text}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding ExePath}" Style="{StaticResource Mono}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="今の実行ファイル" Style="{StaticResource SectionLabel}" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding ExePathText}" Style="{StaticResource Mono}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Text="置き換えると、前のソフトの許可は取り消されます。"
+                           Foreground="{DynamicResource Text}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <!--
             名前空間の知らせ（ユーザ判断 2026-11-27・11-29。別の窓を重ねず、この窓の中に段を足す）。
             FieldWarning は1行の高さに固定なので使わず、注意の色の枠で囲む（折り返した2行目が切れないように）
         -->
@@ -285,8 +335,15 @@
 
     <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="22,10,22,20">
         <Button Content="許可" Style="{StaticResource PrimaryButton}"
-                AutomationProperties.AutomationId="ApiApproval.Approve" Click="OnApprove" />
-        <Button x:Name="DenyButton" Content="拒否" Margin="8,0,0,0" IsDefault="True"
+                AutomationProperties.AutomationId="ApiApproval.Approve" Click="OnApprove"
+                Visibility="{Binding HasSameName, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+        <!-- 同じ名前の前のソフトがある時は、どちらで許すかを人が選ぶ。どちらも既定（強調・Enter）にしない -->
+        <Button Content="置き換えて許可"
+                AutomationProperties.AutomationId="ApiApproval.Replace" Click="OnReplace"
+                Visibility="{Binding HasSameName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+        <Button Content="別のソフトとして許可" Margin="8,0,0,0"
+                AutomationProperties.AutomationId="ApiApproval.Separate" Click="OnApprove"
+                Visibility="{Binding HasSameName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />        <Button x:Name="DenyButton" Content="拒否" Margin="8,0,0,0" IsDefault="True"
                 AutomationProperties.AutomationId="ApiApproval.Deny" Click="OnDeny" PreviewMouseLeftButtonDown="OnDenyPointerDown" />
     </StackPanel>
     </Grid>

@@ -731,12 +731,30 @@ public sealed class ApiClientRow
 
     public string Id => _record.Id;
 
-    public string Name => _record.Name;
+    /// <summary>人に見せる名前（同じ名前の別のソフトとして許した行は「〇〇 2」）。</summary>
+    public string Name => _record.ShownName;
 
-    /// <summary>実行ファイル（確かめられなかったときはそう書く）。ブラウザのページならオリジンも添える。</summary>
+    /// <summary>実行ファイル（確かめられなかったときはそう書く）。ブラウザのページならオリジンも添える。止めた行の一覧も同じ形。</summary>
     public string WhereText => _record.Origin is { } origin
         ? $"{_record.ExePath ?? "実行ファイルは確かめられませんでした"}\n{origin}"
         : _record.ExePath ?? "実行ファイルは確認できませんでした";
+
+    /// <summary>manifest に書いた版（無ければ null で行を出さない）。同じ名前の行を見分ける手掛かりにする。</summary>
+    public string? VersionText => _record.Version is { } version ? $"バージョン {version}" : null;
+
+    public bool HasVersion => VersionText is not null;
+
+    /// <summary>実行ファイルの場所（長ければ間を省いて1行。PathLine）。引けなかった行は null で、下の1行を出す。</summary>
+    public string? ExePath => _record.ExePath;
+
+    public bool HasExePath => _record.ExePath is not null;
+
+    public string ExeMissingText => "実行ファイルは確認できませんでした";
+
+    /// <summary>ブラウザのページのオリジン（それ以外は null で行を出さない）。</summary>
+    public string? Origin => _record.Origin;
+
+    public bool HasOrigin => _record.Origin is not null;
 
     public string LastUsedText => _record.LastUsedAt is { } used
         ? $"最後に使った日時：{used.ToLocalTime():yyyy/MM/dd HH:mm}"
@@ -787,7 +805,7 @@ public sealed class ApiClientRow
             && CanRemoveLaunch == Chmonos.Api.PluginLaunches.IsAllowed(record) && IsTrusted == record.Trusted
             && _record.ShowHiddenToAi == record.ShowHiddenToAi && _record.ShowAdultToAi == record.ShowAdultToAi
             && (_record == record
-                || (_record.Id == record.Id && _record.Name == record.Name && _record.ExePath == record.ExePath && _record.Origin == record.Origin
+                || (_record.Id == record.Id && _record.Name == record.Name && _record.NameNumber == record.NameNumber && _record.Version == record.Version && _record.ExePath == record.ExePath && _record.Origin == record.Origin
                     && _record.Namespace == record.Namespace && _record.LastUsedAt == record.LastUsedAt && (_record.Scopes ?? []).SequenceEqual(record.Scopes ?? [])));
 }
 

@@ -55,9 +55,21 @@ public sealed record NamespaceClaimState(NamespaceClaim Claim, ApiClientRowStamp
 /// この時の <see cref="Scopes"/> は増えた種類だけ、<see cref="Namespace"/> は変えた時だけ。<see cref="Name"/> は許した時の名前のまま
 /// （窓の見出しと拒否の数え方。名前を変えた時の新しい名前は <see cref="PluginManifestChange.NameAfter"/>）
 /// </param>
+/// <param name="SameName">
+/// 前に許した、名前が同じで exe が違うソフトの行（ブラウザのページは除く。窓で「置き換えて許す」「別のソフトとして許す」を人に選ばせる。
+/// 名前空間の置き換え（<see cref="NamespaceClaim.Moved"/>）の時と送り直しの時は空）。列が窓を出す直前に作る
+/// </param>
+/// <param name="ShownName">送り直しの窓の見出しに出す名前（行の番号付き。初回の求めは null で、<see cref="Name"/> を出す）。</param>
 public sealed record ApiClientRequestInfo(
     string Name, string? ExePath, string? Origin, IReadOnlyList<string> Scopes, bool Replaces, int? RefusalsLeft = null, string? Namespace = null,
-    NamespaceClaimState? Claim = null, int NamespaceEntries = 0, PluginManifest? Manifest = null, PluginManifestChange? Change = null);
+    NamespaceClaimState? Claim = null, int NamespaceEntries = 0, PluginManifest? Manifest = null, PluginManifestChange? Change = null,
+    IReadOnlyList<ApiClientSameName>? SameName = null, string? ShownName = null);
+
+/// <summary>名前が同じで exe が違う、前に許した行1つ（窓に出す物）。</summary>
+/// <param name="Id">行の ID（「置き換えて許す」で消す行を指す）。</param>
+/// <param name="ShownName">人に見せる名前（番号付き）。</param>
+/// <param name="ExePath">行の exe（引けなかったら null）。</param>
+public sealed record ApiClientSameName(string Id, string ShownName, string? ExePath);
 
 /// <summary>送り直しの manifest を行に書いた結果（<see cref="ApiClientBook.WriteManifestAsync"/>）。</summary>
 internal enum ManifestWrite
@@ -88,7 +100,10 @@ internal sealed record ClientCollected(ClientResultAnswer Answer, PluginManifest
 /// 許さなかった答えは2つに分ける：人が［拒否］をマウスでクリックした（<see cref="Refused"/>。止めるまでの回数に数える）と、
 /// 答えずに閉じた・API が止まって閉じた・聞けなかった（<see cref="Dismissed"/>。人が決めていないので数えない）。ソフトへの答えはどちらも denied
 /// </summary>
-public sealed record ApiClientDecision(bool Approved, IReadOnlyList<string> Scopes, bool Refused = false)
+/// <param name="ReplaceId">
+/// 「置き換えて許す」で消す前の行の ID（<see cref="ApiClientRequestInfo.SameName"/> の中の物）。null は「別のソフトとして許す」（行を分けて番号を振る）か、同じ名前の行が無い普段の許し
+/// </param>
+public sealed record ApiClientDecision(bool Approved, IReadOnlyList<string> Scopes, bool Refused = false, string? ReplaceId = null)
 {
     /// <summary>答えなかった（窓を閉じた・API が止まった・聞けなかった）。拒否に数えない。</summary>
     public static ApiClientDecision Dismissed { get; } = new(false, []);
@@ -127,7 +142,7 @@ public interface IApiClientApprovals
 }
 
 /// <summary>項目の宣言を変えたいソフト（窓に出す物）。</summary>
-/// <param name="Name">ソフトの名前（許した時の物）。</param>
+/// <param name="Name">ソフトの人に見せる名前（行の番号付き。<see cref="ApiClientRecord.ShownName"/>）。</param>
 /// <param name="ExePath">許した時の exe（引けなかったら null）。</param>
 /// <param name="Origin">ブラウザのページなら、許した時のオリジン。</param>
 /// <param name="Change">前の宣言から変わった所。</param>
@@ -146,7 +161,7 @@ internal sealed record ApiCallerInfo(ApiClientRecord? Client)
     public bool IsLegacy => Client is null;
 
     /// <summary>ログに添える名前。</summary>
-    public string Label => Client is { } client ? $"ソフト「{client.Name}」" : "api.json のトークン";
+    public string Label => Client is { } client ? $"ソフト「{client.ShownName}」" : "api.json のトークン";
 
     public static ApiCallerInfo Of(HttpContext context)
         => context.Items.TryGetValue(ItemKey, out var value) && value is ApiCallerInfo caller ? caller : Legacy;
@@ -342,6 +357,9 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
         // 手で書いた控えの、exe の無い起動は無い物とする（起動する物が無い）。引数の null は空（引数なしの起動）
         Launch = client.Launch is { ExePath.Length: > 0 } launch ? launch with { Args = launch.Args ?? [], ExeSha256 = launch.ExeSha256 ?? string.Empty } : null,
+
+        // 番号は 2 から（手で書いた 0・1・負の数は番号なしとして見せる）
+        NameNumber = client.NameNumber is >= 2 ? client.NameNumber : null,
     };
 
     /// <summary>
@@ -392,9 +410,24 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 }
 
                 result = ManifestWrite.Written;
-                var written = raw with { Name = next.Name, Scopes = next.Scopes, AskedScopes = next.AskedScopes, AskedScopesRecorded = next.AskedScopesRecorded, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved };
+                var written = raw with { Name = next.Name, Scopes = next.Scopes, AskedScopes = next.AskedScopes, AskedScopesRecorded = next.AskedScopesRecorded, Menu = next.Menu, Namespace = next.Namespace, Launch = next.Launch, LaunchRemoved = next.LaunchRemoved, Version = next.Version };
+                var numbered = list;
+                if (!string.Equals(next.Name, row.Name, StringComparison.Ordinal))
+                {
+                    // 番号は同じ名前の中の順なので、名前を変えたら変えた先で振り直す（変えた先に同じ名前の行が無ければ番号なし）。
+                    // 残すと「〇〇 2」が「△△ 2」になり、変えた先にほかの行があれば同じ見た目の名前が2つ並ぶ
+                    var number = (int?)null;
+                    if (clients.Any(client => client is not null && client.Id != clientId && string.Equals(client.Name, next.Name, StringComparison.Ordinal)))
+                    {
+                        (numbered, var assigned) = list.NextNameNumber(next.Name);
+                        number = assigned;
+                    }
+
+                    written = written with { NameNumber = number };
+                }
+
                 return ApiNamespaceOwners.Track(
-                    list, list with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
+                    list, numbered with { Clients = clients.Select(client => ReferenceEquals(client, raw) ? written : client).ToList() }, clock());
             },
             CancellationToken.None);
         if (result == ManifestWrite.Written)
@@ -579,7 +612,11 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
     /// 名前空間を名乗るなら、持ち主の状態も窓を出した時の <paramref name="claim"/> と照らす（窓が人に見せた前の持ち主と違う相手の値を渡さない）
     /// </summary>
     /// <param name="schema">manifest の欄の宣言（無ければ null）。今の宣言に当てて、窓の間に型が合わなくなった・消している途中になったら書かない。</param>
-    public async Task<bool> AddAsync(ApiClientRecord record, ApiClientRowStamp? replaces, NamespaceClaimState? claim, CancellationToken cancellationToken, PluginManifestSchema? schema = null)
+    /// <param name="sameName">窓に出した、名前が同じで exe が違う行（無ければ null か空）。窓の間に増えた・減った・権限が変わったら書かない。</param>
+    /// <param name="replaceId">人が「置き換えて許す」で選んだ行の ID（「別のソフトとして許す」と普段の許しは null）。</param>
+    public async Task<bool> AddAsync(
+        ApiClientRecord record, ApiClientRowStamp? replaces, NamespaceClaimState? claim, CancellationToken cancellationToken, PluginManifestSchema? schema = null,
+        IReadOnlyList<ApiClientRowStamp>? sameName = null, string? replaceId = null)
     {
         var added = await store().ApiClients.TryUpdateAsync(
             list =>
@@ -588,6 +625,43 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
                 if (!Equals(SameRow(clients, record.Name, record.ExePath, record.Origin), replaces))
                 {
                     return null;
+                }
+
+                // 窓に出した同じ名前の行と今の行が違う（窓の間に取り消された・別の求めで許された・権限を変えた）。
+                // 人が見た相手と違う行を消したり、見ていない行と並べて番号を振ったりしない（求め直してもらう）
+                var movedHolder = claim is { Claim: NamespaceClaim.Moved, Holder: { } h } ? h.Id : null;
+                var sameNow = SameNameRows(clients, record.Name, record.ExePath, record.Origin, movedHolder);
+                if (!sameNow.Select(StampOf).SequenceEqual(sameName ?? []))
+                {
+                    return null;
+                }
+
+                var replaced = replaceId is null ? null : sameNow.FirstOrDefault(client => client.Id == replaceId);
+                if (replaceId is not null && replaced is null)
+                {
+                    return null;
+                }
+
+                // 番号：置き換えたら前の行の番号を引き継ぎ、別のソフトとして許したら次の番号を振る（控えた最後の番号より後。取り消した番号を使い回さない）。
+                // 同じ場所から求め直した（トークンを失くした）行は、前の行の番号のまま（「〇〇 2」が求め直しで「〇〇」に戻ると、どちらか分からなくなる）
+                var numbered = list;
+                if (replaced is not null)
+                {
+                    record = record with { NameNumber = replaced.NameNumber is >= 2 ? replaced.NameNumber : null };
+                }
+                else if (sameNow.Count > 0)
+                {
+                    (numbered, var number) = list.NextNameNumber(record.Name);
+                    record = record with { NameNumber = number };
+                }
+                else if (clients.FirstOrDefault(client => client is not null && client.IsSame(record.Name, record.ExePath, record.Origin)) is { } again)
+                {
+                    record = record with { NameNumber = again.NameNumber is >= 2 ? again.NameNumber : null };
+                }
+                else if (movedHolder is not null && clients.FirstOrDefault(client => client?.Id == movedHolder) is { } movedRow)
+                {
+                    // 名前空間の置き換えも前の行の番号を引き継ぐ（「〇〇 2」が置き場所を変えて「〇〇」になると、番号の無い行と同じ名前に見える）
+                    record = record with { NameNumber = movedRow.NameNumber is >= 2 ? movedRow.NameNumber : null };
                 }
 
                 // 窓を出している間に、名前空間の持ち主が変わった（別のソフトが許された・前の行が取り消された・値が残った・消えた）。
@@ -615,13 +689,15 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
 
                 // 名前空間の持ち主の記録も同じ錠の中で合わせる（置き換えで前の行の名前空間が名乗られなくなったら、取り消した日時を付けて残す。
                 // 引き継いだ名前空間は、新しい行が持ち主の記録を上書きする）
+                // 「置き換えて許す」の前の行も同じく消す（前の行のトークン・起動の許しは使えなくなる。前の行が名前空間を名乗っていれば、取り消しと同じく持ち主の記録に残る）
                 return ApiNamespaceOwners.Track(
                     list,
-                    list with
+                    numbered with
                     {
                         Clients =
                         [
-                            .. clients.Where(client => client is null || (!client.IsSame(record.Name, record.ExePath, record.Origin) && client.Id != moved)),
+                            .. clients.Where(client => client is null
+                                || (!client.IsSame(record.Name, record.ExePath, record.Origin) && client.Id != moved && client.Id != replaced?.Id)),
                             record,
                         ],
                     },
@@ -650,7 +726,22 @@ internal sealed class ApiClientBook(Func<DataStore> store, Func<DateTimeOffset> 
             ? StampOf(row)
             : null;
 
-    private static ApiClientRowStamp StampOf(ApiClientRecord row)
+    /// <summary>
+    /// 前に許した、名前が同じで exe が違う行（許しの窓で置き換えか別のソフトかを聞く相手）。ブラウザのページ（オリジン）は求め側・行側とも対象外
+    /// （オリジンが違えば別のページ）。名前空間の置き換え（<see cref="NamespaceClaim.Moved"/>）の時と、同じ場所の行がある（トークンを失くして求め直した）時は聞かない（今までどおり置き換える）
+    /// </summary>
+    public IReadOnlyList<ApiClientRecord> SameNameRows(string name, string? exePath, string? origin, string? movedHolder)
+        => SameNameRows(_index.All, name, exePath, origin, movedHolder);
+
+    private static List<ApiClientRecord> SameNameRows(IEnumerable<ApiClientRecord?> clients, string name, string? exePath, string? origin, string? movedHolder)
+        => origin is not null || movedHolder is not null || clients.Any(client => client is not null && client.IsSame(name, exePath, origin))
+            ? []
+            : [.. clients.OfType<ApiClientRecord>()
+                .Where(client => !string.IsNullOrEmpty(client.Id) && client.Origin is null
+                    && string.Equals(client.Name, name, StringComparison.Ordinal) && !client.IsSame(name, exePath, origin))
+                .OrderBy(client => client.GrantedAt)];
+
+    internal static ApiClientRowStamp StampOf(ApiClientRecord row)
         => new(row.Id, string.Join(",", ApiScopes.All.Where(scope => (row.Scopes ?? []).Contains(scope, StringComparer.Ordinal))));
 
     /// <summary>
@@ -768,6 +859,12 @@ internal sealed partial class ApiClientRequests
         /// <summary>窓を出した時の名前空間の持ち主の状態（名乗らなければ null）。受け取るときに錠の中で今の状態と照らす。</summary>
         public NamespaceClaimState? ClaimWhenAsked { get; set; }
 
+        /// <summary>窓に出した、名前が同じで exe が違う行（受け取る時に今の行と照らす）。</summary>
+        public IReadOnlyList<ApiClientRowStamp> SameNameWhenAsked { get; set; } = [];
+
+        /// <summary>人が「置き換えて許す」で選んだ前の行の ID（それ以外は null）。</summary>
+        public string? ReplaceId { get; set; }
+
         /// <summary>決まったら終わる（結果を待っている問い合わせを起こす）。</summary>
         public TaskCompletionSource Decided { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
@@ -881,6 +978,7 @@ internal sealed partial class ApiClientRequests
             Origin = entry.Info.Origin,
             Scopes = entry.Scopes,
             Namespace = entry.Info.Namespace,
+            Version = entry.Info.Manifest?.Version,
             TokenHash = ApiClientBook.HashOf(token),
             GrantedAt = _clock(),
 
@@ -899,7 +997,8 @@ internal sealed partial class ApiClientRequests
         bool added;
         try
         {
-            added = await _book.AddAsync(record, entry.ReplacesWhenAsked, entry.ClaimWhenAsked, CancellationToken.None, entry.Info.Manifest?.Schema);
+            added = await _book.AddAsync(
+                record, entry.ReplacesWhenAsked, entry.ClaimWhenAsked, CancellationToken.None, entry.Info.Manifest?.Schema, entry.SameNameWhenAsked, entry.ReplaceId);
         }
         catch
         {
@@ -1127,7 +1226,7 @@ internal sealed partial class ApiClientRequests
             }
 
             var info = new PluginMenuRequestInfo(
-                client.Name, client.ExePath, client.Origin, change, current.Count == 0, _book.RefusalsLeft(client.Name, client.ExePath, client.Origin));
+                client.ShownName, client.ExePath, client.Origin, change, current.Count == 0, _book.RefusalsLeft(client.Name, client.ExePath, client.Origin));
             ApiClientDecision decision;
             try
             {
@@ -1458,7 +1557,7 @@ internal sealed partial class ApiClientRequests
             // 窓の名前・拒否の数え方は許した時の名前のまま（ほかの送り直しと同じ）。新しい名前は Change に載せて窓に「旧 → 新」で出す
             var info = new ApiClientRequestInfo(
                 row.Name, row.ExePath, row.Origin, change.AddedScopes, Replaces: false, _book.RefusalsLeft(row.Name, row.ExePath, row.Origin),
-                change.NamespaceChanged ? manifest.Namespace : null, claim, entries, manifest, change);
+                change.NamespaceChanged ? manifest.Namespace : null, claim, entries, manifest, change, ShownName: row.ShownName);
             ApiClientDecision decision;
             try
             {
@@ -1697,10 +1796,14 @@ internal sealed partial class ApiClientRequests
 
         // 窓を出す前の行を控える（答えた後に控えると、答えてすぐの取り消しが答えより先に読まれ、取り消した後の「行なし」を
         // 置き換えてよい行と取り違える）。窓を出している間に取り消されたら、許しても渡さない（人が後でした取り消しを勝たせる）
+        // 名前が同じで exe が違う前の行も、窓を出す直前に見て窓に出す（置き換えか別のソフトかを人が選ぶ。どちらかを勝手に決めない）
+        var sameName = _book.SameNameRows(info.Name, info.ExePath, info.Origin, claim is { Claim: NamespaceClaim.Moved, Holder: { } holder } ? holder.Id : null);
+        info = info with { SameName = [.. sameName.Select(row => new ApiClientSameName(row.Id, row.ShownName, row.ExePath))] };
         lock (_lock)
         {
             entry.ReplacesWhenAsked = _book.SameRow(info.Name, info.ExePath, info.Origin);
             entry.ClaimWhenAsked = claim;
+            entry.SameNameWhenAsked = [.. sameName.Select(ApiClientBook.StampOf)];
         }
 
         // 止め・持ち主の断りを先に言う（入口と同じ順）。その上で窓を出せないなら、人は見ていないので拒否（denied）にしない
@@ -1736,6 +1839,9 @@ internal sealed partial class ApiClientRequests
                 ? ApiScopes.All.Where(scope => decision.Scopes.Contains(scope) && entry.Info.Scopes.Contains(scope)).ToList()
                 : [];
             entry.DecidedAt = _clock();
+
+            // 選べるのは窓に出した行だけ（窓が知らない ID を返しても消さない）
+            entry.ReplaceId = decision.Approved && decision.ReplaceId is { } replaceId && info.SameName!.Any(row => row.Id == replaceId) ? replaceId : null;
             if (decision.Approved || decision.Refused)
             {
                 ExpireOlder(entry);

@@ -78,6 +78,24 @@ public sealed class ApiAiShowChoice(bool isChecked, Action<bool> changed) : View
 /// <summary>manifest の欄1つ（許しの窓の「このソフトが置く情報」の行）。</summary>
 public sealed record ApiClientApprovalField(string Label, bool Editable);
 
+/// <summary>同じ名前の前のソフト1つ（置き換える行を選ぶラジオ。選べるのは1つだけ）。</summary>
+public sealed class ApiClientSameNameChoice(string id, string name, string exePath) : ViewModelBase
+{
+    public string Id { get; } = id;
+
+    public string Name { get; } = name;
+
+    public string ExePath { get; } = exePath;
+
+    private bool _isChecked;
+
+    public bool IsChecked
+    {
+        get => _isChecked;
+        set => SetField(ref _isChecked, value);
+    }
+}
+
 /// <summary>
 /// ソフトが API の許しを求めてきたときの窓（plan 31）。名乗った名前・接続を開いた exe・ブラウザならオリジンを見せ、
 /// 求められた書き込みの種類から、人が許す物を選ぶ。読み取りは許せばいつもできる。
@@ -87,7 +105,8 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 {
     public ApiClientApprovalViewModel(ApiClientRequestInfo request)
     {
-        Name = request.Name;
+        // 送り直しの窓は行の番号付きの名前（「〇〇 2」）。初回の求めは名乗った名前
+        Name = request.ShownName ?? request.Name;
         ExePathText = request.ExePath ?? "確認できませんでした";
         HasExePath = request.ExePath is not null;
         Origin = request.Origin;
@@ -139,6 +158,15 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         // 送り直しで名前を変えた（ユーザ判断 2026-12-01）。見出しは許した時の名前のまま（人が知っている方）で、節で「旧 → 新」を並べる
         RenameText = change is { NameChanged: true } ? $"{change.NameBefore} → {change.NameAfter}" : null;
 
+        // 名前が同じで場所の違う前のソフト（2026-12-16・docs/spec/api-clients.md「同じ名前のソフト」）。置き換えか別のソフトかを人が選ぶ。
+        // 置き換える行の既定は最後に許した行（並びは許した順）。ボタンはどちらも既定にしない（Enter は［拒否］のまま）
+        SameNames = [.. (request.SameName ?? []).Select(row => new ApiClientSameNameChoice(row.Id, row.ShownName, row.ExePath ?? Unknown))];
+        if (SameNames.Count > 0)
+        {
+            SameNames[^1].IsChecked = true;
+            SameNameText = $"前に許可した「{request.Name}」と同じ名前です。";
+        }
+
         var previous = request.Claim?.Owner;
         switch (request.Claim?.Claim)
         {
@@ -177,6 +205,25 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     }
 
     private const string Unknown = "確認できませんでした";
+
+    /// <summary>名前が同じで場所の違う、前に許したソフト（無ければ空で節もボタンも出さない）。</summary>
+    public IReadOnlyList<ApiClientSameNameChoice> SameNames { get; }
+
+    public bool HasSameName => SameNames.Count > 0;
+
+    /// <summary>前の行が2つ以上：置き換える行を選ばせる（1つなら選ぶ物が無いので、前の場所を1行で並べる）。</summary>
+    public bool HasManySameNames => SameNames.Count > 1;
+
+    public string SameNameText { get; } = string.Empty;
+
+    /// <summary>前の行が1つの時の、その場所。</summary>
+    public string SameNameBefore => SameNames.Count == 1 ? SameNames[0].ExePath : string.Empty;
+
+    /// <summary>［置き換えて許可］を押した（押していなければ別のソフトとして許す）。</summary>
+    private bool _replace;
+
+    /// <summary>［置き換えて許可］が押された：選んだ前の行を置き換えて許す。</summary>
+    public void ChooseReplace() => _replace = true;
 
     /// <summary>ソフトが名乗った版（manifest の version。無ければ null）。</summary>
     public string? Version { get; }
@@ -363,7 +410,10 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public bool LastRefusal { get; }
 
     /// <summary>許したときの答え（チェックした種類だけ）。</summary>
-    public ApiClientDecision Approve() => new(true, Scopes.Concat(Watches).Where(choice => choice.IsChecked).Select(choice => choice.Scope).ToList());
+    public ApiClientDecision Approve() => new(
+        true,
+        Scopes.Concat(Watches).Where(choice => choice.IsChecked).Select(choice => choice.Scope).ToList(),
+        ReplaceId: _replace ? SameNames.FirstOrDefault(row => row.IsChecked)?.Id : null);
 
     /// <summary>
     /// 止めるまでの回数に数える拒否か。数えるのは、マウス（タッチもマウスの押下として来る）で［拒否］をクリックしたときだけ（ユーザ判断 2026-11-11）。
