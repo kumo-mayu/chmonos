@@ -312,9 +312,27 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     {
         _leaving.Cancel();
 
-        // 右に組み込んだ改変の画面と右に重ねた商品ページは主画面からは見えないので、自分が伝える
-        (Detail as ILeavingScreen)?.OnLeaving();
+        // 右に組み込んだ改変の画面・使ったものの商品ページと、右に重ねた商品ページは主画面からは見えないので、自分が伝える
+        LeaveDetail(Detail);
         RightItem.OnOwnerLeaving();
+    }
+
+    /// <summary>
+    /// 右に組み込んだ物の後始末（改変の画面の「プロジェクトから探す」などの読み込みの取り消し、商品ページの見張りの購読を外す）。
+    /// 組み込んだ物は主画面の今の画面にならないので、伝えないと前の読み込みが走り続け、商品ページは使っている商品の見張りを聞き続ける
+    /// （埋め込みのページは見えていなくても自分では外さない）
+    /// </summary>
+    private static void LeaveDetail(object? detail)
+    {
+        var leaving = detail is HubItemDetail item ? item.Page : detail as ILeavingScreen;
+        if (leaving is null)
+        {
+            return;
+        }
+
+        // 待っている書き込み（名前・メモの入力など）は今書く。右に重ねた商品ページを閉じる時と同じ
+        (leaving as IPendingWrites)?.FlushPendingWritesAsync().Forget();
+        leaving.OnLeaving();
     }
 
     /// <summary>右側に出しているもの。プロジェクト・アバター・改変・使ったもののどれか。</summary>
@@ -323,8 +341,11 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         get => _detail;
         private set
         {
+            var leaving = _detail;
             if (SetField(ref _detail, value))
             {
+                LeaveDetail(leaving);
+
                 // 左で別の物を選んだら、右に重ねた商品ページは役目を終える（戻る先の中身が替わった）
                 RightItem.Close();
                 OnPropertyChanged(nameof(HasDetail));

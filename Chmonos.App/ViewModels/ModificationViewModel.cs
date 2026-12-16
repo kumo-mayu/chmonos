@@ -284,6 +284,9 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public void OnLeaving() => _leaving.Cancel();
 
+    /// <summary>試験用：離れた（読み込みを取り消した）か。</summary>
+    internal bool HasLeft => _leaving.IsCancellationRequested;
+
     private string _status = string.Empty;
 
     public ModificationViewModel(
