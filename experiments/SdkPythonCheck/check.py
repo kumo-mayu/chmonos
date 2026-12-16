@@ -178,6 +178,10 @@ def _stub(answer):
     class Handler(http.server.BaseHTTPRequestHandler):
         def _any(self):
             seen.append(self.headers.get("Authorization"))
+            # 本文を読まずに答えて閉じると、Windows は送り途中の接続を切り（10053）、SDK が答えを読む前に誤りになる事がある
+            length = int(self.headers.get("Content-Length") or 0)
+            if length:
+                self.rfile.read(length)
             answer(self)
 
         do_GET = do_POST = do_PUT = _any
@@ -287,9 +291,6 @@ loop.shutdown()
 # 控えの複数：同じ名前の別のソフトのトークン（409 otherProgram）は飛ばすだけで消さず、使えない物（401）は捨てる
 def _shared(handler):
     token = (handler.headers.get("Authorization") or "")[len("Bearer "):]
-    length = int(handler.headers.get("Content-Length") or 0)
-    if length:
-        handler.rfile.read(length)
     if handler.command == "PUT" and token == "other-token":
         status, data = 409, b'{"title":"other","code":"otherProgram"}'
     elif handler.command == "PUT" and token in ("mine-token", "new-token"):
