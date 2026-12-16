@@ -34,6 +34,12 @@ public partial class ApiClientApprovalDialog : Window
 
     private void OnApprove(object sender, RoutedEventArgs e) => DialogResult = true;
 
+    private void OnReplace(object sender, RoutedEventArgs e)
+    {
+        _model.ChooseReplace();
+        DialogResult = true;
+    }
+
     private void OnDeny(object sender, RoutedEventArgs e)
     {
         _model.Deny();

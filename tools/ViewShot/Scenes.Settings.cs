@@ -235,7 +235,7 @@ internal static partial class Scenes
         });
 
     private static Scene SettingsApi()
-        => new("settings-api", "設定の「API」：開いた形（つないでいるソフト2つ・止めているソフト2つ・許可するオリジン2つ・追加できなかった知らせ・ポートを丸めた知らせ）", async context =>
+        => new("settings-api", "設定の「API」：開いた形（つないでいるソフト3つ〔版あり・同じ名前の別のソフト「2」の長いパス〕・止めているソフト2つ・許可するオリジン2つ・追加できなかった知らせ・ポートを丸めた知らせ）", async context =>
         {
             Chmonos.Core.Storage.JsonStore.Write(
                 context.Seed.Paths.ApiSettingsFile,
@@ -250,9 +250,17 @@ internal static partial class Scenes
                     [
                         new Chmonos.Core.Models.ApiClientRecord
                         {
-                            Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
+                            Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe", Version = "1.2.0",
                             Scopes = [Chmonos.Core.Models.ApiScopes.Edit, Chmonos.Core.Models.ApiScopes.Organize],
                             TokenHash = new string('0', 64), GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
+                        },
+                        // 同じ名前の別のソフトとして許した行（2026-12-16）。長いパスは間を省いて1行
+                        new Chmonos.Core.Models.ApiClientRecord
+                        {
+                            Id = "c3", Name = "作り物の整理ツール", NameNumber = 2, Version = "0.9.0-beta.1",
+                            ExePath = @"C:\Users\Example\AppData\Local\Programs\VeryLongFolderNameWithoutAnySpaces\SampleOrganizer\venv\Scripts\python.exe",
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
+                            TokenHash = new string('2', 64), GrantedAt = DateTimeOffset.Now.AddDays(-2),
                         },
                         new Chmonos.Core.Models.ApiClientRecord
                         {
@@ -311,7 +319,7 @@ internal static partial class Scenes
                     [
                         new Chmonos.Core.Models.ApiClientRecord
                         {
-                            Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe",
+                            Id = "a1", Name = "作り物の整理ツール", ExePath = @"C:\Tools\SampleOrganizer\SampleOrganizer.exe", Version = "1.2.0",
                             Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
                             TokenHash = new string('0', 64), GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
                             Menu =
@@ -327,6 +335,14 @@ internal static partial class Scenes
                                     ],
                                 },
                             ],
+                        },
+                        // 同じ名前の別のソフトとして許した行（2026-12-16）。長いパスは間を省いて1行
+                        new Chmonos.Core.Models.ApiClientRecord
+                        {
+                            Id = "c3", Name = "作り物の整理ツール", NameNumber = 2, Version = "0.9.0-beta.1",
+                            ExePath = @"C:\Users\Example\AppData\Local\Programs\VeryLongFolderNameWithoutAnySpaces\SampleOrganizer\venv\Scripts\python.exe",
+                            Scopes = [Chmonos.Core.Models.ApiScopes.Edit],
+                            TokenHash = new string('2', 64), GrantedAt = DateTimeOffset.Now.AddDays(-2),
                         },
                         new Chmonos.Core.Models.ApiClientRecord
                         {

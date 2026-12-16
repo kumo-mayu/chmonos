@@ -114,6 +114,46 @@ internal static partial class Scenes
             Height = null,
         },
 
+        // 名前が同じで場所の違う前のソフトがある（2026-12-16）。前と今の場所を並べ、置き換えか別のソフトかを選ぶ
+        new Scene("api-client-approval-same-name", "APIの利用の許可の窓：同じ名前で場所の違う前のソフトが1つ", context =>
+        {
+            var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
+                "作り物の整理ツール",
+                @"C:\Users\Example\AppData\Local\Programs\SampleOrganizer\venv-2\Scripts\python.exe",
+                null,
+                [Chmonos.Core.Models.ApiScopes.Edit],
+                Replaces: false,
+                SameName: [new("old", "作り物の整理ツール", @"C:\Users\Example\AppData\Local\Programs\SampleOrganizer\venv\Scripts\python.exe")]));
+            var window = new Chmonos.App.Views.ApiClientApprovalDialog(model, owner: null);
+            return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
+
+        // 前のソフトが2つ（前に「別のソフトとして許可」した行がある）。置き換えるソフトを選ぶ
+        new Scene("api-client-approval-same-name-many", "APIの利用の許可の窓：同じ名前で場所の違う前のソフトが2つ", context =>
+        {
+            var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
+                "作り物の整理ツール",
+                @"C:\Program Files\Unity\Hub\Editor\2022.3.22f1\Editor\Unity.exe",
+                null,
+                [Chmonos.Core.Models.ApiScopes.Edit, Chmonos.Core.Models.ApiScopes.Unity],
+                Replaces: false,
+                SameName:
+                [
+                    new("first", "作り物の整理ツール", @"C:\Program Files\Unity\Hub\Editor\2022.3.6f1\Editor\Unity.exe"),
+                    new("second", "作り物の整理ツール 2", @"C:\Users\Example\AppData\Local\Programs\SampleOrganizer\SampleOrganizer.exe"),
+                ]));
+            var window = new Chmonos.App.Views.ApiClientApprovalDialog(model, owner: null);
+            return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
+
         // 名前空間を名乗った普通の求め（知らせなし。ソフトの情報の置き場の行だけ）
         NamespaceApproval("api-client-approval-namespace", "APIの利用の許可の窓：名前空間を名乗った普通の求め", new Chmonos.Api.ApiClientRequestInfo(
             "作り物の着せ替え確認", @"C:\Users\Example\AppData\Local\Programs\SampleChecker\SampleChecker.exe", null,

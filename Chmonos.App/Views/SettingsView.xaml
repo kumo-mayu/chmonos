@@ -1208,7 +1208,17 @@
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
                                                                Foreground="{DynamicResource Text}" />
-                                                    <TextBlock Text="{Binding WhereText}" Style="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                                    <!-- 版と場所は同じ名前の行を見分ける手掛かり（2026-12-16）。場所は長ければ間を省いて1行（吹き出しで全文。ui-rules.md の PathLine） -->
+                                                    <TextBlock Text="{Binding VersionText}" Style="{StaticResource Caption}" Margin="0,3,0,0"
+                                                               AutomationProperties.AutomationId="Settings.ApiClientVersion"
+                                                               Visibility="{Binding HasVersion, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                    <controls:PathLine Path="{Binding ExePath}" Style="{StaticResource Mono}" FontSize="11.5" Margin="0,3,0,0"
+                                                                       AutomationProperties.AutomationId="Settings.ApiClientExe"
+                                                                       Visibility="{Binding HasExePath, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                                                    <TextBlock Text="{Binding ExeMissingText}" Style="{StaticResource Mono}" FontSize="11.5" Margin="0,3,0,0"
+                                                               Visibility="{Binding HasExePath, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
+                                                    <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                               Visibility="{Binding HasOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource Caption}" Margin="0,3,0,6" />
                                                     <!-- 設定の画面だけに置く（ユーザ判断 2026-11-18。許しの窓には置かない）。変更と知らせる操作は別の組 -->
                                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
