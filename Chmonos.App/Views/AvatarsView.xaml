@@ -396,7 +396,7 @@
                     <!-- 戻る（U23）。商品ページの札から来たときに、元の商品へ戻れるように -->
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left"
                                 Visibility="{Binding CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <Button Content="{Binding BackText}" Command="{Binding BackCommand}" BorderThickness="0" Background="Transparent" />
+                        <Button Style="{StaticResource BorderlessButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" />
                         <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     </StackPanel>
                     <TextBlock Text="アバターの管理" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
@@ -1440,10 +1440,9 @@
                                                         BorderThickness="1" CornerRadius="10" Padding="9,3" Margin="0,0,6,6">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding}" FontSize="11.5" VerticalAlignment="Center" />
-                                                        <Button Content="×" ContentTemplate="{StaticResource CrossGlyph}" Margin="7,0,0,0" Padding="2,0" FontSize="11"
+                                                        <Button Style="{StaticResource BorderlessButton}" Content="×" ContentTemplate="{StaticResource CrossGlyph}" Margin="7,0,0,0" Padding="2,0" FontSize="11"
                                                                 AutomationProperties.AutomationId="AvatarAliasRemove"
-                                                                AutomationProperties.Name="{Binding StringFormat={}{0}を削除}"
-                                                                Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                                AutomationProperties.Name="{Binding StringFormat={}{0}を削除}" Cursor="Hand"
                                                                 Foreground="{DynamicResource DangerText}"
                                                                 Command="{Binding DataContext.RemoveAliasCommand,
                                                                           RelativeSource={RelativeSource AncestorType=UserControl}}"

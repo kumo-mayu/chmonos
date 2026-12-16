@@ -28,8 +28,7 @@
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
             <Grid Margin="20,0">
                 <!-- 戻るの見た目はどの画面でも同じ（枠なし・透明。V2）。ここだけ枠付きの小さいボタンだった -->
-                <Button Content="{Binding BackText}" Command="{Binding BackCommand}"
-                        BorderThickness="0" Background="Transparent"
+                <Button Style="{StaticResource BorderlessButton}" Content="{Binding BackText}" Command="{Binding BackCommand}"
                         HorizontalAlignment="Left" VerticalAlignment="Center"
                         Visibility="{Binding ShowsBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
