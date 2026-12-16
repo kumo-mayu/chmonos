@@ -295,6 +295,10 @@ def _shared(handler):
         status, data = 409, b'{"title":"other","code":"otherProgram"}'
     elif handler.command == "PUT" and token in ("mine-token", "new-token"):
         status, data = 200, b'{"state":"approved"}'
+    elif handler.command == "PUT" and token == "blocked-token":
+        status, data = 403, b'{"title":"blocked","code":"requestBlocked"}'
+    elif handler.command == "PUT" and token == "old-form-token":
+        status, data = 403, b'{"title":"old","code":"clientTokenRequired"}'
     elif handler.command == "PUT":
         status, data = 401, b'{"title":"unauthorized","code":"unauthorized"}'
     elif handler.path == "/v1/clients/request":
@@ -327,6 +331,18 @@ def _shared_case(label, before, after, asks):
 _shared_case("別のソフトの物を飛ばし自分の物を使う・消さない", {shared_url: ["other-token", "mine-token"]}, ["other-token", "mine-token"], False)
 _shared_case("前の形の1つが別のソフトの物なら求め直して足す", {shared_url: "other-token", "別の保存先": "x"}, ["other-token", "new-token"], True)
 _shared_case("401 の物は捨て・別のソフトの物は残す", {shared_url: ["dead-token", "other-token", "mine-token"]}, ["other-token", "mine-token"], False)
+_shared_case("古い形（403 clientTokenRequired）の物も捨てる", {shared_url: ["old-form-token", "mine-token"]}, ["mine-token"], False)
+# 止められた（403 requestBlocked）トークンは有効なので捨てず、誤りとして上へ返す
+with open(shared_tokens, "w", encoding="utf-8") as f:
+    json.dump({shared_url: ["blocked-token", "mine-token"]}, f)
+try:
+    chmonos.Chmonos.connect(manifest, base_url=shared_url, token_file=shared_tokens, log=None)._closed = True
+    blocked_error = None
+except chmonos.ChmonosError as e:
+    blocked_error = e
+with open(shared_tokens, encoding="utf-8") as f:
+    blocked_saved = json.load(f)
+check("403 requestBlocked は捨てずに誤りで返す", blocked_error is not None and blocked_error.code == "requestBlocked" and blocked_saved.get(shared_url) == ["blocked-token", "mine-token"])
 _shared_case("合わない値は無い物として求め直す", {shared_url: 12}, ["new-token"], True)
 shared.shutdown()
 

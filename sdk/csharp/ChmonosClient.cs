@@ -361,9 +361,10 @@ namespace Chmonos.Sdk
                 {
                     continue;
                 }
-                catch (ChmonosException e) when (e.Status == 401 || e.Status == 403)
+                catch (ChmonosException e) when (e.Status == 401 || (e.Status == 403 && e.Code == "clientTokenRequired"))
                 {
-                    // 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す
+                    // 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す。
+                    // 有効なトークンにも 403 requestBlocked（止められた）が返るので、ほかの 403 は捨てずに上へ返す
                     dead.Add(saved);
                     continue;
                 }

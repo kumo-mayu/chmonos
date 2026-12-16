@@ -374,8 +374,9 @@ class Chmonos:
             except ChmonosError as e:
                 if e.status == 409 and e.code == "otherProgram":
                     continue
-                # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す
-                if e.status not in (401, 403):
+                # 取り消された（401）・古い形のトークン（403 clientTokenRequired）：控えから捨てて次を試す。
+                # 有効なトークンにも 403 requestBlocked（止められた）が返るので、ほかの 403 は捨てずに上へ返す
+                if not (e.status == 401 or (e.status == 403 and e.code == "clientTokenRequired")):
                     raise _too_old(e) from None
                 dead.append(token)
                 continue

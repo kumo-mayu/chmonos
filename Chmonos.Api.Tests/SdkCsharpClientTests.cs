@@ -345,6 +345,37 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
         Assert.Equal("chmonosTooOld", stale.Code);
     }
 
+    [Theory]
+    [InlineData("requestBlocked", false)]
+    [InlineData("clientTokenRequired", true)]
+    public async Task 控えのトークンへの403は_古い形だけ捨て_止められた物は残して誤りで返す(string code, bool dropped)
+    {
+        // 止められた（requestBlocked）トークンは有効なので、捨てると許可が消える
+        await using var stub = await StartStubAsync(context =>
+        {
+            context.Response.StatusCode = 403;
+            context.Response.ContentType = "application/problem+json";
+            return context.Response.WriteAsync("{\"title\":\"x\",\"code\":\"" + code + "\"}");
+        });
+        var tokenFile = Path.Combine(_root, "sdk", "forbidden-" + code + ".json");
+        Directory.CreateDirectory(Path.GetDirectoryName(tokenFile)!);
+        File.WriteAllText(tokenFile, ChmonosJson.Write(new Dictionary<string, object?> { [stub.Url] = "fake-token-0123456789" }));
+
+        if (!dropped)
+        {
+            var error = await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = stub.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10)));
+            Assert.Equal(code, error.Code);
+        }
+        else
+        {
+            // 捨てたあと求め直しの口も 403 を返すので、どのみち誤りになる。控えから消えた事だけ見る
+            await Assert.ThrowsAsync<ChmonosException>(() => ChmonosClient.ConnectAsync(Manifest(), new ChmonosOptions { BaseUrl = stub.Url, TokenFile = tokenFile }).WaitAsync(TimeSpan.FromSeconds(10)));
+        }
+
+        var kept = File.ReadAllText(tokenFile).Contains("fake-token-0123456789");
+        Assert.Equal(!dropped, kept);
+    }
+
     [Fact]
     public async Task ページ送りで前と同じ続きの印が返ったら_誤りにして止める()
     {
