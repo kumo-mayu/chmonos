@@ -122,7 +122,7 @@
 
     <DockPanel Margin="22,20">
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-            <Button Content="OK" IsDefault="True" MinWidth="90" Padding="12,3,12,3" IsEnabled="{Binding CanOk}"
+            <Button Content="OK" IsDefault="True" Style="{StaticResource CommitButton}" MinWidth="90" Padding="12,3,12,3" IsEnabled="{Binding CanOk}"
                     AutomationProperties.AutomationId="PluginAskOk" Click="OnOk" />
             <Button Content="キャンセル" IsCancel="True" MinWidth="90" Margin="8,0,0,0" Padding="12,3,12,3"
                     AutomationProperties.AutomationId="PluginAskCancel" />

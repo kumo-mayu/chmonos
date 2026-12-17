@@ -47,7 +47,7 @@
 
         <DockPanel Margin="0,16,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="{Binding CommitText}" Style="{StaticResource PrimaryButton}"
+                <Button Content="{Binding CommitText}" Style="{StaticResource PrimaryCommitButton}"
                         AutomationProperties.AutomationId="ConfirmConversionsCommit"
                         IsDefault="True" IsEnabled="{Binding CanCommit}" Click="OnCommit" />
                 <Button Content="キャンセル" Margin="8,0,0,0" IsCancel="True" Click="OnCancel" />

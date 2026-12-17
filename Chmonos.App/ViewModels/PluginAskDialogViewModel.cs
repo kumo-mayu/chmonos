@@ -25,7 +25,11 @@ public sealed class PluginAskDialogViewModel : ViewModelBase
         Fields = new ObservableCollection<PluginAskField>(plan.Questions.Select(PluginAskField.For));
         foreach (var entry in Fields)
         {
-            entry.Changed += () => OnPropertyChanged(nameof(CanOk));
+            entry.Changed += () =>
+            {
+                OnPropertyChanged(nameof(CanOk));
+                OnPropertyChanged(nameof(CommitHint));
+            };
         }
     }
 
@@ -39,6 +43,9 @@ public sealed class PluginAskDialogViewModel : ViewModelBase
 
     /// <summary>全部に答えたか（選ぶ物は選んだ・数は範囲の中）。</summary>
     public bool CanOk => Fields.All(entry => entry.IsAnswered);
+
+    /// <summary>押せないときの理由（確定ボタンの吹き出し）。押せるときは空。</summary>
+    public string CommitHint => CanOk ? string.Empty : "すべての項目に答えると押せます。";
 
     /// <summary>API へ渡す答え（聞かずに決まった物も含める）。OK の時だけ呼ぶ。</summary>
     public IReadOnlyDictionary<string, string> Picks()

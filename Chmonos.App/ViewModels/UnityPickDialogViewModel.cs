@@ -54,12 +54,18 @@ public sealed class UnityPickDialogViewModel : ViewModelBase
             if (SetField(ref _selected, value))
             {
                 OnPropertyChanged(nameof(CanPick));
+                OnPropertyChanged(nameof(CommitHint));
             }
         }
     }
 
     /// <summary>決めるボタンを押せるか。フォルダの行では押せない（フォルダは選ぶ物ではない。Enter は開け閉めになる）。</summary>
     public bool CanPick => Selected?.IsLeaf == true;
+
+    /// <summary>押せないときの理由（決めるボタンの吹き出し）。フォルダの行を選んでいる間と、何も選んでいない間で言い分ける。押せるときは空。</summary>
+    public string CommitHint => CanPick
+        ? string.Empty
+        : Selected is null ? "一覧から1つ選ぶと押せます。" : "フォルダの中の行を選ぶと押せます。";
 
     /// <summary>決めた行。葉のときだけ。</summary>
     public UnityPickRow? Picked => CanPick ? Selected : null;

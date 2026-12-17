@@ -51,7 +51,7 @@
                    TextAlignment="Right" Margin="0,14,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button Content="{Binding CommitText}" Style="{StaticResource PrimaryButton}"
+            <Button Content="{Binding CommitText}" Style="{StaticResource PrimaryCommitButton}"
                     IsDefault="True" IsEnabled="{Binding HasTarget}" Click="OnMove" />
             <Button Content="キャンセル" Margin="8,0,0,0" IsCancel="True" Click="OnCancel" />
         </StackPanel>

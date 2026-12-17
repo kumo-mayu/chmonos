@@ -25,7 +25,7 @@
                    AutomationProperties.AutomationId="LocalShopLinkDetail" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button Content="紐付ける" Style="{StaticResource PrimaryButton}" Click="OnCommit"
+            <Button Content="紐付ける" Style="{StaticResource PrimaryCommitButton}" Click="OnCommit"
                     IsDefault="True" IsEnabled="{Binding CanCommit}"
                     AutomationProperties.AutomationId="LocalShopLinkCommit" />
             <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="8,0,0,0"

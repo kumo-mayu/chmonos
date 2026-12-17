@@ -295,7 +295,9 @@ public sealed class ApiPluginAskTests
 
         var noDefault = Model(new PluginMenuAskRef("c", PluginMenuAsks.Choice, "ポーズ", Options: ["立ち", "座り"]));
         Assert.False(noDefault.CanOk);
+        Assert.Equal("すべての項目に答えると押せます。", noDefault.CommitHint);
         ((PluginAskChoiceField)noDefault.Fields[0]).Selected = "立ち";
+        Assert.Equal(string.Empty, noDefault.CommitHint);
         Assert.True(noDefault.CanOk);
 
         // 貼り付けた改行は入れられない

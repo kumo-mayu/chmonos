@@ -200,7 +200,7 @@
                    TextAlignment="Right" Margin="0,14,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="この内容で移す" Style="{StaticResource PrimaryButton}" Width="140"
+            <Button Content="この内容で移す" Style="{StaticResource PrimaryCommitButton}" Width="140"
                     IsDefault="True" IsEnabled="{Binding HasPlan}" Click="OnMove" />
             <Button Content="キャンセル" Width="100" Margin="9,0,0,0" IsCancel="True" Click="OnCancel" />
         </StackPanel>

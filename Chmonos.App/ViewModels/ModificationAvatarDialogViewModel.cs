@@ -92,6 +92,11 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
 
     public bool CanCommit => HasAvatar && !IsSameAvatar;
 
+    /// <summary>押せないときの理由（確定ボタンの吹き出し）。押せるときは空。</summary>
+    public string CommitHint => CanCommit
+        ? string.Empty
+        : IsSameAvatar ? "今のアバターと同じです。別のアバターを選ぶと押せます。" : "変更先のアバターを候補から選ぶと押せます。";
+
     /// <summary>欄の下の一言。選んでいない間は選び方、今と同じアバターならそのこと。</summary>
     public string AvatarHint => IsSameAvatar ? "今のアバターと同じです。" : "候補から選んでください";
 
@@ -155,7 +160,7 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
     {
         _avatarItemId = itemId;
         _avatarName = name;
-        foreach (var property in new[] { nameof(AvatarItemId), nameof(HasAvatar), nameof(IsSameAvatar), nameof(CanCommit), nameof(AvatarHint), nameof(ShowsAvatarHint) })
+        foreach (var property in new[] { nameof(AvatarItemId), nameof(HasAvatar), nameof(IsSameAvatar), nameof(CanCommit), nameof(CommitHint), nameof(AvatarHint), nameof(ShowsAvatarHint) })
         {
             OnPropertyChanged(property);
         }

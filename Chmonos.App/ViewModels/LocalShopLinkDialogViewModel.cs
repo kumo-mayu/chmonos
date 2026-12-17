@@ -23,11 +23,15 @@ public sealed class LocalShopLinkDialogViewModel(string shopName) : ViewModelBas
             if (SetField(ref _url, value ?? string.Empty))
             {
                 OnPropertyChanged(nameof(CanCommit));
+                OnPropertyChanged(nameof(CommitHint));
             }
         }
     }
 
     public bool CanCommit => _url.Trim().Length > 0;
+
+    /// <summary>押せないときの理由（確定ボタンの吹き出し）。押せるときは空。</summary>
+    public string CommitHint => CanCommit ? string.Empty : "ショップのURLを入れると押せます。";
 
     /// <summary>試験の差し替え口。窓を出すと答える人がいないので止まる（<see cref="LocalItemNameDialogViewModel.Intercept"/> と同じ）</summary>
     internal static Func<LocalShopLinkDialogViewModel, bool>? Intercept { get; set; }

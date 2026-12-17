@@ -39,7 +39,7 @@
         <TextBlock Text="{Binding Note}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,14,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button Content="変更" Style="{StaticResource PrimaryButton}" Click="OnCommit"
+            <Button Content="変更" Style="{StaticResource PrimaryCommitButton}" Click="OnCommit"
                     IsDefault="True" IsEnabled="{Binding CanCommit}"
                     AutomationProperties.AutomationId="ModificationAvatarChangeCommit" />
             <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="8,0,0,0"

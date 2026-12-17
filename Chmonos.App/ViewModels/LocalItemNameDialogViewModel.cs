@@ -18,11 +18,15 @@ public sealed class LocalItemNameDialogViewModel : ViewModelBase
             if (SetField(ref _name, value ?? string.Empty))
             {
                 OnPropertyChanged(nameof(CanCommit));
+                OnPropertyChanged(nameof(CommitHint));
             }
         }
     }
 
     public bool CanCommit => _name.Trim().Length > 0;
+
+    /// <summary>押せないときの理由（確定ボタンの吹き出し）。押せるときは空。</summary>
+    public string CommitHint => CanCommit ? string.Empty : "商品名を入れると押せます。";
 
     // ---- 画像（ユーザ「画像を入れられるUIである必要がある。機能は未確定画面のlocalアイテム登録と同等」）----
     // 作りは未確定の「BOOTHに無い商品として登録する」（ResolveViewModel.LocalImages）と揃える。登録するまでは場所だけを持ち、読むのは登録の後
