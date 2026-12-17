@@ -54,7 +54,7 @@ public sealed class AttributeModule : SearchModule
 
     public bool MatchModeDimmed => !CanChooseMatchMode;
 
-    public string MatchModeTip => CanChooseMatchMode ? MatchModeText.AllHint : MatchModeText.NeedsTwoOf("属性");
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("属性");
 
     public RelayCommand AddCommand => _add ??= new RelayCommand(parameter => AddRow(parameter as string));
 

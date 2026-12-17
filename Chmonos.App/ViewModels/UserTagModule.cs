@@ -63,12 +63,12 @@ public sealed class UserTagModule : SearchModule
 
     public bool MatchModeDimmed => false;
 
-    public string MatchModeTip => CanChooseMatchMode ? TopMatchAllHint : MatchModeText.NeedsTwoOf("大分類");
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("大分類");
 
-    /// <summary>大分類どうしのチェックの文。枠の中の小分類どうしのチェックと見分けられるよう、何どうしかを言う（言い方は <see cref="MatchModeText"/>）。</summary>
+    /// <summary>大分類どうしの AND／OR の文。枠の中の小分類どうしの AND／OR と見分けられるよう、何どうしかを言う（言い方は <see cref="MatchModeText"/>）。</summary>
     public string TopMatchAllText => MatchModeText.AllOf("大分類");
 
-    public string TopMatchAllHint => MatchModeText.AllHintOf("大分類");
+    public string TopMatchAnyText => MatchModeText.AnyOf("大分類");
 
     public RelayCommand AddCommand => _add ??= new RelayCommand(parameter => AddTop(parameter as string));
 
@@ -262,7 +262,7 @@ public sealed class UserTagTopRow : ViewModelBase
 
     public bool MatchModeDimmed => !CanChooseMatchMode;
 
-    public string MatchModeTip => CanChooseMatchMode ? MatchModeText.AllHint : MatchModeText.NeedsTwoOf("小分類");
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("小分類");
 
     /// <summary>
     /// 「小分類なし」を小分類と AND で結んでいるか。大分類は付いているが小分類が無い商品と、その小分類を持つ商品は重ならないので、必ず0件になる。

@@ -33,7 +33,7 @@ public class SearchMatchModeDimTests
         module.AddKey("b");
         Assert.True(module.CanChooseMatchMode);
         Assert.False(module.MatchModeDimmed);
-        Assert.Equal(MatchModeText.AllHint, module.MatchModeTip);
+        Assert.Null(module.MatchModeTip);
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public class SearchMatchModeDimTests
         top.AddCommand.Execute("靴");
         Assert.True(module.ShowsMatchMode);
         Assert.True(module.CanChooseMatchMode);
-        Assert.Equal(module.TopMatchAllHint, module.MatchModeTip);
+        Assert.Null(module.MatchModeTip);
         Assert.True(top.CanChooseMatchMode);
-        Assert.Equal(MatchModeText.AllHint, top.MatchModeTip);
+        Assert.Null(top.MatchModeTip);
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public class SearchMatchModeDimTests
         row.AddModificationQuietly("mod-0000a002");
         Assert.True(module.ShowsMatchMode);
         Assert.True(module.CanChooseMatchMode);
-        Assert.Equal(module.AvatarMatchAllHint, module.MatchModeTip);
+        Assert.Null(module.MatchModeTip);
         Assert.True(row.CanChooseMatchMode);
     }
 
@@ -139,7 +139,8 @@ public class SearchMatchModeDimTests
 
     /// <summary>
     /// 画面の元の文で、AND／OR の部品が数で隠れないこと（隠すと、足し引きのたびに下の欄が縦に揺れる）。
-    /// 出し入れは AND を持つかだけ（`AllowsAnd`）、押せるかは数で決める（`MatchModeCheck`・`MatchModeRadios` のスタイル）。
+    /// 出し入れは AND を持つかだけ（`AllowsAnd`）、押せるかは数で決める（`MatchModeRadios` のスタイル）。
+    /// AND／OR はどれもラジオボタン2つで、チェック1つの形は残さない（外した時の意味が書けない。ui-input.md「部品の選び方」）。
     /// </summary>
     [Fact]
     public void 検索の画面のANDとORは_数で隠さず_薄くするスタイルを当てる()
@@ -147,30 +148,30 @@ public class SearchMatchModeDimTests
         var document = XDocument.Load(Path.Combine(ViewsFolder(), "SearchView.xaml"));
         string? Attr(XElement element, string name) => (string?)element.Attributes().FirstOrDefault(a => a.Name.LocalName == name);
 
-        var checks = document.Descendants()
-            .Where(e => e.Name.LocalName == "CheckBox" && Attr(e, "IsChecked") == "{Binding MatchAll, Mode=TwoWay}")
-            .Where(e => Attr(e, "Style") != "{StaticResource SettingCheck}")
-            .ToList();
+        Assert.DoesNotContain(document.Descendants(), e => e.Name.LocalName == "CheckBox"
+            && (Attr(e, "IsChecked") ?? "").Contains("MatchAll", StringComparison.Ordinal)
+            && Attr(e, "Style") != "{StaticResource SettingCheck}");
+
+        var choices = document.Descendants().Where(e => e.Name.LocalName == "MatchModeChoice").ToList();
         var radios = document.Descendants()
             .Where(e => e.Name.LocalName == "WrapPanel" && e.Descendants().Any(child => child.Name.LocalName == "RadioButton"
                 && (Attr(child, "IsChecked") ?? "").StartsWith("{Binding MatchAll", StringComparison.Ordinal)))
             .ToList();
 
-        // チェックの形：対応アバターなどの候補から積む条件・ユーザータグの2段・改変の2段・属性（価格の「すべての価格が範囲内」は数に依らないので別）
-        var dimmable = checks.Where(e => Attr(e, "Style") == "{StaticResource MatchModeCheck}").ToList();
+        // 数で薄くする物：対応アバターなどの候補から積む条件・ユーザータグの2段・改変の2段・属性（拡張の「含む」と価格は数に依らないので別）
+        var dimmable = choices.Where(e => Attr(e, "Style") == "{StaticResource MatchModeRadios}").ToList();
         Assert.Equal(6, dimmable.Count);
+        Assert.Equal(2, choices.Except(dimmable).Count());
 
         // 2段の外側（ユーザータグの大分類どうし・改変のアバターどうし）だけは0〜1件の間は出さない（ユーザ判断 2026-10-06。ずれは受け入れる）
         var outer = dimmable.Where(e => Attr(e, "Visibility")?.Contains("ShowsMatchMode") == true).ToList();
-        Assert.Equal(["すべての大分類を満たす商品のみ", "すべてのアバターを満たす商品のみ"],
-            outer.Select(e => Attr(e, "AutomationProperties.Name")!.Replace("{Binding NameSuffix, StringFormat={}", "").Replace("{0}}", "")));
+        Assert.Equal(["{Binding TopMatchAllText}", "{Binding AvatarMatchAllText}"], outer.Select(e => Attr(e, "AllText")));
         Assert.All(dimmable.Except(outer), e => Assert.True(Attr(e, "Visibility") is null || Attr(e, "Visibility")!.Contains("AllowsAnd")));
 
-        // ラジオボタンの形：編集状況・更新通知あり
+        // 部品を使わずに書いたラジオボタンの形：編集状況・更新通知あり（文が条件ごとに違う）
         Assert.Equal(2, radios.Count);
         Assert.All(radios, e => Assert.Equal("{StaticResource MatchModeRadios}", Attr(e, "Style")));
         Assert.All(radios, e => Assert.Null(Attr(e, "Visibility")));
-
     }
 
     private static string ViewsFolder([CallerFilePath] string here = "")

@@ -273,7 +273,7 @@ public sealed class ListModule : SearchModule
     /// <summary>AND／OR だけを薄くするか。「指定が無い商品だけ」で外の欄ごと薄いときは重ねて薄くしない。</summary>
     public bool MatchModeDimmed => ShowMatched && !CanChooseMatchMode;
 
-    public string MatchModeTip => CanChooseMatchMode ? MatchModeText.AllHint : MatchModeText.NeedsTwo;
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwo;
 
     public string Placeholder { get; }
 

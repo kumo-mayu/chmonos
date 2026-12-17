@@ -106,11 +106,11 @@ public sealed class ModificationModule : SearchModule
 
     public bool MatchModeDimmed => false;
 
-    public string MatchModeTip => CanChooseMatchMode ? AvatarMatchAllHint : MatchModeText.NeedsTwoOf("アバター");
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("アバター");
 
     public string AvatarMatchAllText => MatchModeText.AllOf("アバター");
 
-    public string AvatarMatchAllHint => MatchModeText.AllHintOf("アバター");
+    public string AvatarMatchAnyText => MatchModeText.AnyOf("アバター");
 
     public RelayCommand AddCommand => _add ??= new RelayCommand(parameter => Add(parameter as string));
 
@@ -463,7 +463,7 @@ public sealed class ModificationAvatarRow : ViewModelBase
 
     public bool MatchModeDimmed => !CanChooseMatchMode;
 
-    public string MatchModeTip => CanChooseMatchMode ? MatchModeText.AllHint : MatchModeText.NeedsTwoOf("改変");
+    public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("改変");
 
     public string CountText => _count < 0 ? string.Empty : _count.ToString(CultureInfo.InvariantCulture);
 

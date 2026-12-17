@@ -99,13 +99,10 @@ public static class MatchModeText
 
     public const string Any = "いずれかを満たす商品（OR）";
 
-    /// <summary>チェックの吹き出し。切ったときに何が出るかを言う。</summary>
-    public const string AllHint = "切ると、" + Any + "を表示します。";
-
-    /// <summary>何どうしを結ぶかを言い分ける所（ユーザータグの大分類どうしなど、枠の中にもう1つチェックがある条件）。</summary>
+    /// <summary>何どうしを結ぶかを言い分ける所（ユーザータグの大分類どうしなど、枠の中にもう1つ AND／OR がある条件）。</summary>
     public static string AllOf(string noun) => $"すべての{noun}を満たす商品のみ（AND）";
 
-    public static string AllHintOf(string noun) => $"切ると、いずれかの{noun}を満たす商品（OR）を表示します。";
+    public static string AnyOf(string noun) => $"いずれかの{noun}を満たす商品（OR）";
 
     /// <summary>
     /// 1つしか無くて AND／OR が意味を成さないときの吹き出し（ユーザ判断）。
