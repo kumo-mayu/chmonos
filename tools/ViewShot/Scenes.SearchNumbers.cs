@@ -12,7 +12,7 @@ internal static partial class Scenes
 {
     private static IEnumerable<Scene> SearchNumberScenes =>
     [
-        new Scene("search-price-match-all", "検索の絞り込み：価格（BOOTHの価格）で「すべての価格が範囲内の商品のみ」を入れ、外れ値の文が出た所", async context =>
+        new Scene("search-price-match-all", "検索の絞り込み：価格（BOOTHの価格）で範囲内の価格を「すべて」にし、外れ値の文が出た所", async context =>
         {
             var search = await StartNumbersAsync(context, (index, item) => item with
             {

@@ -95,14 +95,13 @@ public static class SearchModuleOrder
 /// </summary>
 public static class MatchModeText
 {
-    public const string All = "すべてを満たす商品のみ（AND）";
+    /// <summary>つながったボタンの字。条件の枠の幅に 2 つが 1 行で収まるよう短くし、何を結ぶかは条件の見出しに任せる。</summary>
+    public const string All = "すべて（AND）";
 
-    public const string Any = "いずれかを満たす商品（OR）";
+    public const string Any = "いずれか（OR）";
 
-    /// <summary>何どうしを結ぶかを言い分ける所（ユーザータグの大分類どうしなど、枠の中にもう1つ AND／OR がある条件）。</summary>
-    public static string AllOf(string noun) => $"すべての{noun}を満たす商品のみ（AND）";
-
-    public static string AnyOf(string noun) => $"いずれかの{noun}を満たす商品（OR）";
+    /// <summary>何どうしを結ぶかを言い分ける所（ユーザータグの大分類どうしなど、枠の中にもう1つ AND／OR がある条件）のボタンの上の見出し。</summary>
+    public static string Between(string noun) => $"{noun}どうし";
 
     /// <summary>
     /// 1つしか無くて AND／OR が意味を成さないときの吹き出し（ユーザ判断）。

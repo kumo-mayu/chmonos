@@ -153,25 +153,19 @@ public class SearchMatchModeDimTests
             && Attr(e, "Style") != "{StaticResource SettingCheck}");
 
         var choices = document.Descendants().Where(e => e.Name.LocalName == "MatchModeChoice").ToList();
-        var radios = document.Descendants()
-            .Where(e => e.Name.LocalName == "WrapPanel" && e.Descendants().Any(child => child.Name.LocalName == "RadioButton"
-                && (Attr(child, "IsChecked") ?? "").StartsWith("{Binding MatchAll", StringComparison.Ordinal)))
-            .ToList();
+        // 部品を使わずに AND／OR を書いたラジオボタンは残さない（つながったボタン1組にそろえた・ユーザ判断 2026-12-17）
+        Assert.DoesNotContain(document.Descendants(), e => e.Name.LocalName == "RadioButton"
+            && (Attr(e, "IsChecked") ?? "").Contains("Binding Match", StringComparison.Ordinal));
 
-        // 数で薄くする物：対応アバターなどの候補から積む条件・ユーザータグの2段・改変の2段・属性（拡張の「含む」と価格は数に依らないので別）
+        // 数で薄くする物：対応アバターなどの候補から積む条件・ユーザータグの2段・改変の2段・属性・編集状況・更新通知あり（拡張の「含む」と価格は数に依らないので別）
         var dimmable = choices.Where(e => Attr(e, "Style") == "{StaticResource MatchModeRadios}").ToList();
-        Assert.Equal(6, dimmable.Count);
+        Assert.Equal(8, dimmable.Count);
         Assert.Equal(2, choices.Except(dimmable).Count());
 
         // 2段の外側（ユーザータグの大分類どうし・改変のアバターどうし）だけは0〜1件の間は出さない（ユーザ判断 2026-10-06。ずれは受け入れる）
         var outer = dimmable.Where(e => Attr(e, "Visibility")?.Contains("ShowsMatchMode") == true).ToList();
-        Assert.Equal(["{Binding TopMatchAllText}", "{Binding AvatarMatchAllText}"], outer.Select(e => Attr(e, "AllText")));
+        Assert.Equal(["{Binding TopMatchLead}", "{Binding AvatarMatchLead}"], outer.Select(e => Attr(e, "Lead")));
         Assert.All(dimmable.Except(outer), e => Assert.True(Attr(e, "Visibility") is null || Attr(e, "Visibility")!.Contains("AllowsAnd")));
-
-        // 部品を使わずに書いたラジオボタンの形：編集状況・更新通知あり（文が条件ごとに違う）
-        Assert.Equal(2, radios.Count);
-        Assert.All(radios, e => Assert.Equal("{StaticResource MatchModeRadios}", Attr(e, "Style")));
-        Assert.All(radios, e => Assert.Null(Attr(e, "Visibility")));
     }
 
     private static string ViewsFolder([CallerFilePath] string here = "")

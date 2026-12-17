@@ -307,9 +307,9 @@ public class SearchChoiceModulesTests
     [Fact]
     public void ANDとORの言い方は1か所にある()
     {
-        Assert.Equal("すべてを満たす商品のみ（AND）", MatchModeText.All);
-        Assert.Equal("いずれかを満たす商品（OR）", MatchModeText.Any);
-        Assert.Equal("すべての大分類を満たす商品のみ（AND）", new UserTagModule().TopMatchAllText);
+        Assert.Equal("すべて（AND）", MatchModeText.All);
+        Assert.Equal("いずれか（OR）", MatchModeText.Any);
+        Assert.Equal("大分類どうし", new UserTagModule().TopMatchLead);
     }
 
     [Fact]

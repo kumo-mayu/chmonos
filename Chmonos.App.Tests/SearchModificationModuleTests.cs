@@ -144,7 +144,7 @@ public class SearchModificationModuleTests
 
         module.MatchAll = true;
         Assert.Empty(Shown(search));
-        Assert.Equal("すべてのアバターを満たす商品のみ（AND）", module.AvatarMatchAllText);
+        Assert.Equal("アバターどうし", module.AvatarMatchLead);
     });
 
     [Fact]

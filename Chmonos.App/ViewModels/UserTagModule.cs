@@ -65,10 +65,8 @@ public sealed class UserTagModule : SearchModule
 
     public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("大分類");
 
-    /// <summary>大分類どうしの AND／OR の文。枠の中の小分類どうしの AND／OR と見分けられるよう、何どうしかを言う（言い方は <see cref="MatchModeText"/>）。</summary>
-    public string TopMatchAllText => MatchModeText.AllOf("大分類");
-
-    public string TopMatchAnyText => MatchModeText.AnyOf("大分類");
+    /// <summary>大分類どうしの AND／OR の見出し。枠の中の小分類どうしの AND／OR と見分けられるよう、何どうしかを言う（言い方は <see cref="MatchModeText"/>）。</summary>
+    public string TopMatchLead => MatchModeText.Between("大分類");
 
     public RelayCommand AddCommand => _add ??= new RelayCommand(parameter => AddTop(parameter as string));
 

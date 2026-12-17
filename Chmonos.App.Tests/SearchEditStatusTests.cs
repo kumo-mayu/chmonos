@@ -84,8 +84,8 @@ public class SearchEditStatusTests
         // つなぎ方の2つの選択肢は、選んだときに出る物を文で言う（入力済みのみは未入力のみの反対）
         Assert.Equal("すべて入力済み", any.MatchAnyLabel);
         Assert.Equal("どれかが入力済み", any.MatchAllLabel);
-        Assert.True(any.MatchAny);
-        Assert.False(all.MatchAny);
+        Assert.False(any.MatchAll);
+        Assert.True(all.MatchAll);
     });
 
     [Fact]
@@ -109,7 +109,7 @@ public class SearchEditStatusTests
 
         module.Fields.First(toggle => toggle.Field == EditField.Attributes).IsOn = true;
         module.Fields.First(toggle => toggle.Field == EditField.Memo).IsOn = false;
-        module.MatchAny = true;
+        module.MatchAll = false;
 
         Assert.Equal([EditField.UserTags, EditField.Memo], module.SelectedFields);
         Assert.True(module.MatchAll);

@@ -190,11 +190,11 @@ public class SearchUpdatedTests
         Assert.True(module.CanChooseMatchMode);
         Assert.Equal(MatchModeText.Any, module.MatchAnyLabel);
         Assert.Equal(MatchModeText.All, module.MatchAllLabel);
-        Assert.True(module.MatchAny);
+        Assert.False(module.MatchAll);
         Assert.Equal(["9900091", "9900092", "9900093"], Shown());
 
         module.MatchAll = true;
-        Assert.False(module.MatchAny);
+        Assert.True(module.MatchAll);
         Assert.Equal(["9900091", "9900093"], Shown());
         Assert.Equal("更新通知あり：バリエーション・価格のすべての更新通知あり", module.SummaryText);
 
@@ -205,7 +205,7 @@ public class SearchUpdatedTests
 
         // 両方の間はつなぎ方も押せない（値は残す）。種類が1つならつなぎ方を出さない
         module.Selected = module.Options[2];
-        module.MatchAny = true;
+        module.MatchAll = false;
         Assert.True(module.MatchAll);
         module.Selected = module.Options[0];
         module.Kinds.Single(kind => kind.Label == "バリエーション").IsOn = false;

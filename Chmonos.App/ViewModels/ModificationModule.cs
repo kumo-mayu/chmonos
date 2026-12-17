@@ -108,9 +108,7 @@ public sealed class ModificationModule : SearchModule
 
     public string? MatchModeTip => CanChooseMatchMode ? null : MatchModeText.NeedsTwoOf("アバター");
 
-    public string AvatarMatchAllText => MatchModeText.AllOf("アバター");
-
-    public string AvatarMatchAnyText => MatchModeText.AnyOf("アバター");
+    public string AvatarMatchLead => MatchModeText.Between("アバター");
 
     public RelayCommand AddCommand => _add ??= new RelayCommand(parameter => Add(parameter as string));
 

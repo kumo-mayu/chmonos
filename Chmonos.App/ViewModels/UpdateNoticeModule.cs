@@ -10,7 +10,7 @@ namespace Chmonos.App.ViewModels;
 /// 見るのは要確認に**未読**で片付けていない「商品の更新」の知らせだけ（カードの札「更新あり」と同じ数え方。今のまま）。
 /// 種類は知らせの差の欄から見分ける（<see cref="BoothChanges.KindsOf"/>）。既定は選んだ種類のどれかの知らせがあれば当たる（OR）。
 /// **種類どうしを AND にもできる**（ユーザ判断「無くす理由もないので AND と OR は使えるようにしておきましょう。未編集と同様の操作感です」）：
-/// 編集状況と同じ2つのラジオボタンで、言い方は <see cref="MatchModeText"/>。AND は商品ごとの未読の知らせを合わせて、選んだ種類が全部そろう商品
+/// 編集状況と同じつながったボタン（<see cref="Controls.MatchModeChoice"/>）で、言い方は <see cref="MatchModeText"/>。AND は商品ごとの未読の知らせを合わせて、選んだ種類が全部そろう商品
 /// （1通の知らせの中でそろっていなくてよい。カードの札も商品ごとに1つで、使う人が見るのは商品だから）。
 /// 「更新通知なしのみ」は「更新通知ありのみ」の反対（同じつなぎ方で当たる商品、以外）。
 /// </summary>
@@ -86,31 +86,16 @@ public sealed class UpdateNoticeModule : SearchModule
             {
                 // 押せない間に来た値は受けず、画面の印を今の値に戻す
                 OnPropertyChanged(nameof(MatchAll));
-                OnPropertyChanged(nameof(MatchAny));
                 return;
             }
 
             if (SetField(ref _matchAll, value))
             {
-                OnPropertyChanged(nameof(MatchAny));
                 NotifyChanged();
             }
         }
     }
 
-    /// <summary>つなぎ方のラジオボタンの「どれか」の側（編集状況の <see cref="UneditedModule.MatchAny"/> と同じ受け方）。</summary>
-    public bool MatchAny
-    {
-        get => !_matchAll;
-        set
-        {
-            // 片方を選ぶと、もう片方のラジオボタンが偽を書きに来る。偽は受けない
-            if (value)
-            {
-                MatchAll = false;
-            }
-        }
-    }
 
     /// <summary>
     /// 種類を2つ以上入れているときだけ押せる（1つなら結果が変わらない）。1つの間も隠さずに薄くする（ユーザ判断：出たり消えたりすると下の欄が縦に揺れる）。
@@ -155,7 +140,6 @@ public sealed class UpdateNoticeModule : SearchModule
         _matchAll = false;
         SetKinds(AllMask);
         OnPropertyChanged(nameof(MatchAll));
-        OnPropertyChanged(nameof(MatchAny));
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(CanEditKinds));
         OnPropertyChanged(nameof(MatchModeDimmed));
@@ -191,7 +175,6 @@ public sealed class UpdateNoticeModule : SearchModule
         _selected = Options.FirstOrDefault(option => option.Key == state.Choice) ?? Options[0];
         _matchAll = state.MatchAll;
         OnPropertyChanged(nameof(MatchAll));
-        OnPropertyChanged(nameof(MatchAny));
 
         // 知らない名前は飛ばし、残らなければ全部（編集状況の項目と同じ読み方）
         var kinds = state.Fields

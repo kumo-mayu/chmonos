@@ -163,35 +163,16 @@ public sealed class UneditedModule : SearchModule
             {
                 // 押せない間に来た値は受けず、画面の印を今の値に戻す
                 OnPropertyChanged(nameof(MatchAll));
-                OnPropertyChanged(nameof(MatchAny));
                 return;
             }
 
             if (SetField(ref _matchAll, value))
             {
-                OnPropertyChanged(nameof(MatchAny));
                 NotifyChanged();
             }
         }
     }
 
-    /// <summary>
-    /// つなぎ方の2つの選択肢のうち「すべて」で結ばない方（<see cref="MatchAll"/> が偽）。ラジオボタンの片方が結ぶ。
-    /// 1つのチェックだと、未入力のみでは絞る向き・入力済みのみでは広げる向きと、同じ印の意味が入れ替わって分かりにくい
-    /// （ユーザ判断）。両方の選択肢を、選んだときに何が出るかの文で並べる
-    /// </summary>
-    public bool MatchAny
-    {
-        get => !_matchAll;
-        set
-        {
-            // 片方を選ぶと、もう片方のラジオボタンが偽を書きに来る。偽は「もう片方が選ばれた」だけなので受けない
-            if (value)
-            {
-                MatchAll = false;
-            }
-        }
-    }
 
     /// <summary>
     /// 2つ以上入れているときだけ押せる（1つなら結果が変わらない）。1つの間も隠さずに薄くする（ユーザ判断：出たり消えたりすると下の欄が縦に揺れる）。
