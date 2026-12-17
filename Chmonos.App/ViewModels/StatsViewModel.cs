@@ -462,20 +462,15 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     private DateTime? _customFrom;
     private DateTime? _customTo;
 
-    /// <summary>「開始と終了を選ぶ」の開始の日。空なら始まりを切らない</summary>
+    /// <summary>「開始と終了を選ぶ」の開始の日（カレンダーで選んだ日・欄に打って読めた日）。空なら始まりを切らない</summary>
     public DateTime? CustomFrom
     {
         get => _customFrom;
         set
         {
-            if (SetField(ref _customFrom, value))
-            {
-                OnPropertyChanged(nameof(CustomFromText));
-                if (IsCustom)
-                {
-                    RecomputePeriod();
-                }
-            }
+            _customFromInput = DateInputOf(value);
+            OnPropertyChanged(nameof(CustomFromInput));
+            SetCustomFrom(value);
         }
     }
 
@@ -485,20 +480,105 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         get => _customTo;
         set
         {
-            if (SetField(ref _customTo, value))
+            _customToInput = DateInputOf(value);
+            OnPropertyChanged(nameof(CustomToInput));
+            SetCustomTo(value);
+        }
+    }
+
+    private string _customFromInput = string.Empty;
+    private string _customToInput = string.Empty;
+
+    /// <summary>
+    /// 開始の日の欄に打った文字（検索の日付の条件と同じ「打てる欄＋カレンダーのボタン」。点検 R14）。
+    /// 読めた時だけ期間を変え、読めない間は前の期間のまま、欄を赤くして読める形を吹き出しで言う
+    /// </summary>
+    public string CustomFromInput
+    {
+        get => _customFromInput;
+        set
+        {
+            if (SetField(ref _customFromInput, value ?? string.Empty))
             {
-                OnPropertyChanged(nameof(CustomToText));
-                if (IsCustom)
+                RaiseCustomInputState();
+                if (ReadInput(_customFromInput, isEnd: false, out var date))
                 {
-                    RecomputePeriod();
+                    SetCustomFrom(date);
                 }
             }
         }
     }
 
-    public string CustomFromText => _customFrom is { } from ? $"{from:yyyy/MM/dd}" : "開始の日";
+    /// <summary>終了の日の欄に打った文字（<see cref="CustomFromInput"/> と同じ読み方。月だけなら月末に寄せる）。</summary>
+    public string CustomToInput
+    {
+        get => _customToInput;
+        set
+        {
+            if (SetField(ref _customToInput, value ?? string.Empty))
+            {
+                RaiseCustomInputState();
+                if (ReadInput(_customToInput, isEnd: true, out var date))
+                {
+                    SetCustomTo(date);
+                }
+            }
+        }
+    }
 
-    public string CustomToText => _customTo is { } to ? $"{to:yyyy/MM/dd}" : "終了の日";
+    public bool IsCustomFromUnreadable => !ReadInput(_customFromInput, isEnd: false, out _);
+
+    public bool IsCustomToUnreadable => !ReadInput(_customToInput, isEnd: true, out _);
+
+    public string CustomFromHint => IsCustomFromUnreadable ? DateModule.UnreadableNote : DateModule.InputHint;
+
+    public string CustomToHint => IsCustomToUnreadable ? DateModule.UnreadableNote : DateModule.InputHint;
+
+    /// <summary>空は「切らない」として読める。読めない文字なら false</summary>
+    private bool ReadInput(string text, bool isEnd, out DateTime? date)
+    {
+        date = null;
+        if (text.Trim().Length == 0)
+        {
+            return true;
+        }
+
+        if (DateText.Parse(text, isEnd, _today) is not { } parsed)
+        {
+            return false;
+        }
+
+        date = parsed.ToDateTime(TimeOnly.MinValue);
+        return true;
+    }
+
+    private static string DateInputOf(DateTime? date) => date is { } value ? $"{value:yyyy/MM/dd}" : string.Empty;
+
+    private void RaiseCustomInputState()
+    {
+        OnPropertyChanged(nameof(IsCustomFromUnreadable));
+        OnPropertyChanged(nameof(IsCustomToUnreadable));
+        OnPropertyChanged(nameof(CustomFromHint));
+        OnPropertyChanged(nameof(CustomToHint));
+    }
+
+    private void SetCustomFrom(DateTime? value)
+    {
+        RaiseCustomInputState();
+        if (SetField(ref _customFrom, value, nameof(CustomFrom)) && IsCustom)
+        {
+            RecomputePeriod();
+        }
+    }
+
+    private void SetCustomTo(DateTime? value)
+    {
+        RaiseCustomInputState();
+        if (SetField(ref _customTo, value, nameof(CustomTo)) && IsCustom)
+        {
+            RecomputePeriod();
+        }
+    }
 
     /// <summary>
     /// 選んだ期間。全期間なら null（絞らない）。片方だけ選んだ「開始と終了」は、選んでいない端を開けておく

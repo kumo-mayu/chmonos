@@ -164,7 +164,7 @@
                 </DockPanel>
 
                 <!--
-                    期間（ユーザ判断）。「年を選ぶ」は右に年の欄、「開始と終了を選ぶ」は右に日の欄2つ（カレンダーは検索の日付の条件と同じ部品）
+                    期間（ユーザ判断）。「年を選ぶ」は右に年の欄、「開始と終了を選ぶ」は右に日の欄2つ（検索の日付の条件と同じく、打てる欄とカレンダーのボタン。点検 R14）
                 -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!-- 数える範囲（ユーザ判断）。値は設定に残る。検索の「R-18を表示」とは別 -->
@@ -194,28 +194,52 @@
                                   Visibility="{Binding IsPickYear, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                         <StackPanel Orientation="Horizontal" Margin="6,0,0,0"
                                     Visibility="{Binding IsCustom, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                            <ToggleButton x:Name="StatsFromButton" Height="26" Padding="8,0" ToolTip="開始の日をカレンダーで選びます。"
+                            <TextBox Text="{Binding CustomFromInput, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="96" Height="26"
+                                     FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
+                                     ToolTip="{Binding CustomFromHint}" AutomationProperties.Name="開始の日"
+                                     AutomationProperties.HelpText="{Binding CustomFromHint}" AutomationProperties.AutomationId="StatsCustomFromInput">
+                                <TextBox.Style>
+                                    <!-- 読めない間は前の期間のまま数えるので、欄を赤くして読めていない事を見せる（読める形は吹き出し） -->
+                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCustomFromUnreadable}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
+                            <ToggleButton x:Name="StatsFromButton" Width="28" Height="26" Margin="4,0,0,0" ToolTip="開始の日をカレンダーで選びます。"
                                           AutomationProperties.AutomationId="StatsCustomFrom" AutomationProperties.Name="開始の日をカレンダーで選ぶ">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
-                                          StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
-                                    <TextBlock Text="{Binding CustomFromText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Text="▾" FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-                                </StackPanel>
+                                <!-- 字形のアイコンは字体が無いと四角になる。検索の日付の条件と同じく線で描く -->
+                                <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
+                                      StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" />
                             </ToggleButton>
                             <Popup IsOpen="{Binding IsChecked, ElementName=StatsFromButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
                                    PlacementTarget="{Binding ElementName=StatsFromButton}" Placement="Bottom">
                                 <Calendar SelectedDate="{Binding CustomFrom, Mode=TwoWay}" />
                             </Popup>
                             <TextBlock Text="〜" VerticalAlignment="Center" Margin="6,0" Style="{StaticResource Caption}" />
-                            <ToggleButton x:Name="StatsToButton" Height="26" Padding="8,0" ToolTip="終了の日をカレンダーで選びます。"
+                            <TextBox Text="{Binding CustomToInput, UpdateSourceTrigger=PropertyChanged, Delay=400}" Width="96" Height="26"
+                                     FontSize="12" Padding="7,0" VerticalContentAlignment="Center"
+                                     ToolTip="{Binding CustomToHint}" AutomationProperties.Name="終了の日"
+                                     AutomationProperties.HelpText="{Binding CustomToHint}" AutomationProperties.AutomationId="StatsCustomToInput">
+                                <TextBox.Style>
+                                    <!-- 読めない間は前の期間のまま数えるので、欄を赤くして読めていない事を見せる（読める形は吹き出し） -->
+                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCustomToUnreadable}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBox.Style>
+                            </TextBox>
+                            <ToggleButton x:Name="StatsToButton" Width="28" Height="26" Margin="4,0,0,0" ToolTip="終了の日をカレンダーで選びます。"
                                           AutomationProperties.AutomationId="StatsCustomTo" AutomationProperties.Name="終了の日をカレンダーで選ぶ">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
-                                          StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
-                                    <TextBlock Text="{Binding CustomToText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Text="▾" FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-                                </StackPanel>
+                                <!-- 字形のアイコンは字体が無いと四角になる。検索の日付の条件と同じく線で描く -->
+                                <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
+                                      StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" />
                             </ToggleButton>
                             <Popup IsOpen="{Binding IsChecked, ElementName=StatsToButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
                                    PlacementTarget="{Binding ElementName=StatsToButton}" Placement="Bottom">

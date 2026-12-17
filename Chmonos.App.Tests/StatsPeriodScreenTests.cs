@@ -79,7 +79,19 @@ public sealed class StatsPeriodScreenTests
         stats.CustomFrom = new DateTime(2025, 1, 1);
         stats.CustomTo = null;
         await UiThread.Until(() => stats.Shops.Count == 2, "開始だけ選んだ期間の集計");
-        Assert.Equal("終了の日", stats.CustomToText);
+        // カレンダーで選んだ日は欄にも出る。空の欄は終わりを切らない
+        Assert.Equal("2025/01/01", stats.CustomFromInput);
+        Assert.Equal(string.Empty, stats.CustomToInput);
+
+        // 欄に打っても選べる（検索の日付の条件と同じ読み方。点検 R14）。読めない間は前の期間のまま、欄が読めないと言う
+        stats.CustomToInput = "あいう";
+        Assert.True(stats.IsCustomToUnreadable);
+        Assert.Equal(DateModule.UnreadableNote, stats.CustomToHint);
+        Assert.Null(stats.CustomTo);
+        stats.CustomToInput = "2025/12";
+        Assert.False(stats.IsCustomToUnreadable);
+        Assert.Equal(new DateTime(2025, 12, 31), stats.CustomTo);
+        await UiThread.Until(() => stats.Shops.Count == 1 && stats.Shops[0].Label == "old", "打った期間の集計");
 
         stats.OnLeaving();
         await app.SettleAsync();
