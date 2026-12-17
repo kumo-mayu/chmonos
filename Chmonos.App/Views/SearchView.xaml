@@ -403,6 +403,9 @@
                             2つの見出しに出ることがある。1つまでの種類（三項・範囲・日付・ショップ・最近）は、足してあればどの見出しの下でもグレーになる
                         -->
                         <StackPanel x:Name="SavedAnchorRow" Orientation="Horizontal">
+                        <!-- 押すと下に開く物は小さいボタンの顔に揃える（点検 R4）。メニューの項目は地と枠を描かないので、外から同じ枠で包む -->
+                        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6"
+                                VerticalAlignment="Center" HorizontalAlignment="Left">
                         <Menu Background="Transparent" HorizontalAlignment="Left">
                             <Menu.Resources>
                                 <!--
@@ -462,8 +465,8 @@
                                     <Setter Property="ItemContainerStyle" Value="{StaticResource AddModuleLeafStyle}" />
                                 </Style>
                             </Menu.Resources>
-                            <MenuItem x:Name="AddModuleMenuItem" Header="＋ 条件を追加 ▾" ItemsSource="{Binding ModuleMenu}" Height="30" Padding="10,0"
-                                      FontSize="12.5" Foreground="{DynamicResource Accent}"
+                            <MenuItem x:Name="AddModuleMenuItem" Header="＋ 条件を追加 ▾" ItemsSource="{Binding ModuleMenu}" Height="25" Padding="9,0"
+                                      FontSize="11.5" Foreground="{DynamicResource Text}"
                                       AutomationProperties.AutomationId="SearchAddModule"
                                       AutomationProperties.Name="条件を追加"
                                       ToolTip="絞り込みに使う条件を追加します。1つしか置けない条件は、追加済みなら選べません。">
@@ -478,6 +481,7 @@
                                 </MenuItem.ItemContainerStyle>
                             </MenuItem>
                         </Menu>
+                        </Border>
                         <!--
                             保存した検索（ユーザ判断。案A3の節をやめ、「条件を追加」の隣のボタンから開く一覧にした）。
                             行を押すと今の検索を置き換えて閉じる。今の検索と同じ行は地の色と ✓、ボタンの末尾にも点を出す（閉じていても分かる）。
@@ -485,7 +489,7 @@
                             キーボード：ボタンは Tab で止まり Enter・Space・↓ で開く。開くと先頭の行（無ければ「今の検索を保存」）に止まり、
                             条件の並びと同じ FrameList で ↑↓ が行を移り、Enter が呼び出す（FocusFrame.Command）。Esc で閉じてボタンへ戻る
                         -->
-                        <ToggleButton x:Name="SavedSearchesButton" Margin="4,0,0,0" Height="30" Padding="10,0" Cursor="Hand"
+                        <ToggleButton x:Name="SavedSearchesButton" Margin="6,0,0,0" Height="27" Padding="9,0" Cursor="Hand" VerticalAlignment="Center"
                                       AutomationProperties.AutomationId="SavedSearchesButton" AutomationProperties.Name="保存した検索"
                                       AutomationProperties.HelpText="{Binding CurrentSavedName}"
                                       PreviewKeyDown="OnSavedButtonKeyDown"
@@ -495,20 +499,21 @@
                                     <Setter Property="Template">
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ToggleButton">
-                                                <Border x:Name="Face" Background="Transparent" CornerRadius="5" Padding="{TemplateBinding Padding}"
-                                                        BorderBrush="Transparent" BorderThickness="1">
+                                                <!-- 押すと下に開く物は小さいボタンの顔に揃える（点検 R4・ui-input.md「▾」） -->
+                                                <Border x:Name="Face" Background="{DynamicResource Surface}" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                                                        BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="保存した検索 ▾" FontSize="12.5" Foreground="{DynamicResource Accent}" />
+                                                        <TextBlock Text="保存した検索 ▾" FontSize="11.5" Foreground="{DynamicResource Text}" />
                                                         <Ellipse Width="6" Height="6" Margin="5,0,0,0" Fill="{DynamicResource Accent}" VerticalAlignment="Center"
                                                                  Visibility="{Binding ShowsCurrentSaved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     </StackPanel>
                                                 </Border>
                                                 <ControlTemplate.Triggers>
                                                     <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                        <Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceAlt}" />
                                                     </Trigger>
                                                     <Trigger Property="IsChecked" Value="True">
-                                                        <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentSoft}" />
+                                                        <Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceAlt}" />
                                                     </Trigger>
                                                     <Trigger Property="IsKeyboardFocused" Value="True">
                                                         <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource Accent}" />
