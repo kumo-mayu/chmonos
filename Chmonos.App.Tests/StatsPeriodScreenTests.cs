@@ -76,6 +76,9 @@ public sealed class StatsPeriodScreenTests
 
         // 開始と終了：終了を空にすると終わりを切らない
         stats.Range = Option(StatsRangeKind.Custom);
+        // 選ぶ前から数えている期間（今月の初めから今日まで）が欄にも出ている
+        Assert.Equal("2026/11/01", stats.CustomFromInput);
+        Assert.Equal("2026/11/19", stats.CustomToInput);
         stats.CustomFrom = new DateTime(2025, 1, 1);
         stats.CustomTo = null;
         await UiThread.Until(() => stats.Shops.Count == 2, "開始だけ選んだ期間の集計");

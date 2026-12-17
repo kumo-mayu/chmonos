@@ -278,6 +278,8 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         // 「開始と終了を選ぶ」を選んだ時に、何も選ばないうちから読める期間にしておく（今月の初めから今日まで）
         _customFrom = new DateTime(_today.Year, _today.Month, 1);
         _customTo = _today.ToDateTime(TimeOnly.MinValue);
+        _customFromInput = DateInputOf(_customFrom);
+        _customToInput = DateInputOf(_customTo);
         Panels = new StatsPanelsViewModel(services.StatsPanels);
 
         LoadAsync().Forget();
