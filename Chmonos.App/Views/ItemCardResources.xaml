@@ -828,7 +828,8 @@
                             Command="{Binding SendSelectionToUnityCommand}"
                             ToolTip="開いているUnityへ1件ずつ送ります。取り込み画面を閉じると次へ進みます。" />
                     <Button Content="その他 ▾" Style="{StaticResource SmallButton}" Margin="0,2,10,2"
-                            AutomationProperties.AutomationId="SelectionBar.More"
+                            AutomationProperties.AutomationId="SelectionBar.More" AutomationProperties.Name="その他の操作"
+                            ToolTip="その他の操作を表示します。"
                             Click="OnSelectionMenuClick" PreviewKeyDown="OnSelectionMenuKeyDown">
                         <Button.ContextMenu>
                             <ContextMenu Opened="OnSelectionMoreOpened">

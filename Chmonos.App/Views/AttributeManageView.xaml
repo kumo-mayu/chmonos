@@ -380,10 +380,11 @@
 
                                 <!--
                                     並ぶ向き（縦｜横。ユーザ指示）と値の見せ方（数値｜グラフ。ユーザ判断）は、
-                                    常に並べず見出しの「…」の中に置く（ユーザ判断。どちらも消さない。選んだ値と覚え方は前のまま）。
+                                    常に並べず見出しの「表示 ▾」の中に置く（ユーザ判断。どちらも消さない。選んだ値と覚え方は前のまま）。
+                                    中身は見せ方の選択なので「…」（その他の操作）にはしない。
                                     縦横はリストのときだけ効くので、カードの間は押せなくし、理由を吹き出しで言う（ユーザ判断）
                                 -->
-                                <Button Content="…" Style="{StaticResource SmallButton}" Margin="0,4,0,0" Padding="10,0" VerticalAlignment="Center"
+                                <Button Content="表示 ▾" Style="{StaticResource SmallButton}" Margin="0,4,0,0" Padding="10,0" VerticalAlignment="Center"
                                         IsEnabled="{Binding SelectedIsUsed}"
                                         Click="OnItemsMenuClick" PreviewKeyDown="OnItemsMenuKeyDown"
                                         AutomationProperties.AutomationId="AttributeItemsMenu" AutomationProperties.Name="並び方と値の見せ方"

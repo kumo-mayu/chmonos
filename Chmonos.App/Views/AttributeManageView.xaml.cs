@@ -79,7 +79,7 @@ public partial class AttributeManageView : UserControl
 
     private void OnRowsDrop(object sender, System.Windows.DragEventArgs e) => _reorder.OnDrop(sender, e);
 
-    // 見出しの「…」（並び方と値の見せ方）。ほかの「…」「▾」と同じ開き方（MenuButton）
+    // 見出しの「表示 ▾」（並び方と値の見せ方）。ほかの「…」「▾」と同じ開き方（MenuButton）
     private void OnItemsMenuClick(object sender, System.Windows.RoutedEventArgs e) => MenuButton.OpenBelow(sender, e);
 
     private void OnItemsMenuKeyDown(object sender, KeyEventArgs e) => MenuButton.OpenOnArrowDown(sender, e);
