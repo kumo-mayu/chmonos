@@ -76,6 +76,42 @@ function Measure-ChmonosStep {
   }
 }
 
+# 検索画面へ移り、検索欄と左の条件を空にして、出ている件数の文（「2000 件」）を返す。
+# サンドボックスには前の確認で追加した条件が残る。残ったまま測ると0件の一覧を測ってしまい、「固まり0回」と出る。
+# クリアした状態はサンドボックスの検索状態に保存されるので、条件付きの一覧を測る時は呼ばない（呼ぶ側の -KeepFilters）
+function Reset-ChmonosSearch {
+  param([double]$TimeoutSeconds = 15)
+  Invoke-ChmonosById -Id Nav.Search | Out-Null; Wait-ChmonosResponsive 30 | Out-Null
+  $box = Wait-ChmonosById -Id QueryBox -TimeoutSeconds $TimeoutSeconds
+  if ($box) { $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('') }
+  # 条件が無い時は「条件をクリア」が表示されないので、押せなくても失敗にしない
+  Invoke-ChmonosById -Id SearchClearFilters -WaitSeconds 0.6 -TimeoutSeconds 1 | Out-Null
+  # 絞り込みは入力の 200ms 後に裏で走る。件数の文が2回続けて同じになるまで待つ
+  $state = @{ last = $null }
+  $summary = Wait-ChmonosCondition -TimeoutSeconds $TimeoutSeconds -PollMs 400 -Until {
+    $now = @(Get-ChmonosTextById -Id SearchResultSummary) | Select-Object -First 1
+    if ($now -and $now -eq $state.last) { return $now }
+    $state.last = $now; $null
+  }
+  Wait-ChmonosResponsive 30 | Out-Null
+  if (-not $summary) { return "件数が読めない（最後に見た文「$($state.last)」）" }
+  $summary
+}
+
+# 検索の一覧を端から端まで、一定の歩幅と間隔で流して測る（Measure-ChmonosStep の結果に件数を足して返す）。
+# 既定では先に Reset-ChmonosSearch で条件を空にし、0件なら測らずに止まる
+function Measure-ChmonosSearchScroll {
+  param([int]$Steps = 40, [int]$IntervalMs = 300, [switch]$KeepFilters)
+  . "D:\work\ClaudeCode\chmonos\.claude\skills\ui-check\scripts\ui-ops.ps1"
+  $summary = if ($KeepFilters) { Invoke-ChmonosById -Id Nav.Search | Out-Null; Wait-ChmonosResponsive 30 | Out-Null; @(Get-ChmonosTextById -Id SearchResultSummary) | Select-Object -First 1 } else { Reset-ChmonosSearch }
+  if ($summary -match '^0 件') { throw "検索が0件のまま（$summary）。条件を確認してから測る" }
+  Set-ChmonosScrollPercent 0 | Out-Null; Wait-ChmonosResponsive 30 | Out-Null; Start-Sleep 2
+  $r = Measure-ChmonosStep -Label "scroll（$summary）" -QuietMs 1500 -Action {
+    foreach ($i in 1..$Steps) { Set-ChmonosScrollPercent ($i * 100.0 / $Steps) | Out-Null; Start-Sleep -Milliseconds $IntervalMs }
+  }
+  $r
+}
+
 # UIA で名前から探して押す（計測の外で探し、計測の中では押すだけにする）
 function Find-ChmonosOne {
   param([string]$Name, [string]$Type = 'Button', [int]$Index = 0)
