@@ -228,7 +228,6 @@ public sealed partial class ResolveViewModel
             RemoveRows(targets);
             RememberExcluded(targets, excluded);
             RefreshExcludedCountAsync().Forget();
-            ListNoticeText = $"{targets.Count} 件を管理対象から除外しました。";
             return true;
         }
         finally

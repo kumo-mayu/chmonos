@@ -136,15 +136,20 @@ public sealed partial class ResolveViewModel
 
     public string UndoExcludeText => $"外した {_lastExcluded.Count} 件を戻す";
 
-    /// <summary>組み込んだ画面では上の帯が隠れるので、右側の上にも出す。</summary>
-    public bool ShowsInlineUndo => IsEmbedded && HasUndoExclude;
+    /// <summary>下の帯に出した「外した n 件を戻す」の印（ほかの操作で戻す道を閉じるとき、自分の知らせだけを消す）。</summary>
+    private object? _undoExcludeToken;
 
-    /// <summary>外した直後に呼ぶ。ほかの操作で <see cref="ForgetExcluded"/> されるまで、「外した n 件を戻す」を出す。</summary>
-    private void RememberExcluded(IEnumerable<UnresolvedRow> rows, Core.Commands.CommandResult excluded)
+    /// <summary>
+    /// 外した直後に呼ぶ。ほかの操作で <see cref="ForgetExcluded"/> されるまで、下の帯に何を外したかと「外した n 件を戻す」を出す
+    /// （［戻す］の置き場は下の帯にそろえる。点検 S19。組み込んだ画面でも帯は見える）
+    /// </summary>
+    private void RememberExcluded(IReadOnlyList<UnresolvedRow> rows, Core.Commands.CommandResult excluded)
     {
         _lastExcluded = rows.Select(row => row.File).ToList();
         _lastExcludedHashes = excluded is Core.Commands.CommandResult.FilesExcluded { AddedHashes: var added } ? added : [];
         NotifyUndoExcludeChanged();
+        var text = rows.Count == 1 ? $"「{rows[0].FileName}」を除外しました。" : $"{rows.Count} 件を管理対象から除外しました。";
+        _undoExcludeToken = _main.NoteUndoable(text, UndoExcludeText, UndoExcludeAsync);
     }
 
     /// <summary>別の操作をした後は、元の記録で戻す道を閉じる（古い記録で戻すと、その間の登録と食い違う）。</summary>
@@ -158,13 +163,14 @@ public sealed partial class ResolveViewModel
         _lastExcluded = [];
         _lastExcludedHashes = [];
         NotifyUndoExcludeChanged();
+        _main.ForgetUndo(_undoExcludeToken);
+        _undoExcludeToken = null;
     }
 
     private void NotifyUndoExcludeChanged()
     {
         OnPropertyChanged(nameof(HasUndoExclude));
         OnPropertyChanged(nameof(UndoExcludeText));
-        OnPropertyChanged(nameof(ShowsInlineUndo));
         RelayCommand.RaiseCanExecuteChanged();
     }
 
@@ -187,7 +193,7 @@ public sealed partial class ResolveViewModel
 
         var first = files[0].Hash;
         Selected = Files.FirstOrDefault(row => string.Equals(row.File.Hash, first, StringComparison.OrdinalIgnoreCase)) ?? Selected;
-        // 「戻す」は一覧の見出しの近くにあるので、結果もそこに出す
+        // 戻した結果は、戻した行が出る一覧の見出しの近くに出す
         ListNoticeText = $"{files.Count} 件を未確定に戻しました。";
     }
 

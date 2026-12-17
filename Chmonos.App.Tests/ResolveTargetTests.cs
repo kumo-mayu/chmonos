@@ -328,7 +328,7 @@ public class ResolveTargetTests
         await app.SettleAsync();
 
         Assert.Equal(["costume.psd", "costume.unitypackage", "readme.txt"], Names(app.Store.Excluded.Load()));
-        Assert.Equal("3 件を管理対象から除外しました。", resolve.ListNoticeText);
+        Assert.Equal("3 件を管理対象から除外しました。", app.Main.UndoNoticeText);
     });
 
     // ---- チェックした物：登録はzipの単位へ広げ、除外は広げない ----
@@ -372,7 +372,7 @@ public class ResolveTargetTests
         Assert.Equal("管理対象から除外する", Assert.Single(app.Notices).Caption);
         Assert.Equal(2, app.Store.Excluded.Load().Count);
         Assert.Equal(["costume.unitypackage", "readme.txt"], Names(app.Store.Unresolved.Load()));
-        Assert.Equal("2 件を管理対象から除外しました。", resolve.ListNoticeText);
+        Assert.Equal("2 件を管理対象から除外しました。", app.Main.UndoNoticeText);
     });
 
     [Fact]

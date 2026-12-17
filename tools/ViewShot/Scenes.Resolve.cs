@@ -126,7 +126,7 @@ internal static partial class Scenes
             Height = 330,
         },
 
-        new Scene("resolve-undo-exclude", "未確定：1件を外した直後（一覧の上に「除外の解除…」と「外した 1 件を戻す」が並ぶ。open.md 132）", async context =>
+        new Scene("resolve-undo-exclude", "未確定：1件を外した直後（一覧の上に「除外の解除…」、下の帯に何を外したかと「外した 1 件を戻す」。open.md 132・点検 S19）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -152,11 +152,12 @@ internal static partial class Scenes
             Chmonos.App.Services.Notice.Intercept = before;
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+            // ［戻す］は主の窓の下の帯にあるので、窓全体を撮る（点検 S19）
+            return new Shot(root);
         }),
 
         // キーで除外した直後（窓で聞かないので、何を外したかを上のバーで言う）と、先回りの設定が入のときだけ出る状態の絞り込みの「候補あり」
-        new Scene("resolve-key-exclude", "未確定：キーで1件を外した直後の上のバー（外した物の名前と「外した 1 件を戻す」）と、状態の絞り込みの「候補あり」の札", async context =>
+        new Scene("resolve-key-exclude", "未確定：キーで1件を外した直後の下の帯（外した物の名前と「外した 1 件を戻す」）と、状態の絞り込みの「候補あり」の札", async context =>
         {
             var ribbon = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage"), contents: ["hair_ribbon.unitypackage"]);
             var costume = Fake.Unresolved(Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage"), contents: ["costume.unitypackage"]);
@@ -192,7 +193,8 @@ internal static partial class Scenes
             await SceneContext.UntilAsync(() => screen.HasUndoExclude, "外した直後の「戻す」が出る");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+            // ［戻す］は主の窓の下の帯にあるので、窓全体を撮る（点検 S19）
+            return new Shot(root);
         }),
 
         new Scene("resolve-bundles","未確定：展開元のzipでまとまった束が2つと、束でない行（束の見出し・間の線・字下げ）", async context =>

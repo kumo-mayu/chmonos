@@ -1394,21 +1394,14 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             else if (targets.Count == 1)
             {
                 RemoveRows(targets, keepSelection: true);
-                ListNoticeText = "1 件を管理対象から除外しました。";
             }
             else
             {
                 RemoveRows(targets);
-                ListNoticeText = $"{targets.Count} 件を管理対象から除外しました。";
             }
 
-            // 一覧から外した後に控える（外す側の ForgetExcluded に消されないように）
+            // 一覧から外した後に控える（外す側の ForgetExcluded に消されないように）。何を外したかは下の帯が「戻す」と並べて言う
             RememberExcluded(targets, excluded);
-            if (askedByKey)
-            {
-                // 窓で聞いていないので、何を外したかをバーで言う（隣に「外した n 件を戻す」が出る）
-                ListNoticeText = targets.Count == 1 ? $"「{what}」を除外しました。" : $"{targets.Count} 件を管理対象から除外しました。";
-            }
         }
         finally
         {

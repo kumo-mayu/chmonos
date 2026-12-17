@@ -167,7 +167,8 @@ public class ResolveActionTests
 
         Assert.Equal(["second.zip", "third.zip"], resolve.Files.Select(row => row.FileName).Order());
         Assert.Equal("third.zip", resolve.Selected!.FileName);
-        Assert.Equal("1 件を管理対象から除外しました。", resolve.ListNoticeText);
+        // 何を外したかは下の帯が「戻す」と並べて言う（点検 S19）
+        Assert.Equal("「first.zip」を除外しました。", app.Main.UndoNoticeText);
     });
 
     [Fact]

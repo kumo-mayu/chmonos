@@ -254,7 +254,7 @@ public sealed partial class ImportViewModel : ViewModelBase
                 OnPropertyChanged(nameof(HasHistory));
                 ChangeFolderListsAsync(settings => Core.Services.FolderListChange.RemoveImportFolder(settings, path)).Forget();
                 // 戻すと設定の末尾に足され、保存の後に一覧が設定の並びへ揃う
-                _main.NoteFolderRemoved($"「{path}」を取り込み元から外しました。", "取り込み元に戻す",
+                _main.NoteUndoable($"「{path}」を取り込み元から外しました。", "取り込み元に戻す",
                     () => ChangeFolderListsAsync(settings => Core.Services.FolderListChange.AddImportFolders(settings, [path])));
             }
         },
@@ -1441,7 +1441,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         }
 
         await SetWatchedAsync(folder, watch: false);
-        _main.NoteFolderRemoved($"「{folder}」の監視をやめました。", "監視を再開", () => SetWatchedAsync(folder, watch: true));
+        _main.NoteUndoable($"「{folder}」の監視をやめました。", "監視を再開", () => SetWatchedAsync(folder, watch: true));
     }
 
     /// <summary>

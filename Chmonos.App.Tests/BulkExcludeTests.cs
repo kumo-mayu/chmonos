@@ -233,9 +233,10 @@ public class BulkExcludeTests
         await app.SettleAsync();
 
         Assert.True(resolve.HasUndoExclude);
-        Assert.Equal("外した 1 件を戻す", resolve.UndoExcludeText);
+        Assert.Equal("外した 1 件を戻す", main.UndoButtonText);
 
-        resolve.UndoExcludeCommand.Execute(null);
+        // 押すのは下の帯の［戻す］（点検 S19）
+        main.UndoCommand.Execute(null);
         await app.SettleAsync();
 
         Assert.Empty(app.Store.Excluded.Load());
@@ -248,22 +249,23 @@ public class BulkExcludeTests
     [Fact]
     public Task 外した直後の戻すは_次に外した後は置き換わり_解除の窓を開いた後は消える() => TestApp.Run(async app =>
     {
-        var (_, resolve) = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip", @"c\third.zip");
+        var (main, resolve) = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip", @"c\third.zip");
         app.Answer = _ => MessageBoxResult.OK;
         resolve.Selected = resolve.Files.Single(row => row.FileName == "first.zip");
         resolve.ExcludeCommand.Execute(null);
         await app.SettleAsync();
-        Assert.Equal("外した 1 件を戻す", resolve.UndoExcludeText);
+        Assert.Equal("「first.zip」を除外しました。", main.UndoNoticeText);
 
         // 次に外した分に置き換わる（古い分は戻す対象から外れる）
         resolve.Selected = resolve.Files.Single(row => row.FileName == "second.zip");
         resolve.ExcludeCommand.Execute(null);
         await app.SettleAsync();
-        Assert.Equal("外した 1 件を戻す", resolve.UndoExcludeText);
+        Assert.Equal("「second.zip」を除外しました。", main.UndoNoticeText);
 
-        // 「除外の解除…」の窓を開いた後は、元の記録で戻す道を閉じる
+        // 「除外の解除…」の窓を開いた後は、元の記録で戻す道を閉じる。下の帯も消える
         resolve.OpenExclusionsCommand.Execute(null);
         await app.SettleAsync();
         Assert.False(resolve.HasUndoExclude);
+        Assert.False(main.HasUndoNotice);
     });
 }

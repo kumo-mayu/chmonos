@@ -50,16 +50,19 @@ public class ResolveExcludeKeyTests
         Assert.Equal(0, asked);
         Assert.Equal("first.zip", System.IO.Path.GetFileName(Assert.Single(app.Store.Excluded.Load()).Paths[0]));
         Assert.DoesNotContain(resolve.Files, row => row.FileName == "first.zip");
-        Assert.Equal("「first.zip」を除外しました。", resolve.ListNoticeText);
+        // 何を外したかと［戻す］は下の帯に出す（点検 S19）
+        Assert.Equal("「first.zip」を除外しました。", app.Main.UndoNoticeText);
         Assert.True(resolve.HasUndoExclude);
-        Assert.Equal("外した 1 件を戻す", resolve.UndoExcludeText);
+        Assert.Equal("外した 1 件を戻す", app.Main.UndoButtonText);
 
-        resolve.UndoExcludeCommand.Execute(null);
+        // 押すのは下の帯の［戻す］
+        app.Main.UndoCommand.Execute(null);
         await app.SettleAsync();
 
         Assert.Empty(app.Store.Excluded.Load());
         Assert.Contains(resolve.Files, row => row.FileName == "first.zip");
         Assert.False(resolve.HasUndoExclude);
+        Assert.False(app.Main.HasUndoNotice);
     });
 
     [Fact]

@@ -142,7 +142,7 @@ public sealed class SettingsSaveFailureTests
             });
 
             Assert.Contains(settings.Folders, entry => entry.Path == folder);
-            Assert.False(main.HasFolderRemovedNotice);
+            Assert.False(main.HasUndoNotice);
             Assert.Contains(folder, app.Services.Settings.ImportFolders);
         }
         finally

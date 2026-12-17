@@ -1614,7 +1614,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             return;
         }
 
-        _main.NoteFolderRemoved($"「{path}」の監視をやめました。", "監視を再開", async () =>
+        _main.NoteUndoable($"「{path}」の監視をやめました。", "監視を再開", async () =>
         {
             if (Watched.All(entry => !string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)))
             {
@@ -1982,7 +1982,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
         // 戻すと設定の並びでは末尾に足されるので、画面の行も末尾に戻す（次に開いたときと同じ並び）。
         // 外した後に同じフォルダを足し直していたら、二重にしない
-        _main.NoteFolderRemoved($"「{path}」を取り込み元から外しました。", "取り込み元に戻す", async () =>
+        _main.NoteUndoable($"「{path}」を取り込み元から外しました。", "取り込み元に戻す", async () =>
         {
             if (Folders.All(entry => !string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)))
             {

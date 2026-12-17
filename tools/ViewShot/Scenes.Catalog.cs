@@ -711,7 +711,7 @@ internal static partial class Scenes
         CatalogNoticeScene("catalog-notice-import-not-started", "知らせの帯：取り込みを始められなかった",
             (main, _) => main.NoteImportNotStarted("ほかの長い作業（対応アバターの検出）が終わってから取り込みます。")),
         CatalogNoticeScene("catalog-notice-folder-removed", "知らせの帯：監視をやめた（元に戻す）",
-            (main, _) => main.NoteFolderRemoved(@"「D:\作り物\ダウンロード」の監視をやめました。", "元に戻す", () => Task.CompletedTask)),
+            (main, _) => main.NoteUndoable(@"「D:\作り物\ダウンロード」の監視をやめました。", "元に戻す", () => Task.CompletedTask)),
 
         new Scene("catalog-notice-draft", "知らせの帯：保存していない入力を持って編集の外へ出た（続きを編集）", async context =>
         {

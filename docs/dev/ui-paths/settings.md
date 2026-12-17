@@ -184,7 +184,7 @@ flowchart LR
 | 外す（取り込み元の履歴の行） | 取り込み | クリック | 履歴から外す。下の帯に「取り込み元に戻す」 | 行ごと | Settings.FolderRemove・:533・SettingsViewModel.cs:1987 |
 | フォルダを追加（取り込み元の履歴の右） | 取り込み | クリック | フォルダを選ぶ窓「取り込み元にするフォルダを選んでください」→ 履歴に足す | いつも | Settings.AddFolder・:543・SettingsViewModel.cs:1954 |
 | 外す（監視フォルダの行） | 取り込み「監視フォルダ」 | クリック | 監視をやめる。下の帯に「監視を再開」 | 監視が1件以上の時 | Settings.WatchedRemove・:572・SettingsViewModel.cs:1637 |
-| 下の帯の「取り込み元に戻す」／「監視を再開」と「×」 | 下の帯 | クリック | 外した物を戻す／知らせを閉じる | 外した直後 | MainWindow.xaml:961-967・MainViewModel.FolderRemovedNotice.cs:31 |
+| 下の帯の「取り込み元に戻す」／「監視を再開」と「×」 | 下の帯 | クリック | 外した物を戻す／知らせを閉じる | 外した直後 | MainWindow.xaml:961-967・MainViewModel.UndoNotice.cs:31 |
 | フォルダの置き方の行のチェック | 取り込み「フォルダの置き方」 | 切替 | その置き方を使う・使わない | 行ごと | Settings.FolderLayoutEnabled・:601 |
 | 外す（フォルダの置き方の行） | 同上 | クリック | 置き方を消す | 行ごと | Settings.FolderLayoutRemove・:607 |
 | 商品名のフォルダ／ショップ名のフォルダ | 同上 | 選ぶ | 1つ上・2つ上・3つ上・使わない | 行ごと | Settings.FolderLayoutItemLevel／ShopLevel・:615・:623 |
