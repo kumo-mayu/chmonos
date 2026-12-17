@@ -15,7 +15,7 @@ using BoothZipInspector;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>商品ページ：種類・手元のファイル・フォルダ（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>商品ページ：種類・手元のファイル・フォルダ（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class ItemViewModel
 {
     private void BuildVariations()
@@ -44,7 +44,7 @@ public sealed partial class ItemViewModel
                 IsPurchased = group.Count > 0,
 
                 // 払った額と BOOTH の今の値段は別の物（値上げ・値下げ・セールで開く）。
-                // BOOTH の価格は1つなので行の右端に固定し、買った記録は札で全部並べる（メモ54）
+                // BOOTH の価格は1つなので行の右端に固定し、買った記録は札で全部並べる
                 Purchases = group.Select(PurchaseLine).ToList(),
                 BoothPrice = $"¥{variation.Price:N0}",
                 VariationId = variation.Id,
@@ -75,7 +75,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 足された・消えたバリエーションに帯を付ける（メモ17・ユーザ判断 2026-10-03「消えたバリエーションは元の位置に行として残し、赤の帯」）。
+    /// 足された・消えたバリエーションに帯を付ける（ユーザ判断「消えたバリエーションは元の位置に行として残し、赤の帯」）。
     /// 足された物は名前で今の行に当てる。消えた物は、買っていて「BOOTHに現存しない」行が既にあればその行に帯を付け
     /// （同じバリエーションを2行に出さない）、無ければ前にあった位置へ行を差し込む（<see cref="ChangedLines.Place{T}"/>）
     /// </summary>
@@ -134,7 +134,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 値段の変わったバリエーションの行に青の帯を付け、前の値段 → 今の値段を行の中に出す（メモ27-⑤・ユーザ判断 2026-10-04）。
+    /// 値段の変わったバリエーションの行に青の帯を付け、前の値段 → 今の値段を行の中に出す（ユーザ判断）。
     /// 前は欄の見出しの「価格変更」の札だけで、どのバリエーションが変わったかが分からなかった。行は知らせの ID で当てる（名前は変わることがある）。
     /// 買っていない行は値段の欄をそのまま「前 → 今」にし、買った行は払った額を残して BOOTH の値段の変化を下の行に出す
     /// </summary>
@@ -156,12 +156,12 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 購入記録1件の札の文。同じバリエーションの購入は全部並べるので1件ずつ作る（前は1件目だけ「ほか n 件」だった）。
+    /// 購入記録1件の札の文。同じバリエーションの購入は全部並べるので1件ずつ作る。
     /// 種類は動詞で分ける（「¥1,500 で贈った」）。貰った物は自分の支出ではないので、価格が無い（空欄か0円）ときは「貰った」だけにする。
     /// 括弧の中は名詞、文の中は動詞。同じ語を両方に使うと「¥100 で自分用」か「価格未入力（買った）」のどちらかが崩れる
     /// </summary>
     /// <remarks>
-    /// 購入の日付（メモ45）を入れた物だけ、頭に日付を添える（「2025-03-10 に ¥1,500 で贈った」）。
+    /// 購入の日付を入れた物だけ、頭に日付を添える（「2025-03-10 に ¥1,500 で贈った」）。
     /// 空の物は入手日と同じ日なので、札ごとに同じ日付を並べない（入手日は「記録していること」に出ている）。
     /// </remarks>
     internal static string PurchaseLine(Purchase purchase)
@@ -181,8 +181,8 @@ public sealed partial class ItemViewModel
 
     private void BuildLocalFiles()
     {
-        // 外したファイルは灰色で後ろに残す（ユーザ判断 2026-09-12）。持っているファイルを先に。
-        // その中の順は設定の「ファイルの表示順」（ユーザ指示 2026-11-11）。編集画面も同じ部品なので、ここ1か所で両方が変わる
+        // 外したファイルは灰色で後ろに残す（ユーザ判断）。持っているファイルを先に。
+        // その中の順は設定の「ファイルの表示順」（ユーザ指示）。編集画面も同じ部品なので、ここ1か所で両方が変わる
         foreach (var file in Core.Services.LocalFileOrder.Sort(Item.Local.LocalFiles, _services.Settings.FileSort))
         {
             var variation = file.VariationId is null
@@ -261,12 +261,12 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 記録の場所に無いファイルに「見つかりません」を付ける（点検 2026-09-30 の B）。
+    /// 記録の場所に無いファイルに「見つかりません」を付ける。
     /// 前は記録のパスが空のときだけ出していたが、取り込みは移したファイルのパスをすぐには落とさないので、
     /// 移した後も普通の行と［開く ▾］が出ていた。**在るかは画面のスレッドの外で見る**（外付け・ネットワークで待たされないように）。
     /// 改変の画面の「プロジェクトが見つかりません」と同じく、読み込みのときに1回確かめて覚える。
     ///
-    /// **見た結果は記録にも書く**（見つからなくなった日時。ユーザ判断 2026-10-04）。前は書かなかったので、
+    /// **見た結果は記録にも書く**（見つからなくなった日時。ユーザ判断）。前は書かなかったので、
     /// ここで「見つかりません」と出ている商品が、カードの印・検索の条件・統計には出ていなかった。
     /// </summary>
     private async Task MarkMissingFilesAsync()
@@ -330,7 +330,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 手元にある zip の行に「展開して開く」を出す。
-    /// **在るかは画面のスレッドの外で見る**（技術的負債 4-2）。前は商品ページを組むときに画面のスレッドで見ていて、
+    /// **在るかは画面のスレッドの外で見る**。前は商品ページを組むときに画面のスレッドで見ていて、
     /// 外付け・ネットワークにある物は開くたびに画面が止まりえた。
     /// </summary>
     private async Task MarkUnpackableFilesAsync()
@@ -379,7 +379,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// zip の中の、Unityへ送れるものを読んで行に付け、続けて入る先を埋める。
-    /// **画面のスレッドの外で読む**（技術的負債 4-2）。前は商品ページを組むときに画面のスレッドで zip を開いていた。
+    /// **画面のスレッドの外で読む**。前は商品ページを組むときに画面のスレッドで zip を開いていた。
     /// 編集画面では「使う」操作を出さないので呼ばない（1件進むたびに開くことになる）。外したファイルも使う対象ではない。
     /// </summary>
     private async Task LoadUnityPackagesAsync()
@@ -418,8 +418,8 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// フォルダごと登録した物の行。**先にディスクを見ずに出し、在るか・zip が入ったかは画面のスレッドの外で確かめてから差し替える**
-    /// （技術的負債 4-2）。前は商品ページを組むときに画面のスレッドで見ていた。
+    /// フォルダごと登録した物の行。**先にディスクを見ずに出し、在るか・zip が入ったかは画面のスレッドの外で確かめてから差し替える**。
+    /// 商品ページを組むときに画面のスレッドで見ると重い。
     /// </summary>
     private void BuildLocalFolders()
     {
@@ -480,14 +480,14 @@ public sealed partial class ItemViewModel
         HasArchive = archive is not null,
         ArchiveNoticeText = archive is null
             ? string.Empty
-            // 枠の中に「zipで登録し直す」を置いたので、次にやることはボタンが言う（open 150）。前は「取り込んで、登録を外して」と2手を頼んでいた
+            // 枠の中に「zipで登録し直す」を置いたので、次にやることはボタンが言う。前は「取り込んで、登録を外して」と2手を頼んでいた
             : $"{System.IO.Path.GetFileName(archive)} が見つかりました。zipで登録し直すと、二重に数えなくなります。",
     };
 
     private static bool s_filesExpanded = true;
 
     /// <summary>
-    /// ローカルファイルの欄を開いているか（ユーザ指示 2026-09-19：畳めるように）。既定は開く——商品ページで
+    /// ローカルファイルの欄を開いているか（ユーザ指示：畳めるように）。既定は開く——商品ページで
     /// ファイルを見に来ることが多い。商品を移っても保つ（アプリを閉じるまで。ほかの欄の畳み方と同じ）
     /// </summary>
     public bool IsFilesExpanded
@@ -503,12 +503,12 @@ public sealed partial class ItemViewModel
         }
     }
 
-    /// <summary>zip を一時フォルダへ展開してエクスプローラで開く（#56）。</summary>
+    /// <summary>zip を一時フォルダへ展開してエクスプローラで開く。</summary>
     public RelayCommand UnpackCommand { get; }
 
     private async Task UnpackAsync(LocalFileRow? row)
     {
-        // 在るかは画面のスレッドの外で見る（技術的負債 4-2）
+        // 在るかは画面のスレッドの外で見る
         var zip = row is null ? null : await Task.Run(() => Core.Services.ArchiveFiles.FirstExistingZip(row.Paths, Core.Services.DiskCheck.FileExists));
         if (zip is null)
         {
@@ -529,7 +529,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 開き方はアプリ全体で1つ（<see cref="Shell.Reveal"/>）。フォルダはその中を、zip は中を、ほかのファイルは含むフォルダを選んだ状態で開く
-    /// （ユーザ指示 2026-09-14）。前はここだけ自前の開き方を持っていた
+    /// （ユーザ指示）。前はここだけ自前の開き方を持っていた
     /// </summary>
     private void OpenInExplorer(object? parameter)
     {

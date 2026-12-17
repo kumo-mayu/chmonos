@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 商品ページ：見つからないファイル・登録フォルダを、この商品の分だけ探す（ユーザ判断 2026-11-20）。
+/// 商品ページ：見つからないファイル・登録フォルダを、この商品の分だけ探す（ユーザ判断）。
 /// 前は見つからない行に「取り込みを開く」があり、取り込み画面へ移るだけで、移した先を取り込むか全商品を探すしかなかった。
 /// </summary>
 public sealed partial class ItemViewModel

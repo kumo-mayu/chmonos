@@ -9,10 +9,10 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>編集画面：上の帯と、商品の間の移動（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>編集画面：上の帯と、商品の間の移動（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class EditViewModel
 {
-    // ---- 上の帯：どんな商品が続くか（ユーザ指示 2026-09-12） ----
+    // ---- 上の帯：どんな商品が続くか（ユーザ指示） ----
     //
     // 「n / N 件」とバーだけでは何が続くのか分からないので、右の空きに続く商品を小さな絵で並べる。
     // 済んだ物は5件まで、これからの物は幅に収まるだけ。保存した物には印を付け、押すとその商品へ飛ぶ
@@ -49,7 +49,7 @@ public sealed partial class EditViewModel
     }
 
     /// <summary>
-    /// ユーザータグ・属性の欄を開いているか（ユーザ指示 2026-11-18：既定は開いた折りたたみ。2026-11-19：畳んだかは次に起動した時まで覚える）。
+    /// ユーザータグ・属性の欄を開いているか（ユーザ指示：既定は開いた折りたたみ。畳んだかは次に起動した時まで覚える）。
     /// 左の一覧のつまみと同じ覚え方（<see cref="PaneWidths.SetCollapsed"/>・ui-state.json の collapsedPanes）。編集画面は開くたびに作り直すが、
     /// 次の商品へ進んでも畳んだままにする。畳んだ物だけを覚えるので、何も無ければ開いている
     /// </summary>
@@ -83,7 +83,7 @@ public sealed partial class EditViewModel
     public string PurchasesCountText => Variations.Count > 0 ? $"（{Variations.Count} 件）" : string.Empty;
 
     /// <summary>
-    /// 買った種類にまだ1つも印が付いていないか。欄を畳んでいても見出しで分かるようにする（ユーザ指示 2026-09-13）。
+    /// 買った種類にまだ1つも印が付いていないか。欄を畳んでいても見出しで分かるようにする（ユーザ指示）。
     /// 種類の一覧が無い商品では出さない
     /// </summary>
     public bool IsPurchaseUnselected => Variations.Count > 0 && !Variations.Any(row => row.IsPurchased);
@@ -270,7 +270,7 @@ public sealed partial class EditViewModel
     }
 
     /// <summary>
-    /// 別の商品へ移る前に、今の商品を画面の履歴に積む（ユーザ指示 2026-09-12）。
+    /// 別の商品へ移る前に、今の商品を画面の履歴に積む（ユーザ指示）。
     /// 保存して次へ・スキップ・前へ・帯で飛ぶのどれでも、Alt＋← で直前に開いていた商品へ戻れる
     /// </summary>
     private void RememberStep()
@@ -293,7 +293,7 @@ public sealed partial class EditViewModel
             var itemId = _queue[index];
 
             // 名前も絵も、帯に作られたときに初めて引く。検索が読んである写しから引き、
-            // 1件進むたびにJSONを読み直さない（#71 と同じ理由）
+            // 1件進むたびにJSONを読み直さない（全件読み直しを避ける同じ理由）
             tiles.Add(new EditQueueTile
             {
                 Index = index,
@@ -357,7 +357,7 @@ public sealed partial class EditViewModel
     ///
     /// **写しに無い商品はファイルから読んで札を描き直す。**未確定で確定したばかりの商品は写しにまだ入っておらず
     /// （確定しても一覧は読み直さない）、写しからだけ引いていたので「登録したものを編集する」で移ると帯の絵が出なかった
-    /// （2026-09-28 の総チェック）。読み終えたら札へ知らせ、そこで初めて絵を引く
+    /// 。読み終えたら札へ知らせ、そこで初めて絵を引く
     /// </summary>
     private ItemRecord? TileRecord(string itemId)
     {
@@ -417,10 +417,10 @@ public sealed partial class EditViewModel
             .Where(item => item.Local.UserTags.Count == 0)
             // 所持している商品だけ（設定。ファイルかフォルダを持たない、情報だけの商品は積まない）
             .Where(item => !ownedOnly || item.IsOwned)
-            // 取り込みの③がまだの商品は積まない（U8・U10）。③が済めば次に開いたときに入る
+            // 取り込みの③がまだの商品は積まない。③が済めば次に開いたときに入る
             .Where(item => !_main.IsAwaitingDetection(item.Id));
 
-        // 検索の既定・サムネイルを取る順と同じ規則で並べる（ItemOrder.ByAcquired。2026-09-21 ユーザ判断）。
+        // 検索の既定・サムネイルを取る順と同じ規則で並べる（ItemOrder.ByAcquired。ユーザ判断）。
         // 入手日は人が手で入れたときにしか入らないので、取り込んだばかりの商品は全部同じ値になる。
         // 以前はここに同着の決め手が無く、items フォルダの列挙順（＝商品IDの順）がそのまま出ていて、
         // 検索（商品名順）ともサムネイルを取る順（走査した順）とも違う並びになっていた

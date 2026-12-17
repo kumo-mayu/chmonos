@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 商品ページと編集ページの「アバター」の欄（ユーザ判断 2026-10-07）。
+/// 商品ページと編集ページの「アバター」の欄（ユーザ判断）。
 ///
 /// 作者がカテゴリを3Dキャラクターにしていないアバターは、登録簿に載らず、アバターの管理から扱いを変える場所が無かった。
 /// ここで「アバターとして登録」を押すと、人がアバターと指定した物として登録簿に載る（<see cref="UiCommand.RegisterAvatar"/>）。
@@ -24,7 +24,7 @@ public sealed class ItemAvatarRegistration : ViewModelBase
     {
         _services = services;
         _main = main;
-        // 押せるかは走らせる直前にも見る（ユーザ確認 2026-10-07・連打）。書き込みはすぐ終わるので、
+        // 押せるかは走らせる直前にも見る（ユーザ確認・連打）。書き込みはすぐ終わるので、
         // 1回目が終わった直後に来た2回目は、その時の状態で受けるか決める
         RegisterCommand = new RelayCommand(() =>
         {
@@ -47,7 +47,7 @@ public sealed class ItemAvatarRegistration : ViewModelBase
                 _main.ShowAvatar(id);
             }
         }, () => _isAvatar);
-        // このアバターに関連するプロファイルを検索で見る（ユーザ判断 2026-11-09）。アバターとして扱っているときだけ
+        // このアバターに関連するプロファイルを検索で見る（ユーザ判断）。アバターとして扱っているときだけ
         ShowProfilesCommand = new RelayCommand(() =>
         {
             if (_itemId is { } id && _isAvatar && !JustChanged)
@@ -63,7 +63,7 @@ public sealed class ItemAvatarRegistration : ViewModelBase
     public RelayCommand ShowProfilesCommand { get; }
 
     /// <summary>
-    /// 状態が変わった直後に新しく出たボタンを受け付けない間（ユーザ確認 2026-10-07）。「アバターとして登録」をダブルクリックすると、
+    /// 状態が変わった直後に新しく出たボタンを受け付けない間（ユーザ確認）。「アバターとして登録」をダブルクリックすると、
     /// 1回目で登録が終わって同じ場所に「アバターの管理で開く」が出て、2回目のクリックで画面が移ってしまう。
     /// 長さは Windows のダブルクリックの既定の間隔（0.5秒）。試験では 0 にする
     /// </summary>
@@ -130,7 +130,7 @@ public sealed class ItemAvatarRegistration : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // 書けなかったことを言う（外部の点検 2026-10-07。前はログに残るだけで、押しても何も起きないように見えた）
+            // 書けなかったことを言う（ログに残るだけだと、押しても何も起きないように見える）
             Core.Diagnostics.AppLog.Error("アバターとして登録する", exception);
             Notice = "登録簿に書けませんでした。" + FailureText.Cause(exception);
         }

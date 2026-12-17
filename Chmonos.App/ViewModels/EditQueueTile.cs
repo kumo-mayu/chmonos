@@ -3,14 +3,14 @@ using System.Windows.Media.Imaging;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 編集画面の上の帯の1枚。どんな商品が続くかを絵で見せ、押すとその商品へ飛ぶ（ユーザ指示 2026-09-12）。
+/// 編集画面の上の帯の1枚。どんな商品が続くかを絵で見せ、押すとその商品へ飛ぶ（ユーザ指示）。
 ///
 /// 名前も絵も、帯に作られたときに初めて引く。帯は見えている分しか作らないので、
 /// 2000件の順番でも引くのは画面に出た数十件だけで済む。
 /// </summary>
 public sealed class EditQueueTile : ViewModelBase, IHasItemCard
 {
-    /// <summary>この商品のカード（右クリックをカードと同じにするため・M2）。押されたときに初めて作る。</summary>
+    /// <summary>この商品のカード（右クリックをカードと同じにするため）。押されたときに初めて作る。</summary>
     public Func<ItemCardViewModel?>? CardFactory { get; init; }
 
     private ItemCardViewModel? _card;
@@ -41,7 +41,7 @@ public sealed class EditQueueTile : ViewModelBase, IHasItemCard
     public bool IsSkipped => IsPast && !IsSaved && !IsDraft;
 
     /// <summary>
-    /// ファイルもフォルダも無い商品（情報だけ）。「所持している商品だけ」を切った時に順番へ入るので、絵の右上に印を出して見分ける（ユーザ指示 2026-11-27）。
+    /// ファイルもフォルダも無い商品（情報だけ）。「所持している商品だけ」を切った時に順番へ入るので、絵の右上に印を出して見分ける（ユーザ指示）。
     /// 入の時も、書きかけ・開いている商品は外さずに残るので、同じ印を出す
     /// </summary>
     public bool IsUnowned { get; init; }

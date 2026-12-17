@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 主画面：未確定の画面の登録の列と自動検索の進み（ユーザ判断 2026-10-05 メモ60）。
+/// 主画面：未確定の画面の登録の列と自動検索の進み（ユーザ判断）。
 /// どちらも画面を離れても続くので、開くたびに作り直す未確定の画面ではなく、ここが持つ。
 /// </summary>
 public sealed partial class MainViewModel
@@ -68,7 +68,7 @@ public sealed partial class MainViewModel
     public Task ResumeRegistrationsAsync() => _services.ResumeRegistrationsAsync();
 
     /// <summary>
-    /// 閉じる前に、終わっていない登録があれば聞く（ユーザ判断 2026-10-05「4」）。閉じるのをやめるなら true。
+    /// 閉じる前に、終わっていない登録があれば聞く（ユーザ判断「4」）。閉じるのをやめるなら true。
     /// 閉じても列は記録にあり、次の起動で続くので、聞くのは「今は待つか」だけ。
     /// </summary>
     public bool ShouldCancelCloseForRegistrations()

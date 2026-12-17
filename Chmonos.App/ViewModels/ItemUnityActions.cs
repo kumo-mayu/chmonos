@@ -6,7 +6,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 商品1件の unitypackage 1つを Unity へ送る・改変に足して送る・Unity で選択する。
-/// 商品ページの「Unity ▾」と、検索などのカードの右クリックの「Unity」で同じ道を通す（ユーザ指示 2026-09-19：
+/// 商品ページの「Unity ▾」と、検索などのカードの右クリックの「Unity」で同じ道を通す（ユーザ指示：
 /// 右クリックに Unity が無かった）。前は商品ページの画面の中にあり、商品ページを開かないと使えなかった。中身は変えていない
 ///
 /// 結果の言い方は呼ぶ側が決める（<c>notify</c>）。商品ページは欄の下の1行、カードは知らせの窓
@@ -30,7 +30,7 @@ internal static class ItemUnityActions
             return null;
         }
 
-        // 窓を名指しして送る道なので、複数開いていても選べば送れる（U14・ユーザ判断）。
+        // 窓を名指しして送る道なので、複数開いていても選べば送れる（ユーザ判断）。
         // 以前はファイルの関連付けに渡していて、どれに入るかを指名できず、2つ以上開いていると断っていた
         return UnityTargetPicker.Pick(title);
     }
@@ -52,7 +52,7 @@ internal static class ItemUnityActions
         => SendAsync(services, item, [package], ui, notify, presenceChanged);
 
     /// <summary>
-    /// 1つの商品から選んだ unitypackage を、選んだ Unity へ順に送る（カードの右クリックで複数選んだとき。ユーザ指示 2026-11-03）。
+    /// 1つの商品から選んだ unitypackage を、選んだ Unity へ順に送る（カードの右クリックで複数選んだとき。ユーザ指示）。
     /// 1件なら前と同じ1件送り。
     /// </summary>
     public static async Task SendAsync(
@@ -164,7 +164,7 @@ internal static class ItemUnityActions
         AppServiceContainer services, ItemRecord item, OpenUnityEditor editor, UnityPackageEntry package,
         string title, UnitySendUi? ui, NoticeSink? notify, Action<ItemRecord>? presenceChanged = null)
     {
-        // VPM の窓で「やめる」を押したときは、押した直後なので言わない（plan 40）
+        // VPM の窓で「やめる」を押したときは、押した直後なので言わない
         var sent = await SendOneAsync(services, item, editor, package, title, ui, presenceChanged);
         if (sent is { Sent: true, SelectNote: { } note })
         {
@@ -201,17 +201,17 @@ internal static class ItemUnityActions
     internal readonly record struct SendResult(bool Sent, string? Stopped, string? SelectNote = null);
 
     /// <summary>
-    /// 1件を、選んだ Unity の窓へ名指しで送る（U14）。検索の複数選択・改変と同じ道（1件だけの列）。
+    /// 1件を、選んだ Unity の窓へ名指しで送る。検索の複数選択・改変と同じ道（1件だけの列）。
     /// 取り込みの終わりをログで見るので、Cancel されたかも分かる。
     ///
     /// **本当に送れなかったときだけ、ここで警告の窓を出す。**人が「中止」を押したときに
-    /// 「送れませんでした」と出すと、失敗に読めた（2026-10-02）。止めたときの言い方は呼ぶ側が決める
+    /// 「送れませんでした」と出すと、失敗に読める。止めたときの言い方は呼ぶ側が決める
     /// </summary>
     internal static async Task<SendResult> SendOneAsync(
         AppServiceContainer services, ItemRecord item, OpenUnityEditor editor, UnityPackageEntry package,
         string title, UnitySendUi? ui, Action<ItemRecord>? presenceChanged = null, bool askVpm = true)
     {
-        // 1件でも進み具合を出す（E10）。出す先を持っている画面だけが渡す
+        // 1件でも進み具合を出す。出す先を持っている画面だけが渡す
         ui?.Begin($"「{package.Name}」をUnityへ送っています…");
         IReadOnlyList<UnityQueueOutcome> outcomes;
         try
@@ -233,7 +233,7 @@ internal static class ItemUnityActions
 
         if (outcome is null || !outcome.Opened)
         {
-            // 送れなかった理由が「zip が無い」なら記録へ（見つからなくなった日時。ユーザ判断 2026-10-04）。
+            // 送れなかった理由が「zip が無い」なら記録へ（見つからなくなった日時。ユーザ判断）。
             // 理由の文では見分けず、そのファイルを見直す（在れば何も書かない）。窓の前に書く（窓の間も検索の印が合うように）
             var files = item.Local.LocalFiles
                 .Where(file => string.Equals(file.Hash, package.ZipHash, StringComparison.OrdinalIgnoreCase))
@@ -265,7 +265,7 @@ internal static class ItemUnityActions
 
     /// <summary>
     /// 入った物（中身が枝分かれする最初のフォルダ。<see cref="UnityImportedFolder.Pick"/>）を、プロジェクトタブで選ぶ（開かない）。
-    /// 選べなかったときだけ、その理由の1文を返す。フォルダが1つに決まらない物は、決まりどおり黙って選ばない（ユーザ判断 2026-11-25）。
+    /// 選べなかったときだけ、その理由の1文を返す。フォルダが1つに決まらない物は、決まりどおり黙って選ばない（ユーザ判断）。
     /// </summary>
     private static async Task<string?> SelectImportedAsync(OpenUnityEditor editor, UnityPackageEntry package)
     {
@@ -302,7 +302,7 @@ internal static class ItemUnityActions
         }
 
         // 「Imported」と決めた時点では、スクリプト入りの物だと Unity はまだ読み込み直しの後の作業中で、打った検索を黙って捨てた
-        // （実機 2026-11-27。窓が消えてから約2秒）。上限の2分は、大きなプロジェクトの読み込み直しが数十秒かかっても足りるように取った [推測]
+        // （実機。窓が消えてから約2秒）。上限の2分は、大きなプロジェクトの読み込み直しが数十秒かかっても足りるように取った [推測]
         if (!await UnityImportQueue.WaitUntilSettledAsync(editor.ProcessId, TimeSpan.FromMinutes(2)))
         {
             return "Unityの作業が終わらないため、入ったフォルダを選択していません。";
@@ -321,7 +321,7 @@ internal static class ItemUnityActions
 
     /// <summary>
     /// 改変に足した後、送った結果をどう言うか。記録は送る前に済んでいるので、どの場合も「追加しました」は言う。
-    /// 人が止めたときは失敗にしない（窓の ⚠ で「送れませんでした」と出ると、失敗に読めた。2026-10-02）
+    /// 人が止めたときは失敗にしない（窓の ⚠ で「送れませんでした」と出ると、失敗に読める）
     /// </summary>
     /// <param name="names">足した改変の名前（<see cref="ModificationPicking.NamesText"/> の形。「」付き）。</param>
     internal static (string Text, bool Failed) AfterRecordText(string names, SendResult sent)
@@ -345,7 +345,7 @@ internal static class ItemUnityActions
         => SendWithRecordAsync(services, item, [package], notify, ui, presenceChanged);
 
     /// <summary>
-    /// 1つの商品から選んだ unitypackage を、全部改変の使ったものに記録してから順に送る（カードの右クリックで複数選んだとき。ユーザ指示 2026-11-03）。
+    /// 1つの商品から選んだ unitypackage を、全部改変の使ったものに記録してから順に送る（カードの右クリックで複数選んだとき。ユーザ指示）。
     /// 選んだ1つずつが使ったものの1行になる（改変の画面で2つ選んだときと同じ形）。
     /// </summary>
     public static async Task<IReadOnlyList<ModificationRecord>?> SendWithRecordAsync(
@@ -362,7 +362,7 @@ internal static class ItemUnityActions
         // 送り先のプロジェクトの改変に絞る。一覧に無いプロジェクトなら絞らずに全部出す（**推定で絞ると、正しい改変が消える**）
         var projectPath = await ProjectPathOf(editor);
 
-        // VPM との重なりは記録の前に聞く（plan 40）。記録してから送る決まりなので、送る列の中で聞くと、やめても記録だけ残る。
+        // VPM との重なりは記録の前に聞く。記録してから送る決まりなので、送る列の中で聞くと、やめても記録だけ残る。
         // やめたら何もしない（何も起きていないのは見れば分かる）。飛ばした物は記録にも入れない
         if (await UnityVpmGuard.FilterAsync(projectPath, packages) is not { Count: > 0 } screened)
         {
@@ -416,7 +416,7 @@ internal static class ItemUnityActions
             return null;
         }
 
-        // 窓を名指しして送る（U14）。取り込み画面を出せなかったら、記録だけ済んだと正直に言う。
+        // 窓を名指しして送る。取り込み画面を出せなかったら、記録だけ済んだと正直に言う。
         // 改変をいくつ選んでも送り先は同じプロジェクトなので、送るのは1回（改変ごとに送ると、同じ物の取り込み画面が何度も出る）
         var names = ModificationPicking.NamesText(picked);
         if (packages.Count == 1)
@@ -436,8 +436,8 @@ internal static class ItemUnityActions
     /// <summary>
     /// 「改変に追加して送る」の窓の答えを記録に落とす（作る側なら先に作る）。送った物ごとに記録するので、既に入っている商品でも足す
     /// （送らない「改変に追加」は重ねない。<see cref="ItemSelectionActions.AddPickedAsync"/>）。
-    /// 選んだ改変（いくつでも。ユーザ指示 2026-11-03）に、行をいくつか足す（並べた順に後ろへ付ける）。
-    /// 改変ごとに1回の保存でまとめて足す（1行ずつだと途中の失敗で一部だけ残り、やり直すと2重になった。Codex の点検 2026-11-03）。
+    /// 選んだ改変（いくつでも。ユーザ指示）に、行をいくつか足す（並べた順に後ろへ付ける）。
+    /// 改変ごとに1回の保存でまとめて足す（1行ずつだと途中の失敗で一部だけ残り、やり直すと2重になる）。
     /// 改変はそれぞれ別のファイルなので、全部をまとめて1回にはできない。足せない改変があればそこで止め、
     /// どれに足せてどれに足せなかったかを言い、送らない（記録してから送る決まりなので、記録の欠けたまま送らない）
     /// </summary>
@@ -476,7 +476,7 @@ internal static class ItemUnityActions
         => $"{(match.Kind == UnityImageMatchKind.SameImage ? "同じ画像" : "名前が同じ")}：{match.ProjectPath}";
 
     /// <summary>
-    /// 商品を Unity で示す（カードと商品ページのファイルの欄）。unitypackage で入った物に加え、手で置いた画像も示す（ユーザ判断 2026-11-01）。
+    /// 商品を Unity で示す（カードと商品ページのファイルの欄）。unitypackage で入った物に加え、手で置いた画像も示す（ユーザ判断）。
     /// 画像が見つからなければ前と同じ unitypackage の道。
     /// </summary>
     public static async Task SelectItemAsync(AppServiceContainer services, ItemRecord item, NoticeSink notify)
@@ -527,7 +527,7 @@ internal static class ItemUnityActions
         }
         else if (!UnityPickTree.IsFlat(images.Count, packages.Count))
         {
-            // 候補が多いときは Unity の中のフォルダの木で選ばせる（ユーザ判断 2026-11-13。平らに並べると何十行になった）
+            // 候補が多いときは Unity の中のフォルダの木で選ばせる（ユーザ判断。平らに並べると何十行になった）
             if (UnityPickDialogViewModel.Ask(title, images, packages) is not { } row)
             {
                 return;
@@ -575,9 +575,9 @@ internal static class ItemUnityActions
     }
 
     /// <summary>
-    /// Unity で選択する（ユーザ指示 2026-09-19：改変の画面でできる「Unity のプロジェクトタブで示す」を商品ページ・カードにも）。
+    /// Unity で選択する（ユーザ指示：改変の画面でできる「Unity のプロジェクトタブで示す」を商品ページ・カードにも）。
     /// 相手は送り先と同じ、いま開いている Unity。**入っていなければ言うだけで、取り込みには進まない**——
-    /// 「示す」つもりで押した物が「取り込む」話にすり替わると意図と違う（動線の洗い出し A1 と同じ種類）。入れるなら「Unityへ送る」を選ぶ
+    /// 「示す」つもりで押した物が「取り込む」話にすり替わると意図と違う。入れるなら「Unityへ送る」を選ぶ
     /// </summary>
     public static async Task SelectAsync(
         AppServiceContainer services, ItemRecord item, UnityPackageEntry package, NoticeSink notify)

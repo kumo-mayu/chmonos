@@ -4,10 +4,10 @@ using Chmonos.Core.Models;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>主画面：画面の履歴（U23）（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>主画面：画面の履歴（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class MainViewModel
 {
-    // ---- 画面の履歴（U23） ----
+    // ---- 画面の履歴 ----
     //
     // 「戻る」は常に直前の画面へ（ブラウザと同じ・ユーザ判断）。以前は開くときに戻り先を1つ渡す作りで、
     // 渡さない入口（要確認・説明のリンク・落とす／貼る・ファイルを外した後など）は検索へ落ち、
@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// 覚えておく画面の数。一日中開いたままでも伸び続けないように。
-    /// 100（ユーザ指示 2026-09-12）。編集画面で商品を移るたびに1つ積むようにしたので、50では編集の数十件で押し出される。
+    /// 100（ユーザ指示）。編集画面で商品を移るたびに1つ積むようにしたので、50では編集の数十件で押し出される。
     /// 1つは開き直す手順だけ（画面は持たない）なので、100でも軽い
     /// </summary>
     private const int MaxHistory = 100;
@@ -43,7 +43,7 @@ public sealed partial class MainViewModel
     private readonly List<HistoryEntry> _history = [];
 
     /// <summary>
-    /// 戻った先から**また進む**ための控え（ユーザ指示 2026-09-20・M7：ブラウザと同じく進むも要る）。
+    /// 戻った先から**また進む**ための控え（ユーザ指示：ブラウザと同じく進むも要る）。
     /// 戻るたびに、離れる画面をここへ積む。**新しい画面へ移ったら捨てる**——ブラウザと同じで、
     /// 枝分かれした後の「進む」は行き先が決まらない
     /// </summary>
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
     public string ForwardTip => _forward.Count > 0 ? WithKey($"「{_forward[^1].Label}」へ進む", ShortcutAction.Forward) : "進む先がありません";
 
     /// <summary>
-    /// 吹き出しの文の後ろに、今の割り当てのキーを付ける（ユーザ判断 2026-11-17。設定で変えたキーに追従する）。
+    /// 吹き出しの文の後ろに、今の割り当てのキーを付ける（ユーザ判断。設定で変えたキーに追従する）。
     /// 割り当てが無ければ付けない。設定の画面を出て戻る・進むが動くと、このときに読み直す
     /// </summary>
     private string WithKey(string text, ShortcutAction action)
@@ -75,7 +75,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// <see cref="LeaveEdit"/> で戻る先の名前（編集の中で移った分は飛ばす）。
-    /// 編集のボタンが行き先と違う名前を名乗っていた（B1：商品ページから入っても「検索へ戻る」と出ていた）。
+    /// 編集のボタンが行き先と違う名前を名乗っていた（商品ページから入っても「検索へ戻る」と出ていた）。
     /// </summary>
     public string LeaveEditLabel
     {
@@ -249,7 +249,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// 商品を指定して入った編集を終えたとき、入る前の画面へ戻す（動線の点検 D4）。
+    /// 商品を指定して入った編集を終えたとき、入る前の画面へ戻す。
     /// 商品ページの「この商品を編集」から1件だけ直しに入っても、以前は検索へ飛ばされていた。
     /// 編集の中で商品を移った分の履歴は飛ばす（そのまま戻ると、前に開いていた商品の編集に戻ってしまう）
     /// </summary>
@@ -313,22 +313,22 @@ public sealed partial class MainViewModel
     /// </remarks>
     private HistoryEntry? EntryFor(object screen) => screen switch
     {
-        // 検索は1つを持ち回すので、**そのときの条件も控える**（P4）。
+        // 検索は1つを持ち回すので、**そのときの条件も控える**。
         // 控えないと、戻っても「この商品だけ出す」で全消しされた後の条件のままだった
         SearchViewModel search => new HistoryEntry("検索", RestoreSearch(search.CaptureFilters())),
-        // 商品ページは、流した位置も控える（ユーザ判断 2026-09-30。ショップと同じ決まり）。
+        // 商品ページは、流した位置も控える（ユーザ判断。ショップと同じ決まり）。
         // 前は控えず、使い回された画面に残った位置で出ていた（別の商品で流して戻ると、その商品の位置で出た）
         ItemViewModel item => ItemEntry(Shorten(item.Name), item.Item.Id, item.CaptureScrollOffset()),
-        // ショップの一覧とショップの中は、見ていた位置（と中の絞り）も控える（ユーザ判断 2026-09-28）。
+        // ショップの一覧とショップの中は、見ていた位置（と中の絞り）も控える（ユーザ判断）。
         // 開き直すと一覧が先頭に戻り、商品を1件見て戻るたびに探し直していた
         ShopViewModel shop => ShopEntry(shop.Shop, shop.CaptureState()),
         ModificationViewModel modification => ModificationEntry(Shorten(modification.Record.Name), modification.Record.Id),
-        // 変換を見ていたなら、変換の見方と選んでいた商品で戻す（ユーザ指示 2026-11-09。控えずに、アバターの見方で開き直していた）
+        // 変換を見ていたなら、変換の見方と選んでいた商品で戻す（ユーザ指示。控えずに、アバターの見方で開き直していた）
         // 右の欄に重ねていた商品ページも控え、戻ったら重ね直す（open.md 95 行。フォルダ・改変の画面と同じ）
         AvatarsViewModel { IsConversionMode: true } avatars => new HistoryEntry("アバターの管理",
             RestoreConversion(avatars.SelectedConversion?.ItemId, avatars.RightItem.Page?.Item.Id, avatars.SelectedConversionPair, avatars.CaptureDetailScroll(),
                 avatars.ConversionListPosition.Capture())),
-        // 左の一覧は今の見方の物だけ控える（U4 の残り・ユーザ判断 2026-12-01）
+        // 左の一覧は今の見方の物だけ控える（U4 の残り・ユーザ判断）
         AvatarsViewModel avatars => new HistoryEntry("アバターの管理",
             RestoreAvatars(avatars.Selected?.ItemId, avatars.IsBaseMode ? avatars.SelectedBase?.Name : null, avatars.RightItem.Page?.Item.Id, avatars.CaptureDetailScroll(),
                 avatars.CurrentListPosition.Capture())),
@@ -339,9 +339,9 @@ public sealed partial class MainViewModel
         ImportViewModel => new HistoryEntry("取り込み", ShowImport),
         ResolveViewModel => new HistoryEntry("未確定", ShowResolve),
         // 保管した通知を見ていたなら、その見方（年月・商品・種類と選んでいた物）と絞りで戻す（商品ページを開いて戻ると、今の通知へ落ちないように。
-        // 見方を控えずに、商品・種類で見ていても年月に戻っていた。open 146 の続き・ユーザ判断 2026-11-20）
+        // 見方を控えずに、商品・種類で見ていても年月に戻っていた。open 146 の続き・ユーザ判断）
         InboxViewModel { Archive: { } archive } => ArchiveEntry(archive.Opening, archive.ListPosition.Capture(), archive.ReadCount),
-        // 今の通知・タグの管理・属性の管理は、一覧の見ていた位置も控える（U4・ユーザ判断 2026-12-01。ショップと同じ決まり）。
+        // 今の通知・タグの管理・属性の管理は、一覧の見ていた位置も控える（ユーザ判断。ショップと同じ決まり）。
         // 控えないと、商品ページへ行って戻るたびに一覧の先頭から探し直していた
         InboxViewModel inbox => InboxEntry(inbox.ListPosition.Capture()),
         // 選んでいた名前は各画面が覚えている。右の欄に重ねていた商品ページだけ控え、戻ったら重ね直す（open.md 95 行）
@@ -405,7 +405,7 @@ public sealed partial class MainViewModel
     /// 保管した通知の見方を、選んでいた物（見方・月・商品・種類）と「商品名で絞る」の中身だけで控える。見方そのもの（目録と読んだ行）を抱えると、
     /// 履歴に残る間ずっと目録（50MB の月で約10MB）を持ち続ける。戻ったら目録は作り直す（全部の月の目録は、変わっていない月の控えを使う）
     /// </summary>
-    // 一覧の位置は、見方と一緒に控える（U4・ユーザ判断 2026-12-01）。保管した通知は100件ずつ後から読むので、
+    // 一覧の位置は、見方と一緒に控える（ユーザ判断）。保管した通知は100件ずつ後から読むので、
     // 読んでいた件数も控え、戻した先の行が未読の分にあれば画面がそこまで読み足す
     private HistoryEntry ArchiveEntry(ArchiveOpening opening, ListAnchor? anchor, int readCount) => new("保管した通知", () =>
     {
@@ -415,7 +415,7 @@ public sealed partial class MainViewModel
     });
 
     /// <summary>
-    /// 編集画面の中で商品を移るとき、今の商品を履歴に積む（ユーザ指示 2026-09-12：
+    /// 編集画面の中で商品を移るとき、今の商品を履歴に積む（ユーザ指示：
     /// Alt＋← で、編集画面で前に開いていた商品へ戻れるように）。
     /// </summary>
     public void RememberEditStep(EditViewModel edit)
@@ -429,7 +429,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// アバターの画面の中で、素体の詳細からアバターを開くとき、素体の詳細を履歴に積む（メモ68）。
+    /// アバターの画面の中で、素体の詳細からアバターを開くとき、素体の詳細を履歴に積む。
     /// 画面は同じままなので普通の移動では積まれず、戻るがアバターの画面の前の画面へ飛んでいた
     /// </summary>
     public void RememberAvatarsStep(AvatarsViewModel avatars)
@@ -580,7 +580,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// 開き直すのに待ちが要る控え（商品・ショップ・改変）の入口（ユーザ判断 2026-09-21・P17）。
+    /// 開き直すのに待ちが要る控え（商品・ショップ・改変）の入口（ユーザ判断）。
     ///
     /// **待っている間は「戻る」の印を下ろしておく。**印は一度きりなので、
     /// 待っている間に人がナビを押すと、その移動が「戻る」扱いになって履歴に積まれず、
@@ -616,7 +616,7 @@ public sealed partial class MainViewModel
         return true;
     }
 
-    /// <summary>検索は、離れたときの条件に戻してから出す（P4）。</summary>
+    /// <summary>検索は、離れたときの条件に戻してから出す。</summary>
     private Action RestoreSearch(Core.Models.SearchHistoryEntry filters) => () =>
     {
         Search.RestoreFilters(filters);
@@ -640,7 +640,7 @@ public sealed partial class MainViewModel
                 CurrentViewModel = new AvatarsViewModel(_services, this, selectedId, baseName, rightItemId: rightItemId);
             }
 
-            // 右の詳細を流していた位置（U4・ユーザ判断 2026-12-01）。中身は View が組み終えてから当てる
+            // 右の詳細を流していた位置（ユーザ判断）。中身は View が組み終えてから当てる
             if (CurrentViewModel is AvatarsViewModel avatars)
             {
                 avatars.HoldDetailScroll(detailScroll);

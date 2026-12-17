@@ -62,10 +62,10 @@ public sealed class VariationTargetChip
 /// 編集の画面の「購入したバリエーション」の1行の、向き先の欄（<c>docs/spec/conversion.md</c>「バリエーションとアバターの結び付き」）。
 ///
 /// 人が積んだ札（確認済み）があればそれが向き先。検出した向き先（バリエーションの名前から）は、商品ページの対応アバターの確認待ちと同じ形の札で
-/// 最初から並べる（頭に点・乗せると ✓ と ✕。ユーザ指摘 2026-11-07：前の「〇〇（名前から）」の字と「この内容で決める」が分かりにくかった）。
+/// 最初から並べる（頭に点・乗せると ✓ と ✕。ユーザ指摘：前の「〇〇（名前から）」の字と「この内容で決める」が分かりにくかった）。
 /// 何も決めていない間は、確認待ちの札がそのまま効く（設定で検出を使わないときは並べない）。
 /// **一度決めた行（確認済みの札か、外した札がある）では、外した候補をグレーの札で残し、次に開いても候補に戻さない**
-/// （ユーザ指摘 2026-11-07：確認してから外した候補が、また確認待ちで出ていた）。外したことは記録の <see cref="VariationTarget.RejectedAvatars"/> に持つ。
+/// （ユーザ指摘：確認してから外した候補が、また確認待ちで出ていた）。外したことは記録の <see cref="VariationTarget.RejectedAvatars"/> に持つ。
 /// 候補は商品の対応アバター・その共通素体・「対応アバターすべて」だけ——対応に無いアバターを向き先にしても、見分けに効かない。
 /// </summary>
 public sealed class VariationTargetsInput : ViewModelBase
@@ -103,7 +103,7 @@ public sealed class VariationTargetsInput : ViewModelBase
     /// <summary>候補の頭の絵・添え書き・群の見出し。商品の対応アバターを足す欄と同じ作り（<c>ItemViewModel.AvatarIconSelector</c> など）。無ければ文字だけ。</summary>
     public Func<string, System.Windows.Media.ImageSource?>? IconSelector { get; init; }
 
-    /// <summary>候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。乗せた時に初めて読む。無ければ吹き出しを出さない</summary>
+    /// <summary>候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。乗せた時に初めて読む。無ければ吹き出しを出さない</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?>? HoverIconSelector { get; init; }
 
     public Func<string, Controls.SuggestInfo?>? InfoSelector { get; init; }
@@ -139,11 +139,11 @@ public sealed class VariationTargetsInput : ViewModelBase
         }
     }
 
-    /// <summary>買っていない行にも欄を見せるか（設定。既定は見せない・ユーザ指示 2026-11-07「画面がうるさいので購入品以外は出さなくても良い」）。</summary>
+    /// <summary>買っていない行にも欄を見せるか（設定。既定は見せない・ユーザ指示「画面がうるさいので購入品以外は出さなくても良い」）。</summary>
     public bool ShowsUnpurchased { get; init; }
 
     /// <summary>
-    /// 欄を見せるか。見せない行は場所も取らない（ユーザ判断 2026-11-07：行が大量に並ぶ欄なので、畳みを開いたときのスクロール量を増やさない。
+    /// 欄を見せるか。見せない行は場所も取らない（ユーザ判断：行が大量に並ぶ欄なので、畳みを開いたときのスクロール量を増やさない。
     /// 買った印を付けて欄が出るときに下の行がずれるのは受け入れる）
     /// </summary>
     public bool IsShown => _isPurchased || ShowsUnpurchased;
@@ -152,7 +152,7 @@ public sealed class VariationTargetsInput : ViewModelBase
 
     /// <summary>
     /// 欄の部品を組んでよいか。編集画面が開いた後に上の行から順に立てる（<see cref="EditViewModel"/> の BuildTargetsGradually）。
-    /// 全部の行を開いたときにまとめて組むと、バリエーション52行の商品で開くのが約0.35秒延びた（実測 2026-11-07）
+    /// 全部の行を開いたときにまとめて組むと、バリエーション52行の商品で開くのが約0.35秒延びた（実測）
     /// </summary>
     public bool IsReady
     {
@@ -170,7 +170,7 @@ public sealed class VariationTargetsInput : ViewModelBase
     public bool ShowsSection => IsShown && _isReady;
 
     /// <summary>
-    /// まだ決めていないことの印（ユーザ判断 2026-11-07・案A：ファイルのバリエーション分けの「未指定」と同じオレンジの札）。
+    /// まだ決めていないことの印（ユーザ判断・案A：ファイルのバリエーション分けの「未指定」と同じオレンジの札）。
     /// 確認済みの札が無く、確認待ちの札があれば「未確認」、それも無ければ「未選択」（外した札だけの行も、何も選んでいない）。買っていない行と、決めた行は null
     /// </summary>
     public string? StateText => !_isPurchased || Chips.Count > 0 ? null : Candidates.Any(candidate => candidate.IsPending) ? "未確認" : "未選択";

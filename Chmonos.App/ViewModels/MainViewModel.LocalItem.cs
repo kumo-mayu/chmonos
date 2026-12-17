@@ -4,9 +4,9 @@ using Chmonos.Core.Commands;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 主画面：「BOOTHに無い商品」を未確定のファイルを通さずに作る（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
+/// 主画面：「BOOTHに無い商品」を未確定のファイルを通さずに作る（ファイルの無い localItem を作れるように）。
 /// 前は未確定のファイルを選び「BOOTHに無い商品として登録する」を押す道しか無く、ファイルが無いと作れなかった。
-/// 入口は検索の件数の帯。窓で名前・画像・ファイルとフォルダ（2026-12-07）を聞き、作ったらその商品ページを開いて、選んだ物を付ける
+/// 入口は検索の件数の帯。窓で名前・画像・ファイルとフォルダを聞き、作ったらその商品ページを開いて、選んだ物を付ける
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
                 RefreshCounts();
                 ShowItem(added);
 
-                // ファイルとフォルダは商品ページを開いてから、商品ページと同じ道で付ける（2026-12-07）。
+                // ファイルとフォルダは商品ページを開いてから、商品ページと同じ道で付ける。
                 // 除外・ほかの商品が持つ時の問い、未確定にある物の片付け、読んでいる間の表示をそのまま使う。
                 // フォルダを先にする：問いが無く、ファイルの問いで「その商品を開く」を選ぶとページを移るため
                 if (CurrentItemPage is { } page && page.Item.Id == added.Id)

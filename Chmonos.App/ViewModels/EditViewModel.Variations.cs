@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>編集画面：購入した種類とファイルの種類分け（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>編集画面：購入した種類とファイルの種類分け（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class EditViewModel
 {
     private void BuildVariations(ItemRecord record)
@@ -98,7 +98,7 @@ public sealed partial class EditViewModel
         }
     }
 
-    // ---- バリエーションの向き先（ユーザ判断 2026-11-06・docs/spec/conversion.md） ----
+    // ---- バリエーションの向き先（ユーザ判断・docs/spec/conversion.md） ----
 
     /// <summary>
     /// 行ごとに向き先の欄を付ける。バリエーションが2つ以上あり、対応アバターがある商品だけ——1つなら全部の対応がその1つの物で、
@@ -159,7 +159,7 @@ public sealed partial class EditViewModel
             return list;
         }
 
-        // 候補の頭の絵・添え書き・群の見出しは、商品の対応アバターの「＋ 追加」と同じ作り（ユーザ指示 2026-11-18）。
+        // 候補の頭の絵・添え書き・群の見出しは、商品の対応アバターの「＋ 追加」と同じ作り（ユーザ指示）。
         // 「対応アバターすべて」は先頭の見出しの無い群、その下に所持アバター・共通素体・未所持アバターの順（見出しの字は商品の欄と同じ）。
         // 絵は欄を開いた時に引く（左の列の商品ページは組み立てが後なので、組む時には無いことがある）
         var ownedIds = _main.Search.OwnedItemIds();
@@ -173,7 +173,7 @@ public sealed partial class EditViewModel
             _ => null,
         };
 
-        // 乗せた時の大きな絵（ユーザ判断 2026-11-20）。どの絵かの決め方は頭の絵と同じ表で、読むのは吹き出しが開いた時
+        // 乗せた時の大きな絵（ユーザ判断）。どの絵かの決め方は頭の絵と同じ表で、読むのは吹き出しが開いた時
         System.Windows.Media.ImageSource? HoverOf(string text, Action onLoaded) => !choiceByText.TryGetValue(text, out var choice) ? null : choice.Kind switch
         {
             VariationTargetKind.Avatar => ItemPage?.AvatarHoverIconOf(choice.Key, onLoaded),
@@ -207,7 +207,7 @@ public sealed partial class EditViewModel
         headings.AddRange(AvatarSuggestionText.Headings);
 
         var useDetected = _services.Settings.UseDetectedVariationTargets;
-        // 「バリエーションを選ばない購入」の行（null）にも付ける（ユーザ指摘 2026-11-07）。名前が無いので検出の札は出ない
+        // 「バリエーションを選ばない購入」の行（null）にも付ける（ユーザ指摘）。名前が無いので検出の札は出ない
         foreach (var row in Variations)
         {
             var id = row.VariationId;
@@ -248,7 +248,7 @@ public sealed partial class EditViewModel
     private const int TargetsStep = 4;
 
     /// <summary>
-    /// 欄を上の行から少しずつ組む（ユーザ指示 2026-11-07：買っていない行も全部出す設定の人に、まとめて組んで開くのを遅らせない）。
+    /// 欄を上の行から少しずつ組む（ユーザ指示：買っていない行も全部出す設定の人に、まとめて組んで開くのを遅らせない）。
     /// 見えている所だけ組む作りにしないのは、この一覧が画面全体のスクロールの中にあり、一覧の仮想化が効かないため
     /// </summary>
     private void BuildTargetsGradually()
@@ -319,7 +319,7 @@ public sealed partial class EditViewModel
         ];
     }
 
-    // ---- ファイルに種類を付ける（#40） ----
+    // ---- ファイルに種類を付ける ----
     //
     // 付ける操作がどこにも無く、友人のデータで327件中0件だった。
     // 他の入力と同じく「保存して次へ」で書く（スキップすれば捨てる）。
@@ -340,7 +340,7 @@ public sealed partial class EditViewModel
 
     /// <summary>
     /// 「ファイルごとの種類」と種類ごとの選ぶ欄の名前の並べ方。設定の「ファイルの表示順」が名前の2つの順のときだけそれと向きに従い、
-    /// ほかの順では今までの名前順のまま（ユーザ判断 2026-11-11：追加した順を当てると、既定で今の並びが変わる）
+    /// ほかの順では今までの名前順のまま（ユーザ判断：追加した順を当てると、既定で今の並びが変わる）
     /// </summary>
     private IComparer<string> FileNameOrder()
         => Core.Services.LocalFileOrder.NameComparer(_services.Settings.FileSort) ?? StringComparer.CurrentCulture;
@@ -401,7 +401,7 @@ public sealed partial class EditViewModel
 
     /// <summary>
     /// 左の商品ページの欄でファイルを紐付けた後（左の「追加…」・バリエーションの行の「追加…」のどちらも）。
-    /// 足したファイルを右の一覧と選ぶ欄に、開き直さずに足す（L80 の後は開き直すまで出なかった）。
+    /// 足したファイルを右の一覧と選ぶ欄に、開き直さずに足す。
     /// 開き直すと打ちかけの種類の選び方を書きかけへ控えて戻す手間がかかり、左の欄の流した位置も動くので、足すだけにする。
     /// 画面の上で選んだ種類（まだ保存していない物）は消さない：前からあるファイルの値には触れず、新しいファイルだけ記録の値で足す
     /// </summary>
@@ -422,7 +422,7 @@ public sealed partial class EditViewModel
     }
 
     /// <summary>
-    /// バリエーションの行の「追加…」（ユーザ判断 2026-10-06）。左の欄の「追加…」と同じ道で紐付け、**紐付いた物だけ**をこの種類に結ぶ
+    /// バリエーションの行の「追加…」（ユーザ判断）。左の欄の「追加…」と同じ道で紐付け、**紐付いた物だけ**をこの種類に結ぶ
     /// （除外・ほかの持ち主の窓でやめた・もう紐付いていた物は結ばない）。
     /// 種類への結び付けは、選ぶ欄で選んだときと同じく画面の上の値で、「保存して次へ」で書く（紐付けはその場で書く命令）
     /// </summary>
@@ -456,7 +456,7 @@ public sealed partial class EditViewModel
         RefreshFileLinks();
     }
 
-    // ---- ファイルの種類分け（ユーザ指示 2026-09-12） ----
+    // ---- ファイルの種類分け（ユーザ指示） ----
     //
     // ファイルを主にした一覧を「購入した種類」とメモの間に置く。種類を主にした各行の選び欄は便利なので残し、
     // 同じ中身（_fileVariations）を直すので揃う。
@@ -527,7 +527,7 @@ public sealed partial class EditViewModel
 
     /// <summary>
     /// 種類を選んでいないファイルがあるか。「購入した種類」と同じく、欄を畳んでいても見出しの札で分かるようにする
-    /// （ユーザ指示 2026-09-13）。数え方は見出しの「未指定 n」と同じ。開けない欄（種類分けの要らない商品）では出さない
+    /// （ユーザ指示）。数え方は見出しの「未指定 n」と同じ。開けない欄（種類分けの要らない商品）では出さない
     /// </summary>
     public bool IsFileSortUnselected => CanSortFiles && FileSortRows.Any(row => row.IsUnassigned);
 
@@ -535,7 +535,7 @@ public sealed partial class EditViewModel
 
     /// <summary>
     /// 欄の中の表示。ファイルごと（ファイルを主に種類を選ぶ）と種類ごと（種類を主にファイルを足す）。
-    /// 種類ごとは、以前「購入した種類」の各行にあった選び方をこの欄へ移したもの（案A：入口を1か所にする）。
+    /// 種類ごとは、以前「購入した種類」の各行にあった選び方をこの欄へ移したもの（入口を1か所にする）。
     /// 選んだ表示は次の商品へ進んでも保つ（アプリを閉じるまで）。
     /// </summary>
     private static bool s_isByVariationView;
@@ -686,7 +686,7 @@ public sealed partial class EditViewModel
         RebuildFileSortRows(auto);
 
         // 並ぶ行が変わらないときは作り直さない。ファイルを ✕ で外すたびにここを通り、作り直すと欄の部品ごと作り直されて、
-        // キーボードで外した後に隣の ✕ へ止まり直せず、フォーカスが窓へ落ちた（点検 2026-10-01）
+        // キーボードで外した後に隣の ✕ へ止まり直せず、フォーカスが窓へ落ちる
         var purchased = Variations.Where(row => row.VariationId is not null && row.IsPurchased).ToList();
         if (!purchased.SequenceEqual(PurchasedVariationRows))
         {

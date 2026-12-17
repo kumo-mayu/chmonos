@@ -2,7 +2,7 @@ using Chmonos.App.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>カードとリストのどちらで出すか（画面ごとに ui-state.json に覚える・ユーザ指示 2026-09-14）。</summary>
+/// <summary>カードとリストのどちらで出すか（画面ごとに ui-state.json に覚える・ユーザ指示）。</summary>
 internal static class ItemListMode
 {
     /// <param name="defaultList">
@@ -31,12 +31,12 @@ internal static class ItemListMode
 }
 
 /// <summary>
-/// 商品をリストで出すときの列の幅（ユーザ指示 2026-09-14：列の幅もドラッグで変え、その画面の一覧で共通にする）。
+/// 商品をリストで出すときの列の幅（ユーザ指示：列の幅もドラッグで変え、その画面の一覧で共通にする）。
 ///
 /// 見出しの境目をドラッグすると幅が変わり、全部の行が同じ幅になる（GridView の列）。
 /// 幅は画面ごと（<c>"search"</c>・<c>"folder"</c>）に <see cref="PaneWidths"/> へ覚え、範囲に収める
 /// （画面の幅と同じ所。設定画面の「全部を元の幅に戻す」でこれも戻る）。
-/// 出す列と並び（ユーザ判断 2026-11-20）も画面ごとに覚える（<see cref="Order"/>。戻す操作では消さない——幅ではないので）。
+/// 出す列と並び（ユーザ判断）も画面ごとに覚える（<see cref="Order"/>。戻す操作では消さない——幅ではないので）。
 /// </summary>
 public sealed class ItemListColumns : ViewModelBase
 {
@@ -46,7 +46,7 @@ public sealed class ItemListColumns : ViewModelBase
     /// <param name="screen">画面の名前（幅を覚える鍵の頭）。</param>
     /// <param name="hasSelect">
     /// 選ぶチェックの列を出すか（まとめて操作できる画面だけ）。**出すのは検索とフォルダビュー**で、
-    /// ショップ画面と改変の使ったものには無い（2026-09-20 に注釈を実装へ合わせた・V6：前は逆に書いてあった）。
+    /// ショップ画面と改変の使ったものには無い（実装に合わせた注釈）。
     /// </param>
     /// <param name="shopHeader">ショップの列の見出し（フォルダビューはフォルダの場所も出すので名前を変える）。</param>
     public ItemListColumns(PaneWidths widths, string screen, bool hasSelect, string shopHeader)
@@ -76,8 +76,8 @@ public sealed class ItemListColumns : ViewModelBase
     }
 
     /// <summary>
-    /// 絵の列の幅。画面ごとには覚えず、一覧の右下のスライダー（リストの行の高さ）から決まる（ユーザ判断 2026-09-29）。
-    /// 境目をドラッグしたときは行の高さを変える——前の「絵の欄を大きくしたら縦の幅も変える」（2026-09-14）を残す
+    /// 絵の列の幅。画面ごとには覚えず、一覧の右下のスライダー（リストの行の高さ）から決まる（ユーザ判断）。
+    /// 境目をドラッグしたときは行の高さを変える——前の「絵の欄を大きくしたら縦の幅も変える」を残す
     /// </summary>
     public double IconWidth
     {
@@ -119,7 +119,7 @@ public sealed class ItemListColumns : ViewModelBase
         set => Set("name", value);
     }
 
-    // ---- 出す列と並び（ユーザ判断 2026-11-20：検索・ショップ・フォルダの右で、見出しの右クリックで選び、ドラッグで並べ替える） ----
+    // ---- 出す列と並び（ユーザ判断：検索・ショップ・フォルダの右で、見出しの右クリックで選び、ドラッグで並べ替える） ----
 
     /// <summary>出す列（左からの並び。左端はいつも選ぶ列）。画面ごとに覚える。</summary>
     public IReadOnlyList<string> Order => _widths.ListColumns(_screen);
@@ -175,7 +175,7 @@ public sealed class ItemListColumns : ViewModelBase
     }
 
     /// <summary>
-    /// 列を1つ左・右へ動かす（ユーザ判断 2026-11-20：ドラッグができない人のための、キーボードでの並べ替え）。
+    /// 列を1つ左・右へ動かす（ユーザ判断：ドラッグができない人のための、キーボードでの並べ替え）。
     /// 並べ替えた順は画面ごとに覚える（ドラッグと同じ <see cref="Save"/>）
     /// </summary>
     public void Move(string key, int direction)

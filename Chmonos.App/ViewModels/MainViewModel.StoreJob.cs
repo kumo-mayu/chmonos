@@ -19,7 +19,7 @@ public sealed record StoreJobOutcome(string Text, string? ExportedZip = null)
 }
 
 /// <summary>
-/// 主画面：保存先を丸ごと触る作業（バックアップの書き出し・戻す・保存先の移動）の状態（公開前の点検 2026-10-01）。
+/// 主画面：保存先を丸ごと触る作業（バックアップの書き出し・戻す・保存先の移動）の状態。
 ///
 /// **設定の画面は開くたびに作り直す**ので、走っている状態と進み具合を画面の側に持つと、
 /// 書き出しの途中で別の画面へ移って戻ったときに進み具合が消え、ボタンがまた押せた（押すと2本目が門の前で待つ）。
@@ -54,7 +54,7 @@ public sealed partial class MainViewModel
         _dismissStoreJobNotice ??= new RelayCommand(() => SetStoreJobNotice(StoreJobOutcome.None));
 
     /// <summary>
-    /// 書き出した zip の場所をエクスプローラで開き、その zip を選んだ状態にする（ユーザ判断 2026-10-01）。
+    /// 書き出した zip の場所をエクスプローラで開き、その zip を選んだ状態にする（ユーザ判断）。
     /// 書き出した後にすることは、たいてい zip を別のドライブやクラウドへ移すこと。知らせはそのまま残す（開いた後も結果は読める）。
     /// </summary>
     public RelayCommand RevealStoreJobZipCommand => _revealStoreJobZip ??= new RelayCommand(
