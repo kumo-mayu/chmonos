@@ -219,8 +219,8 @@
                                                                     <Grid views:ExtensionTableGrid.Table="{Binding Table}"
                                                                           views:ExtensionTableGrid.Revision="{Binding Table.RowsRevision}" />
                                                                 </Border>
-                                                                <!-- 「ほか n 行」を押すと全部の行を出し、同じ所が「畳む」になる（ユーザ判断） -->
-                                                                <Button Content="{Binding Table.ToggleText}" Style="{StaticResource HyperlinkButton}" Margin="0,3,0,0"
+                                                                <!-- 「残り n 行を表示」を押すと全部の行を出し、同じ所が「最初の n 行だけにする」になる（一覧の続きはボタン。docs/spec/ui-terms.md） -->
+                                                                <Button Content="{Binding Table.ToggleText}" Style="{StaticResource SmallButton}" Margin="0,6,0,0"
                                                                         HorizontalAlignment="Left" Command="{Binding Table.ToggleCommand}" ToolTip="{Binding Table.ToggleTip}"
                                                                         AutomationProperties.AutomationId="ExtensionTableMore"
                                                                         Visibility="{Binding Table.HasMore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}" />

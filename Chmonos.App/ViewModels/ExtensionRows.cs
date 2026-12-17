@@ -152,7 +152,7 @@ public sealed class ExtensionTable : ViewModelBase
 
     public bool HasMore => MoreCount > 0;
 
-    public string MoreText => $"ほか {MoreCount:N0} 行";
+    public string MoreText => $"残り {MoreCount:N0} 行を表示";
 
     public bool IsExpanded
     {
@@ -172,9 +172,9 @@ public sealed class ExtensionTable : ViewModelBase
     /// <summary>出す行の数。画面の Grid が組み直す合図（Rows は読む度に別の物になるので、数で見る）。</summary>
     public int RowsRevision => Rows.Count;
 
-    public string ToggleText => _isExpanded ? "畳む" : MoreText;
+    public string ToggleText => _isExpanded ? $"最初の {ExtensionRows.TableRowsShown} 行だけにする" : MoreText;
 
-    public string ToggleTip => _isExpanded ? $"最初の {ExtensionRows.TableRowsShown} 行だけにします。" : "残りの行も出します。";
+    public string ToggleTip => _isExpanded ? "表を最初の数行に戻します。" : "表の残りの行も並べます。";
 
     public RelayCommand ToggleCommand { get; }
 }

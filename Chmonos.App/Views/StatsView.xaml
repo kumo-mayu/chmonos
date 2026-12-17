@@ -532,10 +532,11 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </controls:ContentItemsControl>
-                                            <CheckBox Content="すべて表示" IsChecked="{Binding ShowAllAvatars, Mode=TwoWay}" Margin="0,10,0,0"
-                                                      Visibility="{Binding HasMoreAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                                      ToolTip="上位20件より下の行も出します。"
-                                                      AutomationProperties.AutomationId="StatsAvatarShowAll" />
+                                            <!-- 一覧の続きはチェックボックスではなく、押すと文言が入れ替わるボタン（docs/spec/ui-terms.md） -->
+                                            <Button Content="{Binding AvatarsFoldText}" Command="{Binding ToggleAvatarsCommand}" Style="{StaticResource SmallButton}"
+                                                    HorizontalAlignment="Left" Margin="0,10,0,0"
+                                                    Visibility="{Binding HasMoreAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                    AutomationProperties.AutomationId="StatsAvatarShowAll" />
                                             </StackPanel>
 
                                             <!-- 紐付けが無いうちは0の棒を並べても読めないので、次にやることだけ出す -->
@@ -932,10 +933,10 @@
                                     <controls:ContentItemsControl ItemsSource="{Binding UserTagSpend}" ItemTemplate="{StaticResource BarRow}" />
                                     <TextBlock Text="商品数" Style="{StaticResource SectionLabel}" Margin="0,10,0,8" />
                                     <controls:ContentItemsControl ItemsSource="{Binding UserTagCounts}" ItemTemplate="{StaticResource BarRow}" />
-                                    <CheckBox Content="すべて表示" IsChecked="{Binding ShowAllUserTags, Mode=TwoWay}" Margin="0,10,0,0"
-                                              Visibility="{Binding HasMoreUserTags, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                              ToolTip="上位10件より下の行も出します。"
-                                              AutomationProperties.AutomationId="StatsUserTagShowAll" />
+                                    <Button Content="{Binding UserTagsFoldText}" Command="{Binding ToggleUserTagsCommand}" Style="{StaticResource SmallButton}"
+                                            HorizontalAlignment="Left" Margin="0,10,0,0"
+                                            Visibility="{Binding HasMoreUserTags, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                            AutomationProperties.AutomationId="StatsUserTagShowAll" />
                                 </StackPanel>
                             </Expander>
                         </Border>

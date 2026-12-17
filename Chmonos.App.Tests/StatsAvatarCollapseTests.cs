@@ -39,10 +39,14 @@ public sealed class StatsAvatarCollapseTests
         Assert.True(stats.HasMoreAvatars);
         Assert.Equal(StatsViewModel.AvatarCollapsedRows, stats.Avatars.Count(row => !row.IsResidual));
         Assert.True(stats.Avatars[^1].IsResidual);
+        Assert.Equal($"残り {AvatarCount - StatsViewModel.AvatarCollapsedRows} 件を表示", stats.AvatarsFoldText);
 
-        stats.ShowAllAvatars = true;
+        // ボタンは押すたびに広げる・畳むを入れ替え、文言も押した時に起きる事へ替わる
+        stats.ToggleAvatarsCommand.Execute(null);
+        Assert.True(stats.ShowAllAvatars);
         Assert.Equal(AvatarCount, stats.Avatars.Count(row => !row.IsResidual));
         Assert.True(stats.Avatars[^1].IsResidual);
+        Assert.Equal($"上位 {StatsViewModel.AvatarCollapsedRows} 件だけにする", stats.AvatarsFoldText);
 
         // 「持っているアバターだけ」に切り替えると畳み直す（持っているアバターは無いので行も無い）
         stats.OwnedAvatarsOnly = true;

@@ -689,6 +689,20 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>畳んでいる行があるか／広げているか。</summary>
     public bool HasMoreUserTags { get; private set; }
 
+    /// <summary>ユーザータグの欄の下のボタンの文言（「残り n 件を表示」⇄「上位 10 件だけにする」）。</summary>
+    public string UserTagsFoldText { get; private set; } = string.Empty;
+
+    public RelayCommand ToggleUserTagsCommand => _toggleUserTags ??= new RelayCommand(() => ShowAllUserTags = !ShowAllUserTags);
+
+    private RelayCommand? _toggleUserTags;
+
+    /// <summary>
+    /// 一覧の続きを出すボタンの文言。押した時に起きる事を書き、押すと同じ所で文言が入れ替わる（docs/spec/ui-terms.md）。
+    /// 統計の欄は多い順に並ぶので、畳む側は「上位」と書く
+    /// </summary>
+    internal static string FoldText(bool showsAll, int rest, int shown)
+        => showsAll ? $"上位 {shown} 件だけにする" : $"残り {Math.Max(0, rest):N0} 件を表示";
+
     public bool ShowAllUserTags
     {
         get => _showAllUserTags;
@@ -713,7 +727,10 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         var shown = counts.Where(b => !b.IsResidual).Take(limit).Concat(counts.Where(b => b.IsResidual));
         Fill(UserTagCounts, shown.Select(b => (b.Label, (long)b.ItemCount, $"{b.ItemCount} 件")));
 
-        var hasMore = spend.Count > UserTagCollapsedRows || counts.Count(b => !b.IsResidual) > UserTagCollapsedRows;
+        var rest = Math.Max(spend.Count, counts.Count(b => !b.IsResidual)) - UserTagCollapsedRows;
+        UserTagsFoldText = FoldText(_showAllUserTags, rest, UserTagCollapsedRows);
+        OnPropertyChanged(nameof(UserTagsFoldText));
+        var hasMore = rest > 0;
         if (hasMore != HasMoreUserTags)
         {
             HasMoreUserTags = hasMore;
@@ -1191,6 +1208,13 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>畳んでいる行があるか。</summary>
     public bool HasMoreAvatars { get; private set; }
 
+    /// <summary>アバター別の所持数の下のボタンの文言。</summary>
+    public string AvatarsFoldText { get; private set; } = string.Empty;
+
+    public RelayCommand ToggleAvatarsCommand => _toggleAvatars ??= new RelayCommand(() => ShowAllAvatars = !ShowAllAvatars);
+
+    private RelayCommand? _toggleAvatars;
+
     public bool ShowAllAvatars
     {
         get => _showAllAvatars;
@@ -1232,7 +1256,10 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
             Avatars.Add(row);
         }
 
-        var hasMore = rows.Count(row => !row.IsResidual) > AvatarCollapsedRows;
+        var rest = rows.Count(row => !row.IsResidual) - AvatarCollapsedRows;
+        AvatarsFoldText = FoldText(_showAllAvatars, rest, AvatarCollapsedRows);
+        OnPropertyChanged(nameof(AvatarsFoldText));
+        var hasMore = rest > 0;
         if (hasMore != HasMoreAvatars)
         {
             HasMoreAvatars = hasMore;

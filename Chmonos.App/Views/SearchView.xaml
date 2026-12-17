@@ -870,8 +870,8 @@
                                             <ControlTemplate TargetType="controls:ContentItemsControl">
                                                 <Grid>
                                                     <ItemsPresenter />
-                                                    <Button Style="{StaticResource HyperlinkButton}" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}"
-                                                            FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,6"
+                                                    <Button Style="{StaticResource SmallButton}" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,6"
                                                             AutomationProperties.AutomationId="SearchChipFoldToggle"
                                                             AutomationProperties.Name="{Binding ToggleName}"
                                                             Visibility="{Binding Overflows, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />

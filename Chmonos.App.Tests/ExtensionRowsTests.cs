@@ -107,14 +107,14 @@ public sealed class ExtensionRowsTests : IDisposable
         Assert.Equal(ExtensionRows.TableRowsShown, table.Rows.Count);
         Assert.Equal(["作り物のアバター", "はい", "—"], table.Rows[0]);
         Assert.Equal(3, table.MoreCount);
-        Assert.Equal("ほか 3 行", table.MoreText);
+        Assert.Equal("残り 3 行を表示", table.MoreText);
 
         var few = Row(field, "[{\"fits\":true}]")!.Table!;
         Assert.False(few.HasMore);
     }
 
     [Fact]
-    public void ほかn行を押すと全部の行が出て_もう一度押すと最初の数行に戻る()
+    public void 残りn行を表示を押すと全部の行が出て_もう一度押すと最初の数行に戻る()
     {
         var field = Field("t", ExtensionFieldTypes.Table) with { Columns = [Field("memo", ExtensionFieldTypes.Text)] };
         var count = ExtensionRows.TableRowsShown + 3;
@@ -123,19 +123,19 @@ public sealed class ExtensionRowsTests : IDisposable
         var changed = new List<string?>();
         table.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
-        Assert.Equal("ほか 3 行", table.ToggleText);
+        Assert.Equal("残り 3 行を表示", table.ToggleText);
         Assert.Equal(ExtensionRows.TableRowsShown, table.RowsRevision);
 
         table.ToggleCommand.Execute(null);
         Assert.Equal(count, table.Rows.Count);
         Assert.Equal($"行{count - 1}", table.Rows[^1][0]);
         Assert.Equal(count, table.RowsRevision);
-        Assert.Equal("畳む", table.ToggleText);
+        Assert.Equal($"最初の {ExtensionRows.TableRowsShown} 行だけにする", table.ToggleText);
         Assert.Contains(nameof(ExtensionTable.RowsRevision), changed);
 
         table.ToggleCommand.Execute(null);
         Assert.Equal(ExtensionRows.TableRowsShown, table.Rows.Count);
-        Assert.Equal("ほか 3 行", table.ToggleText);
+        Assert.Equal("残り 3 行を表示", table.ToggleText);
     }
 
     [Fact]

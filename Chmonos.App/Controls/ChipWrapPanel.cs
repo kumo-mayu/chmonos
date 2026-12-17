@@ -85,17 +85,18 @@ public sealed class ChipWrapPanel : Panel
     }
 
     /// <summary>
-    /// 最後の行の右に「ほか n 件」「折りたたむ」のために空ける幅。11.5px の字の「ほか 13 件」が撮った画で約48pxなので、
-    /// 3桁と右の余白2が入る62にする。広く取ると、検索の左の欄（約215px）では2行目に入る札が減る
+    /// 最後の行の右に「ほか n 件」「折りたたむ」のボタンのために空ける幅。11.5px の字の「ほか 13 件」が撮った画で約48px、
+    /// ボタンの左右の余白（SmallButton の 9）と枠で約68px。3桁と右の余白2が入る78にする。
+    /// 広く取ると、検索の左の欄（約215px）では2行目に入る札が減る
     /// </summary>
-    public double ReserveWidth { get; set; } = 62;
+    public double ReserveWidth { get; set; } = 78;
 
     /// <summary>
     /// 広げて最後の行に「折りたたむ」の空きが無い時に足す行の高さ。札の行の高さ（× の暗黙の Button の高さ32で約38px）を足すと、
     /// 字1行のボタンの上に札1行ぶんの隙間が空いた（ユーザ指摘「チップの"折り畳む"が出た時の隙間が気になる」）。
-    /// 11.5px の字のボタン（約16px）と、持ち主の型がボタンの下に取る余白6px（SearchView.xaml の FoldingChipList）が入る22にする
+    /// 小さいボタン（SmallButton の高さ27）と、持ち主の型がボタンの下に取る余白6px（SearchView.xaml の FoldingChipList）が入る33にする
     /// </summary>
-    public double ToggleRowHeight { get; set; } = 22;
+    public double ToggleRowHeight { get; set; } = 33;
 
     private Layout _layout = Layout.Empty;
 
