@@ -29,6 +29,7 @@ description: Chmonos の UI 応答速度・UI フリーズ（ストール）・�
 | 関数 | 用途 |
 |---|---|
 | `Measure-ChmonosStep -Label x -Action {…} [-QuietMs 1500]` | 単一操作を計測（1 回の呼び出し内）。収束時間・UI フリーズ回数/合計/最長・メモリピーク/収束後 |
+| `Measure-ChmonosSearchScroll [-Steps 40] [-IntervalMs 300] [-KeepFilters]` | 検索の一覧のスクロールを計測。既定で `Reset-ChmonosSearch`（検索欄と左の条件を空にし件数を返す）を先に呼び、0 件なら止まる。`trace-nav.ps1` も既定で条件を空にする |
 | `Start-ChmonosProbe -Run r1` → `Add-ChmonosProbeMark -Run r1 -Label a` → `Stop-ChmonosProbe -Run r1` | 複数ステップにまたがる長時間計測（別プロセスで監視）。取り込み中や画面周回など |
 | `Get-ChmonosProbeSummary -Run r1 [-From a] [-To b]` / `Get-ChmonosProbeStalls -Run r1 [-MinMs 200]` | マーク区間のフリーズ・メモリ集計／長時間フリーズの一覧 |
 | `Get-ChmonosProbeConnections -Run r1` | 監視中の外部通信先（BOOTH への通信有無を確認） |

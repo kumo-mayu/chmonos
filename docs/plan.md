@@ -7,13 +7,12 @@
 ### A. 担当が進める物
 
 1. コードのコメントを短くする（旧 1f。ユーザ 2026-12-11）：日付・点検番号の印は全部済み（Core・Api・Mcp・Query は 48bf033e・e5c54cf3、App・tools は 2026-12-17）。残る日付は文書のファイル名・書式の例・データ形式の境目だけ。残り：理由と1文につながった「前は〜」の経緯（App 約365行・Core 約350行・tools 約17行）を今の理由の形に書き直す。手で1文ずつ組み替える要があり、機械で消すと理由まで落ちる。決まり：「ユーザ判断／ユーザ指示」は日付と経緯を消して「（ユーザ判断）」だけ残す。消す経緯は history・done・commit にあるかを確かめ、無ければ history（comment-moves）へ移す。コードは変えない
-2. SDK の残り（旧 1b）：`.claude/wrap-up.md` の対応表へ「API の仕様を変えたら `sdk/README.md` も直す」の1行（`.claude/` の書き直しが commit されてから）。公開後の候補（型付きの答えなど。外部レビュー 2026-12-15 の P3）は使われ方を見てから
-3. Gemini の公開前の点検の速さとメモリの報告（旧 1g。`docs/feedback/review-2026-12-16-gemini.md`）：非仮想化の一覧・Clear＋Add・`Pen` など。VRChat を動かしていない時に `perf-measure` で測ってから直すか決める
-4. v1.3.0 を配るとき（旧 17）：`Directory.Build.props` の版を上げる・`docs/booth/zip-README.txt` の1行目と `manual/30-data.md` の「Chmonos-v1.2.0」を新しい版に・`docs/booth/release-notes-v1.3.0.md` に「v1.2.0 では開けなくなる（形式の版 3）・上げる前にバックアップを書き出す・戻し方は `manual/30-data.md`「前のバージョンに戻す」」を書く。戻す道は写し `upgrade-check` で通した（確かめていない：更新後に商品を足してから戻した時・実データの大きさ）
-5. 後で決める（旧 59）：内部の一覧5本（recent・folders・excluded・unresolved・conversion-pairs）を MCP に出すか。出すなら変換の組は端が隠したアバターの組を落とす処理が要る
+2. v1.3.0 を配るとき（旧 17）：`Directory.Build.props` の版を上げる・`docs/booth/zip-README.txt` の1行目と `manual/30-data.md` の「Chmonos-v1.2.0」を新しい版に・`docs/booth/release-notes-v1.3.0.md` に「v1.2.0 では開けなくなる（形式の版 3）・上げる前にバックアップを書き出す・戻し方は `manual/30-data.md`「前のバージョンに戻す」」を書く。戻す道は写し `upgrade-check` で通した（確かめていない：更新後に商品を足してから戻した時・実データの大きさ）
+3. 後で決める（旧 59）：内部の一覧5本（recent・folders・excluded・unresolved・conversion-pairs）を MCP に出すか。出すなら変換の組は端が隠したアバターの組を落とす処理が要る
 
 ### B. ユーザに決めていただく物
 
+- Gemini の速さとメモリの報告を測った結果（旧 1g。`docs/feedback/review-2026-12-16-gemini.md` の末尾）：`Pen` と Clear＋Add は効いていないので直さない。統計を開くたびに約1.4秒固まる（アバター別の所持数の全行を仮想化なしで作る）のと、改変の画面の `IsBehind` の数え直し（約0.2秒）を直すか
 - 画面の言い回しの棚卸し（旧 1d）：一覧は `docs/feedback/wording-inventory-2026-12-11.md`。直したのは「流す」→スクロールだけ。「確かめる」「帯」「札」「印」「控え」「紐付け」などを直すか
 - 写し `review-1211` で見た時の意見（`open.md` の記録のみ）：統計の棒の細かさ・新しい改変の窓の説明文・ファイルの行とギャラリーの文言・設定の「表示」の分け方・0円は「無料」（直すのは頼まれてから）
 - `open.md` の「判断待ち」：統計で仮に決めた事・見出しの題 16 と `wpf.md` の 20 の食い違い・実際のキーで意図を決めていなかった動き
@@ -36,6 +35,7 @@
 
 ### 記録だけ（直す予定なし。必要になったら拾う）
 
+- SDK の公開後の候補（旧 1b。型付きの答えなど。外部レビュー 2026-12-15 の P3）：使われ方を見てから。API の仕様を変えた時に `sdk/` も直す事は `.claude/wrap-up.md` の対応表に入れた
 - 変換の一覧の読み直し（`RefreshConversionItems`）で同じ商品を選び直す動きが残る（旧 1）
 - 11-13 の Codex の残り：ファイルの溜まりで記録の読み込み自体が失敗すると画面が古いまま・`api-clients.json` を手で書き換えた時の重複トークン・時計が戻ると VPM の履歴が膨らむ（旧 47）
 - `SearchModuleConditions.IsProfileItem` は `ConversionTreatments` と揃えていない（旧 59）

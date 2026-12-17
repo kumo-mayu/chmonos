@@ -24,6 +24,7 @@ dotnet test --nologo; if ($LASTEXITCODE) { throw "テスト失敗" }   # 10 テ�
 | 機能の追加・状態変更 | `docs/features.md` |
 | UI フィードバックの修正 | `open.md` から削除し、`done-YYYY-MM.md` へ移動（`feedback-log` スキル） |
 | 意思決定の経緯 | `docs/history/` に日付付きで追記（既存内容は書き換えない） |
+| ローカル API の仕様（`docs/spec/local-api.md`） | `sdk/README.md` と `sdk/` の各言語の例（呼び方・返す形が変わる時） |
 
 spec の行数は `(Get-Content docs\spec\x.md).Count` で確認する。
 
