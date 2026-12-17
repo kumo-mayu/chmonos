@@ -622,7 +622,7 @@
                             <!-- 押して開け、なぞって選べる（ユーザ判断）。Hyperlink ではなぞれない。前のリンクと同じく Tab で止まる -->
                             <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="13" Margin="-2,8,0,0"
                                                      IsTabStop="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
-                                                     Foreground="{DynamicResource Accent}"
+                                                     Foreground="{DynamicResource Link}" UnderlinesOnHover="True"
                                                      Command="{Binding OpenShopCommand}" MiddleCommand="{Binding OpenShopInBoothCommand}"
                                                      ToolTip="このショップの商品を見る"
                                                      AutomationProperties.AutomationId="ItemShopLink"

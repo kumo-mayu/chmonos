@@ -347,10 +347,19 @@
         </Style>
 
         <!-- 説明文の中のリンク（コードで組む文書の中）にはこの型のスタイルが届かないので、そちらは SelectableText が同じ鍵を当てる -->
+        <!--
+            別の画面や外へ移る字は「青い字・乗せると下線」（点検 R7。HyperlinkButton・SelectableLink の UnderlinesOnHover と同じ）。
+            一覧の行の名前は RowNameButton（普通の字・乗せると地の色）
+        -->
         <Style TargetType="Hyperlink">
             <Setter Property="Foreground" Value="{DynamicResource Link}" />
-            <Setter Property="TextDecorations" Value="Underline" />
+            <Setter Property="TextDecorations" Value="{x:Null}" />
             <Setter Property="Cursor" Value="Hand" />
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="TextDecorations" Value="Underline" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!--
@@ -366,9 +375,60 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <!-- 大きさは置き場所の FontSize に合わせる（書かないとアプリ全体の文字の既定が当たり、文の中の文字リンクより大きくなった） -->
-                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextDecorations="Underline"
-                                   FontSize="{TemplateBinding FontSize}"
-                                   Foreground="{TemplateBinding Foreground}" Background="Transparent" />
+                        <!-- 長い商品名は「…」で切る（取り込みの結果の一覧。幅900で枠の外へはみ出した） -->
+                        <TextBlock x:Name="Label" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                                   Foreground="{TemplateBinding Foreground}" Background="Transparent" TextTrimming="CharacterEllipsis" />
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            一覧の行の名前（押すと別の画面へ移る物も、右の欄を替える物も）。普通の字のまま、乗せると地の色を付ける（点検 R7・R17・R9）。
+            青い字・下線は別の画面や外へ移る字（HyperlinkButton・Hyperlink）に取っておく。
+            既定の余白は地の色の分を外へ出し（Margin が負）、字の頭は前と同じ所に置く。行全体を包む物は Padding を局所で替える
+        -->
+        <Style x:Key="RowNameButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Foreground" Value="{DynamicResource Text}" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="Margin" Value="-4,-1" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceAlt}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
+            見た目を中身に任せるボタン（絵・札・カード）。暗黙の Button スタイルは中央揃えと枠を持つので型ごと差し替える。
+            字の名前には使わない（字は RowNameButton か HyperlinkButton）
+        -->
+        <Style x:Key="BareButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
+                        </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

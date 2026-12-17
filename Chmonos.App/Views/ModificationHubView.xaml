@@ -97,7 +97,7 @@
                         CommandParameter="{Binding}"
                         ToolTip="紐付けたプロジェクトで場所を示します。入っていなければ送るか聞きます。" />
                 <!-- 絵も名前と同じリンク（ユーザ指示）。小さな名前だけを狙って押させない -->
-                <Button AutomationProperties.AutomationId="ModificationsMemberImage" DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,8,0"
+                <Button AutomationProperties.AutomationId="ModificationsMemberImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,8,0"
                         AutomationProperties.Name="{Binding Name}"
                         ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                         Command="{Binding DataContext.ShowMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -187,7 +187,7 @@
             <DockPanel>
                 <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsModToggle" Subject="{Binding Name, StringFormat={}{0}の使ったもの}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
                               Margin="0,0,2,0" IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
-                <Button AutomationProperties.AutomationId="ModificationsModImage" DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,9,0" VerticalAlignment="Top"
+                <Button AutomationProperties.AutomationId="ModificationsModImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,9,0" VerticalAlignment="Top"
                         AutomationProperties.Name="{Binding Name}"
                         ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                         Command="{Binding DataContext.ShowModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -216,26 +216,24 @@
                     </Border>
                 </Button>
                 <StackPanel VerticalAlignment="Center">
-                    <Button AutomationProperties.AutomationId="ModificationsModLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource HubLink}" ToolTip="この改変を右に表示します"
+                    <Button AutomationProperties.AutomationId="ModificationsModLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource RowNameButton}" ToolTip="この改変を右に表示します"
                             Command="{Binding DataContext.ShowModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                             CommandParameter="{Binding}">
                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
                                    Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
                     </Button>
                     <WrapPanel Margin="0,1,0,0">
-                        <Button AutomationProperties.AutomationId="ModificationsModAvatarLink" AutomationProperties.Name="{Binding AvatarName}" Style="{StaticResource HubLink}" Margin="0,0,8,0" ToolTip="このアバターを右に表示します"
+                        <Button AutomationProperties.AutomationId="ModificationsModAvatarLink" AutomationProperties.Name="{Binding AvatarName}" Style="{StaticResource RowNameButton}" Margin="-4,-1,4,-1" ToolTip="このアバターを右に表示します"
                                 Visibility="{Binding ShowsAvatar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                 Command="{Binding DataContext.ShowAvatarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding AvatarItemId}">
-                            <TextBlock Text="{Binding AvatarName}" FontSize="11" Foreground="{DynamicResource Accent}"
-                                       TextDecorations="Underline" />
+                            <TextBlock Text="{Binding AvatarName}" FontSize="11" />
                         </Button>
-                        <Button AutomationProperties.AutomationId="ModificationsModProjectLink" AutomationProperties.Name="{Binding ProjectName}" Style="{StaticResource HubLink}" Margin="0,0,8,0" ToolTip="このUnityプロジェクトを右に表示します"
+                        <Button AutomationProperties.AutomationId="ModificationsModProjectLink" AutomationProperties.Name="{Binding ProjectName}" Style="{StaticResource RowNameButton}" Margin="-4,-1,4,-1" ToolTip="このUnityプロジェクトを右に表示します"
                                 Visibility="{Binding ShowsProjectLink, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                 Command="{Binding DataContext.ShowProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding ProjectPath}">
-                            <TextBlock Text="{Binding ProjectName}" FontSize="11" Foreground="{DynamicResource Accent}"
-                                       TextDecorations="Underline" />
+                            <TextBlock Text="{Binding ProjectName}" FontSize="11" />
                         </Button>
                         <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
                         <!-- 新しい版が出た物を使っている数（ユーザ指示：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
@@ -324,7 +322,7 @@
                             ToolTipService.ShowOnDisabled="True"
                             ToolTip="{Binding OpenHint}" />
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <Button AutomationProperties.AutomationId="ModificationsProjectLink" AutomationProperties.Name="{Binding Title}" Style="{StaticResource HubLink}"
+                        <Button AutomationProperties.AutomationId="ModificationsProjectLink" AutomationProperties.Name="{Binding Title}" Style="{StaticResource RowNameButton}"
                                 Command="{Binding DataContext.ShowProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}">
                             <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold"
@@ -400,7 +398,7 @@
                 <DockPanel>
                     <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsAvatarToggle" Subject="{Binding Title, StringFormat={}{0}の改変}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" Margin="0,-7"
                                   IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
-                    <Button AutomationProperties.AutomationId="ModificationsAvatarImage" DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,9,0"
+                    <Button AutomationProperties.AutomationId="ModificationsAvatarImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,9,0"
                             AutomationProperties.Name="{Binding Title}"
                             ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                             Command="{Binding DataContext.ShowAvatarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -456,7 +454,7 @@
                         </Button>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
-                        <Button AutomationProperties.AutomationId="ModificationsAvatarLink" AutomationProperties.Name="{Binding Title}" Style="{StaticResource HubLink}" ToolTip="{Binding Title}"
+                        <Button AutomationProperties.AutomationId="ModificationsAvatarLink" AutomationProperties.Name="{Binding Title}" Style="{StaticResource RowNameButton}" ToolTip="{Binding Title}"
                                 Command="{Binding DataContext.ShowAvatarCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding AvatarItemId}">
                             <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Bold"

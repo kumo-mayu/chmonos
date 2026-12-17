@@ -32,26 +32,6 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
-    <!-- 文字だけのボタン（改変の一覧と同じ）。暗黙の Button スタイルは中央揃えと枠を持つので型ごと差し替える -->
-    <Style x:Key="TagItemLink" TargetType="Button">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="Root" Background="Transparent" CornerRadius="5" Padding="4">
-                        <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceAlt}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <!--
         畳む印。三角は文字ではなく図形で描く（文字だと小さい字形になる）。
         小さくて押しにくかったので丸で囲み、当たり判定も丸の大きさにした（ユーザ指摘）
@@ -221,7 +201,7 @@
     -->
     <DataTemplate x:Key="ManageItemTemplate" DataType="{x:Type vm:TagItemRow}">
         <!-- 中身が絵と文字の並びなので、ボタンに名前が付かなかった。商品名を名前にする -->
-        <Button Style="{StaticResource TagItemLink}" Margin="0,0,10,8"
+        <Button Style="{StaticResource RowNameButton}" Margin="0,0,10,8" Padding="4"
                 Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 ContextMenu="{DynamicResource CardMenu}"
                 AutomationProperties.AutomationId="ManageItemOpen"
@@ -292,23 +272,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
         <Setter Property="ToolTip" Value="ドラッグで順番を変えられます" />
     </Style>
-
-        <!--
-            文字だけのボタン。暗黙の Button スタイルは中央揃えと枠を持っていて上書きが効かないので、型ごと差し替える
-        -->
-        <Style x:Key="HubLink" TargetType="Button">
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="HorizontalAlignment" Value="Left" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="Transparent">
-                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <!-- 畳む印。中身の無い行では印が空になる（ExpandGlyph） -->
         <Style x:Key="HubToggle" TargetType="ToggleButton">

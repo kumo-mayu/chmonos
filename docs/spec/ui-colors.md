@@ -129,7 +129,8 @@ WPF の既定（Aero2）は色を型の中に直に持つので、色の表の�
 - **青いボタン**：`PrimaryButton`（土台の `Button` を継ぎ、地・字・太さと、乗せたときの色の口だけ指定する。型は写さない）。乗せたときの地と枠は `Controls/ButtonColors` の `HoverBackground`・`HoverBorderBrush`（土台の既定は地 `SurfaceAlt`・枠はそのボタンの今の枠。青は `AccentHover`）。土台の型を直せば青いボタンにも届く。色だけ違う新しいボタンもこの口を差し替える
 - **欄を消す ×**：`ClearFieldButton`（土台の `Button` を継ぐので、乗せた色はアプリの型の色）
 - **確認待ちの印**：`UnconfirmedDot`・`ConfirmMarkButton`・`RejectMarkButton`（対応アバターのバッジと変換のつなぎ先のバッジ）
-- **文字だけのボタンと畳む三角**：`HubLink`・`HubToggle`（`ManageResources.xaml`）。並べ替えの行の型は `ReorderRowTemplate`
+- **押せる字**（2 系統。ユーザ判断 2026-12-17・点検 R7・R17・R9）：別の画面や外へ移る字は `Link` の青・乗せると下線（`HyperlinkButton`・`Hyperlink`・`SelectableLink` の `UnderlinesOnHover`）。一覧の行の名前は普通の字・乗せると `SurfaceAlt` の地（`RowNameButton`・`FileNameLink`・統計の `RowButton`）。絵・札は `BareButton`。字に下線を直に書かない（`LinkLookSourceTests`）
+- **畳む三角**：`HubToggle`（`ManageResources.xaml`）。並べ替えの行の型は `ReorderRowTemplate`
 - **リストの行の見た目**：`ListRowBase`（`Views/ItemCardResources.xaml`）。余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰だけを持つ。
   右クリックのメニューが開いている間も乗せたときの灰を残す（2026-12-03。エクスプローラと同じ。選択は変えない。`Controls/MenuOpenMark`）。あわせて、行には `Accent` の 2px の枠を重ね、商品のカード（`ItemCardFrame`）は地を同じ灰・枠を `Accent` の 2px にする（ユーザ 2026-12-04「複数選択も考慮。もう少し強めよう」。選んだ行の薄い青が並ぶと灰が負け、カードは地の大半が絵なので、枠で示す）。 選んだカードは、リストの選んだ行と同じ `AccentSoft` の地と `Accent` の 1px の枠（ユーザ 2026-12-04。前はチェックだけで分かりにくかった）。カードの中身は枠の内側の丸い角で切る（`ItemCardBorder`。四角い絵が上の角に掛かっていた）。
   検索・ショップ・フォルダの行（`ItemListRowStyle`）と改変の使ったものの行（`MemberListRowStyle`）が `BasedOn` で継ぎ、押したときの動き（`EventSetter`）と選んだ行の薄い青は継ぐ側に置く

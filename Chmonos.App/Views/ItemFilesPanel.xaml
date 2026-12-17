@@ -53,7 +53,7 @@
 
         <!--
             ファイル・フォルダの名前。押すとエクスプローラで開く（ユーザ指示）。
-            押せることが分かるよう、乗せると色と下線が付く。場所は乗せたときに出す
+            押せることが分かるよう、乗せると地の色が付く。場所は乗せたときに出す
         -->
         <Style x:Key="FileNameLink" TargetType="Button">
             <Setter Property="Cursor" Value="Hand" />
@@ -61,12 +61,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <TextBlock x:Name="Label" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontSize="12.5"
-                                   Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis" />
+                        <!-- 一覧の行の名前なので、乗せると地の色（App.xaml の RowNameButton と同じ。点検 R17）。字の頭は前の所に置く -->
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="4" Padding="4,1" Margin="-4,-1">
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontSize="12.5"
+                                       Foreground="{TemplateBinding Foreground}" TextTrimming="CharacterEllipsis" />
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Label" Property="Foreground" Value="{DynamicResource Accent}" />
-                                <Setter TargetName="Label" Property="TextDecorations" Value="Underline" />
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceAlt}" />
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Cursor" Value="Arrow" />

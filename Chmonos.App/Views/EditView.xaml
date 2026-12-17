@@ -465,7 +465,7 @@
                                  字は入力欄に打った内容を映し、行き先は保存してあるショップ（打っただけで保存前の名前では移れない。ショップが無い間は押しても何も起きない） -->
                             <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="13" Margin="-2,6,0,0"
                                                      IsTabStop="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
-                                                     Foreground="{DynamicResource Accent}"
+                                                     Foreground="{DynamicResource Link}" UnderlinesOnHover="True"
                                                      Command="{Binding ItemPage.OpenShopCommand}" MiddleCommand="{Binding ItemPage.OpenShopInBoothCommand}"
                                                      ToolTip="このショップの商品を見る"
                                                      AutomationProperties.AutomationId="EditShopLink"

@@ -3,6 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 
 namespace Chmonos.App.Controls;
@@ -40,6 +41,43 @@ public sealed class SelectableLink : RichTextBox
         // RichTextBox は押下を自分で受けて「済んだ」にするので、済んだ物も受ける
         AddHandler(MouseLeftButtonUpEvent, new MouseButtonEventHandler(OnReleased), handledEventsToo: true);
         AddHandler(MouseDownEvent, new MouseButtonEventHandler(OnMiddlePressed), handledEventsToo: true);
+    }
+
+    /// <summary>
+    /// 乗せた時だけ下線を引くか（別の画面や外へ移る青い字。点検 R7 の「青い字・乗せると下線」）。
+    /// 一覧の行の名前（通知の行）は下線を引かない
+    /// </summary>
+    public static readonly DependencyProperty UnderlinesOnHoverProperty =
+        DependencyProperty.Register(nameof(UnderlinesOnHover), typeof(bool), typeof(SelectableLink));
+
+    public bool UnderlinesOnHover
+    {
+        get => (bool)GetValue(UnderlinesOnHoverProperty);
+        set => SetValue(UnderlinesOnHoverProperty, value);
+    }
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        Underline(UnderlinesOnHover);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        Underline(false);
+    }
+
+    /// <summary>字は文書の段落にあり、RichTextBox 自体には下線の口が無いので、段落ごとに引く</summary>
+    private void Underline(bool on)
+    {
+        foreach (var block in Document.Blocks)
+        {
+            if (block is Paragraph paragraph)
+            {
+                paragraph.TextDecorations = on ? TextDecorations.Underline : null;
+            }
+        }
     }
 
     public ICommand? MiddleCommand

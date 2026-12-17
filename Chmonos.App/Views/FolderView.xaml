@@ -127,7 +127,7 @@
                     <TextBlock Text="{Binding MissingText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <!-- 押すと移る札（前の下線の文字と同じ命令・同じ ID） -->
-                <Button AutomationProperties.AutomationId="FolderRowShowOther" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のほかの場所へ移る}" Style="{StaticResource HubLink}" Margin="4,0,0,0"
+                <Button AutomationProperties.AutomationId="FolderRowShowOther" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のほかの場所へ移る}" Style="{StaticResource BareButton}" Margin="4,0,0,0"
                         Visibility="{Binding HasOthers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                         Command="{Binding DataContext.ShowOtherCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                         CommandParameter="{Binding}" ToolTip="同じ中身のファイルが置いてある、もう1つの場所へ移ります">
@@ -142,11 +142,22 @@
         <DataTemplate x:Key="FolderRowFileNotes" DataType="{x:Type vm:FolderViewRow}">
             <WrapPanel>
                 <!-- zip の横の展開したフォルダ（ユーザ判断：zip の下に薄く出す） -->
-                <Button AutomationProperties.AutomationId="FolderRowRevealExtracted" AutomationProperties.Name="{Binding Title, StringFormat={}{0}の展開したフォルダを開く}" Style="{StaticResource HubLink}"
+                <Button AutomationProperties.AutomationId="FolderRowRevealExtracted" AutomationProperties.Name="{Binding Title, StringFormat={}{0}の展開したフォルダを開く}" Style="{StaticResource BareButton}"
                         Visibility="{Binding HasExtracted, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                         Command="{Binding DataContext.RevealExtractedCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                         CommandParameter="{Binding}" ToolTip="横にある、このzipを展開したフォルダをエクスプローラで開きます">
-                    <TextBlock Text="展開したフォルダあり" FontSize="10.5" Foreground="{DynamicResource TextFaint}" TextDecorations="Underline" />
+                    <!-- 外へ移る字だが、zip の下に薄く出す（ユーザ判断）ので色は薄いまま。下線は青い字と同じく乗せた時だけ（点検 R7） -->
+                    <TextBlock Text="展開したフォルダあり" FontSize="10.5" Foreground="{DynamicResource TextFaint}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                        <Setter Property="TextDecorations" Value="Underline" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Button>
             </WrapPanel>
         </DataTemplate>

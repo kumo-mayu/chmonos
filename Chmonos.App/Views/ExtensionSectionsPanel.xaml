@@ -160,7 +160,7 @@
                                                                 左の余白 -7 は、ほかの値の字の頭にそろえるため（SelectableBody の -2 のままだと 5 右にずれた）
                                                             -->
                                                             <controls:SelectableLink Grid.Column="1" Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12.5" Margin="-7,0,0,0"
-                                                                                     Foreground="{DynamicResource Accent}" Command="{Binding OpenCommand}" controls:SelectableText.LineHeight="18"
+                                                                                     Foreground="{DynamicResource Link}" UnderlinesOnHover="True" Command="{Binding OpenCommand}" controls:SelectableText.LineHeight="18"
                                                                                      controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Text}"
                                                                                      AutomationProperties.AutomationId="ExtensionUrl" AutomationProperties.Name="{Binding Text}"
                                                                                      Visibility="{Binding IsLink, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">

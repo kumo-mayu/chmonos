@@ -129,7 +129,17 @@
                 </Grid>
             </Border>
         </DataTemplate>
-        <Style x:Key="ConversionPairEndLink" TargetType="Button" BasedOn="{StaticResource HubLink}">
+        <!-- 変換の組の端の名前。別のアバターへ移る字なので、青い字・乗せると下線（点検 R7） -->
+        <Style x:Key="ConversionPairEndLink" TargetType="Button" BasedOn="{StaticResource BareButton}">
+            <Style.Resources>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                            <Setter Property="TextDecorations" Value="Underline" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Style.Resources>
             <Setter Property="Foreground" Value="{DynamicResource Link}" />
             <Setter Property="FontSize" Value="13" />
             <Style.Triggers>
@@ -1561,7 +1571,7 @@
                                     <ItemsControl.Resources>
                                         <DataTemplate DataType="{x:Type vm:HubMemberRow}">
                                             <DockPanel Margin="0,3">
-                                                <Button DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,8,0"
+                                                <Button DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,8,0"
                                                         AutomationProperties.Name="{Binding Name}"
                                                         ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                                                         Command="{Binding DataContext.OpenModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -1587,7 +1597,7 @@
                                                     </Border>
                                                 </Button>
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <Button AutomationProperties.AutomationId="AvatarModMemberLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource HubLink}" ToolTip="{Binding Name}"
+                                                    <Button AutomationProperties.AutomationId="AvatarModMemberLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource RowNameButton}" ToolTip="{Binding Name}"
                                                             Command="{Binding DataContext.OpenModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}">
                                                         <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis" />
@@ -1609,7 +1619,7 @@
                                                 <DockPanel>
                                                     <controls:ExpandToggle AutomationProperties.AutomationId="AvatarModToggle" Subject="{Binding Name, StringFormat={}{0}の使ったもの}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
                                                                   Margin="0,0,2,0" IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
-                                                    <Button AutomationProperties.AutomationId="AvatarModImage" DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,9,0" VerticalAlignment="Top"
+                                                    <Button AutomationProperties.AutomationId="AvatarModImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,9,0" VerticalAlignment="Top"
                                                             AutomationProperties.Name="{Binding Name}"
                                                             ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                                                             Command="{Binding DataContext.OpenModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -1636,7 +1646,7 @@
                                                         </Border>
                                                     </Button>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <Button AutomationProperties.AutomationId="AvatarModLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource HubLink}" ToolTip="この改変を開きます"
+                                                        <Button AutomationProperties.AutomationId="AvatarModLink" AutomationProperties.Name="{Binding Name}" Style="{StaticResource RowNameButton}" ToolTip="この改変を開きます"
                                                                 Command="{Binding DataContext.OpenModificationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                 CommandParameter="{Binding}">
                                                             <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
