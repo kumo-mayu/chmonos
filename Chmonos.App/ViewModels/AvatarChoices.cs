@@ -6,7 +6,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 改変の持ち主にするアバターを選ぶ欄（<see cref="Controls.SuggestBox"/>）に渡す候補一式。
-/// 改変を選ぶ窓の「新しい改変を作って、そこに追加」と、複製の窓の「複製先のアバター」（U9・2026-12-01）が同じ物を使う
+/// 改変を選ぶ窓の「新しい改変を作って、そこに追加」と、複製の窓の「複製先のアバター」が同じ物を使う
 /// （候補の並び・群・呼び方・絵を片方だけ直して食い違わないように、ここ1か所で組む）。
 /// </summary>
 public sealed class AvatarChoices
@@ -41,14 +41,14 @@ public sealed class AvatarChoices
     /// <summary>候補の先頭から数えて、持っているアバターの件数。</summary>
     public int OwnedCount { get; }
 
-    /// <summary>候補の名前から群と呼び方を引く（メモ58）。</summary>
+    /// <summary>候補の名前から群と呼び方を引く。</summary>
     public Controls.SuggestInfo? Info(string name) => _infos.GetValueOrDefault(name);
 
     /// <summary>候補の頭に出す絵。</summary>
     public ImageSource? Icon(string name) => _iconPathOf(name) is { } path ? _loader().LoadForTile(path) : null;
 
     /// <summary>
-    /// 乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。場所は頭の絵と同じ決め方で、読むのは吹き出しが開いた時
+    /// 乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。場所は頭の絵と同じ決め方で、読むのは吹き出しが開いた時
     /// </summary>
     public ImageSource? Hover(string name, Action onLoaded) => _iconPathOf(name) is { } path ? _loader().PeekForCard(path, onLoaded) : null;
 
@@ -79,7 +79,7 @@ public sealed class AvatarChoices
         // 作ったまま（アバターの管理画面・商品ページと同じ名前を出すため）
         var avatarEntries = registry.Entries.Where(Core.Services.AvatarService.IsAvatar).ToList();
 
-        // 持っているアバターを先に、その下にほかのアバター（メモ32-②。検索の対応アバターの候補と同じ分け方）。
+        // 持っているアバターを先に、その下にほかのアバター（検索の対応アバターの候補と同じ分け方）。
         // 名前が重なる物は1つにまとめるので、持っている方に1つでも入れば先に出す
         bool IsOwned(AvatarRegistryEntry entry) => entry.IsOwnedManually || (ownedItemIds?.Contains(entry.ItemId) ?? false);
         List<string> NamesOf(IEnumerable<AvatarRegistryEntry> entries) => entries
@@ -93,7 +93,7 @@ public sealed class AvatarChoices
             .Where(text => !ownedNames.Contains(text, StringComparer.CurrentCultureIgnoreCase))
             .ToList();
 
-        // 呼び方でも当たる案内（メモ58）。名前が重なって1つにまとめた物は、呼び方も合わせる
+        // 呼び方でも当たる案内。名前が重なって1つにまとめた物は、呼び方も合わせる
         var infos = new Dictionary<string, Controls.SuggestInfo>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var entry in avatarEntries.OrderByDescending(IsOwned))
         {

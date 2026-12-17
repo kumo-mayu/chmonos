@@ -5,7 +5,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 名指しした商品の、見つからないファイル・登録フォルダを探す口（商品ページの「探す…」と、検索の選択の帯の「その他」。
-/// ユーザ判断 2026-11-20）。範囲を選ぶ窓は取り込み画面の「見つからないファイルを探す…」と同じ物で、探す処理も同じ命令
+/// ユーザ判断）。範囲を選ぶ窓は取り込み画面の「見つからないファイルを探す…」と同じ物で、探す処理も同じ命令
 /// （<see cref="UiCommand.FindMissingFiles"/>）に商品の ID を渡すだけ。
 /// </summary>
 /// <remarks>
@@ -16,7 +16,7 @@ internal static class MissingSearchFlow
 {
     /// <summary>
     /// 範囲を選ぶ窓を出し、選んだフォルダの中から名指しした商品の分だけを探す。窓でやめたら null。
-    /// 結び直した・見つからなかった日時を付けたときは、検索の写しを読み直す（取り込み画面の口と同じ。点検 2026-09-30 の C）。
+    /// 結び直した・見つからなかった日時を付けたときは、検索の写しを読み直す（取り込み画面の口と同じ）。
     /// </summary>
     public static async Task<CommandResult?> RunAsync(
         AppServiceContainer services,

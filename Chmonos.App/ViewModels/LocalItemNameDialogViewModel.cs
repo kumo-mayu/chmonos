@@ -1,8 +1,8 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「BOOTHに無い商品」を未確定のファイルを通さずに作るときの小窓（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
-/// 名前・画像・ファイルとフォルダ（2026-12-07）を聞く。ファイルは付けなくても作れる。
+/// 「BOOTHに無い商品」を未確定のファイルを通さずに作るときの小窓。
+/// 名前・画像・ファイルとフォルダを聞く。ファイルは付けなくても作れる。
 /// 新しく名付ける欄なので候補は付けない（screen-and-wording の例外）。商品は同じ名前を許すので、同じ名前を断らない
 /// </summary>
 public sealed class LocalItemNameDialogViewModel : ViewModelBase
@@ -24,7 +24,7 @@ public sealed class LocalItemNameDialogViewModel : ViewModelBase
 
     public bool CanCommit => _name.Trim().Length > 0;
 
-    // ---- 画像（ユーザ 2026-11-20「画像を入れられるUIである必要がある。機能は未確定画面のlocalアイテム登録と同等」）----
+    // ---- 画像（ユーザ「画像を入れられるUIである必要がある。機能は未確定画面のlocalアイテム登録と同等」）----
     // 作りは未確定の「BOOTHに無い商品として登録する」（ResolveViewModel.LocalImages）と揃える。登録するまでは場所だけを持ち、読むのは登録の後
 
     /// <summary>添える画像（選んだ順）。</summary>
@@ -85,7 +85,7 @@ public sealed class LocalItemNameDialogViewModel : ViewModelBase
         OnPropertyChanged(nameof(LocalImagesText));
     }
 
-    // ---- ファイル・フォルダ（ユーザ 2026-12-07「BOOTHに無い商品を登録する画面はファイルを入れられるべきでしょう。DDできるようにした方が良いかも。」・フォルダも受ける）----
+    // ---- ファイル・フォルダ（ユーザ「BOOTHに無い商品を登録する画面はファイルを入れられるべきでしょう。DDできるようにした方が良いかも。」・フォルダも受ける）----
     // 登録するまでは場所だけを持つ。付けるのは商品を作った後で、商品ページのファイルの「追加…」と同じ命令（AttachFile）、フォルダは RegisterFolder を通す
 
     /// <summary>付けるファイルとフォルダ（選んだ順）。</summary>
@@ -136,7 +136,7 @@ public sealed class LocalItemNameDialogViewModel : ViewModelBase
     private RelayCommand? _chooseLocalFoldersCommand;
     private RelayCommand? _removeLocalFileCommand;
 
-    // 種類で絞らない（商品ページのファイルの「追加…」と同じ。人が商品を指して足すので取り込みの拡張子の線で絞らない。ユーザ判断 2026-10-07）
+    // 種類で絞らない（商品ページのファイルの「追加…」と同じ。人が商品を指して足すので取り込みの拡張子の線で絞らない。ユーザ判断）
     private void ChooseLocalFiles()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog

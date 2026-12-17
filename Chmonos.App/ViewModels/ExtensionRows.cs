@@ -58,7 +58,7 @@ public sealed class ExtensionValueRow
 
     public required ExtensionRowKind Kind { get; init; }
 
-    /// <summary>文字で出す値（<see cref="ExtensionRowKind.Text"/>）。URL では書かれたままの全体（ユーザ判断 2026-12-05：前はドメインだけ）。</summary>
+    /// <summary>文字で出す値（<see cref="ExtensionRowKind.Text"/>）。URL では書かれたままの全体（ユーザ判断）。</summary>
     public string Text { get; init; } = string.Empty;
 
     /// <summary>押して開く値（<see cref="ExtensionRowKind.Link"/>。http・https・手元の file:///）。開く先は押した時に字から判定し直す（<see cref="Services.Shell.OpenExtensionLinkAsync"/>）。</summary>
@@ -71,7 +71,7 @@ public sealed class ExtensionValueRow
     public bool IsLocalFile => Link?.Kind == ExtensionLinkKind.LocalFile;
 
     /// <summary>
-    /// 右クリックに「既定のアプリで開く」を出すか。実行できる物には出さない（ユーザ判断 2026-12-05）。拡張子の字だけで決め、
+    /// 右クリックに「既定のアプリで開く」を出すか。実行できる物には出さない（ユーザ判断）。拡張子の字だけで決め、
     /// ディスクは見ない（行を組むのは画面を開く時で、外付けやネットワークだと待たされる）
     /// </summary>
     public bool CanOpenWithApp => Link is { Kind: ExtensionLinkKind.LocalFile } link && !ExtensionLinks.IsRunnable(link.Target);
@@ -103,7 +103,7 @@ public sealed class ExtensionValueRow
 }
 
 /// <summary>
-/// 名前の札1つ（<c>avatarList</c>）。登録簿に無いアバターは ID のまま出し、押せない（ユーザ判断 2026-11-29：
+/// 名前の札1つ（<c>avatarList</c>）。登録簿に無いアバターは ID のまま出し、押せない（ユーザ判断：
 /// 押せるのは登録簿にあるアバターだけで、押すとほかの画面の対応アバターの札と同じくそのアバターを開く）
 /// </summary>
 public sealed class ExtensionNameTag
@@ -126,7 +126,7 @@ public sealed class ExtensionNameTag
 }
 
 /// <summary>
-/// 小さな表。初めは最初の数行だけ出し、「ほか n 行」を押すと全部の行を出す（ユーザ判断 2026-11-29）。
+/// 小さな表。初めは最初の数行だけ出し、「ほか n 行」を押すと全部の行を出す（ユーザ判断）。
 /// 開いた後は「畳む」で最初の数行に戻せる（商品ページのバリエーションなどの畳み方と同じ。覚えない）
 /// </summary>
 public sealed class ExtensionTable : ViewModelBase
@@ -190,7 +190,7 @@ public static class ExtensionRows
 {
     /// <summary>
     /// 表で最初に見せる行の数。5 は [仮]：試着の結果のような「アバターごと」の表で、よく使う数体が入り、節が画面の高さを取りすぎない数。
-    /// 全部の行は「ほか n 行」を押すと出る（ユーザ判断 2026-11-29）
+    /// 全部の行は「ほか n 行」を押すと出る（ユーザ判断）
     /// </summary>
     public const int TableRowsShown = 5;
 

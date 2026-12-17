@@ -3,7 +3,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 引越し・戻すの途中で止まった写しかけ（<see cref="UnfinishedCopy"/>）を選んだときに聞く・片付ける（実機の確かめ 2026-10-07）。
+/// 引越し・戻すの途中で止まった写しかけ（<see cref="UnfinishedCopy"/>）を選んだときに聞く・片付ける。
 /// 設定の「場所を変える」「バックアップから戻す」と初回の画面で同じ問いを出す。
 ///
 /// 片付けは <c>UiCommand</c> を通さない：書くのは保存先の外（選んだ写しかけの中）だけで、商品や設定の錠が守る物に触れない。
@@ -46,7 +46,7 @@ internal static class UnfinishedCopyPrompt
             return false;
         }
 
-        // ごみ箱へ送る（点検29）。写しで作った物の見分けは「写し始める前から在った物以外」なので、止まった後に置いたファイルも入り得る。
+        // ごみ箱へ送る。写しで作った物の見分けは「写し始める前から在った物以外」なので、止まった後に置いたファイルも入り得る。
         // ごみ箱の無いドライブでは消さず、自分で片付けてもらう（完全に消すと取り戻せない）
         if (!Services.RecycleBin.HasRecycleBin(folder))
         {

@@ -64,14 +64,14 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     private readonly AppServiceContainer _services;
     private readonly MainViewModel _main;
 
-    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品（open.md 95 行）。</param>
+    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品。</param>
     public AttributeManageViewModel(AppServiceContainer services, MainViewModel main, string? rightItemId = null)
         : base(services, main, "attribute", "attributes.list", ParseSort(services.UiState.AttributeSort, TagSortMode.Manual), rightItemId)
     {
         _services = services;
         _main = main;
 
-        // メモは押さずに残す（タグの管理・ショップ・アバターと揃える。ユーザ指示 2026-09-19）。部品は土台が持つ
+        // メモは押さずに残す（タグの管理・ショップ・アバターと揃える。ユーザ指示）。部品は土台が持つ
         ToggleDefaultCommand = new RelayCommand(() => ToggleDefaultAsync().Forget(), () => Selected is not null);
 
         // 読み終わる前から、頭（状況の文・一覧に無い属性）と下の枠を出しておく
@@ -102,7 +102,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     public ObservableCollection<string> AllNames { get; } = [];
 
     /// <summary>
-    /// 並べ方（ユーザ指示 2026-09-19：タグの管理と揃える）。選ぶと `attributes.json` の並びも同じ順に書き換える
+    /// 並べ方（ユーザ指示：タグの管理と揃える）。選ぶと `attributes.json` の並びも同じ順に書き換える
     /// ——検索と編集の候補がこの並びをそのまま使うので、画面だけ並べ替えると食い違う
     /// </summary>
     protected override void SaveSort(string saved)
@@ -123,14 +123,14 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     protected override void ShowItemsOf(string name) => _main.ShowItemsWithAttribute(name);
 
     /// <summary>
-    /// この属性を持つ商品（ユーザ指示 2026-09-19：タグの管理の小分類の中身と揃える）。
+    /// この属性を持つ商品（ユーザ指示：タグの管理の小分類の中身と揃える）。
     /// 開いたときだけ作る——全部の属性で先に作ると、絵の読み込みが件数ぶん走る
     /// </summary>
     public ObservableCollection<TagItemRow> Items { get; } = [];
 
     /// <summary>
     /// 右側の平らな一覧（<see cref="ManageViewModelBase{TRow, TOrphan}.Lines"/>）の間には、開いた商品の段（<see cref="ManageItemLine"/>）だけを挟む。
-    /// 商品を WrapPanel に全部並べていた頃は、2000件の属性を開くと約8秒固まった（2026-09-24）。
+    /// 商品を WrapPanel に全部並べると、2000件の属性を開いて約8秒固まる。
     /// 組み直しはその場で行う（タグの管理のように知らせが続かない）
     /// </summary>
     protected override void RequestLines() => RebuildLines();
@@ -177,7 +177,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
         }
     }
 
-    // 「評価した商品」ではなく「この属性を持つ商品」（ユーザ指示 2026-09-19）
+    // 「評価した商品」ではなく「この属性を持つ商品」（ユーザ指示）
     public string ItemsHeaderText => Selected is { ItemCount: > 0 } row
         ? $"この属性を持つ商品 {row.ItemCount} 件"
         : "この属性を持つ商品";
@@ -188,13 +188,13 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
 
     /// <summary>
     /// 並べ方・向き・中を探す欄がまとめて押せなくなるので、**その理由を見える所に1行出す**
-    /// （`ui-rules.md`・E11：同じ画面で理由の出るボタンと出ないボタンが混ざっていた）。
+    /// （`ui-rules.md`：同じ画面で理由の出るボタンと出ないボタンを混ぜない）。
     /// 灰色の部品ひとつひとつに吹き出しを付けるより、まとめて1行の方が読まれる。
     /// </summary>
     public bool ShowsUnusedReason => HasSelection && !SelectedIsUsed;
 
     /// <summary>
-    /// 値の高い順か低い順か（ユーザ指示 2026-09-19）。既定は高い順——その属性の「らしい」物から見たいことが多い。
+    /// 値の高い順か低い順か（ユーザ指示）。既定は高い順——その属性の「らしい」物から見たいことが多い。
     /// 低い順は、付けたけれど弱い物を見直すときに使う。属性をまたいで、アプリを閉じるまで覚える
     /// </summary>
     private static bool _itemsAscending;
@@ -223,7 +223,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     private bool? _itemsVertical;
 
     /// <summary>
-    /// 中の商品を上から下へ流すか（ユーザ指示 2026-09-19：横固定だと縦に読む人には並びが追いにくい）。
+    /// 中の商品を上から下へ流すか（ユーザ指示：横固定だと縦に読む人には並びが追いにくい）。
     /// `ui-state.json` の `attributeItemsVertical` に覚える（タグの管理は名前順なので持たない。ユーザ判断 同日）
     /// </summary>
     public bool ItemsFlowVertical
@@ -253,7 +253,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     private bool? _valuesAsPie;
 
     /// <summary>
-    /// 商品ごとの値を、字（「85 %」）ではなく小さな円グラフで見せるか（ユーザ判断 2026-11-19・open.md 164）。
+    /// 商品ごとの値を、字（「85 %」）ではなく小さな円グラフで見せるか（ユーザ判断）。
     /// 並ぶ向きと同じく `ui-state.json`（`attributeValuesAsPie`）に覚える。行は使い回すので、作り直さず行ごとに切り替える
     /// </summary>
     public bool ValuesAsPie
@@ -284,7 +284,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
         set => ValuesAsPie = !value;
     }
 
-    // 見出しの「…」の項目（ユーザ判断 2026-12-11・§8：縦横と数値／グラフは常に並べず「…」の中へ）。
+    // 見出しの「…」の項目（ユーザ判断・§8：縦横と数値／グラフは常に並べず「…」の中へ）。
     // 項目は「その値にする」だけを持つ。チェックを結び付けで書き戻すと、今の項目を押し直したときに偽が入って逆へ切り替わる
     public RelayCommand FlowVerticalCommand => _flowVerticalCommand ??= new RelayCommand(() => ItemsFlowVertical = true);
 
@@ -328,7 +328,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     private string? _builtKey;
 
     /// <summary>
-    /// 行は商品と属性ごとに1つ作って、画面を移るまで使い回す（ユーザ指摘 2026-09-19：開くたびに作り直していて、
+    /// 行は商品と属性ごとに1つ作って、画面を移るまで使い回す（ユーザ指摘：開くたびに作り直していて、
     /// 113件で開くまでに 0.2〜0.3 秒固まっていた）。行を使い回せば、一覧の部品も並べ替え・出し入れで済む
     /// </summary>
     private readonly Dictionary<string, TagItemRow> _rowCache = new(StringComparer.Ordinal);
@@ -541,9 +541,9 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     }
 
     /// <summary>
-    /// 左の一覧の当たり方。名前とメモに加え、**この属性を付けた（評価した）商品の名前でも当てる**（メモ57 2026-10-05）。
+    /// 左の一覧の当たり方。名前とメモに加え、**この属性を付けた（評価した）商品の名前でも当てる**。
     /// 属性は各属性の下に商品が並ぶので、商品名で探して属性が出ても何で当たったか分かる（タグの管理は二重構造で
-    /// 分かりにくかったので、名前とメモだけのまま。メモ21-② 2026-10-03）。何で当たったかは「商品 n 件」と出す
+    /// 分かりにくいので、名前とメモだけのまま）。何で当たったかは「商品 n 件」と出す
     /// </summary>
     protected override Func<AttributeMasterRow, string?> CreateMatcher(ItemTextFilter filter)
     {
@@ -604,7 +604,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     }
 
     /// <summary>
-    /// 統合の2回目の確認（ユーザ判断 2026-09-20・D5）。窓で影響を見て残す値を選んだ後に、もう一度だけ聞く。
+    /// 統合の2回目の確認（ユーザ判断）。窓で影響を見て残す値を選んだ後に、もう一度だけ聞く。
     ///
     /// **統合は元に戻せない**（1つになった後は、どちらに付いていたかで分け直せない）。
     /// 名前の変更は同じ手順で戻せるので、そちらは窓だけの1回で済ませる。
@@ -641,7 +641,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
             return;
         }
 
-        // **始めた時の属性に固定する**（外部の点検 2026-10-06）。統合の件数を数える間（商品を全部読む）に一覧で別の属性を
+        // **始めた時の属性に固定する**。統合の件数を数える間（商品を全部読む）に一覧で別の属性を
         // 選び直せるので、待った後に Selected を読み直すと、数えた属性とは別の属性を統合し、その評価値を失っていた
         var sourceName = source.Name;
         var merging = AllRows.Any(row => string.Equals(row.Name, target, StringComparison.CurrentCultureIgnoreCase));
@@ -767,7 +767,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
         var next = !row.IsDefault;
 
         // 書くのは attributes.json の IsDefault だけで、商品・件数・ほかの属性は変わらない（AttributeService.SetDefaultAsync）。
-        // 一覧と商品の行を読み直すと、開いている商品の行を全部作り直して絵まで読み直す（ユーザ指摘 2026-11-18）ので、書けた行の値だけ替える
+        // 一覧と商品の行を読み直すと、開いている商品の行を全部作り直して絵まで読み直す（ユーザ指摘）ので、書けた行の値だけ替える
         var result = await RewriteAsync(new UiCommand.SetAttributeDefault(row.Name, next), "切り替えられませんでした。", NameNotice);
         if (result is null or CommandResult.Failed)
         {
@@ -790,7 +790,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
 
     private async Task AddOrphanToMasterAsync(OrphanAttributeRow row)
     {
-        // 一覧に無い名前の3つの操作も、できなかったときは一覧の見出しの近くに出す（前は何も出ず、できたと言っていた）
+        // 一覧に無い名前の3つの操作も、できなかったときは一覧の見出しの近くに出す（何も出さず、できたと言うのは誤り）
         var result = await RewriteAsync(new UiCommand.AddAttribute(row.Name), "一覧に追加できませんでした。", ListNotice);
         if (result is not null and not CommandResult.Failed)
         {
@@ -821,7 +821,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
 
         var keep = mergeModel.Keep;
 
-        // 統合はもう一度聞く（D5）
+        // 統合はもう一度聞く
         if (!ConfirmMerge(row.Name, name, preview, keep))
         {
             return;

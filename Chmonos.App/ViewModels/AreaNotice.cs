@@ -2,8 +2,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 欄やボタンのすぐ下に出す知らせ1行の中身。画面ごとに別の型を持たず、これ1つを使う
-/// （2026-10-03 のユーザの方針で、画面の上の1行に出していた結果を押した所の近くへ移したとき、
-/// 担当ごとに同じ中身の型を作ってしまったのをまとめた。docs/feedback/notice-placement-2026-10-03.md）。
+/// （結果は画面の上の1行でなく押した所の近くに出す方針。docs/feedback/notice-placement-2026-10-03.md）。
 /// 見た目は App.xaml の <c>AreaNoticeText</c>（<c>Controls/AreaNoticeLine</c> も同じ）が、文と <see cref="IsWarning"/> を結んで出す。
 /// 済んだこと（<see cref="Show"/>）と、打ち直しや別の操作が要ること（<see cref="Warn"/>）を、1つの行で色だけ切り替える。
 /// 2つの TextBlock に分けると、1行ぶんの場所が2つ要るため

@@ -4,7 +4,7 @@ using Chmonos.App.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// Unity へ送る前の確認と、送った結果の言い方を決める1か所（ユーザ判断 2026-11-03。2026-11-19 に設定を3つに分けた・open.md 167）。
+/// Unity へ送る前の確認と、送った結果の言い方を決める1か所（ユーザ判断）。
 ///
 /// 設定の分岐を送る道ごとに撒かないため、ここに集める。設定で変えられるのは、読まずに進んでも困らない物だけ：
 /// 「送ります」の確認（<see cref="Core.Models.AppSettings.ConfirmsUnitySend"/>）と、送れた・止めたの結果

@@ -5,8 +5,8 @@ namespace Chmonos.App.ViewModels;
 /// 打ち終えてすぐ閉じる・画面を移ると、その待ちごと捨てられる。
 ///
 /// 閉じる前と離れる前に <see cref="FlushPendingWritesAsync"/> を呼ぶ。
-/// 2026-09-20 までは商品ページ1か所にしか配線されておらず、
-/// ショップ・改変・分類の管理・属性の管理・アバターのメモだけが落ちていた。
+/// 商品ページ1か所にしか配線しないと、
+/// ショップ・改変・分類の管理・属性の管理・アバターのメモだけが落ちる。
 /// </summary>
 internal interface IPendingWrites
 {

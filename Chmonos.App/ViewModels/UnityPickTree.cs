@@ -83,8 +83,8 @@ public sealed class UnityPickRow : ViewModelBase
 }
 
 /// <summary>
-/// 「Unityで選択」で、プロジェクトの中で見つかった画像と unitypackage を木に組む（ユーザ判断 2026-11-13：フォルダツリーにする形）。
-/// 前は Unity の中のパスのまま1行ずつ平らに並べていた。テクスチャの多い商品では同じフォルダの下の画像が何十行も並び、
+/// 「Unityで選択」で、プロジェクトの中で見つかった画像と unitypackage を木に組む（ユーザ判断：フォルダツリーにする形）。
+/// Unity の中のパスのまま1行ずつ平らに並べると、テクスチャの多い商品では同じフォルダの下の画像が何十行も並び、
 /// 長いパスの頭が同じなので見分けるのは末尾だけだった。
 ///
 /// WPF に触れない（試験で組み立て・開き方・キーの動きを確かめる）。窓は <see cref="UnityPickDialogViewModel"/>
@@ -139,7 +139,7 @@ public static class UnityPickTree
         else
         {
             // 両方あるときは unitypackage だけを節に分ける。unitypackage は Unity の中のフォルダではないので、画像の木に混ぜると入り先の
-            // フォルダに見える。画像の側には節の行を置かない（ユーザ判断 2026-11-13「1-b」：節の行と1段の字下げが増え、
+            // フォルダに見える。画像の側には節の行を置かない（ユーザ判断「1-b」：節の行と1段の字下げが増え、
             // 候補が9件の形で前の9行が17行になった。画像は Assets/… のフォルダの行で始まるので、節が無くても画像と分かる）
             var packageSection = new UnityPickRow { Kind = UnityPickRowKind.Section, Name = "unitypackage" };
             packageSection.Children.AddRange(packageLeaves);

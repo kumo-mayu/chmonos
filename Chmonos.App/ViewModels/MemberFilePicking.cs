@@ -6,7 +6,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 手で改変に足すときに選べる「使ったファイル」1つ（メモ26-②・ユーザ判断 2026-10-04）。
+/// 手で改変に足すときに選べる「使ったファイル」1つ（ユーザ判断）。
 ///
 /// 記録の形は「Unityへ送って足す」と同じ：zip の中に unitypackage があれば unitypackage ごと（どちらを入れたかが再現に要る）、
 /// 無いファイル（unitypackage の無い zip・zip でないファイル）はファイルごと。
@@ -47,14 +47,14 @@ public sealed class MemberFileOption
     public ModificationMemberFile ToFile() => new(FileHash, Package, VariationId);
 
     /// <summary>選ぶ欄の1行。閉じた欄にも同じ1行を出す。</summary>
-    /// <summary>主はパッケージの名前で、zip の名前は補足。主が2つに見えないよう「名前 (zip名)」の形にする（メモ59・ユーザ決定 2026-10-05）。</summary>
+    /// <summary>主はパッケージの名前で、zip の名前は補足。主が2つに見えないよう「名前 (zip名)」の形にする（ユーザ決定）。</summary>
     public string Text => Detail.Length > 0 ? $"{Label} ({Detail})" : Label;
 
     /// <summary>
     /// 商品の手元のファイルから選べる物を作る（手元のファイルの順、zip の中は zip の中の順）。
     ///
     /// **zip を開かない**：中の一覧は記録の中身の一覧（<see cref="LocalFileRecord.Contents"/>）から引く。
-    /// 窓を出すまでの間に 1GB 級の zip を読むと止まって見える（送る窓で踏んだ。2026-09-29）。
+    /// 窓を出すまでの間に 1GB 級の zip を読むと止まって見える。
     /// 外したファイルは出さない（今は使っていない物）。
     /// </summary>
     public static IReadOnlyList<MemberFileOption> ForItem(ItemRecord item)
@@ -91,7 +91,7 @@ public sealed class MemberFileOption
 }
 
 /// <summary>
-/// 商品1つぶんの「使ったファイル」の選び。欄は人が足したり消したりできる（ユーザ指示 2026-11-12「二つまでしか選べないのは変」）。
+/// 商品1つぶんの「使ったファイル」の選び。欄は人が足したり消したりできる（ユーザ指示「二つまでしか選べないのは変」）。
 ///
 /// 欄を1つ足すごとに、その商品の行が1つ増える（依存物と本体が同じ zip にあって両方入れた、を2行で記録するのと同じ形）。
 /// 欄の数の上限は選べる物の数（「選ばない」を除く）。**同じファイルを2つの欄で選べない**：同じ商品・同じ足した日時・同じファイルの
@@ -104,7 +104,7 @@ public sealed class MemberFileChoice : ViewModelBase
 
     /// <param name="candidates">選べるファイル（「選ばない」を除く）。</param>
     public MemberFileChoice(ItemRecord item, IReadOnlyList<MemberFileOption> candidates)
-        // **1つだけなら最初から選んでおく**（ユーザ判断 2026-10-04）。窓で人が見て確定するので、推定で埋めるのとは違う。
+        // **1つだけなら最初から選んでおく**（ユーザ判断）。窓で人が見て確定するので、推定で埋めるのとは違う。
         // 2つ以上なら、どれかに寄せると外れても気付きにくいので選ばない
         : this(item, [MemberFileOption.None, .. candidates], candidates.Count == 1 ? candidates[0] : MemberFileOption.None)
     {
@@ -356,7 +356,7 @@ public sealed class MemberFileSlotEntry(MemberFileOption option) : ViewModelBase
 }
 
 /// <summary>
-/// 手で改変に足すときの「使ったファイル」の欄（メモ26-②）。改変を選ぶ窓の中（商品ページ・右クリック・まとめて足す）と、
+/// 手で改変に足すときの「使ったファイル」の欄。改変を選ぶ窓の中（商品ページ・右クリック・まとめて足す）と、
 /// 改変の詳細で名前で足すときの小さな窓の両方に同じ物を出す。
 ///
 /// **まとめて足すときも窓は1つ**：商品ごとに1行（名前と選ぶ欄）を並べる。商品ごとに窓を出すと、数十件で数十回聞かれる。
@@ -384,7 +384,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 記録した使ったファイルを選び直す窓の中身（ユーザ指示 2026-11-11：版を人が変えられない）。
+    /// 記録した使ったファイルを選び直す窓の中身（ユーザ指示：版を人が変えられない）。
     ///
     /// **今の記録を選んだ状態で開く**：確定を押しただけで記録が替わったり消えたりしない。今の記録が手元の一覧に無い
     /// （外した・消えたファイル、登録したフォルダの中の物、商品ごと手元に無い）ときは「今の記録のまま」を足してそれを選び、
@@ -452,7 +452,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// ファイルの名前で絞る語（ユーザ指示 2026-11-18：使ったものを足す窓に探す欄）。語を空白で区切り、全部が含まれる物だけを欄の候補に出す。
+    /// ファイルの名前で絞る語（ユーザ指示：使ったものを足す窓に探す欄）。語を空白で区切り、全部が含まれる物だけを欄の候補に出す。
     /// **選んだ物は絞って見えなくなっても選んだまま残す**：絞りは候補の出し入れだけで、選び（欄の中身）には触らない。
     /// 探す語は大文字小文字・かなの種類・全角半角を区別しない（ほかの探す欄と同じ）
     /// </summary>
@@ -516,7 +516,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
 }
 
 /// <summary>
-/// 使ったものの行の「使ったファイルを選び直す…」（ユーザ指示 2026-11-11）。改変の詳細と改変の画面の左の一覧の両方から使う。
+/// 使ったものの行の「使ったファイルを選び直す…」（ユーザ指示）。改変の詳細と改変の画面の左の一覧の両方から使う。
 /// 書くのは <see cref="UiCommand.ChangeModificationMemberFiles"/> 1本で、錠の中で今の行に当てる。
 /// </summary>
 public static class MemberFileRepick

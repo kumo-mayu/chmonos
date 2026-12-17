@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// カードの札と1行・乗せたときの重ね・リストの列に、どの属性をどの順で出すか（ユーザ判断 2026-10-04）。
+/// カードの札と1行・乗せたときの重ね・リストの列に、どの属性をどの順で出すか（ユーザ判断）。
 /// </summary>
 /// <param name="ChipAttributes">
 /// カードの札とリストの「属性」の列に**出してよい属性**（設定で選んだ属性。選んでいなければ属性の管理の全部）。
@@ -15,7 +15,7 @@ namespace Chmonos.App.ViewModels;
 /// <param name="SortAttribute">並べ替えに使っている属性。出してよい属性に含まれなくても、付いていれば先頭に出す。</param>
 /// <param name="WithSubs">ユーザータグの札に小分類も出すか（設定「一覧のカードに小分類のタグも表示」）。</param>
 /// <param name="ShowAttributes">
-/// カードに属性の札の段を出すか（設定「カードに属性を表示」・ユーザ判断 2026-10-06）。切れているとカードの属性の段を畳む。
+/// カードに属性の札の段を出すか（設定「カードに属性を表示」・ユーザ判断）。切れているとカードの属性の段を畳む。
 /// リストの「属性」の列と乗せたときの重ねは、この設定では消さない（設定の名前が「カード」で、重ねは属性を見るための道なので）
 /// </param>
 public sealed record CardInfoOptions(IReadOnlyList<string> ChipAttributes, string? SortAttribute, bool WithSubs, bool ShowAttributes = true)
@@ -97,7 +97,7 @@ public sealed record CardAttributeBar(string Name, int Value, double TrackWidth)
 /// <summary>
 /// カードの名前の下に出す札と1行（案A）と、リストの列（案C）の中身。幅200未満のカードでは1行が短くなる。
 /// **値の無い札は出さない**（評価していない属性・ユーザータグの無い商品）。札の欄の高さはカードの側で固定し、値が無くても一覧の段は揃う。
-/// 札を何枚並べるかは、ここでは決めない（<see cref="Controls.CardInfoStrip"/> が描くときに、カードの幅に入るだけ並べる。メモ37-③）
+/// 札を何枚並べるかは、ここでは決めない（<see cref="Controls.CardInfoStrip"/> が描くときに、カードの幅に入るだけ並べる）
 /// </summary>
 public sealed record CardInfo
 {
@@ -191,7 +191,7 @@ public sealed record CardInfo
         => withSubs && tag.Subs.Count > 0 ? $"{tag.Top}：{string.Join("・", tag.Subs)}" : tag.Top;
 
     /// <summary>
-    /// 札・リストの列に出す属性。出してよい属性のうち評価してある物を、**その商品に付いている順**で（ユーザ判断 2026-10-04。
+    /// 札・リストの列に出す属性。出してよい属性のうち評価してある物を、**その商品に付いている順**で（ユーザ判断。
     /// 設定で選んだ順や管理の並びでは、商品ごとの評価の流れが読めない）。並べ替えの属性は付いていれば先頭。
     /// 評価していない属性は札を空けない。付いている順は商品の JSON の並び
     /// </summary>

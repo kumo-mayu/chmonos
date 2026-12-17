@@ -3,8 +3,8 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「まとめて確認済みにする（n 件）」の窓（<c>docs/spec/conversion.md</c>「変換扱いの画面」・ユーザ判断 2026-11-09「押すと一覧の窓を出して外せる」）。
-/// 確認したつなぎ先だけを変換経由に使うので、最初は何も出ない（外からの点検）。1件ずつ決める手間を省くが、押す前に対象を全部見せ、
+/// 「まとめて確認済みにする（n 件）」の窓（<c>docs/spec/conversion.md</c>「変換扱いの画面」・ユーザ判断「押すと一覧の窓を出して外せる」）。
+/// 確認したつなぎ先だけを変換経由に使うので、最初は何も出ない。1件ずつ決める手間を省くが、押す前に対象を全部見せ、
 /// 外したい物はチェックを外せる。押すのは人なので、推定を勝手に入れない決まりは守る。
 /// </summary>
 public sealed class ConfirmConversionsDialogViewModel : ViewModelBase
@@ -35,7 +35,7 @@ public sealed class ConfirmConversionsDialogViewModel : ViewModelBase
 
     public string CommitText => $"確認済みにする（{CheckedCount} 件）";
 
-    /// <summary>押せないときの理由（E9）。押せるときは空。</summary>
+    /// <summary>押せないときの理由。押せるときは空。</summary>
     public string CommitHint => CanCommit ? string.Empty : "チェックが1つもありません。";
 
     private void RaiseCount()

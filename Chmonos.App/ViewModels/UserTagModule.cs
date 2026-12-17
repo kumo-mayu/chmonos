@@ -6,10 +6,10 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// ユーザータグ（ユーザ指示 2026-09-28）。欄の候補は大分類だけで、選ぶと大分類の条件が1つ立つ。
+/// ユーザータグ（ユーザ指示）。欄の候補は大分類だけで、選ぶと大分類の条件が1つ立つ。
 /// 各大分類の中に小分類の追加欄を置き、小分類（と「小分類なし」）を1件ずつ足す。小分類どうしの AND／OR は大分類ごと。
 ///
-/// 前は「大分類」と「大分類 › 小分類」を1本の候補に並べていた。小分類の多い大分類では候補が長くなり、
+/// 「大分類」と「大分類 › 小分類」を1本の候補に並べると、小分類の多い大分類では候補が長くなり、
 /// 「大分類は付けたが小分類はまだ」の商品を探す手が無かった。
 /// </summary>
 public sealed class UserTagModule : SearchModule
@@ -30,7 +30,7 @@ public sealed class UserTagModule : SearchModule
     public ObservableCollection<string> Suggestions { get; } = [];
 
     /// <summary>
-    /// 欄を出すか。**大分類を全部足しても出したまま**にする（改変の2段と同じ・ユーザ指摘 2026-10-06：欄が消えると下の枠が上へずれる）。
+    /// 欄を出すか。**大分類を全部足しても出したまま**にする（改変の2段と同じ・ユーザ指摘：欄が消えると下の枠が上へずれる）。
     /// 大分類が1つも無いときだけ隠し、代わりに空の文を出す。
     /// </summary>
     public bool ShowsInput => _tops.Count > 0;
@@ -53,7 +53,7 @@ public sealed class UserTagModule : SearchModule
 
     /// <summary>
     /// 2つ以上の大分類を足したときだけ押せる（1つなら結果が変わらない）。
-    /// **大分類どうしの AND／OR は、0〜1件の間は出さない**（ユーザ判断 2026-10-06「大分類は0-1件では表示しない。少し画面がずれてしまうがこれは受け入れる」）。
+    /// **大分類どうしの AND／OR は、0〜1件の間は出さない**（ユーザ判断「大分類は0-1件では表示しない。少し画面がずれてしまうがこれは受け入れる」）。
     /// 枠の中の小分類どうしは、0〜1件でも薄く出したまま（<see cref="UserTagTopRow"/>）。
     /// </summary>
     public bool CanChooseMatchMode => Rows.Count > 1;
@@ -135,14 +135,14 @@ public sealed class UserTagModule : SearchModule
     protected override bool HasCondition => Rows.Count > 0;
 
     /// <summary>
-    /// 条件の並びを作るのは判定を作るときの1回だけ（案c）。前は商品ごとに枠の数だけ条件を作り直していた。
+    /// 条件の並びを作るのは判定を作るときの1回だけ。商品ごとに枠の数だけ条件を作り直さない。
     /// 小分類のチップを足し外しすると枠の Changed から <see cref="SearchModule.NotifyChanged"/> が来て捨てられる。
     /// </summary>
     protected override ItemCondition BuildCondition() => new UserTagsCondition(Conditions(), _matchAll);
 
     private List<UserTagCondition> Conditions() => Rows.Select(row => row.Condition).ToList();
 
-    /// <summary>除くときも、大分類どうし・枠の中の小分類の AND／OR はそのまま効かせ、その反対を取る（D3・ユーザ判断 2026-10-01 の案1）。</summary>
+    /// <summary>除くときも、大分類どうし・枠の中の小分類の AND／OR はそのまま効かせ、その反対を取る（ユーザ判断 の案1）。</summary>
     public override bool SupportsExclude => true;
 
     protected override string SummaryBody => JoinValues(Rows.Select(row => row.SummaryText), _matchAll);
@@ -266,7 +266,7 @@ public sealed class UserTagTopRow : ViewModelBase
 
     /// <summary>
     /// 「小分類なし」を小分類と AND で結んでいるか。大分類は付いているが小分類が無い商品と、その小分類を持つ商品は重ならないので、必ず0件になる。
-    /// 選べなくするのは制限が強いので選べるまま、チップの色だけ変えて見て分かるようにする（ユーザ判断 2026-10-06・メモ82〜84 の判断3）
+    /// 選べなくするのは制限が強いので選べるまま、チップの色だけ変えて見て分かるようにする（ユーザ判断）
     /// </summary>
     public bool HasNoSubConflict => _matchAll && Chips.Count > 1 && Chips.Any(chip => chip.Key == NoSubKey);
 

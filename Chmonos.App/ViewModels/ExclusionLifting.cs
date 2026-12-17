@@ -55,7 +55,7 @@ internal static class ExclusionLifting
         => key.LastIndexOf(':') is var at and > 0 ? new DetachedKey(key[..at], key[(at + 1)..]) : null;
 
     /// <summary>
-    /// 解除した結果の1行。解除するとその場で未確定に戻す（ユーザ判断 2026-10-05）。
+    /// 解除した結果の1行。解除するとその場で未確定に戻す（ユーザ判断）。
     /// 戻らなかった物は、どこにも出ない訳を言う（元の場所に無い・同じファイルを商品が持つ）。
     /// </summary>
     internal static string Note(CommandResult result)

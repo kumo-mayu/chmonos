@@ -3,7 +3,7 @@ using Chmonos.Api;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 外のソフトが頼んだ、元に戻せない変更（消す・まとめるなど）の確認の窓（ユーザ判断 2026-12-04・docs/spec/local-api-organize.md「確かめの窓」）。
+/// 外のソフトが頼んだ、元に戻せない変更（消す・まとめるなど）の確認の窓（ユーザ判断・docs/spec/local-api-organize.md「確かめの窓」）。
 /// まとめて頼まれた物を1つの窓に並べ、1回だけ聞く。［信頼して実行］を押すと、そのソフトには次から聞かない（設定の「API」で戻せる）
 /// </summary>
 public sealed class ApiConfirmViewModel

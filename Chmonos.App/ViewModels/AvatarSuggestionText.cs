@@ -4,7 +4,7 @@ namespace Chmonos.App.ViewModels;
 /// アバターの候補1行の字を組み立て、選ばれた行から読み戻す。
 ///
 /// 字は既定では名前だけで、設定「アバターの商品IDを表示する」を入れた時だけ「名前（商品ID）」にする
-/// （ユーザ判断 2026-11-27：アバターの商品IDは基本的に重要では無い）。
+/// （ユーザ判断：アバターの商品IDは基本的に重要では無い）。
 /// 切でもIDで引けるように、IDは候補の手掛かり（<see cref="InfoOf"/> の Hints）に入れる。
 /// VRChatでは対応商品を探すのに商品IDを使う習慣があり、名前を思い出せなくてもIDなら分かる場面がある。
 /// 字からIDを読み戻すのは <see cref="AvatarLabels"/> の表で行う（字にIDが無いことがあるため）
@@ -18,7 +18,7 @@ public static class AvatarSuggestionText
 
     public const int OtherGroup = 2;
 
-    /// <summary>群の見出し（メモ48）。アバターの候補を出す欄はどこもこの3つ。共通素体を選べない欄は、素体の群が出ないだけ。</summary>
+    /// <summary>群の見出し。アバターの候補を出す欄はどこもこの3つ。共通素体を選べない欄は、素体の群が出ないだけ。</summary>
     public static readonly IReadOnlyList<string> Headings = ["所持アバター", "共通素体", "未所持アバター"];
 
     /// <summary>

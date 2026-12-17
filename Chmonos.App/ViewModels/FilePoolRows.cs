@@ -3,7 +3,7 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>ファイルの割り振り（plan 30）の左の一覧の1行：選んだ商品1件と、その商品に付いているファイル（付ける先に選ぶと右の上の段に出す）。</summary>
+/// <summary>ファイルの割り振りの左の一覧の1行：選んだ商品1件と、その商品に付いているファイル（付ける先に選ぶと右の上の段に出す）。</summary>
 public sealed class FilePoolItemRow : ViewModelBase
 {
     private bool _isSelected;
@@ -20,7 +20,7 @@ public sealed class FilePoolItemRow : ViewModelBase
     public string Name { get; private set; }
 
     /// <summary>
-    /// 行の頭の商品の絵（ユーザ指摘 2026-11-11「選んだ商品にはサムネを着けましょう」）。通知の行と同じ作り：画面が行を作って読んだときに初めて、
+    /// 行の頭の商品の絵（ユーザ指摘「選んだ商品にはサムネを着けましょう」）。通知の行と同じ作り：画面が行を作って読んだときに初めて、
     /// 絵の場所を裏で決めて縮めて読む（左の一覧は仮想化してあり、見えない行は何も読まない）。絵が無い商品は頭文字。
     /// 行は読み直しでも使い回すので、場所を決め直さない
     /// </summary>
@@ -105,7 +105,7 @@ public sealed class FilePoolGroupRow : ViewModelBase
         foreach (var file in files)
         {
             // 見出しの印は、中の行を毎回見ずに、数を足し引きして持つ（get のたびに組の中を見ると、まとめて変えるとき行数の2乗になる。
-            // 測った値 2026-11-13：5000個で1.0〜1.8秒）。チェックできるかは行の作りで決まり変わらないので、数えるのは作ったときの1回だけ
+            // 測った値：5000個で1.0〜1.8秒）。チェックできるかは行の作りで決まり変わらないので、数えるのは作ったときの1回だけ
             if (file.CanCheck)
             {
                 _checkableCount++;
@@ -153,7 +153,7 @@ public sealed class FilePoolGroupRow : ViewModelBase
 
     public string HeaderText => $"{Name}（{Files.Count}）";
 
-    /// <summary>中の unitypackage の名前（ユーザ指示 2026-11-11「組の見出しに、中の unitypackage の名前を添える」）。3つまで書き、残りは数で言う。</summary>
+    /// <summary>中の unitypackage の名前（ユーザ指示「組の見出しに、中の unitypackage の名前を添える」）。3つまで書き、残りは数で言う。</summary>
     public string PackagesText { get; }
 
     public bool HasPackages => PackagesText.Length > 0;

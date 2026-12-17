@@ -49,7 +49,7 @@ public sealed class AttributeModule : SearchModule
         }
     }
 
-    /// <summary>属性が2つ以上のときだけ押せる。1つの間も隠さずに薄くする（ユーザ判断 2026-10-06：出たり消えたりすると下の欄が縦に揺れる）。</summary>
+    /// <summary>属性が2つ以上のときだけ押せる。1つの間も隠さずに薄くする（ユーザ判断：出たり消えたりすると下の欄が縦に揺れる）。</summary>
     public bool CanChooseMatchMode => Rows.Count > 1;
 
     public bool MatchModeDimmed => !CanChooseMatchMode;

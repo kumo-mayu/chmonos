@@ -31,7 +31,7 @@ public abstract class ManageMasterRow : ReorderableRow
 /// <summary>
 /// 分類の管理の土台。タグの管理と属性の管理は、左の一覧（検索と追加を1本にした欄・並べ方・ドラッグ）・右の頭（名前・メモ・件数）・
 /// 一覧に無い名前の直し・中の商品の段（カード／リスト）を同じ作りで持つ（2画面の操作感は揃える。`docs/spec/tags.md`）。
-/// 前は2つの ViewModel に同じ名前の約70個を写していて、片方だけ直すと食い違った（R3 2026-11-10。ユーザ判断「まとめてしまいましょう」）。
+/// 2つの ViewModel に同じ名前の約70個を写すと片方だけ直して食い違うので、ここにまとめる（ユーザ判断「まとめてしまいましょう」）。
 ///
 /// 違う所だけを各画面が持つ：タグは大分類・小分類の2段（小分類の行・開いた小分類の中身・移す・入れる）、
 /// 属性は値 0〜100（値の順の並び・最初から並べる・統合で残す値を聞く窓）。
@@ -57,7 +57,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// <param name="itemViewKey">カードかリストかを覚える鍵（<see cref="ManageItemView"/>）。</param>
     /// <param name="listPaneKey">左の一覧の幅を覚える鍵（<see cref="PaneColumn"/>）。</param>
     /// <param name="sort">開いたときの並べ方（`ui-state.json` から各画面が読む。知らない値のときの既定が画面で違う）。</param>
-    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品（open.md 95 行）。最初の読み込みの後に重ね直す。</param>
+    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品。最初の読み込みの後に重ね直す。</param>
     /// <remarks>
     /// 読み込み（<see cref="ReloadAsync"/>）と段の組み直しは、ここでは始めない。派生の本体で作る物（タグの小分類のメモの待ち）が
     /// まだ無いうちに、最初の await までが同期で走ってしまう。派生のコンストラクタの最後で始める
@@ -72,7 +72,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
         _sort = sort;
         _openRightWith = rightItemId;
 
-        // 右の商品の行・カードから開いた商品ページは、右の欄の中に重ねる（open.md 95 行・ユーザ判断 2026-11-18・11-19）。
+        // 右の商品の行・カードから開いた商品ページは、右の欄の中に重ねる（ユーザ判断）。
         // 左の幅は画面ごとの鍵で覚える（フォルダ・改変の右に組み込む商品ページと混ざらないように）
         RightItem = new RightPaneItemPage(main, this, item => new ItemViewModel(item, _services, _main, _main.Thumbnails)
         {
@@ -94,7 +94,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
             () => ShowItemsOf(Selected!.Name),
             () => Selected is { ItemCount: > 0 });
 
-        // メモは押さずに残す（ユーザ指示 2026-09-18。ショップ・アバターと同じ）
+        // メモは押さずに残す（ユーザ指示。ショップ・アバターと同じ）
         MemoSaver = new MemoAutoSave<TRow>(SaveMemoAsync);
     }
 
@@ -172,7 +172,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     private ManageItemView? _itemView;
 
-    /// <summary>商品をカードで出すかリストで出すか（M4）。ほかの画面と同じ切り替え。</summary>
+    /// <summary>商品をカードで出すかリストで出すか。ほかの画面と同じ切り替え。</summary>
     private ManageItemView ItemView => _itemView ??= new ManageItemView(_services, _itemViewKey, () =>
     {
         OnPropertyChanged(nameof(IsCardMode));
@@ -193,10 +193,10 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     private PaneColumn? _listPane;
 
-    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。</summary>
+    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断）。</summary>
     public PaneColumn ListPane => _listPane ??= new PaneColumn(_services.PaneWidths, _listPaneKey, remembersCollapse: true);
 
-    /// <summary>戻る（ユーザ判断 2026-09-20・V2・V3）。**ナビから入っても直前の画面へ戻れる。**</summary>
+    /// <summary>戻る（ユーザ判断・V2・V3）。**ナビから入っても直前の画面へ戻れる。**</summary>
     public MainViewModel Main => _main;
 
     // ---- 右の平らな一覧 ----
@@ -207,7 +207,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// </summary>
     public ObservableCollection<object> Lines { get; } = [];
 
-    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（ユーザ判断）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
     public ListPositionSlot ListPosition { get; } = new();
 
     private ManageFoot? _foot;
@@ -238,7 +238,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// <summary>
     /// 大きさのつまみ（カードの大きさ・リストの行の高さ）の変化を聞き始める。画面を出している間だけ聞く（<see cref="DetachSizeWatch"/>）。
     /// 段の数は「幅 ÷ 1つの幅」で決まるので、つまみで1つの幅が変わったら切り直す。聞かないと、大きいカードで開いて段が1枚になった後に
-    /// カードを小さくしても1列のまま残る（ユーザ報告 2026-11-18）。検索・ショップ・フォルダは <c>CardMetrics.Changed</c> を聞いて割り直している
+    /// カードを小さくしても1列のまま残る（ユーザ報告）。検索・ショップ・フォルダは <c>CardMetrics.Changed</c> を聞いて割り直している
     /// </summary>
     public void AttachSizeWatch()
     {
@@ -285,7 +285,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     private TagSortMode _sort;
 
     /// <summary>
-    /// 並べ方（ユーザ指示 2026-09-18・2026-09-19：2画面で揃える）。選ぶと保存先の並びも同じ順に書き換える——
+    /// 並べ方（ユーザ指示：2画面で揃える）。選ぶと保存先の並びも同じ順に書き換える——
     /// 検索と編集の候補もこの並びをそのまま使うので、画面だけ並べ替えると「画面と候補で順番が違う」状態になる
     /// </summary>
     public TagSortMode Sort
@@ -363,7 +363,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     /// <summary>
     /// ドラッグで置き換える。並びは検索の候補にも編集の候補にもそのまま出るので、「よく使う順」に置けること自体が機能になる。
-    /// **「手動順」のときだけ**動かす（メモ10-⑤ 2026-10-02）。名前順・件数順のままだと次の読み直しで元に戻り
+    /// **「手動順」のときだけ**動かす。名前順・件数順のままだと次の読み直しで元に戻り
     /// 「動かなかった」ように見えるが、並べ方を勝手に切り替えるのも望まれなかったので、つかみを出さず・落としても動かさない
     /// </summary>
     public async Task MoveAsync(TRow moved, TRow target, bool after)
@@ -434,8 +434,8 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     public RelayCommand AddCommand { get; }
 
     /// <summary>
-    /// 欄で Enter。打った名前があればそれを選び、無くても足さない（足すのは「追加」か Ctrl+Enter。ユーザ判断 2026-12-11・A1）。
-    /// 左の欄は検索と追加の1本（ユーザ指示 2026-10-02）。候補は並べない
+    /// 欄で Enter。打った名前があればそれを選び、無くても足さない（足すのは「追加」か Ctrl+Enter。ユーザ判断・A1）。
+    /// 左の欄は検索と追加の1本（ユーザ指示）。候補は並べない
     /// </summary>
     public RelayCommand SubmitFilterCommand { get; }
 
@@ -516,7 +516,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// 検索画面の事実が変わった（<see cref="MainViewModel.NoteSearchFactsChanged"/>）。検索欄の式が事実を見るときだけ絞り直す——
     /// 見ない式で作り直すと、打っていないのに一覧が動く
     /// </summary>
-    /// <remarks>左と右の欄は別々に見る（点検29：左が事実を見ると、右の絞り直しが飛ばされていた）。</remarks>
+    /// <remarks>左と右の欄は別々に見る（左が事実を見ると、右の絞り直しが飛ばされる）。</remarks>
     internal void RefilterForSearchFacts()
     {
         if (DependsOnFacts(_filterText))
@@ -602,7 +602,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
             {
                 OnPropertyChanged(nameof(MemoChanged));
 
-                // 押さずに残す（ユーザ指示 2026-09-18）。選び直しで欄を入れ替えたときは書かない
+                // 押さずに残す（ユーザ指示）。選び直しで欄を入れ替えたときは書かない
                 MemoSaver.Edited(Selected, value);
             }
         }
@@ -629,7 +629,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     public bool HasOrphans => Orphans.Count > 0;
 
     /// <summary>
-    /// 左の一覧が空のとき、真っ白にせず次にやることを書く（`ui-rules.md`・E1）。
+    /// 左の一覧が空のとき、真っ白にせず次にやることを書く（`ui-rules.md`）。
     /// **探して0件と、そもそも1つも無いのを言い分ける**（検索・フォルダ・改変と同じ書き分け）。
     /// </summary>
     public bool IsEmpty => VisibleRows.Count == 0;
@@ -637,7 +637,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     public string HeaderText => $"{KindName} {AllRows.Count} 件";
 
     /// <summary>
-    /// 操作の結果の知らせは、押した所の近くに出す（`notice-placement-2026-10-03.md`）。右の欄の先頭の1行にまとめて出していたのをやめた。
+    /// 操作の結果の知らせは、押した所の近くに出す（`notice-placement-2026-10-03.md`）。
     /// 欄の下（足す欄の誤りと「既にあります」）は <see cref="AddNoticeText"/>、名前の近くは <see cref="NameNotice"/>、
     /// 一覧の見出しの近く（行ごと消える操作と、一覧に無い名前の直し）は <see cref="ListNotice"/>。ほかは各画面が持つ。
     /// メモの自動保存の成功は出さない（欄が残るので足りる。設定と同じ）
@@ -682,7 +682,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// <summary>戻るで開き直した時に重ね直す商品（<see cref="ShowLoaded"/> で1回だけ使う）。</summary>
     private string? _openRightWith;
 
-    // ---- 右の欄に重ねる商品ページ（open.md 95 行） ----
+    // ---- 右の欄に重ねる商品ページ ----
 
     /// <summary>右の商品の行・カードから開いた商品ページ。左の選びはそのままで、「← 一覧に戻る」（Alt+← も）で一覧へ戻る。</summary>
     public RightPaneItemPage RightItem { get; }
@@ -696,12 +696,12 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// </summary>
     public double DetailWidthWanted => RightItem.Page is { } page ? ModificationHubViewModel.WidthWanted(page.BodyMinWidth) : 0;
 
-    /// <summary>落とした・貼った画像と、画像が届いた知らせの宛先（重ねたページも商品ページとして受ける・ユーザ判断 2026-11-19）。</summary>
+    /// <summary>落とした・貼った画像と、画像が届いた知らせの宛先（重ねたページも商品ページとして受ける・ユーザ判断）。</summary>
     ItemViewModel? IEmbeddedItemPageHost.EmbeddedItemPage => RightItem.Page;
 
     /// <summary>
     /// 左の一覧を絞る。名前以外で当たった行には、何で当たったかを名前の下に出す（<see cref="ReorderableRow.MatchReason"/>）。
-    /// 書き方は検索画面と同じ（ユーザ指示 2026-09-19）
+    /// 書き方は検索画面と同じ（ユーザ指示）
     /// </summary>
     protected void RebuildList()
     {
@@ -770,7 +770,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     private void SubmitFilter()
     {
-        // 無い名前でも足さない（ユーザ判断 2026-12-11・A1：探すつもりで部分的な名前のまま押すと足されていた）。
+        // 無い名前でも足さない（ユーザ判断・A1：探すつもりで部分的な名前のまま押すと足されていた）。
         // 絞り込みは打った時に済んでいるので、ここで要るのは同じ名前の行を選ぶ事だけ
         if (TypedExisting is { } existing)
         {
@@ -780,24 +780,24 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     private async Task AddAsync(string? name)
     {
-        // 改行やタブは空白に寄せて1行にする（I13）
+        // 改行やタブは空白に寄せて1行にする
         var trimmed = NameText.Normalize(name);
 
-        // 空のまま押したときに黙って終わらない（I1）。押した人は「やった」と思っている
+        // 空のまま押したときに黙って終わらない。押した人は「やった」と思っている
         if (trimmed.Length == 0)
         {
             SayAdd($"{KindName}の名前を入れてから押してください。", warning: true);
             return;
         }
 
-        // 長すぎるものは**切らずに断る**（切ると打った名前と食い違う・I13）
+        // 長すぎるものは**切らずに断る**（切ると打った名前と食い違う）
         if (NameText.IsTooLong(trimmed))
         {
             SayAdd(NameText.TooLongMessage($"{KindName}の名前"), warning: true);
             return;
         }
 
-        // 既にある名前は足されない。**足していないのに「追加しました」と言わない**（I2）
+        // 既にある名前は足されない。**足していないのに「追加しました」と言わない**
         if (AllRows.Any(row => string.Equals(row.Name, trimmed, StringComparison.CurrentCultureIgnoreCase)))
         {
             SayAdd($"「{trimmed}」は既にあります。", warning: true);
@@ -820,7 +820,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     /// <summary>名前を変える窓を出してから実行する。既にある名前を選ぶと統合になる。</summary>
     /// <summary>
-    /// 通知の「もう一度操作する」（open 145）：途中で止まって内容が変わっていた名前の変更を、前の値を入れた窓で開き直す。
+    /// 通知の「もう一度操作する」：途中で止まって内容が変わっていた名前の変更を、前の値を入れた窓で開き直す。
     /// 押すまで何も書かない（自動では当てない）。統合の確かめもふつうに押したときと同じ道を通る。その名前がもう無ければ偽
     /// </summary>
     internal async Task<bool> RetryRenameAsync(string name, string newName)
@@ -862,10 +862,10 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     /// <summary>
     /// 改名・削除の命令を送り、できなかったら呼び手の渡した出し先（<paramref name="failureNotice"/>）に出す。
-    /// 前は画面の1行に一律で出していたので、押した所から離れた所に失敗が出ていた。
+    /// 画面の1行に一律で出すと、押した所から離れた所に失敗が出る。
     ///
     /// 命令は書けなかった例外（ファイルを掴まれた・ドライブが外れた）をそのまま投げ、入口は Forget() でログに残すだけなので、
-    /// 前は押しても何も起きなかったように見えた。「できなかった」の結果も受けずに捨てていた。
+    /// 結果を受けずに捨てると、押しても何も起きなかったように見える。
     /// 例外でも読み直しは続ける——途中まで書き換えた商品があり得るので、今の数を見せる
     /// </summary>
     protected async Task<CommandResult?> RewriteAsync(UiCommand command, string failedText, AreaNotice failureNotice)
@@ -889,7 +889,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     }
 
     /// <summary>
-    /// 人が押した操作の確認（アイコンは Question で揃える。`ui-rules.md`・D9）。
+    /// 人が押した操作の確認（アイコンは Question で揃える。`ui-rules.md`）。
     /// 既定はキャンセル。Enterを押しただけで消えないようにする。
     /// </summary>
     protected static bool Confirm(string message, string caption)
@@ -902,7 +902,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
 
     // ---- 右の中を探す欄 ----
 
-    /// <summary>右の中の商品を探す。書き方は検索画面と同じ（ユーザ指示 2026-09-19）。何を絞るかは各画面。</summary>
+    /// <summary>右の中の商品を探す。書き方は検索画面と同じ（ユーザ指示）。何を絞るかは各画面。</summary>
     public string ItemFilter
     {
         get => _itemFilter;
@@ -942,7 +942,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
         };
 
         _itemRows.Add(entry);
-        // 右の欄の中に重ねる（左の選びと、この一覧の流した位置を残す・open.md 95 行）
+        // 右の欄の中に重ねる（左の選びと、この一覧の流した位置を残す）
         entry.OpenCommand = new RelayCommand(() => OpenInRightPane(item));
         return entry;
     }
@@ -979,7 +979,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     // 中の商品のカードは、枠の Tag にこの画面が入る。受け先が無いと、右クリックのメニューは出るのに押しても何も起きなかった。
     // 中身は検索画面の物をそのまま借りる（ショップ・フォルダビュー・改変と同じ形）
 
-    /// <summary>右の欄の中に重ねる（左の選びと、この一覧の流した位置を残す・open.md 95 行）。</summary>
+    /// <summary>右の欄の中に重ねる（左の選びと、この一覧の流した位置を残す）。</summary>
     public void OpenItem(ItemCardViewModel card) => OpenInRightPane(card.Item);
 
     /// <summary>

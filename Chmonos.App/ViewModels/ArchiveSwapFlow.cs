@@ -5,7 +5,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 「zipで登録し直す」の流れ（命令・窓で聞く事情・結果の文）。通知の行と商品ページの黄色の枠の両方から使う
-/// （ユーザ判断 2026-11-19・open 150：同じ処理・同じ窓）。前は通知の中にだけあり、商品ページからは呼べなかった。
+/// （ユーザ判断：同じ処理・同じ窓）。
 /// 結果をどこに出すか（行の近く・一覧の見出し・ファイルの欄）は呼ぶ側が決める。
 /// </summary>
 internal static class ArchiveSwapFlow
@@ -42,7 +42,7 @@ internal static class ArchiveSwapFlow
     public static async Task<Result> RunAsync(CommandHandler commands, string itemId, string folderPath)
     {
         // zip が除外してある・ほかの商品に付いているときは、Core は何も書かずにそう返す。人が窓で選んだときだけ、頼みを足して呼び直す
-        // （除外も持ち主も人が決めたこと。押した方が新しい判断として扱うが、黙っては上書きしない。ユーザ判断 2026-10-05）。
+        // （除外も持ち主も人が決めたこと。押した方が新しい判断として扱うが、黙っては上書きしない。ユーザ判断）。
         // 除外を解いた後でほかの持ち主が分かることがあるので、聞くのは多くても2回
         var command = new UiCommand.SwapFolderForArchive(itemId, folderPath);
         IReadOnlyList<ArchiveHolder> takenFrom = [];
@@ -124,7 +124,7 @@ internal static class ArchiveSwapFlow
     }
 
     /// <summary>
-    /// 改変の記録を付け替えた数（open 144：当たらない・2つ当たる行は残し、結果で数を言う）。
+    /// 改変の記録を付け替えた数（当たらない・2つ当たる行は残し、結果で数を言う）。
     /// 付け替える行が無ければ何も言わない（改変に使っていない商品がほとんどなので、毎回「0件」と言うと読む物が増えるだけ）
     /// </summary>
     internal static string MembersText(FolderMemberRelink.Counts counts) => counts switch

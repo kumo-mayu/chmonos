@@ -10,7 +10,7 @@ namespace Chmonos.App.ViewModels;
 /// 並べ替え中に、どこへ落ちるかを示す線。行の上か下かだけを持つ。
 /// Adornerを使わないのは、行のテンプレートに1本足すだけで済むため。
 /// </summary>
-/// <summary>タグの管理の並べ方（ユーザ指示 2026-09-18）。</summary>
+/// <summary>タグの管理の並べ方（ユーザ指示）。</summary>
 public enum TagSortMode
 {
     /// <summary>名前順（既定）。</summary>
@@ -91,7 +91,7 @@ public sealed class TagTopRow : ManageMasterRow
 {
     public required int SubCount { get; init; }
 
-    // 画面の言葉は「大分類／小分類」に揃える（ユーザ指示 2026-09-19：「サブ」「トップ」と混ざっていた）
+    // 画面の言葉は「大分類／小分類」に揃える（ユーザ指示：「サブ」「トップ」と混ざっていた）
     public string SubCountText => SubCount == 0 ? "小分類なし" : $"小分類 {SubCount} 件";
 
     public string ItemCountText => ItemCount == 0 ? "未使用" : $"{ItemCount}";
@@ -122,7 +122,7 @@ public sealed class TagSubRow : ReorderableRow
     private bool _isExpanded;
 
     /// <summary>
-    /// メモの入力欄（ユーザ指示 2026-09-18）。以前は「メモなし」と書いてあるだけで、
+    /// メモの入力欄（ユーザ指示）。「メモなし」と書くだけにせず、
     /// **書く場所がどこにも無かった**。何を書くかは、空のときに欄の中で言う
     /// </summary>
     public string MemoDraft
@@ -140,7 +140,7 @@ public sealed class TagSubRow : ReorderableRow
     public event Action<TagSubRow>? MemoEdited;
 
     /// <summary>
-    /// 中の商品を見られるように畳む（ユーザ指示 2026-09-18：改変とitemの関係と同じ形）。
+    /// 中の商品を見られるように畳む（ユーザ指示：改変とitemの関係と同じ形）。
     /// 件数だけでは、何が入っているのか分からない
     /// </summary>
     public bool IsExpanded
@@ -175,7 +175,7 @@ public sealed class TagSubRow : ReorderableRow
 
     private bool _isHidden;
 
-    /// <summary>商品名で絞っているとき、当たりが無い小分類は出さない（ユーザ指示 2026-09-18）。</summary>
+    /// <summary>商品名で絞っているとき、当たりが無い小分類は出さない（ユーザ指示）。</summary>
     public bool IsHidden
     {
         get => _isHidden;
@@ -213,7 +213,7 @@ public sealed class TagSubFootLine(TagSubRow sub)
 }
 
 /// <summary>
-/// 小分類の中に入っている商品1件（ユーザ指示 2026-09-18）。
+/// 小分類の中に入っている商品1件（ユーザ指示）。
 /// 改変の一覧と同じ形（絵・名前）で出し、押すと商品ページへ。
 /// </summary>
 public sealed class TagItemRow : ViewModelBase, IHasItemCard
@@ -229,7 +229,7 @@ public sealed class TagItemRow : ViewModelBase, IHasItemCard
 
     public bool HasValue => ValueText is not null;
 
-    /// <summary>属性の値（0〜100）。円グラフで見せるときの元（open.md 164）。タグの管理では null</summary>
+    /// <summary>属性の値（0〜100）。円グラフで見せるときの元。タグの管理では null</summary>
     public int? Percent { get; init; }
 
     /// <summary>円グラフの札の直径（px）。リストの字の札（高さ約16）とそろえ、行の高さを変えない</summary>
@@ -305,7 +305,7 @@ public sealed class TagItemRow : ViewModelBase, IHasItemCard
         ? Thumbnails?.PeekForIcon(path, () => OnPropertyChanged(nameof(Thumbnail)))
         : null;
 
-    /// <summary>ホバーで出す大きめの絵（ユーザ指示 2026-09-18。ほかの一覧と同じ）。窓が開いたときに初めて読む。</summary>
+    /// <summary>ホバーで出す大きめの絵（ユーザ指示。ほかの一覧と同じ）。窓が開いたときに初めて読む。</summary>
     public System.Windows.Media.Imaging.BitmapSource? HoverImage => ThumbnailPath is { } path
         ? Thumbnails?.PeekForCard(path, () => OnPropertyChanged(nameof(HoverImage)))
         : null;
@@ -316,7 +316,7 @@ public sealed class TagItemRow : ViewModelBase, IHasItemCard
 
     public RelayCommand? OpenCommand { get; set; }
 
-    /// <summary>カード表示（ユーザ指示 2026-09-20・M4）で使う、検索と同じカード。作るのに要る物をまとめて受け取る。</summary>
+    /// <summary>カード表示（ユーザ指示）で使う、検索と同じカード。作るのに要る物をまとめて受け取る。</summary>
     public Func<ItemCardViewModel?>? CardFactory { get; init; }
 
     private ItemCardViewModel? _card;
@@ -380,7 +380,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     /// <summary>
     /// 右側の平らな一覧（<see cref="ManageViewModelBase{TRow, TOrphan}.Lines"/>）の間には、畳んだ小分類のまとまり（<see cref="TagSubRunLine"/>）と、
     /// 開いた小分類（<see cref="TagSubRow"/>・商品の段・<see cref="TagSubFootLine"/>）を挟む。
-    /// 小分類の中の商品を WrapPanel に全部並べていた頃は、すべて開くとカード約560枚を全部作り、メモリが約300MB増えた（2026-09-24）。
+    /// 小分類の中の商品を WrapPanel に全部並べると、すべて開いてカード約560枚を全部作り、メモリが約300MB増える。
     ///
     /// 組み直しを1回にまとめる。「すべて開く」は小分類の数だけ、開いた小分類の中身は商品の数だけ知らせが続くので、
     /// そのたびに組むと同じ組み直しを何百回もすることになる
@@ -468,7 +468,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     }
 
     /// <summary>
-    /// 選んでいた大分類と、開いていた小分類を覚える（ユーザ指示 2026-09-18：商品ページから戻ると
+    /// 選んでいた大分類と、開いていた小分類を覚える（ユーザ指示：商品ページから戻ると
     /// 先頭に戻ってしまい、どこを見ていたか分からなくなる）。画面は開くたびに作り直すので、型の側で持つ。
     /// アプリを閉じるまでの記憶でよい（次の起動で開き直すほどの話ではない）
     /// </summary>
@@ -487,7 +487,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
     private bool _isBusy;
 
-    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品（open.md 95 行）。</param>
+    /// <param name="rightItemId">戻るで開き直す時、右の欄に重ねていた商品。</param>
     public TagManageViewModel(AppServiceContainer services, MainViewModel main, string? rightItemId = null)
         : base(services, main, "tag", "tags.list", ParseSort(services.UiState.TagSort, TagSortMode.Name), rightItemId)
     {
@@ -515,7 +515,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
     protected override string KindName => "大分類";
 
-    /// <summary>`userTags.json` の並べ方を覚える（ユーザ指示 2026-09-18。既定は名前順）。</summary>
+    /// <summary>`userTags.json` の並べ方を覚える（ユーザ指示。既定は名前順）。</summary>
     protected override void SaveSort(string saved)
         => _main.SaveUiStateAsync(state => state with { TagSort = saved }).Forget();
 
@@ -594,7 +594,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
         : "この大分類はまだどの商品にも付いていません。編集画面で付けると開けます。";
 
     /// <summary>
-    /// 大分類を別の大分類の小分類にできるか。小分類を持つ大分類ではできない（ユーザ要望 2026-09-29：
+    /// 大分類を別の大分類の小分類にできるか。小分類を持つ大分類ではできない（ユーザ要望：
     /// 小分類の下にもう1段は作れず、持っている小分類の行き場が無い）。入れ先が無い（大分類が1つだけ）ときもできない。
     /// ボタンは消さずに押せない形で置き、理由を吹き出しで言う（タグの管理の決め事）
     /// </summary>
@@ -666,7 +666,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     }
 
     /// <summary>
-    /// 右は小分類の行を作り直さず、今の行に絞り込みを当て直すだけにする——作り直すと、保存を待っている（0.8秒）小分類のメモの入力が捨てられる（点検29）
+    /// 右は小分類の行を作り直さず、今の行に絞り込みを当て直すだけにする——作り直すと、保存を待っている（0.8秒）小分類のメモの入力が捨てられる
     /// </summary>
     protected override void RefilterItemsForSearchFacts()
     {
@@ -676,7 +676,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
     /// <summary>
     /// 探すときに小分類の名前を引く一覧（<c>user-tags.json</c>）。画面の一覧を組んだときに読んだ物を控える。
-    /// 前は探す欄の1文字ごとに画面のスレッドでファイルを読み直していた。一覧を変える操作は済んだ後に読み直す（<see cref="ReloadAsync"/>）ので、ここも一緒に新しくなる
+    /// 探す欄の1文字ごとに画面のスレッドでファイルを読み直さない。一覧を変える操作は済んだ後に読み直す（<see cref="ReloadAsync"/>）ので、ここも一緒に新しくなる
     /// </summary>
     private Core.Models.UserTagMaster? _filterMaster;
 
@@ -743,7 +743,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     }
 
     /// <summary>
-    /// 探すのは大分類・小分類の**名前とメモだけ**。付けた商品の名前では当てない（メモ21-② 2026-10-03：
+    /// 探すのは大分類・小分類の**名前とメモだけ**。付けた商品の名前では当てない（
     /// 商品で当たる道があると、分類の名前を探したつもりが「なぜこの大分類が出たか」が分からなかった）。
     /// 名前以外で当たった行には、何で当たったかを名前の下に出す（<see cref="ReorderableRow.MatchReason"/>）。
     /// 大分類・小分類の名前にも検索画面と同じ式を当てる
@@ -796,9 +796,9 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
         }
     }
 
-    // 小分類を足す口は、右の探す欄（ItemFilter）と1本にした（ユーザ指示 2026-11-18：左の大分類と同じ「検索欄＋追加」）。
-    // 前は丸い＋で伸びる専用の欄（NewSubText・IsAddingSub）で、手数が1つ多かった。
-    // 今ある小分類を候補に出さないのは変えない（メモ25 C。選んでも「既にあります」で断られるだけだった）
+    // 小分類を足す口は、右の探す欄（ItemFilter）と1本にした（ユーザ指示：左の大分類と同じ「検索欄＋追加」）。
+    // 丸い＋で伸びる専用の欄（NewSubText・IsAddingSub）にすると手数が1つ多いので、使わない。
+    // 今ある小分類を候補に出さないのは変えない（選んでも「既にあります」で断られるだけ）
 
     /// <summary>
     /// 小分類を足す欄のすぐ下の1行（大分類の側の <see cref="ManageViewModelBase{TRow, TOrphan}.AddNoticeText"/> と同じ）。欄の側が1行分の場所を常に取ってあるので、出ても消えても下は動かない
@@ -813,7 +813,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     private void SayAddSub(string text, bool warning) => AddSubNotice.Set(text, warning);
 
     /// <summary>
-    /// この大分類の中を商品名で探す（ユーザ指示 2026-09-18。<see cref="ManageViewModelBase{TRow, TOrphan}.ItemFilter"/>）。
+    /// この大分類の中を商品名で探す（ユーザ指示。<see cref="ManageViewModelBase{TRow, TOrphan}.ItemFilter"/>）。
     /// 当たった商品を持つ小分類だけを開いて出す——どの小分類に入れたか分からない物を辿るため
     /// </summary>
     protected override void OnItemFilterChanged()
@@ -834,14 +834,14 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     public bool HasSubs => Subs.Count > 0;
 
     /// <summary>
-    /// 小分類をまとめて開く・畳む（ユーザ指示 2026-09-19）。1つずつ三角を押して回るのは、小分類の多い大分類で手間。
+    /// 小分類をまとめて開く・畳む（ユーザ指示）。1つずつ三角を押して回るのは、小分類の多い大分類で手間。
     /// 開けるのは中身のある小分類だけ（中身の無い物は三角も押せない）。探している間は、出ている物だけが相手
     /// </summary>
     public RelayCommand ToggleAllCommand { get; }
 
     private IEnumerable<TagSubRow> OpenableSubs => Subs.Where(row => row.IsUsed && !row.IsHidden);
 
-    /// <summary>開ける物が全部開いていれば「すべて畳む」、1つでも畳んでいれば「すべて広げる」（「開く」は「Unityを開く」と取り違える。ユーザ判断 2026-11-03）。</summary>
+    /// <summary>開ける物が全部開いていれば「すべて畳む」、1つでも畳んでいれば「すべて広げる」（「開く」は「Unityを開く」と取り違える。ユーザ判断）。</summary>
     public bool AllSubsExpanded => OpenableSubs.Any() && OpenableSubs.All(row => row.IsExpanded);
 
     public string ToggleAllText => AllSubsExpanded ? "すべて折りたたむ" : "すべて広げる";
@@ -907,7 +907,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
             };
             row.Items.CollectionChanged += (_, _) => RequestLines();
 
-            // 開いていた小分類は、商品ページから戻ってきたときも開いたままにする（ユーザ指示 2026-09-18）
+            // 開いていた小分類は、商品ページから戻ってきたときも開いたままにする（ユーザ指示）
             var key = SubKey(row);
             row.PropertyChanged += (_, args) =>
             {
@@ -934,7 +934,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                 row.IsExpanded = true;
             }
 
-            // 名前の変更は窓で聞く（ユーザ指示 2026-09-18：行に入力欄を常設せず、ボタンから）
+            // 名前の変更は窓で聞く（ユーザ指示：行に入力欄を常設せず、ボタンから）
             row.RenameCommand = new RelayCommand(() => AskRenameSubAsync(row).Forget());
             row.DeleteCommand = new RelayCommand(() => DeleteSubAsync(row).Forget());
             row.ShowItemsCommand = new RelayCommand(
@@ -962,12 +962,12 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     }
 
     /// <summary>
-    /// 商品名で絞る（ユーザ指示 2026-09-18）。当たった商品を持つ小分類だけを開いて出し、
+    /// 商品名で絞る（ユーザ指示）。当たった商品を持つ小分類だけを開いて出し、
     /// 中身も当たった商品だけにする。空にしたら元の（覚えている）開き方に戻す
     /// </summary>
     private void ApplyItemFilter()
     {
-        // 書き方は検索画面と同じ（ユーザ指示 2026-09-19）
+        // 書き方は検索画面と同じ（ユーザ指示）
         var filter = ItemTextFilter.Create(ItemFilter, _main.Search.CreateSearchFacts());
         _itemFilterHits = 0;
 
@@ -993,9 +993,9 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
         foreach (var row in Subs)
         {
-            // 小分類の名前で当たったら、中の商品は全部出す（ユーザ指示 2026-09-19：
+            // 小分類の名前で当たったら、中の商品は全部出す（ユーザ指示：
             // 名前で探した人は、その小分類の中身を見たい。商品名でさらに削ると探した物が隠れる）
-            // メモも探す（メモ10-③ 2026-10-02）。入力中の文もそのまま照らす（保存を待たない）
+            // メモも探す。入力中の文もそのまま照らす（保存を待たない）
             var nameHit = filter.MatchesNameOrMemo(row.Name, row.MemoDraft);
 
             var matched = all
@@ -1109,7 +1109,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
         var merging = AllRows.Any(row =>
             string.Equals(row.Name, target, StringComparison.CurrentCultureIgnoreCase));
 
-        // 統合だけもう一度聞く（D5。理由は小分類の方に書いた）
+        // 統合だけもう一度聞く（理由は小分類の方に書いた）
         if (merging && !Confirm(
                 $"「{Selected.Name}」を「{target}」に統合します。\n\n"
                 + $"{Selected.ItemCount} 件の商品を書き換えます。小分類は「{target}」側へまとめます。\n"
@@ -1183,7 +1183,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     }
 
     /// <summary>
-    /// 通知の「もう一度操作する」（open 145）：小分類の名前の変更を、前の値を入れた窓で開き直す。押すまで何も書かない。
+    /// 通知の「もう一度操作する」：小分類の名前の変更を、前の値を入れた窓で開き直す。押すまで何も書かない。
     /// 大分類か小分類がもう無ければ偽
     /// </summary>
     internal async Task<bool> RetryRenameSubAsync(string top, string sub, string newName)
@@ -1233,7 +1233,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
             return;
         }
 
-        // **統合だけもう一度聞く**（ユーザ判断 2026-09-20・D5）。統合は元に戻せないが、
+        // **統合だけもう一度聞く**（ユーザ判断）。統合は元に戻せないが、
         // 名前の変更は同じ手順で戻せる。戻せるものまで2回聞くと、聞かれること自体が読まれなくなる
         var merging = Subs.Any(entry => string.Equals(entry.Name, target, StringComparison.CurrentCultureIgnoreCase));
         if (merging && !Confirm(
@@ -1325,7 +1325,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
         var drop = ((MoveSubDialogViewModel)dialog.DataContext).DropEmptySourceTop;
 
-        // できなかったときは押した小分類の段の下に出す（ほかの書き換えと同じ道。前は何も出なかった）
+        // できなかったときは押した小分類の段の下に出す（ほかの書き換えと同じ道）
         var result = await RewriteAsync(
             new UiCommand.MoveUserTagSub(row.Top, row.Name, to, drop), "移せませんでした。", SubNotice);
 
@@ -1454,7 +1454,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
     /// <summary>参照だけ残っている名前を、そのままマスタへ作る。名前が正しかった場合の直し方。</summary>
     private async Task AddOrphanToMasterAsync(OrphanTagRow row)
     {
-        // 一覧に無い名前の3つの操作も、できなかったときは一覧の見出しの近くに出す（前は何も出ず、できたと言っていた）
+        // 一覧に無い名前の3つの操作も、できなかったときは一覧の見出しの近くに出す（何も出さず、できたと言うのは誤り）
         var result = await RewriteAsync(
             row.IsSub ? new UiCommand.AddUserTag(row.Top, row.Sub) : new UiCommand.AddUserTag(row.Top),
             "一覧に追加できませんでした。",

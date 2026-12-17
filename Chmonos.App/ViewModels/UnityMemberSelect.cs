@@ -6,8 +6,8 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 改変の使ったもの1件を Unity で示す（ユーザ仕様 2026-09-13）。改変の画面の「Unityで選択」と、
-/// 改変の詳細の「Unity ▾」の「選択」（ユーザ指示 2026-09-14）で同じ道を通すため、改変の画面から切り出した（中身は変えていない）。
+/// 改変の使ったもの1件を Unity で示す（ユーザ仕様）。改変の画面の「Unityで選択」と、
+/// 改変の詳細の「Unity ▾」の「選択」（ユーザ指示）で同じ道を通すため、改変の画面から切り出した（中身は変えていない）。
 ///
 /// **入っていれば、入り先のルートフォルダ（作者名のフォルダなど）の名前をプロジェクトタブの検索欄に入れる。**
 /// どのフォルダがそのアセットかを示せれば十分（ユーザ判断）なので、選んで開くところまではしない。
@@ -59,7 +59,7 @@ internal static class UnityMemberSelect
             return false;
         }
 
-        // 場所が分かるエディタは場所で照らす（名前だけだと「cleanTest - コピー」と「cleanTest」を取り違えた。2026-09-19）
+        // 場所が分かるエディタは場所で照らす（名前だけだと「cleanTest - コピー」と「cleanTest」を取り違える）
         var editors = UnityEditors.Open();
         var editor = UnityEditors.FindByProject(editors, project, projectName);
 
@@ -78,7 +78,7 @@ internal static class UnityMemberSelect
             return false;
         }
 
-        // 開いていなければ、中を調べずにそれだけを言う（ユーザ判断 2026-09-19：入っているかどうかより先に、開いていないことが要る。
+        // 開いていなければ、中を調べずにそれだけを言う（ユーザ判断：入っているかどうかより先に、開いていないことが要る。
         // 改変に入っている時点で使う・使ったと分かっているので、入っていないときに取り込むか聞くのは今のままでよい）
         if (editor is null)
         {
@@ -104,7 +104,7 @@ internal static class UnityMemberSelect
         if (member.FileHash is null && packages.Count > 1 && await Task.Run(() => PackageChoiceSection.Build(item, services.Settings.FileSort)) is { } choice)
         {
             // どのファイルを使ったか記録が無く、送れる物が2つ以上ある。全部送ると古い版や別の種類まで入るので選ばせ、
-            // 選んだ物をこの行に記録する（ユーザ判断 2026-09-13）
+            // 選んだ物をこの行に記録する（ユーザ判断）
             var model = new PickPackagesDialogViewModel(
                 title,
                 $"「{name}」は、Unityの「{projectName}」にまだ入っていません。取り込む物を選んでください。",
@@ -152,7 +152,7 @@ internal static class UnityMemberSelect
             services.Recent.TouchAsync(item.Id, RecentKind.Used).Forget();
         }
 
-        // VPM の窓でやめた（plan 40）：押した直後なので言わない
+        // VPM の窓でやめた：押した直後なので言わない
         if (UnityQueueOutcome.AllDeclined(outcomes))
         {
             setStatus(string.Empty);
@@ -176,7 +176,7 @@ internal static class UnityMemberSelect
     /// <summary>
     /// プロジェクトの中を調べ、**入っていれば**入り先のフォルダを Unity のプロジェクトタブで示して true を返す（結果は <paramref name="setStatus"/> へ）。
     /// 入っていなければ何も言わずに false——入っていないときにどうするか（取り込むか聞く・言うだけ）は呼ぶ側で決める。
-    /// 改変の「選択」と商品ページの「Unity ▾」の「選択」（ユーザ指示 2026-09-19）で同じ道を通す
+    /// 改変の「選択」と商品ページの「Unity ▾」の「選択」（ユーザ指示）で同じ道を通す
     /// </summary>
     public static async Task<bool> ShowIfPresentAsync(
         string project,
@@ -216,7 +216,7 @@ internal static class UnityMemberSelect
         var folder = root.Split('/', StringSplitOptions.RemoveEmptyEntries).Last();
 
         // 利用者がフォルダを移していれば、パッケージの入り先ではなく今の場所を開く。黙って別の名前のフォルダを開くと戸惑うので、
-        // 元の場所と今の場所を矢印でつないで見せる（ユーザ指示 2026-09-29：「移動されています」の文は長い。場所を矢印でつなぐだけで伝わる）
+        // 元の場所と今の場所を矢印でつないで見せる（ユーザ指示：「移動されています」の文は長い。場所を矢印でつなぐだけで伝わる）
         var destination = location.Moved
             ? $"場所：{packageRoot} → {root}。"
             : $"場所：{root}。";

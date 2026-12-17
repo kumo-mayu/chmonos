@@ -4,12 +4,12 @@ using Chmonos.App.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// ドラッグで幅を変えられる列1つ（ユーザ判断 2026-09-14）。列の Width を <see cref="Width"/> へ TwoWay で結び、
+/// ドラッグで幅を変えられる列1つ（ユーザ判断）。列の Width を <see cref="Width"/> へ TwoWay で結び、
 /// 境目（<see cref="Controls.PaneSplitter"/>）の ResetCommand を <see cref="ResetCommand"/> へ結ぶ。
 ///
 /// 畳める列（ナビ・検索の絞り込み）は、畳んだ幅は変えずに開いたときの幅だけを変える。
 /// 決め打ちの幅にして境目を出さないこともできる（<see cref="Fixed"/>。今は未確定を組み込んだときの、隠した一覧だけ）。
-/// 商品ページ・改変を組み込んだときは動かせる（ユーザ指示 2026-09-14）。そのときは単独の画面とは別の鍵で覚える。
+/// 商品ページ・改変を組み込んだときは動かせる（ユーザ指示）。そのときは単独の画面とは別の鍵で覚える。
 /// </summary>
 public sealed class PaneColumn : ViewModelBase
 {
@@ -30,7 +30,7 @@ public sealed class PaneColumn : ViewModelBase
 
     /// <param name="followsResetAll">開きっぱなしの画面だけ true（設定画面の「全部戻す」をその場で映す）。</param>
     /// <param name="remembersCollapse">
-    /// 左の一覧を、つまみ（<see cref="Controls.PaneCollapseToggle"/>）で畳めるようにし、畳んだかを画面ごとに覚える（open.md 51）。
+    /// 左の一覧を、つまみ（<see cref="Controls.PaneCollapseToggle"/>）で畳めるようにし、畳んだかを画面ごとに覚える。
     /// ナビと検索の絞り込みは前から自分で覚えている（ui-state.json の別の欄）ので false のまま
     /// </param>
     public PaneColumn(PaneWidths widths, string key, double collapsedWidth = 0, bool followsResetAll = false, bool remembersCollapse = false)
@@ -104,7 +104,7 @@ public sealed class PaneColumn : ViewModelBase
     /// 入れ物の幅と、反対側の列に残す幅を知らせる（<see cref="Controls.PaneGrid"/> が測るたびに呼ぶ）。
     ///
     /// 覚えた幅は窓とは関係なく決まるので、広い窓で広げた後に窓を狭めると反対側の列が最小を割って潰れていた
-    /// （商品ページで右の列が約130pxになり、商品名とタグが切れた。点検 2026-09-23）。
+    /// （商品ページで右の列が約130pxになり、商品名とタグが切れるため）。
     /// 覚えた幅は書き換えずに、見せる幅だけを「入れ物 − 反対側の最小」で頭打ちにする——窓を広げ直せば元の幅に戻る。
     /// </summary>
     public void Fit(double available, double reserve)

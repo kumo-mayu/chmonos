@@ -37,11 +37,11 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         _thumbnails = thumbnails;
         LoadExtensions();
 
-        // 戻るは画面の履歴を遡る（U23）
+        // 戻るは画面の履歴を遡る
         BackCommand = new RelayCommand(main.GoBack);
         OpenShopPageCommand = new RelayCommand(OpenBooth, () => Core.Booth.BoothLinks.ShopPage(Shop.Url) is not null);
 
-        // カードかリストか（ユーザ指示 2026-09-15：検索画面と同じ見方に）。どちらで出すかはショップ画面として覚える
+        // カードかリストか（ユーザ指示：検索画面と同じ見方に）。どちらで出すかはショップ画面として覚える
         _isListMode = ItemListMode.IsList(services, "shop");
         _hideItem = new RelayCommand(parameter =>
         {
@@ -75,7 +75,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
             LoadBanner(bannerPath);
         }
 
-        // 星とメモ（shops.json・ユーザ判断 2026-09-16）。読むのは直に、書くのは UiCommand で
+        // 星とメモ（shops.json・ユーザ判断）。読むのは直に、書くのは UiCommand で
         var note = Core.Services.ShopNotes.Of(services.Store.ShopNotes.Load(), shop.Subdomain);
         _isFavorite = note?.IsFavorite == true;
         _memo = note?.Memo ?? string.Empty;
@@ -126,7 +126,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     }
 
     /// <summary>
-    /// 1行の見出しに出すメモの先頭1行（メモ28）。先頭が空行でも、字のある最初の行を出す
+    /// 1行の見出しに出すメモの先頭1行。先頭が空行でも、字のある最初の行を出す
     /// （空行から書き始めたメモで、見出しが空に見えないように）。切るのは画面（「…」）
     /// </summary>
     public string MemoFirstLine => FirstLineOf(_memo);
@@ -151,7 +151,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
                 continue;
             }
 
-            // 1行に収まって切れていなくても「…」を付ける。続きがあると見出しだけで分かるように（メモ40）
+            // 1行に収まって切れていなくても「…」を付ける。続きがあると見出しだけで分かるように
             return first + "…";
         }
 
@@ -169,7 +169,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     }
 
     /// <summary>
-    /// 外から使う API がこのショップのメモを書いた後に、星とメモを読み直す（2026-12-04）。
+    /// 外から使う API がこのショップのメモを書いた後に、星とメモを読み直す。
     /// 読み直さないと欄が古い文のままで、続けて打つと古い文に足した物を丸ごと書き、API の分を消していた。
     /// 打ちかけ（待っている書き込み）は先に書き終え、その後の保存先の値で欄を入れ替える（商品ページの「書き終えてから開き直す」と同じ順）
     /// </summary>
@@ -203,11 +203,11 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
     /// <summary>
     /// 行に切った一覧。見えている行のカードだけが作られ、絵を裏で読む（検索画面と同じ作り）。
-    /// 以前は WrapPanel に全商品のカードを並べていた。
+    /// WrapPanel に全商品のカードを並べない。
     /// </summary>
     public ObservableCollection<CardRow> Rows { get; } = [];
 
-    // ---- 戻ったときの一覧の位置と絞り（ユーザ判断 2026-09-28） ----
+    // ---- 戻ったときの一覧の位置と絞り（ユーザ判断） ----
     // 画面は開くたびに作り直すので、離れるときの状態は画面の履歴に預け、戻る・進むで開き直したときだけ当てる。
     // 絞り（所持しているものだけ・更新があるものだけ）も預ける。位置だけ戻しても、絞りが外れていると並びが違い、
     // 見ていた商品の前後に別の商品が挟まって「戻った」ように見えない。
@@ -353,7 +353,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     public RelayCommand BackCommand { get; }
 
     /// <summary>どこから来たかで戻り先を変える。来た道と違う場所へ戻されると迷子になる。</summary>
-    /// <summary>戻るの文言。行き先は画面の履歴の直前の画面（U23）。</summary>
+    /// <summary>戻るの文言。行き先は画面の履歴の直前の画面。</summary>
     public string BackText => _main.BackButtonText;
 
     /// <summary>戻るを出すか（V2）。履歴が無いときだけ出さない。見た目はほかの画面と同じ枠なし。</summary>
@@ -500,7 +500,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
     /// <summary>
     /// アイコンを裏で読み、届いたら入れる。枠は72DIPの四角で切り抜いて出すので、短い辺を72に合わせる。
-    /// 前は画面を開くときに画面のスレッドで原寸を読んでいた
+    /// 画面のスレッドで原寸を読むと開くのが遅くなる
     /// </summary>
     /// 読み終わるまでは今の絵のまま（取り直したときに頭文字へ一瞬戻らないように）。読み終わったら結果をそのまま入れる
     private void LoadIcon(string path)
@@ -584,9 +584,9 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     private bool? _isBannerExpanded;
 
     /// <summary>
-    /// バナーを出すか（ユーザ指示 2026-09-29：バナーが場所を取りすぎる）。見出しの三角で開け閉めする。
+    /// バナーを出すか（ユーザ指示：バナーが場所を取りすぎる）。見出しの三角で開け閉めする。
     /// 全部のショップで同じ値で、閉じても覚える（<c>ui-state.json</c> の <c>shopBannerHidden</c>。ほかの畳み方と同じ置き場所）。
-    /// 既定は出す（ユーザ判断 2026-09-29：今と同じ見た目から始め、消したい人が畳む）
+    /// 既定は出す（ユーザ判断：今と同じ見た目から始め、消したい人が畳む）
     /// </summary>
     public bool IsBannerExpanded
     {
@@ -605,11 +605,11 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    // ---- 上の段と商品の一覧は1つのスクロール（2026-10-03 のメモ24） ----
-    // 前は商品の一覧だけが流れ、上の段（バナー・見出し・メモ）は流した量に合わせて別に詰めていた（メモ7-⑤・メモ19）。
+    // ---- 上の段と商品の一覧は1つのスクロール ----
+    // 商品の一覧だけが流れると、上の段（バナー・見出し・メモ）は流した量に合わせて別に詰めることになるので、全体を1つのスクロールにする。
     // 一覧と上の段が別々に動いて見えるので、全体を1つのスクロールにした。名前の段が流れ去ったら、
     // 「アイコン・名前・星・集計」の1行を上に**重ねて**出す。重ねるので、出入りで中身は動かない。
-    // 出す境目と高さは、商品ページ・編集の画面と同じ物（Controls.CompactHeader。2026-11-11）
+    // 出す境目と高さは、商品ページ・編集の画面と同じ物（Controls.CompactHeader）
 
     private bool _isHeaderCompact;
 
@@ -647,8 +647,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     public string LastAcquiredText => Core.Models.DisplayText.AcquiredDate(Shop.LastAcquiredAt, Shop.LastAcquiredIsFallback, markFallback: false);
 
     /// <summary>
-    /// ファイルの日付で代えた日は※を付ける。手入力と同じ顔で出さない（ショップの一覧・カードの入手日と同じ。
-    /// 前は上の段の「最終購入」だけ印が無かった）
+    /// ファイルの日付で代えた日は※を付ける。手入力と同じ顔で出さない（ショップの一覧・カードの入手日と同じ）
     /// </summary>
     public bool LastAcquiredIsFallback => Shop.LastAcquiredIsFallback;
 
@@ -671,7 +670,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     }
 
     /// <summary>
-    /// 「更新あり」の札が付いた商品だけに絞る（2026-09-28 の総チェックのメモ「変更のあるもののみで絞り込むトグルがあってよい」）。
+    /// 「更新あり」の札が付いた商品だけに絞る。
     /// 既定は全部。
     /// </summary>
     public bool UpdatedOnly
@@ -719,7 +718,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     }
 
     /// <summary>
-    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示 2026-09-19）。差し替えるのは2つ：
+    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示）。差し替えるのは2つ：
     /// 「改変に追加…」は、選んでいる最中に選んだ物の上で押したら選んだ全部（帯の「改変に追加…」と同じ）。
     /// 「非表示にする」は、この画面の一覧からもその場で外す
     /// </summary>
@@ -772,8 +771,8 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     /// <summary>既定ではショップの列の代わりに入手日の列を出す（カードの2行目と同じ。店名は全部同じで意味が無い。<see cref="ItemListColumnCatalog.DefaultsOf"/>）。</summary>
     public ItemListColumns ListColumns => _listColumns ??= new ItemListColumns(_services.PaneWidths, "shop", hasSelect: true, shopHeader: "ショップ");
 
-    // ---- まとめて操作（検索・フォルダビューと同じ帯。動線の点検 C1） ----
-    // 2026-09-15 にリストにしたとき選ぶ列を付けず、ショップだけまとめて選べなかった。
+    // ---- まとめて操作（検索・フォルダビューと同じ帯） ----
+    // ショップだけまとめて選べないと不便なので、検索・フォルダと同じにする。
     // 作者のメモにも「表示されている商品への操作は検索画面と同等」とある。中身は検索・フォルダと同じ命令を使う
 
     private bool _isSendingToUnity;
@@ -801,7 +800,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         var ids = SelectedCards().Select(card => card.Item.Id).ToList();
         if (ids.Count > 0)
         {
-            // 選んでいた物は解除しない（検索と同じ・open.md 135 行、ユーザ判断 2026-11-20）。この画面は戻るたびに作り直すので、
+            // 選んでいた物は解除しない（検索と同じ。ユーザ判断）。この画面は戻るたびに作り直すので、
             // 送った組を画面の履歴の控えへ預け、戻ったら選び直す（ShopViewState.SentToEditIds）
             _sentToEdit = ids.ToHashSet(StringComparer.Ordinal);
             _main.ShowEditAsync(ids).Forget();
@@ -829,10 +828,10 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間（E10：1件でも進み具合を出す）。</summary>
+    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間（1件でも進み具合を出す）。</summary>
     public bool ShowsSelectionBar => HasSelection || IsSendingToUnity || Bulk.IsRefreshing;
 
-    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（検索の画面と同じ中身。ユーザ判断 2026-11-20）。</summary>
+    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（検索の画面と同じ中身。ユーザ判断）。</summary>
     public SelectionBulkActions Bulk => _bulk ??= new SelectionBulkActions(
         _services, _main, () => SelectedCards(), ApplyBulkChanged, () => OnPropertyChanged(nameof(ShowsSelectionBar)));
 
@@ -868,7 +867,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    /// <summary>送るのをやめる（E7）。</summary>
+    /// <summary>送るのをやめる。</summary>
     public RelayCommand StopUnityCommand => _stopUnity ??= new RelayCommand(Services.UnityImportQueue.Stop);
 
     public string UnityQueueText
@@ -937,7 +936,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     private bool _batchingSelection;
 
     /// <summary>
-    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる（外部の点検 2026-10-07）。
+    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる。
     /// 1件ごとに知らせると、そのたびに全部のカードへ「選ぶ操作中か」を配り直し、件数も数え直すので、
     /// 2万件を全部選ぶと約4億回になり、その間ずっと画面が止まっていた
     /// </summary>
@@ -980,11 +979,11 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
         RelayCommand.RaiseCanExecuteChanged();
 
-        // 購読しているソフトへ（plan 44）。ID は流すときに読む
+        // 購読しているソフトへ。ID は流すときに読む
         _services.PluginSelection.Note("shop", () => Services.PluginSelectionBatcher.SelectedIds(_matches, _all));
     }
 
-    /// <summary>帯の「プラグイン ▾」が送る選択（plan 44 の②。選択の出来事と同じ並べ方）。</summary>
+    /// <summary>帯の「プラグイン ▾」が送る選択（選択の出来事と同じ並べ方）。</summary>
     public IReadOnlyList<string> SelectedItemIdsForPlugins() => Services.PluginSelectionBatcher.SelectedIds(_matches, _all);
 
     /// <summary>プラグインの項目の係（帯の「プラグイン ▾」を出すか）。</summary>
@@ -1002,8 +1001,8 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     private (int Hidden, int Adult) _excluded;
 
     /// <summary>
-    /// 空のときに、なぜ無いのかと戻し方を言う（動線の点検 D8）。以前は「表示する商品がありません」だけで、
-    /// 全部非表示にしたのか、R-18を出さない設定なのか、絞っているのかが分からなかった
+    /// 空のときに、なぜ無いのかと戻し方を言う。「表示する商品がありません」だけだと、
+    /// 全部非表示にしたのか、R-18を出さない設定なのか、絞っているのかが分からない
     /// </summary>
     public string EmptyReasonText
     {
@@ -1011,7 +1010,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         {
             var lines = new List<string>();
 
-            // 名前はチェックの文言と同じにする（前は「持っているものだけ」で、画面のどこにも無い名前を指していた）
+            // 名前はチェックの文言と同じにする
             var filters = new List<string>();
             if (_ownedOnly)
             {
@@ -1042,7 +1041,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    // 非表示は隠したものの画面、R-18 は設定の「表示」で戻す（ユーザ判断 2026-12-11：隠したものを設定から独立した画面にした）
+    // 非表示は隠したものの画面、R-18 は設定の「表示」で戻す（ユーザ判断：隠したものを設定から独立した画面にした）
     public bool HasHiddenExcluded => _excluded.Hidden > 0;
 
     public bool HasAdultExcluded => _excluded.Adult > 0;
@@ -1082,7 +1081,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
     public async Task ReloadAsync()
     {
-        // 全商品のJSONは読み直さず、検索画面が起動時に読んだ写しから引く（ユーザ指示 2026-09-12）。
+        // 全商品のJSONは読み直さず、検索画面が起動時に読んだ写しから引く（ユーザ指示）。
         // 写しは画面のスレッドで取り出し、引くのは裏で
         var items = _main.Search.SnapshotItems();
         var (entries, excluded, updatedIds) = await Task.Run(() =>
@@ -1091,7 +1090,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         RunOnUiThread(() =>
         {
             _excluded = excluded;
-            // 合計は同じ中身を1回だけ数える（このショップの2つの商品に付けたファイルを2回数えない・2026-11-11 plan 27）。カードの値は商品ごとのまま
+            // 合計は同じ中身を1回だけ数える（このショップの2つの商品に付けたファイルを2回数えない）。カードの値は商品ごとのまま
             _totalBytes = Core.Services.LibrarySizes.Owned(entries.Select(entry => entry.Item));
 
             _all = entries.Select(entry => new ItemCardViewModel(
@@ -1120,7 +1119,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
             {
                 card.SelectionChanged += OnCardSelectionChanged;
 
-                // 右クリックの「既読にする」（ユーザ指示 2026-10-02）。検索・フォルダのカードと同じ道（検索の画面が既読にして札を下ろす）
+                // 右クリックの「既読にする」（ユーザ指示）。検索・フォルダのカードと同じ道（検索の画面が既読にして札を下ろす）
                 if (card.HasUpdate)
                 {
                     card.MarkUpdateReadCommand = new RelayCommand(() => _main.Search.MarkUpdatesReadAsync(card).Forget());
@@ -1216,7 +1215,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     /// <summary>
     /// カードの2行目の入手日。ファイルの日付で代えた日は文の中でそうと書く（カードには吹き出しの場所が無い）。
     /// 無いときは「入手日なし」と言葉で書く：この行には見出しが無く、「—」だけでは何が無いのか分からない
-    /// （検索の区切りの札と同じ言い方。ユーザ判断 2026-11-10）
+    /// （検索の区切りの札と同じ言い方。ユーザ判断）
     /// </summary>
     private static string AcquiredText(ShopItem entry) => entry.AcquiredAt is null
         ? "入手日なし"
@@ -1226,5 +1225,5 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
 /// <summary>ショップの画面を離れたときの状態（画面の履歴に預け、戻る・進むで開き直したときに当てる）。</summary>
 /// <param name="Anchor">一覧の位置。先頭にいたときは null。</param>
-/// <param name="SentToEditIds">「まとめて編集する」で送り、選んだままだった商品（open.md 135 行）。戻った時に選び直す。</param>
+/// <param name="SentToEditIds">「まとめて編集する」で送り、選んだままだった商品。戻った時に選び直す。</param>
 public sealed record ShopViewState(bool OwnedOnly, bool UpdatedOnly, ListAnchor? Anchor, IReadOnlyList<string>? SentToEditIds = null);
