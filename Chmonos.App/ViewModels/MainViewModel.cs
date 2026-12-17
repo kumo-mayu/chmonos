@@ -52,7 +52,7 @@ public sealed partial class MainViewModel : ViewModelBase
         _pluginScreen = new Services.PluginScreenTracker(
             services.PluginEvents, System.Windows.Threading.Dispatcher.CurrentDispatcher, services.PluginScreenTime);
 
-        // Unity へ送っている間は、**どの画面でも**下の帯に進み具合と「中止」を出す（ユーザ判断 2026-09-20）。
+        // Unity へ送っている間は、**どの画面でも**下の帯に進み具合と「中止」を出す（ユーザ判断）。
         // 前は始めた画面にしか「中止」が無く、別の画面へ移ると止める手立てが無くなっていた
         Services.UnityImportQueue.RunningChanged += running => RunOnUiThread(() => IsSendingToUnity = running);
         Services.UnityImportQueue.ProgressChanged += text => RunOnUiThread(() => UnitySendText = text);
@@ -65,7 +65,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
         // 裏の取得が画像を置いたら、開いている画面へ知らせる。知らせないと起動し直すまで空のままだった。
         // 検索画面は持ち回るので常に、商品ページはそれが今の画面のときだけ。編集画面の上の帯も同じ
-        // （確定の直後に移ると帯の札は絵の無いまま作られ、知らせないと空のままだった。2026-09-28 の総チェック）。
+        // （確定の直後に移ると帯の札は絵の無いまま作られ、知らせないと空のまま）。
         // ここ（アプリと同じ寿命）で1回だけ繋ぐので、画面ごとに外し忘れて残ることが無い。
         // フォルダビュー・改変の画面（組み込んだ商品ページ）とショップ（カード）は、画面の側の受け口へ配る（洗い出し 6）
         services.Images.ItemImagesSaved += itemId => RunOnUiThread(() =>
@@ -77,7 +77,7 @@ public sealed partial class MainViewModel : ViewModelBase
         });
 
         // 未確定から登録した後の対応アバターの判定が終わった。検索の写しは黙って読み直し（カードの「対応 n体」・条件）、
-        // 開いている商品ページは「表示する」を出す（勝手に入れ替えると欄が伸びて下が急にずれる。ユーザ判断 2026-10-06）
+        // 開いている商品ページは「表示する」を出す（勝手に入れ替えると欄が伸びて下が急にずれる。ユーザ判断）
         services.Commands.AvatarsDetectedAfterRegistration += () => RunOnUiThread(NoteAvatarsDetectedAfterRegistration);
 
         // 前回の履歴をスロットに出す。検索画面は使い回すので1回読めばよい
@@ -104,7 +104,7 @@ public sealed partial class MainViewModel : ViewModelBase
             NoteDraftsChanged();
         };
 
-        // ナビは**今いる画面を押しても何もしない**（2026-09-20）。
+        // ナビは**今いる画面を押しても何もしない**。
         // 検索と取り込み以外は押すたびに画面を作り直すので、履歴に積むかどうかの判定（同じ参照か）を
         // 必ずすり抜け、同じ画面が2つ積まれていた。抜けるのに戻るを2回押す羽目になり、
         // そのたびに読み込みも走る
@@ -144,7 +144,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // 使っている商品の見張り（docs/spec/used-updates.md）。検索の写しを読み終えるたびに調べ直す
         UsedItems = new UsedItemsWatch(_services, () => Search.SnapshotItems());
         Search.ItemsLoaded += (_, _) => UsedItems.RequestAsync().Forget();
-        // 特定のアバター向けの更新は、そのアバターで使っている所だけ数える（ユーザ判断 2026-11-09）
+        // 特定のアバター向けの更新は、そのアバターで使っている所だけ数える（ユーザ判断）
         Search.IsUsedItem = item => UsedItems.Current.Of(item, _services.Store.Avatars.Load()).IsUsed;
         UsedItems.Changed += (_, _) => RunOnUiThread(Search.NoteUsedItemsChanged);
 
@@ -158,7 +158,7 @@ public sealed partial class MainViewModel : ViewModelBase
         var launched = _services.Startup.Start();
         StartWatchScan(launched);
 
-        // 開いている間の監視（plan 49）。設定が入のときだけ張り、設定の変化に合わせて張る・止める
+        // 開いている間の監視。設定が入のときだけ張り、設定の変化に合わせて張る・止める
         StartLiveWatch();
     }
 
@@ -212,7 +212,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private PaneColumn? _navPane;
 
     /// <summary>
-    /// ナビの列。開いたときの幅はドラッグで変えられる（ユーザ判断 2026-09-14）。
+    /// ナビの列。開いたときの幅はドラッグで変えられる（ユーザ判断）。
     /// 畳んだときの幅（56）は、アイコン16pxに左右の余白を足した値で変えない。
     /// </summary>
     public PaneColumn NavPane => _navPane ??= new PaneColumn(_services.PaneWidths, "nav", collapsedWidth: 56, followsResetAll: true)
@@ -225,7 +225,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private RelayCommand? _goBack;
     private RelayCommand? _goForward;
 
-    /// <summary>左上の戻る・進む（ユーザ指示 2026-09-20・M7）。キーとマウスのボタンと同じ道を通す。</summary>
+    /// <summary>左上の戻る・進む（ユーザ指示）。キーとマウスのボタンと同じ道を通す。</summary>
     public RelayCommand GoBackCommand => _goBack ??= new RelayCommand(() => GoBack(), () => CanGoBack);
 
     public RelayCommand GoForwardCommand => _goForward ??= new RelayCommand(() => GoForward(), () => CanGoForward);
@@ -281,12 +281,12 @@ public sealed partial class MainViewModel : ViewModelBase
     private RelayCommand? _stopLongJob;
 
     /// <summary>
-    /// 分単位で掛かる作業が走っている最中か（ユーザ判断 2026-09-21・C1/C2）。
+    /// 分単位で掛かる作業が走っている最中か（ユーザ判断）。
     ///
     /// **始めた画面にしか止める手立てが無いと、画面を移った時点で止められなくなる。**
     /// Unity へ送るときの帯と同じ形で、どの画面でも進み具合と「中止」を出す。
     ///
-    /// **帯は1本しか持てない**（ユーザ判断 2026-10-01）。前は検出の最中に書き出しや候補の検索を始められ、
+    /// **帯は1本しか持てない**（ユーザ判断）。前は検出の最中に書き出しや候補の検索を始められ、
     /// 後から始めた方が帯と「中止」の宛先を上書きし、先に終わった方が帯ごと消していた（走っている作業が見えず、止められなくなる）。
     /// 走っている間はほかの長い作業を始める口をすべて押せなくし、理由に <see cref="LongJobBlockedNote"/> を出す
     /// </summary>
@@ -307,7 +307,7 @@ public sealed partial class MainViewModel : ViewModelBase
         ? Math.Clamp((double)_longJobDone / _longJobTotal, 0, 1)
         : 0;
 
-    /// <summary>この間できなくなる作業。**黙って押せなくしない**（ユーザ指示 2026-09-21・C1）。</summary>
+    /// <summary>この間できなくなる作業。**黙って押せなくしない**（ユーザ指示）。</summary>
     public string LongJobNote
     {
         get => _longJobNote;
@@ -316,7 +316,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// 帯に「中止」を出すか。止める口を預けた作業だけ出す。
-    /// バックアップから戻すも止められる（止めた・失敗したときは Core が展開した物を消すので、戻す先は空に戻る。2026-10-02）。
+    /// バックアップから戻すも止められる（止めた・失敗したときは Core が展開した物を消すので、戻す先は空に戻る）。
     /// </summary>
     public bool CanStopLongJob => _longJob?.Stop is not null;
 
@@ -401,7 +401,7 @@ public sealed partial class MainViewModel : ViewModelBase
     private const string DefaultStopHint = "この作業をやめます。";
 
     /// <summary>
-    /// 「中止」の吹き出し（ユーザ判断 2026-10-02「A」）。前はどの作業も「そこまでに書き込んだ分はそのまま残ります」で、
+    /// 「中止」の吹き出し（ユーザ判断「A」）。前はどの作業も「そこまでに書き込んだ分はそのまま残ります」で、
     /// 止めると書いた物を消す書き出し・戻すと食い違っていた。
     /// </summary>
     public string LongJobStopHint
@@ -469,7 +469,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool IsFoldersActive => CurrentViewModel is FolderViewModel;
 
     /// <summary>
-    /// フォルダビュー（ユーザ仕様 2026-09-13）。記録は他の画面でも変わるので、開くたびに作る。
+    /// フォルダビュー（ユーザ仕様）。記録は他の画面でも変わるので、開くたびに作る。
     /// 行の控えを渡すと、その行を選んで開く（戻るで戻ったとき）。
     /// </summary>
     public void ShowFolders(FolderRowRef? select = null)
@@ -485,7 +485,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>
     /// ショップ一覧。検索と違って持ち回さないのは、集計が取り込みや編集で変わるため。
     /// 開き直した時点で数え直すが、**全商品のJSONは読み直さない**——検索画面が起動時に読んだ写しから数える
-    /// （ユーザ指示 2026-09-12：開くのが遅い）。写しが新しくなる時機は検索画面と同じ。
+    /// （ユーザ指示：開くのが遅い）。写しが新しくなる時機は検索画面と同じ。
     /// </summary>
     public void ShowShops() => CurrentViewModel = new ShopsViewModel(_services, this, Thumbnails);
 
@@ -525,7 +525,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void ShowAvatars() => CurrentViewModel = new AvatarsViewModel(_services, this);
 
     /// <summary>
-    /// このアバターを選んだ状態でアバター画面を開く（U13）。商品ページの対応アバターの札から、
+    /// このアバターを選んだ状態でアバター画面を開く。商品ページの対応アバターの札から、
     /// 手元に持っていないアバターのときに使う（持っていればその商品ページへ行く）。外の BOOTH へは飛ばさない。
     /// </summary>
     public void ShowAvatar(string itemId) => CurrentViewModel = new AvatarsViewModel(_services, this, itemId);
@@ -568,7 +568,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void ShowSettings() => CurrentViewModel = new SettingsViewModel(_services, this);
 
     /// <summary>
-    /// 設定を、指したカテゴリを選んで開く（ほかの画面の「設定」の文字から。ユーザ判断 2026-12-11 の左にカテゴリの形で、
+    /// 設定を、指したカテゴリを選んで開く（ほかの画面の「設定」の文字から。ユーザ判断 の左にカテゴリの形で、
     /// 開いた先に目当ての項目が無いと、どのカテゴリかを探し直すことになる）。選んだカテゴリは左の一覧で選んだのと同じく覚える
     /// </summary>
     public void ShowSettingsAt(string category)
@@ -588,7 +588,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public bool IsTagManageActive => CurrentViewModel is TagManageViewModel;
 
     /// <summary>
-    /// 検索画面の事実（未読の更新の表・アバターの登録簿）が変わった（点検27）。タグの管理・属性の管理の検索欄は同じ事実を借りて
+    /// 検索画面の事実（未読の更新の表・アバターの登録簿）が変わった。タグの管理・属性の管理の検索欄は同じ事実を借りて
     /// <c>has:update</c>・<c>avatar:</c> を照らすので、開いていれば絞り直してもらう。開いていなければ、次に開いたときに作り直される
     /// </summary>
     internal void NoteSearchFactsChanged()
@@ -613,7 +613,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void ShowAttributeManage() => CurrentViewModel = new AttributeManageViewModel(_services, this);
 
-    /// <summary>隠したもの（ユーザ判断 2026-12-11：設定から外し、管理の並びに独立した画面として置く）。</summary>
+    /// <summary>隠したもの（ユーザ判断：設定から外し、管理の並びに独立した画面として置く）。</summary>
     public RelayCommand ShowHiddenCommand { get; }
 
     public bool IsHiddenActive => CurrentViewModel is HiddenViewModel;
@@ -661,7 +661,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// <summary>
     /// いま開いている商品の操作の持ち主。商品ページならその画面、編集画面なら今の商品の分
     /// （ユーザ判断：画像の追加などの編集は両方で同等にする。落とす・貼る・画像が届いた知らせもこれに向ける）。
-    /// フォルダ・改変の画面の右の欄に組み込んだ商品ページも含める（ユーザ判断 2026-11-19・open.md 95 行：
+    /// フォルダ・改変の画面の右の欄に組み込んだ商品ページも含める（ユーザ判断 行：
     /// 組み込んだページでも、落とした・貼った画像を商品の画像として受ける。前は既定の規則に回っていた）
     /// </summary>
     public ItemViewModel? CurrentItemPage
@@ -671,7 +671,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// 未確定から登録した後の対応アバターの判定が終わった（UIスレッド）。検索の写しは黙って読み直し、開いている商品ページ
-    /// （フォルダビュー・改変の画面に組み込んだ物も）には「表示する」を出させる（ユーザ判断 2026-10-06）
+    /// （フォルダビュー・改変の画面に組み込んだ物も）には「表示する」を出させる（ユーザ判断）
     /// </summary>
     internal void NoteAvatarsDetectedAfterRegistration()
     {
@@ -684,7 +684,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// いま出している改変の詳細（単独の画面でも、改変の画面に組み込んだ物でも）。
-    /// 落とした物の行き先を決めるのに要る（B5）。
+    /// 落とした物の行き先を決めるのに要る。
     /// </summary>
     public ModificationViewModel? CurrentModification
         => CurrentViewModel as ModificationViewModel
@@ -707,7 +707,7 @@ public sealed partial class MainViewModel : ViewModelBase
         // フォルダビューも同じ。取り込みや未確定の片付けを別の画面でした後に、木を読み直す
         (CurrentViewModel as FolderViewModel)?.NoteWindowActivated();
 
-        // 取り込み画面は、外で監視フォルダにファイルを置いて戻ってきた分を数え直す（ユーザ 2026-11-06）
+        // 取り込み画面は、外で監視フォルダにファイルを置いて戻ってきた分を数え直す（ユーザ）
         (CurrentViewModel as ImportViewModel)?.NoteWindowActivated();
 
         // 開いたまま日をまたいだら、「最近」の今日・何日を数え直す
@@ -725,7 +725,7 @@ public sealed partial class MainViewModel : ViewModelBase
         get => _currentViewModel;
         private set
         {
-            // 離れる画面を履歴に積む（U23）。戻るで来たときと、同じ商品を開き直すときは積まない
+            // 離れる画面を履歴に積む。戻るで来たときと、同じ商品を開き直すときは積まない
             var navigation = _nextNavigation;
             _nextNavigation = Navigation.Push;
             SettlePendingBack(navigation, value);
@@ -749,7 +749,7 @@ public sealed partial class MainViewModel : ViewModelBase
             }
 
             // 取り込み元・監視を外した知らせは、外したその画面でだけ戻せるようにする。画面を移った後に戻すと、
-            // 開き直した画面の一覧は読み直されず、戻ったのに一覧に出ない（点検 2026-09-28）
+            // 開き直した画面の一覧は読み直されず、戻ったのに一覧に出ない
             if (!ReferenceEquals(_currentViewModel, value))
             {
                 DismissFolderRemovedCommand.Execute(null);
@@ -768,7 +768,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 NoteScreenChangeForDrafts(leftEditWithDraft, value);
             }
 
-            // 離れるときは、待っている自動保存を今書く（I10：打ち終えてすぐ移ると 0.8 秒の待ちごと捨てられていた）。
+            // 離れるときは、待っている自動保存を今書く（打ち終えてすぐ移ると 0.8 秒の待ちごと捨てられていた）。
             // 窓は開いたままなので、ここでは待たない
             if (_currentViewModel is IPendingWrites leavingScreen && !ReferenceEquals(leavingScreen, value))
             {
@@ -789,7 +789,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 ReloadLibraryAsync().Forget();
             }
 
-            // カードの大きさ・行の高さは画面ごとに覚える（ユーザ指示 2026-11-18）。新しい画面が組まれる前に当て、
+            // カードの大きさ・行の高さは画面ごとに覚える（ユーザ指示）。新しい画面が組まれる前に当て、
             // 前の画面の大きさで1回組んでから組み直す無駄とちらつきを避ける
             if (!ReferenceEquals(_currentViewModel, value))
             {
@@ -798,7 +798,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
             if (SetField(ref _currentViewModel, value))
             {
-                // 画面を移るのは手が止まる所。前の画面が作ったものをここで返させる（#71）。
+                // 画面を移るのは手が止まる所。前の画面が作ったものをここで返させる。
                 // 編集画面で30件送った後、何もしなければ440MBを握ったままだった
                 Services.MemoryTrim.Request();
 
@@ -836,7 +836,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     public async Task ShowEditAsync(IReadOnlyList<string>? itemIds = null)
     {
-        // 取り込みの③がまだの商品は編集に出さない（U8・U10）。検索の複数選択から
+        // 取り込みの③がまだの商品は編集に出さない。検索の複数選択から
         // 取り込み中の商品が混ざって来ることがあるので、入口で外す
         if (itemIds is not null)
         {
@@ -873,7 +873,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public EditDraftStore Drafts { get; } = new();
 
     /// <summary>
-    /// 保存先を運び終えて開き直す途中か（ユーザ判断 2026-09-23）。
+    /// 保存先を運び終えて開き直す途中か（ユーザ判断）。
     /// 閉じるときの書き出し（窓の位置・メモ）は**古い保存先**へ行く。引越しなら消したはずのフォルダを作り直し、
     /// 戻す・置き換えなら次の起動で読まれない場所に書くだけなので、閉じるときに何も書かない。
     /// </summary>
@@ -882,7 +882,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void BeginRelocationRestart() => IsRelocatingStore = true;
 
     /// <summary>
-    /// 待っている自動保存を今書く（ユーザ判断 2026-09-20・I10）。
+    /// 待っている自動保存を今書く（ユーザ判断）。
     /// **押さずに残る欄は 0.8 秒待ってから書く**ので、打ち終えてすぐ閉じると、その待ちごと捨てられていた。
     /// 閉じる前と、画面を離れるときに呼ぶ。
     ///
@@ -955,7 +955,7 @@ public sealed partial class MainViewModel : ViewModelBase
     /// 戻ったときに絞り込み条件もスクロール位置もそのまま残る。
     /// </summary>
     /// <summary>
-    /// その改変を右に選んだ、改変の画面を開く（ユーザ指示 2026-11-18：左の一覧の無い単独の画面で開かない）。
+    /// その改変を右に選んだ、改変の画面を開く（ユーザ指示：左の一覧の無い単独の画面で開かない）。
     /// 商品ページ・アバターの管理から開いても戻る（Alt+←）で元の画面へ戻れる（画面の差し替えは履歴に積まれる）。
     /// 見方は改変の見方に決める：プロジェクト・アバターの見方では改変が畳まれた見出しの中に入るが、改変の見方なら左の一覧に選んだ行がそのまま見える
     /// </summary>
@@ -973,7 +973,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// サブ画面（ファイルの割り振り）から商品ページを開く。進むのと同じく履歴に積むが、流した位置は**その商品を最後に離れたときの位置**から
-    /// （ユーザ指示 2026-11-11「スクロール量の保持は商品ごとに独立」：a を流して b を開き、a に戻ったら a の流した位置で開いてほしい）。
+    /// （ユーザ指示「スクロール量の保持は商品ごとに独立」：a を流して b を開き、a に戻ったら a の流した位置で開いてほしい）。
     /// 初めて開く商品は先頭から。検索などから進むときは今までどおり先頭から（item-page.md）
     /// </summary>
     public void ShowItemFromSubWindow(Core.Models.ItemRecord item)
@@ -999,7 +999,7 @@ public sealed partial class MainViewModel : ViewModelBase
             _services.Recent.TouchAsync(item.Id, Core.Services.RecentKind.Viewed).Forget();
         }
 
-        // 購読しているソフトへ「商品ページを開いた」（plan 44）。開き直し（取り直し・API が書いた後）では出さない：
+        // 購読しているソフトへ「商品ページを開いた」。開き直し（取り直し・API が書いた後）では出さない：
         // API の書き込みで開き直すたびに出すと、ソフトが受けて書く → 開き直し → また出す、の輪になる
         if (_nextNavigation is not Navigation.Replace)
         {
@@ -1062,8 +1062,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// ナビの頭の件数。内部の言葉（item）を画面に出さない決め事なので日本語で言う
-    /// （前は「123 items / 45 shops」と英語のまま出ていた）。
-    /// </summary>
+        /// </summary>
     public string LibrarySummary => $"商品 {Search.TotalCount:N0} 件・{Search.ShopCount:N0} ショップ";
 
     public void ShowSearch()
@@ -1083,7 +1082,7 @@ public sealed partial class MainViewModel : ViewModelBase
         CurrentViewModel = Search;
     }
 
-    /// <summary>今のショートカットの割り当て（#43）。設定画面で保存するとすぐ変わる。</summary>
+    /// <summary>今のショートカットの割り当て。設定画面で保存するとすぐ変わる。</summary>
     public ShortcutSettings Shortcuts => _services.Settings.Shortcuts ?? new ShortcutSettings();
 
     /// <summary>
@@ -1097,12 +1096,12 @@ public sealed partial class MainViewModel : ViewModelBase
             case ShortcutAction.SaveAndNext when CurrentViewModel is EditViewModel edit:
                 return Run(edit.SaveAndNextCommand);
 
-            // 未確定では「確かめた商品で確定して次の行へ」（ユーザ判断 2026-10-01）。この1件を決めて次へ、は編集画面の保存して次へと同じ意味なので同じキー。
+            // 未確定では「確かめた商品で確定して次の行へ」（ユーザ判断）。この1件を決めて次へ、は編集画面の保存して次へと同じ意味なので同じキー。
             // フォルダビューの右に組み込んだ未確定も同じ部品なので、同じキーで確定する
             case ShortcutAction.SaveAndNext when (CurrentViewModel as ResolveViewModel
                                                   ?? (CurrentViewModel as FolderViewModel)?.Detail as ResolveViewModel) is { } resolve:
                 return resolve.AssignByShortcut();
-            // 未確定の「除外する」（ユーザ判断 2026-12-11・G）。入力欄の中では欄に譲る（MainWindow.TryShortcut）。組み込んだ未確定も同じ
+            // 未確定の「除外する」（ユーザ判断・G）。入力欄の中では欄に譲る（MainWindow.TryShortcut）。組み込んだ未確定も同じ
             case ShortcutAction.ResolveExclude when (CurrentViewModel as ResolveViewModel
                                                      ?? (CurrentViewModel as FolderViewModel)?.Detail as ResolveViewModel) is { } resolve:
                 return resolve.ExcludeByShortcut();
@@ -1111,10 +1110,10 @@ public sealed partial class MainViewModel : ViewModelBase
             case ShortcutAction.Previous when CurrentViewModel is EditViewModel edit:
                 return Run(edit.BackCommand);
             case ShortcutAction.Back:
-                // どの画面でも直前の画面へ（U23）。編集画面も同じ（ユーザ判断 2026-09-12）——
+                // どの画面でも直前の画面へ。編集画面も同じ（ユーザ判断）——
                 // 以前は編集画面だけ「前の1件へ」にしていたが、入力欄にいると効かず、他の画面と食い違っていた。
                 // 前の1件へは「← 前へ」ボタンか Ctrl+P（Previous）で行く。離れるときに書きかけは控えるので、戻っても入力は消えない
-                // 右の欄に重ねた商品ページは、画面の履歴より先に閉じる（ユーザ判断 2026-11-19・open.md 95 行：Alt+← も「← 一覧に戻る」と同じ）。
+                // 右の欄に重ねた商品ページは、画面の履歴より先に閉じる（ユーザ判断 行：Alt+← も「← 一覧に戻る」と同じ）。
                 // 重ねたのは画面を移っていないので履歴に積んでいない。1段だけなので、閉じた後の戻るは画面の履歴へ回る。
                 // 左上の「←」は行き先の画面を名乗るので、今までどおり画面の履歴だけを辿る
                 if (CurrentViewModel is IRightPaneItemHost host && host.RightItem.Close())
@@ -1130,7 +1129,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 GoBack();
                 return true;
             case ShortcutAction.Forward:
-                // 戻った先からまた進む（ユーザ指示 2026-09-20・M7）。進む先が無ければ譲る
+                // 戻った先からまた進む（ユーザ指示）。進む先が無ければ譲る
                 if (!CanGoForward)
                 {
                     return false;
@@ -1139,7 +1138,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 GoForward();
                 return true;
 
-            // 表示の大きさ（ユーザ指示 2026-09-29）。どの画面でも、文字の欄の中でも働く。
+            // 表示の大きさ（ユーザ指示）。どの画面でも、文字の欄の中でも働く。
             // 端の段で押しても受け取ったことにする（キーを欄へ流しても何も起きないので）
             case ShortcutAction.ZoomIn:
                 AppZoom.Current.ZoomIn();
@@ -1166,7 +1165,7 @@ public sealed partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>このショップの商品を検索画面で見せる。ショップ画面から検索の絞り込みを使うための入口（#55）。</summary>
+    /// <summary>このショップの商品を検索画面で見せる。ショップ画面から検索の絞り込みを使うための入口。</summary>
     public void ShowItemsOfShop(string shopKey, string shopName)
     {
         Search.ShowOnlyShop(shopKey, shopName);
@@ -1189,13 +1188,13 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// 未確定の画面で登録して、まだ編集へ送っていない商品のID。画面は開くたびに作り直すので、主画面が持つ
-    /// （ユーザ判断 2026-09-17：「最後に登録した商品を開く」で確かめて戻ると、まとめて編集へ送る対象が消えていた）。
+    /// （ユーザ判断：「最後に登録した商品を開く」で確かめて戻ると、まとめて編集へ送る対象が消えていた）。
     /// </summary>
     public List<string> ResolveSettledItemIds { get; } = [];
 
     public void ShowImport()
     {
-        // 設定画面で「起動時に取り込む」を変えて戻ってきたときに、監視フォルダの説明を合わせる（U7）
+        // 設定画面で「起動時に取り込む」を変えて戻ってきたときに、監視フォルダの説明を合わせる
         Import.NoteShown();
         CurrentViewModel = Import;
     }
@@ -1259,9 +1258,9 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// 前回の取り込みが途中で止まったままか。**どの画面からでも分かるように、下の帯に出す**
-    /// （ユーザ指摘 2026-09-22：「アプリを途中で落とした場合に再開ボタンが取り込み画面にないのは変」）。
+    /// （ユーザ指摘：「アプリを途中で落とした場合に再開ボタンが取り込み画面にないのは変」）。
     ///
-    /// 帯は常設ではない。**前回の続きが残っている間**と、**通信している間**だけ出す（ユーザ判断 2026-09-22）。
+    /// 帯は常設ではない。**前回の続きが残っている間**と、**通信している間**だけ出す（ユーザ判断）。
     /// 走っている最中は通信の帯が同じ場所に出るので、こちらは出さない（2本並べない）。
     /// 半端なままだと、②が済んでいない商品は説明文が無く、③が走っていないので編集にも出てこない
     /// ——解消するまで出し続ける（未確定・要確認・形式の変化と同じ扱い）。
@@ -1270,7 +1269,7 @@ public sealed partial class MainViewModel : ViewModelBase
         => !IsImporting && _interruptedImport is { HasProgress: true };
 
     /// <summary>
-    /// 同梱の辞書などが見つからないまま起動したか。**画面全体の状態なので下の帯に出す**（ユーザ判断 2026-10-07）。
+    /// 同梱の辞書などが見つからないまま起動したか。**画面全体の状態なので下の帯に出す**（ユーザ判断）。
     /// 閉じるボタンは付けない：開き直すまで直らず、出ている間ずっと検索の一部が効かない
     /// </summary>
     public bool HasMissingAssets => _hasMissingAssets;
@@ -1283,7 +1282,7 @@ public sealed partial class MainViewModel : ViewModelBase
         => _interruptedImport is { HasProgress: true } state ? state.Text : string.Empty;
 
     /// <summary>
-    /// 取り込みの続きの記録。**読むのは <see cref="NoteInterruptedImportChanged"/> のときだけ、裏で**（2026-09-24）。
+    /// 取り込みの続きの記録。**読むのは <see cref="NoteInterruptedImportChanged"/> のときだけ、裏で**。
     /// 前は帯の2つの値が読まれるたびに画面のスレッドでファイルを読んでいて、取り込みの開始・終わりに知らせ直すたびに2回読んでいた
     /// </summary>
     private Core.Scanning.ImportState? _interruptedImport;
@@ -1305,7 +1304,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 }
                 catch (Exception exception) when (exception is IOException or System.Text.Json.JsonException)
                 {
-                    // 読めない記録は「続きは無い」と同じに扱う（前は結び付けの中で投げて、帯が出ないだけだった）
+                    // 読めない記録は「続きは無い」と同じに扱う
                     Core.Diagnostics.AppLog.Error("主画面：取り込みの続きの記録を読む", exception);
                     state = null;
                 }
@@ -1358,12 +1357,12 @@ public sealed partial class MainViewModel : ViewModelBase
     public void NotePendingItems(int count) => RunOnUiThread(() => PendingItemCount = count);
 
     /// <remarks>
-    /// ファイル（未確定・要確認）は裏で読み、数だけを画面のスレッドで入れる（2026-09-24）。
+    /// ファイル（未確定・要確認）は裏で読み、数だけを画面のスレッドで入れる。
     /// 前は画面のスレッドで2つのファイルを同期で読んでいて、取り込み中は③待ちが変わるたび（1件ごと）に呼ばれていた。
     /// 呼ばれた順と届く順が入れ替わっても古い数で上書きしないよう、最後に頼んだ読みだけを当てる。
     ///
     /// ファイルから数える分は、2つのファイルが前と同じなら読まない（<see cref="Core.Services.NavCountReader"/>）うえに、
-    /// 間を詰めて頼まれたら <see cref="CountsInterval"/> に1回へまとめる（2026-09-29）。
+    /// 間を詰めて頼まれたら <see cref="CountsInterval"/> に1回へまとめる。
     /// 「未:」の数（検索が抱える一覧から数える・ファイルを読まない）は、頼まれるたびにすぐ入れる。
     /// 画面のスレッドから呼ぶ。
     /// </remarks>
@@ -1399,14 +1398,14 @@ public sealed partial class MainViewModel : ViewModelBase
     /// </summary>
     /// <remarks>
     /// 試験は 0 にする（<c>TestApp</c>）。ナビの数を待つ試験が、まとめるための1秒を毎回実際に待っていて、
-    /// 画面の側の一式が30秒を超えた（2026-10-02。1件 約1.02秒の試験が20件ほど並んだ）。まとめる決まりそのものは変えない
+    /// 画面の側の一式が30秒を超えた（1件 約1.02秒の試験が20件ほど並んだ）。まとめる決まりそのものは変えない
     /// </remarks>
     internal TimeSpan CountsInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     private TimeSpan? _lastCountsAt;
 
     /// <summary>
-    /// 短い間隔を数える時計（起動からの経過）。**壁の時計で数えない**（外部の点検 2026-10-06）：
+    /// 短い間隔を数える時計（起動からの経過）。**壁の時計で数えない**：
     /// Windows の時計を1時間戻すと、1秒のまとめ待ちが1時間になり、その間の件数の読み直しが全部飛ばされていた。
     /// 予定日・暦の日付は今までどおり壁の時計
     /// </summary>
@@ -1443,7 +1442,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 var reading = reader.ReadWithUnresolved();
 
                 // 札の未確定は登録する回数で数える（UnresolvedUnitCounter）。読み手が数えるのはファイルの数なので単位に直す。
-                // 記録は読み手がこの回に読んだ物を使い、変わっていない回は読まない（前はここでもう1回読んでいた）
+                // 記録は読み手がこの回に読んだ物を使い、変わっていない回は読まない
                 var (units, rebuiltRows) = _unitCounter.Count(reading, store.Unresolved.Load, items, importFolders);
                 var counts = reading.Counts with { Unresolved = units };
 
@@ -1451,7 +1450,7 @@ public sealed partial class MainViewModel : ViewModelBase
                 {
                     // 行を組み直して数えたときは、その後で使い終わった分を返させる。未確定が数万件あると、記録を読んで行を組むのに
                     // 100MB 単位のゴミが出る。取り込みの終わりの詰め直し（検索の読み直しの後）より後に出るので、画面を移るまで
-                    // 握ったままだった（8万件の取り込みの後 463／372MB のまま。2026-09-30 に測った）。
+                    // 握ったままだった（8万件の取り込みの後 463／372MB のまま）。
                     // 増えた量が小さければ MemoryTrim は何もしないので、普通の件数では素通りになる
                     if (rebuiltRows)
                     {
@@ -1505,7 +1504,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     /// <summary>
     /// 帯の見出し（知らせの見出し。BOOTH の作りの変化か、変換ツールのプロファイルが読めないか）。
-    /// 2つ目の知らせ（プロファイル・2026-11-09）を足したときに、記録の見出しを出す形にした
+    /// 2つ目の知らせ（プロファイル）を足したときに、記録の見出しを出す形にした
     /// </summary>
     public string StructureAlertTitle
     {

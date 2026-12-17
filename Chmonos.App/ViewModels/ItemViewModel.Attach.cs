@@ -6,7 +6,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 商品ページ：選んだ・落としたファイルをこの商品に紐付ける（ユーザ指示 2026-10-06）。
+/// 商品ページ：選んだ・落としたファイルをこの商品に紐付ける（ユーザ指示）。
 ///
 /// 作者が前の商品を消して同じ物を新しいIDで出し直すと、ファイルの手掛かり（Zone.Identifier・ファイル名）は古いIDを指したままで、
 /// 取り込むと古い商品の方へ行くか未確定に出る。商品ページからファイルを直にその商品へ紐付ける道が無かった。
@@ -40,7 +40,7 @@ public sealed partial class ItemViewModel
         return picked is { Count: > 0 } ? await AttachFilesAsync(picked) : [];
     }
 
-    /// <summary>種類で絞らずに選ばせる（人が商品を指して足すので、取り込みの拡張子の線で絞らない。ユーザ判断 2026-10-07）。</summary>
+    /// <summary>種類で絞らずに選ばせる（人が商品を指して足すので、取り込みの拡張子の線で絞らない。ユーザ判断）。</summary>
     private static IReadOnlyList<string>? PickFiles(string title)
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
@@ -132,7 +132,7 @@ public sealed partial class ItemViewModel
             RelayCommand.RaiseCanExecuteChanged();
         }
 
-        // 紐付いたことは行が出ることで分かるので言わない（D7）。言うのは紐付かなかった物だけ
+        // 紐付いたことは行が出ることで分かるので言わない。言うのは紐付かなかった物だけ
         if (failures.Count == 0)
         {
             FilesNotice.Clear();
@@ -158,7 +158,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// フォルダをこの商品に登録する（「BOOTHに無い商品を登録」の窓で選んだフォルダ。2026-12-07）。未確定の「フォルダを登録」と同じ命令
+    /// フォルダをこの商品に登録する（「BOOTHに無い商品を登録」の窓で選んだフォルダ）。未確定の「フォルダを登録」と同じ命令
     /// （<see cref="UiCommand.RegisterFolder"/>）を1つずつ通し、中の未確定はその命令が片付ける。この商品は手元に在るので BOOTH へは問い合わせない。
     /// 登録したらフォルダの行を組み直す。返すのは登録できなかった理由（続けて付けるファイルの知らせで欄の文が上書きされるので、呼んだ側が窓で言う）
     /// </summary>
@@ -227,7 +227,7 @@ public sealed partial class ItemViewModel
     private async Task<AttachStep> AttachOneAsync(string path)
     {
         // 除外している・ほかの商品に付いているときは、Core は何も書かずにそう返す。人が窓で選んだときだけ、頼みを足して呼び直す
-        // （除外も持ち主も人が決めたこと。黙っては上書きしない。ユーザ判断 2026-10-05）。除外を解いた後でほかの持ち主が分かることがあるので、聞くのは多くても2回
+        // （除外も持ち主も人が決めたこと。黙っては上書きしない。ユーザ判断）。除外を解いた後でほかの持ち主が分かることがあるので、聞くのは多くても2回
         var command = new UiCommand.AttachFile(Item.Id, path);
         IReadOnlyList<ArchiveHolder> takenFrom = [];
         var result = await _services.Commands.ExecuteAsync(command);
@@ -327,7 +327,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// フォルダの行の黄色の枠の「zipで登録し直す」（ユーザ判断 2026-11-19・open 150）。引数は登録したフォルダの場所。
+    /// フォルダの行の黄色の枠の「zipで登録し直す」（ユーザ判断）。引数は登録したフォルダの場所。
     /// 通知の行と同じ流れ・同じ窓（<see cref="ArchiveSwapFlow"/>）で、改変の記録の付け替えも同じ1つの命令の中で行う
     /// </summary>
     public RelayCommand SwapFolderForArchiveCommand => _swapFolderForArchiveCommand ??= new RelayCommand(

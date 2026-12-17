@@ -42,11 +42,11 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         _thumbnails = thumbnails;
         ShowsUseActions = !forEditing;
 
-        // メモはこの画面でも書ける（I9）。編集画面の中に入れているときは、右の欄と二重になるので出さない
+        // メモはこの画面でも書ける。編集画面の中に入れているときは、右の欄と二重になるので出さない
         ShowsMemoEditor = !forEditing;
         _memoDraft = item.Local.Memo ?? string.Empty;
 
-        // 戻るは画面の履歴を遡る（U23）。以前は開くときに戻り先を1つ受け取っていた
+        // 戻るは画面の履歴を遡る。以前は開くときに戻り先を1つ受け取っていた
         BackCommand = new RelayCommand(main.GoBack);
 
         // 仮IDの商品はBOOTHに存在しない。押せてしまうと「取り直したのに何も変わらない」
@@ -56,7 +56,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             () => !IsRefreshing && !item.IsLocalOnly);
 
         // 作者名からはアプリ内のショップ画面へ送る（BOOTHへは「BOOTHで開く」がある）。
-        // 戻るとこの商品ページへ帰る（画面の履歴・U23）。
+        // 戻るとこの商品ページへ帰る（画面の履歴）。
         // 自分で入れたショップにも飛べる。ショップ画面は鍵で束ねているので、
         // 手元だけの鍵でもその1店として開ける
         OpenShopCommand = new RelayCommand(
@@ -68,7 +68,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         CopyPathCommand = new RelayCommand(parameter => CopyPath(parameter as string), parameter => parameter is string { Length: > 0 });
         PreviousImageCommand = new RelayCommand(() => GoToImage(-1), () => CanGoPreviousImage);
         NextImageCommand = new RelayCommand(() => GoToImage(1), () => CanGoNextImage);
-        // 商品ページの中でその場で直す操作は、取り込みの③が済むまで塞ぐ（U8・U10・ユーザ判断）。
+        // 商品ページの中でその場で直す操作は、取り込みの③が済むまで塞ぐ（ユーザ判断）。
         // 見る・Unityへ送る・改変に足す・お気に入りは塞がない（対応アバターの書き込みと取り合わない）
         MoveImageBackCommand = new RelayCommand(() => MoveImageAsync(-1).Forget(), () => CanMoveImageBack && !IsEditLocked);
         MoveImageForwardCommand = new RelayCommand(() => MoveImageAsync(1).Forget(), () => CanMoveImageForward && !IsEditLocked);
@@ -160,7 +160,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         // 編集画面の中では読まない（編集画面には次の段で直せる欄の節を別に作るので、二重になる）
         LoadExtensionsAsync().Forget();
 
-        // 変わった所の印（メモ7-①）。開く時点で当てる（後から当てると上の帯が後から現れて本文を押し下げる。メモ17）。
+        // 変わった所の印。開く時点で当てる（後から当てると上の帯が後から現れて本文を押し下げる）。
         // 編集画面の中では出さない（入力の場で、既読の操作を混ぜない）
         LoadChanges();
         ListenToUsedItems();
@@ -168,18 +168,18 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     public ItemRecord Item { get; private set; }
 
-    /// <summary>プラグインの項目の係（上の帯の「プラグイン ▾」を出すか。plan 44 の②）。</summary>
+    /// <summary>プラグインの項目の係（上の帯の「プラグイン ▾」を出すか）。</summary>
     public Services.PluginMenuService PluginMenus => _services.PluginMenus;
 
     public RelayCommand BackCommand { get; }
 
-    /// <summary>戻るの文言。行き先は画面の履歴の直前の画面（U23）。</summary>
+    /// <summary>戻るの文言。行き先は画面の履歴の直前の画面。</summary>
     public string BackText => _main.BackButtonText;
 
     public RelayCommand OpenShopCommand { get; }
 
     /// <summary>
-    /// ショップ名の中クリック：BOOTH のショップのページをブラウザで開く（open.md 136）。左クリックはアプリのショップの画面。
+    /// ショップ名の中クリック：BOOTH のショップのページをブラウザで開く。左クリックはアプリのショップの画面。
     /// 手元だけのショップには BOOTH のページが無いので押せない（中クリックしても何も起きない）
     /// </summary>
     public RelayCommand OpenShopInBoothCommand => _openShopInBooth ??= new RelayCommand(
@@ -223,7 +223,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// 名前・価格・バリエーション・タグ・販売状況・説明文が入れ替わる。画像はその後に続く。
     /// 「BOOTHから」と言うことで、**自分で入れたものは変わらない**ことも同時に伝わる。
     ///
-    /// 「BOOTHから取り直す」だと**ファイルをダウンロードするように読めた**（ユーザ指摘 2026-09-18）。
+    /// 「BOOTHから取り直す」だと**ファイルをダウンロードするように読めた**（ユーザ指摘）。
     /// 取り直すのは商品ページに載っている情報だけなので、そう名乗る
     /// </summary>
     public string RefreshButtonText => IsRefreshing ? "取り直しています…" : "商品情報を取り直す";
@@ -250,7 +250,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     public bool HasRefreshStatus => RefreshStatus.Length > 0;
 
-    // 操作の結果の知らせは、押した欄の下へ出す（2026-10-03 のユーザの方針）。
+    // 操作の結果の知らせは、押した欄の下へ出す（ユーザの方針）。
     // 上の段の RefreshStatus は「取り直す」の結果だけ（ボタンと同じ段なので今のまま）
     /// <summary>IDのコピー・IDを変えるの結果（IDの行の下）。</summary>
     public AreaNotice IdNotice { get; } = new();
@@ -306,7 +306,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             // 何も起きなかったように見えていた（ログには Forget() が残す）。
             // 落ちた事実はログにも残す——画面の1行は消えるが、後から追えるようにしておく
             Core.Diagnostics.AppLog.Error("商品情報の取り直し", exception);
-            // 例外の文はそのまま出さない（英語や内部のパスが混ざる）。見当と次の一手だけ（E5）
+            // 例外の文はそのまま出さない（英語や内部のパスが混ざる）。見当と次の一手だけ
             RunOnUiThread(() => RefreshStatus = $"取り直せませんでした。{Core.Services.FailureText.Cause(exception)}");
         }
         finally
@@ -322,7 +322,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// <summary>「対応アバターを足す」の候補。既に宣言されているものは出さない。共通素体は「（共通素体）」を添えて混ぜる。</summary>
     public IReadOnlyList<string> SupportSuggestions { get; private set; } = [];
 
-    /// <summary>候補に出した名前から登録簿のIDを引く（U18：候補の頭に絵を出すため）。</summary>
+    /// <summary>候補に出した名前から登録簿のIDを引く（候補の頭に絵を出すため）。</summary>
     private Dictionary<string, string> _avatarIdsByName = new(StringComparer.CurrentCulture);
 
     private Dictionary<string, Controls.SuggestInfo> _supportSuggestInfo = new(StringComparer.CurrentCultureIgnoreCase);
@@ -333,14 +333,14 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public IReadOnlyList<string> SupportGroupHeadings => AvatarSuggestionText.Headings;
 
     /// <summary>
-    /// 「対応アバターを足す」の候補の頭に出す絵（U18）。持っていれば商品の1枚目、持っていなければ控えの1枚。
+    /// 「対応アバターを足す」の候補の頭に出す絵。持っていれば商品の1枚目、持っていなければ控えの1枚。
     /// 似た名前のアバターを名前だけで選ぶと取り違える。
     /// 共通素体の行は素体の絵（<see cref="AvatarBaseIcons"/>）。素体かは確定の時と同じ表で先に見る（同じ名前のアバターと取り違えない）
     /// </summary>
     public Func<string, System.Windows.Media.ImageSource?> AvatarIconSelector => name => SupportIconOf(name, _thumbnails.LoadForTile);
 
     /// <summary>
-    /// その候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。
+    /// その候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。
     /// 乗せた時に初めて読む。場所の決め方は頭の絵と同じ1つ
     /// </summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> AvatarHoverIconSelector => (name, onLoaded) =>
@@ -354,7 +354,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// <summary>アバター1体の絵（商品IDから）。編集の画面のバリエーションの対応を足す欄の候補が、同じ絵を使う。</summary>
     public System.Windows.Media.ImageSource? AvatarIconOf(string avatarItemId) => AvatarIcon(avatarItemId, _thumbnails.LoadForTile);
 
-    /// <summary>アバター1体の絵に乗せた時の大きな絵（編集の画面の同じ欄。ユーザ判断 2026-11-20）。乗せた時に初めて読む</summary>
+    /// <summary>アバター1体の絵に乗せた時の大きな絵（編集の画面の同じ欄。ユーザ判断）。乗せた時に初めて読む</summary>
     public System.Windows.Media.ImageSource? AvatarHoverIconOf(string avatarItemId, Action onLoaded)
         => AvatarIcon(avatarItemId, path => _thumbnails.PeekForCard(path, onLoaded));
 
@@ -362,7 +362,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public System.Windows.Media.ImageSource? BaseIconOf(string baseName)
         => AvatarBaseIcons.Load(_services, baseName, _main.Search.FindItem, _thumbnails.LoadForTile);
 
-    /// <summary>共通素体の絵に乗せた時の大きな絵（編集の画面の同じ欄。ユーザ判断 2026-11-20）。乗せた時に初めて読む</summary>
+    /// <summary>共通素体の絵に乗せた時の大きな絵（編集の画面の同じ欄。ユーザ判断）。乗せた時に初めて読む</summary>
     public System.Windows.Media.ImageSource? BaseHoverIconOf(string baseName, Action onLoaded)
         => AvatarBaseIcons.Load(_services, baseName, _main.Search.FindItem, path => _thumbnails.PeekForCard(path, onLoaded));
 
@@ -407,7 +407,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public RelayCommand EditCommand { get; }
 
     /// <summary>
-    /// 取り込みの③（対応アバターの検出）がまだで、直す操作を塞いでいるか（U8・U10）。
+    /// 取り込みの③（対応アバターの検出）がまだで、直す操作を塞いでいるか。
     /// 検出の途中で対応アバターや画像を直すと、検出の書き込みと取り合いになる
     /// </summary>
     public bool IsEditLocked => _main.IsAwaitingDetection(Item.Id);
@@ -417,7 +417,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public string EditButtonTip => IsEditLocked ? EditLockText : "カテゴリ・ユーザータグ・属性などを直す画面を開きます";
 
     /// <summary>
-    /// 画面内検索（U20）。畳んだ説明の中に一致があれば開いて見せる（ユーザ判断）。
+    /// 画面内検索。畳んだ説明の中に一致があれば開いて見せる（ユーザ判断）。
     /// 畳んだ中身は画面に作られていないので、開かないと探しようがない。開いたものは開いたままにする
     /// （閉じ直すと、印を付けた場所が消える）
     /// </summary>
@@ -467,19 +467,19 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public bool ShowsUseActions { get; }
 
     /// <summary>
-    /// フォルダビューの右側に組み込んだとき（ユーザ判断 2026-09-13：商品ページをそのまま右に組み込む）。
+    /// フォルダビューの右側に組み込んだとき（ユーザ判断：商品ページをそのまま右に組み込む）。
     /// 戻るを隠し、左右の列を幅に合わせる（改変の画面に改変の画面を組み込んだのと同じ）。
     /// </summary>
     public bool IsEmbedded { get; init; }
 
-    /// <summary>戻るを出すか（V2）。組み込みのときと、戻る先が無いときは出さない。</summary>
+    /// <summary>戻るを出すか。組み込みのときと、戻る先が無いときは出さない。</summary>
     public bool ShowsBack => !IsEmbedded && _main.CanGoBack;
 
     /// <summary>本文の幅の下限。これより狭い入れ物では、本文が横に送れる。</summary>
     /// <remarks>
-    /// 単独の画面では、左の列の最小（260。2026-11-20 までは 460）＋右の列の最小320＋余白と内側の余白80。
+    /// 単独の画面では、左の列の最小（260）＋右の列の最小320＋余白と内側の余白80。
     /// 覚えた左の幅（既定660・最大1100）で下限を決めていたときは、窓が狭いと右が約130pxまで潰れた。
-    /// 今は覚えた幅を窓に合わせて頭打ちにする（PaneGrid）ので、下限は縮めきった形で決める（点検 2026-09-23）
+    /// 今は覚えた幅を窓に合わせて頭打ちにする（PaneGrid）ので、下限は縮めきった形で決める
     /// </remarks>
     public double BodyMinWidth => MinBodyWidth(IsEmbedded, LeftPane.MinPixels);
 
@@ -489,7 +489,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// 縮められる所まで縮めずに横へ送らせることになる。
     /// 前は 0（下限なし）にしていた。列の最小の合計より狭い入れ物では、列は最小の幅のまま入れ物からはみ出し、
     /// 横に送る棒も出ないので、右の列（名前・価格・ローカルファイル）が切れたまま届かなかった。
-    /// 改変の詳細で入れた直し（<see cref="ModificationViewModel.MinBodyWidth"/>）と同じ考え方（2026-09-30）。
+    /// 改変の詳細で入れた直し（<see cref="ModificationViewModel.MinBodyWidth"/>）と同じ考え方。
     /// 単独の画面の 400 は前からの値（右の最小と余白に、40 のゆとり）。
     /// </summary>
     internal static double MinBodyWidth(bool embedded, double leftMin) => leftMin + (embedded ? 320 + 40 : 400);
@@ -497,8 +497,8 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private PaneColumn? _leftPane;
 
     /// <summary>
-    /// 左の列（ギャラリーと説明）。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。
-    /// フォルダビューに組み込んだときも動かせる（ユーザ指示 2026-09-14：前は決め打ちの割合で動かせなかった）。
+    /// 左の列（ギャラリーと説明）。ドラッグで幅を変えられる（ユーザ判断）。
+    /// フォルダビューに組み込んだときも動かせる（ユーザ指示：前は決め打ちの割合で動かせなかった）。
     /// 右側は窓より狭いので、組み込んだときは別の鍵（既定と範囲が小さい）で覚える
     /// </summary>
     public PaneColumn LeftPane => _leftPane ??= CreateLeftPane();
@@ -524,7 +524,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private void ReplaceSelf(ItemRecord? updated, string? awayText = null)
     {
         // 検索の一覧は読み込んだ写しを持っている。取り直し・フォルダの登録を外す・外したファイルを戻すの結果は、
-        // 知らせないと全件の読み直しまでカードと所持・容量の絞り込みに出なかった（点検 2026-09-29）。
+        // 知らせないと全件の読み直しまでカードと所持・容量の絞り込みに出ない。
         // ここは開き直すどの道も通るので、1か所で知らせる。消えた商品は、呼ぶ側が全件を読み直してある
         if (updated is not null)
         {
@@ -577,7 +577,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public RelayCommand SetRoleOtherCommand { get; }
 
     /// <summary>
-    /// お気に入りの星（U21）。以前は検索のカードでしか付けられなかった。
+    /// お気に入りの星。
     /// 保存は検索のカードと同じ道（お気に入りの項目だけを書く）なので、その間の取り込みや検出の書き込みを潰さない。
     /// </summary>
     public bool IsFavorite => Item.Local.IsFavorite;
@@ -610,7 +610,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     }
 
     /// <summary>
-    /// 対応アバターの札から、そのアバターを開く（U13・ユーザ判断）。
+    /// 対応アバターの札から、そのアバターを開く（ユーザ判断）。
     /// 手元に持っていればその商品ページ（戻るとこの商品へ）、持っていなければアバター画面でそのアバターを選んだ状態。
     /// 外の BOOTH へは飛ばさない（作者名からショップへ行くのと同じく、アプリの中で完結させる）。
     /// </summary>
@@ -649,7 +649,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     public RelayCommand AddToModificationCommand { get; }
 
-    /// <summary>見つからないファイルの札から、取り込みへ（動線の点検 D7）。移した先のフォルダを取り込むと付け直す。</summary>
+    /// <summary>見つからないファイルの札から、取り込みへ。移した先のフォルダを取り込むと付け直す。</summary>
     public RelayCommand ShowImportCommand => _main.ShowImportCommand;
 
     public RelayCommand OpenModificationCommand { get; }
@@ -691,10 +691,10 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     public RelayCommand DetachFileCommand { get; }
 
-    /// <summary>灰色の行（外したファイル）をこの商品に戻す（ユーザ判断 2026-09-12）。</summary>
+    /// <summary>灰色の行（外したファイル）をこの商品に戻す（ユーザ判断）。</summary>
     public RelayCommand ReattachFileCommand { get; }
 
-    /// <summary>古い版の行を記録から消す（2026-10-05・点検の8）。</summary>
+    /// <summary>古い版の行を記録から消す。</summary>
     public RelayCommand ForgetOldVersionCommand { get; }
 
     /// <summary>
@@ -764,7 +764,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// 何が移って何が移らないかは、下見の画面で全部出してから押させる。
     /// </summary>
     /// <param name="search">開いてすぐ自動検索を始めるか（商品ページの「同じ商品をBOOTHで探す」）。</param>
-    /// <param name="prefillToId">窓の欄に先に入れておく移す先のID（通知の「もう一度操作する」・open 145）。下見はまだ取らない。</param>
+    /// <param name="prefillToId">窓の欄に先に入れておく移す先のID（通知の「もう一度操作する」）。下見はまだ取らない。</param>
     internal async Task ChangeIdAsync(bool search = false, string? prefillToId = null)
     {
         var model = new ChangeItemIdDialogViewModel(_services, Item.Id, Item.DisplayName, ReplacementClues.From(Item));
@@ -830,7 +830,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             return;
         }
 
-        // ほかの商品にも付けている（両方に付けた）ファイルは未確定に戻らない（plan 27・shared-files.md）。行き先を言い分ける。
+        // ほかの商品にも付けている（両方に付けた）ファイルは未確定に戻らない（shared-files.md）。行き先を言い分ける。
         // 持ち主は検索の写しで見る（画面のスレッドで取り出す。命令は錠の中の今の値でもう一度見る）
         var otherHolders = _main.Search.SnapshotItems()
             .Where(other => other.Id != Item.Id && other.Local.AttachedFiles.Any(
@@ -857,7 +857,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         if (LocalFiles.Count(file => !file.IsDetached && !file.IsOldVersion) == 1 && LocalFolders.Count == 0)
         {
             // 「はい／いいえ」は本文と対応を覚えないと押せない。ボタンに何が起きるかを名乗らせる（ユーザ指示）。
-            // **非表示で残すのを勧め、削除は特別な操作にする**（ユーザ判断 2026-09-12）——残せば外した印も残り、
+            // **非表示で残すのを勧め、削除は特別な操作にする**（ユーザ判断）——残せば外した印も残り、
             // 次の取り込みで同じ商品が作り直されない。削除すると印も消え、再取り込みの対象になる
             var choice = Views.ChoiceDialog.Ask(
                 "商品を残しますか",
@@ -939,7 +939,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private static bool s_variationsExpanded = true;
 
     /// <summary>
-    /// バリエーションの欄を開いているか（ユーザ判断 2026-09-27：「アイテムのバリエーションは折り畳めるべき」）。
+    /// バリエーションの欄を開いているか（ユーザ判断：「アイテムのバリエーションは折り畳めるべき」）。
     /// 種類の多い商品では欄が縦に長く伸び、下の対応アバターや属性まで遠くなる。
     /// 商品を移っても保つ（アプリを閉じるまで。ローカルファイル・編集画面の購入した欄と同じ）
     /// </summary>
@@ -959,7 +959,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     /// <summary>
     /// 欄を開閉する三角の、読み上げ・自動操作での名前。**押すと起きることを言う**（「すべて折りたたむ／すべて開く」と同じ）。
-    /// 前は開いていても閉じていても「バリエーションを開く」で、開いている欄で読むと逆の意味になった（ユーザ判断 2026-09-30）。
+    /// 前は開いていても閉じていても「バリエーションを開く」で、開いている欄で読むと逆の意味になった（ユーザ判断）。
     /// 開閉そのものは、切り替えのボタンの入・切としても出ている（入＝開いている）
     /// </summary>
     public string VariationsToggleName => ToggleName("バリエーション", IsVariationsExpanded);
@@ -1031,7 +1031,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     /// <summary>
     /// BOOTHで見つからなくなった商品（販売終了の印。一度も取れていない物も）。作者が消して新しいIDで出し直したことがあるので、
-    /// 探す道（「同じ商品をBOOTHで探す」→「IDを変える」の自動検索）を添える（ユーザ判断 2026-10-06）。
+    /// 探す道（「同じ商品をBOOTHで探す」→「IDを変える」の自動検索）を添える（ユーザ判断）。
     /// **仮IDの商品には出さない**：もともとBOOTHに無い物として登録していて「見つからなくなった」のではない。
     /// 本物のIDを探すなら「IDを変える」の窓に同じ自動検索がある
     /// </summary>
@@ -1061,7 +1061,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private ChipStrip<string>? _tagStrip;
 
     /// <summary>
-    /// 並べるタグの札（ユーザ指示 2026-09-12：多い商品を開くのが遅い）。畳んでいる間は作らず、
+    /// 並べるタグの札（ユーザ指示：多い商品を開くのが遅い）。畳んでいる間は作らず、
     /// 多い商品は最初の一部と「残り n 件を表示」だけ。作った札は隠すだけで捨てない（<see cref="ChipStrip{TSource}"/>）。
     /// BOOTHのタグはこの画面を開いている間は変わらないので、最初に見られたときに1回だけ組む
     /// </summary>
@@ -1080,7 +1080,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     }
 
     /// <summary>
-    /// BOOTHのタグを開いているか（ユーザ指示 2026-09-12：多過ぎる商品があるので畳める）。
+    /// BOOTHのタグを開いているか（ユーザ指示：多過ぎる商品があるので畳める）。
     /// 商品ページと編集画面で共通で、商品を移っても保つ（<see cref="SectionFolds"/>）。
     /// </summary>
     public bool IsBoothTagsExpanded
@@ -1106,7 +1106,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private IReadOnlyList<string>? _userTagChips;
 
     /// <summary>
-    /// ユーザータグの札（メモ3-③・ユーザ判断 2026-10-02「商品ページでは既定で全て出す」）。前は大分類だけで、小分類は持っていても出していなかった。
+    /// ユーザータグの札（ユーザ判断「商品ページでは既定で全て出す」）。前は大分類だけで、小分類は持っていても出していなかった。
     /// 札は「大分類 / 小分類」の1枚にし、小分類の無い大分類は大分類だけ（おすすめで決めた。1枚の札だけで、どの大分類の小分類かが読める）
     /// </summary>
     public IReadOnlyList<string> UserTagChips => _userTagChips ??= UserTagLabels(Item.Local.UserTags);
@@ -1121,7 +1121,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public string UserTagsCountText => $"（{UserTagChips.Count}）";
 
     /// <summary>
-    /// ユーザータグの欄を開いているか（メモ3-③：BOOTHのタグと揃えて畳める。既定は開く）。
+    /// ユーザータグの欄を開いているか（BOOTHのタグと揃えて畳める。既定は開く）。
     /// 開け閉めは BOOTH のタグと同じく、商品ページと編集画面で共通にし、商品を移っても保つ（<see cref="SectionFolds"/>）
     /// </summary>
     public bool IsUserTagsExpanded
@@ -1138,7 +1138,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     }
 
     /// <summary>
-    /// 属性の欄を開いているか（ユーザ指示 2026-10-06：ほかの欄と同じ三角で畳める。既定は開く）。
+    /// 属性の欄を開いているか（ユーザ指示：ほかの欄と同じ三角で畳める。既定は開く）。
     /// 開け閉めはユーザータグと同じく、商品を移っても保つ（<see cref="SectionFolds"/>）
     /// </summary>
     public bool IsAttributesExpanded
@@ -1172,14 +1172,14 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// 1つずつ押さずにまとめて畳む／開く。
     ///
     /// 見出しだけ見て目当てを探したい場面と、通して読みたい場面の両方がある。
-    /// いま1つでも開いていれば「すべて畳む」、全部畳んでいれば「すべて広げる」（「開く」は「Unityを開く」と取り違える。ユーザ判断 2026-11-03）。
+    /// いま1つでも開いていれば「すべて畳む」、全部畳んでいれば「すべて広げる」（「開く」は「Unityを開く」と取り違える。ユーザ判断）。
     /// </summary>
     public RelayCommand ToggleAllSectionsCommand { get; }
 
     /// <summary>見出しを押して1つだけ畳む／開く。</summary>
     public RelayCommand ToggleSectionCommand { get; }
 
-    /// <summary>見出しの右クリック「段落をコピー」。見出しの文字と本文を改行でつないで写す（ユーザ指示 2026-11-18）。</summary>
+    /// <summary>見出しの右クリック「段落をコピー」。見出しの文字と本文を改行でつないで写す（ユーザ指示）。</summary>
     public RelayCommand CopySectionCommand { get; }
 
     public string ToggleAllSectionsText => Sections.Any(section => section.IsOpen)
@@ -1214,7 +1214,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private MemoAutoSave<string>? _memoSave;
 
     /// <summary>
-    /// 商品のメモ。**ここで書けて、押さずに残る**（ユーザ判断 2026-09-20・I9）。
+    /// 商品のメモ。**ここで書けて、押さずに残る**（ユーザ判断）。
     /// 前は編集画面でしか書けず、しかもそこだけ「保存して次へ」で書く手動保存で、
     /// ほかのメモ（分類・属性・アバター・改変・ショップ）と作法が違っていた。
     /// 編集画面の中に入れているときは出さない（同じ物を2か所で書かせない）。
@@ -1237,7 +1237,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     }
 
     /// <summary>
-    /// 保存できているかを出す（ユーザ判断 2026-09-20・I10）。押さずに書く欄は、
+    /// 保存できているかを出す（ユーザ判断）。押さずに書く欄は、
     /// **書けたのかどうかが画面から分からない**（0.8 秒待つので、打ってすぐ閉じると落ちる）。
     /// </summary>
     public string MemoSaveText
@@ -1301,12 +1301,12 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     /// <summary>
     /// メモの自動保存の待ちの差し替え（試験。最初に打つ前に入れる）。0.8 秒の待ちのままだと、混んだ PC では API の書き込みを
-    /// 待つ間に切れて先に書き終え、「打っている途中」を確かめられなかった（2026-12-03・CPU を混ませて 200 回中 4〜11 回）
+    /// 待つ間に切れて先に書き終え、「打っている途中」を確かめられなかった（CPU を混ませると 200 回中 4〜11 回）
     /// </summary>
     internal TimeSpan? MemoSaveWaitForTest { get; set; }
 
     /// <summary>
-    /// この商品が外（外から使う API）で書き換わった。開き直して今の値を映す（点検37：前はお気に入り・メモなどが古いまま残った）。
+    /// この商品が外（外から使う API）で書き換わった。開き直して今の値を映す（前はお気に入り・メモなどが古いまま残った）。
     /// メモを打っている途中なら、打った分を消さないよう、書き終えるまで待ってから開き直す
     /// </summary>
     internal void NoteChangedOutside(ItemRecord updated)
@@ -1344,7 +1344,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     /// <summary>
     /// 同じ中身が複数箇所にある物があるか。件数と容量の数え方の注釈（「同じ中身のファイルは1件として…」）は、
-    /// 数え方が見た目と食い違う商品でだけ出す（重複の無い商品では常に出ていて、読んでも何も分からなかった。Gemini のレビュー P2・2026-12-11）
+    /// 数え方が見た目と食い違う商品でだけ出す（重複の無い商品では常に出ていて、読んでも何も分からない）
     /// </summary>
     public bool HasDuplicateFiles => Item.Local.OwnedFiles.Any(file => file.Paths.Count > 1);
 
@@ -1361,7 +1361,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         }
     }
 
-    // 無いときの印は、すぐ上の入手日と同じ「—」にそろえる（並ぶ3行で記号が割れないように。ユーザ判断 2026-11-10）
+    // 無いときの印は、すぐ上の入手日と同じ「—」にそろえる（並ぶ3行で記号が割れないように。ユーザ判断）
     public string LastFetchedText => Item.Local.LastFetchedAt is null
         ? Core.Models.DisplayText.NoDate
         : Item.Local.LastFetchedAt.Value.ToString("yyyy-MM-dd");
@@ -1377,7 +1377,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private bool _isTogglingNotify;
 
     /// <summary>
-    /// 「更新通知」のチェックで切り替える（ユーザ判断 2026-10-04・メモ27-④「商品ページから更新通知は変更できて良い」）。
+    /// 「更新通知」のチェックで切り替える（ユーザ判断-④「商品ページから更新通知は変更できて良い」）。
     /// 前は見せるだけで、変えるには編集画面を開く必要があった。書くのは編集画面と同じ命令で、持ち主はこの項目だけ。
     /// 押した結果の知らせは出さない（チェックの状態で分かる）
     /// </summary>
@@ -1420,8 +1420,8 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     private RelayCommand? _toggleHidden;
 
     /// <summary>
-    /// 「非表示」のチェックで、非表示にする・解除する（ユーザ判断 2026-09-27・動線の洗い出し C5、
-    /// チェック1つにしたのは 2026-09-28）。
+    /// 「非表示」のチェックで、非表示にする・解除する（ユーザ判断、
+    /// チェック1つにした）。
     /// 状態のすぐ横で戻せるので、カードの右クリックのような「元に戻す」の帯は出さない
     /// </summary>
     public RelayCommand ToggleHiddenCommand => _toggleHidden ??= new RelayCommand(() => ToggleHiddenAsync().Forget());
@@ -1430,7 +1430,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
 
     private async Task ToggleHiddenAsync()
     {
-        // 反転の値は保存し終えた後の Item から作るので、保存中の2回目は同じ値を書いてしまう（点検 2026-09-28）。
+        // 反転の値は保存し終えた後の Item から作るので、保存中の2回目は同じ値を書いてしまう。
         // 受けなかった2回目もチェックの見た目は動くので、知らせ直して今の値に戻す
         if (_isTogglingHidden)
         {
@@ -1556,14 +1556,14 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         }
     }
 
-    // ---- 説明文の右クリック（計画 29）----
+    // ---- 説明文の右クリック----
 
     bool ITextMenuHost.IsInLibrary(string itemId) => _services.Store.Items.Exists(itemId);
 
     void ITextMenuHost.OpenItem(string itemId) => OpenLinkedItemAsync(itemId).Forget();
 
     /// <summary>
-    /// 説明文から見つけた商品を、貼り付けたときと同じ一覧の窓に並べて登録する（計画 26 の道。1件ずつ門を通し、人が押した優先度は命令の入口で掛かる）。
+    /// 説明文から見つけた商品を、貼り付けたときと同じ一覧の窓に並べて登録する（1件ずつ門を通し、人が押した優先度は命令の入口で掛かる）。
     /// </summary>
     void ITextMenuHost.RegisterItems(IReadOnlyList<string> itemIds) => _main.ChooseFoundItemsToRegisterAsync(itemIds).Forget();
 

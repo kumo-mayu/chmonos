@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 新しい版の知らせ（ユーザ判断 2026-10-08・`docs/spec/data-format.md`「新しい版の確認」）。
+/// 新しい版の知らせ（ユーザ判断・`docs/spec/data-format.md`「新しい版の確認」）。
 /// 起動の後に裏で1日1回まで GitHub に聞き、自分より新しい版があれば下の帯で知らせる。
 /// </summary>
 public sealed partial class MainViewModel

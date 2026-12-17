@@ -9,10 +9,10 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>編集画面：書きかけ（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>編集画面：書きかけ（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class EditViewModel
 {
-    // ---- 書きかけ（ユーザ判断 2026-09-12） ----
+    // ---- 書きかけ（ユーザ判断） ----
     //
     // 保存せずに商品を離れたとき（スキップ・前へ・帯で飛ぶ・別の画面へ移る・閉じる）の入力を、
     // 変えた項目だけ控える。控えはアプリに1つの置き場（EditDraftStore）にあり、保存したら消える
@@ -36,7 +36,7 @@ public sealed partial class EditViewModel
         var changed = LocalFields.Changed(_baseline, current, LocalOwners.EditScreen);
         var files = ChangedFileVariations();
 
-        // 決める前の打ちかけも控える（I4）。ほかが変わっていなくても、打ちかけがあれば書きかけとして残す
+        // 決める前の打ちかけも控える。ほかが変わっていなくても、打ちかけがあれば書きかけとして残す
         var draft = new EditDraft
         {
             Local = current,

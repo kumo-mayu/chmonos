@@ -28,7 +28,7 @@ public sealed class VideoRow : ViewModelBase
 }
 
 /// <summary>
-/// 商品ページ：商品説明を畳む・動画の欄（ユーザ指示 2026-09-14）。
+/// 商品ページ：商品説明を畳む・動画の欄（ユーザ指示）。
 /// </summary>
 public sealed partial class ItemViewModel
 {

@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 商品ページの上の帯：使っている商品に新しい版が出たら促す（<c>docs/spec/used-updates.md</c>・ユーザ判断 2026-11-06）。
+/// 商品ページの上の帯：使っている商品に新しい版が出たら促す（<c>docs/spec/used-updates.md</c>・ユーザ判断）。
 /// 出すのは、中身の更新の控えがあり（確認していない・新しいファイルを取り込んでいない）、改変か Unity のプロジェクトで使っている商品だけ。
 /// 使っているかは見張り（<see cref="Services.UsedItemsWatch"/>）が裏で調べるので、答えが変わったら出し直す。
 /// </summary>
@@ -51,7 +51,7 @@ public sealed partial class ItemViewModel
 
     public bool HasUpdateHistorySection => UpdateHistorySection() is not null;
 
-    /// <summary>「確認した」：この商品では促しを消す。改変の行の札は改変ごとに確認する（ユーザ判断 2026-11-09）。</summary>
+    /// <summary>「確認した」：この商品では促しを消す。改変の行の札は改変ごとに確認する（ユーザ判断）。</summary>
     public RelayCommand CheckContentUpdateCommand => _checkContentUpdate ??= new RelayCommand(
         () => CheckContentUpdateAsync().Forget(),
         () => ShowsUsedUpdateBar && !IsEditLocked);

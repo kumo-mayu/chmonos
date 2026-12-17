@@ -6,7 +6,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 「変換扱い」の欄（<c>docs/spec/conversion.md</c>「画面」）。商品を変換ツールのプロファイルとして扱うかと、中のプロファイルごとのつなぎ先を、人が決める・確かめる。
-/// 商品ページとアバターの管理の「変換」で同じ部品を使う（ユーザ判断 2026-11-09「商品ページの欄を使い回す」）。
+/// 商品ページとアバターの管理の「変換」で同じ部品を使う（ユーザ判断「商品ページの欄を使い回す」）。
 /// 書き込みは持ち主（画面）に渡す命令の道を通す：持ち主ごとに、書いた後の読み直しと知らせ方が違う（商品ページは対応アバターも組み直す）。
 /// 変換経由の計算は確認したつなぎ先だけを使う（既定）ので、ここで確かめるまで衣装の「変換経由」は出ない。
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class ItemConversionEditor : ViewModelBase
 
     /// <summary>
     /// 欄を出すか。プロファイルのファイルを持っている商品と、変換扱いを既に持っている商品だけ
-    /// （ユーザ判断 2026-11-06：手元にプロファイルが無いと意味を成さない。ほとんどの商品には要らない欄）。
+    /// （ユーザ判断：手元にプロファイルが無いと意味を成さない。ほとんどの商品には要らない欄）。
     /// </summary>
     public bool ShowsConversion { get; private set; }
 
@@ -88,7 +88,7 @@ public sealed class ItemConversionEditor : ViewModelBase
     public IReadOnlyList<ConversionTargetRow> Rows => _rows;
 
     /// <summary>
-    /// 行は1つの一覧を持ち回し、書いた後の読み直しでは中身の変わらない行を同じ物のまま残す（ユーザ判断 2026-11-20・③：
+    /// 行は1つの一覧を持ち回し、書いた後の読み直しでは中身の変わらない行を同じ物のまま残す（ユーザ判断・③：
     /// プロファイル数百の商品で、1つ確認済みにするたびに全部の行を作り直していた。画面は残った行の部品を作り直さない）
     /// </summary>
     private readonly System.Collections.ObjectModel.ObservableCollection<ConversionTargetRow> _rows = [];
@@ -96,7 +96,7 @@ public sealed class ItemConversionEditor : ViewModelBase
     /// <summary>
     /// 近ごろ行を作った商品とその行（2つまで）。今の商品と同じ商品の控えだけを使い回し、別の商品へ替えたら一覧は空けてから作る。
     /// 2つ持つのは、アバターの管理で書いた後に左の一覧を差し替える間、ListBox が一度先頭の別の商品を選んでから元の商品へ戻るため
-    /// （1つだけだと、その間に控えが別の商品の物になり、400行を全部作り直していた。2026-11-20 に測った）
+    /// （1つだけだと、その間に控えが別の商品の物になり、400行を全部作り直すことになる）
     /// </summary>
     private readonly List<(string ItemId, List<ConversionTargetRow> Rows)> _recentRows = [];
 
@@ -189,7 +189,7 @@ public sealed class ItemConversionEditor : ViewModelBase
         _thumbnails is { } thumbnails ? TargetIconOf(text, thumbnails.LoadForTile) : null;
 
     /// <summary>
-    /// つなぎ先の候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。乗せた時に初めて読む。
+    /// つなぎ先の候補の頭の絵に乗せた時の大きな絵（ユーザ判断・①）。乗せた時に初めて読む。
     /// 同じ部品なので商品ページの欄にも出る（つなぎ先の札の絵と同じ扱い）
     /// </summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> TargetHoverIconSelector => (text, onLoaded) =>
@@ -246,7 +246,7 @@ public sealed class ItemConversionEditor : ViewModelBase
                 : target.AvatarItemId is { } id ? names.TryGetValue(id, out var name) ? name : id : string.Empty;
 
         // 札に乗せたときの絵：アバターはその商品の絵、共通素体は素体の絵（付けた画像 → 素体の商品の1枚目。AvatarBaseIcons）。
-        // 前は素体の商品が無いと仲間のアバターの1体目を出していたが、素体の絵の決め方は1つにする（152 の続き）。どちらも無ければ絵は出さない
+        // 前は素体の商品が無いと仲間のアバターの1体目を出していたが、素体の絵の決め方は1つにする。どちらも無ければ絵は出さない
         Func<System.Windows.Media.ImageSource?>? IconFactory(ConversionTarget target)
         {
             if (_thumbnails is not { } thumbnails)
@@ -259,7 +259,7 @@ public sealed class ItemConversionEditor : ViewModelBase
                 : target.AvatarItemId is { } id ? () => AvatarIcon(id, thumbnails.LoadForCard) : null;
         }
 
-        // 札の頭の小さな絵（ユーザ判断 2026-11-20・②）。左の組の行と同じ読み方・控え・絵が無い時の升（ConversionEndIcon）。
+        // 札の頭の小さな絵（ユーザ判断・②）。左の組の行と同じ読み方・控え・絵が無い時の升（ConversionEndIcon）。
         // 場所は描いた行で初めて探す（行は見える分だけ作る・③）。素体の頭の字は「（共通素体）」を添える前の名前から
         ConversionEndIcon? EndIcon(ConversionTarget target, string name)
             => target.BaseName is { } baseName
@@ -276,7 +276,7 @@ public sealed class ItemConversionEditor : ViewModelBase
                 .ToDictionary(group => group.Key, group => SourceText(group.ToList()), StringComparer.OrdinalIgnoreCase)
             : [];
 
-        // 推した理由（アバターの管理の「変換」だけ・ユーザ判断 2026-11-09）。見回りと同じ推し方をその場で回し、手掛かりを文にする
+        // 推した理由（アバターの管理の「変換」だけ・ユーザ判断）。見回りと同じ推し方をその場で回し、手掛かりを文にする
         var suggestions = ShowsReasons && item is not null
             ? ConversionInference.Suggest(item, profiles, registry, AvatarCompatibilityIndex.For(registry),
                 _findItem is { } find ? _services.Conversion.FbxAvatarsOf(item, _services.Conversion.FbxIndex(registry, find)) : null)
@@ -354,7 +354,7 @@ public sealed class ItemConversionEditor : ViewModelBase
         ApplyRows(item?.Id, rows);
         UnconfirmedTargets = targets.Where(target => !target.Confirmed).ToList();
 
-        // 外したつなぎ先は、畳んだ一覧に出して戻せるようにする（ユーザ判断 2026-11-09。対応アバターの「消したもの」と同じ形）
+        // 外したつなぎ先は、畳んだ一覧に出して戻せるようにする（ユーザ判断。対応アバターの「消したもの」と同じ形）
         RejectedRows = (setting?.Targets ?? [])
             .Where(target => target.Rejected && !target.IsEmpty)
             .Select(target => new RejectedConversionRow
@@ -380,7 +380,7 @@ public sealed class ItemConversionEditor : ViewModelBase
             .ToDictionary(name => $"{name}（共通素体）", name => name, StringComparer.CurrentCultureIgnoreCase);
 
         // 候補の群（所持アバター／共通素体／未所持アバター）・呼び方・絵は、商品ページの「対応アバターを追加」の欄と同じ作り
-        // （ユーザ指示 2026-11-18「変換のアバターや共通素体を探す入力欄もそれぞれのアイコンを表示する形が良い」）。並びは欄が群の順に寄せる
+        // （ユーザ指示「変換のアバターや共通素体を探す入力欄もそれぞれのアイコンを表示する形が良い」）。並びは欄が群の順に寄せる
         _avatarIdsBySuggestion = new Dictionary<string, string>(StringComparer.CurrentCultureIgnoreCase);
         _targetInfo = new Dictionary<string, Controls.SuggestInfo>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var entry in registry.Entries.Where(AvatarService.IsAvatar))
@@ -410,13 +410,13 @@ public sealed class ItemConversionEditor : ViewModelBase
     }
 
     /// <summary>
-    /// 推した理由を行の下に出すか（アバターの管理の「変換」で入れる。ユーザ判断 2026-11-09「こちらの画面には推した理由は出しておきましょう」）。
+    /// 推した理由を行の下に出すか（アバターの管理の「変換」で入れる。ユーザ判断「こちらの画面には推した理由は出しておきましょう」）。
     /// 商品ページでは出さない（1件を見に来た所で、決める材料を並べる画面ではない）。
     /// </summary>
     public bool ShowsReasons { get; init; }
 
     /// <summary>
-    /// つなぎ先の札の右クリックの「開く」（アバターの管理の「変換」だけが渡す。ユーザ判断 2026-11-20「共通素体から共通素体のページに飛べた方が良い」）。
+    /// つなぎ先の札の右クリックの「開く」（アバターの管理の「変換」だけが渡す。ユーザ判断「共通素体から共通素体のページに飛べた方が良い」）。
     /// アバターならアバターの見方、共通素体なら共通素体の見方でそれを選ぶ。商品ページでは渡さず、項目も出さない
     /// （商品ページから移る先はアバターの管理で、1件を見に来た所から画面ごと離れる口は置かない）
     /// </summary>
@@ -504,7 +504,7 @@ public sealed class ItemConversionEditor : ViewModelBase
             : null,
         Direction = DirectionCode(target.Forward, target.Reverse),
 
-        // 向きはふつう中のファイルの名前で決まるので、変える口は右クリックだけに置く（ユーザ判断 2026-11-09「普通は使わない」）
+        // 向きはふつう中のファイルの名前で決まるので、変える口は右クリックだけに置く（ユーザ判断「普通は使わない」）
         SetDirectionCommand = new RelayCommand(
             parameter =>
             {
@@ -623,7 +623,7 @@ public sealed class ConversionTargetRow
     public string ReasonText { get; init; } = string.Empty;
 
     /// <summary>
-    /// プロファイルが入っているファイル（「profile.zip の Profile.unitypackage」。ユーザ指示 2026-11-09：アバターとプロファイルのセット商品で、
+    /// プロファイルが入っているファイル（「profile.zip の Profile.unitypackage」。ユーザ指示：アバターとプロファイルのセット商品で、
     /// アバター扱いと変換扱いのどちらの話か分かりにくかった）。中のファイルから見つからない行は空。
     /// </summary>
     public string SourceText { get; internal set; } = string.Empty;
@@ -636,7 +636,7 @@ public sealed class ConversionTargetRow
     public Func<System.Windows.Media.ImageSource?>? IconFactory { get; init; }
 
     /// <summary>
-    /// 札の頭の小さな絵（ユーザ判断 2026-11-20・②）。左の組の行と同じ物（絵が無ければ頭の字の升）。つなぎ先の無い行は無し。
+    /// 札の頭の小さな絵（ユーザ判断・②）。左の組の行と同じ物（絵が無ければ頭の字の升）。つなぎ先の無い行は無し。
     /// 中身の印（<see cref="Signature"/>）には入れない。端は <see cref="TargetKey"/> が持ち、入れると印を作るたびに全部の行の絵の場所を探す
     /// </summary>
     public ConversionEndIcon? TargetIcon { get; init; }
@@ -674,7 +674,7 @@ public sealed class ConversionTargetRow
     /// </summary>
     public string FileDirection { get; init; } = string.Empty;
 
-    /// <summary>右クリックの項目の字。既定の向きに「（既定）」を添える（2026-11-18 のメモ：どれが既定か分からなかった）。</summary>
+    /// <summary>右クリックの項目の字。既定の向きに「（既定）」を添える（どれが既定か分かるように）。</summary>
     public string ForwardHeader => Header("順方向", "forward");
 
     public string ReverseHeader => Header("逆方向", "reverse");

@@ -14,14 +14,14 @@ using BoothZipInspector;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>商品ページ：Unityへ送る・改変に足す・使った改変（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>商品ページ：Unityへ送る・改変に足す・使った改変（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class ItemViewModel
 {
-    // 送る・改変に足して送る・選択の中身は ItemUnityActions（カードの右クリックと共用。ユーザ指示 2026-09-19）。
+    // 送る・改変に足して送る・選択の中身は ItemUnityActions（カードの右クリックと共用。ユーザ指示）。
     // ここは商品ページの欄の下の1行へ結果を出すだけ
 
     /// <summary>
-    /// 送っている間の進み具合と「中止」を、この欄の1行に出す（E7・E10）。
+    /// 送っている間の進み具合と「中止」を、この欄の1行に出す。
     /// Unity 側の読み込みが長いと、押してから窓が出るまで何も起きていないように見えていた。
     /// </summary>
     private UnitySendUi? _sendUi;
@@ -80,7 +80,7 @@ public sealed partial class ItemViewModel
     {
         const string title = "改変に追加";
 
-        // 使ったファイルは窓で人が選ぶ（メモ26-②）。選ばなければ空のまま。**推定で埋めない**
+        // 使ったファイルは窓で人が選ぶ。選ばなければ空のまま。**推定で埋めない**
         var files = new MemberFilePickViewModel([Item]);
         var model = ModificationPicking.BuildDialog(
             _services,
@@ -105,7 +105,7 @@ public sealed partial class ItemViewModel
         }
 
         // カードの「改変に追加」と同じ道を通す。既に入っている改変には重ねず、足せない改変があればそこで止める
-        // （前は送る道の記録を使い回して重ねていた。Codex の点検 2026-11-03 の2回目）
+        // （送る道の記録を使い回すと重なる）
         var result = await ItemSelectionActions.AddPickedAsync(_services, records, [Item], files);
         if (result.Failed)
         {
@@ -153,7 +153,7 @@ public sealed partial class ItemViewModel
     public string UsedInModificationsEmptyText =>
         "まだどの改変にも入っていません。上の「改変に追加」で残せます。";
 
-    /// <summary>改変の詳細へ。戻るとこの商品へ帰る（見比べに戻ってくる。画面の履歴・U23）。</summary>
+    /// <summary>改変の詳細へ。戻るとこの商品へ帰る（見比べに戻ってくる）。</summary>
     private void OpenModification(UsedInModificationRowViewModel? row)
     {
         if (row is not null)
@@ -224,7 +224,7 @@ public sealed partial class ItemViewModel
             {
                 0 => "Unityが開いていません。開くと送れます。",
                 1 => $"送り先：Unityの「{editors[0].ProjectName ?? "名前不明のプロジェクト"}」",
-                // 窓を名指しして送るので、複数開いていても送るときに選べる（U14）
+                // 窓を名指しして送るので、複数開いていても送るときに選べる
                 _ => $"Unityが {editors.Count} つ開いています。送るときに送り先を選べます。",
             };
         }

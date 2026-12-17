@@ -311,7 +311,7 @@ public sealed partial class EditViewModel
     /// </summary>
     internal const int ConflictsShown = 5;
 
-    /// <summary>ぶつかりの窓の中身（ユーザ判断 2026-11-29：まとめて1つ選ぶ。欄の見出し・ソフトの今の値・あなたの値を並べる）。</summary>
+    /// <summary>ぶつかりの窓の中身（ユーザ判断：まとめて1つ選ぶ。欄の見出し・ソフトの今の値・あなたの値を並べる）。</summary>
     internal static ChoiceRequest ConflictQuestion(
         IReadOnlyList<ExtensionEditConflict> conflicts,
         IReadOnlyList<ExtensionFieldInput> inputs,

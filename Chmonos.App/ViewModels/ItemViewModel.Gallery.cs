@@ -14,7 +14,7 @@ using BoothZipInspector;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>商品ページ：ギャラリー（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>商品ページ：ギャラリー（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class ItemViewModel
 {
     public int OrphanedImageCount => Images.Count(image => image.IsOrphaned);
@@ -70,10 +70,10 @@ public sealed partial class ItemViewModel
     /// </summary>
     public GalleryImage? ThumbnailTile { get; private set; }
 
-    /// <summary>何枚目か。**2枚以上のときだけ出す**（空なら丸ごと隠す。1枚の「1 / 1」や、0枚の文字の無い黒い丸は要らない・U11 と同じ決まり）。</summary>
+    /// <summary>何枚目か。**2枚以上のときだけ出す**（空なら丸ごと隠す。1枚の「1 / 1」や、0枚の文字の無い黒い丸は要らない）。</summary>
     public string GalleryCounter => Images.Count <= 1 ? string.Empty : $"{SelectedIndex + 1} / {Images.Count}";
 
-    /// <summary>画像が1枚も無いとき、大きい絵の所に出す（ユーザ指示 2026-09-14：無いことが分かるようにする）。</summary>
+    /// <summary>画像が1枚も無いとき、大きい絵の所に出す（ユーザ指示：無いことが分かるようにする）。</summary>
     public string GalleryEmptyText => Images.Count > 0 ? string.Empty : "この商品の画像はまだありません。\n「＋」で自分の画像を追加できます。";
 
     /// <summary>サムネイル一覧にマウスを乗せるだけで切り替えるか。設定で変えられる。</summary>
@@ -329,7 +329,7 @@ public sealed partial class ItemViewModel
 
     public bool ShowsImageRoles => true;
 
-    // 右クリックの「サムネイルにする」「指名を外す」を押せないときの理由（項目は出したまま押せなくする・ユーザ判断 2026-10-04）
+    // 右クリックの「サムネイルにする」「指名を外す」を押せないときの理由（項目は出したまま押せなくする・ユーザ判断）
     public string PinDisabledTip => CurrentImage is null ? "画像がありません" : "この画像はもう指名しています";
 
     public string UnpinDisabledTip => CurrentImage is null ? "画像がありません" : "この画像は指名していません";
@@ -606,7 +606,7 @@ public sealed partial class ItemViewModel
         BuildGallery();
 
         // 検索のカードは読み込んだ写しを持っている。知らせないと、消した画像のファイルを指したまま残り、
-        // 足した画像もカードに出なかった（点検 2026-09-29）。フォルダの写しを捨てた後に渡すので、カードは今の画像で作り直る
+        // 足した画像もカードに出ない。フォルダの写しを捨てた後に渡すので、カードは今の画像で作り直る
         _main.Search.NoteItemChanged(reloaded);
 
         if (keepFileName is not null)

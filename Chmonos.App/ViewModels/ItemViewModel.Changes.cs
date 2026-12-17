@@ -16,7 +16,7 @@ public enum ChangePlace
     None,
 }
 
-/// <summary>上の帯に並べる「変わった所」1つ（メモ17⑤）。押すとそこまで流す。</summary>
+/// <summary>上の帯に並べる「変わった所」1つ。押すとそこまで流す。</summary>
 public sealed record ChangeTarget(string Label, ChangeTone Tone, ChangePlace Place, SectionRow? Section = null)
 {
     public bool CanGo => Place != ChangePlace.None;
@@ -25,11 +25,11 @@ public sealed record ChangeTarget(string Label, ChangeTone Tone, ChangePlace Pla
 }
 
 /// <summary>
-/// 商品ページ：BOOTH の商品ページで変わった所の印（メモ7-①・ユーザ判断 2026-10-02）。
+/// 商品ページ：BOOTH の商品ページで変わった所の印（ユーザ判断）。
 ///
 /// 要確認・ショップの「変更あり」から開いても、どこが変わったのかがページの上で分からなかった。
 /// 未読の更新の知らせ（<see cref="Core.Models.NotificationKind.ItemUpdated"/>）の差から、変わった欄の左に色の線と札を付ける。
-/// 足した・消えた行・見出し・バリエーション・名前は帯（地と左の線）で示す（メモ17・ユーザ指示 2026-10-03）。
+/// 足した・消えた行・見出し・バリエーション・名前は帯（地と左の線）で示す（ユーザ指示）。
 /// **印は「既読にする」を押すまで残す**（開いただけで既読にすると、読み終える前に別の画面へ移ったときに印が消える）。
 /// 既読にするのは要確認の画面と同じ命令（<see cref="UiCommand.MarkNotificationsRead"/>）で、ナビの要確認の数も数え直す
 /// </summary>
@@ -49,7 +49,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 上の帯を出しているか。**既読にした後も、このページを開いている間は帯を残す**（「既読にしました」と出す）：
-    /// 帯が消えると、その高さの分だけ本文が一気に上へ動く（ユーザ指示 2026-10-03「画面が一瞬で大きくズレるような動作は避ける」）
+    /// 帯が消えると、その高さの分だけ本文が一気に上へ動く（ユーザ指示「画面が一瞬で大きくズレるような動作は避ける」）
     /// </summary>
     public bool ShowsChangesBar => _changes.HasAny || _changesRead;
 
@@ -71,14 +71,14 @@ public sealed partial class ItemViewModel
 
     public ChangeSlot DescriptionChange => _changes.Description;
 
-    /// <summary>見出しの無い商品の説明文の、変わった行の印（メモ13-②）。見出しのある商品は見出しごと（<see cref="SectionRow.Lines"/>）。</summary>
+    /// <summary>見出しの無い商品の説明文の、変わった行の印。見出しのある商品は見出しごと（<see cref="SectionRow.Lines"/>）。</summary>
     public ChangedLineMarks DescriptionLines { get; private set; } = ChangedLineMarks.None;
 
     /// <summary>上の帯に並べる、変わった所（ページの上から下の順）。</summary>
     public IReadOnlyList<ChangeTarget> ChangeTargets { get; private set; } = [];
 
     /// <summary>
-    /// 上の帯の左の線の色（メモ53②）。変わった所がどれも足しただけなら緑・どれも消しただけなら赤、
+    /// 上の帯の左の線の色。変わった所がどれも足しただけなら緑・どれも消しただけなら赤、
     /// 足したのと消したのが混ざる・値段や名前が変わった・見出しが変わったなら橙（変わった）
     /// </summary>
     public ChangeTone ChangesBarTone => BarTone(ChangeTargets);
@@ -100,7 +100,7 @@ public sealed partial class ItemViewModel
     private RelayCommand? _showChangesInInbox;
 
     /// <summary>
-    /// この商品の更新の知らせを通知の画面で開く（ユーザ指示 2026-10-06：帯から通知へ行く道。カードの「更新あり」と同じ行き先）。
+    /// この商品の更新の知らせを通知の画面で開く（ユーザ指示：帯から通知へ行く道。カードの「更新あり」と同じ行き先）。
     /// 既読にはしない——通知の画面で前と後を見比べてから決めたいときの道なので
     /// </summary>
     public RelayCommand ShowChangesInInboxCommand => _showChangesInInbox ??= new RelayCommand(
@@ -124,7 +124,7 @@ public sealed partial class ItemViewModel
     /// <summary>
     /// この商品の未読の更新を読む。知らせのファイルを読むだけなので、画面から直に引く（書き込みは命令を通す）。
     ///
-    /// **開くときに同期で読む**（メモ17）。前は裏で読んで後から当てていて、上の帯が開いた後に現れ、その高さの分だけ本文を押し下げていた。
+    /// **開くときに同期で読む**。前は裏で読んで後から当てていて、上の帯が開いた後に現れ、その高さの分だけ本文を押し下げていた。
     /// 知らせのファイルは上限200件で、読んだ物は大きさと日時が変わるまで使い回す（<c>JsonFileStore.Load</c>）
     /// </summary>
     private void LoadChanges()

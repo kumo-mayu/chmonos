@@ -5,7 +5,7 @@ using Chmonos.Core.Scanning;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 主画面：アプリを開いている間の監視フォルダの見張り（plan 49・ユーザ判断 2026-11-13
+/// 主画面：アプリを開いている間の監視フォルダの見張り（plan 49・ユーザ判断
 /// 「常時監視自体にオンオフをつけて、そのうえでオンの時は既定で帯を出し、設定から自動取り込みを許可できるようにしよう。
 /// 優先順位は普通の取り込みと同じで良いと思う。」）。決め事は <c>docs/spec/folder-watch.md</c>。
 ///
@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        // 画面のスレッドへ預けた間に監視フォルダを足し引きして張り直していた。前の見張りの物は外したフォルダの物を含みうるので使わない（W4）。
+        // 画面のスレッドへ預けた間に監視フォルダを足し引きして張り直していた。前の見張りの物は外したフォルダの物を含みうるので使わない。
         // 残したフォルダの物も含みうるが、張り直した見張りが控えの後に1回探し直すので、そちらで拾う
         if (!live.IsCurrent(files))
         {
@@ -169,7 +169,7 @@ public sealed partial class MainViewModel
         }
 
         // 落としたときと同じ取り込みの道（優先度も同じ）。押してもいないので展開先は窓で尋ねず、「監視しますか」も聞かない（起動時の自動の取り込みと同じ・G2）。
-        // 在るかを見る間に人が取り込みを始めていたら積まない（W3）
+        // 在るかを見る間に人が取り込みを始めていたら積まない
         var started = await Import.StartWatchedAutoAsync(
             take.Select(file => file.Path).ToList(),
             () => NoteImportQueued(started: true));
@@ -192,7 +192,7 @@ public sealed partial class MainViewModel
 
     internal void ShowLiveNotice(IReadOnlyList<string> paths)
     {
-        // 「知らせなくてよい」と言った顔ぶれのままなら出さない（G16。起動時と同じ）
+        // 「知らせなくてよい」と言った顔ぶれのままなら出さない（起動時と同じ）
         if (paths.Count > 0 && WatchNewDigest(paths) == _services.UiState.DismissedWatchNew)
         {
             return;
@@ -211,7 +211,7 @@ public sealed partial class MainViewModel
     {
         SetLiveNotice(false);
 
-        // 押した時に探し直した物にも、見張りが帯を出す前と同じ書き終わりの確かめを掛ける（W1。取り込み画面のボタンと同じ道の中で掛ける）。
+        // 押した時に探し直した物にも、見張りが帯を出す前と同じ書き終わりの確かめを掛ける（取り込み画面のボタンと同じ道の中で掛ける）。
         // 途中の物は渡さずに残す。書いている間と書き終わりに出来事が来るので、見張りがいつもの道（静けさ・書き終わりの確かめ・取り込み中なら預ける）で拾い直す。
         // ここで探し直しを頼まない：積んだ取り込みが始まる前に探し直すと、今積んだ物でまた帯を出しうる
         var queued = await Import.ImportWatchedNowAsync();

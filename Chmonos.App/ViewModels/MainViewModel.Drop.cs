@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>主画面：落とされた物の振り分け（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>主画面：落とされた物の振り分け（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class MainViewModel
 {
     /// <summary>
@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
     /// **勝手に処理を始めない。**ファイルは取り込みの対象に積むだけで、実行は押してから。
     /// 持っていない商品のURLは、外部への通信を伴うので必ず尋ねる。
     /// </summary>
-    /// <param name="html">ブラウザが置いた CF_HTML（見出しごと）。リンク先の商品をまとめて拾うためだけに使う（計画 26）。</param>
+    /// <param name="html">ブラウザが置いた CF_HTML（見出しごと）。リンク先の商品をまとめて拾うためだけに使う。</param>
     public async Task HandleDropAsync(IReadOnlyList<string>? paths, string? text, bool hasBitmap = false, string? html = null)
     {
         // 判断は Core 側の規則に任せる。画面を立ち上げずに確かめられるようにするため。
@@ -24,14 +24,14 @@ public sealed partial class MainViewModel
         // 商品ページを開いているときだけ規則が変わる。**足す先が決まっているから**——
         // 決まっていない場所で「この商品の画像に足しますか」と聞いても答えられない
         // 編集画面も同じ（ユーザ判断：画像の追加などは商品ページと同等。落とす・貼るも含む）
-        // 未確定の画面でファイルを選んでいるときは、商品ページを「そのファイルの商品ID」として受ける（ユーザ指示 2026-09-17：
+        // 未確定の画面でファイルを選んでいるときは、商品ページを「そのファイルの商品ID」として受ける（ユーザ指示：
         // 前は商品IDの入力欄の上でしか受けず、欄の外に落とすと商品ページへ移っていた）
-        // フォルダビューの右に組み込んだ未確定も同じ規則で受ける（ユーザのメモ 2026-11-18：前は未確定の画面だけを見ていて、
+        // フォルダビューの右に組み込んだ未確定も同じ規則で受ける（ユーザのメモ：前は未確定の画面だけを見ていて、
         // 右でファイルを選んでいてもブラウザから落とした商品ページが新しい登録の問いになった）
         var resolve = CurrentViewModel as ResolveViewModel
             ?? (CurrentViewModel as FolderViewModel)?.Detail as ResolveViewModel;
 
-        // 改変の詳細も同じ道を通す（B5）。以前は改変の画面が自分で受けていて、
+        // 改変の詳細も同じ道を通す。以前は改変の画面が自分で受けていて、
         // 改変を見ている間は zip も BOOTH の URL も落とせなかった
         var modification = CurrentModification;
         var decision = CurrentItemPage is not null
@@ -73,9 +73,9 @@ public sealed partial class MainViewModel
                 return;
 
             case Core.Services.DropAction.Import:
-                // 画面は移さない（点検 2026-09-23・動線の点検 A2）。前は取り込み画面へ移り、見ていた画面が勝手に替わった。
-                // 登録で画面を移さなくした（Q4）のと同じく、下の帯に進み具合と「取り込み画面を開く」を出す
-                // 落としたらそのまま始める（#38。設定で切れる）
+                // 画面は移さない。取り込み画面へ移ると、見ていた画面が勝手に替わる。
+                // 登録で画面を移さなくしたのと同じく、下の帯に進み具合と「取り込み画面を開く」を出す
+                // 落としたらそのまま始める（設定で切れる）
                 var startNow = _services.Settings.StartImportOnDrop;
                 Import.AddDroppedPaths(paths!, startImmediately: startNow);
                 NoteImportQueued(startNow);
@@ -143,7 +143,7 @@ public sealed partial class MainViewModel
             var fetched = await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.FetchBoothImage(imageUrl));
             if (fetched is not Core.Commands.CommandResult.ImageFetched { Bytes: var bytesFromBooth })
             {
-                // 文は取ってきた側が作る（E3：届かなかったのか、もう無いのかで次の一手が違う）
+                // 文は取ってきた側が作る（届かなかったのか、もう無いのかで次の一手が違う）
                 Services.Notice.Show(
                     fetched is Core.Commands.CommandResult.Failed failure
                         ? failure.Message
@@ -181,7 +181,7 @@ public sealed partial class MainViewModel
             ? $"「{known.DisplayName}」"
             : $" {itemId} ";
 
-        // 「はい／いいえ」は本文と対応を覚えないと押せない。ボタンに何が起きるかを名乗らせる（#18・ユーザ指摘）
+        // 「はい／いいえ」は本文と対応を覚えないと押せない。ボタンに何が起きるかを名乗らせる（ユーザ指摘）
         var answer = Views.ChoiceDialog.Ask(
             "BOOTHの画像を受け取りました",
             "この画像をどうしますか？",
@@ -206,10 +206,10 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// 商品ページに zip などを落としたとき（ユーザ指示 2026-10-06）。
+    /// 商品ページに zip などを落としたとき（ユーザ指示）。
     ///
     /// **この商品に紐付けたいのか、いつも通り取り込みたいのかは決まらない。**作者が同じ物を新しいIDで出し直すと、
-    /// 手掛かりは古いIDを指すので、取り込むと古い商品か未確定へ行く。前はいつも取り込みに積んでいた。
+    /// 手掛かりは古いIDを指すので、取り込むと古い商品か未確定へ行く。
     /// 画像を落としたときの聞き方（<see cref="AskImageOrItemAsync"/>）と同じに、ボタンに何が起きるかを名乗らせる。
     /// </summary>
     private async Task AskAttachOrImportAsync(IReadOnlyList<string> paths)
@@ -239,7 +239,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// 「この商品に紐付ける」を選んだ後。**混ざっていた画像は、商品の画像にしたいのか、配布物として紐付けたいのかが決まらない**
-    /// （ユーザ判断 2026-10-06・L80 の 14：BOOTH のダウンロード形式に画像が含まれることがあるので紐付ける道は残し、画像として追加するかも聞く）。
+    /// （ユーザ判断 の 14：BOOTH のダウンロード形式に画像が含まれることがあるので紐付ける道は残し、画像として追加するかも聞く）。
     /// 画像が何枚あっても1回だけ聞き、全部に同じ答えを当てる（1枚ずつ聞くと、画像を何枚も落とした人に何度も窓が出る）。
     /// キャンセルは何もしない——zip だけ紐付けて画像を黙って捨てると、落とした物の一部が消えたように見える
     /// </summary>
@@ -264,7 +264,7 @@ public sealed partial class MainViewModel
                 return;
 
             // キャンセルは画像だけを飛ばす。ほかのファイルは1つ目の問いで「紐付ける」と答えてもらっているので、
-            // 画像の問いをやめたことでそちらまで取り消さない（ユーザ判断 2026-10-06）
+            // 画像の問いをやめたことでそちらまで取り消さない（ユーザ判断）
             default:
                 var others = paths.Except(images).ToList();
                 if (others.Count > 0)
@@ -348,7 +348,7 @@ public sealed partial class MainViewModel
 
     public bool IsRegisteringDropped => _droppedRegistering > 0;
 
-    /// <summary>まとめての登録が動いている間は、その進み具合を先に言う（計画 26。1件ずつの登録の文は今のまま）。</summary>
+    /// <summary>まとめての登録が動いている間は、その進み具合を先に言う（1件ずつの登録の文は今のまま）。</summary>
     public string DroppedRegisteringText => _batch is { } batch
         ? batch.Stopping
             ? "登録を中止しています…"
@@ -397,7 +397,7 @@ public sealed partial class MainViewModel
         }
 
         // 登録は BOOTH の順番を待つ（1本ずつ・取り込み中は今の1本の後ろ）ので、「はい」を押してから数秒かかる。
-        // 前は済むまで何も出ず、押せたのかも分からなかった（洗い出し 12。未確定の登録の進み具合 bbefef4 と同じ直し）。
+        // 前は済むまで何も出ず、押せたのかも分からなかった。
         // 窓を閉じた後は別の画面へ移れるので、どの画面でも見える下の帯に出す
         Core.Commands.CommandResult result;
         BeginDroppedRegistering();
@@ -433,7 +433,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        // 登録は1枚目の画像までで終わり、残りの画像は裏で届く（計画 28）。済んだ所で、検索の写しへ1件だけ足すのと帯を同時に出す。
+        // 登録は1枚目の画像までで終わり、残りの画像は裏で届く。済んだ所で、検索の写しへ1件だけ足すのと帯を同時に出す。
         // 全件の読み直しは2000件で数秒かかり、その間は帯も出なかった（未確定の登録と同じ足し方。NoteResolveSettledAsync）
         if (await _services.Store.Items.LoadAsync(itemId) is { } added)
         {
@@ -441,7 +441,7 @@ public sealed partial class MainViewModel
             RefreshCounts();
 
             // 登録は BOOTH の順番を待つので、終わる頃には別の画面を見ていることがある。そこで商品ページへ移ると、
-            // 検索を進めていた画面が勝手に替わる（ユーザ指摘 2026-09-15）。移らずに下の帯で開くかを聞く
+            // 検索を進めていた画面が勝手に替わる（ユーザ指摘）。移らずに下の帯で開くかを聞く
             NoteRegistered(added);
         }
     }

@@ -34,7 +34,7 @@ public sealed record ItemListColumnDef(
     bool HasToolTip = false);
 
 /// <summary>
-/// 商品のリストに出せる列の一覧と、画面ごとの既定の並び（ユーザ判断 2026-11-20：検索・ショップ・フォルダの右で、出す列と順を自分で選ぶ）。
+/// 商品のリストに出せる列の一覧と、画面ごとの既定の並び（ユーザ判断：検索・ショップ・フォルダの右で、出す列と順を自分で選ぶ）。
 ///
 /// **候補は行に記録してある要素の全部**。見出しの右クリックのメニューは、検索の「条件を追加」と同じ見出しで分ける（全部を平らに並べると多過ぎる）。
 /// 並びはメニューに出す順（見出しの中で、条件を追加の並びに近い順）。
@@ -116,8 +116,8 @@ public static class ItemListColumnCatalog
     public static ItemListColumnDef? Find(string key) => s_byKey.GetValueOrDefault(key);
 
     /// <summary>
-    /// 画面ごとの既定の並び（ユーザ判断 2026-11-20：最初に出す列は今のまま）。
-    /// 検索は名前の直後に足した4列（ユーザ判断 2026-10-04・案C）、ショップはショップの列の場所に入手日（店名は全部同じなので）
+    /// 画面ごとの既定の並び（ユーザ判断：最初に出す列は今のまま）。
+    /// 検索は名前の直後に足した4列（ユーザ判断・案C）、ショップはショップの列の場所に入手日（店名は全部同じなので）
     /// </summary>
     public static IReadOnlyList<string> DefaultsOf(string screen) => screen switch
     {

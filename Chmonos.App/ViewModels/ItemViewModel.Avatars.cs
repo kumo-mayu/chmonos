@@ -14,14 +14,14 @@ using BoothZipInspector;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>商品ページ：対応アバター（技術的負債 4-1：画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
+/// <summary>商品ページ：対応アバター（画面のクラスを関心ごとのファイルに分けた。中身は変えていない）</summary>
 public sealed partial class ItemViewModel
 {
     /// <summary>出品者が宣言している対応アバター。こちらは編集しない。</summary>
     public IReadOnlyList<AvatarRow> Avatars { get; private set; } = [];
 
     /// <summary>
-    /// ユーザが消した対応アバター（ユーザ判断 2026-09-12）。以前は消すと画面のどこにも出ず、
+    /// ユーザが消した対応アバター（ユーザ判断）。以前は消すと画面のどこにも出ず、
     /// 消したことも戻せることも分からなかった（戻す道は名前を打ち直すことだけだった）。
     /// </summary>
     public IReadOnlyList<RejectedAvatarRow> RejectedAvatars { get; private set; } = [];
@@ -49,7 +49,7 @@ public sealed partial class ItemViewModel
     public bool HasAvatars => Avatars.Count > 0 || ViaBaseAvatars.Count > 0;
 
     /// <summary>
-    /// 札を絞り込む欄を出す境目（U26）。
+    /// 札を絞り込む欄を出す境目。
     /// 20体までなら札は4〜5行に収まり、目で追える。それを超えると探す手間の方が大きい
     /// （友人のデータには248体を宣言している商品がある）。
     /// </summary>
@@ -57,7 +57,7 @@ public sealed partial class ItemViewModel
 
     private string _avatarFilter = string.Empty;
 
-    /// <summary>アバター名で札を絞る（U26）。ひらがな・カタカナ、全角・半角、大文字・小文字は区別しない。</summary>
+    /// <summary>アバター名で札を絞る。ひらがな・カタカナ、全角・半角、大文字・小文字は区別しない。</summary>
     public string AvatarFilter
     {
         get => _avatarFilter;
@@ -74,7 +74,7 @@ public sealed partial class ItemViewModel
     public IReadOnlyList<AvatarRow> VisibleAvatars { get; private set; } = [];
 
     /// <summary>
-    /// 並べる札に、末尾の「＋ 追加」を混ぜたもの（ユーザ指示 2026-09-12）。画像の一覧の「足す」枠と同じく、
+    /// 並べる札に、末尾の「＋ 追加」を混ぜたもの（ユーザ指示）。画像の一覧の「足す」枠と同じく、
     /// 同じ並びに混ぜると折り返しても末尾に付いてくる。札が0件でも「＋ 追加」は出る。
     /// 作った札は隠すだけで捨てない（<see cref="ChipStrip{TSource}"/>・2回目以降に全部並べるのを速くする）
     /// </summary>
@@ -90,7 +90,7 @@ public sealed partial class ItemViewModel
     private IReadOnlyList<ChipTile> _avatarTileList = [];
 
     /// <summary>
-    /// 共通素体経由で対応しているアバター（ユーザ指示 2026-11-04・設定「共通素体経由の対応アバターも表示する」）。点線の札で、記録した対応
+    /// 共通素体経由で対応しているアバター（ユーザ指示・設定「共通素体経由の対応アバターも表示する」）。点線の札で、記録した対応
     /// （<see cref="Avatars"/>）とは分けて持つ。保存はしない（検索の「素体経由を含める」と同じ計算を表示のたびにする）
     /// </summary>
     public IReadOnlyList<AvatarRow> ViaBaseAvatars { get; private set; } = [];
@@ -100,7 +100,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 対応アバターの見出しに添える件数。畳んでいても何体あるかは分かるように。
-    /// 変換経由で増える数は「n+m 体」の形で足す（ユーザ判断 2026-11-09：n は商品の対応の数、m は変換経由で増える数）。
+    /// 変換経由で増える数は「n+m 体」の形で足す（ユーザ判断：n は商品の対応の数、m は変換経由で増える数）。
     /// 変換経由の段は直接対応・素体経由で並ぶアバターを除いてあるので、m はそのまま増える数になる。
     /// 段を出さない設定（「変換経由の対応アバターも表示する」を切る）では m は 0 で、前と同じ形になる
     /// </summary>
@@ -114,7 +114,7 @@ public sealed partial class ItemViewModel
     };
 
     /// <summary>
-    /// 説明文から読み取っただけで、まだ確かめていない推定の数（ユーザ判断 2026-09-18）。
+    /// 説明文から読み取っただけで、まだ確かめていない推定の数（ユーザ判断）。
     /// 対応とは数えていないので、確かめるまで検索にも統計にも出てこない。畳んでいても気付けるように見出しに出す
     /// </summary>
     public int UnconfirmedAvatarCount => Avatars.Count(row => row.IsUnconfirmed);
@@ -124,7 +124,7 @@ public sealed partial class ItemViewModel
     public string UnconfirmedAvatarText => $"確認待ち {UnconfirmedAvatarCount}";
 
     /// <summary>
-    /// 見出しの「すべて確認済みにする」（ユーザ判断 2026-10-06・メモ83）。確認待ちは説明文のリンクから拾った物で、
+    /// 見出しの「すべて確認済みにする」（ユーザ判断）。確認待ちは説明文のリンクから拾った物で、
     /// 1商品に何十体と並ぶことがあり、1枚ずつでは手間が見合わない。絞り込みで隠れている札も含めて全部
     /// </summary>
     public RelayCommand ConfirmAllAvatarsCommand => _confirmAllAvatars ??= new RelayCommand(
@@ -143,7 +143,7 @@ public sealed partial class ItemViewModel
             : RunItemCommandAsync(new UiCommand.ConfirmAvatars(Item.Id, avatarItemIds));
 
     /// <summary>
-    /// 対応アバターの欄を開いているか（ユーザ指示 2026-09-12：200体を超える商品があるので畳める）。
+    /// 対応アバターの欄を開いているか（ユーザ指示：200体を超える商品があるので畳める）。
     /// 商品ページと編集画面で共通で、商品を移っても保つ（アプリを閉じるまで）。
     /// </summary>
     public bool IsAvatarsExpanded
@@ -204,7 +204,7 @@ public sealed partial class ItemViewModel
             : row => compare.IndexOf(row.Name, needle, options) >= 0;
         VisibleAvatars = match is null ? [.. ShownAvatars] : ShownAvatars.Where(match).ToList();
 
-        // 札を並べるのは画面の中で重い（友人データの244体の商品で、札だけで約550ms・ユーザ指摘 2026-09-12）。
+        // 札を並べるのは画面の中で重い（友人データの244体の商品で、札だけで約550ms・ユーザ指摘）。
         // 畳んでいる間は作らず、多い商品は最初の一部と「残り n 体を表示」だけ（持っているアバターが先頭に来る並びのまま切る）。
         // 絞り込んでいるときは、探しているのだから一致したものを全部並べる。
         // 一致しない札も隠すだけなので、絞り込みを打ち替えても作り直さない
@@ -215,7 +215,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 共通素体経由の札（ユーザ指示 2026-11-04）。検索の「素体経由を含める」と同じ計算（<see cref="AvatarCompatibilityIndex.Resolve"/>）から、
+    /// 共通素体経由の札（ユーザ指示）。検索の「素体経由を含める」と同じ計算（<see cref="AvatarCompatibilityIndex.Resolve"/>）から、
     /// **記録にあるアバターは除く**：消したアバター（素体の兄弟として計算に戻ってくる。人が消した物を点線で出し直さない）と、
     /// 説明文のリンクから拾った確認待ち（もう札がある）。この商品そのもの（アバターの商品が自分の素体を宣言している）も除く
     /// </summary>
@@ -273,14 +273,14 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 札の右クリック「アバターの管理で開く」。「開く」（持っていればその商品ページへ）とは別に、
-    /// アバターの管理でそのアバターを選んだ状態で開く（ユーザ判断 2026-11-25）。管理に並んでいない物は押せない
+    /// アバターの管理でそのアバターを選んだ状態で開く（ユーザ判断）。管理に並んでいない物は押せない
     /// </summary>
     private RelayCommand OpenInManagerCommandFor(string avatarItemId)
         => new(() => _main.ShowAvatarAt(avatarItemId, null), () => _managerAvatarIds.Contains(avatarItemId));
 
     /// <summary>
     /// 札の並び。まとめないときは、記録した対応（持っている物が先・出品者の並び）→ 素体経由。
-    /// 共通素体ごとにまとめるとき（ユーザ指示 2026-11-04・設定「対応アバターを共通素体ごとにまとめる」）は、
+    /// 共通素体ごとにまとめるとき（ユーザ指示・設定「対応アバターを共通素体ごとにまとめる」）は、
     /// 持っているアバターを含む素体 → ほかの素体（名前の順）→「共通素体なし」の順に、見出しの札を前に置いて並べる（段は分けない）。
     /// 素体の中は人が並べた順（<see cref="AvatarBaseOrder"/>）。素体が1つも無い商品には見出しを出さない（全部の商品に「共通素体なし」が付く）
     /// </summary>
@@ -364,7 +364,7 @@ public sealed partial class ItemViewModel
     public bool HasViaConversionAvatars => ViaConversionAvatars.Count > 0;
 
     /// <summary>
-    /// 説明文に「〇〇共通素体」と書かれていて、この商品にまだ付いていない素体（ユーザ判断 2026-09-29）。
+    /// 説明文に「〇〇共通素体」と書かれていて、この商品にまだ付いていない素体（ユーザ判断）。
     /// 否定の書き方の揺れを規則で吸収しきれないので、自動では入れずに候補として見せ、押したときだけ入れる
     /// </summary>
     public IReadOnlyList<BaseMentionRow> BaseMentions { get; private set; } = [];
@@ -431,7 +431,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 対応アバター・共通素体の行を変える。**変え方を渡し、錠の中で今の一覧に当てる**（点検22）——
+    /// 対応アバター・共通素体の行を変える。**変え方を渡し、錠の中で今の一覧に当てる**——
     /// 画面の <c>Item.Local</c> から作った一覧を丸ごと書くと、開いている間に検出が足した行や、
     /// 確認済みにした行を、古い一覧で戻してしまう
     /// </summary>
@@ -443,19 +443,19 @@ public sealed partial class ItemViewModel
         => RunItemCommandAsync(new UiCommand.ChangeAvatarLinks(Item.Id, Bases: change));
 
     /// <summary>
-    /// 対応アバターの欄の説明。**まだ判定していない商品は、見つからなかった商品と言い分ける**（ユーザ判断 2026-10-06）。
+    /// 対応アバターの欄の説明。**まだ判定していない商品は、見つからなかった商品と言い分ける**（ユーザ判断）。
     /// 未確定から登録した直後は、登録の列が空になるまで判定を待たせるので、その間に「見つかっていません」と出ると誤って読める
     /// </summary>
     public string AvatarSectionNote => HasDetectedAvatars
         // 判定が終わったら説明の文そのものを切り替え、横に「表示する」を出す（2行並べると「まだ終わっていません」と
-        // 「終わりました」が両方書かれて見えた。ユーザ 2026-10-06）
+        // 「終わりました」が両方書かれて見えた。ユーザ）
         ? DetectedAvatarsText
         : HasAvatars || HasAvatarBases
-        // 点線の札（共通素体経由）は出品者が書いた物ではないので、あるときは言い分ける（ユーザ指示 2026-11-04）
+        // 点線の札（共通素体経由）は出品者が書いた物ではないので、あるときは言い分ける（ユーザ指示）
         ? ViaBaseAvatars.Count > 0
             ? "出品者が対応と書いているアバターです。点線は共通素体経由です。"
             : "出品者が対応と書いているアバターです。"
-        // 名前だけで作ったBOOTHに無い商品（ファイルもフォルダも無い）は、判定に使う物が無く、待っても終わらない（ユーザ判断 2026-11-20）
+        // 名前だけで作ったBOOTHに無い商品（ファイルもフォルダも無い）は、判定に使う物が無く、待っても終わらない（ユーザ判断）
         : Item.Local.AvatarsDetectedAt is null && !IsLocalWithoutFiles
             ? "対応アバターの判定がまだ終わっていません。"
             : "出品者の対応表明は見つかっていません。";
@@ -464,7 +464,7 @@ public sealed partial class ItemViewModel
         => LocalItemId.IsLocal(Item.Id) && !Item.Local.HasOwnedFiles && Item.Local.LocalFolders.Count == 0;
 
     /// <summary>
-    /// 欄の説明の吹き出し。見つからなかったときの次の手は吹き出しへ回す（説明を1行に収め、判定の前後で欄の高さを変えない。ユーザ判断 2026-10-06）
+    /// 欄の説明の吹き出し。見つからなかったときの次の手は吹き出しへ回す（説明を1行に収め、判定の前後で欄の高さを変えない。ユーザ判断）
     /// </summary>
     public string? AvatarSectionTip => !HasDetectedAvatars && !HasAvatars && !HasAvatarBases && Item.Local.AvatarsDetectedAt is not null
         ? "アバターの管理から検出できます。"
@@ -482,7 +482,7 @@ public sealed partial class ItemViewModel
 
     /// <summary>
     /// 開いている間に対応アバターの判定が終わり、記録の対応アバターが今の表示と違う。欄に「表示する」を出す
-    /// （ユーザ判断 2026-10-06：勝手に入れ替えると欄が伸びて下が急にずれ、打ちかけの「＋ 追加」も邪魔する）
+    /// （ユーザ判断：勝手に入れ替えると欄が伸びて下が急にずれ、打ちかけの「＋ 追加」も邪魔する）
     /// </summary>
     public bool HasDetectedAvatars => _detectedRecord is not null;
 
@@ -577,7 +577,7 @@ public sealed partial class ItemViewModel
         string NameOf(string id, string? cached)
             => names.TryGetValue(id, out var name) ? name : cached ?? id;
 
-        // 持っているアバターを先に（U25）。100体を超える商品では、自分のアバターが
+        // 持っているアバターを先に。100体を超える商品では、自分のアバターが
         // 札の山のどこにあるかを探すことになっていた。持っていない分は出品者の並びのまま
         var ownedIds = _main.Search.OwnedItemIds();
         var manuallyOwned = registry.Entries
@@ -607,7 +607,7 @@ public sealed partial class ItemViewModel
                 ConfirmCommand = new RelayCommand(
                     () => ConfirmAvatarsAsync([link.AvatarItemId]).Forget(),
                     () => !IsEditLocked && !link.Confirmed),
-                // ツールチップに出す絵（R3）。乗せたときに初めて読む——248体の商品で全部を先に読むと開くのが遅れる
+                // ツールチップに出す絵。乗せたときに初めて読む——248体の商品で全部を先に読むと開くのが遅れる
                 IconFactory = () => AvatarIcon(link.AvatarItemId, _thumbnails.LoadForCard),
                 OpenCommand = new RelayCommand(() => OpenAvatarAsync(link.AvatarItemId).Forget()),
                 OpenInManagerCommand = OpenInManagerCommandFor(link.AvatarItemId),
@@ -668,8 +668,8 @@ public sealed partial class ItemViewModel
             })
             .ToList();
 
-        // 消した対応は畳んだ欄に並べ、1件ずつ戻せるようにする（ユーザ判断 2026-09-12）。
-        // 共通素体も同じ欄に混ぜる（ユーザ判断 2026-09-21・X4：同じ「消したもの」として扱う）
+        // 消した対応は畳んだ欄に並べ、1件ずつ戻せるようにする（ユーザ判断）。
+        // 共通素体も同じ欄に混ぜる（ユーザ判断：同じ「消したもの」として扱う）
         RejectedAvatars = Item.Local.Avatars
             .Where(link => link.Rejected)
             .Select(link => new RejectedAvatarRow
@@ -686,7 +686,7 @@ public sealed partial class ItemViewModel
                 }))
             .ToList();
 
-        // 候補の名前から絵を引くための表（U18）
+        // 候補の名前から絵を引くための表
         _avatarIdsByName = new Dictionary<string, string>(StringComparer.CurrentCulture);
         foreach (var entry in registry.Entries)
         {
@@ -701,7 +701,7 @@ public sealed partial class ItemViewModel
                 && !string.Equals(entry.ItemId, Item.Id, StringComparison.Ordinal))
             .ToList();
 
-        // 所持／未所持の群と、呼び方でも当たる案内（メモ48・メモ58。検索の対応アバターと同じ分け方・照らし方）
+        // 所持／未所持の群と、呼び方でも当たる案内（検索の対応アバターと同じ分け方・照らし方）
         _supportSuggestInfo = new Dictionary<string, Controls.SuggestInfo>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var entry in avatarEntries)
         {
@@ -713,7 +713,7 @@ public sealed partial class ItemViewModel
 
         var avatarSuggestions = avatarEntries.Select(entry => names[entry.ItemId]);
 
-        // 共通素体も同じ欄から付ける（ユーザ判断 2026-09-28：素体は外す・戻すしかできず、付ける口が無かった）。
+        // 共通素体も同じ欄から付ける（ユーザ判断：素体は外す・戻すしかできず、付ける口が無かった）。
         // アバターと素体に同じ名前がありうるので、素体には「（共通素体）」を添えて別の行にし、
         // 選ばれた文字列を名前で引き直さず、この表で素体と分かった物だけを素体として足す
         _baseNamesBySuggestion = AvatarService.ItemBaseCandidates(registry, Item.Local.AvatarBases)
@@ -771,7 +771,7 @@ public sealed partial class ItemViewModel
         => ChangeAvatarsAsync(links => AvatarService.WithRejectedAvatar(links, avatarItemId));
 
     /// <summary>
-    /// 対応している共通素体を、この商品から消す（ユーザ判断 2026-09-21・X3/X4）。
+    /// 対応している共通素体を、この商品から消す（ユーザ判断）。
     ///
     /// 足す道（検出）しか無く、誤検出を消せなかった。対応アバターと同じ形にする——
     /// 行は残して出どころを「手入力」に付け替え、消した印を立てる
@@ -802,7 +802,7 @@ public sealed partial class ItemViewModel
     }
 
     /// <summary>
-    /// 消した対応を戻す（「消したもの」の欄の［戻す］・ユーザ判断 2026-09-12）。
+    /// 消した対応を戻す（「消したもの」の欄の［戻す］・ユーザ判断）。
     /// 出どころは消したときに「手入力」へ付け替えてあるので、元の出どころ（対応アバター節・タグなど）には戻らない。
     /// 手入力のままにするのは、次の検出でも消えないようにするため（手で足したのと同じ扱い）
     /// </summary>

@@ -15,7 +15,7 @@ public sealed partial class MainViewModel
     private void NoteApiWrite(Chmonos.Api.ApiWrite write)
     {
         // 種類ごとに、映している物を作り直す。前は商品の差し替えと件数だけで、「最近」の絞り込みと並び・タグや属性の候補・
-        // 開いている商品ページが古いままだった（点検37）
+        // 開いている商品ページが古いままだった
         switch (write.Kind)
         {
             case "items":
@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
                 // 改変の画面は、窓が手前に戻ったときと同じく全部を読み直す（記録・アバター・プロジェクト）
                 (CurrentViewModel as ModificationHubViewModel)?.NoteWindowActivated();
 
-                // 開いている改変の詳細（単独の画面でも、改変の画面の右に組み込んだ物でも）。一覧の読み直しは右側を作り直さない（点検38）
+                // 開いている改変の詳細（単独の画面でも、改変の画面の右に組み込んだ物でも）。一覧の読み直しは右側を作り直さない
                 if (CurrentModification is { } detail && write.Ids.Contains(detail.Record.Id))
                 {
                     detail.NoteChangedOutsideAsync().Forget();
@@ -56,7 +56,7 @@ public sealed partial class MainViewModel
                 break;
             case "userTags" or "attributes":
                 // 一覧だけ（足す・メモ・並べ替え・既定）。開いている管理の画面も読み直す：読み直さないと欄に古いメモが残り、
-                // 続けて打つと API の書いたメモを古い文で消す（2026-12-04。ショップのメモと同じ）
+                // 続けて打つと API の書いたメモを古い文で消す（ショップのメモと同じ）
                 Search.RefreshFacets();
                 ReloadOpenManageScreen(write.Kind);
                 RefreshCounts();
@@ -129,7 +129,7 @@ public sealed partial class MainViewModel
 
         // 読んでいる間にページがメモを書き終えると、読んだ記録はその保存より古い。そのまま渡すと、ページは
         // 「打った分は書き終えた」と見て古い記録で開き直し、メモ欄が空になる（打ち足して保存すると前のメモが消える。
-        // 2026-12-03 に試験を調べる中で見つけた。ユーザ判断「A」）。読む前と後でメモを書いた回数が変われば読み直す。
+        // ユーザ判断「A」）。読む前と後でメモを書いた回数が変われば読み直す。
         // 回数の上限は、打ち続けて毎回追い越される時に回り続けないため。3回目は追い越されても渡す
         // （数ミリ秒の読みの間に3回続けて保存が終わる事は、自動保存の待ち 0.8 秒からして起きない）
         const int Attempts = 3;

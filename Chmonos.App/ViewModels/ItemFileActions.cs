@@ -9,7 +9,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 商品の手元のファイルを「エクスプローラで開く」「一時的に展開して開く」。
-/// 商品ページの「開く ▾」と、カードの右クリックの「開く」で同じ道を通す（ユーザ指示 2026-09-19）。
+/// 商品ページの「開く ▾」と、カードの右クリックの「開く」で同じ道を通す（ユーザ指示）。
 ///
 /// **ファイルが2つ以上あれば、どれにするかを選ばせる**（ユーザ指示 同日：カードの右クリックは最初の1件を黙って開いていた。
 /// 別のファイルが開いても気付けない）。1つなら聞かずに進める
@@ -85,7 +85,7 @@ internal static class ItemFileActions
     }
 
     /// <summary>
-    /// 使おうとして見たファイルの在る・無いを記録へ（見つからなくなった日時。ユーザ判断 2026-10-04）。
+    /// 使おうとして見たファイルの在る・無いを記録へ（見つからなくなった日時。ユーザ判断）。
     /// 書いたら <paramref name="changed"/> で読み直した商品を渡す（検索の写しへ知らせる）。
     /// </summary>
     private static async Task NotePresenceAsync(AppServiceContainer services, ItemRecord item, Action<ItemRecord>? changed)
@@ -101,7 +101,7 @@ internal static class ItemFileActions
     {
         const string title = "エクスプローラで開く";
 
-        // 在るかは画面のスレッドの外で見る（技術的負債 4-2）
+        // 在るかは画面のスレッドの外で見る
         var targets = await Task.Run(() => item.Local.OwnedFiles
             .Select(file => file.Paths.Select(path => services.Volumes.CurrentOf(file, path)).FirstOrDefault(DiskCheck.FileExists))
             .OfType<string>()
@@ -161,7 +161,7 @@ internal static class ItemFileActions
     }
 
     /// <summary>
-    /// zip を一時フォルダへ展開してエクスプローラで開く（#56）。unitypackage でない配布物（テクスチャ等）を Unity に入れるため。
+    /// zip を一時フォルダへ展開してエクスプローラで開く。unitypackage でない配布物（テクスチャ等）を Unity に入れるため。
     /// アプリを閉じると消す
     /// </summary>
     /// <param name="tell">
@@ -170,7 +170,7 @@ internal static class ItemFileActions
     /// </param>
     public static async Task UnpackAndOpenAsync(AppServiceContainer services, string zip, NoticeSink? tell = null)
     {
-        // 展開の途中の2度押しは弾く（大容量の確かめ #3・2026-09-30。要確認の「商品情報を取り直す」と同じ守り・40b3863）。
+        // 展開の途中の2度押しは弾く（要確認の「商品情報を取り直す」と同じ守り・40b3863）。
         // 1本目が終われば開くので、2本目まで通すとエクスプローラが2つ開く。
         // 商品ページとカードの右クリックはどちらもここを通るので、画面をまたいだ押し直しもここで止まる
         // （展開そのものの重なりは TemporaryUnpacker が錠で防いでいる）
@@ -180,7 +180,7 @@ internal static class ItemFileActions
         }
 
         // 押してからエクスプローラが開くまで何も変わらず、遅いディスクでは数十秒「押したのに何も起きない」と見えた
-        // （大容量の確かめ #3）。下の帯に進み具合と「中止」を出す（ユーザ判断 2026-09-30）。
+        // 下の帯に進み具合と「中止」を出す（ユーザ判断）。
         // 進み具合は 81,920 バイトごとに届くので、最新だけを1秒に10回まで出す（LatestProgress に理由）
         var job = new UnpackJob();
         Unpacking.Add(zip, job);
@@ -245,7 +245,7 @@ internal static class ItemFileActions
     /// 商品の unitypackage から送る物を選ぶ（2つ以上のときだけ聞く）。無ければ理由を出して null。やめても null。
     /// zip を開いて数えるので、画面のスレッドの外で読む。
     ///
-    /// **いくつでも選べる**（ユーザ指示 2026-11-03）。前は1つだけ選ぶ一覧で、本体と依存物を両方入れたいときは2回送るしかなかった。
+    /// **いくつでも選べる**（ユーザ指示。本体と依存物を両方入れたいときに2回送らずに済む）。
     /// 選ぶ窓は改変から送るときと同じ物で、探す欄と「すべて選択」「選択を解除」を持ち、最初は何も選んでいない。
     /// </summary>
     /// <param name="headingText">窓の上の1文（何をするか）。</param>

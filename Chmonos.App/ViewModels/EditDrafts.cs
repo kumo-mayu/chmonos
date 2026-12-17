@@ -7,7 +7,7 @@ public sealed record ExtensionInputState(
     string Namespace, string Key, System.Text.Json.JsonElement? Opened, string Text, bool IsChecked, string? ChoiceValue, IReadOnlyList<string> ChipIds);
 
 /// <summary>
-/// 編集の書きかけ1件。**変えた項目だけ**を持つ（ユーザ判断 2026-09-12）。
+/// 編集の書きかけ1件。**変えた項目だけ**を持つ（ユーザ判断）。
 ///
 /// 戻すときは、その時点で読み直した記録に、変えた項目だけを重ねる——開いていない間に取り込みや
 /// 他の画面が書いた項目を、古い写しで戻さないため（保存と同じ <see cref="LocalFields.Merge"/> の考え方）。
@@ -23,7 +23,7 @@ public sealed class EditDraft
     public required IReadOnlyDictionary<string, long?> FileVariations { get; init; }
 
     /// <summary>
-    /// 候補付きの欄に**打ちかけたまま決めていない字**（ユーザ判断 2026-09-20・I4）。
+    /// 候補付きの欄に**打ちかけたまま決めていない字**（ユーザ判断）。
     /// 決める前の字は `local` のどこにも入らないので、別に持たないと控えから抜ける。
     /// </summary>
     public string TagInput { get; init; } = string.Empty;

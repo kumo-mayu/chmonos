@@ -24,12 +24,12 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     private readonly AppServiceContainer _services;
     private PaneColumn? _rightPane;
 
-    /// <summary>右の入力欄の列。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。</summary>
+    /// <summary>右の入力欄の列。ドラッグで幅を変えられる（ユーザ判断）。</summary>
     public PaneColumn RightPane => _rightPane ??= new PaneColumn(_services.PaneWidths, "edit.right");
     private readonly MainViewModel _main;
 
     /// <summary>
-    /// 続く商品の帯の右クリック（カードと同じメニュー・M2）が使う命令の持ち主。
+    /// 続く商品の帯の右クリック（カードと同じメニュー）が使う命令の持ち主。
     /// この画面にも同じ名前の命令（BOOTHで開く・エクスプローラで開く）があるので、検索画面をそのまま渡す
     /// </summary>
     public SearchViewModel CardHost => _main.Search;
@@ -149,7 +149,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     private string _attributeInput = string.Empty;
 
     /// <summary>
-    /// ユーザータグの欄の**打ちかけ**（ユーザ判断 2026-09-20・I4）。
+    /// ユーザータグの欄の**打ちかけ**（ユーザ判断）。
     /// 編集画面は「打ちかけを消さない」約束を持つのに、候補付きの欄に打った途中の字だけが控えに入らず、
     /// 商品を移ると黙って消えていた。決める前の字も控えに入れる。
     /// </summary>
@@ -159,7 +159,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
         set => SetField(ref _tagInput, value ?? string.Empty);
     }
 
-    /// <summary>属性の欄の打ちかけ（I4）。</summary>
+    /// <summary>属性の欄の打ちかけ。</summary>
     public string AttributeInput
     {
         get => _attributeInput;
@@ -196,7 +196,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     private ItemViewModel? _itemPage;
 
     /// <summary>
-    /// 今の商品の、商品ページと同じ操作の持ち主（ユーザ判断 2026-09-12：JSONに関わる編集は商品ページと同等にする）。
+    /// 今の商品の、商品ページと同じ操作の持ち主（ユーザ判断：JSONに関わる編集は商品ページと同等にする）。
     /// 左の画像・対応アバター・手元のファイルの欄、名前の横の星・ID・「IDを変える」・「BOOTHから取り直す」はこれに繋ぐ。
     ///
     /// **書き込みはその場で保存する**（ユーザ判断：保存のタイミングは商品ページと同じ）。
@@ -301,7 +301,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     public string DescriptionPreview => _item?.Booth.Description ?? string.Empty;
 
     /// <summary>
-    /// 「スキップ」の吹き出し。今の割り当てのキーを添える（ユーザ判断 2026-10-02：キーが画面のどこにも出ていなかった）。
+    /// 「スキップ」の吹き出し。今の割り当てのキーを添える（ユーザ判断：キーが画面のどこにも出ていなかった）。
     /// 設定で変えたら追う——設定の画面から戻ると画面は作り直され、そのとき読み直す
     /// </summary>
     public string SkipTip => WithKey("入力を書きかけのまま、次の商品へ進みます", ShortcutAction.Skip);
@@ -319,7 +319,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     private RelayCommand? _resetDescriptionHeightCommand;
 
     /// <summary>
-    /// 商品説明の欄の高さの上限（ユーザ指摘 2026-10-02 メモ4：決め打ちの 360 では、説明を読みたい人と入力を見たい人で合わない）。
+    /// 商品説明の欄の高さの上限（ユーザ指摘：決め打ちの 360 では、説明を読みたい人と入力を見たい人で合わない）。
     /// 欄の下の縁のつまみで変え、画面の幅と同じく ui-state.json に覚える。上限なので、短い説明は今までどおり中身の高さで止まる
     /// </summary>
     public double DescriptionHeight
@@ -358,7 +358,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
 
     public ObservableCollection<object> BoothTagTiles => _tagStrip.Tiles;
 
-    /// <summary>BOOTHのタグを開いているか。商品ページと共通（<see cref="SectionFolds"/>・ユーザ指示 2026-09-12）。</summary>
+    /// <summary>BOOTHのタグを開いているか。商品ページと共通（<see cref="SectionFolds"/>・ユーザ指示）。</summary>
     public bool IsBoothTagsExpanded
     {
         get => SectionFolds.BoothTagsExpanded;
@@ -376,7 +376,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     }
 
     /// <summary>
-    /// 編集を終えると行く先の名前。**検索とは限らない**——商品を指定して入った編集は入る前の画面へ戻る（B1）。
+    /// 編集を終えると行く先の名前。**検索とは限らない**——商品を指定して入った編集は入る前の画面へ戻る。
     /// 名乗りと実際の行き先が違うと、押した後に迷子になる。
     /// </summary>
     public string FinishTargetName => _run is null ? "検索" : _main.LeaveEditLabel;
@@ -417,7 +417,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     private bool _statusIsProblem;
 
     /// <summary>
-    /// 今の1行が困りごとか（I8）。**できたことまで赤くしない**——
+    /// 今の1行が困りごとか。**できたことまで赤くしない**——
     /// 保存できたのか失敗したのかが色で読めなくなる。
     /// </summary>
     public bool StatusIsProblem
@@ -698,7 +698,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
             return;
         }
 
-        // ナビから入り直した。**保存した商品はもう出さない**（ユーザ指示 2026-09-12）——残すのは未編集と書きかけだけ。
+        // ナビから入り直した。**保存した商品はもう出さない**（ユーザ指示）——残すのは未編集と書きかけだけ。
         // 同じ回の間は帯に緑の印で残して戻れるようにしてあるが、離れて入り直したら片付いたものは要らない。
         // 他の入り方でタグを付けた商品（写しでユーザータグがある）も外す。書きかけのある商品は保存していても残す
         // 消えた商品も外す（写しに無いだけの商品は取り込み中かもしれないので、ディスクで確かめる。
@@ -726,7 +726,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
             index = 0;
         }
 
-        // 後から取り込んだ未編集の商品を後ろへ足す（ユーザ判断 2026-11-17）。足さないと、順番が全部片付いて作り直すまで
+        // 後から取り込んだ未編集の商品を後ろへ足す（ユーザ判断）。足さないと、順番が全部片付いて作り直すまで
         // 新しい商品が出ない（実データで、11-12 の順番が残り、11-17 に取り込んだ商品が出なかった）。
         // 候補と順は作り直しと同じ（BuildDefaultQueueAsync）。前の順番に入っていた商品は足さない（保存して外した物や、
         // 後ろへ回した物を戻さない）。位置は前の続きのまま、足すのは後ろだけなので動かない
@@ -800,14 +800,14 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
     {
         while (_index < _queue.Count)
         {
-            // 離れた後に、待っていた「次へ」の保存が終わって来た。読まない（札の側も、離れた画面の印は受け付けない。点検38）
+            // 離れた後に、待っていた「次へ」の保存が終わって来た。読まない（札の側も、離れた画面の印は受け付けない）
             if (_hasLeft)
             {
                 return;
             }
 
             // 読む前に「開いた」印を立て、外から使う API がこの商品へ書いている途中なら書き終えるまで待つ
-            // （読んだ後に API が書くと、人の保存で API の分が消える。開いている間は API が断る。点検37）
+            // （読んだ後に API が書くと、人の保存で API の分が消える。開いている間は API が断る）
             await _services.EditGate.BeginEditAsync(this, _queue[_index]);
             var record = await _services.Store.Items.LoadAsync(_queue[_index]);
             if (record is not null)
@@ -820,7 +820,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 _tagMaster = _services.CachedUserTags.Load();
                 _attributeMaster = _services.CachedAttributes.Load();
                 // 店名の候補は画面を開いて1回だけ作る。以前は1件進むたびに全件を読み直していて、
-                // 2000件の保存先では「スキップ」30回で全件の読み込みが30回走り、500MBを超えた（#71）
+                // 2000件の保存先では「スキップ」30回で全件の読み込みが30回走り、500MBを超えた
                 if (!_shopNamesLoaded)
                 {
                     _shopNames = await LoadShopNamesAsync();
@@ -850,7 +850,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
 
                     RefreshFileLinks();
 
-                    // 決める前の打ちかけも戻す（I4）
+                    // 決める前の打ちかけも戻す
                     TagInput = draft.TagInput;
                     AttributeInput = draft.AttributeInput;
                 }
@@ -909,7 +909,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
             Attributes.Add(CreateAttributeRow(pair.Key, pair.Value));
         }
 
-        // 付いているが値はまだの属性は「未評価」の行で出し、ここで値を付けられるようにする（ユーザ判断 2026-11-20 の (a)）。
+        // 付いているが値はまだの属性は「未評価」の行で出し、ここで値を付けられるようにする（ユーザ判断）。
         // 値のある行の下に置く（値の多い順の並びに、値の無い物を割り込ませない）
         foreach (var name in ItemAttributes.Pending(record.Local))
         {
@@ -1012,7 +1012,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
             Memo = string.IsNullOrWhiteSpace(Memo) ? null : Memo.Trim(),
             Purchases = ordered,
             VariationTargets = BuildVariationTargets(record),
-            // 人が打つ書き方を広く受ける（I3。`DateText` は検索の日付の欄と同じ読み取り）。
+            // 人が打つ書き方を広く受ける（`DateText` は検索の日付の欄と同じ読み取り）。
             // 前は `DateOnly.TryParse` だけで、読めない書き方は黙って空になり、支出の統計から静かに落ちていた
             AcquiredAt = ParseDate(AcquiredAt),
             NotifyOnUpdate = NotifyOnUpdate,
@@ -1025,7 +1025,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
         => Core.Services.DateText.Parse(text, isEnd: false, DateOnly.FromDateTime(DateTime.Today));
 
     /// <summary>
-    /// 打ってあるのに読めなかった欄を1行で言う（ユーザ判断 2026-09-20・I3）。
+    /// 打ってあるのに読めなかった欄を1行で言う（ユーザ判断）。
     /// **止めはしない**——入力を突き返すと、ほかの欄まで保存できなくなる。空欄は何も言わない（入れていないだけ）。
     /// </summary>
     private string UnreadableNotice()
@@ -1076,7 +1076,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
         IsSaving = true;
         try
         {
-            // **この画面で人が変えた項目だけ**を持ち主として書く（2026-09-20）。
+            // **この画面で人が変えた項目だけ**を持ち主として書く。
             // 一式を名指ししていたので、商品ページで打ったメモが、編集画面を保存した時点で
             // 開いた時点の字に戻っていた（Memo は商品ページとこの画面の2人が持つ項目）
             var local = BuildLocal(_item);
@@ -1122,14 +1122,14 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
                 return;
             }
 
-            // **保存できたことを文でも言う**（ユーザ判断 2026-09-20・I8）。
+            // **保存できたことを文でも言う**（ユーザ判断）。
             // 合図は上の帯の緑の印だけで、その帯は設定で消せる——消していると保存できたか分からなかった。
             // 読めなかった欄があるときは、そちらを先に言う（止めずに知らせる・I3）
             var unreadable = UnreadableNotice();
             StatusIsProblem = unreadable.Length > 0;
             StatusText = unreadable.Length > 0 ? unreadable : "保存しました。";
 
-            // ナビの「未:」をその場で減らす（ユーザ指示 2026-09-12）。検索画面の写しの1件を差し替えると数え直しが走る。
+            // ナビの「未:」をその場で減らす（ユーザ指示）。検索画面の写しの1件を差し替えると数え直しが走る。
             // 帯には緑の印で残し、編集画面を離れて入り直すまでは戻れる（入り直したら出さない・ResumeAsync）
             if (await _services.Store.Items.LoadAsync(_item.Id) is { } savedRecord)
             {
@@ -1325,7 +1325,7 @@ public sealed partial class EditViewModel : ViewModelBase, IPendingWrites, ILeav
 
     /// <summary>
     /// 編集を終える。未編集の順番（ナビから入った）は検索へ戻る。
-    /// 商品を指定して入った編集は、入る前の画面へ戻る（動線の点検 D4：商品ページから1件直しに入っても、検索へ飛ばされていた）
+    /// 商品を指定して入った編集は、入る前の画面へ戻る（商品ページから1件直しに入っても、検索へ飛ばされていた）
     /// </summary>
     private async Task FinishAsync()
     {

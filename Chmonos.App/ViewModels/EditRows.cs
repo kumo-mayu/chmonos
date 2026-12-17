@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-// EditViewModel の画面に並べる行と小さな入れ物（技術的負債 4-1：画面のクラスのファイルから分けた。中身は変えていない）
+// EditViewModel の画面に並べる行と小さな入れ物（画面のクラスのファイルから分けた。中身は変えていない）
 
 /// <summary>購入記録の入力行。</summary>
 public sealed class OrderedVariationInput : ViewModelBase
@@ -36,7 +36,7 @@ public sealed class OrderedVariationInput : ViewModelBase
     public bool HasListPrice => ListPrice is not null;
 
     /// <summary>
-    /// 畳んだ（買っていない）行の名前の右に今の価格を出すか（ユーザ判断 2026-12-11・E1）。買った行は下の段の「現在」で出すので2回出さない
+    /// 畳んだ（買っていない）行の名前の右に今の価格を出すか（ユーザ判断）。買った行は下の段の「現在」で出すので2回出さない
     /// </summary>
     public bool ShowsFoldedPrice => HasListPrice && !IsPurchased;
 
@@ -101,7 +101,7 @@ public sealed class OrderedVariationInput : ViewModelBase
     private string _purchasedAt = string.Empty;
 
     /// <summary>
-    /// この1回の日付（メモ45）。**空欄は入手日を使う**（保存時に null を書く）。1件目だけ入手日と違う日に買うこともあるので、種類の行にも出す（ユーザ判断 2026-10-05）。
+    /// この1回の日付。**空欄は入手日を使う**（保存時に null を書く）。1件目だけ入手日と違う日に買うこともあるので、種類の行にも出す（ユーザ判断）。
     /// 読み方は入手日の欄と同じ <see cref="DateText"/>。
     /// </summary>
     public string PurchasedAt
@@ -110,7 +110,7 @@ public sealed class OrderedVariationInput : ViewModelBase
         set => SetField(ref _purchasedAt, value ?? string.Empty);
     }
 
-    /// <summary>日付の欄の名前。行の種類に合わせる（買った日／贈った日／貰った日。ユーザ判断 2026-10-05）。</summary>
+    /// <summary>日付の欄の名前。行の種類に合わせる（買った日／贈った日／貰った日。ユーザ判断）。</summary>
     public string PurchasedAtLabel => PurchaseDateLabel.Of(Kind);
 
     /// <summary>
@@ -131,7 +131,7 @@ public sealed class OrderedVariationInput : ViewModelBase
     public bool HasExtras => Extras.Count > 0;
 
     /// <summary>
-    /// このバリエーションがどのアバター・共通素体向けか（ユーザ判断 2026-11-06）。買っていない行にも付けられる（向き先は商品の事実）。
+    /// このバリエーションがどのアバター・共通素体向けか（ユーザ判断）。買っていない行にも付けられる（向き先は商品の事実）。
     /// バリエーションが2つ以上あり、対応アバターがある商品だけ。無ければ null で、欄を出さない
     /// </summary>
     public VariationTargetsInput? Targets { get; set; }
@@ -162,7 +162,7 @@ public sealed class OrderedVariationInput : ViewModelBase
 
     internal void NoteExtrasChanged() => OnPropertyChanged(nameof(HasExtras));
 
-    // ---- この種類のファイル（#40） ----
+    // ---- この種類のファイル ----
 
     private bool _canLinkFiles;
     private FileLinkInput? _selectedFileChoice;
@@ -178,7 +178,7 @@ public sealed class OrderedVariationInput : ViewModelBase
     }
 
     /// <summary>
-    /// 選ぶ欄の空欄の文字。今あるファイルから選ぶ欄なので「選択」（ユーザ判断 2026-10-06）。
+    /// 選ぶ欄の空欄の文字。今あるファイルから選ぶ欄なので「選択」（ユーザ判断）。
     /// 前は「ファイルを追加…」で、隣に置いた新しいファイルを足す「追加…」と取り違える
     /// </summary>
     public string FileChoiceHint => "ファイルを選択…";
@@ -189,7 +189,7 @@ public sealed class OrderedVariationInput : ViewModelBase
     private bool _canAddFiles;
 
     /// <summary>
-    /// 新しいファイルを選んでこの商品に紐付け、この種類にも結ぶ「追加…」を出すか（ユーザ判断 2026-10-06）。
+    /// 新しいファイルを選んでこの商品に紐付け、この種類にも結ぶ「追加…」を出すか（ユーザ判断）。
     /// 買った種類の行だけ。手元にまだファイルが無くても出す（今あるファイルから選ぶ欄と違い、選ぶ物が要らない）
     /// </summary>
     public bool CanAddFiles
@@ -273,7 +273,7 @@ public sealed class FileLinkInput
 public sealed record VariationChoice(long? VariationId, string Name);
 
 /// <summary>
-/// 「ファイルの種類分け」の1行（ユーザ指示 2026-09-12）。ファイルを主にして、どの種類のファイルかを選ぶ。
+/// 「ファイルの種類分け」の1行（ユーザ指示）。ファイルを主にして、どの種類のファイルかを選ぶ。
 /// 「購入した種類」の各行の選び欄（種類を主にして、付けるファイルを選ぶ）と同じ中身を直すので、どちらで選んでも揃う。
 /// </summary>
 public sealed class FileSortRow : ViewModelBase

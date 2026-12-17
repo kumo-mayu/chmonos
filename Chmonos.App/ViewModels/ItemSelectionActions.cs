@@ -4,14 +4,14 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 選んだ商品へのまとめた操作。検索画面とフォルダビューの右側で共通（ユーザ指示 2026-09-14：
+/// 選んだ商品へのまとめた操作。検索画面とフォルダビューの右側で共通（ユーザ指示：
 /// フォルダも人によっては検索と同等の発見手段なので、まとめて操作する機能も同等にする）。
 /// 中身は検索画面から移した（変えていない）。進み具合の出し先だけを呼ぶ側から受け取る。
 /// </summary>
 internal static class ItemSelectionActions
 {
     /// <summary>
-    /// 選んだ商品の unitypackage を、選んだ順（表示中の並び）に1件ずつ Unity へ積む（#69・ユーザ追加要望）。
+    /// 選んだ商品の unitypackage を、選んだ順（表示中の並び）に1件ずつ Unity へ積む（ユーザ追加要望）。
     /// 1件ずつ取り込み画面が出るので、利用者が Import か Cancel を押すと次が出る。
     /// </summary>
     public static async Task SendToUnityAsync(
@@ -23,7 +23,7 @@ internal static class ItemSelectionActions
     {
         const string title = "Unityへ送る";
 
-        // **送信中なら押した直後に断る**（ユーザ判断 2026-09-21・N8）。
+        // **送信中なら押した直後に断る**（ユーザ判断）。
         // 判定が zip を開いて数え・送る物を選ばせ・確かめの窓を出した後にあったので、
         // 二度押しすると最後まで進んでから断られていた（壊れはしないが、その手間が全部無駄になる）
         if (Services.UnityImportQueue.IsRunning)
@@ -76,8 +76,8 @@ internal static class ItemSelectionActions
 
         var target = editor.ProjectName ?? "名前の分からないプロジェクト";
 
-        // 送れる物が2つ以上ある商品は、1件ずつ「2/5」のように番号を付けて順に聞く（ユーザ指示 2026-09-19。前はまとめて1つの窓にチェックで並べていた）。
-        // 1つの商品の中ではいくつでも選べる（ユーザ指示 2026-11-03。前は1つか「すべて」で、本体と依存物だけを選べなかった）。
+        // 送れる物が2つ以上ある商品は、1件ずつ「2/5」のように番号を付けて順に聞く（ユーザ指示）。
+        // 1つの商品の中ではいくつでも選べる（ユーザ指示。本体と依存物だけを選べる）。
         // 窓は改変から送るときと同じ物で、探す欄と「すべて選択」「選択を解除」を持ち、最初は何も選んでいない
         var choosing = steps.Where(step => step.Choice is not null).ToList();
         var picked = new Dictionary<ItemCardViewModel, IReadOnlyList<Core.Services.UnityPackageEntry>>();
@@ -116,7 +116,7 @@ internal static class ItemSelectionActions
             .ToList();
         if (queue.Count == 0)
         {
-            // 全部飛ばしたときに黙って終わらない（I1 と同じ理由。2026-09-20 に実機で見た）
+            // 全部飛ばしたときに黙って終わらない（保存の知らせと同じ理由）
             Services.Notice.Show(
                 "選んだ商品をすべて飛ばしたので、送るものはありません。",
                 title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
@@ -163,14 +163,14 @@ internal static class ItemSelectionActions
             var shown = UnityQueueOutcome.Describe(outcomes);
             setQueueText(string.Empty);
 
-            // VPM の窓でやめた（何も送っていない）。窓で選んだ直後なので、もう1枚出さない（plan 40）
+            // VPM の窓でやめた（何も送っていない）。窓で選んだ直後なので、もう1枚出さない
             if (UnityQueueOutcome.AllDeclined(outcomes))
             {
                 return;
             }
 
             // 止めただけ（送れなかった物が全部、人が止めた分）なら失敗ではない。警告の印にすると失敗に読める
-            // （1件だけ送るのを止めたときと同じ扱い。ユーザ判断 2026-10-02「おすすめで良い」）
+            // （1件だけ送るのを止めたときと同じ扱い。ユーザ判断「おすすめで良い」）
             var onlyStopped = failed.All(outcome => Services.UnityImportQueue.IsStopped(outcome.Problem));
 
             // 送っている間は Unity が手前にいるので、主の窓を戻してから言う
@@ -225,7 +225,7 @@ internal static class ItemSelectionActions
             return false;
         }
 
-        // 使ったファイルは、改変を選ぶ同じ窓で商品ごとに選ぶ（メモ26-②）。商品ごとに窓を出すと、数十件で数十回聞かれる。
+        // 使ったファイルは、改変を選ぶ同じ窓で商品ごとに選ぶ。商品ごとに窓を出すと、数十件で数十回聞かれる。
         // 選ばなければ空のまま。**推定で埋めない**
         var files = new MemberFilePickViewModel(cards.Select(card => card.Item));
         var model = ModificationPicking.BuildDialog(
@@ -266,10 +266,10 @@ internal static class ItemSelectionActions
     /// 窓で決めた改変に、選んだ商品を足す（送らない「改変に追加」の後ろ半分。カードと商品ページが使い、試験もここを呼ぶ）。
     /// 使ったファイルは窓で選んだ物（<paramref name="files"/>）。
     ///
-    /// 改変はいくつでも選べる（ユーザ指示 2026-11-03）。送らないので、紐付けたプロジェクトが違っても一緒に足せる。
-    /// **既に入っている商品は重ねて足さない**（商品ページからも。前は商品ページの道だけ重ねていた）。
+    /// 改変はいくつでも選べる（ユーザ指示）。送らないので、紐付けたプロジェクトが違っても一緒に足せる。
+    /// **既に入っている商品は重ねて足さない**（商品ページからも）。
     /// 改変ごとに1回の保存でまとめて足し、足せない改変があればそこで止めて、足せた所までを言う
-    /// （前は商品ごとに保存して失敗を見ず、足せていないのに「追加しました」と言うことがあった。Codex の点検 2026-11-03 の2回目）
+    /// （商品ごとに保存して失敗を見ないと、足せていないのに「追加しました」と言うことがある）
     /// </summary>
     internal static async Task<AddPickedResult> AddPickedAsync(
         AppServiceContainer services,

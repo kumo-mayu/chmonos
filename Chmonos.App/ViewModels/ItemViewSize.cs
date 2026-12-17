@@ -5,10 +5,10 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 一覧の右下のスライダーが変える大きさ（ユーザ判断 2026-09-29）。カードで出しているときはカードの幅、
+/// 一覧の右下のスライダーが変える大きさ（ユーザ判断）。カードで出しているときはカードの幅、
 /// リストで出しているときは行の高さ。
 ///
-/// **既定は画面ごとに覚える**（ユーザ指示 2026-11-18「画面毎に保持した方が直感的かもしれない。デフォは独立」）。
+/// **既定は画面ごとに覚える**（ユーザ指示「画面毎に保持した方が直感的かもしれない。デフォは独立」）。
 /// 設定で切ると、前の形（値はアプリに1つで、どの画面で動かしても全部が同じ大きさ）になる。設定の <c>cardWidth</c>・<c>listRowHeight</c> が
 /// その1つの値で、画面ごとの値が無い画面もこれで開く（<c>itemViewSizes</c>）。
 ///
@@ -74,7 +74,7 @@ public sealed class ItemViewSize : ViewModelBase
 
         // 設定を持たない既定の値（Current の初期化子）はカードの大きさに触れない。静的な初期化子は、Initialize で
         // Current へ代入する瞬間に遅れて走ることがあり、ここで当てると読んだ設定の幅を既定の228で上書きしていた
-        // （起動し直すとスライダーの大きさを忘れた。2026-09-29 に画面で確かめて見つけた）。CardMetrics の既定も同じ228
+        // （起動し直すとスライダーの大きさを忘れる）。CardMetrics の既定も同じ228
         if (services is not null)
         {
             CardMetrics.Apply(settings.CardWidth);
@@ -136,7 +136,7 @@ public sealed class ItemViewSize : ViewModelBase
     /// <summary>
     /// 画面ごとに覚えるか（設定の画面のチェック）。
     ///
-    /// 入れた時は画面ごとの値を空にし、今の1つの値を全部の画面の最初の値にする（ユーザ判断 2026-11-19）。
+    /// 入れた時は画面ごとの値を空にし、今の1つの値を全部の画面の最初の値にする（ユーザ判断）。
     /// 切った時は、前から持っている1つの値に戻す（画面ごとに動かした値は1つの値へ写さない。どの画面の値を写すかは決めていない）。
     /// 切り替えと値は1回で書く（同じファイル・同じ錠。2回に分けると、間に閉じた時に片方だけ残る）
     /// </summary>
@@ -170,7 +170,7 @@ public sealed class ItemViewSize : ViewModelBase
     public void ResetToDefaults(AppSettings defaults)
     {
         _save?.Cancel();
-        // 画面ごとの値は消さない（使う人が手で合わせた調整。AppSettings.ResetToDefaults も残す。open.md 84・ユーザ判断 2026-11-20）。
+        // 画面ごとの値は消さない（使う人が手で合わせた調整。AppSettings.ResetToDefaults も残す。open.md 84・ユーザ判断）。
         // 戻すのは、覚えた値の無い画面とすべての画面で同じにした時に使う1つの値だけ
         _sharedCardWidth = (int)CardMetrics.Clamp(defaults.CardWidth);
         _sharedRowHeight = (int)ClampRow(defaults.ListRowHeight);
@@ -221,7 +221,7 @@ public sealed class ItemViewSize : ViewModelBase
 
     /// <summary>
     /// 絵の列の幅。絵に合わせて決まる。見出しの境目をドラッグして広げたときは、絵と行の高さを変える
-    /// （ユーザ指示 2026-09-14「絵の欄を大きくしたら縦の幅も変える」をそのまま残す。スライダーも一緒に動く）
+    /// （ユーザ指示「絵の欄を大きくしたら縦の幅も変える」をそのまま残す。スライダーも一緒に動く）
     /// </summary>
     public double ListIconColumnWidth
     {
