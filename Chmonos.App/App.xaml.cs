@@ -516,10 +516,9 @@ public partial class App : Application
             var answer = Services.Notice.Show(
                 $"保存先の {StoreFormat.MarkerFileName} が壊れていて、データの形式を確認できないため、開けませんでした。\n\n"
                 + $"新しいバージョンのChmonosでこのデータを使ったことがなければ、{StoreFormat.MarkerFileName} を削除すると開けます。"
-                + "使ったことがあれば、新しいバージョンで開いてください。\n\n"
-                + "［はい］保存先をエクスプローラで開きます。\n"
-                + "［いいえ］何もせずに終了します。",
-                "Chmonos", MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.Yes);
+                + "使ったことがあれば、新しいバージョンで開いてください。",
+                "Chmonos", MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.Yes,
+                new Core.Services.NoticeLabels("保存先を開く", "終了する", EscapeIsNo: true));
             if (answer == MessageBoxResult.Yes)
             {
                 // この後すぐ終えるので、開くまで待つ（裏の仕事のまま終えると、開く前にプロセスが閉じる）。開く処理は画面のスレッドの外で動くので待ち合わない
@@ -543,12 +542,12 @@ public partial class App : Application
             case StoreFormat.Verdict.TooNew:
                 var answer = Services.Notice.Show(
                     "このデータは、新しいバージョンのChmonosで使われています。このバージョンでは開けません。\n\n"
-                    + "［はい］ダウンロードページを開きます。新しいバージョンを入れてから開いてください。\n"
-                    + "［いいえ］何もせずに終了します。",
+                    + "新しいバージョンを入れてから開いてください。",
                     "新しいバージョンのデータです",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Warning,
-                    MessageBoxResult.Yes);
+                    MessageBoxResult.Yes,
+                    new Core.Services.NoticeLabels("ダウンロードページを開く", "終了する", EscapeIsNo: true));
                 if (answer == MessageBoxResult.Yes)
                 {
                     Services.Shell.OpenUrl(Core.Services.UpdateCheck.DownloadPage);
@@ -682,12 +681,13 @@ public partial class App : Application
         var answer = Services.Notice.Show(
             $"データの保存先が見つかりません。\n\n{root.Path}\n\n"
             + "外付けのドライブを外しているか、Googleドライブなどの同期のアプリが止まっている場合は、つなぐか起動してから、もう一度開いてください。\n\n"
-            + "［はい］既定の場所（%LOCALAPPDATA%）で開きます。保存先の設定はそちらに変わります。\n"
-            + "［いいえ］何もせずに終了します。つなぎ直してから開き直せます。",
+            + "「既定の場所で開く」\n%LOCALAPPDATA% で開きます。保存先の設定はそちらに変わります。\n\n"
+            + "「終了する」\nつなぎ直してから開き直せます。",
             "保存先が見つかりません",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
-            MessageBoxResult.No);
+            MessageBoxResult.No,
+            new Core.Services.NoticeLabels("既定の場所で開く", "終了する", EscapeIsNo: true));
 
         if (answer != MessageBoxResult.Yes)
         {

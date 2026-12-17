@@ -389,14 +389,15 @@ public sealed partial class MainViewModel
                 + "BOOTHから情報を取得して、ファイルを持たない商品として登録しますか？",
             "BOOTHのURLを受け取りました",
             System.Windows.MessageBoxButton.YesNo,
-            System.Windows.MessageBoxImage.Question);
+            System.Windows.MessageBoxImage.Question,
+            labels: new Core.Services.NoticeLabels("登録する", "キャンセル", EscapeIsNo: true));
 
         if (answer != System.Windows.MessageBoxResult.Yes)
         {
             return;
         }
 
-        // 登録は BOOTH の順番を待つ（1本ずつ・取り込み中は今の1本の後ろ）ので、「はい」を押してから数秒かかる。
+        // 登録は BOOTH の順番を待つ（1本ずつ・取り込み中は今の1本の後ろ）ので、「登録する」を押してから数秒かかる。
         // 前は済むまで何も出ず、押せたのかも分からなかった。
         // 窓を閉じた後は別の画面へ移れるので、どの画面でも見える下の帯に出す
         Core.Commands.CommandResult result;

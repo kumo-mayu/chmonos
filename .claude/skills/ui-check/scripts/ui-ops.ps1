@@ -297,7 +297,7 @@ function Select-ChmonosSaveFile {
 }
 
 # 取り込みの画面で、フォルダを今回の対象に足す。監視するかを聞く窓が出たら、-Watch なら「はい」、付けなければ「いいえ」。
-# 頼っている ID：ボタン ImportChooseFolder。頼っている名前：窓の題「監視…」・ボタン「はい」「いいえ」
+# 頼っている ID：ボタン ImportChooseFolder。頼っている名前：窓の題「監視…」・ボタン「監視する」「監視しない」
 function Add-ChmonosImportFolder {
   param([Parameter(Mandatory)][string]$Path, [switch]$Watch)
   $r = Invoke-ChmonosById -Id ImportChooseFolder -WaitSeconds 0 -TimeoutSeconds 3
@@ -307,7 +307,7 @@ function Add-ChmonosImportFolder {
   # 監視を聞く窓は、まだ監視していないフォルダのときだけ出る
   $asked = Wait-ChmonosDialog -Like '監視*' -TimeoutSeconds 4
   if (-not $asked) { return "対象に足した: $Path（監視は聞かれなかった）" }
-  $answer = if ($Watch) { 'はい' } else { 'いいえ' }
+  $answer = if ($Watch) { '監視する' } else { '監視しない' }
   $closed = Close-ChmonosDialog -Button $answer -Like '監視*'
   if ($closed -notlike '閉じた:*') { return $closed }
   "対象に足した: $Path（監視: $answer）"

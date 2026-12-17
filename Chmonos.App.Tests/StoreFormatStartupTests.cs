@@ -111,6 +111,10 @@ public class StoreFormatStartupTests
         {
             Assert.Equal("新しいバージョンのデータです", notice.Caption);
             Assert.Equal(MessageBoxButton.YesNo, notice.Button);
+
+            // ボタンは操作の名前。「終了する」は何もせずに終えるだけなので、Esc と × も効く（ui-dialogs.md「知らせの窓」）
+            Assert.Equal(["ダウンロードページを開く", "終了する"], notice.Labels);
+            Assert.True(notice.CanDismiss);
         });
         return Task.CompletedTask;
     });

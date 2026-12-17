@@ -94,9 +94,13 @@ internal static class Backdoor
 
     /// <summary>知らせと確認の窓を、出さずに作る（アプリは <c>Services.Notice</c> からしか作らず、作るとすぐ出す）。</summary>
     public static Window NewNotice(
-        string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult = MessageBoxResult.None)
+        string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult = MessageBoxResult.None,
+        NoticeLabels? labels = null)
     {
-        var layout = NoticeLayout.For((NoticeButtonSet)button, (NoticeAnswer)defaultResult);
+        // 「閉じる」の決め方は Services.Notice と同じ（OK だけの警告・エラー）
+        var layout = NoticeLayout.For(
+            (NoticeButtonSet)button, (NoticeAnswer)defaultResult, labels,
+            failure: icon is MessageBoxImage.Warning or MessageBoxImage.Error);
         var constructor = typeof(NoticeWindow).GetConstructor(
             Hidden, [typeof(Window), typeof(string), typeof(string), typeof(NoticeLayout), typeof(MessageBoxImage)])
             ?? throw Missing(typeof(NoticeWindow), "コンストラクタ（持ち主・本文・題・並び・印）");

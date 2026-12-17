@@ -1150,7 +1150,8 @@ public sealed partial class ImportViewModel : ViewModelBase
             "監視フォルダにしますか",
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.No);
+            System.Windows.MessageBoxResult.No,
+            new Core.Services.NoticeLabels("監視する", "監視しない", EscapeIsNo: true));
 
         if (answer != System.Windows.MessageBoxResult.Yes)
         {
@@ -1772,12 +1773,13 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         var answer = Services.Notice.Show(
             $"指定されたファイルのうち {origins.Count} 件が、zipを展開したフォルダの中にあります。\n\n{sample}\n\n"
-            + "元のzipの方を取り込みますか？\n"
-            + "「はい」でzipに差し替え、「いいえ」で指定されたファイルをそのまま取り込みます。",
+            + "元のzipの方を取り込みますか？",
             "展開先のファイル",
             System.Windows.MessageBoxButton.YesNo,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Yes);
+            System.Windows.MessageBoxResult.Yes,
+            // 「いいえ」も取り込む操作なので、Esc と × は効かないまま（やめる道は無い。StartOrStackAsync の前提）
+            new Core.Services.NoticeLabels("zipに差し替える", "そのまま取り込む"));
 
         if (answer != System.Windows.MessageBoxResult.Yes)
         {

@@ -1,3 +1,4 @@
+using Chmonos.Core.Services;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -17,7 +18,8 @@ internal static partial class Scenes
             + "統合すると元に戻せません。",
             MessageBoxButton.OKCancel,
             MessageBoxImage.Question,
-            MessageBoxResult.Cancel),
+            MessageBoxResult.Cancel,
+            new NoticeLabels("統合する")),
 
         Notice(
             "notice-yesno-warning",
@@ -26,11 +28,12 @@ internal static partial class Scenes
             "データの保存先が見つかりません。\n\n"
             + @"E:\VeryLongFolderNameWithoutAnySpaces\AnotherVeryLongFolderNameWithoutAnySpaces\Chmonos\data" + "\n\n"
             + "外付けドライブを外している場合は、つないでからもう一度開いてください。\n\n"
-            + "［はい］既定の場所（%LOCALAPPDATA%）で開きます。保存先の設定はそちらに変わります。\n"
-            + "［いいえ］何もせずに終了します。つなぎ直してから開き直せます。",
+            + "「既定の場所で開く」\n%LOCALAPPDATA% で開きます。保存先の設定はそちらに変わります。\n\n"
+            + "「終了する」\nつなぎ直してから開き直せます。",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning,
-            MessageBoxResult.No),
+            MessageBoxResult.No,
+            new NoticeLabels("既定の場所で開く", "終了する", EscapeIsNo: true)),
 
         Notice(
             "notice-error-short",
@@ -226,10 +229,10 @@ internal static partial class Scenes
 
     private static Scene Notice(
         string name, string title, string caption, string text, MessageBoxButton button, MessageBoxImage icon,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxResult defaultResult = MessageBoxResult.None, NoticeLabels? labels = null)
         => new(name, title, context =>
         {
-            var window = Backdoor.NewNotice(text, caption, button, icon, defaultResult);
+            var window = Backdoor.NewNotice(text, caption, button, icon, defaultResult, labels);
             return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
         })
         {
