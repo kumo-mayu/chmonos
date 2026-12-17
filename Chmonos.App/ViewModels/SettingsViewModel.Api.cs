@@ -329,7 +329,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Core.Diagnostics.AppLog.Error($"ソフトの情報を消す（{ns}）", exception);
-            Status = "情報を消せませんでした。保存先のフォルダに書き込めるかを確認してください。";
+            ShowApiFailure("情報を消せませんでした", "情報を消せなかったので、残ったままです。", exception);
         }
 
         // 途中で止まっても残りの量を出す
@@ -568,7 +568,11 @@ public sealed partial class SettingsViewModel
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確認してください。";
+            Core.Diagnostics.AppLog.Error("設定画面：つないでいるソフトの保存", exception);
+
+            // 行は先に消す・変える（取り消しなど）ので、保存してある一覧へ戻す。戻さないと、取り消せていないのに消えて見える
+            LoadApiClients();
+            ShowApiFailure("APIの設定を保存できませんでした", "APIの設定を保存できなかったので、変える前のままです。", exception);
             return false;
         }
 
@@ -648,10 +652,23 @@ public sealed partial class SettingsViewModel
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Status = "APIの設定を保存できませんでした。保存先のフォルダに書き込めるかを確認してください。";
+            Core.Diagnostics.AppLog.Error("設定画面：APIの設定の保存", exception);
+            LoadApiSettings();
+            ShowApiFailure("APIの設定を保存できませんでした", "APIの設定を保存できなかったので、変える前のままです。", exception);
             return false;
         }
     }
+
+    /// <summary>
+    /// API の欄の保存・消す失敗は窓で知らせる（ほかの設定の保存の失敗と同じ）。見出しの右の灰色の1行では、
+    /// 許可を取り消したつもりで残っている事に気付けなかった
+    /// </summary>
+    private static void ShowApiFailure(string title, string lead, Exception exception)
+        => Services.Notice.Show(
+            lead + "\n\n" + Core.Services.FailureText.Cause(exception),
+            title,
+            System.Windows.MessageBoxButton.OK,
+            System.Windows.MessageBoxImage.Warning);
 
     private string _apiTokenNotice = string.Empty;
 
