@@ -194,7 +194,7 @@
                             ToolTip="変わったところをすべて表示します。"
                             Click="OnMoreChangesClick">
                         <!-- 数を文にするのは中の TextBlock で。ボタンの型が中身を直に出すので、ContentStringFormat は効かず「1」だけが出た -->
-                        <TextBlock Text="{Binding (controls:OneLinePanel.HiddenCount), ElementName=ChangeTargetList, StringFormat=ほか {0} 件 ▾}" />
+                        <TextBlock Text="{Binding (controls:OneLinePanel.HiddenCount), ElementName=ChangeTargetList, StringFormat=ほか {0} 件へ移る ▾}" />
                         <Button.ContextMenu>
                             <ContextMenu ItemsSource="{Binding ChangeTargets}">
                                 <ContextMenu.ItemContainerStyle>
@@ -489,9 +489,10 @@
                                                         <controls:ContentItemsControl Grid.Column="1" ItemsSource="{Binding Change.Marks}"
                                                                                       ItemsPanel="{StaticResource ChangeMarksPanel}"
                                                                                       VerticalAlignment="Top" Focusable="False" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding Marker}"
-                                                                   Foreground="{DynamicResource TextMuted}"
-                                                                   Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                        <!-- 開閉の印（畳めることが分からないと押されない）。▾ はメニューの印なので図形の三角にする -->
+                                                        <controls:ExpandMark Grid.Column="2" IsSmall="True" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                             IsExpanded="{Binding IsOpen}"
+                                                                             IsHot="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" />
                                                     </Grid>
                                                 </Border>
                                             </Button>
@@ -1142,7 +1143,7 @@
                                   ToolTip="使っている商品の新しい版の知らせを表示します。">
                         <StackPanel Orientation="Horizontal">
                             <Rectangle Width="3" Height="12" Margin="0,0,6,0" Fill="{DynamicResource Warn}" VerticalAlignment="Center" />
-                            <TextBlock Text="更新" VerticalAlignment="Center" />
+                            <TextBlock Text="更新 ▾" VerticalAlignment="Center" />
                         </StackPanel>
                     </ToggleButton>
                     <ToggleButton Tag="Changes" Height="27" Padding="9,0" FontSize="11.5" Margin="6,0,0,0"
@@ -1167,7 +1168,7 @@
                                     </Style>
                                 </Rectangle.Style>
                             </Rectangle>
-                            <TextBlock Text="変更" VerticalAlignment="Center" />
+                            <TextBlock Text="変更 ▾" VerticalAlignment="Center" />
                         </StackPanel>
                     </ToggleButton>
                     <!-- 見出しの幅いっぱいに、見出しのすぐ下へ開く（幅は開く時に見出しに合わせる。OneLinePanel が1行に収める幅が要る） -->

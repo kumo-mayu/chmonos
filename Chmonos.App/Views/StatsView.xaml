@@ -200,6 +200,7 @@
                                     <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
                                           StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
                                     <TextBlock Text="{Binding CustomFromText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="▾" FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </ToggleButton>
                             <Popup IsOpen="{Binding IsChecked, ElementName=StatsFromButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"
@@ -213,6 +214,7 @@
                                     <Path Data="M4,6 H20 V20 H4 Z M4,10 H20 M8,3.5 V7.5 M16,3.5 V7.5" Stroke="{DynamicResource TextMuted}"
                                           StrokeThickness="1.6" Width="14" Height="14" Stretch="Uniform" Margin="0,0,6,0" />
                                     <TextBlock Text="{Binding CustomToText}" Style="{StaticResource Mono}" FontSize="12" VerticalAlignment="Center" />
+                                    <TextBlock Text="▾" FontSize="11" Margin="6,0,0,0" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
                                 </StackPanel>
                             </ToggleButton>
                             <Popup IsOpen="{Binding IsChecked, ElementName=StatsToButton}" StaysOpen="False" controls:CalendarMonth.FollowsSelection="True"

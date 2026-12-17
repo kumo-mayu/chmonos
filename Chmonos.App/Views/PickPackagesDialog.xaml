@@ -26,9 +26,10 @@
                     <ControlTemplate TargetType="ToggleButton">
                         <Border x:Name="Root" Background="Transparent" CornerRadius="4" Padding="2,3">
                             <DockPanel>
-                                <TextBlock DockPanel.Dock="Left" Width="18" Text="{Binding ExpandGlyph}" FontSize="12"
-                                           Foreground="{DynamicResource TextMuted}" TextAlignment="Center"
-                                           VerticalAlignment="Center" />
+                                <!-- 開閉の印は全画面共通の図形の三角（▾ は押すとメニューが開く物だけに使う） -->
+                                <controls:ExpandMark DockPanel.Dock="Left" Width="18" IsSmall="True" HorizontalAlignment="Center"
+                                                     VerticalAlignment="Center" IsExpanded="{Binding IsExpanded}"
+                                                     IsHot="{Binding IsMouseOver, RelativeSource={RelativeSource TemplatedParent}}" />
                                 <ContentPresenter VerticalAlignment="Center" />
                             </DockPanel>
                         </Border>

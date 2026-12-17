@@ -69,16 +69,8 @@ public sealed class PackageChoiceGroup : ViewModelBase
     public bool IsExpanded
     {
         get => _isExpanded;
-        set
-        {
-            if (SetField(ref _isExpanded, value))
-            {
-                OnPropertyChanged(nameof(ExpandGlyph));
-            }
-        }
+        set => SetField(ref _isExpanded, value);
     }
-
-    public string ExpandGlyph => IsExpanded ? "▾" : "▸";
 
     /// <summary>
     /// 1件だけの塊は畳まず、見出しを出さずに行を直に見せる（ユーザ判断「zipの中に一つのunitypackageしか入ってなかったら

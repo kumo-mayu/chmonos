@@ -225,17 +225,8 @@ public sealed class SectionRow : ViewModelBase
     public bool IsOpen
     {
         get => _isOpen;
-        set
-        {
-            if (SetField(ref _isOpen, value))
-            {
-                OnPropertyChanged(nameof(Marker));
-            }
-        }
+        set => SetField(ref _isOpen, value);
     }
-
-    /// <summary>開閉の印。畳めることが分からないと押されない。</summary>
-    public string Marker => _isOpen ? "▾" : "▸";
 }
 
 /// <summary>

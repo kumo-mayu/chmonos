@@ -82,7 +82,6 @@ public abstract class HubExpandable : ViewModelBase
             if (SetField(ref _isExpanded, value))
             {
                 HubExpansion.Set(_key, value);
-                OnPropertyChanged(nameof(ExpandGlyph));
             }
         }
     }
@@ -96,10 +95,7 @@ public abstract class HubExpandable : ViewModelBase
 
     private bool _isShown;
 
-    /// <summary>畳む印。中身が無い行は出さない（押しても何も起きない印は嘘になる）。</summary>
-    public string ExpandGlyph => !CanExpand ? string.Empty : IsExpanded ? "▾" : "▸";
-
-    /// <summary>畳む印（図形）を出すか。中身が無い行は出さない。</summary>
+    /// <summary>畳む印（図形）を出すか。中身が無い行は出さない（押しても何も起きない印は嘘になる）。</summary>
     public bool HasGlyph => CanExpand;
 
     protected abstract bool CanExpand { get; }

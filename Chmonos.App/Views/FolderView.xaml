@@ -87,7 +87,7 @@
                 <!-- 字下げの縦線（open.md 99 行）。行の枠と内側の余白（上下 2）まで伸ばし、上下の行の線とつなげる -->
                 <controls:IndentGuides Shape="{Binding Guides}" Stroke="{DynamicResource Border}" Margin="0,-2" />
                 <DockPanel Margin="{Binding Indent}" MinHeight="26">
-                    <Button AutomationProperties.AutomationId="FolderRowToggle" AutomationProperties.Name="{Binding ToggleName}" DockPanel.Dock="Left" Style="{StaticResource FolderGlyph}" Content="{Binding Glyph}"
+                    <Button AutomationProperties.AutomationId="FolderRowToggle" AutomationProperties.Name="{Binding ToggleName}" DockPanel.Dock="Left" Style="{StaticResource FolderGlyph}"
                             Command="{Binding DataContext.ToggleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
                             CommandParameter="{Binding}" />
 
