@@ -483,6 +483,8 @@
                                     </Button.ContextMenu>
                                 </Button>
                             </StackPanel>
+                            <!-- IDのコピー・IDを変えるの結果。商品ページと同じく IDの行のすぐ下（1行ぶんの場所は常に取る） -->
+                            <controls:AreaNoticeLine DataContext="{Binding ItemPage.IdNotice}" />
 
                             <!--
                                 商品名・ショップ・カテゴリ。**普段は変える必要が無い**ので、
