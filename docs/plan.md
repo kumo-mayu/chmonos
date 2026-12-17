@@ -6,7 +6,7 @@
 
 ### A. 担当が進める物
 
-1. コードのコメントを短くする（旧 1f。ユーザ 2026-12-11）：Core・Api・Mcp・Query は済み（48bf033e・e5c54cf3）。残り：App（日付入り約2,000行）・tools・Core の長い経緯文の書き直し。決まり：「ユーザ判断／ユーザ指示」は日付と経緯を消して「（ユーザ判断）」だけ残す。消す経緯は history・done・commit にあるかを確かめ、無ければ history（comment-moves）へ移す。コードは変えない
+1. コードのコメントを短くする（旧 1f。ユーザ 2026-12-11）：日付・点検番号の印は全部済み（Core・Api・Mcp・Query は 48bf033e・e5c54cf3、App・tools は 2026-12-17）。残る日付は文書のファイル名・書式の例・データ形式の境目だけ。残り：理由と1文につながった「前は〜」の経緯（App 約365行・Core 約350行・tools 約17行）を今の理由の形に書き直す。手で1文ずつ組み替える要があり、機械で消すと理由まで落ちる。決まり：「ユーザ判断／ユーザ指示」は日付と経緯を消して「（ユーザ判断）」だけ残す。消す経緯は history・done・commit にあるかを確かめ、無ければ history（comment-moves）へ移す。コードは変えない
 2. SDK の残り（旧 1b）：`.claude/wrap-up.md` の対応表へ「API の仕様を変えたら `sdk/README.md` も直す」の1行（`.claude/` の書き直しが commit されてから）。公開後の候補（型付きの答えなど。外部レビュー 2026-12-15 の P3）は使われ方を見てから
 3. Gemini の公開前の点検の速さとメモリの報告（旧 1g。`docs/feedback/review-2026-12-16-gemini.md`）：非仮想化の一覧・Clear＋Add・`Pen` など。VRChat を動かしていない時に `perf-measure` で測ってから直すか決める
 4. v1.3.0 を配るとき（旧 17）：`Directory.Build.props` の版を上げる・`docs/booth/zip-README.txt` の1行目と `manual/30-data.md` の「Chmonos-v1.2.0」を新しい版に・`docs/booth/release-notes-v1.3.0.md` に「v1.2.0 では開けなくなる（形式の版 3）・上げる前にバックアップを書き出す・戻し方は `manual/30-data.md`「前のバージョンに戻す」」を書く。戻す道は写し `upgrade-check` で通した（確かめていない：更新後に商品を足してから戻した時・実データの大きさ）
