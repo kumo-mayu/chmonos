@@ -125,6 +125,8 @@ public sealed class AttributeMergeSelectionTests
             Assert.Equal("寄せ先", shownTo);
             Assert.Equal(40, (await app.Store.Items.LoadAsync("9900001"))!.Local.Attributes["寄せ先"]);
             Assert.Equal("「寄せ先」に統合し、1 件の商品を書き換えました。", attributes.ListNotice.Text);
+            // 聞くのは統合の窓の1回だけ。窓の後にもう一度は聞かない（点検 S8）
+            Assert.DoesNotContain(app.Notices, notice => notice.Caption == "属性を統合する");
         }
         finally
         {

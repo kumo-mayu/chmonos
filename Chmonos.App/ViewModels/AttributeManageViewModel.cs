@@ -603,25 +603,6 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
         return row;
     }
 
-    /// <summary>
-    /// 統合の2回目の確認（ユーザ判断）。窓で影響を見て残す値を選んだ後に、もう一度だけ聞く。
-    ///
-    /// **統合は元に戻せない**（1つになった後は、どちらに付いていたかで分け直せない）。
-    /// 名前の変更は同じ手順で戻せるので、そちらは窓だけの1回で済ませる。
-    /// </summary>
-    private static bool ConfirmMerge(string from, string to, AttributeMergePreview preview, AttributeMergeValue keep)
-        => Confirm(
-            $"「{from}」を「{to}」に統合します。\n\n"
-            + (preview.ItemCount == 0
-                ? "どの商品も評価していません。\n"
-                : $"{preview.ItemCount} 件の商品を書き換えます。メモは「{to}」側へ追記します。\n")
-            + (preview.Conflicts > 0
-                ? $"両方に値が入っている {preview.Conflicts} 件は、"
-                    + $"{(keep == AttributeMergeValue.KeepTarget ? $"「{to}」" : $"「{from}」")}の値を残します。\n"
-                : string.Empty)
-            + "\nこの操作は元に戻せません。",
-            "属性を統合する", "統合する");
-
     /// <summary>試験の口：統合の件数を数える処理を差し替える（数えている間に選び直す場面を作る）。</summary>
     internal Func<string, string, Task<AttributeMergePreview>>? PreviewMergeForTest { get; set; }
 
@@ -663,12 +644,8 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
                 return;
             }
 
+            // 統合は戻せないが、聞くのは統合の窓の1回だけ（影響・残す値・戻せない事を窓が言い、既定はキャンセル。点検 S8）
             keep = mergeModel.Keep;
-
-            if (!ConfirmMerge(sourceName, target, preview, keep))
-            {
-                return;
-            }
         }
 
         // 名前を変えただけなら名前の近く。統合は片方の行が消えるので、一覧の見出しの近く
@@ -819,13 +796,8 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
             return;
         }
 
+        // 聞くのは統合の窓の1回だけ（名前の変更での統合と同じ。点検 S8）
         var keep = mergeModel.Keep;
-
-        // 統合はもう一度聞く
-        if (!ConfirmMerge(row.Name, name, preview, keep))
-        {
-            return;
-        }
 
         var result = await RewriteAsync(new UiCommand.RenameAttribute(row.Name, name, keep), "統合できませんでした。", ListNotice);
         if (result is CommandResult.AttributesRewritten rewritten)
