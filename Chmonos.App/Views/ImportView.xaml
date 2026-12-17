@@ -487,9 +487,22 @@
                                 -->
                                 <Button Content="新しいファイルを取り込む" Margin="0,10,0,0" HorizontalAlignment="Left"
                                             AutomationProperties.AutomationId="ImportWatchedNow"
-                                            Style="{StaticResource SmallButton}"
-                                            Command="{Binding ImportWatchedCommand}"
-                                            ToolTip="監視しているフォルダから、まだ取り込んでいないファイルを探して取り込みます。" />
+                                            Command="{Binding ImportWatchedCommand}">
+                                    <!--
+                                        押せない理由は監視フォルダが無い時だけ言う。ほかに押せない間（探している・展開した物を消している）は短く、
+                                        探している間はボタンの下の1行が「調べています」と言う
+                                    -->
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                            <Setter Property="ToolTip" Value="監視しているフォルダから、まだ取り込んでいないファイルを探して取り込みます。" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasWatched}" Value="False">
+                                                    <Setter Property="ToolTip" Value="監視フォルダを追加すると押せます。" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                                 <TextBlock Text="{Binding WatchImportText}"
                                            AutomationProperties.AutomationId="ImportWatchedNowText"
                                            Margin="0,6,0,0" TextWrapping="Wrap">
