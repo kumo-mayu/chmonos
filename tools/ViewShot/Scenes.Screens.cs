@@ -1130,6 +1130,19 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> Search =>
     [
+        new Scene("search-send-result", "検索：カードの右クリックからUnityへ送った結果を、下の帯に1行で出した所（選んでいない）", async context =>
+        {
+            await SeedLibraryAsync(context, count: 8);
+            var main = await context.StartAsync();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => main.Search.TotalCount == 8, "商品を読み終える");
+            main.Search.ShowRecentlyAddedFirst();
+            await SceneContext.UntilAsync(() => main.Search.Rows.Sum(row => row.Cards.OfType<ItemCardViewModel>().Count()) == 8, "カードが並ぶ");
+            main.Search.SendUi.ResultLine!("「作り物の衣装.unitypackage」をUnityの「作り物のプロジェクト」に送りました。");
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
         new Scene("search-cards", "検索：カードの一覧（作り物の絵・長い名前・絵の無い商品）", async context =>
         {
             await SeedLibraryAsync(context, count: 8);
