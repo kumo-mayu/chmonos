@@ -383,13 +383,9 @@
                                 AutomationProperties.AutomationId="SearchFilterMenu"
                                 AutomationProperties.Name="絞り込みの操作" />
                         <!-- 押す前の条件は検索の履歴に積むので、押し間違えても履歴から戻せる（ユーザ判断） -->
-                        <!--
-                            文字に押す動きを付けただけでは、キーボードと読み上げ・自動操作から押せない
-                            （実際に押せていなかった）。見た目は同じまま、ボタンにする
-                        -->
+                        <!-- その場の操作なので、リンクの青い字でなく小さいボタン（点検 R8） -->
                         <Button x:Name="ClearFiltersButton" Grid.Column="3" Content="条件をクリア" Command="{Binding ClearFiltersCommand}"
-                                Style="{StaticResource HistorySlotButton}" Foreground="{DynamicResource Accent}"
-                                FontSize="12" VerticalAlignment="Center" Padding="4,2"
+                                Style="{StaticResource SmallButton}" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="SearchClearFilters"
                                 AutomationProperties.Name="条件をクリア"
                                 ToolTip="入力と条件の値をクリアします。前の条件は検索の履歴から戻せます。" />
@@ -560,8 +556,7 @@
                                         <TextBlock DockPanel.Dock="Left" Text="保存した検索" FontWeight="SemiBold" FontSize="12.5" VerticalAlignment="Center" />
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding SavedCountText}" Style="{StaticResource Caption}" Margin="6,0,0,0" VerticalAlignment="Center" />
                                         <Button x:Name="SaveCurrentSearchButton" DockPanel.Dock="Right" Content="＋ 今の検索を保存" Command="{Binding SaveCurrentSearchCommand}"
-                                                Style="{StaticResource HistorySlotButton}" Foreground="{DynamicResource Accent}"
-                                                FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="4,2" Margin="8,0,0,0"
+                                                Style="{StaticResource SmallButton}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="8,0,0,0"
                                                 AutomationProperties.AutomationId="SavedSearchSave" AutomationProperties.Name="今の検索を保存"
                                                 ToolTip="今の検索に名前を付けて保存します" />
                                     </DockPanel>
@@ -2610,8 +2605,7 @@
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0"
                                 Visibility="{Binding ShowsEmptyClear, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Content="条件をクリア" Command="{Binding ClearFiltersCommand}"
-                                Style="{StaticResource HistorySlotButton}" Foreground="{DynamicResource Accent}"
-                                FontSize="12" VerticalAlignment="Center" Padding="4,2"
+                                Style="{StaticResource SmallButton}" VerticalAlignment="Center" Margin="0,0,6,0"
                                 AutomationProperties.AutomationId="SearchEmptyClearFilters"
                                 AutomationProperties.Name="条件をクリア"
                                 ToolTip="入力と条件の値をクリアします。前の条件は検索の履歴から戻せます。" />

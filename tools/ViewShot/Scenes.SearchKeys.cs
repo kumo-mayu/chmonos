@@ -31,6 +31,20 @@ internal static partial class Scenes
             };
         }),
 
+        // 「条件をクリア」は、上の段と0件の文の頭の両方とも小さいボタン（点検 R8。リンクの青い字にしない）
+        new Scene("search-no-match-clear", "検索：当てはまる商品が0件のとき（上の段と0件の文の頭の「条件をクリア」）", async context =>
+        {
+            await SeedLibraryAsync(context, count: 3);
+            var main = await context.StartAsync();
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+            await SceneContext.UntilAsync(() => main.Search.TotalCount == 3, "商品を読み終える");
+            main.Search.QueryText = "当てはまらない言葉";
+            await SceneContext.UntilAsync(() => main.Search.ShowsEmptyClear, "0件の文が出る");
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         new Scene("card-menu", "商品のカードの右クリックのメニュー：検索のカード（左：ふだん。更新通知の群は出ない／右：選んでいる最中で未読の更新あり。商品ページを開くが一番上）", async context =>
         {
             await SeedLibraryAsync(context, count: 2);
