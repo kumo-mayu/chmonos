@@ -17,7 +17,7 @@ public sealed record ArchiveKindChoice(NotificationKind Kind, string Label)
     public override string ToString() => Label;
 }
 
-/// <summary>保管した通知の一番上をどれで切り替えるか（open 146・ユーザ判断 2026-11-19）。</summary>
+/// <summary>保管した通知の一番上をどれで切り替えるか（ユーザ判断）。</summary>
 public enum ArchiveLevel
 {
     /// <summary>年月。月を1つ選び、その月の通知を全部の商品まとめて新しい順に。</summary>
@@ -31,7 +31,7 @@ public enum ArchiveLevel
 }
 
 /// <summary>
-/// 保管した通知を開く見方（画面の履歴に控え、戻る・進むで開き直す。open 146 の続き・ユーザ判断 2026-11-20）。
+/// 保管した通知を開く見方（画面の履歴に控え、戻る・進むで開き直す。ユーザ判断）。
 /// 商品は ID で控える（候補の文字は、同じ名前の商品が増えると「名前（ID）」に変わる）
 /// </summary>
 public sealed record ArchiveOpening(
@@ -44,19 +44,19 @@ public sealed class ArchiveHeadLine(InboxArchiveViewModel archive) : InboxLine
 }
 
 /// <summary>
-/// 保管した通知を読む見方（ユーザ案 2026-11-10「その形で良いです」）。通知の画面の中で切り替え、読むだけ（既読・行のボタンは出さない）。
+/// 保管した通知を読む見方（ユーザ案「その形で良いです」）。通知の画面の中で切り替え、読むだけ（既読・行のボタンは出さない）。
 ///
 /// **月を丸ごと読まない**：50MB の月を丸ごと読むと作業セットが 359MB になった。目録（位置・題・日時・種類・商品だけ）を作り、
 /// 新しい順に <see cref="PageSize"/> 件ずつ中身を読み、流して終わりに近づいたら続きを読む（<see cref="NotificationArchive.IndexAsync"/>）。
 /// 商品名で絞るのは目録の題で照らすので、打ち替えても月を流し直さない。
 ///
-/// 一番上は「年月・商品・変更の種類」で切り替える（open 146）。商品と種類は月をまたぐので、初めてどちらかへ切り替えた時に、
+/// 一番上は「年月・商品・変更の種類」で切り替える。商品と種類は月をまたぐので、初めてどちらかへ切り替えた時に、
 /// 全部の月の目録を裏で一度だけ作る（<see cref="NotificationArchive.CatalogAsync"/>。変わっていない月は控えを使う）。
 /// </summary>
 public sealed class InboxArchiveViewModel : ViewModelBase
 {
     /// <summary>
-    /// 1回に読む件数（ユーザ案 2026-11-10）。続きを読むたびに月をもう一度流す（50MB の月で約0.5秒）ので、
+    /// 1回に読む件数（ユーザ案）。続きを読むたびに月をもう一度流す（50MB の月で約0.5秒）ので、
     /// 少なすぎると流すたびに待ち、多すぎると最初に出るまで待つ。行は1件 100px ほどなので、100件で画面の数十枚ぶん。
     /// </summary>
     public const int PageSize = 100;
@@ -257,7 +257,7 @@ public sealed class InboxArchiveViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 戻る・進むで開き直すための見方（open 146）。目録や読んだ行は持たず、選んでいた物だけを控える（履歴に残る間、目録を持ち続けない）。
+    /// 戻る・進むで開き直すための見方。目録や読んだ行は持たず、選んでいた物だけを控える（履歴に残る間、目録を持ち続けない）。
     /// 全部の月の目録ができる前に離れたなら、開き直す時に頼まれていた商品・種類をそのまま引き継ぐ
     /// </summary>
     public ArchiveOpening Opening => new(
@@ -388,7 +388,7 @@ public sealed class InboxArchiveViewModel : ViewModelBase
         await Pending;
     }
 
-    /// <summary>「2026-10」→「2026年10月」。</summary>
+    /// <summary>「年-月」→「年月」の表示。</summary>
     internal static string LabelOf(string month)
         => month.Length == 7 && int.TryParse(month[..4], out var year) && int.TryParse(month[5..], out var number)
             ? $"{year}年{number}月"
@@ -469,8 +469,7 @@ public sealed class InboxArchiveViewModel : ViewModelBase
     /// <summary>
     /// 全部の月の目録。初めて頼まれた時に裏で作り、種類と商品の欄を埋める。
     /// 目録・候補・種類・最初の種類の選択までを1つの Task にし、どの読みもその全部が済んでから絞りの条件を取る
-    /// （2026-11-19 の Codex の点検 3回目の 2 まで、目録だけを分け合っていた。商品へ切り替えて作っている間に種類へ切り替えると、
-    /// 後の読みが種類を選ぶ前に絞り、欄は最初の種類なのに一覧は全部の種類が混ざった）
+    /// （種類を選ぶ前に絞ると、欄は最初の種類なのに一覧は全部の種類が混ざる）
     /// </summary>
     private Task<NotificationArchiveCatalog> AllMonthsAsync() => _allMonths ??= BuildAllMonthsAsync();
 
@@ -562,7 +561,7 @@ public sealed class InboxArchiveViewModel : ViewModelBase
         await ReadNextAsync(turn);
     }
 
-    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。</summary>
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（ユーザ判断）。</summary>
     public ListPositionSlot ListPosition { get; } = new();
 
     /// <summary>離れたときまでに読んでいた件数。戻した先の行がまだ読めていない時、ここまでは自分で読み足す。</summary>

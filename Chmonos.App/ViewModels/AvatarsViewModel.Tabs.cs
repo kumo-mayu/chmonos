@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// アバターの管理の画面の中のタブ（ユーザ判断 2026-12-11・A2）。作法は設定の画面のカテゴリ一覧・統計の画面のタブと同じ：
+/// アバターの管理の画面の中のタブ（ユーザ判断）。作法は設定の画面のカテゴリ一覧・統計の画面のタブと同じ：
 /// 横並びの ListBox で、選んだタブはアプリを閉じるまで覚える（画面を開き直しても同じタブ。起動し直すと既定へ戻る）。
 /// </summary>
 public sealed partial class AvatarsViewModel
@@ -36,8 +36,8 @@ public sealed partial class AvatarsViewModel
     ];
 
     /// <summary>
-    /// 決めていない商品が無く、追加した組がある時だけ組の側から始める（A2 の Gemini 案「確認待ち0件なら変換ペアを既定表示」）。
-    /// 片付ける物がある時はプロファイルの側（2026-11-09 の群分けのまま）
+    /// 決めていない商品が無く、追加した組がある時だけ組の側から始める（確認待ち0件なら変換ペアを既定表示）。
+    /// 片付ける物がある時はプロファイルの側
     /// </summary>
     private string DefaultConversionTab()
         => !_conversionItems.Any(row => row.NeedsDecision) && _conversionPairCount > 0 ? PairsTab : ProfilesTab;
@@ -158,7 +158,7 @@ public sealed partial class AvatarsViewModel
     private bool _isPairAddOpen;
 
     /// <summary>
-    /// 組を足す欄を開いているか。一覧の中に埋め込まず、組の側の上の「＋ 組を追加」で開く（ユーザ判断 2026-12-11・A2）。
+    /// 組を足す欄を開いているか。一覧の中に埋め込まず、組の側の上の「＋ 組を追加」で開く（ユーザ判断）。
     /// 足した後も続けて足せるよう開いたまま。閉じるのは同じボタン
     /// </summary>
     public bool IsPairAddOpen

@@ -23,24 +23,24 @@ public sealed class NotificationRow : ViewModelBase
     public bool HasItem => !string.IsNullOrEmpty(Record.ItemId);
 
     /// <summary>
-    /// 保管した通知の行か（ユーザ案 2026-11-10：読むだけ）。既読の丸と行のボタンを出さず、読んだ行の薄さも掛けない
+    /// 保管した通知の行か（ユーザ案：読むだけ）。既読の丸と行のボタンを出さず、読んだ行の薄さも掛けない
     /// （保管した物は全部が既読か解消済みなので、薄くしても何も見分けられない）。
     /// 束に分けずに新しい順に並べるので、何が起きた知らせかを日時の前に種類（<see cref="KindText"/>）で言う
     /// </summary>
     public bool IsArchived { get; init; }
 
     /// <summary>
-    /// 行の頭の商品の絵（ユーザ指示 2026-10-06「通知画面にもアイコンが必要だろう」）。商品を指さない知らせは null で、絵の列ごと出さない
+    /// 行の頭の商品の絵（ユーザ指示「通知画面にもアイコンが必要だろう」）。商品を指さない知らせは null で、絵の列ごと出さない
     /// （束は種類ごとなので、同じ束の中で頭がずれることはない。種類の絵を置いても束の見出しと同じことを言うだけ）。
     /// </summary>
     public ResultThumbnail? Picture { get; init; }
 
     /// <summary>
-    /// 変わったところ1つ。**前の値も出す**（ユーザ指示 2026-09-18：価格・文言・バリエーション数は
+    /// 変わったところ1つ。**前の値も出す**（ユーザ指示：価格・文言・バリエーション数は
     /// 「変化」なので、後の値だけでは何が起きたか分からない）。前が無いもの（足された見出しなど）は後だけ
     /// </summary>
     /// <remarks>
-    /// 説明文の見出しの変更は、変わった行（<see cref="Lines"/>）を持つときはその行を出し、頭の抜き出し（<see cref="Text"/>）は出さない（メモ13-②）。
+    /// 説明文の見出しの変更は、変わった行（<see cref="Lines"/>）を持つときはその行を出し、頭の抜き出し（<see cref="Text"/>）は出さない。
     /// 抜き出しは前後とも頭の70字なので、見出しの後ろの方が変わると「同じ → 同じ」に見えていた
     /// </remarks>
     public sealed record DiffRow(string Field, string Text)
@@ -52,7 +52,7 @@ public sealed class NotificationRow : ViewModelBase
     }
 
     /// <summary>
-    /// 行の中身。**どの種別も同じ札で出す**（ユーザ指示 2026-09-18：商品ページの変更だけが札で、
+    /// 行の中身。**どの種別も同じ札で出す**（ユーザ指示：商品ページの変更だけが札で、
     /// ほかの束は薄い1行だった）。変化を持つ知らせは変わったところを1つずつ、
     /// 持たない知らせは「見出し：中身」を1枚の札にする
     /// </summary>
@@ -92,7 +92,7 @@ public sealed class NotificationRow : ViewModelBase
             return new DiffRow(diff.Field, string.Empty) { Lines = rows, MoreText = more };
         }
 
-        // 価格はバリエーションごとの値段があれば、商品ページの行と同じ「名前 ¥前 → ¥今」を1行ずつ（メモ27-⑤）。
+        // 価格はバリエーションごとの値段があれば、商品ページの行と同じ「名前 ¥前 → ¥今」を1行ずつ。
         // 商品の価格の文字は一番安い値段だけで、高い方だけが変わると「¥ 500~ → ¥ 500~」になる
         if (diff.Prices is { Count: > 0 } prices)
         {
@@ -115,7 +115,7 @@ public sealed class NotificationRow : ViewModelBase
     public bool IsResolved => Record.IsResolved;
 
     /// <summary>
-    /// この通知を片付けるための操作（ユーザ指示 2026-09-18）。
+    /// この通知を片付けるための操作（ユーザ指示）。
     /// 「確認した」では何も直らないので、種類ごとに直しに行ける道を1つ足す
     /// </summary>
     public string ActionText { get; init; } = string.Empty;
@@ -124,7 +124,7 @@ public sealed class NotificationRow : ViewModelBase
     public string ActionTip { get; init; } = string.Empty;
 
     /// <summary>
-    /// 行のボタン（zipで登録し直す・商品情報を取り直す）の途中経過と失敗。押した行の近くに出す（2026-10-03 のユーザの方針）。
+    /// 行のボタン（zipで登録し直す・商品情報を取り直す）の途中経過と失敗。押した行の近くに出す（ユーザ判断）。
     /// 終わると一覧を読み直して行を作り直すので、入れ物は知らせのID単位で持ち主（<see cref="InboxViewModel"/>）が渡す
     /// </summary>
     public AreaNotice ActionNotice { get; init; } = new();
@@ -132,8 +132,7 @@ public sealed class NotificationRow : ViewModelBase
     public bool HasAction => ActionText.Length > 0;
 
     /// <summary>
-    /// 行のボタンを、乗せなくても出すか（ユーザ判断 2026-11-19・open 144：「zipで登録し直す」はいつも見せる）。
-    /// 前は行に乗せた時だけ出したので、zip を入手したと読んでも、登録し直せることに気付けなかった
+    /// 行のボタンを、乗せなくても出すか（ユーザ判断：「zipで登録し直す」はいつも見せる）。
     /// </summary>
     public bool ShowsActionAlways => HasAction && Record.Kind == NotificationKind.ArchiveFoundForFolder;
 
@@ -143,7 +142,7 @@ public sealed class NotificationRow : ViewModelBase
     public RelayCommand? ActionCommand { get; set; }
 
     /// <summary>
-    /// 手で直す物（食い違ったJSON・読めない商品の記録）の場所。押すとエクスプローラで開く（ユーザ指示 2026-11-18）。
+    /// 手で直す物（食い違ったJSON・読めない商品の記録）の場所。押すとエクスプローラで開く（ユーザ指示）。
     /// 直し方は人が決める（こちらから書き換えない）ので、直す道の代わりにファイルへの道を足す。無ければ空
     /// </summary>
     public string RevealPath { get; init; } = string.Empty;
@@ -153,7 +152,7 @@ public sealed class NotificationRow : ViewModelBase
     public RelayCommand? RevealCommand { get; set; }
 
     /// <summary>
-    /// 受信箱なので、いつ起きたかは「どれくらい前か」で読む（ユーザ指示 2026-09-18）。重ねた知らせは最後に変わった日時で言う。
+    /// 受信箱なので、いつ起きたかは「どれくらい前か」で読む（ユーザ指示）。重ねた知らせは最後に変わった日時で言う。
     /// 正確な日時はツールチップ（<see cref="CreatedTip"/>）に置く
     /// </summary>
     public string CreatedText
@@ -193,7 +192,7 @@ public sealed class NotificationRow : ViewModelBase
 
     /// <summary>
     /// 商品を指して通知の画面を開いたとき、その商品の行か（地の色と左の縦線で強調する）。
-    /// 画面にいる間ずっと立てておく（ユーザ決定 2026-10-05：数秒で消すと、目を離した人がまた探すことになる）
+    /// 画面にいる間ずっと立てておく（ユーザ決定：数秒で消すと、目を離した人がまた探すことになる）
     /// </summary>
     public bool IsTarget
     {
@@ -228,7 +227,7 @@ public sealed class NotificationGroup : ViewModelBase
     public required NotificationKind Kind { get; init; }
 
     /// <summary>
-    /// 束を畳めるようにする（ユーザ指示 2026-09-18）。種類が8つあり、1種類が何十件にもなるので、
+    /// 束を畳めるようにする（ユーザ指示）。種類が8つあり、1種類が何十件にもなるので、
     /// 開いたままだと他の種類が画面の外に出る
     /// </summary>
     public bool IsExpanded
@@ -256,7 +255,7 @@ public sealed class NotificationGroup : ViewModelBase
     public int UnreadCount => Rows.Count(row => !row.IsRead && !row.IsResolved);
 
     /// <summary>
-    /// 束の件数は、行に出る札と同じ色・同じ言葉で出す（ユーザ指示 2026-09-18）。
+    /// 束の件数は、行に出る札と同じ色・同じ言葉で出す（ユーザ指示）。
     /// 「4 件（未読 4）」の一続きの小さな文字では、何件あって何を先に読むのかが掴めなかった
     /// </summary>
     public string TotalText => $"{Rows.Count} 件";
@@ -291,7 +290,7 @@ public sealed class NotificationGroup : ViewModelBase
 
     public string ResolvedText => $"解消済み {ResolvedCount}";
 
-    /// <summary>この束だけをまとめて既読にする（ユーザ判断 2026-09-18：束ごとにあれば十分）。</summary>
+    /// <summary>この束だけをまとめて既読にする（ユーザ判断：束ごとにあれば十分）。</summary>
     public RelayCommand? MarkGroupReadCommand { get; set; }
 
     /// <summary>
@@ -319,7 +318,7 @@ public sealed class NotificationGroup : ViewModelBase
 /// <summary>
 /// 要確認の平らな一覧の1行（仮想化の単位）。
 ///
-/// 束の中に行を入れ子にした一覧は、見えていない行まで全部作る（知らせ1000件で開くのに約7秒固まった。2026-09-24）。
+/// 束の中に行を入れ子にした一覧は、見えていない行まで全部作る（知らせ1000件で開くのに約7秒固まった）。
 /// 束の見出しと行を1本に並べて仮想化し、束の枠（角丸・左右の線・束の間の余白）は行ごとに描き分ける。
 /// <see cref="IsLast"/> は束の最後の行か（畳んだ束では見出し）で、そこだけ枠の下を閉じる。
 /// </summary>
@@ -398,7 +397,7 @@ public sealed class InboxViewModel : ViewModelBase
 
         MarkAllReadCommand = new RelayCommand(() => MarkAllReadAsync().Forget(), () => UnreadCount > 0);
         RefreshCommand = new RelayCommand(() => ReloadAsync().Forget());
-        // 見方の切り替えは画面の履歴に積む（ユーザ案 2026-11-10「戻るで今の通知へ」）。Alt+←・マウスの戻るで今の通知へ戻れるように、
+        // 見方の切り替えは画面の履歴に積む（ユーザ案「戻るで今の通知へ」）。Alt+←・マウスの戻るで今の通知へ戻れるように、
         // 同じ画面の中で差し替えずに、見方を決めた通知の画面を開き直す
         ShowArchiveCommand = new RelayCommand(main.ShowInboxArchive);
         LeaveArchiveCommand = new RelayCommand(main.ShowInbox);
@@ -414,7 +413,7 @@ public sealed class InboxViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 保管した通知の見方（ユーザ案 2026-11-10）。null なら今の通知。ナビは「通知」のままで、見た目は同じ画面の中の切り替え。
+    /// 保管した通知の見方（ユーザ案）。null なら今の通知。ナビは「通知」のままで、見た目は同じ画面の中の切り替え。
     /// 見方を変えるときは通知の画面を開き直して履歴に積む（<see cref="MainViewModel.ShowInboxArchive"/>）
     /// </summary>
     public InboxArchiveViewModel? Archive { get; }
@@ -436,7 +435,7 @@ public sealed class InboxViewModel : ViewModelBase
     /// </summary>
     public ObservableCollection<object> Lines { get; } = [];
 
-    /// <summary>戻る・進むで来たときに当てる一覧の位置（U4・ユーザ判断 2026-12-01）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
+    /// <summary>戻る・進むで来たときに当てる一覧の位置（ユーザ判断）。読み出しと当てるのは View（<c>ListAnchorKeeper</c>）。</summary>
     public ListPositionSlot ListPosition { get; } = new();
 
     private readonly Dictionary<NotificationGroup, InboxHeadLine> _headLines = new(ReferenceEqualityComparer.Instance);
@@ -477,7 +476,7 @@ public sealed class InboxViewModel : ViewModelBase
             {
                 Rebuild();
 
-                // 開き直すたびに既定へ戻るのが面倒だったので覚える（ユーザ判断 2026-09-18）
+                // 開き直すたびに既定へ戻るのが面倒だったので覚える（ユーザ判断）
                 var unreadOnly = value;
                 _main.SaveUiStateAsync(state => state with { InboxUnreadOnly = unreadOnly }).Forget();
             }
@@ -550,7 +549,7 @@ public sealed class InboxViewModel : ViewModelBase
             // 見直せなくても、既にある通知は読めるようにする
         }
 
-        // 知らせのファイル（上限2000件で約1MB）は裏で読む。前は画面のスレッドで同期で読んでいた。
+        // 知らせのファイル（上限2000件で約1MB）は裏で読む。
         // 開き直しが重なったら、最後に頼んだ読みだけを当てる（先に頼んだ古い一覧で上書きしない）
         var turn = ++_loadTurn;
         var (records, restorable) = await Task.Run(() =>
@@ -631,7 +630,7 @@ public sealed class InboxViewModel : ViewModelBase
         if (group is null || !group.Rows.Any(row => row.ItemId == itemId))
         {
             // 「商品ページの変更」の束に無いなら、「この商品 n」の印が付いた最初の束へ送る
-            // （印だけ見えて、送られた先には何も無い、という食い違いを作らない。ユーザ判断 2026-10-05）
+            // （印だけ見えて、送られた先には何も無い、という食い違いを作らない。ユーザ判断）
             group = Groups.FirstOrDefault(candidate => candidate.HasTarget);
             if (group is null)
             {
@@ -712,7 +711,7 @@ public sealed class InboxViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 保管した通知の行。今の通知と同じ形（題・札・絵・日時）で、読むだけ：既読の切り替えと行のボタンは付けない（ユーザ案 2026-11-10）。
+    /// 保管した通知の行。今の通知と同じ形（題・札・絵・日時）で、読むだけ：既読の切り替えと行のボタンは付けない（ユーザ案）。
     /// 商品ページを開くのは読む操作なので残す（戻ると保管した通知の同じ月に戻る）
     /// </summary>
     private NotificationRow CreateArchivedRow(NotificationRecord record)
@@ -776,7 +775,7 @@ public sealed class InboxViewModel : ViewModelBase
             _ => string.Empty,
         },
         NotificationKind.OrphanTag => "タグの管理を開く",
-        // 「展開フォルダの登録を外す」では押すまで何が起きるか想像が付かなかった（ユーザ指摘 2026-09-18）。
+        // 「展開フォルダの登録を外す」では押すまで何が起きるか想像が付かなかった（ユーザ指摘）。
         // 押した後どうなるか（zipの方でこの商品を数える）を名乗る
         NotificationKind.ArchiveFoundForFolder => "zipで登録し直す",
         NotificationKind.ItemBackOnBooth or NotificationKind.OrphanVariationLink
@@ -790,7 +789,7 @@ public sealed class InboxViewModel : ViewModelBase
         _ => string.Empty,
     };
 
-    /// <summary>途中で止まった操作の行で出す直し方（open 145）。</summary>
+    /// <summary>途中で止まった操作の行で出す直し方。</summary>
     internal enum UnfinishedFix
     {
         None,
@@ -803,7 +802,7 @@ public sealed class InboxViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 途中で止まった操作の行のボタン（ユーザ判断 2026-11-19・open 145）。「保存先に書き込めませんでした」の行は、
+    /// 途中で止まった操作の行のボタン（ユーザ判断）。「保存先に書き込めませんでした」の行は、
     /// 操作は済んでいて次の起動で確かめるだけなので出さない。値を持たない古い知らせにも「もう一度操作する」は出さない
     /// （題の文から名前を読み戻すと、名前に区切りの文字が入ったときに違う物を入れてしまう）
     /// </summary>
@@ -855,7 +854,7 @@ public sealed class InboxViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 読めない商品の記録の行のボタン（ユーザ判断 2026-10-05）。控えが使えれば控えに戻す（タグ・メモまで戻る）。
+    /// 読めない商品の記録の行のボタン（ユーザ判断）。控えが使えれば控えに戻す（タグ・メモまで戻る）。
     /// 使えなければ BOOTH から作り直す。BOOTH に無い商品（仮ID）は作り直す元が無いので出さない。解消済みの行にも出さない
     /// </summary>
     internal static UnreadableFix UnreadableAction(NotificationRecord record, IReadOnlySet<string> restorable)
@@ -942,7 +941,7 @@ public sealed class InboxViewModel : ViewModelBase
         }
     }
 
-    /// <summary>途中で止まった操作の行のボタン（open 145）。</summary>
+    /// <summary>途中で止まった操作の行のボタン。</summary>
     private async Task FixUnfinishedAsync(NotificationRow row)
     {
         switch (UnfinishedAction(row.Record))
@@ -1030,7 +1029,7 @@ public sealed class InboxViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 前と同じ値を入れて、その操作の窓を開く（ユーザ判断 2026-11-19：自動では当てない）。窓は今の中身で最初から行うので、
+    /// 前と同じ値を入れて、その操作の窓を開く（ユーザ判断：自動では当てない）。窓は今の中身で最初から行うので、
     /// 統合の確かめや移す内容の下見もふつうに押したときと同じに出る。相手がもう無ければ窓を開かずに言う
     /// </summary>
     private async Task RetryUnfinishedAsync(NotificationRow row, OperationRetry retry)
@@ -1046,7 +1045,7 @@ public sealed class InboxViewModel : ViewModelBase
                     return;
                 }
 
-                // 商品ページの「IDを変える」と同じく、取り込みの検出を待つ間は開かない（検出の書き込みと取り合う・U8）
+                // 商品ページの「IDを変える」と同じく、取り込みの検出を待つ間は開かない（検出の書き込みと取り合う）
                 if (_main.IsAwaitingDetection(fromId))
                 {
                     row.ActionNotice.Warn("取り込みの途中なので、終わってから押してください。");
@@ -1110,7 +1109,7 @@ public sealed class InboxViewModel : ViewModelBase
                 // 通知のIDに、外したいフォルダの場所が入っている（archive-found:{パス}）
                 if (row.ItemId is { } itemId && row.Record.Id.Split(':', 2) is [_, { Length: > 0 } path] && !_isRefreshing)
                 {
-                    // zipを付けるところまでやる（ユーザ判断 2026-09-18）。大きいzipはハッシュに数秒かかるので、
+                    // zipを付けるところまでやる（ユーザ判断）。大きいzipはハッシュに数秒かかるので、
                     // 待つ間の2度押しで同じzipを2回読ませない（「商品情報を取り直す」と同じ守り・40b3863）
                     _isRefreshing = true;
                     row.ActionNotice.Show("zipを読んで登録しています…");
@@ -1144,7 +1143,7 @@ public sealed class InboxViewModel : ViewModelBase
                     {
                         var result = await _services.Commands.ExecuteAsync(new UiCommand.RefreshItem(target));
 
-                        // 前は結果を見ずに「取り直しました」と出していたので、商品ページが消えていても成功に見えた。
+                        // 結果を見て知らせる（商品ページが消えていても成功と出さない）。
                         // 失敗は行が残るので行の近くへ、成功は行が片付くので一覧の見出しの近くへ
                         if (result is CommandResult.Failed failed)
                         {
@@ -1177,7 +1176,7 @@ public sealed class InboxViewModel : ViewModelBase
 
     /// <summary>
     /// 書き換えた商品を読み直して検索へ渡す。検索の一覧は読み込んだ写しを持っているので、知らせないと
-    /// 全件の読み直しまでカードと所持・容量の絞り込みが古いままだった（点検 2026-09-29）。全件は読み直さない（2000件で数秒かかる）
+    /// 全件の読み直しまでカードと所持・容量の絞り込みが古いままになる。全件は読み直さない（2000件で数秒かかる）
     /// </summary>
     private async Task NoteItemChangedAsync(string itemId)
     {
@@ -1231,7 +1230,7 @@ public sealed class InboxViewModel : ViewModelBase
     private bool _isRefreshing;
 
     /// <summary>
-    /// 行に「既読」の印を付けるが、**行からの知らせは受け取らない**（ユーザ判断 2026-09-21・P16）。
+    /// 行に「既読」の印を付けるが、**行からの知らせは受け取らない**（ユーザ判断）。
     ///
     /// まとめて既読は保存を1回で済ませてあるので、行ごとの知らせで1件ずつ書き直させない。
     /// 「外して・立てて・付け直す」を2か所に書いていたので、作法をここ1つに寄せた。
@@ -1246,7 +1245,7 @@ public sealed class InboxViewModel : ViewModelBase
     private void OnRowReadChanged(NotificationRow row)
     {
         // **保存を待ってから数え直す。**待たずに数えると、ナビのバッジだけ1つ古い数が残った
-        // （ユーザ指摘 2026-09-18：バッジ12・画面11）
+        // （ユーザ指摘：バッジ12・画面11）
         SaveReadAsync(row).Forget();
 
         OnPropertyChanged(nameof(UnreadCount));
@@ -1321,7 +1320,7 @@ public sealed class InboxViewModel : ViewModelBase
         }
 
         // 商品IDを付け替えたり商品を消しても通知は書き換えないので、宛先が無いことがある。
-        // 黙って何も起きないと壊れたように見えるので言う（ユーザ判断 2026-09-18）。
+        // 黙って何も起きないと壊れたように見えるので言う（ユーザ判断）。
         // 宛先が無い通知は、もう手当てのしようがないので解消済みにする
         // 宛先の無い知らせは解消済みにして一覧から消えるので、行の近くではなく一覧の見出しの近くへ
         ListNotice.Warn("この商品は見つかりませんでした。商品IDを変えたか、管理対象から除外した可能性があります。この通知は解消済みにしました。");
@@ -1348,10 +1347,10 @@ public sealed class InboxViewModel : ViewModelBase
         var target = new List<NotificationGroup>();
         foreach (var group in rows
             // アプリ全体の話（取得できる情報の形式の変化）は、商品1件ごとの話と並べない。
-            // ナビの「設定」の上の帯で知らせる（ユーザ判断 2026-09-18）
+            // ナビの「設定」の上の帯で知らせる（ユーザ判断）
             .Where(row => row.Record.Kind is not (NotificationKind.PageStructureChanged or NotificationKind.ProfileFilesUnreadable))
             .GroupBy(row => row.Record.Kind)
-            // 重要が混ざっている種類を先に、その次は新しい知らせがある種類から（ユーザ判断 2026-09-18）。
+            // 重要が混ざっている種類を先に、その次は新しい知らせがある種類から（ユーザ判断）。
             // 種類の宣言順では、何から読めばよいかが伝わらなかった
             .OrderByDescending(group => group.Any(row => row.IsStrong && !row.IsRead))
             .ThenByDescending(group => group.Max(row => row.Record.LastChangedAt))
@@ -1467,7 +1466,7 @@ public sealed class InboxViewModel : ViewModelBase
 
     internal static string KindLabel(NotificationKind kind) => kind switch
     {
-        // 見出しはユーザ指定（2026-09-18）。何が起きたかを名詞で言い切る
+        // 見出しはユーザ指定。何が起きたかを名詞で言い切る
         NotificationKind.ItemUpdated => "商品ページの変更",
         NotificationKind.OrphanTag => "タグの参照切れ",
         NotificationKind.OrphanVariationLink => "消えたバリエーション",

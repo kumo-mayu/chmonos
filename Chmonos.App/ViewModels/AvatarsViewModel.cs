@@ -17,7 +17,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
 
     private ItemRecord? _item;
 
-    /// <summary>この行の商品（アバターは商品でもある）。右クリックをカードと同じにするために持つ（M2）。手元に無ければ null。</summary>
+    /// <summary>この行の商品（アバターは商品でもある）。右クリックをカードと同じにするために持つ。手元に無ければ null。</summary>
     public ItemRecord? Item
     {
         get => _item;
@@ -26,8 +26,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
 
     /// <summary>
     /// 検索がまだ商品を読み終えていないか。読み終えるまでは、商品を引けなくても「手元にありません」と言い切らない
-    /// （起動直後に開くと、持っているアバターまで手元に無いと出ていた。2026-10-02）
-    /// </summary>
+        /// </summary>
     public bool IsItemPending { get; private set; }
 
     /// <summary>名前だけの札に「この名前の商品は手元にありません」を添えるか。</summary>
@@ -35,7 +34,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
 
     /// <summary>
     /// 検索の読み込みが済んだときに、この行の商品を引き直す。**行を作った時点の写しに頼らない**——
-    /// 画面を開いたのが検索の読み込みより先だと、持っているアバターまで名前だけの札のまま残っていた（2026-10-02）。
+    /// 画面を開いたのが検索の読み込みより先だと、持っているアバターまで名前だけの札のまま残る。
     /// 手元に有る／無いが変わったときだけカードを作り直す（取り込み中は10秒ごとに読み直すので、毎回全行のカードを作り直さない）
     /// </summary>
     public void RefreshItem(ItemRecord? item, bool pending)
@@ -68,7 +67,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
     /// <summary>
     /// カードを作るもの。**検索画面と同じ作り方を通す**（タグ・属性の管理と同じ）。
     /// 自分で <see cref="ItemCardViewModel"/> を組むと、所持・容量・札の値を入れ忘れて
-    /// 所持している商品にまで「未所持」の襷が掛かった（ユーザ指摘 2026-09-20）。
+    /// 所持している商品にまで「未所持」の襷が掛かった（ユーザ指摘）。
     /// </summary>
     public Func<ItemCardViewModel?>? CardFactory { get; init; }
 
@@ -80,7 +79,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
     /// <summary>
     /// 商品のカードを出せるか。**名前が挙がっただけのアバターには商品が無い**ので、
     /// そのときカードの型を当てると、中の札の結び付け先が全部外れて既定の「出す」になり、
-    /// 「所持」と「未所持」が同時に出ていた（ユーザ指摘 2026-09-20）。名前だけの札に切り替える。
+    /// 「所持」と「未所持」が同時に出ていた（ユーザ指摘）。名前だけの札に切り替える。
     /// </summary>
     public bool HasCard => Card is not null;
 
@@ -89,10 +88,10 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
 
     public string ItemId => Summary.Entry.ItemId;
 
-    /// <summary>絵を読むもの。一覧は見えている行しか作らないので、絵も見えた行だけで読む（U18）。</summary>
+    /// <summary>絵を読むもの。一覧は見えている行しか作らないので、絵も見えた行だけで読む。</summary>
     public Chmonos.App.Services.ThumbnailLoader? Thumbnails { get; init; }
 
-    /// <summary>絵の場所を探すもの（U18）。</summary>
+    /// <summary>絵の場所を探すもの。</summary>
     public Func<string?>? IconPathFactory { get; init; }
 
     private string? _iconPath;
@@ -116,7 +115,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
         }
     }
 
-    /// <summary>頭に絵を出すか。無ければ頭文字を出す（U18）。</summary>
+    /// <summary>頭に絵を出すか。無ければ頭文字を出す。</summary>
     public bool HasIcon => IconPath is not null;
 
     /// <summary>
@@ -133,14 +132,14 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
         _card?.RefreshImages();
     }
 
-    /// <summary>頭の絵。持っているアバターは商品の1枚目、持っていないアバターは控えの1枚（U18）。</summary>
+    /// <summary>頭の絵。持っているアバターは商品の1枚目、持っていないアバターは控えの1枚。</summary>
     /// <remarks>裏で読み、届いたら描き直す。その場で読むと、画面を開くのが遅れた（<see cref="Chmonos.App.Services.ThumbnailLoader.PeekForTile"/>）。</remarks>
     public System.Windows.Media.Imaging.BitmapSource? Icon => IconPath is { } path
         ? Thumbnails?.PeekForTile(path, () => OnPropertyChanged(nameof(Icon)))
         : null;
 
     /// <summary>
-    /// 頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。吹き出しが開いた時に初めてカードの大きさで読む
+    /// 頭の絵に乗せた時の大きな絵（ユーザ判断）。吹き出しが開いた時に初めてカードの大きさで読む
     /// （行を作る時・流す時には読まない。改変の一覧・タグの管理の <c>HoverImage</c> と同じ読み方）
     /// </summary>
     public System.Windows.Media.Imaging.BitmapSource? HoverImage => IconPath is { } path
@@ -163,7 +162,7 @@ public sealed class AvatarRowViewModel : ReorderableRow, IHasItemCard
     public bool HasBase => !string.IsNullOrWhiteSpace(Summary.Entry.BaseName);
 
     /// <summary>
-    /// 手で決めた素体が無く、名前から推した素体だけがあるときの、一覧の行に出す薄い字（ユーザ判断 2026-10-05）。
+    /// 手で決めた素体が無く、名前から推した素体だけがあるときの、一覧の行に出す薄い字（ユーザ判断）。
     /// 手で決めた素体の字（<see cref="BaseText"/>）と見分けて出す。出さないと、詳細では「入っています」と言うのに行には素体名が無く食い違う
     /// </summary>
     public string InferredBaseText => Summary.InferredBaseName is { Length: > 0 } name ? $"名前から「{name}」" : string.Empty;
@@ -228,7 +227,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
     public string Name => Summary.Group.Name;
 
     /// <summary>
-    /// 共通素体の見方の探す欄の照らし（ユーザ判断 2026-11-20・⑤）：素体の名前（大文字小文字は区別しない。組を探す欄の素体の端と同じ）か、
+    /// 共通素体の見方の探す欄の照らし（ユーザ判断）：素体の名前（大文字小文字は区別しない。組を探す欄の素体の端と同じ）か、
     /// 素体に入ったアバター（「アバター」の見方の探す欄と同じ照らし：名前・商品ID・正式名・呼び方）。
     /// 名前で当たらずアバターで当たった時は、何で残ったかを <see cref="MatchNote"/> に付ける（付けないと、なぜ残ったかが行に出ない）
     /// </summary>
@@ -251,7 +250,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 候補で選んだアバター（ID）が入っているか（ユーザ判断 2026-11-20・⑤）。名前でなく ID で当てるので、同じ名前の別のアバターの素体は当たらない。
+    /// 候補で選んだアバター（ID）が入っているか（ユーザ判断）。名前でなく ID で当てるので、同じ名前の別のアバターの素体は当たらない。
     /// 当たれば何で当たったかに、そのアバターを添える
     /// </summary>
     public bool MatchMember(AvatarRowViewModel member)
@@ -283,7 +282,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
     private string _nameInput = string.Empty;
 
     /// <summary>
-    /// 名前の欄。**アバターの名前と同じく欄の中で変える**（ユーザ指示 2026-09-20・B10）。
+    /// 名前の欄。**アバターの名前と同じく欄の中で変える**（ユーザ指示）。
     /// ここだけ OS の古い入力窓（InputBox）で、同じ画面の中で名前を変える作法が2つに割れていた。
     /// </summary>
     public string NameInput
@@ -299,13 +298,13 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>名前の欄のすぐ下の知らせ。行ごとに持つので、別の素体を選べば消える（2026-10-04）</summary>
+    /// <summary>名前の欄のすぐ下の知らせ。行ごとに持つので、別の素体を選べば消える</summary>
     public AreaNotice NameNote { get; } = new();
 
     /// <summary>素体の商品の欄のすぐ下の知らせ</summary>
     public AreaNotice ItemIdNote { get; } = new();
 
-    /// <summary>アバターを足す欄のすぐ下の知らせ（ほかの素体から移した・足せなかった。メモ46）</summary>
+    /// <summary>アバターを足す欄のすぐ下の知らせ（ほかの素体から移した・足せなかった）</summary>
     public AreaNotice MemberNote { get; } = new();
 
     /// <summary>欄を今の名前から変えたか。「名前を変える」はそのときだけ押せる（アバターと同じ作法）。</summary>
@@ -315,7 +314,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
 
     /// <summary>
     /// 名前を欄にしているか。普段は名前を文字で出し、「名前を変更」を押したときだけ欄にする
-    /// （ユーザ判断 2026-09-29：常に欄だと、名前を変えられることが分からなかった）。アバターの名前と同じ作法
+    /// （ユーザ判断：常に欄だと、名前を変えられることが分からなかった）。アバターの名前と同じ作法
     /// </summary>
     public bool IsEditingName
     {
@@ -376,7 +375,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
 
     public RelayCommand? SetItemIdCommand { get; set; }
 
-    // ---- 素体の画像（ユーザ判断 2026-11-20・152 の案A） ----
+    // ---- 素体の画像（ユーザ判断） ----
 
     /// <summary>絵を読むもの。一覧は見えている行しか作らないので、絵も見えた行だけで読む（アバターの行と同じ）。</summary>
     public Chmonos.App.Services.ThumbnailLoader? Thumbnails { get; init; }
@@ -411,7 +410,7 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
         : null;
 
     /// <summary>
-    /// 一覧の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。吹き出しが開いた時に初めてカードの大きさで読む
+    /// 一覧の頭の絵に乗せた時の大きな絵（ユーザ判断）。吹き出しが開いた時に初めてカードの大きさで読む
     /// （<see cref="Picture"/> はその場で読むが、それは選んだ1つの詳細だけ。一覧の行で読むと流すたびに全部の行が読む）
     /// </summary>
     public System.Windows.Media.Imaging.BitmapSource? HoverImage => IconPath is { } path
@@ -467,7 +466,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private readonly AppServiceContainer _services;
 
     /// <summary>
-    /// 離れたら一覧の読み直しを取り消す（既知 P8）。この画面は開くたびに作り直すので、離れた後の一覧は誰も見ない。
+    /// 離れたら一覧の読み直しを取り消す。この画面は開くたびに作り直すので、離れた後の一覧は誰も見ない。
     /// **取り消すのは読み直しだけ。**押した書き込み（名前・素体・メモ）は読み直しの前に済んでいるので止まらない
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
@@ -491,7 +490,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private bool ItemsPending => _main.Search.IsLoading && _main.Search.TotalCount == 0;
 
     /// <summary>
-    /// 検索の読み込みが済んだら、行の商品と右の欄の所有を引き直す（2026-10-02）。
+    /// 検索の読み込みが済んだら、行の商品と右の欄の所有を引き直す。
     /// 行は開いた時点の検索の写しで商品を引いていて、検索より先に開くと、持っているアバターまで
     /// 「この名前の商品は手元にありません」の札になり、右の欄も「所有していない」と出ていた
     /// </summary>
@@ -532,7 +531,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
     private PaneColumn? _listPane;
 
-    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。</summary>
+    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断）。</summary>
     public PaneColumn ListPane => _listPane ??= CreateListPane();
 
     private PaneColumn CreateListPane()
@@ -558,7 +557,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         return pane;
     }
 
-    // ---- 左の一覧を畳んでいる間の、空の時の文（2026-11-20・調べの B・ユーザ判断「畳んでいる時は空の説明を右に出す」） ----
+    // ---- 左の一覧を畳んでいる間の、空の時の文（ユーザ判断「畳んでいる時は空の説明を右に出す」） ----
     //
     // 空の説明（共通素体が無い・探して0件・プロファイルの商品が無い）は左の一覧の中にしか無く、畳むと見えなくなって右が空白だった。
     // 畳んでいる間だけ右の欄の中央に出す（広げている間は左で言うので重ねない）。「アバター」の見方は右の IsEmpty の文が既にあるので対象外
@@ -626,7 +625,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private ManageItemView? _itemView;
 
-    /// <summary>一覧をカードで出すかリストで出すか（ユーザ指示 2026-09-20・M4）。ほかの画面と同じ切り替え。</summary>
+    /// <summary>一覧をカードで出すかリストで出すか（ユーザ指示）。ほかの画面と同じ切り替え。</summary>
     private ManageItemView ItemView => _itemView ??= new ManageItemView(_services, "avatar", () =>
     {
         OnPropertyChanged(nameof(IsCardMode));
@@ -675,7 +674,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private string? _openBaseWith;
 
     /// <param name="selectItemId">
-    /// 開いたときに選んでおくアバター（商品ページの対応アバターの札から来たとき、U13）。
+    /// 開いたときに選んでおくアバター（商品ページの対応アバターの札から来たとき）。
     /// </param>
     /// <param name="selectBaseName">
     /// 戻るで素体の詳細へ戻すとき、開いておく素体（共通素体の見方で開く）。
@@ -716,12 +715,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         };
 
         // ほかの長い作業（書き出し・移動・候補の検索など）が走っている間は押せない。帯は1本しか持てないので、
-        // 重ねると後から始めた方が帯と「中止」の宛先を奪い、先に終わった方が帯ごと消していた（ユーザ判断 2026-10-01）
+        // 重ねると後から始めた方が帯と「中止」の宛先を奪い、先に終わった方が帯ごと消していた（ユーザ判断）
         DetectCommand = new RelayCommand(() => DetectAsync().Forget(), () => !IsDetecting && !_main.IsLongJobRunning);
         _main.PropertyChanged += OnMainChanged;
         _main.Search.PropertyChanged += OnSearchChanged;
         ClearQueryCommand = new RelayCommand(() => Query = string.Empty);
-        // 候補付きの欄から決める（I6）。候補を押しても、打った新しい名前を Enter で決めても、ここへ来る
+        // 候補付きの欄から決める。候補を押しても、打った新しい名前を Enter で決めても、ここへ来る
         PickBaseCommand = new RelayCommand(parameter =>
         {
             if (parameter is string name)
@@ -754,7 +753,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         CreateModificationCommand = new RelayCommand(
             () => CreateModificationAsync().Forget(),
             () => !_creatingModification && Selected is not null);
-        // 改変の行（絵・名前）と使ったものの行は、どれも改変に入るだけ。ここには右のビューが無い（ユーザ判断 2026-09-17）
+        // 改変の行（絵・名前）と使ったものの行は、どれも改変に入るだけ。ここには右のビューが無い（ユーザ判断）
         OpenModificationCommand = new RelayCommand(
             parameter =>
             {
@@ -804,13 +803,13 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public Func<string, System.Windows.Media.ImageSource?> BaseIconSelector => name =>
         AvatarBaseIcons.Load(_services, name, _main.Search.FindItem, _main.Thumbnails.LoadForTile);
 
-    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。乗せた時に初めて読む</summary>
+    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> BaseHoverIconSelector => (name, onLoaded) =>
         AvatarBaseIcons.Load(_services, name, _main.Search.FindItem, path => _main.Thumbnails.PeekForCard(path, onLoaded));
 
     public RelayCommand DetectCommand { get; }
 
-    /// <summary>候補付きの欄から共通素体を決める（I6）。</summary>
+    /// <summary>候補付きの欄から共通素体を決める。</summary>
     public RelayCommand PickBaseCommand { get; }
 
     public RelayCommand ClearBaseCommand { get; }
@@ -825,7 +824,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public RelayCommand ToggleOwnedCommand { get; }
 
     /// <summary>
-    /// 取り込んであるアバターの商品ページを開く（動線の点検 D2）。逆向き（商品ページの対応アバターの札から、
+    /// 取り込んであるアバターの商品ページを開く。逆向き（商品ページの対応アバターの札から、
     /// 持っていれば商品ページ）はあったが、アバターの画面からファイルや改変を見に行く道が無かった
     /// </summary>
     public RelayCommand OpenItemCommand { get; }
@@ -857,7 +856,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private RelayCommand? _backCommand;
 
     /// <summary>
-    /// 戻る（U23）。商品ページの対応アバターの札から持っていないアバターを開くと、
+    /// 戻る。商品ページの対応アバターの札から持っていないアバターを開くと、
     /// 元の商品へ戻る手段が無かった。行き先は画面の履歴の直前の画面
     /// </summary>
     public RelayCommand BackCommand => _backCommand ??= new RelayCommand(_main.GoBack);
@@ -922,7 +921,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        // **作っている間は押せない**（外部の点検 2026-10-06）。同じ名前の確かめと保存を待つ間に2回目が入ると、
+        // **作っている間は押せない**。同じ名前の確かめと保存を待つ間に2回目が入ると、
         // 両方が「まだ無い」と判断して、同じアバター・同じ名前の改変が2つできた。印は最初の待ちより前に立てる
         _creatingModification = true;
         RelayCommand.RaiseCanExecuteChanged();
@@ -938,8 +937,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>
-    /// 名前は改変の画面と同じ窓で聞く（ユーザ判断 2026-12-11・A2）。同じ名前の知らせも窓の中に出る。
-    /// 前は右の欄に名前の欄と「作る」があり、改変の画面の「新しい改変…」と作り方が違った
+    /// 名前は改変の画面と同じ窓で聞く（ユーザ判断）。同じ名前の知らせも窓の中に出る。
     /// </summary>
     private async Task CreateModificationCoreAsync(AvatarRowViewModel row)
     {
@@ -1017,7 +1015,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public bool IsEmpty => !IsLoading && Rows.Count == 0;
 
     /// <summary>
-    /// **探して0件**か（E2）。そもそも1体も無いのと言い分ける（検索・フォルダ・改変と同じ3通りの書き分け）。
+    /// **探して0件**か。そもそも1体も無いのと言い分ける（検索・フォルダ・改変と同じ3通りの書き分け）。
     /// 絞った結果を「まだ見つかっていません・検出してください」と言うと、
     /// 打ち込んだ言葉のせいで消えているだけなのに、登録簿が空だと読める。
     /// </summary>
@@ -1025,7 +1023,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// 商品を1件も取り込んでいないか。そのときは検出を押しても何も見つからないので、先に取り込みへ案内する
-    /// （ユーザ判断 2026-09-17：空表示には次にやることを書く）
+    /// （ユーザ判断：空表示には次にやることを書く）
     /// </summary>
     public bool HasNoItems => IsEmpty && !IsFilteredEmpty && _main.Search.TotalCount == 0;
 
@@ -1042,10 +1040,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     public bool HasBases => Bases.Count > 0;
 
-    // ---- 見る物の切り替え（U16） ----
+    // ---- 見る物の切り替え ----
     //
-    // 以前は共通素体の管理を、どのアバターを選んでも右の詳細の下に常に出していた。
-    // アバター1体のことを見ている最中に全素体の一覧が付いて回り、どちらの話か分からなかった。
+    // 共通素体の管理を右の詳細の下に常に出すと、アバター1体を見ている最中に全素体の一覧が付いて回り、どちらの話か分からない。
     // 左の一覧の上で「アバター／共通素体」を切り替え、右はそのとき選んでいる1つのことだけを出す
 
     private bool _isBaseMode;
@@ -1101,12 +1098,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public bool ShowsNoBases => IsBaseMode && !HasBases;
 
     /// <summary>
-    /// 左の一覧を畳んだ帯の名前（2026-11-20・ユーザ「画面に対して正しいものを表示したい」）。今の見方の名前にする。
-    /// 決め打ちの「アバター」だと、共通素体・変換を見ていても帯は「アバター」と出ていた
+    /// 左の一覧を畳んだ帯の名前（ユーザ判断「画面に対して正しいものを表示したい」）。今の見方の名前にする。
+    /// 決め打ちの「アバター」だと、共通素体・変換を見ていても帯は「アバター」と出る
     /// </summary>
     public string ListPaneLabel => IsBaseMode ? "共通素体" : IsConversionMode ? "変換" : "アバター";
 
-    // ---- 共通素体を探して足す欄（2026-11-20・ユーザ「共通素体の画面にもアバター検索は付けましょう。」・ユーザ判断⑤） ----
+    // ---- 共通素体を探して足す欄（ユーザ判断「共通素体の画面にもアバター検索は付けましょう。」） ----
     //
     // 探す欄と足す欄を1本にした（タグの管理の小分類と同じ形・ui-input.md）。当てるのは素体の名前と、素体に入ったアバター
     // （アバターで当たった行には、何で当たったかを添える）。候補は素体に入ったアバターの名前で、探すための物（素体の名前の候補ではない。
@@ -1126,7 +1123,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 return;
             }
 
-            // 候補で選んだアバターの ID の絞りは、欄の字が選んだ候補の字のままの間だけ（打ち直すと名前で当てる絞りに戻る。ユーザ判断 2026-11-20・⑤）。
+            // 候補で選んだアバターの ID の絞りは、欄の字が選んだ候補の字のままの間だけ（打ち直すと名前で当てる絞りに戻る。ユーザ判断）。
             // 欄は Delay=200 で遅れて同じ字を書き戻すが、同じ字なら SetField で止まるので外れない
             if (_pickedBaseAvatarId is not null && !string.Equals(_baseQuery, _pickedBaseText, StringComparison.Ordinal))
             {
@@ -1185,7 +1182,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// <summary>
     /// 探して足す欄の候補：どれかの素体に入ったアバター（持っている物が先→名前の順）。素体の名前は候補にしない
     /// （新しく名付ける欄に今ある名前を並べると重複を誘う。ui-input.md）。
-    /// 同じ名前でもアバター（ID）が違えば分けて出す（ユーザ判断 2026-11-20・⑤：前は1つにまとめ、絵はどちらか一方の物だった）。
+    /// 同じ名前でもアバター（ID）が違えば分けて出す（ユーザ判断）。
     /// 欄は候補を字で引くので、重なる名前には見分けの字を添える（<see cref="BaseCandidateTexts"/>）
     /// </summary>
     public IReadOnlyList<string> BaseSearchCandidates { get; private set; } = [];
@@ -1210,7 +1207,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// 候補の字。名前が1つだけならそのまま。同じ名前が2体以上なら、ショップ名を添え（名前に既に付いていなければ。登録簿の名前は、
-    /// ショップ名が分かる物には既に付けてある：<c>AvatarNames.Map</c>）、それでも重なる物（ショップ名が分からない・同じショップ）は ID を添える（形は検索の候補と同じ「名前（ID）」。ユーザ判断 2026-11-27）。
+    /// ショップ名が分かる物には既に付けてある：<c>AvatarNames.Map</c>）、それでも重なる物（ショップ名が分からない・同じショップ）は ID を添える（形は検索の候補と同じ「名前（ID）」。ユーザ判断）。
     /// 群（所持・未所持）は見出しで、絵は頭で見分けられるが、欄は候補を字で引くので字も分ける
     /// </summary>
     internal static IReadOnlyList<string> BaseCandidateTexts(IReadOnlyList<(string Name, string? Shop, string ItemId)> avatars)
@@ -1236,7 +1233,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public Func<string, System.Windows.Media.ImageSource?> BaseSearchIconSelector => text =>
         BaseSearchIconPath(text) is { } path ? _main.Thumbnails.LoadForTile(path) : null;
 
-    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。乗せた時に初めて読む</summary>
+    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> BaseSearchHoverIconSelector => (text, onLoaded) =>
         BaseSearchIconPath(text) is { } path ? _main.Thumbnails.PeekForCard(path, onLoaded) : null;
 
@@ -1258,7 +1255,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
         if (_baseSearchRows.TryGetValue(text, out var picked))
         {
-            // 選んだ候補のアバター（ID）が入った素体だけに絞る（ユーザ判断 2026-11-20・⑤）。欄の字が既に同じなら setter は動かないので、ここで絞り直す
+            // 選んだ候補のアバター（ID）が入った素体だけに絞る（ユーザ判断）。欄の字が既に同じなら setter は動かないので、ここで絞り直す
             _pickedBaseAvatarId = picked.ItemId;
             _pickedBaseText = text;
             if (string.Equals(BaseQuery, text, StringComparison.Ordinal))
@@ -1275,7 +1272,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        // 候補に無い語は足さない（ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた。足すのは「追加」か Ctrl+Enter）。
+        // 候補に無い語は足さない（ユーザ判断：探すつもりの Enter で足されていた。足すのは「追加」か Ctrl+Enter）。
         // 同じ名前の素体があるときだけ、前と同じく選んで「既にあります」と言う（AddBaseAsync は書かずにそこで返る）
         if (Bases.Any(row => AvatarBaseNames.Same(row.Name, Core.Services.NameText.Normalize(text))))
         {
@@ -1293,7 +1290,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     public RelayCommand ShowBaseModeCommand => _showBaseModeCommand ??= new RelayCommand(() => IsBaseMode = true);
 
-    // ---- 共通素体を手で足す（ユーザ判断 2026-09-28） ----
+    // ---- 共通素体を手で足す（ユーザ判断） ----
     //
     // 一覧には検出で見つかった素体しか並ばず、人が素体を足す口が無かった。
     // アバターを選ばずに、一覧の上の欄から素体だけを足せるようにする
@@ -1376,10 +1373,10 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private async Task AddBaseAsync(string? input)
     {
-        // 改行やタブは空白に寄せて1行にする（I13）
+        // 改行やタブは空白に寄せて1行にする
         var name = Core.Services.NameText.Normalize(input);
 
-        // 空のまま押したときに黙って終わらない（I1）
+        // 空のまま押したときに黙って終わらない
         if (name.Length == 0)
         {
             AddBaseNote.Warn("共通素体の名前を入れてから押してください。");
@@ -1418,7 +1415,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             BaseQuery = string.Empty;
         }
 
-        // 足していないのに「追加しました」と言わない（I2）。もうある素体は、選んで見せる。
+        // 足していないのに「追加しました」と言わない。もうある素体は、選んで見せる。
         // 足せたときは、欄が空き、素体が選ばれて右に出るので、知らせは出さない
         switch (outcome)
         {
@@ -1471,13 +1468,13 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public bool ShowsBaseDetail => IsBaseMode && HasSelectedBase;
 
     /// <summary>
-    /// 選んだ素体を使っているアバター。人が並べた順、無ければ持っているものが先→名前の順（`AvatarBaseOrder`・ユーザ指示 2026-11-04）。
+    /// 選んだ素体を使っているアバター。人が並べた順、無ければ持っているものが先→名前の順（`AvatarBaseOrder`・ユーザ指示）。
     /// 所属は素体の人数と同じ数え方（名前から推した仲間を含む）で引く。
     /// 手で決めた所属（BaseName）だけで引くと、「アバター 8」なのに一覧が空になった
     /// </summary>
     /// <remarks>
-    /// **一覧は1つを持ち続け、足した行・外した行だけを足し引きする**（メモ68）。
-    /// 前は変わるたびに新しい一覧を返していて、画面が全行を作り直し、乗せていた行のホバーが効かなくなった
+    /// **一覧は1つを持ち続け、足した行・外した行だけを足し引きする**。
+    /// 変わるたびに新しい一覧を返すと、画面が全行を作り直し、乗せていた行のホバーが効かなくなる
     /// </remarks>
     public ObservableCollection<AvatarRowViewModel> SelectedBaseMembers { get; } = [];
 
@@ -1548,7 +1545,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// 素体の中のアバターを押すと、アバターの一覧へ切り替えてそれを選ぶ。
-    /// 切り替える前の素体の詳細を履歴に積み、戻る（Alt+←）で素体の詳細へ戻れるようにする（メモ68）。
+    /// 切り替える前の素体の詳細を履歴に積み、戻る（Alt+←）で素体の詳細へ戻れるようにする。
     /// </summary>
     public RelayCommand OpenMemberCommand => _openMemberCommand ??= new RelayCommand(
         parameter =>
@@ -1597,7 +1594,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         {
             if (SetField(ref _baseInput, value))
             {
-                // 打った名前が既にある素体かどうかで、ボタンの文字と置き文字が変わる（U19）
+                // 打った名前が既にある素体かどうかで、ボタンの文字と置き文字が変わる
                 OnPropertyChanged(nameof(NewBaseHint));
                 OnPropertyChanged(nameof(HasNewBaseHint));
                 OnPropertyChanged(nameof(HasBaseInput));
@@ -1633,7 +1630,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>
-    /// 名前の欄を今の名前から変えたか。「名前を保存」はそのときだけ出す（ユーザ指示 2026-09-17：メモは押さずに残るのに、
+    /// 名前の欄を今の名前から変えたか。「名前を保存」はそのときだけ出す（ユーザ指示：メモは押さずに残るのに、
     /// 名前だけ保存のボタンが常に出ていて揃っていなかった）。名前は一覧の並びと見出しを変えるので、打っている途中では書かない
     /// </summary>
     public bool HasNameChange => Selected is not null && NameInput.Trim().Length > 0 && NameInput.Trim() != Selected.Name;
@@ -1642,7 +1639,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// 名前を欄にしているか。普段は名前を文字で出し、「名前を変更」を押したときだけ欄にする
-    /// （ユーザ判断 2026-09-29：常に欄だと枠も地も無く、名前を変えられることが分からなかった）。
+    /// （ユーザ判断：常に欄だと枠も地も無く、名前を変えられることが分からなかった）。
     /// 言い方と作法はタグの管理の「名前を変更」に揃える（Enter で確定・Esc で取り消し）
     /// </summary>
     public bool IsEditingName
@@ -1688,7 +1685,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         get => _memoInput;
         set
         {
-            // 押さなくても残す（ユーザ指示 2026-09-17）。打っている間は待ち、止まってから1回書く。
+            // 押さなくても残す（ユーザ指示）。打っている間は待ち、止まってから1回書く。
             // 選び直しで欄を入れ替えたときは書かない
             if (SetField(ref _memoInput, value ?? string.Empty))
             {
@@ -1704,7 +1701,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public Task FlushPendingWritesAsync()
         => Task.WhenAll(_memo.FlushAsync(), _conversionPairs?.FlushPendingWritesAsync() ?? Task.CompletedTask, RightItem.Page?.FlushPendingWritesAsync() ?? Task.CompletedTask);
 
-    // ---- 右の欄に重ねる商品ページ（open.md 95 行・ユーザ判断 2026-11-18・11-19） ----
+    // ---- 右の欄に重ねる商品ページ（open.md 95 行・ユーザ判断） ----
 
     /// <summary>
     /// 右の「商品ページを開く」（アバター・変換）から開いた商品ページ。左の選びはそのままで、
@@ -1767,7 +1764,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// <summary>重ねた商品ページが求める右の幅（フォルダ・改変の画面と同じ計算）。重ねていない時は右の欄の最小で足りる。</summary>
     public double DetailWidthWanted => RightItem.Page is { } page ? ModificationHubViewModel.WidthWanted(page.BodyMinWidth) : 0;
 
-    /// <summary>落とした・貼った画像と、画像が届いた知らせの宛先（重ねたページも商品ページとして受ける・ユーザ判断 2026-11-19）。</summary>
+    /// <summary>落とした・貼った画像と、画像が届いた知らせの宛先（重ねたページも商品ページとして受ける・ユーザ判断）。</summary>
     ItemViewModel? IEmbeddedItemPageHost.EmbeddedItemPage => RightItem.Page;
 
     /// <summary>
@@ -1776,13 +1773,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// </summary>
     private readonly Dictionary<string, string> _writtenMemos = new(StringComparer.Ordinal);
 
-    /// <summary>名前・呼び方・素体の打ちかけ（ユーザ判断 2026-09-20・I5）。</summary>
+    /// <summary>名前・呼び方・素体の打ちかけ（ユーザ判断）。</summary>
     /// <remarks>null の欄は打ちかけが無い（保存してある値を出す）。</remarks>
     private readonly record struct AvatarDraft(string? Name, string? Alias, string? Base);
 
     /// <summary>
-    /// **打ちかけは行を選び直しても残す**（I5）。前は黙って消えていて、
-    /// 同じ画面のメモだけが書き切られるという食い違いがあった。
+    /// **打ちかけは行を選び直しても残す**（黙って消すと、同じ画面のメモだけが書き切られる食い違いになる）。
     /// 保存したらその行の控えは捨てる（保存済みの値より古い打ちかけが勝たないように）。
     /// </summary>
     private readonly Dictionary<string, AvatarDraft> _drafts = new(StringComparer.Ordinal);
@@ -1802,9 +1798,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                     ClearAvatarNotes();
                 }
 
-                // 離れる前に打ちかけを控える（I5）。**保存してある値と同じ欄は打ちかけではない**ので控えない。
+                // 離れる前に打ちかけを控える。**保存してある値と同じ欄は打ちかけではない**ので控えない。
                 // 書き込みの後の読み直しでも、同じアバターの古い行から新しい行へ選び直す。そこで欄を丸ごと控えると、
-                // 「BOOTHの名前に戻す」の後に戻す前の名前が打ちかけとして残り、名前の欄が開いたままになった（メモ9-③ 2026-10-02）
+                // 「BOOTHの名前に戻す」の後に戻す前の名前が打ちかけとして残り、名前の欄が開いたままになる
                 if (_selected is { } leaving)
                 {
                     var draft = new AvatarDraft(
@@ -1830,7 +1826,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 BaseInput = draft?.Base ?? value?.Summary.Entry.BaseName ?? string.Empty;
                 AliasInput = draft?.Alias ?? string.Empty;
                 NameInput = draft?.Name ?? value?.Name ?? string.Empty;
-                // 打ちかけの名前があれば欄のまま戻す（I5）。無ければ文字で出す
+                // 打ちかけの名前があれば欄のまま戻す。無ければ文字で出す
                 IsEditingName = value is not null && NameInput != value.Name;
                 _memo.Replace(() => MemoInput = value is null ? string.Empty
                     : _writtenMemos.TryGetValue(value.ItemId, out var written) ? written : value.Summary.Entry.Memo ?? string.Empty);
@@ -1964,7 +1960,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private RelayCommand? _copyIdCommand;
 
     /// <summary>
-    /// 選んだアバターの商品IDを写す（メモ9-② 2026-10-02：商品ページと同じく、ID を押すとコピーできるべき）。
+    /// 選んだアバターの商品IDを写す（商品ページと同じく、ID を押すとコピーできる）。
     /// **IDそのものだけを写す**——「ID 12345」ごと写しても貼れない。言い方は商品ページの <c>CopyId</c> と同じ
     /// </summary>
     public RelayCommand CopyIdCommand => _copyIdCommand ??= new RelayCommand(() =>
@@ -1997,7 +1993,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         ? string.Empty
         : $"対応している商品 {Selected.Summary.DirectCount} 件・共通素体経由 {Selected.Summary.ViaBaseCount} 件";
 
-    /// <summary>所有の表示。取り込んだファイルで所有しているときは固定（ユーザ判断 2026-09-17）、していないときだけ手動で切り替えられる。</summary>
+    /// <summary>所有の表示。取り込んだファイルで所有しているときは固定（ユーザ判断）、していないときだけ手動で切り替えられる。</summary>
     public string SelectedOwnedText => Selected is null
         ? string.Empty
         : IsOwnedByFile ? "所持している（ファイルあり）"
@@ -2020,7 +2016,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 return string.Empty;
             }
 
-            // 無いときも「なし」と言う（ユーザ指摘 2026-10-07。空だと1行ぶんの空白が間延びして見えた。手で登録したアバターは挙がった所が無い）
+            // 無いときも「なし」と言う（ユーザ指摘。空だと1行ぶんの空白が間延びして見えた。手で登録したアバターは挙がった所が無い）
             if (Selected.Summary.Entry.SeenAs.Count == 0)
             {
                 return "見つかった場所：なし";
@@ -2038,8 +2034,8 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         ? $"BOOTHで確認した日 {at:yyyy-MM-dd}"
         : string.Empty;
 
-    // ── アバターかどうか（判定の上書き）の3択（U17）──
-    // 以前はボタンを押すだけで、今どれが効いているかを出していなかった
+    // ── アバターかどうか（判定の上書き）の3択──
+    // 今どれが効いているかを出す
 
     public bool IsOverrideAuto => Selected?.Summary.Entry.AvatarOverride is null;
 
@@ -2047,9 +2043,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     public bool IsForcedNotAvatar => Selected?.Summary.Entry.AvatarOverride == false;
 
-    // ── 共通素体の欄（U19）──
+    // ── 共通素体の欄──
 
-    // 欄の下に「同じ素体のほかのアバター（名前…）」の文を出していたが、仲間が多いと数行に伸びるので消した（2026-11-18 のメモ・ユーザ判断）。
+    // 欄の下に「同じ素体のほかのアバター（名前…）」の文を出していたが、仲間が多いと数行に伸びるので消した（ユーザ判断）。
     // 仲間の一覧は切り替え「共通素体」の素体の詳細にある
     public bool HasBaseInput => BaseInput.Trim().Length > 0;
 
@@ -2076,10 +2072,10 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     };
 
     /// <summary>
-    /// 外から使う API が登録簿を書いた後に読み直す（2026-12-04）。この画面で書いた後と同じ読み直しの道を使う。
+    /// 外から使う API が登録簿を書いた後に読み直す。この画面で書いた後と同じ読み直しの道を使う。
     /// メモは、待っている書き込みを先に書き終え、このセッションで書いた控え（<see cref="_writtenMemos"/>）を捨ててから読む。
     /// 控えは読み込み時の古い一覧より新しいので優先していたが、API が後から書くと控えの方が古い。残すと選び直しで控えの文が欄に出て、
-    /// 続けて打つと API の分を消した（まとめ役の指摘 2026-12-04）
+    /// 続けて打つと API の分を消す
     /// </summary>
     internal async Task NoteChangedOutsideAsync()
     {
@@ -2124,7 +2120,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 Thumbnails = _main.Thumbnails,
                 // 検索がまだ読み終えていなければ引けない。読み終えたら引き直す（OnSearchChanged）
                 Item = _main.Search.FindItem(summary.Entry.ItemId),
-                // 一覧は1つだけ選ぶ物（右に詳細を出す）。カードの選ぶ箱を出すと何枚でも印が付き、選んでも何もできなかった（メモ9-⑤）
+                // 一覧は1つだけ選ぶ物（右に詳細を出す）。カードの選ぶ箱を出すと何枚でも印が付き、選んでも何もできなかった
                 CardFactory = () => _main.Search.CardFor(summary.Entry.ItemId) is { } card ? WithoutSelection(card) : null,
                 Services = _services,
                 IconPathFactory = () => AvatarImageSync.IconPath(
@@ -2147,7 +2143,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             foreach (var summary in bases)
             {
                 var name = summary.Group.Name;
-                // 素体そのものの商品の候補（ユーザ指摘 2026-09-17：素体単体の配布を検知できていなかった）。押したら結ぶ
+                // 素体そのものの商品の候補（ユーザ指摘：素体単体の配布を検知できていなかった）。押したら結ぶ
                 var candidates = Core.Services.AvatarBaseItemFinder.Candidates(summary.Group, avatars.Select(avatar => avatar.Entry))
                     .Take(3)
                     .Select(entry => new BaseItemCandidate(
@@ -2239,7 +2235,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     {
         var selectedId = Selected?.ItemId;
 
-        // 並びは「所有していてアバター扱い → アバターとして扱わない → 未所有」（ユーザ判断 2026-09-12）。
+        // 並びは「所有していてアバター扱い → アバターとして扱わない → 未所有」（ユーザ判断）。
         // 扱わないものは所有していても真ん中に固める。見出しの中の並びは読み込んだ順のまま
         // （OrderBy は同じ順位の中の並びを変えない）
         foreach (var row in _all)
@@ -2275,7 +2271,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         OnPropertyChanged(nameof(BaseModeText));
         OnPropertyChanged(nameof(ShowsNoBases));
 
-        // 商品ページの札から来たときは、そのアバターを選んだ状態で開く（U13）。指名は最初の1回だけ
+        // 商品ページの札から来たときは、そのアバターを選んだ状態で開く。指名は最初の1回だけ
         var wanted = _openWith ?? selectedId;
         _openWith = null;
         Selected = matched.FirstOrDefault(row => row.ItemId == wanted) ?? matched.FirstOrDefault();
@@ -2283,7 +2279,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private async Task DetectAsync()
     {
-        // **どの画面からでも止められるようにする**（ユーザ判断 2026-09-21・C1）。
+        // **どの画面からでも止められるようにする**（ユーザ判断）。
         // 止める手立てが一切無く、友人データの初回で約37分ぶら下がっていた
         using var stop = new CancellationTokenSource();
         var job = _main.BeginLongJob("対応アバターを検出しています", "この間、アバターの編集と取り込みの検出は待たされます", stop,
@@ -2325,7 +2321,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
             var parts = new List<string>
             {
-                // 数字は詰めて書く。更新が0件のときに「0件を更新しました」だと、何か起きたのか分かりにくい（ユーザ判断 2026-09-17）
+                // 数字は詰めて書く。更新が0件のときに「0件を更新しました」だと、何か起きたのか分かりにくい（ユーザ判断）
                 result.ItemsUpdated > 0
                     ? $"{result.ItemsScanned} 件を調べ、{result.ItemsUpdated} 件の対応アバターを更新しました"
                     : $"{result.ItemsScanned} 件を調べました。対応アバターに変わりはありませんでした",
@@ -2383,7 +2379,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        // 空のまま押したときに黙って終わらない（I1）
+        // 空のまま押したときに黙って終わらない
         if (string.IsNullOrWhiteSpace(BaseInput))
         {
             BaseFieldNote.Warn("共通素体の名前を入れてから押してください。");
@@ -2410,8 +2406,8 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private async Task ClearBaseAsync()
     {
-        // 手で決めた素体も、名前から推した素体も外す（推した素体は「素体に入れない」の印を立てる。メモ46 1-B）。
-        // 前は素体名を空にするだけで、推した素体は空にしても次に推されて外せなかった
+        // 手で決めた素体も、名前から推した素体も外す（推した素体は「素体に入れない」の印を立てる）。
+        // 素体名を空にするだけでは、推した素体は次に推されて外せない
         if (Selected is null || CurrentBaseOfSelected is not { } current)
         {
             return;
@@ -2484,7 +2480,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>
-    /// ファイルを読んで素体に付ける（ユーザ判断 2026-11-20・152 の案A）。前に付けた画像とは差し替える。
+    /// ファイルを読んで素体に付ける（ユーザ判断）。前に付けた画像とは差し替える。
     /// 読み直すと行が作り直されるので、知らせは読み直した後の行に出す（素体の商品の欄と同じ）
     /// </summary>
     public async Task SetBaseImageFromFileAsync(string name, string path)
@@ -2545,14 +2541,14 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>
-    /// 共通素体の名前を、欄に打った名前へ変える（B10）。
+    /// 共通素体の名前を、欄に打った名前へ変える。
     /// 欄が空・変わっていないときは何もしない（アバターの名前と同じ作法）。
     /// </summary>
     private void RenameBase(string oldName, string input)
     {
         var newName = Core.Services.NameText.Normalize(input);
 
-        // 空のまま押したときに黙って終わらない（I1）
+        // 空のまま押したときに黙って終わらない
         if (newName.Length == 0)
         {
             ShowOnBase(oldName, row => row.NameNote, "新しい素体の名前を入れてから押してください。", warn: true);
@@ -2577,9 +2573,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private async Task RenameBaseAsync(string oldName, string newName)
     {
-        // **ほかの素体の名前を指したら統合になるので聞く**（ユーザ判断 2026-09-29）。前は確認なしで統合され、
+        // **ほかの素体の名前を指したら統合になるので聞く**（ユーザ判断）。
         // 統合は所属と宣言がどちらの素体の物だったかを残さないので分け直せない。
-        // 名前の変更だけなら同じ手順で戻せるので聞かない（タグの管理の統合と同じ作法・D5）
+        // 名前の変更だけなら同じ手順で戻せるので聞かない（タグの管理の統合と同じ作法）
         var mergeInto = Core.Services.AvatarBaseRename.MergeTarget(Bases.Select(row => row.Name), oldName, newName);
         if (mergeInto is not null && !await ConfirmMergeBaseAsync(oldName, mergeInto))
         {
@@ -2751,7 +2747,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>
-    /// 書けた後の片付けを、**書いたアバターにだけ**当てる（外部の点検 2026-10-06）。
+    /// 書けた後の片付けを、**書いたアバターにだけ**当てる。
     /// 書き込みを待つ間に別のアバターを選べるので、待った後に Selected を見ると、選び直した先の欄と打ちかけを消していた。
     /// まだ同じアバターなら欄を片付けて控えを捨てる。離れていたら、控えのうち書いた値と同じ所だけを捨てる
     /// </summary>
@@ -2812,7 +2808,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        // 1文字だと当たりが広すぎるので受けない。黙って終わらず、そう言う（I1）
+        // 1文字だと当たりが広すぎるので受けない。黙って終わらず、そう言う
         if (AliasInput.Trim().Length < 2)
         {
             AliasNote.Warn(AliasInput.Trim().Length == 0
@@ -2907,10 +2903,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// <summary>
     /// 書き込みの命令を送り、書けなかったら呼び手の渡した出し先（<paramref name="show"/>）に出す。書けたら結果を、書けなかったら null を返す。
     /// 出し先は押した欄・ボタンのすぐ下の知らせ（<see cref="AreaNotice.Warn"/>）か、画面全体の知らせなら <see cref="ShowInHeader"/>。
-    /// 前は一律で上の段に出していたので、押した所から遠く、幅が狭いと切れた（2026-10-03 の方針）
     ///
     /// 命令は書けなかった例外（ファイルを掴まれた・ドライブが外れた）をそのまま投げ、入口は Forget() でログに残すだけなので、
-    /// 前は押しても何も起きなかったように見えた（タグ・属性の管理と同じ直し・b94dd15）。素体の改名は多数の商品を書くので、途中で止まることもある
+    /// 押しても何も起きなかったように見えないよう知らせる。素体の改名は多数の商品を書くので、途中で止まることもある
     /// </summary>
     private async Task<CommandResult?> WriteAsync(UiCommand command, string failedText, Action<string> show)
     {
@@ -2935,7 +2930,6 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// アバターの記録（名前・素体・所有・扱い）だけを書いた後に、検索の対応アバターの候補と素体の索引を作り直す。
-    /// 前は全件の読み直しまで、素体の絞り込みと候補が古いままだった。
     /// 商品は書いていないので全件は読み直さない（2000件で数秒かかる）。タグ・属性のマスタだけを変えたときと同じ扱い
     /// </summary>
     private void NoteRegistryChanged() => _main.RefreshMasters();
@@ -2993,7 +2987,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// BOOTHの商品ページを開く。右の詳細のボタンからは選んでいるアバター、
-    /// 一覧の行の右クリックからはその行（ユーザ指示 2026-09-20・M2）、カードの右クリックと中クリックからはそのカードの商品。
+    /// 一覧の行の右クリックからはその行（ユーザ指示）、カードの右クリックと中クリックからはそのカードの商品。
     /// </summary>
     private void OpenBoothPage(object? parameter = null)
     {
@@ -3024,7 +3018,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         _main.ShowSearch();
     }
 
-    /// <summary>このアバターに関連するプロファイルを検索で見る（ユーザ判断 2026-11-09）。</summary>
+    /// <summary>このアバターに関連するプロファイルを検索で見る（ユーザ判断）。</summary>
     public RelayCommand ShowProfilesCommand => _showProfilesCommand ??= new RelayCommand(
         () =>
         {
@@ -3044,7 +3038,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     /// <summary>
     /// カードを押した（Enter・読み上げの「押す」も）。**商品ページへは移らず、そのアバターを選んで右に詳細を出す。**
-    /// この画面のカードは一覧の行そのもので、リスト表示と同じく押したら選ぶ（M4：選ぶ・右に詳細を出すはどちらでも同じに効く）。
+    /// この画面のカードは一覧の行そのもので、リスト表示と同じく押したら選ぶ（選ぶ・右に詳細を出すはどちらでも同じに効く）。
     /// マウスでは一覧が先に選んでいるので、ここはキーボードで押したときに効く。商品ページへは詳細の「商品ページを開く」から行ける
     /// </summary>
     public void OpenItem(ItemCardViewModel card)
@@ -3060,7 +3054,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public Task ToggleFavoriteAsync(ItemCardViewModel card) => _main.Search.ToggleFavoriteAsync(card);
 
     /// <summary>
-    /// 一覧の行・カードの右クリック（ユーザ指示 2026-09-20・M2）。中身は検索画面と同じ命令を借りる。
+    /// 一覧の行・カードの右クリック（ユーザ指示）。中身は検索画面と同じ命令を借りる。
     /// 「改変に追加…」は選びがこの画面に無いので押した1件だけ。
     /// 「BOOTHで開く」だけ、詳細の欄のボタンと同じこの画面の命令にする（行を渡されても商品の番号を引ける）
     /// </summary>

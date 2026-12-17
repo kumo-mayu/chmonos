@@ -8,7 +8,7 @@ namespace Chmonos.App.ViewModels;
 /// <summary>
 /// アバターの管理の「変換」（<c>docs/spec/conversion.md</c>「変換扱いの画面」・ユーザ案「未確定のような形で「変換扱い」をリストで積んで順々に設定する」）。
 /// 左にプロファイルを持つ商品の一覧（決めていない物を上に群で分ける）、右に商品ページと同じ「変換扱い」の欄（<see cref="ItemConversionEditor"/>）と、
-/// 「確認済みにして次へ」「プロファイルではない」「後で」（ユーザ判断 2026-11-09）。
+/// 「確認済みにして次へ」「プロファイルではない」「後で」（ユーザ判断）。
 /// 一覧は検索の写し（全商品を読んである）から、プロファイルを持つかもしれない商品だけ控えを読んで作る。
 /// </summary>
 public sealed partial class AvatarsViewModel
@@ -16,7 +16,7 @@ public sealed partial class AvatarsViewModel
     internal const string UndecidedGroup = "決めていない";
 
     /// <summary>
-    /// 1つ以上のプロファイルのつなぎ先を確認済みにしたが、未設定か確認待ちが残る商品（ユーザ判断 2026-11-20・④）。
+    /// 1つ以上のプロファイルのつなぎ先を確認済みにしたが、未設定か確認待ちが残る商品（ユーザ判断）。
     /// プロファイルが何個も入った商品は、分かる範囲で埋めても「決めていない」に入り、手を付けていない商品と見分けが付かなかった
     /// </summary>
     internal const string PartialGroup = "途中";
@@ -73,8 +73,8 @@ public sealed partial class AvatarsViewModel
     }
 
     /// <summary>
-    /// 切り替えの数は、絞る前のプロファイルの商品のうち決めていない・途中の物（ユーザ判断 2026-12-11・A2「変換には未確認の数」）。
-    /// 片付ける物が残っているかを外から見るための数なので、全部の数（前は商品と追加した組の合計）ではない。全部の数は左の中の切り替えに出す
+    /// 切り替えの数は、絞る前のプロファイルの商品のうち決めていない・途中の物（ユーザ判断「変換には未確認の数」）。
+    /// 片付ける物が残っているかを外から見るための数なので、全部の数ではない。全部の数は左の中の切り替えに出す
     /// </summary>
     public string ConversionModeText => $"変換（{_conversionItems.Count(row => row.NeedsDecision)}）";
 
@@ -105,12 +105,12 @@ public sealed partial class AvatarsViewModel
     public ListCollectionView ConversionItems { get; private set; } = Grouped([]);
 
     /// <summary>
-    /// 左の欄の探す欄より下の、1つの流れ（ユーザ判断 2026-11-20・①「左側の検索より下で一個で良い」）。先頭に追加した組の節（<see cref="ConversionPairsSection"/>）、
+    /// 左の欄の探す欄より下の、1つの流れ（ユーザ判断「左側の検索より下で一個で良い」）。先頭に追加した組の節（<see cref="ConversionPairsSection"/>）、
     /// 続けて組のまとまりの見出しと組の行（<see cref="ConversionPairEditor.Entries"/>。節を開いている時だけ）、商品が1件も見えない時の1行（<see cref="ConversionListEnd"/>）、
     /// 続けて <see cref="ConversionItems"/> と同じ行を同じ群で。節と組も群の1つにして、同じ一覧の中で流す。
     /// 外に流れを1つ置いて節と一覧を積むと、一覧の高さが無限になって見える行だけ作るのが効かず、数百件の行と絵を全部作る。
     /// 組の行も節の中の入れ子の一覧に置くと組の数だけ全部作る（組40個で開く 0.05→0.24秒）ので、外の一覧の行に平らに並べ、見える分だけ作る
-    /// （ユーザ判断 2026-11-20「組は大きくなる箇所なので b で」）
+    /// （ユーザ判断「組は大きくなる箇所なので b で」）
     /// </summary>
     public ListCollectionView ConversionList => _conversionList ??= Listed([]);
 
@@ -149,7 +149,7 @@ public sealed partial class AvatarsViewModel
         set
         {
             // 探す欄の絞りで隠れた商品を選んでいる間は、ListBox が書き戻す null を受けない（選びは絞りで外さない。追加した組と同じ・
-            // ユーザ判断 2026-11-20・②）。受けると、語を打つだけで右の欄が空になる。選びを外すのは組を選んだ時だけ（_clearingConversion）
+            // ユーザ判断）。受けると、語を打つだけで右の欄が空になる。選びを外すのは組を選んだ時だけ（_clearingConversion）
             if (value is null && !_clearingConversion && _selectedConversion is { } current && !_shownConversionItems.Contains(current))
             {
                 return;
@@ -157,7 +157,7 @@ public sealed partial class AvatarsViewModel
 
             if (SetField(ref _selectedConversion, value))
             {
-                // 右に出すのはプロファイルの商品か追加した組のどちらか1つ（ユーザ判断 2026-11-20：組もプロファイルと同じに右で見る）
+                // 右に出すのはプロファイルの商品か追加した組のどちらか1つ（ユーザ判断：組もプロファイルと同じに右で見る）
                 if (value is not null && _conversionPairs is { } pairs)
                 {
                     pairs.SelectedRow = null;
@@ -184,7 +184,7 @@ public sealed partial class AvatarsViewModel
         }
     }
 
-    /// <summary>選んだ商品の1枚目の絵（ユーザ指示 2026-11-09：プロファイルの多くは、想定するアバターが商品の絵に写っている）。選んだときだけ読む。</summary>
+    /// <summary>選んだ商品の1枚目の絵（ユーザ指示：プロファイルの多くは、想定するアバターが商品の絵に写っている）。選んだときだけ読む。</summary>
     public System.Windows.Media.ImageSource? SelectedConversionImage { get; private set; }
 
     public bool HasSelectedConversionImage => SelectedConversionImage is not null;
@@ -195,12 +195,12 @@ public sealed partial class AvatarsViewModel
     {
         ShowsReasons = true,
 
-        // つなぎ先の札の右クリックの「開く」は、組の端と同じ移り方（ユーザ判断 2026-11-20「共通素体から共通素体のページに飛べた方が良い」）
+        // つなぎ先の札の右クリックの「開く」は、組の端と同じ移り方（ユーザ判断「共通素体から共通素体のページに飛べた方が良い」）
         OpenTarget = (CanOpenConversionEnd, OpenConversionEnd),
     };
 
     /// <summary>
-    /// 「変換」の一覧の上の「追加した組」（人が足す変換の組・ユーザ判断 2026-11-20）。
+    /// 「変換」の一覧の上の「追加した組」（人が足す変換の組・ユーザ判断）。
     /// 足した・外したら検索を絞り直し（対応アバターの条件の「変換経由を含める」が組を使う）、アバターの詳細の札も読み直す
     /// </summary>
     public ConversionPairEditor ConversionPairs => _conversionPairs ??= CreateConversionPairs();
@@ -218,7 +218,7 @@ public sealed partial class AvatarsViewModel
             CanOpenConversionEnd,
             OpenConversionEnd);
 
-        // 組を探す欄の語と探す所は、プロファイルの商品の一覧にも当てる（ユーザ判断 2026-11-20・②「他の段にも適用して良い」）
+        // 組を探す欄の語と探す所は、プロファイルの商品の一覧にも当てる（ユーザ判断「他の段にも適用して良い」）
         editor.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName is nameof(ConversionPairEditor.Query) or nameof(ConversionPairEditor.Scope))
@@ -293,7 +293,7 @@ public sealed partial class AvatarsViewModel
 
     /// <summary>
     /// 組の元・先を押した：アバターならアバターの見方でそれを選び、共通素体なら共通素体の見方でそれを選ぶ。
-    /// 移る前の「変換」（選んでいた組）を履歴に積み、戻る（Alt+←）でその組へ戻れるようにする（素体の中のアバターを開くのと同じ・メモ68）
+    /// 移る前の「変換」（選んでいた組）を履歴に積み、戻る（Alt+←）でその組へ戻れるようにする（素体の中のアバターを開くのと同じ）
     /// </summary>
     private void OpenConversionEnd(ConversionEnd end)
     {
@@ -330,7 +330,7 @@ public sealed partial class AvatarsViewModel
     public ConversionPairSummary ConversionPairSummary => _conversionPairSummary ??= new ConversionPairSummary(
         _services, () =>
         {
-            // 組の編集は組の側のタブで（A2）。先にタブを替えておくと、変換に入った時に商品を選ばない
+            // 組の編集は組の側のタブで。先にタブを替えておくと、変換に入った時に商品を選ばない
             ConversionTab = PairsTab;
             IsConversionMode = true;
         });
@@ -340,7 +340,7 @@ public sealed partial class AvatarsViewModel
     /// <summary>確認待ちのつなぎ先を全部確認済みにして、次の決めていない商品へ（Ctrl+Enter。未確定の「この内容で決める」と同じ流れ）。</summary>
     public RelayCommand DecideSuggestedCommand => _decideSuggestedCommand ??= new RelayCommand(
         () => DecideSuggestedAsync().Forget(),
-        // 確認待ちが無ければ押せない（ユーザ判断 2026-11-09。押しても次へ進むだけで、「後で」と見分けが付かなかった）
+        // 確認待ちが無ければ押せない（ユーザ判断。押しても次へ進むだけで、「後で」と見分けが付かなかった）
         () => IsConversionMode && SelectedConversion is not null && ConversionEditor.UnconfirmedTargets.Count > 0 && !RightItem.IsOpen);
 
     private RelayCommand? _decideSuggestedCommand;
@@ -352,7 +352,7 @@ public sealed partial class AvatarsViewModel
 
     private RelayCommand? _markNotProfileCommand;
 
-    /// <summary>「後で」：何も書かずに次の決めていない商品へ（ユーザ判断 2026-11-09。開き直すとまた上の群に出る）。</summary>
+    /// <summary>「後で」：何も書かずに次の決めていない商品へ（ユーザ判断。開き直すとまた上の群に出る）。</summary>
     public RelayCommand LaterCommand => _laterCommand ??= new RelayCommand(
         () => SelectNextUndecided(),
         () => IsConversionMode && SelectedConversion is not null);
@@ -374,7 +374,7 @@ public sealed partial class AvatarsViewModel
     private RelayCommand? _openConversionItemCommand;
 
     /// <summary>
-    /// BOOTH の商品ページを開く（ユーザ指示 2026-11-09）。どのアバター向けかは、商品の説明や他の絵を見て決めることが多い。
+    /// BOOTH の商品ページを開く（ユーザ指示）。どのアバター向けかは、商品の説明や他の絵を見て決めることが多い。
     /// 手元だけの商品は BOOTH のページが無いので押せない。
     /// </summary>
     public RelayCommand OpenConversionBoothCommand => _openConversionBoothCommand ??= new RelayCommand(
@@ -483,10 +483,10 @@ public sealed partial class AvatarsViewModel
         RaiseBulk();
     }
 
-    // ---- まとめて確認済みにする（ユーザ判断 2026-11-09「押すと一覧の窓を出して外せる」） ----
+    // ---- まとめて確認済みにする（ユーザ判断「押すと一覧の窓を出して外せる」） ----
 
-    // ユーザ判断 2026-11-20・④：ボタンは効く相手のそばに置く。群「決めていない」「途中」の見出しの右に、その群の分だけを対象にして出す
-    // （前は左の上に1つで、効く相手の一覧から離れていた）。決めた群は確認待ちを持たず、扱わない群は対象にしないので出さない。
+    // ユーザ判断：ボタンは効く相手のそばに置く。群「決めていない」「途中」の見出しの右に、その群の分だけを対象にして出す
+    // 決めた群は確認待ちを持たず、扱わない群は対象にしないので出さない。
     // 絞り（探す欄）の間は**見えている行だけ**を数える：見出しは「当たった数/全部」を出すので、隠れた行まで数えると横の数と食い違い、
     // 当たらない群は見出しごと消えて押す口も無くなる（「後で」・次へも見えている行の中で回る。前の d「隠れた行も数える」から替えた）
 
@@ -611,7 +611,7 @@ public sealed partial class AvatarsViewModel
                     .ToList();
 
                 // 右の欄の推した理由が使う FBX の索引の元（アバターの中身の控え）を、ここで先に読んで覚えさせる。
-                // 選んだときに画面のスレッドで初めて読むと、アバター100体で100ms を超えて固まる（2026-11-13 の Codex の点検の件3）。
+                // 選んだときに画面のスレッドで初めて読むと、アバター100体で100ms を超えて固まる。
                 // 一覧があるときだけ（無ければ右の欄は開かない）。同じ ID が2件あっても投げないよう、先の1件を使う（見回りと同じ）
                 // 先読みは早めるためだけなので、しくじっても一覧は出す（選んだときに読み直す）
                 if (rows.Count > 0)
@@ -685,7 +685,7 @@ public sealed partial class AvatarsViewModel
     /// <summary>
     /// プロファイルの商品の行の絵。絵の決め方は検索のカードと同じ（<see cref="ResultThumbnail.PathOf"/>）で、手元の記録を使う
     /// （<see cref="ResultThumbnail.ForItem"/> と違い、商品をもう一度読まない）。絵の一覧は読み手の写しを使う。
-    /// 絵はタイルの控えで読む（隣の組の一覧の端の絵・ItemRows と同じ読み方と控え。ユーザ判断 2026-11-20）
+    /// 絵はタイルの控えで読む（隣の組の一覧の端の絵・ItemRows と同じ読み方と控え。ユーザ判断）
     /// </summary>
     private ResultThumbnail ConversionItemPicture(ItemRecord item)
     {
@@ -786,8 +786,7 @@ public sealed partial class AvatarsViewModel
     /// <summary>左の欄の流れ：先頭に追加した組の節、組の見出しと行、商品が見えない時の1行、続けて商品の行（群は節の群と、行の見出し）。</summary>
     private ListCollectionView Listed(List<ConversionItemRowViewModel> rows)
     {
-        // 左の上のタブで、組の側（節と組）かプロファイルの側（商品）のどちらかだけを流す（ユーザ判断 2026-12-11・A2。前は節・組・商品を1つの流れに
-        // 続けていた：2026-11-20・①）。ListBox は1つのまま中身を替えるので、見える行だけ作るのと選びの保ち方（12-05）はそのまま効く
+        // 左の上のタブで、組の側（節と組）かプロファイルの側（商品）のどちらかだけを流す（ユーザ判断）。ListBox は1つのまま中身を替えるので、見える行だけ作るのと選びの保ち方はそのまま効く
         var pairs = PairFlowEntries();
         _conversionFlow = IsPairsTab
             ? new System.Collections.ObjectModel.ObservableCollection<object>([PairsSection, .. pairs])
@@ -799,7 +798,7 @@ public sealed partial class AvatarsViewModel
 
         // 新しい view の今の行は先頭（追加した組の節）。ListBox は自前で作った view の今の行に選びを合わせるので、そのまま渡すと
         // 差し替えの間に一度先頭を選んでから今の選びへ戻り、選びの知らせが2度走る（open.md「書いた後に右の欄が一瞬別の商品になる」・
-        // ユーザ判断 2026-12-05「直す」）。今の選び（組の行か商品の行）を先に今の行にしておく。一覧に無ければ今の行は無しになり、何も選ばない
+        // ユーザ判断「直す」）。今の選び（組の行か商品の行）を先に今の行にしておく。一覧に無ければ今の行は無しになり、何も選ばない
         view.MoveCurrentTo(SelectedConversionEntry);
         return view;
     }
@@ -873,7 +872,7 @@ public sealed partial class AvatarsViewModel
     /// <summary>
     /// 左の一覧（ListBox）の選び。組の行なら組を、商品の行なら商品を選ぶ（右はどちらか1つ）。節・組のまとまりの見出し・商品が無い時の1行は選ばない。
     /// ListBox が書き戻す null は受けない：流れの作り直し・組の出し入れ・絞りで選んだ物が一覧から消えた時に来る物で、
-    /// 受けると、組を選んだまま探す語を打つだけで右が商品へ替わる（選びは絞りで外さない。ユーザ判断 2026-11-20・②）
+    /// 受けると、組を選んだまま探す語を打つだけで右が商品へ替わる（選びは絞りで外さない。ユーザ判断）
     /// </summary>
     public object? SelectedConversionEntry
     {
@@ -936,7 +935,7 @@ public sealed partial class AvatarsViewModel
 
     /// <summary>
     /// 今の行の後ろから、決めていない行か途中の行を探して選ぶ（無ければ前から。1件も無ければ今の行のまま）。
-    /// 途中の行も回る（ユーザ判断 2026-11-20・④：「後で」・次への流れは決めていないと途中の両方）。
+    /// 途中の行も回る（ユーザ判断：「後で」・次への流れは決めていないと途中の両方）。
     /// 絞っている間は見えている行の中で回る（追加した組の「外した後の次の組」と同じ。隠れた商品へ移ると、何を見ているか一覧で分からない）
     /// </summary>
     internal void SelectNextUndecided()
@@ -954,7 +953,7 @@ public sealed partial class AvatarsViewModel
 }
 
 /// <summary>
-/// 「変換」のプロファイルの商品を、組を探す欄の語と探す所で照らす（ユーザ判断 2026-11-20・②）。
+/// 「変換」のプロファイルの商品を、組を探す欄の語と探す所で照らす（ユーザ判断）。
 /// つなぎ先は、向きで元と先に振り分ける：逆方向は元（その衣装を持っていく側）、順方向は先（着せる側。検索の条件「プロファイル」の
 /// 「変換元は逆方向・変換先は順方向」と同じ）。両方向は両方、向きの分からない物も両方。外したつなぎ先は当てない。
 /// 商品名と商品 ID は元でも先でもないので、探す所が「両方」の時だけ当てる（「元」で選んだのに、名前に先のアバター名を含む商品が残らないように）。
@@ -1051,7 +1050,7 @@ public sealed class ConversionItemRowViewModel : ViewModelBase
     public bool HasBadge => BadgeText.Length > 0;
 
     /// <summary>
-    /// 行の頭の商品の絵（ユーザ判断 2026-11-20・③）。取り込みの探した結果・通知・ファイルの割り振りの行と同じ部品で、
+    /// 行の頭の商品の絵（ユーザ判断）。取り込みの探した結果・通知・ファイルの割り振りの行と同じ部品で、
     /// 見えた行だけが初めて場所を決めて縮めて読む（仮想化された一覧で、流しても読むのは見えている行の分だけ）。試験では無し
     /// </summary>
     public ResultThumbnail? Picture { get; private init; }
@@ -1075,7 +1074,7 @@ public sealed class ConversionItemRowViewModel : ViewModelBase
         var unset = profiles.Count(profile => !targets.Any(target => string.Equals(target.Slug, profile.Slug, StringComparison.OrdinalIgnoreCase)));
 
         // 「決めた」の数え方は確認済みのつなぎ先（人が確かめた物）。外しただけ（Rejected）は決めた事に数えない——
-        // 外すとその行は選ぶ欄に戻り、つなぎ先はまだ無いので（ユーザ判断 2026-11-20・④「1つ以上決めた」）
+        // 外すとその行は選ぶ欄に戻り、つなぎ先はまだ無いので（ユーザ判断「1つ以上決めた」）
         Group = setting?.Mode == ConversionMode.NotProfile
             ? AvatarsViewModel.NotProfileGroup
             : unconfirmed + unset == 0 ? AvatarsViewModel.DecidedGroup
@@ -1093,7 +1092,7 @@ public sealed class ConversionItemRowViewModel : ViewModelBase
 }
 
 /// <summary>
-/// 「変換」の左の流れの先頭の1行：追加した組の節（探す欄より下を1つの流れにするため、節を一覧の1行として持つ。ユーザ判断 2026-11-20・①）。
+/// 「変換」の左の流れの先頭の1行：追加した組の節（探す欄より下を1つの流れにするため、節を一覧の1行として持つ。ユーザ判断）。
 /// 中身は節の見出し・組を追加する欄・並び・当てはまる組が無い時の1行。組の見出しと行は節の後ろの行として並ぶ（<see cref="AvatarsViewModel.ConversionList"/>）。
 /// 選ぶ行ではない（画面は選べない入れ物で出す）。群は自分自身（見出しを出さない群）
 /// </summary>
@@ -1164,7 +1163,7 @@ internal static class ConversionEntryKeys
 }
 
 /// <summary>
-/// 「変換」のプロファイルの商品の群の見出し（字と、その群のまとめて確認済みにするボタン。ユーザ判断 2026-11-20・④）。
+/// 「変換」のプロファイルの商品の群の見出し（字と、その群のまとめて確認済みにするボタン。ユーザ判断）。
 /// ボタンは群「決めていない」「途中」で、確認待ちが1件以上の時だけ出す。一覧を並べ直すたびに作り直す（数は作った時の値）
 /// </summary>
 public sealed class ConversionItemGroupHeader

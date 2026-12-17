@@ -3,8 +3,8 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「ファイル情報」の、同じ中身のほかの場所と、見つからない／取り外しているドライブの1行（open.md 97・ユーザ判断 2026-11-19 案A）。
-/// 前はフォルダの木のファイルの行の札にだけ出て、右に組み込んだ未確定の欄を読んでも分からなかった。言葉はフォルダの札と揃える。
+/// 「ファイル情報」の、同じ中身のほかの場所と、見つからない／取り外しているドライブの1行（open.md 97・ユーザ判断）。
+/// 言葉はフォルダの札と揃える。
 /// </summary>
 public sealed partial class ResolveViewModel
 {

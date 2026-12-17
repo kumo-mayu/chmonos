@@ -4,9 +4,8 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面：「このIDで登録」の順番待ちを行ごとに映す（ユーザ判断 2026-10-05 メモ60）。
+/// 未確定画面：「このIDで登録」の順番待ちを行ごとに映す（ユーザ判断）。
 ///
-/// 前は登録の進みが画面に1組だけで、どの行を選んでも同じ帯が出て、登録の間は画面全体の操作（ほかの行の登録・除外）が止まっていた。
 /// 1件の登録は手元に無い商品なら数分かかり、待つ間に次のファイルを調べて登録したくなる（ユーザ：初めは対応アバターの検討も要る）。
 /// 列は主画面が持ち（<see cref="MainViewModel.Registrations"/>）、この画面は行の札と右の欄で映すだけ。
 /// **押せなくするのは列にいる行だけ**。ほかの行は確かめも登録も除外もできる。
@@ -45,7 +44,7 @@ public sealed partial class ResolveViewModel
         ? RegistrationQueue.WaitingText(Queue.SecondsUntilStart(job), Queue.SecondsFor(job))
         : string.Empty;
 
-    /// <summary>待っている登録をやめる（右の欄のボタンと、行の右クリック）。走っている物は止めない（ユーザ判断 2026-10-05「2-A」）。</summary>
+    /// <summary>待っている登録をやめる（右の欄のボタンと、行の右クリック）。走っている物は止めない（ユーザ判断「2-A」）。</summary>
     public RelayCommand CancelQueuedCommand => _cancelQueued ??= new RelayCommand(
         () =>
         {
@@ -134,8 +133,8 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 列の1件が終わった。この画面にその行があれば受け止める。
-    /// **次の行へ送るのは、終わったときにその行を見ていたときだけ**（ユーザ判断 2026-10-05）。登録は数分かかり、その間に別の行を見ていると、
-    /// 前は見ている（登録していない）行を外していた。行は読み直しで作り直されるので、ハッシュで比べる。
+    /// **次の行へ送るのは、終わったときにその行を見ていたときだけ**（ユーザ判断）。登録は数分かかり、その間に別の行を見ていると、
+    /// 行は読み直しで作り直されるので、ハッシュで比べる。
     /// </summary>
     private void OnQueueFinished(RegistrationOutcome outcome)
     {

@@ -3,12 +3,12 @@ using Chmonos.App.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面をキーボードだけで1件ずつ片付ける（ユーザ判断 2026-10-01「8は直そう」）。
+/// 未確定画面をキーボードだけで1件ずつ片付ける（ユーザ判断「8は直そう」）。
 ///
 /// 流れは「商品IDの欄に打つ → Enter で確かめる → 出た商品を見て、確定のショートカットで確定 → 次の行の欄へ戻る」。
 /// 確定のキーは編集画面の「保存して次へ」と同じ割り当て（既定 Ctrl+Enter）を使う。どちらも「この1件を決めて次へ」で、
 /// 覚えるキーを1つにできる。設定の同じキーの検査は操作ごとに1つのキーしか許さないので、別の操作にすると既定の時点でぶつかる。
-/// Enter をもう一度で確定にしないのは、Enter は確かめるキーとして決めてあり（I12：確定は取り返しがつかないので Enter では走らせない）、
+/// Enter をもう一度で確定にしないのは、Enter は確かめるキーとして決めてあり（確定は取り返しがつかないので Enter では走らせない）、
 /// 確かめの答えを待つ間に打った2回目の Enter で、見ていない商品に結んでしまうため。
 /// </summary>
 public sealed partial class ResolveViewModel
@@ -43,7 +43,7 @@ public sealed partial class ResolveViewModel
     private bool _excludingByKey;
 
     /// <summary>
-    /// 「除外する」のキー（既定 Ctrl+Delete・一覧の Delete。2026-12-11・ユーザ判断 G）。今の対象を除外して次の行へ。押せないときは false（キーは他へ流れる）。
+    /// 「除外する」のキー（既定 Ctrl+Delete・一覧の Delete。ユーザ判断）。今の対象を除外して次の行へ。押せないときは false（キーは他へ流れる）。
     /// 入力欄の中では呼ばれない（欄の Ctrl+Delete・Delete は文字を消すキー。MainWindow.TryShortcut と ResolveView の一覧のキーで分ける）
     /// </summary>
     public bool ExcludeByShortcut()
@@ -70,7 +70,7 @@ public sealed partial class ResolveViewModel
         }
     }
 
-    /// <summary>入力欄で Esc を押した（2026-12-11・ユーザ判断 §5）。一覧へ戻り、除外のキーや矢印で次の行へ進めるようにする。</summary>
+    /// <summary>入力欄で Esc を押した（ユーザ判断）。一覧へ戻り、除外のキーや矢印で次の行へ進めるようにする。</summary>
     public void LeaveInput() => ListFocusRequested?.Invoke();
 
     /// <summary>
@@ -109,7 +109,7 @@ public sealed partial class ResolveViewModel
             return true;
         }
 
-        // 「BOOTHに無い商品」「フォルダのまま登録」のタブでは、そのタブの下のバーのボタンに効かせる（2026-12-11・設計 E）
+        // 「BOOTHに無い商品」「フォルダのまま登録」のタブでは、そのタブの下のバーのボタンに効かせる
         if (RegisterByShortcutOnOtherTab())
         {
             return true;
