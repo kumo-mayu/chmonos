@@ -759,8 +759,8 @@ public sealed class FilePoolViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// 右の上の段のファイルを、付ける先の商品から外す（商品は消さない）。ほかの商品にも付いていれば聞かずに外す
-    /// （この画面でまた付けられる）。どの商品にも付かなくなるときだけ、未確定に表示されることを窓で言う。
+    /// 右の上の段のファイルを、付ける先の商品から外す（商品は消さない）。窓では聞かない：外した物は同じ画面の下の段へ移り、
+    /// そこからまた付けられる（点検 S6）。どの商品にも付かなくなるときは、未確定に表示されることを結果の行で言う。
     /// </summary>
     internal async Task DetachAsync(FilePoolHeldFile? file)
     {
@@ -772,22 +772,6 @@ public sealed class FilePoolViewModel : ViewModelBase
         // ほかに持つ商品は、選んでいない商品も含めて見る（未確定に出るかは全体で決まる）。検索の写しで見る（命令が錠の中でもう一度見る）
         var heldElsewhere = _main.Search.SnapshotItems().Any(other => other.Id != file.ItemId
             && other.Local.AttachedFiles.Any(held => string.Equals(held.Hash, file.Hash, StringComparison.OrdinalIgnoreCase)));
-        if (!heldElsewhere)
-        {
-            var answer = Services.Notice.Show(
-                // 未確定に出すのはファイルが手元に在るときだけ（DetachFileAsync）。画面のスレッドでディスクを見ないので言い分けない
-                $"「{file.FileName}」を「{file.ItemName}」から外しますか？\n"
-                + "どの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に移せます。",
-                "この商品から外す",
-                MessageBoxButton.OKCancel,
-                MessageBoxImage.Question,
-                MessageBoxResult.Cancel, labels: new(Yes: "外す"));
-            if (answer != MessageBoxResult.OK)
-            {
-                return;
-            }
-        }
-
         _isBusy = true;
         OnCheckedChanged();
         try
@@ -799,8 +783,10 @@ public sealed class FilePoolViewModel : ViewModelBase
                 _checked.Remove(file.Hash);
             }
 
+            // 未確定に出すのはファイルが手元に在るときだけ（DetachFileAsync）。画面のスレッドでディスクを見ないので言い分けない
             ResultText = result is CommandResult.FileDetached
                 ? $"「{file.FileName}」を「{file.ItemName}」から外しました。"
+                    + (heldElsewhere ? string.Empty : "どの商品にも付いていないので、手元にあれば未確定に表示されます。")
                 : result is CommandResult.Failed failed ? failed.Message : $"「{file.FileName}」を外せませんでした。";
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

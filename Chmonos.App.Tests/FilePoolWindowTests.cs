@@ -794,27 +794,23 @@ public class FilePoolWindowTests
     });
 
     /// <summary>
-    /// どの商品にも付かなくなるときだけ聞く（未確定に表示される）。外した物は 0 件で溜まりに残り、別の商品へ付け直せる。
+    /// どの商品にも付かなくなるときも聞かず、未確定に表示されることを結果の行で言う（点検 S6）。外した物は 0 件で溜まりに残り、別の商品へ付け直せる。
     /// 付け直すと未確定から消える。
     /// </summary>
     [Fact]
-    public Task 最後の1件から外すときだけ聞き_外した物は0件で残って付け直せる() => TestApp.Run(async app =>
+    public Task 最後の1件から外すときも聞かずに未確定に出ると言い_外した物は0件で残って付け直せる() => TestApp.Run(async app =>
     {
         var main = await StartWithSetAsync(app);
         var pool = await OpenAsync(app, main);
         pool.SelectItem(Row(pool, SetId));
         var skirt = Row(pool, SetId).Files.Single(file => file.FileName == "SampleShop_Skirt.zip");
 
-        // 既定の答えはキャンセル：何も変わらない
+        // 既定の答えはキャンセルなので、窓が出れば外れない
         await pool.DetachAsync(skirt);
-        var asked = Assert.Single(app.Notices);
+        Assert.Empty(app.Notices);
         Assert.Equal(
-            "「SampleShop_Skirt.zip」を「作り物のセット」から外しますか？\nどの商品にも付いていない状態になります。ファイルが手元にあれば未確定に表示されます。この画面でほかの商品に移せます。",
-            asked.Text);
-        Assert.Contains((await LocalOfAsync(app, SetId)).OwnedFiles, file => file.Hash == Skirt.Hash);
-
-        app.Answer = _ => MessageBoxResult.OK;
-        await pool.DetachAsync(skirt);
+            "「SampleShop_Skirt.zip」を「作り物のセット」から外しました。どの商品にも付いていないので、手元にあれば未確定に表示されます。",
+            pool.ResultText);
 
         var zero = Shown(pool).Single(file => file.FileName == "SampleShop_Skirt.zip");
         Assert.Equal(0, zero.HolderCount);

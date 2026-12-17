@@ -803,18 +803,11 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
         ReplaceSelf(await _services.Store.Items.LoadAsync(toId));
     }
     /// <summary>
-    /// 「この商品から外す」の確かめの本文。ほかの商品にも付けているなら、未確定ではなくそちらに残ることと、戻し方を言う
+    /// 「この商品から外す」の確かめの本文。聞くのはほかの商品にも付けている時だけで、未確定ではなくそちらに残ることと、戻し方を言う
     /// （ほかの商品が持つ間は「この商品に戻す」が通らないので、［追加…］で選び直して「両方に付ける」）。
     /// </summary>
     internal static string DetachQuestion(string fileName, IReadOnlyList<string> otherHolderNames)
     {
-        if (otherHolderNames.Count == 0)
-        {
-            return $"{fileName} をこの商品から外します。\n\n"
-                + "ファイルは削除しません。未確定に戻り、正しい商品を選び直せます。\n"
-                + "「この商品に戻す」で元に戻せます。";
-        }
-
         var who = otherHolderNames.Count == 1
             ? $"「{otherHolderNames[0]}」"
             : $"「{otherHolderNames[0]}」ほか {otherHolderNames.Count - 1} 件の商品";
@@ -837,16 +830,21 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
                 file => string.Equals(file.Hash, row.Hash, StringComparison.OrdinalIgnoreCase)))
             .Select(other => other.DisplayName)
             .ToList();
-        var answer = Services.Notice.Show(
-            DetachQuestion(row.FileName, otherHolders),
-            "この商品から外す",
-            System.Windows.MessageBoxButton.OKCancel,
-            System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "外す"));
-
-        if (answer != System.Windows.MessageBoxResult.OK)
+        // 外した行は灰色で残り、その行の「この商品に戻す」で戻せるので聞かない（点検 S6）。
+        // ほかの商品にも付いているファイルだけは、その行から戻せない（ReattachFile は OwnedElsewhere で断る）ので、戻し方を言って聞く
+        if (otherHolders.Count > 0)
         {
-            return;
+            var answer = Services.Notice.Show(
+                DetachQuestion(row.FileName, otherHolders),
+                "この商品から外す",
+                System.Windows.MessageBoxButton.OKCancel,
+                System.Windows.MessageBoxImage.Question,
+                System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "外す"));
+
+            if (answer != System.Windows.MessageBoxResult.OK)
+            {
+                return;
+            }
         }
 
         // 手元に何も無くなるときだけ、商品を残すか聞く。

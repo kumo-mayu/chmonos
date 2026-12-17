@@ -333,11 +333,29 @@ public class ItemFileRowTests
         Assert.False(Assert.Single((await app.Store.Items.LoadAsync("1000002"))!.Local.LocalFiles).Detached);
     });
 
-    /// <summary>外す確かめの窓は、ほかの商品にも付けていれば、未確定ではなくそちらに残ることと戻し方を言う。</summary>
+    /// <summary>外した行は灰色で残り、その行で戻せるので、ほかに持つ商品が無ければ窓で聞かない（点検 S6）。</summary>
+    [Fact]
+    public Task ほかの商品に付いていないファイルを外すときは_窓で聞かずに外し_行から戻せる() => TestApp.Run(async app =>
+    {
+        var first = app.NewFile("first.zip");
+        var second = app.NewFile("second.zip");
+        var item = Make.Item("9900001", "作り物の衣装").WithFiles(Make.File(first), Make.File(second));
+        await app.AddItemAsync(item);
+        var main = await app.StartAsync();
+
+        var page = new ItemViewModel(item, app.Services, main, main.Thumbnails);
+        page.DetachFileCommand.Execute(page.LocalFiles.Single(row => row.FirstPath == first));
+        await app.SettleAsync();
+
+        Assert.Empty(app.Notices);
+        var saved = await app.Services.Store.Items.LoadAsync(item.Id);
+        Assert.True(saved!.Local.LocalFiles.Single(file => file.Hash == Make.HashOf(first)).Detached);
+    });
+
+    /// <summary>外す確かめの窓（ほかの商品にも付けている時だけ出す）は、未確定ではなくそちらに残ることと戻し方を言う。</summary>
     [Fact]
     public void 外す確かめの文は_ほかの商品にも付けていればそちらに残ると言う()
     {
-        Assert.Contains("未確定に戻り", ItemViewModel.DetachQuestion("a.zip", []));
         var shared = ItemViewModel.DetachQuestion("a.zip", ["作り物のセット"]);
         Assert.Contains("「作り物のセット」には登録されたまま残ります。", shared);
         Assert.Contains("「両方に付ける」を押します。", shared);
