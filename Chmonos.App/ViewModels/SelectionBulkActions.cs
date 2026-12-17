@@ -7,7 +7,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 選択の帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」の中身（ユーザ判断 2026-11-20）。
+/// 選択の帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」の中身（ユーザ判断）。
 /// 帯は検索・ショップ・フォルダの右で同じ型なので、操作は1つの物に集め、3つの画面はこれを <c>Bulk</c> として持つ
 /// （同じ名前の命令を3つの画面に並べると、どれかで名前を違えても結び付けが黙って外れる）。
 /// </summary>
@@ -99,7 +99,7 @@ public sealed class SelectionBulkActions : ViewModelBase
     /// <summary>選んだ物のうち、見つからないファイル・フォルダを持つ商品の数。</summary>
     public int MissingCount => Items().Count(item => item.HasMissingFile);
 
-    /// <summary>「その他 ▾」の項目の文。数を出すのはユーザ判断 2026-11-20（押す前に何件を探すかが分かる）。</summary>
+    /// <summary>「その他 ▾」の項目の文。数を出すのはユーザ判断（押す前に何件を探すかが分かる）。</summary>
     public string FindMissingText => MissingCount > 0 ? $"見つからないファイルを探す…（{MissingCount} 件）" : "見つからないファイルを探す…";
 
     private bool _isBusy;
@@ -167,7 +167,7 @@ public sealed class SelectionBulkActions : ViewModelBase
         => new(() => run().Forget(), () => !IsBusy && can());
 
     /// <summary>
-    /// 選んだ物へまとめて当て、件数を帯に出す（ユーザ判断 2026-11-20：既にある物の追加・無い物の削除は何もせず、後で件数を出す）。
+    /// 選んだ物へまとめて当て、件数を帯に出す（ユーザ判断：既にある物の追加・無い物の削除は何もせず、後で件数を出す）。
     /// 試験から待てるよう Task を返す
     /// </summary>
     internal async Task ChangeAsync(BulkItemChange change)
@@ -226,7 +226,7 @@ public sealed class SelectionBulkActions : ViewModelBase
         OnPropertyChanged(nameof(FindMissingText));
     }
 
-    /// <summary>終わった後の1文。例「5件に追加しました（2件は既に付いていました）」（ユーザ判断 2026-11-20 の言い方）。</summary>
+    /// <summary>終わった後の1文。例「5件に追加しました（2件は既に付いていました）」（ユーザ判断 の言い方）。</summary>
     public static string OutcomeText(BulkItemChange change, BulkItemChangeOutcome outcome)
     {
         var (done, already) = change switch
@@ -272,12 +272,12 @@ public sealed class SelectionBulkActions : ViewModelBase
             await _services.Commands.ExecuteAsync(new UiCommand.AddUserTag(top, model.Sub));
         }
 
-        // 追加は確かめない（ユーザ判断 2026-11-20：既に付いている物には何もしないので、取り返しのつかない事が起きない）
+        // 追加は確かめない（ユーザ判断：既に付いている物には何もしないので、取り返しのつかない事が起きない）
         await ChangeAsync(change);
     }
 
     /// <summary>
-    /// 属性を値を付けずに足す（ユーザ判断 2026-11-20 の (a)）。値は編集の画面の「未評価」の行から付ける。
+    /// 属性を値を付けずに足す（ユーザ判断 の (a)）。値は編集の画面の「未評価」の行から付ける。
     /// 足すのは確かめない（タグと同じ。既に付いている物には何もしないので、取り返しのつかない事が起きない）
     /// </summary>
     private async Task AddAttributeAsync()
@@ -305,7 +305,7 @@ public sealed class SelectionBulkActions : ViewModelBase
             return;
         }
 
-        // 外すのは1回だけ確かめ、何件から外すかを出す（ユーザ判断 2026-11-20）。属性は付け直しても値は戻らない
+        // 外すのは1回だけ確かめ、何件から外すかを出す（ユーザ判断）。属性は付け直しても値は戻らない
         var having = model.CountHaving();
         var text = model.RemovesAttribute
             ? $"{having} 件から属性「{model.ChoiceText}」を外します。"
@@ -321,7 +321,7 @@ public sealed class SelectionBulkActions : ViewModelBase
     }
 
     /// <summary>
-    /// 選んだ商品の分だけ、見つからないファイルを探す（商品ページの「探す…」と同じ窓と命令。ユーザ判断 2026-11-20）。
+    /// 選んだ商品の分だけ、見つからないファイルを探す（商品ページの「探す…」と同じ窓と命令。ユーザ判断）。
     /// 結果は窓で言う：探し終えると検索の一覧を読み直すので、選択と帯が畳まれて帯の文では読めない
     /// </summary>
     private async Task FindMissingAsync()
@@ -379,7 +379,7 @@ public sealed class SelectionBulkActions : ViewModelBase
     }
 
     /// <summary>
-    /// 選んだ商品の情報を BOOTH から取得し直す（ユーザ判断 2026-11-20）。**1件ずつ待ってから次を頼む**：
+    /// 選んだ商品の情報を BOOTH から取得し直す（ユーザ判断）。**1件ずつ待ってから次を頼む**：
     /// 間隔と並びは BOOTH の門（<c>BoothClient</c>）が守るが、ここで並べて投げると門の前に何百件も積もり、
     /// 止められなくなる。1件ごとに止める合図を見る
     /// </summary>
@@ -450,7 +450,7 @@ public sealed class SelectionBulkActions : ViewModelBase
         return failed > 0 ? $"{text}{failed} 件は取得できませんでした。" : text;
     }
 
-    /// <summary>ID を改行でつないだ文（ユーザ判断 2026-11-20）。BOOTHに無い商品は仮のIDを写す（カードの「IDをコピー」と同じ）。</summary>
+    /// <summary>ID を改行でつないだ文（ユーザ判断）。BOOTHに無い商品は仮のIDを写す（カードの「IDをコピー」と同じ）。</summary>
     public static string IdsText(IEnumerable<ItemCardViewModel> cards) => string.Join(Environment.NewLine, cards.Select(card => card.Item.Id));
 
     /// <summary>商品ページのリンクを改行でつないだ文。BOOTHに無い商品はリンクが無いので飛ばす。</summary>

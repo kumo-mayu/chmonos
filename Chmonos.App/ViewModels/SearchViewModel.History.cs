@@ -105,7 +105,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 今の絞り込みを控える（ユーザ判断 2026-09-21・P4）。
+    /// 今の絞り込みを控える（ユーザ判断）。
     ///
     /// 画面の履歴は「開き直す手順」だけを預かるが、**検索は1つを持ち回すので、
     /// 控えに条件が入っていないと戻っても条件が戻らない**。
@@ -114,7 +114,7 @@ public sealed partial class SearchViewModel
     /// </summary>
     public Core.Models.SearchHistoryEntry CaptureFilters() => CurrentSearch();
 
-    /// <summary>控えた絞り込みに戻す（P4）。</summary>
+    /// <summary>控えた絞り込みに戻す。</summary>
     public void RestoreFilters(Core.Models.SearchHistoryEntry entry) => ApplyHistory(entry);
 
     /// <summary>
@@ -163,7 +163,7 @@ public sealed partial class SearchViewModel
         }
 
         // 履歴に残るのは「入手日が新しい順」のような1つの言い方。項目と向きに分けた今も、
-        // その言い方から戻せるように、項目ごとの言い方と突き合わせる（M5）
+        // その言い方から戻せるように、項目ごとの言い方と突き合わせる
         var sortFound = entry.Sort is null;
         if (entry.Sort is not null)
         {

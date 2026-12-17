@@ -11,14 +11,14 @@ public sealed partial class SearchViewModel
     /// </summary>
     public ObservableCollection<CardRow> Rows { get; } = [];
 
-    /// <summary>表示順に使う項目。属性が増えるとその軸も増える（向きは別に持つ・M5）。</summary>
+    /// <summary>表示順に使う項目。属性が増えるとその軸も増える（向きは別に持つ）。</summary>
     public ObservableCollection<SortField> SortFields { get; } = [];
 
     /// <summary>押せない「属性 ▸」の吹き出し。</summary>
     internal const string NoAttributesHint = "属性の管理で属性を追加すると選べます。";
 
     /// <summary>
-    /// 表示順のボタンが開くメニュー（ユーザ判断 2026-10-06：「属性」の中に大量の属性が入っている形）。
+    /// 表示順のボタンが開くメニュー（ユーザ判断：「属性」の中に大量の属性が入っている形）。
     /// 名前・ショップ・カテゴリ・スキ数／BOOTH価格・払った額／公開日〜取り込み日／容量／属性 ▸（子に属性の管理の並びで全部）。
     /// プルダウンは子の一覧を持てないので、メニューにした。今の項目が替わるたびに作り直す（印を付け直すため。<see cref="SortField"/> の知らせに続けて知らせる）
     /// </summary>
@@ -55,7 +55,7 @@ public sealed partial class SearchViewModel
             DisabledHint = attributes.Count > 0 ? null : NoAttributesHint,
             AutomationId = "SearchSortField.Attributes",
         });
-        // 一番下：区切りの札の入・切（ユーザ判断 2026-11-20）。並べ方の選びではないので線で分け、設定の値を印に出す
+        // 一番下：区切りの札の入・切（ユーザ判断）。並べ方の選びではないので線で分け、設定の値を印に出す
         entries.Add(SortMenuEntry.Separator());
         entries.Add(new SortMenuEntry
         {
@@ -76,7 +76,7 @@ public sealed partial class SearchViewModel
     };
 
     /// <summary>
-    /// 既定の表示順の項目（ユーザ指示 2026-11-04：カテゴリ・BOOTHの並び。前は入手日が新しい順）。
+    /// 既定の表示順の項目（ユーザ指示：カテゴリ・BOOTHの並び。前は入手日が新しい順）。
     /// 引き継ぐ表示順が無いとき（初めて・壊れた控え）と、選べない表示順を戻す先に使う。定義は <see cref="BuildFacets"/> のカテゴリと揃える
     /// </summary>
     public static SortField DefaultSortField => new()
@@ -123,7 +123,7 @@ public sealed partial class SearchViewModel
     private Core.Models.SearchSortState? _savedSort;
 
     /// <summary>
-    /// 前回の表示順を戻す（ユーザ指示 2026-11-03。前は起動のたびに入手日が新しい順へ戻った）。
+    /// 前回の表示順を戻す（ユーザ指示。前は起動のたびに入手日が新しい順へ戻った）。
     /// 項目の一覧はまだ組んでいないので、項目と向きだけ置く。組んだとき（<see cref="BuildFacets"/>）に同じ意味の項目へ繋ぎ直し、
     /// 消した属性・知らない項目なら既定（<see cref="DefaultSort"/>）に戻る
     /// </summary>
@@ -156,7 +156,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 並べ替えに使う項目（ユーザ指示 2026-09-20・M5）。項目を変えると、その項目の既定の向きに戻す
+    /// 並べ替えに使う項目（ユーザ指示）。項目を変えると、その項目の既定の向きに戻す
     /// ——「名前」を選んだのに「新しい順」のままだと、何順なのか読めない
     /// </summary>
     public SortField SortField
@@ -233,9 +233,9 @@ public sealed partial class SearchViewModel
             .OrderBy(name => name, StringComparer.CurrentCulture)
             .ToList();
 
-        // 並べ替えは「項目」と「向き」に分ける（ユーザ指示 2026-09-20・M5）。
+        // 並べ替えは「項目」と「向き」に分ける（ユーザ指示）。
         // 言い方は項目ごとに変える（日付は新しい／古い、数は多い／少ない、額は高い／安い、名前とショップは昇順／降順）。
-        // **意味の近い項目を隣に置く**（2026-09-24）：買ったとき・BOOTH の値（日付と額）→ 名前で並ぶもの → 手元の量 → 「最近」の足跡 → 属性。
+        // **意味の近い項目を隣に置く**：買ったとき・BOOTH の値（日付と額）→ 名前で並ぶもの → 手元の量 → 「最近」の足跡 → 属性。
         // 後ろに足していくと、「払った額」と「BOOTHの価格」のような比べたい物が離れる。
         // FullLabel は検索の履歴に残る言い方なので、前からある項目の言い方は変えない
         SortFields.Clear();
@@ -331,7 +331,7 @@ public sealed partial class SearchViewModel
 
         // 「最近」の3種。足跡が無い商品は後ろにまとめる（0扱いにすると
         // 「まだ無い」が「一番古い」に化ける）。
-        // 名前は「最近」の条件の記録の種類と同じ言い方（ユーザ判断 2026-10-06。前の「使った日」「見た日」は、条件の「Unityへ送った」「商品ページを開いた」と
+        // 名前は「最近」の条件の記録の種類と同じ言い方（ユーザ判断。前の「使った日」「見た日」は、条件の「Unityへ送った」「商品ページを開いた」と
         // 同じ物だと読めなかった）。言い方を変えたので、前の言い方で残った検索の履歴・保存した検索の表示順は既定の順で開く
         foreach (var (kind, sortKind) in new[]
         {

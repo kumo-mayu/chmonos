@@ -8,7 +8,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「改変」（ユーザ判断 2026-10-06）。ユーザータグ（<see cref="UserTagModule"/>）と同じ2段の形：
+/// 条件「改変」（ユーザ判断）。ユーザータグ（<see cref="UserTagModule"/>）と同じ2段の形：
 /// 1段目にアバター（絵付き）、2段目にそのアバターの改変（絵付き）。
 ///
 /// - アバターだけを選ぶ＝そのアバターの改変のどれかに使った商品（前の「アバター（このアバターの改変すべて）」と同じ）。改変を選ぶとその改変に絞る。
@@ -28,7 +28,7 @@ public sealed class ModificationModule : SearchModule
     private readonly Func<ModificationRecord, Action, ImageSource?>? _modificationHoverIcon;
     private readonly Action<ModificationRecord>? _openModification;
 
-    /// <summary>アバターの枠の見出しの右クリックの「開く」の移り先（アバターの商品ID。ユーザ判断 2026-11-25）。無ければ右クリックを出さない。</summary>
+    /// <summary>アバターの枠の見出しの右クリックの「開く」の移り先（アバターの商品ID。ユーザ判断）。無ければ右クリックを出さない。</summary>
     public Action<string>? OpenAvatar { get; init; }
 
     /// <summary>そのアバターがアバターの管理の一覧にあるか。無ければ（試験の組み立て）押せるとする。</summary>
@@ -49,9 +49,9 @@ public sealed class ModificationModule : SearchModule
 
     /// <param name="avatarIcon">アバターの商品ID → 絵（`AvatarImageSync.IconPath` と同じ決め方）。</param>
     /// <param name="modificationIcon">改変 → 絵（`ModificationIcon.PathOf` と同じ決め方）。</param>
-    /// <param name="avatarHoverIcon">アバターの商品ID・読み終えた時の知らせ → 乗せた時の大きな絵（ユーザ判断 2026-11-20。頭の絵と同じ場所を <c>PeekForCard</c> で読む）。無ければ吹き出しを出さない。</param>
+    /// <param name="avatarHoverIcon">アバターの商品ID・読み終えた時の知らせ → 乗せた時の大きな絵（ユーザ判断。頭の絵と同じ場所を <c>PeekForCard</c> で読む）。無ければ吹き出しを出さない。</param>
     /// <param name="modificationHoverIcon">改変・読み終えた時の知らせ → 乗せた時の大きな絵。</param>
-    /// <param name="openModification">改変の札の右クリックの「改変を開く」で、その改変を選んだ改変の画面へ移る（ユーザ判断 2026-11-25）。無ければ札に右クリックを出さない。</param>
+    /// <param name="openModification">改変の札の右クリックの「改変を開く」で、その改変を選んだ改変の画面へ移る（ユーザ判断）。無ければ札に右クリックを出さない。</param>
     public ModificationModule(
         Func<string, ImageSource?> avatarIcon,
         Func<ModificationRecord, ImageSource?> modificationIcon,
@@ -73,7 +73,7 @@ public sealed class ModificationModule : SearchModule
     public ObservableCollection<string> Suggestions { get; } = [];
 
     /// <summary>
-    /// 欄を出すか。**候補が尽きても出したまま**にする（ユーザ指摘 2026-10-06：全部入れて欄が消えると、下の枠が上へずれる）。
+    /// 欄を出すか。**候補が尽きても出したまま**にする（ユーザ指摘：全部入れて欄が消えると、下の枠が上へずれる）。
     /// 対応アバターなどの候補から積む条件（<see cref="ListModule.HasSuggestions"/>）と同じく、選べる物がもう無ければ、開いても何も並ばないだけ。
     /// 改変が1つも無いときだけ隠し、代わりに空の文を出す。
     /// </summary>
@@ -96,7 +96,7 @@ public sealed class ModificationModule : SearchModule
     }
 
     /// <summary>
-    /// アバターが2つ以上のときだけ押せる。**アバターどうしの AND／OR は0〜1件の間は出さない**（ユーザ判断 2026-10-06：ユーザータグの大分類と同じ決まりにそろえる。
+    /// アバターが2つ以上のときだけ押せる。**アバターどうしの AND／OR は0〜1件の間は出さない**（ユーザ判断：ユーザータグの大分類と同じ決まりにそろえる。
     /// 同じ2段の作りで、片方だけ出し方が違うと使う人が迷う）。枠の中の改変どうしは、0〜1件でも薄く出したまま（<see cref="ModificationAvatarRow"/>）。
     /// </summary>
     public bool CanChooseMatchMode => Rows.Count > 1;
@@ -120,7 +120,7 @@ public sealed class ModificationModule : SearchModule
         : null;
 
     /// <summary>
-    /// 1段目の候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。
+    /// 1段目の候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。
     /// 乗せた時に初めて読む。改変かアバターかの決め方は頭の絵と同じ
     /// </summary>
     public Func<string, Action, ImageSource?>? HoverIconSelector => _avatarHoverIcon is null || _modificationHoverIcon is null
@@ -252,7 +252,7 @@ public sealed class ModificationModule : SearchModule
         var row = AddAvatar(entry.Avatar);
         if (entry.Modification is { } id)
         {
-            // 改変の名前で選んだら、アバターの枠を立てた上でその改変を選んだ状態にする（ユーザ判断 2026-10-06）
+            // 改変の名前で選んだら、アバターの枠を立てた上でその改変を選んだ状態にする（ユーザ判断）
             var before = row.Chips.Count;
             row.AddModificationQuietly(id);
             if (row.Chips.Count > before)
@@ -500,7 +500,7 @@ public sealed class ModificationAvatarRow : ViewModelBase
 
     public bool HasOpenAvatar => OpenAvatar is not null;
 
-    /// <summary>2段目の候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20）。乗せた時に初めて読む</summary>
+    /// <summary>2段目の候補の頭の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     public Func<string, Action, ImageSource?>? HoverIconSelector => ModificationHoverIcon is not { } hover
         ? null
         : (text, onLoaded) => _idOfText.TryGetValue(text, out var id) && Find(id) is { } record ? hover(record, onLoaded) : null;
@@ -575,7 +575,7 @@ public sealed class ModificationAvatarRow : ViewModelBase
         var chip = new ListChip(id, _textOfId.TryGetValue(id, out var text) ? text : id);
         chip.IconSource = () => Find(id) is { } record ? _modificationIcon(record) : null;
 
-        // 改変の札は、札そのものにも絵を出す（ユーザ指摘 2026-10-06「改変にアイコンがついているようには見えません」）。
+        // 改変の札は、札そのものにも絵を出す（ユーザ指摘「改変にアイコンがついているようには見えません」）。
         // 札の型は絵を吹き出しにしか置いておらず、改変の名前だけが並んで、アバターの枠の絵と比べて改変には絵が無いように見えた。
         // 吹き出しの大きな絵（ユーザが見て決めた形）はそのまま残す
         chip.ShowsIcon = true;

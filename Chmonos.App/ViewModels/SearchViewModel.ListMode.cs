@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 検索画面：結果をカードかリストで出す（ユーザ指示 2026-09-14）。リストは1行ずつ、絵・星・名前・ショップ・札を並べる。
+/// 検索画面：結果をカードかリストで出す（ユーザ指示）。リストは1行ずつ、絵・星・名前・ショップ・札を並べる。
 /// 列の幅は見出しの境目をドラッグで変え、全部の行で共通（<see cref="ItemListColumns"/>）。どちらで出すかは画面ごとに覚える。
 /// </summary>
 public sealed partial class SearchViewModel
@@ -46,7 +46,7 @@ public sealed partial class SearchViewModel
     public IReadOnlyList<ItemCardViewModel> ListItems => _matches;
 
     /// <summary>
-    /// 画面のリスト（<c>ItemListView</c>）に渡す並び。**カードで出している間は空を渡す**（メモ2-① 2026-10-02）。
+    /// 画面のリスト（<c>ItemListView</c>）に渡す並び。**カードで出している間は空を渡す**。
     /// 隠れたリストにも絞り込みのたびに新しい並びを渡していて、その組み直しが絞り直し1回に約90ms 乗っていた
     /// （作り物の200件・カード表示で、条件を1つ消すと画面まで約190ms のうち。`docs/research/search-modules-2026-10-01.md` §13）。
     /// </summary>

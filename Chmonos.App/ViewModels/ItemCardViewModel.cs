@@ -57,7 +57,7 @@ public sealed class ItemCardViewModel : ViewModelBase
         _showRemovedImages = showRemovedImages;
     }
 
-    /// <summary>BOOTH から消えた画像も並べるか（設定。既定は並べない・ユーザ判断 2026-10-07）。</summary>
+    /// <summary>BOOTH から消えた画像も並べるか（設定。既定は並べない・ユーザ判断）。</summary>
     private readonly bool _showRemovedImages;
 
     public ItemRecord Item { get; }
@@ -147,7 +147,7 @@ public sealed class ItemCardViewModel : ViewModelBase
 
     /// <summary>
     /// 選ぶ箱を出すか。選んだカードをまとめて送る先の無い画面（アバターの管理）では出さない
-    /// （メモ9-⑤ 2026-10-02：アバターのカードに乗せると選ぶ箱が出て、何枚でも印が付けられたが、選んでも何もできなかった）
+    /// （選んでもできる事が無いため）
     /// </summary>
     public bool CanSelect { get; set; } = true;
 
@@ -159,7 +159,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     public string ShopName { get; init; } = string.Empty;
 
     /// <summary>
-    /// R-18 の商品の名前の頭に付ける印（メモ82・ユーザ判断 2026-10-06：ピンク）。見分けは検索の条件「R-18」と同じ
+    /// R-18 の商品の名前の頭に付ける印（ユーザ判断：ピンク）。見分けは検索の条件「R-18」と同じ
     /// <c>Booth.IsAdult</c>（BOOTH の is_adult）。カード・リストの名前の文字の中の1区切りとして描く——
     /// カードは数千枚並ぶので札の部品を増やさない。空の文字なら何も描かれず、名前の位置も変わらない
     /// </summary>
@@ -168,7 +168,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     public string SizeText { get; init; } = string.Empty;
 
     /// <summary>
-    /// カードの星の上に出すスキ数（ユーザ判断 2026-11-25「星の上」）。商品ページの「♡ n」と同じ書き方。
+    /// カードの星の上に出すスキ数（ユーザ判断「星の上」）。商品ページの「♡ n」と同じ書き方。
     /// BOOTH から一度も取れていない商品（手元だけの商品を含む）は 0 と書かず空にする（リストの列「スキ数」と同じ）。
     /// 空なら何も描かれない。カードは数千枚並ぶので、増やす部品は文字1つだけ
     /// </summary>
@@ -178,16 +178,16 @@ public sealed class ItemCardViewModel : ViewModelBase
 
     public bool NeedsEdit { get; init; }
 
-    /// <summary>取り込みの③（対応アバターの検出）がまだ。「未編集」の代わりに「取り込み中」と出す（U8・U10）。</summary>
+    /// <summary>取り込みの③（対応アバターの検出）がまだ。「未編集」の代わりに「取り込み中」と出す。</summary>
     public bool IsAwaitingDetection { get; init; }
 
     private bool _hasUpdate;
     private RelayCommand? _markUpdateRead;
 
     /// <summary>
-    /// 要確認に未読の「商品の更新」がある。入れるのはショップの画面（ユーザ判断 2026-09-27：
+    /// 要確認に未読の「商品の更新」がある。入れるのはショップの画面（ユーザ判断：
     /// ショップの一覧に「更新のあった商品が1件」と出ても、ショップの中でどれか分からなかった）と、
-    /// 検索の画面・フォルダビューの右の欄（ユーザ判断 2026-10-02「検索にも出しましょう」）。ほかの画面のカードには入れない。
+    /// 検索の画面・フォルダビューの右の欄（ユーザ判断「検索にも出しましょう」）。ほかの画面のカードには入れない。
     /// 既読にすると下ろす（カードは作り直さずに使い回すので、変えられるようにしてある）
     /// </summary>
     public bool HasUpdate
@@ -219,7 +219,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     private RelayCommand? _showUpdate;
 
     /// <summary>
-    /// 右クリックの「既読にする」（ユーザ指示 2026-10-02）。この商品の未読の更新の知らせを既読にする（商品ページの「既読にする」と同じ命令）。
+    /// 右クリックの「既読にする」（ユーザ指示）。この商品の未読の更新の知らせを既読にする（商品ページの「既読にする」と同じ命令）。
     /// <see cref="HasUpdate"/> を入れる画面だけが渡す
     /// </summary>
     public RelayCommand? MarkUpdateReadCommand
@@ -240,7 +240,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     private bool _isImagePending;
 
     /// <summary>
-    /// 取り込みの途中で、絵がまだ1枚も無い。枠に「画像を取得中」と出す（U8）。
+    /// 取り込みの途中で、絵がまだ1枚も無い。枠に「画像を取得中」と出す。
     /// 絵が届いたら <see cref="RefreshImages"/> で下ろす。
     /// 絵を読んでいる途中（裏で復号中）かどうかでは決めない——それだと読むたびに文字がちらつく
     /// </summary>
@@ -255,7 +255,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     private bool _isDetached;
 
     /// <summary>
-    /// 手元の物が全部、今つながっていないドライブの上にあるか（帯「取り外し中」・ユーザ判断 2026-11-20。<see cref="Chmonos.Core.Services.DetachedItems"/>）。
+    /// 手元の物が全部、今つながっていないドライブの上にあるか（帯「取り外し中」・ユーザ判断。<see cref="Chmonos.Core.Services.DetachedItems"/>）。
     /// ディスクの根を見て決めるので、カードを作った後に裏で確かめて入れる（つなぎ直した・外したときも変わる）
     /// </summary>
     public bool IsDetached
@@ -275,7 +275,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     /// </summary>
     public bool ShowsSize => IsOwned && !_isDetached;
 
-    /// <summary>持っている物が全部見つからないか。札の文を分ける（一部だけなら「一部見つからない」。メモ65 の②）。</summary>
+    /// <summary>持っている物が全部見つからないか。札の文を分ける（一部だけなら「一部見つからない」）。</summary>
     public bool HasAllFilesMissing { get; init; }
 
     public string MissingBadgeText => HasAllFilesMissing ? "見つからない" : "一部見つからない";
@@ -285,13 +285,13 @@ public sealed class ItemCardViewModel : ViewModelBase
         : "記録にある場所に無いファイルがあります。どれかは商品ページで分かります。";
 
     /// <summary>
-    /// ユーザタグを1行に並べた物（乗せたときの重ね）。小分類を出すときは「大分類：小分類・小分類」にする（ユーザ判断 2026-09-16）——
+    /// ユーザタグを1行に並べた物（乗せたときの重ね）。小分類を出すときは「大分類：小分類・小分類」にする（ユーザ判断）——
     /// 小分類だけだと、どの大分類の下の物かがカードから分からない。
     /// </summary>
     public static string UserTagLine(IEnumerable<UserTagAssignment> tags, bool withSubs)
         => string.Join(" / ", tags.Select(tag => CardInfo.TagText(tag, withSubs)));
 
-    // ---- 名前の下の札と1行・乗せたときの重ね・リストの列（ユーザ判断 2026-10-04：案A と案C） ----
+    // ---- 名前の下の札と1行・乗せたときの重ね・リストの列（ユーザ判断） ----
 
     /// <summary>どの属性をどの順で出すか。画面が1つを持ち、全部のカードが同じ物を指す。無ければ札を出さない。</summary>
     public CardInfoContext? InfoContext { get; init; }
@@ -339,7 +339,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     private UsedItems? _listRowUsed;
 
     /// <summary>
-    /// リストの文字の列の中身（ユーザ判断 2026-11-20：列を自分で選ぶ）。初めて読まれたときに作って持ち、値は列ごとに1回だけ作る。
+    /// リストの文字の列の中身（ユーザ判断：列を自分で選ぶ）。初めて読まれたときに作って持ち、値は列ごとに1回だけ作る。
     /// 使っている所（改変の数・新しい版）の答えが替わっていたら作り直す（見張りの答えは丸ごと替わるので、同じ物かで見る）
     /// </summary>
     public ItemListRow ListRow
@@ -377,7 +377,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     private bool _isPeeking;
 
     /// <summary>
-    /// 絵の上に中身を重ねて出すか（案C）。名前の欄に乗せたとき・キーボードで止まったときに出す。
+    /// 絵の上に中身を重ねて出すか。名前の欄に乗せたとき・キーボードで止まったときに出す。
     /// **絵に乗せている間は出さない**——絵はなぞって送る所（BOOTH と同じ操作感）で、重ねると送った絵が見えない
     /// </summary>
     public bool IsPeeking => _isPeeking;
@@ -391,7 +391,7 @@ public sealed class ItemCardViewModel : ViewModelBase
 
     /// <summary>
     /// 札に乗せてから重ねを出すまでの待ち（ミリ秒）。ギャラリーの乗せて切り替える待ち（設定 GalleryHoverDelayMs）と同じ値で、
-    /// 掃くようにマウスを動かしただけで重ねが出入りしないようにする（メモ37-②）。待つのは View（札に乗ったときから数える）
+    /// 掃くようにマウスを動かしただけで重ねが出入りしないようにする。待つのは View（札に乗ったときから数える）
     /// </summary>
     public int PeekDelayMs => InfoContext?.PeekDelayMs ?? 0;
 
@@ -486,7 +486,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     {
         var path = RestingImagePath();
 
-        // 手元に無ければ裏で読み、その間は枠の薄い灰色のまま描く（U12）。
+        // 手元に無ければ裏で読み、その間は枠の薄い灰色のまま描く。
         // 画面のスレッドで読むと、速いスクロールで新しい行が出るたびに止まった。
         // なぞって送るとき（_activePath）は今までどおりその場で読む——裏へ回すと、なぞるたびに灰色がちらつく
         if (path is null)
@@ -494,7 +494,7 @@ public sealed class ItemCardViewModel : ViewModelBase
             return null;
         }
 
-        // 速く流している間に頼んだ絵は小さい。止まったら正規の大きさで頼み直す（U27）
+        // 速く流している間に頼んだ絵は小さい。止まったら正規の大きさで頼み直す
         _peekedWhileFast |= _thumbnails.IsFastScrolling;
         return _thumbnails.PeekForCard(path, () => OnPropertyChanged(nameof(Thumbnail)));
     }
@@ -581,7 +581,7 @@ public sealed class ItemCardViewModel : ViewModelBase
     public void ResetImage()
     {
         // 早抜けの前に下ろす。画像が1枚の商品はここで抜けるので、「乗っている」が残ったまま
-        // 選択のチェックと中身の無い枚数の札（黒い丸）が出続けていた（U11）
+        // 選択のチェックと中身の無い枚数の札（黒い丸）が出続けていた
         IsHovering = false;
 
         if (_imageFiles is null || _stepCount <= 1)

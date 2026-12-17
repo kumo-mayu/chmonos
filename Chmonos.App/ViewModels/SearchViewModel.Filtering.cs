@@ -20,7 +20,7 @@ public sealed partial class SearchViewModel
 
         foreach (var module in Modules)
         {
-            // 除くも外す（足したときの姿に戻す・D6）。残すと、ほかの画面からの入口で入れた値が「除く」で効いてしまう
+            // 除くも外す（足したときの姿に戻す）。残すと、ほかの画面からの入口で入れた値が「除く」で効いてしまう
             module.SetExcludedQuietly(false);
             module.Clear();
         }
@@ -38,7 +38,7 @@ public sealed partial class SearchViewModel
     private DateOnly? _filteredOn;
 
     /// <summary>
-    /// 日が替わっていて「最近」の条件があれば、絞り直す（外部の点検 2026-10-07）。今日・何日の数えは絞り込みの時に決まるので、
+    /// 日が替わっていて「最近」の条件があれば、絞り直す。今日・何日の数えは絞り込みの時に決まるので、
     /// 開いたまま日をまたぐと、昨日になった商品が「今日」に残り、帯も前の日のままだった。
     /// 窓が手前に来たときと、検索の画面へ戻ったときに呼ぶ（日をまたぐ時刻に見張りは置かない。見ていない間は古くても困らない）
     /// </summary>
@@ -53,7 +53,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 「最近」の条件を置いている・閲覧日か送信日で並べているなら、絞り直す（外部の点検 2026-10-07）。検索の画面へ戻ったときに呼ぶ。
+    /// 「最近」の条件を置いている・閲覧日か送信日で並べているなら、絞り直す。検索の画面へ戻ったときに呼ぶ。
     /// 商品を開く・Unity へ送ると足跡が増えるが、検索はそれを知らないので、前はナビの「検索」で戻っても古い結果と並びのままだった。
     /// 使っていなければ足跡を読まない
     /// </summary>
@@ -109,7 +109,7 @@ public sealed partial class SearchViewModel
         NotifyOpenUnitySwitch();
 
         // 別表記は「別表記でも検索」を入れているときだけ広げる。前は0件のときに自動で広げていたが、
-        // 切っているのに広げると切っている意味が無い（ユーザ判断 2026-09-16）。0件の所にボタンを出す
+        // 切っているのに広げると切っている意味が無い（ユーザ判断）。0件の所にボタンを出す
         if (_searchAlternates)
         {
             TryWiden();
@@ -137,8 +137,8 @@ public sealed partial class SearchViewModel
     /// <summary>今の条件で全商品を照らし、並べる。照らす材料（改変・足跡・素体の索引）はこの1回で使い回す。</summary>
     private List<ItemCardViewModel> FilterMatches()
     {
-        // 非表示は、非表示の条件を足して効かせていなければ隠す（今までどおり・ユーザ判断 Q12）
-        // 検索欄に is:hidden と書いたときも隠さない（書いたのに0件になるので。ユーザ判断 2026-10-08・記法の追加）。
+        // 非表示は、非表示の条件を足して効かせていなければ隠す（今までどおり・ユーザ判断）
+        // 検索欄に is:hidden と書いたときも隠さない（書いたのに0件になるので。ユーザ判断・記法の追加）。
         // R-18 は設定で隠している物なので、is:r18 と書いても出さない
         _allowsHidden = Modules.Any(module => module.Kind == SearchModuleKind.Hidden && module.IsEnabled)
             || Core.Services.SearchQuery.Mentions(_queryNode, Core.Services.SearchField.Is, "hidden");
@@ -146,7 +146,7 @@ public sealed partial class SearchViewModel
         _moduleContext = CreateModuleContext();
         _searchFacts = CreateSearchFacts();
 
-        // 結果と選択肢の件数の材料を、全商品を1回なめて同時に作る（案b）
+        // 結果と選択肢の件数の材料を、全商品を1回なめて同時に作る
         _filterPass = SearchFilterPass.Run(_allItems, Modules, item => PassesBase(item) && MatchesQuery(item) && PassesOpenUnity(item), _moduleContext);
 
         return SortItems(_filterPass.Matches)
@@ -251,7 +251,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 検索欄に書いた記法が効かない理由（無ければ空）。設定で R-18 を隠しているときの is:r18 は、書いても出ない
-    /// （設定の方が守り）。黙って0件にすると理由が分からないので、絞り込みの条件と同じく理由を言う（ユーザ判断 2026-10-08）
+    /// （設定の方が守り）。黙って0件にすると理由が分からないので、絞り込みの条件と同じく理由を言う（ユーザ判断）
     /// </summary>
     public string QueryNotice
         => !_services.Settings.ShowAdult
@@ -298,7 +298,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 効いている条件を照らす単位（<see cref="SearchFilterPass"/> のまとまり）ごとに文にする。
-    /// 和集合でつなぐ同じ種類（範囲・日付）の除かない物は「・」で1つにまとめる（「・」はどれか。メモ2-② 2026-10-02）——
+    /// 和集合でつなぐ同じ種類（範囲・日付）の除かない物は「・」で1つにまとめる（「・」はどれか）——
     /// 「 / 」で並べると、ほかの条件と同じく全部に当てはまる物に読める。除く物はそれぞれ「除く：」で続ける。
     /// </summary>
     private List<string> FilterParts()
@@ -328,7 +328,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 0件の文が「条件をクリア」で始まるとき、その後ろの文（「で全件に戻ります」）。null なら文は普通の1文のまま。
-    /// 画面は頭の「条件をクリア」をボタンにして続きを並べる（ユーザ判断 2026-11-17）。
+    /// 画面は頭の「条件をクリア」をボタンにして続きを並べる（ユーザ判断）。
     /// 左の欄を畳んでいても押せる（前は欄の中のボタンまで開く必要があった）
     /// </summary>
     public string? EmptyClearTail => EmptyHint.StartsWith(ClearHintHead, StringComparison.Ordinal)
@@ -341,7 +341,7 @@ public sealed partial class SearchViewModel
     /// 絞り込み結果を、現在の列数で行に切り直す。
     ///
     /// **行を全部消して作り直さない。**作り直すと見えている行のカードの見た目が全部作り直され、
-    /// 列数が変わるたび（ナビや絞り込みを畳むたび）に画面が 146〜380ms 固まった（U28、実測）。
+    /// 列数が変わるたび（ナビや絞り込みを畳むたび）に画面が 146〜380ms 固まった（実測）。
     /// 並びの合っているカードには触らず、ずれた所だけを抜き差しする。
     /// 列が8から9に増えると、行 k で作り直すのは k+1 枚だけになる（見えている5行なら45枚→15枚）。
     /// カードの ViewModel は使い回している（<c>_cards</c>）ので、同じ商品は同じ物として比べられる。
@@ -412,7 +412,7 @@ public sealed partial class SearchViewModel
         ModificationUsage usage;
         try
         {
-            // 裏で読む（ユーザ判断 2026-11-20）。画面のスレッドで読むと、1回目は 12件でも約150ms、冷えた1000件では約1.9秒
+            // 裏で読む（ユーザ判断）。画面のスレッドで読むと、1回目は 12件でも約150ms、冷えた1000件では約1.9秒
             // 画面が止まった（docs/spec/search-filters.md）。続きが1ファイルごとに画面のスレッドへ戻るので、まとめて裏へ出す
             usage = await Task.Run(async () =>
             {
@@ -554,7 +554,7 @@ public sealed partial class SearchViewModel
     /// <param name="imagePending">取り込みの途中で、絵がまだ1枚も無いか。フォルダを見るのは呼び手（読み直しは裏でまとめて見る）。</param>
     private ItemCardViewModel ToCard(ItemRecord item, bool imagePending, CardInfoContext? info = null)
     {
-        // 取り込みの③がまだの商品は「未編集」ではなく「取り込み中」と出す（U8・U10）
+        // 取り込みの③がまだの商品は「未編集」ではなく「取り込み中」と出す
         var awaiting = _main?.IsAwaitingDetection(item.Id) == true;
 
         return new ItemCardViewModel(
@@ -570,7 +570,7 @@ public sealed partial class SearchViewModel
             IsOwned = item.IsOwned,
             NeedsEdit = item.Local.UserTags.Count == 0 && !awaiting,
             IsAwaitingDetection = awaiting,
-            // 取り込みの途中で、絵がまだ1枚も無い。灰色の枠だけだと壊れて見える（U8）
+            // 取り込みの途中で、絵がまだ1枚も無い。灰色の枠だけだと壊れて見える
             // 画像を保存しない設定では絵は来ないので、「取得中」と言うと嘘になる
             IsImagePending = imagePending,
             HasMissingFile = item.HasMissingFile,

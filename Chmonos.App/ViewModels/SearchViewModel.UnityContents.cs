@@ -6,13 +6,13 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「Unityプロジェクト」：プロジェクトの中に実際に入っている商品で絞る（ユーザ判断 2026-11-01）。
+/// 条件「Unityプロジェクト」：プロジェクトの中に実際に入っている商品で絞る（ユーザ判断）。
 /// 改変に紐付けなくても、開いている Unity の中身をすぐ見られるようにする。
 ///
 /// **調べるのは裏で、結果はアプリを閉じるまで覚える。**1回で持っている商品の全部の中身の一覧を読むので、
 /// 絞り込みのたびには調べられない。入れ直した後は「読み直す」で取り直す。
 ///
-/// **前回の結果を先に見せ、裏で調べ直して差し替える**（ユーザ判断 2026-11-02）。条件は次の起動でも効くので、
+/// **前回の結果を先に見せ、裏で調べ直して差し替える**（ユーザ判断）。条件は次の起動でも効くので、
 /// 控えが無いと調べ終わるまで一覧が空になる。プロジェクトの中身はアプリの外で変わるので、控えだけで済ませない。
 /// </summary>
 public sealed partial class SearchViewModel
@@ -21,9 +21,9 @@ public sealed partial class SearchViewModel
     public const string OpenProjectIncludeLabel = "今開いているプロジェクト";
 
     /// <summary>
-    /// 名前だけ一致したファイルも足す切り替え。取り違えがあり得るので既定は切る（ユーザ判断 2026-11-01）。
+    /// 名前だけ一致したファイルも足す切り替え。取り違えがあり得るので既定は切る（ユーザ判断）。
     /// 名前で当てるのは手で置いた画像だけ（unitypackage で入った物は名前では当てない）なので「画像」と言い、
-    /// 吹き出しで手で置いた物の事だと分かるようにする（ユーザ判断 2026-11-25「画像などを想定していることが分かると嬉しい」）
+    /// 吹き出しで手で置いた物の事だと分かるようにする（ユーザ判断「画像などを想定していることが分かると嬉しい」）
     /// </summary>
     public const string SameNameFlagLabel = "名前が同じファイルも含める";
 
@@ -52,7 +52,7 @@ public sealed partial class SearchViewModel
     /// <summary>
     /// 起動のときに、開いているプロジェクトが最初に当たったら解ける。これが解けるまで最初の一覧を出さない。
     /// 起動の見直しの1本目を待つのでは足りない：主画面が検索を出すときにもう1本見直し、1本目はそれに古いとして捨てられるので、
-    /// 2本目が少し遅れるだけで、何も当たらないまま一覧が出ていた（2026-11-12）。どの見直しが当てても解けるようにする
+    /// 2本目が少し遅れるだけで、何も当たらないまま一覧が出ていた。どの見直しが当てても解けるようにする
     /// </summary>
     private TaskCompletionSource? _firstOpenProjectsApplied;
 
@@ -76,7 +76,7 @@ public sealed partial class SearchViewModel
     private bool _openUnityOnly;
 
     /// <summary>
-    /// 検索欄の右の「開いているUnity」（ユーザ判断 2026-11-03）。前は「…」の中の近道で条件を足していたが、
+    /// 検索欄の右の「開いているUnity」（ユーザ判断）。前は「…」の中の近道で条件を足していたが、
     /// 使っていると切り替えたくなる場面が多かった。条件としては並べず、ここに持つだけ。
     /// 手で足した条件「Unityプロジェクト」とは両方に当てはまる物を出す。
     /// </summary>
@@ -114,7 +114,7 @@ public sealed partial class SearchViewModel
     internal int OpenUnitySwitchWrites { get; private set; }
 
     /// <summary>
-    /// スイッチを押せるか。開いていなければ灰色にし、オンのままでも絞らない（ユーザ判断 2026-11-03）。
+    /// スイッチを押せるか。開いていなければ灰色にし、オンのままでも絞らない（ユーザ判断）。
     /// 開き直せば、覚えておいたオンのまま絞り直す
     /// </summary>
     public bool CanUseOpenUnity => _openProjects.Count > 0;
@@ -152,7 +152,7 @@ public sealed partial class SearchViewModel
         OnPropertyChanged(nameof(CanUseOpenUnity));
         OnPropertyChanged(nameof(OpenUnityDisabledReason));
 
-        // 条件の中のチェックも同じ時に灰色にする（ユーザ指示 2026-11-25「グレーアウトも同期」）
+        // 条件の中のチェックも同じ時に灰色にする（ユーザ指示「グレーアウトも同期」）
         foreach (var module in ProjectContentsModules())
         {
             module.NotifyOpenUnitySwitch();
@@ -508,7 +508,7 @@ public sealed partial class SearchViewModel
         NotifyOpenUnitySwitch();
 
         // 調べ終えて結果が控えと同じなら絞り直さない（ScanProjectAsync）。「調べています」の0件の案内はここで直す。
-        // 直すのは「調べています」と言っている間だけ：窓に戻るたび・進み具合のたびに全商品を照らし直さない（Codex の点検 2026-11-03）
+        // 直すのは「調べています」と言っている間だけ：窓に戻るたび・進み具合のたびに全商品を照らし直さない
         if (!_applyingFilters && _matches.Count == 0 && OpenUnityFilterOn && _openUnityEmptyHint == ScanningEmptyHint)
         {
             _openUnityEmptyHint = OpenUnityEmptyHint();
@@ -574,7 +574,7 @@ public sealed partial class SearchViewModel
     private RelayCommand? _reloadOpenUnityCommand;
 
     /// <summary>
-    /// Unity プロジェクトの場所を付け替えた（改変の画面。ユーザ判断 2026-11-10）のを、今の検索の条件の札にも当てる。
+    /// Unity プロジェクトの場所を付け替えた（改変の画面。ユーザ判断）のを、今の検索の条件の札にも当てる。
     /// 書き換え方は保存した検索と同じ関数（<see cref="SavedSearches.RelocateUnityProject(SearchModuleState, string, string)"/>）。
     /// 札の鍵は作った後に変えられないので、条件を状態に書き出して書き換え、読み直す。返すのは書き換えた条件の数
     /// </summary>
@@ -604,7 +604,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 改変のアバターを変えた（改変の画面の「変更…」。U9）のを、今の検索の条件「改変」にも当てる。
+    /// 改変のアバターを変えた（改変の画面の「変更…」）のを、今の検索の条件「改変」にも当てる。
     /// 書き換え方は保存した検索と同じ関数（<see cref="SavedSearches.MoveModification(SearchModuleState, string, string, string)"/>）。
     /// 当てないと、前のアバターの下の札が改変の一覧を読み直した時に黙って外れる。返すのは書き換えた条件の数
     /// </summary>

@@ -7,20 +7,20 @@ namespace Chmonos.App.ViewModels;
 
 /// <param name="Headings">「条件を追加」のメニューのどの見出しの下に出すか。重なってよい（ユーザ案：分類の重複を許す）。</param>
 /// <param name="AllowsMany">
-/// 同じ種類を複数置けるか（ユーザ判断 2026-10-01）。値を選んで積む条件だけ。条件どうしは AND なので、
+/// 同じ種類を複数置けるか（ユーザ判断）。値を選んで積む条件だけ。条件どうしは AND なので、
 /// 「(A か B) かつ (C か D)」や「A を含み B を除く」が組める。1商品に1つのショップ・三項・属性・最近は1つまで
 /// （2つ置いても組める物が増えない）。メニューのグレーと、足すときに既にある物を返すかの決まりは、どちらもこれを見る。
-/// スキ数・価格・公開日・入手日も複数置ける（ユーザ判断 2026-10-02・メモ2-②。<paramref name="OrSameKind"/>）。
+/// スキ数・価格・公開日・入手日も複数置ける（ユーザ判断。<paramref name="OrSameKind"/>）。
 /// </param>
 /// <param name="OrSameKind">
-/// 同じ種類の条件どうしを**どれかに当てはまる物（和集合）**でつなぐか（ユーザ判断 2026-10-02・メモ2-②「0-400&amp;1000-2000ならそれぞれに当てはまるものの和集合」）。
+/// 同じ種類の条件どうしを**どれかに当てはまる物（和集合）**でつなぐか（ユーザ判断「0-400&amp;1000-2000ならそれぞれに当てはまるものの和集合」）。
 /// 範囲（スキ数・価格）と日付（公開日・入手日）だけ。1つの範囲で2つの帯は指せないので、AND でつなぐと2つ目を置く意味が無い。
 /// 除くを付けた物は和集合に入れず、除かない物の和集合からそれぞれ引く（<see cref="SearchFilterPass"/>）。ほかの種類との間は今までどおり AND。
 /// </param>
 public sealed record SearchModuleInfo(SearchModuleKind Kind, string Label, string Hint, bool AllowsMany = false, bool OrSameKind = false);
 
 /// <summary>
-/// 条件の並びの決まり（純粋な関数・試験あり）。足す位置と「同じ種類の条件を隣に並べる」（ユーザ判断 2026-10-01・案の §5）。
+/// 条件の並びの決まり（純粋な関数・試験あり）。足す位置と「同じ種類の条件を隣に並べる」（ユーザ判断・案の §5）。
 /// </summary>
 public static class SearchModuleOrder
 {
@@ -89,7 +89,7 @@ public static class SearchModuleOrder
 }
 
 /// <summary>
-/// AND／OR の言い方（ユーザ判断 2026-10-06・メモ82「AND と OR の言い方はモジュール間で共有」）。
+/// AND／OR の言い方（ユーザ判断「AND と OR の言い方はモジュール間で共有」）。
 /// 形はどの条件も「AND にするか」のチェック1つで、切れば OR。条件ごとに言い方を書くと揃わなくなるので、ここ1か所に置く。
 /// 「すべて」はかなで書く（`docs/spec/ui-terms-avoid.md` の揃える表記）。
 /// </summary>
@@ -108,7 +108,7 @@ public static class MatchModeText
     public static string AllHintOf(string noun) => $"切ると、いずれかの{noun}を満たす商品（OR）を表示します。";
 
     /// <summary>
-    /// 1つしか無くて AND／OR が意味を成さないときの吹き出し（ユーザ判断 2026-10-06）。
+    /// 1つしか無くて AND／OR が意味を成さないときの吹き出し（ユーザ判断）。
     /// AND／OR は隠さずに薄く押せなくする——出たり消えたりすると、下の欄が縦に揺れる。押せない理由は使う人の次の手なので、吹き出しで言う。
     /// </summary>
     public const string NeedsTwo = "2つ以上追加すると選べます。";
@@ -136,14 +136,14 @@ public static class SearchModuleCatalog
     public const string Slider = "スライダー";
     public const string Usage = "利用状況";
 
-    /// <summary>保存した検索を条件にする見出し（2026-11-27）。中身は保存した検索の名前で、保存した検索が変わるたびに作り直す</summary>
+    /// <summary>保存した検索を条件にする見出し。中身は保存した検索の名前で、保存した検索が変わるたびに作り直す</summary>
     public const string SavedSearch = "保存した検索";
 
     /// <summary>ほかのソフトの欄（宣言で search を付けた欄）を条件にする見出し（docs/spec/local-api-extensions-search.md「検索の条件」）。中身は欄の読み込み・宣言の変更のたびに作り直す</summary>
     public const string OtherSoftware = "プラグイン";
 
     /// <summary>
-    /// 保存された並びが無いときに出しておく条件（ユーザ指示 2026-09-29。前は 所持・ユーザータグ・対応アバター＝2026-09-16 Q9）。
+    /// 保存された並びが無いときに出しておく条件（ユーザ指示）。
     /// どれも足しただけでは絞らない形（カテゴリは空・お気に入りは「両方」）なので、最初に全件が見える。
     /// </summary>
     public static IReadOnlyList<SearchModuleKind> Defaults { get; } =
@@ -156,13 +156,13 @@ public static class SearchModuleCatalog
         new(SearchModuleKind.Shop, "ショップ", "ショップで絞ります。ショップ画面で星を付けたお気に入りのショップもまとめて選べます。"),
         new(SearchModuleKind.WishList, "スキ数", "BOOTHのスキ数で絞ります。", AllowsMany: true, OrSameKind: true),
         new(SearchModuleKind.Price, "価格", "既定は自分が払った額。切り替えるとBOOTH価格で絞ります。", AllowsMany: true, OrSameKind: true),
-        // 名前は「公開状況」（ユーザ判断 2026-10-06。前は「販売終了」）。中身が「販売終了・非公開／公開中／両方」になり、販売終了だけの条件ではなくなった。
+        // 名前は「公開状況」（ユーザ判断。前は「販売終了」）。中身が「販売終了・非公開／公開中／両方」になり、販売終了だけの条件ではなくなった。
         // 種類の名前（EndOfSale）は保存した状態に書くので変えない
         new(SearchModuleKind.EndOfSale, "公開状況", "BOOTHで公開中か、販売終了・非公開かで絞ります。"),
         new(SearchModuleKind.PublishedAt, "公開日", "BOOTHでの公開日で絞ります。", AllowsMany: true, OrSameKind: true),
         new(SearchModuleKind.Adult, "R-18", "R-18 の商品で絞ります。"),
         new(SearchModuleKind.Owned, "所持", "手元にファイルがあるかで絞ります。"),
-        // 見出しは「購入・ギフト」（ユーザ判断 2026-11-25「名前を変更」。選択肢に「購入した」があり、ギフトだけの条件に読めなかった）。種類の名前（Gift）は保存した状態に書くので変えない
+        // 見出しは「購入・ギフト」（ユーザ判断「名前を変更」。選択肢に「購入した」があり、ギフトだけの条件に読めなかった）。種類の名前（Gift）は保存した状態に書くので変えない
         new(SearchModuleKind.Gift, "購入・ギフト", "購入記録で絞ります。貰って自分でも買った商品は、どちらにも表示されます。"),
         new(SearchModuleKind.FreePaid, "有料・無料", "BOOTH価格で絞ります。"),
         new(SearchModuleKind.UserTag, "ユーザータグ", "自分で付けたタグで絞ります。", AllowsMany: true),
@@ -174,7 +174,7 @@ public static class SearchModuleCatalog
         new(SearchModuleKind.Hidden, "非表示", "非表示にした商品を表示します。この条件が無いときは、非表示の商品は表示しません。"),
         new(SearchModuleKind.Unedited, "編集状況", "編集画面の項目を入力したか、対応アバターを確認したかで絞ります。", AllowsMany: true),
         new(SearchModuleKind.Modification, "アバター・改変", "改変に使った商品で絞ります。アバターだけを選ぶと、そのアバターの改変のどれかに使った商品です。", AllowsMany: true),
-        // 中を見る「Unityプロジェクト」と見分けられる短い名前（ユーザ判断 2026-11-01。前の「改変登録のUnityプロジェクト」は条件の見出しに長かった）。
+        // 中を見る「Unityプロジェクト」と見分けられる短い名前（ユーザ判断。前の「改変登録のUnityプロジェクト」は条件の見出しに長かった）。
         // 種類の名前（UnityProject）は保存した状態に書くので変えない
         new(SearchModuleKind.UnityProject, "改変プロジェクト", "そのプロジェクトに紐付けた改変に使った商品で絞ります。", AllowsMany: true),
         new(SearchModuleKind.UnityProjectContents, "Unityプロジェクト", "プロジェクトに入っている商品で絞ります。", AllowsMany: true),
@@ -182,7 +182,7 @@ public static class SearchModuleCatalog
         new(SearchModuleKind.Recent, "最近", "Unity送信・商品閲覧・取り込みをした日で絞ります。"),
         new(SearchModuleKind.BrokenZip, "壊れたzip", "壊れていて開けないzipがある商品で絞ります。"),
         new(SearchModuleKind.MissingFile, "見つからないファイル", "記録にはあるのに、置き場が見つからないファイルやフォルダがある商品で絞ります。"),
-        // 見出しと選択肢は登録のしかたで言う（ユーザ判断 2026-11-25「確実に言えるのはローカルかどうかだけ」。前の「BOOTHに無い商品」は、
+        // 見出しと選択肢は登録のしかたで言う（ユーザ判断「確実に言えるのはローカルかどうかだけ」。前の「BOOTHに無い商品」は、
         // 仮のIDで登録した後でBOOTHに出た物も、商品IDのまま登録した非公開の物も言い当てていなかった）。種類の名前（NotOnBooth）は保存した状態に書くので変えない
         new(SearchModuleKind.NotOnBooth, "登録のしかた", "商品IDで登録したか、仮のIDで登録したかで絞ります。"),
         new(SearchModuleKind.Updated, "更新通知あり", "未読の更新の通知がある商品を、変わった内容の種類で絞ります。"),
@@ -198,14 +198,14 @@ public static class SearchModuleCatalog
     ];
 
     /// <summary>
-    /// 「条件を追加」の見出しと、見出しの中の並び（ユーザ判断 2026-10-06・open.md の「条件を追加の並びの監修」。前の形は 2026-09-16・案1）。
+    /// 「条件を追加」の見出しと、見出しの中の並び（ユーザ判断・open.md の「条件を追加の並びの監修」）。
     ///
     /// **意味のまとまりで並べ、まとまりの間に区切り線を引く**。並びは見出しごとに決める（全体で1つの並びだと、ある見出しで良い並びが別の見出しで崩れる）。
     /// 同じ条件が2つの見出しに出てよい：対応アバター・価格・R-18・公開日は BOOTH に載っている物で BOOTH の情報に見え、
     /// 自分で直せる・払った額で見る・自分の商品の整理に使うので商品の情報でもある。所持は商品の情報（手に入れ方）にもファイルの情報（手元のファイル）にも見える。
     /// - BOOTHの情報：何の商品か → お金と人気 → 誰が出し何に使えるか → BOOTH の側の時の流れ（出た日 → 今も出ているか → 出た後に変わったか）
     /// - 商品の情報：自分の整理（タグ・評価・星・表示） → 手に入れ方（持っているか・ギフトか・BOOTH に無いか） → 使い方 → 日付 → 入力の片付け（編集状況）
-    /// - ファイルの情報（2026-10-06 に商品の情報から分けた。所持の群が7つと長く、ファイルの傷みと手に入れ方が混ざっていた）：
+    /// - ファイルの情報（商品の情報から分けた。所持の群が7つと長く、ファイルの傷みと手に入れ方が混ざっていた）：
     ///   手元のファイルが在るか → 記録の物が置き場に在るか → 在る物が開けるか → どこに置いたか
     /// - カレンダー・スライダー・利用状況：入れる部品の形・使い方で引く見出し。見出しの並びは情報の3つ → 部品の形 → 使い方
     /// </summary>
@@ -222,7 +222,7 @@ public static class SearchModuleCatalog
         ]),
         new(ItemInfo,
         [
-            // プロファイルは対応アバターの隣：どちらも「どのアバターの物か」で引く（ユーザ判断 2026-11-09）
+            // プロファイルは対応アバターの隣：どちらも「どのアバターの物か」で引く（ユーザ判断）
             [SearchModuleKind.UserTag, SearchModuleKind.Attribute, SearchModuleKind.Favorite, SearchModuleKind.Price, SearchModuleKind.Avatar, SearchModuleKind.Profile, SearchModuleKind.Hidden, SearchModuleKind.Adult],
             [SearchModuleKind.Owned, SearchModuleKind.Gift, SearchModuleKind.NotOnBooth],
             [SearchModuleKind.Recent, SearchModuleKind.UnityProjectContents],
@@ -236,13 +236,13 @@ public static class SearchModuleCatalog
             [SearchModuleKind.Path],
         ]),
 
-        // 改変に記録した物で絞る条件（ユーザ判断 2026-11-01：プロジェクトの中を見る「Unityプロジェクト」とは別のまとまり）
+        // 改変に記録した物で絞る条件（ユーザ判断：プロジェクトの中を見る「Unityプロジェクト」とは別のまとまり）
         new(ModificationRecord, [[SearchModuleKind.Modification, SearchModuleKind.UnityProject]]),
 
         // BOOTH に出た日 → 自分が手に入れた日
         new(Calendar, [[SearchModuleKind.PublishedAt, SearchModuleKind.AcquiredAt]]),
 
-        // BOOTH の数 → 自分の評価 → 自分の足跡（最近も日数の範囲を動かす・2026-10-06）
+        // BOOTH の数 → 自分の評価 → 自分の足跡（最近も日数の範囲を動かす）
         new(Slider, [[SearchModuleKind.Price, SearchModuleKind.WishList, SearchModuleKind.Attribute, SearchModuleKind.Recent]]),
 
         // 広い → 狭い
@@ -257,7 +257,7 @@ public static class SearchModuleCatalog
 
 
 /// <summary>
-/// 絞り込みのモジュール1つ（ユーザ案 2026-09-15）。追加したまま切れる（<see cref="IsEnabled"/>）、右上の × で外す。
+/// 絞り込みのモジュール1つ（ユーザ案）。追加したまま切れる（<see cref="IsEnabled"/>）、右上の × で外す。
 /// 同じ種類を複数置けるのは <see cref="SearchModuleInfo.AllowsMany"/> の種類だけ（検索画面が守る）。
 /// </summary>
 public abstract class SearchModule : ReorderableRow
@@ -304,7 +304,7 @@ public abstract class SearchModule : ReorderableRow
     private int _ordinal = 1;
 
     /// <summary>
-    /// パネルの中で、同じ種類の何番目か（1から）。並びが変わるたびに検索側が振り直す（D7）。
+    /// パネルの中で、同じ種類の何番目か（1から）。並びが変わるたびに検索側が振り直す。
     /// 番号は見出しには出さない（動かすと番号が替わって紛らわしい。中身で見分けられる）。読み上げの名前と ID にだけ使う。
     /// </summary>
     public int Ordinal
@@ -340,19 +340,19 @@ public abstract class SearchModule : ReorderableRow
     }
 
     /// <summary>
-    /// 札「除く」の吹き出し。値の分からない商品も外す条件（範囲・日付・属性）はそれも言う（D12：吹き出しにだけ書く）。
+    /// 札「除く」の吹き出し。値の分からない商品も外す条件（範囲・日付・属性）はそれも言う（吹き出しにだけ書く）。
     /// </summary>
     public virtual string ExcludedHint => "当てはまる商品を除いています。押すと除くのをやめます。";
 
     /// <summary>条件のメニューの「折りたたむ」の行。畳んでいれば「開く」。</summary>
     public string CollapseMenuText => _isCollapsed ? "広げる" : "折りたたむ";
 
-    /// <summary>条件のメニューの「上へ移動」「下へ移動」（D9。前はドラッグでしか並べ替えられず、キーボードから届かなかった）。検索側が入れる。</summary>
+    /// <summary>条件のメニューの「上へ移動」「下へ移動」（ドラッグ以外に、キーボードから並べ替える手段）。検索側が入れる。</summary>
     public RelayCommand? MoveUpCommand { get; set; }
 
     public RelayCommand? MoveDownCommand { get; set; }
 
-    /// <summary>条件のメニューの「同じ種類の条件を隣に並べる」（ユーザ判断 2026-11-17。見出しのメニューと同じ命令を、枠の右クリックにも置く）。検索側が入れる。</summary>
+    /// <summary>条件のメニューの「同じ種類の条件を隣に並べる」（ユーザ判断。見出しのメニューと同じ命令を、枠の右クリックにも置く）。検索側が入れる。</summary>
     public RelayCommand? GroupKindsCommand { get; set; }
 
     /// <summary>条件が変わった（検索側が絞り直して、状態を書く）。</summary>
@@ -377,7 +377,7 @@ public abstract class SearchModule : ReorderableRow
     }
 
     /// <summary>
-    /// 畳んでいるか（ユーザ指示 2026-09-16）。条件が増えるとパネルが縦に伸びるので、決め終えた条件は畳めるようにする。
+    /// 畳んでいるか（ユーザ指示）。条件が増えるとパネルが縦に伸びるので、決め終えた条件は畳めるようにする。
     /// **畳んでも条件は効いたまま**なので、畳んだ姿に効いている中身を1行で出す。
     /// </summary>
     public bool IsCollapsed
@@ -423,13 +423,13 @@ public abstract class SearchModule : ReorderableRow
     protected abstract bool HasCondition { get; }
 
     /// <summary>
-    /// 「除く」を持つか（ユーザ判断 2026-10-01）。三項は「ある／ない」を選べるので持たない。
-    /// 最近は日数の範囲になったので持つ（2026-10-06。前は「n日以内」だけで、除くと「n日より前」と同じだった・D10）。
+    /// 「除く」を持つか（ユーザ判断）。三項は「ある／ない」を選べるので持たない。
+    /// 最近は日数の範囲になったので持つ（「n日以内」だけだと、除くと「n日より前」と同じになる）。
     /// </summary>
     public virtual bool SupportsExclude => false;
 
     /// <summary>
-    /// 当てはまる商品を**除く**か（ユーザ判断 2026-10-01・案1）。除くは「除かないときに当てはまる物、以外」。
+    /// 当てはまる商品を**除く**か（ユーザ判断・案1）。除くは「除かないときに当てはまる物、以外」。
     /// AND／OR・対応アバターのチェックなどの設定は、除くときもそのまま効く（その設定で当てはまる物を外す）。
     /// </summary>
     public bool IsExcluded
@@ -475,7 +475,7 @@ public abstract class SearchModule : ReorderableRow
     }
 
     /// <summary>
-    /// 今の値の判定（2026-10-12・外から使う API と同じ判定を使うため、照らす中身を Core の <see cref="ItemCondition"/> に移した）。
+    /// 今の値の判定（外から使う API と同じ判定を使うため、照らす中身は Core の <see cref="ItemCondition"/> にある）。
     /// 種類ごとの照らし方は作るときに受け取った物（検索画面は <see cref="SearchModuleConditions"/> の物を渡す）。
     /// </summary>
     protected abstract ItemCondition BuildCondition();
@@ -501,7 +501,7 @@ public abstract class SearchModule : ReorderableRow
     private ItemCondition? _condition;
 
     /// <summary>
-    /// 絞り込みの1回の始めに1回だけ呼ぶ（照らす重さの案c・`docs/research/search-modules-2026-10-01.md` §9）。
+    /// 絞り込みの1回の始めに1回だけ呼ぶ（`docs/research/search-modules-2026-10-01.md` §9）。
     /// 打った字を数・日付に読み直す・条件の並びを作り直すなど、商品ごとにやり直していた準備をここで済ませる。
     /// 照らす中身は変えない（結果は同じ）。
     /// </summary>
@@ -521,7 +521,7 @@ public abstract class SearchModule : ReorderableRow
         {
             var body = SummaryBody;
 
-            // 除くときは頭に「除く：」を付け、条件名の後は空白で続ける（コロンを重ねない・D1）
+            // 除くときは頭に「除く：」を付け、条件名の後は空白で続ける（コロンを重ねない）
             if (_isExcluded)
             {
                 return body.Length == 0 ? $"除く：{SummaryHead}" : $"除く：{SummaryHead} {body}";
@@ -541,7 +541,7 @@ public abstract class SearchModule : ReorderableRow
     protected virtual string SummaryJoiner => "：";
 
     /// <summary>
-    /// 選んだ値を要約に並べる。どれか（OR）は「・」で、すべて（AND）は「・」で並べた後に「のすべて」（ユーザ判断 2026-10-01）。
+    /// 選んだ値を要約に並べる。どれか（OR）は「・」で、すべて（AND）は「・」で並べた後に「のすべて」（ユーザ判断）。
     /// 前は AND を「A かつ B」と書いていたが、除くときに「除く：BOOTHタグ A・B」と OR と同じに読めないよう、
     /// 除くとき・除かないときの両方を「A・B のすべて」に揃えた。1つしか無ければ結びは書かない（結果が同じ）。
     /// </summary>
@@ -637,7 +637,7 @@ public abstract class SearchModule : ReorderableRow
 
     /// <summary>
     /// <see cref="ParseNumber"/> の 64bit 版。数の範囲（払った額の合計など）が使う。
-    /// 合計は 32bit を超え得る（外部の点検 2026-10-06）ので、欄に打てる数も同じ幅にそろえる
+    /// 合計は 32bit を超え得るので、欄に打てる数も同じ幅にそろえる
     /// </summary>
     protected static long? ParseAmount(string? text)
     {

@@ -59,7 +59,7 @@ public sealed partial class SearchViewModel
     private UnitySendUi? _sendUi;
 
     /// <summary>
-    /// カードの右クリックから1件送るときも、同じ帯に進み具合を出す（E10）。
+    /// カードの右クリックから1件送るときも、同じ帯に進み具合を出す。
     /// 帯は選んでいる間だけ出ていたので、送っている間も出すようにした（<see cref="ShowsSelectionBar"/>）。
     /// </summary>
     internal UnitySendUi SendUi => _sendUi ??= new UnitySendUi(
@@ -69,14 +69,14 @@ public sealed partial class SearchViewModel
     /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間と、BOOTH から取得し直している間（止める口を残す）。</summary>
     public bool ShowsSelectionBar => HasSelection || IsSendingToUnity || Bulk.IsRefreshing;
 
-    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（ユーザ判断 2026-11-20。3つの画面で共通の中身）。</summary>
+    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（ユーザ判断。3つの画面で共通の中身）。</summary>
     public SelectionBulkActions Bulk => _bulk ??= new SelectionBulkActions(
         _services, _main, () => SelectedCards(), items => NoteItemsChanged(items, keepSelection: true),
         () => OnPropertyChanged(nameof(ShowsSelectionBar)));
 
     private SelectionBulkActions? _bulk;
 
-    /// <summary>送るのをやめる（E7）。送信は1本ずつなので、どの画面から押しても同じ物が止まる。</summary>
+    /// <summary>送るのをやめる。送信は1本ずつなので、どの画面から押しても同じ物が止まる。</summary>
     public RelayCommand StopUnityCommand => _stopUnity ??= new RelayCommand(Services.UnityImportQueue.Stop);
 
     private RelayCommand? _stopUnity;
@@ -134,7 +134,7 @@ public sealed partial class SearchViewModel
     /// <summary>選んだ物に未読の更新があるか。無ければ帯と右クリックの「既読にする」を出さない（カードの右クリックの「既読にする」と同じ出し方）。</summary>
     public bool HasSelectedUpdates => _cards.Values.Any(card => card.IsSelected && card.HasUpdate);
 
-    /// <summary>選んだ物のうち未読の更新がある商品を、まとめて既読にする（ユーザ判断 2026-10-02「4は入れましょう」）。</summary>
+    /// <summary>選んだ物のうち未読の更新がある商品を、まとめて既読にする（ユーザ判断「4は入れましょう」）。</summary>
     public RelayCommand MarkSelectionReadCommand => _markSelectionRead ??= new RelayCommand(
         () => MarkUpdatesReadAsync(SelectedCards().Where(card => card.HasUpdate).ToList()).Forget(),
         () => HasSelectedUpdates);
@@ -202,7 +202,7 @@ public sealed partial class SearchViewModel
     private bool _batchingSelection;
 
     /// <summary>
-    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる（外部の点検 2026-10-07）。
+    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる。
     /// 1件ごとに知らせると、そのたびに全部のカードへ「選ぶ操作中か」を配り直し、件数も数え直すので、
     /// 2万件を全部選ぶと約4億回になり、その間ずっと画面が止まっていた
     /// </summary>
@@ -262,7 +262,7 @@ public sealed partial class SearchViewModel
             return;
         }
 
-        // 選んでいた物は解除しない（ユーザ判断 2026-11-19）。編集から戻った時に、同じ組へ続けて別の操作
+        // 選んでいた物は解除しない（ユーザ判断）。編集から戻った時に、同じ組へ続けて別の操作
         // （まとめてタグを付ける・割り振る）をしたり、選び直して足したりできるように。
         // 検索の画面は1つを持ち回すが、編集を終えると一覧を読み直し、保存した商品はカードを作り直すので、その2つで外さないよう覚える
         _sentToEdit = ids.ToHashSet(StringComparer.Ordinal);
@@ -296,7 +296,7 @@ public sealed partial class SearchViewModel
         }
     }
 
-    /// <summary>打った文字が残っているか。残る欄は消す手段を出す（ユーザ指示 2026-09-16）。</summary>
+    /// <summary>打った文字が残っているか。残る欄は消す手段を出す（ユーザ指示）。</summary>
     public bool HasQueryText => _queryText.Length > 0;
 
     /// <summary>検索の文字だけを消す（絞り込みの条件は触らない。全部消すのは「条件をクリア」）。</summary>
