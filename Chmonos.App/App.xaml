@@ -586,6 +586,12 @@
             <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
         </Style>
 
+        <!-- 窓の下の確定に置く赤いボタン。並ぶキャンセルと高さを揃えるため、小さいボタンでなく普通のボタンを元にする（点検 S9） -->
+        <Style x:Key="DialogDangerButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
+        </Style>
+
         <!--
             左右に動くスイッチ（ユーザ指示：オンかオフかが一目で分かる形）。中身は CheckBox なので、
             読み上げ・自動操作からは今までのチェックと同じく「切り替え」として押せる。

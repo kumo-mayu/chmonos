@@ -70,7 +70,7 @@
                     Visibility="{Binding IsAdding, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                     AutomationProperties.AutomationId="BulkTag.Commit"
                     IsDefault="{Binding IsAdding}" IsEnabled="{Binding HasChoice}" Click="OnCommit" />
-            <Button Content="{Binding CommitText}" Style="{StaticResource DangerButton}"
+            <Button Content="{Binding CommitText}" Style="{StaticResource DialogDangerButton}"
                     Visibility="{Binding IsRemoving, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                     AutomationProperties.AutomationId="BulkTag.CommitRemoval"
                     IsDefault="{Binding IsRemoving}" IsEnabled="{Binding HasChoice}" Click="OnCommit" />

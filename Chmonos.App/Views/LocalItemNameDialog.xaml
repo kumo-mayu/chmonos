@@ -129,7 +129,7 @@
             <Button Content="登録" Style="{StaticResource PrimaryCommitButton}" Click="OnCommit"
                     IsDefault="True" IsEnabled="{Binding CanCommit}"
                     AutomationProperties.AutomationId="LocalItemNameCommit" />
-            <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+            <Button Content="キャンセル" Margin="8,0,0,0"
                     IsCancel="True" Click="OnCancel" />
         </StackPanel>
     </StackPanel>

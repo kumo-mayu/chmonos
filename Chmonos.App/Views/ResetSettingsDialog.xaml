@@ -14,7 +14,7 @@
     <!--
         設定を既定に戻す確認（ユーザ判断 2026-11-10）。標準の知らせの窓にチェックを足せないので専用の窓にした。
         作法は ui-dialogs.md：キャンセルは右端・Esc でキャンセル・既定のボタンはキャンセル側（枠だけ青）。
-        戻す側は消す・初期化する操作なので赤（DangerButton）
+        戻す側は消す・初期化する操作なので赤（DialogDangerButton）
     -->
     <StackPanel Margin="22,20">
         <TextBlock Text="{x:Static vm:ResetSettingsDialogViewModel.Body}" TextWrapping="Wrap" />
@@ -30,7 +30,7 @@
                    AutomationProperties.AutomationId="ResetKeepArchiveCapacityNote" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <Button Content="既定に戻す" Style="{StaticResource DangerButton}" MinWidth="88"
+            <Button Content="既定に戻す" Style="{StaticResource DialogDangerButton}" MinWidth="88"
                     AutomationProperties.AutomationId="ResetSettingsConfirm" Click="OnReset" />
             <Button Content="キャンセル" MinWidth="88" Margin="8,0,0,0" IsCancel="True" IsDefault="True"
                     BorderBrush="{DynamicResource Accent}" Click="OnCancel" />
