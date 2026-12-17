@@ -148,6 +148,31 @@ public sealed class BulkExcludeTests : IDisposable
     }
 
     /// <summary>
+    /// 外した後に、除外の解除で戻して登録した物は、［戻す］で未確定へ出さない（戻すのは今も除外されている物だけ）。
+    /// 下の帯の［戻す］は、同じ画面の中で除外の解除の窓を開いた後も残るため
+    /// </summary>
+    [Fact]
+    public async Task UndoSkipsFilesNoLongerExcluded()
+    {
+        var (store, service) = NewLibrary("undo-after-unexclude");
+        var targets = Enumerable.Range(0, 3).Select(index => Unresolved($"later-{index}.bin")).ToList();
+        await store.Unresolved.SaveAsync([.. targets]);
+        var added = await service.ExcludeAsync(targets, "試験");
+
+        // 1件だけ除外を解き、登録した（未確定にも除外にも無い）
+        await store.Excluded.UpdateAsync(excluded =>
+        {
+            excluded.RemoveAll(entry => entry.Hash == targets[0].Hash);
+            return excluded;
+        });
+
+        await service.UndoExcludeAsync(targets, added);
+
+        Assert.Equal(Hashes(targets.Skip(1)), Hashes(store.Unresolved.Load()));
+        Assert.Empty(store.Excluded.Load());
+    }
+
+    /// <summary>
     /// 取り込みの終わりの書き込み（見つけた物で一覧を作り直す）と重なっても、外した物は未確定へ戻らず、取り込みが新しく見つけた物は欠けない。
     /// 取り込みがもう1つの除外を足す書き込み（設定の解除・別の除外）と重なっても、除外の記録は欠けない。どちらが先に錠を取っても同じ。
     /// </summary>

@@ -1105,8 +1105,16 @@ internal sealed class LocalFileEditor(DataStore store)
         // 消すのは今回足した除外だけ（file-lifecycle.md「気になった所」18）。除外は既にあるハッシュを足さないので、
         // 一覧のハッシュで全部消すと、前から除外していた物の記録（日時・理由）まで消えていた
         var hashes = excludedHashes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // 未確定へ戻すのは、今も除外されている物だけ。外した後に除外の解除で戻して登録した物まで戻すと、
+        // 商品に付いたまま未確定にも出る（下の帯の［戻す］は、同じ画面の中で解除の窓を開いた後も残る）
+        var stillExcluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         await store.Excluded.TryUpdateAsync(
-            excluded => excluded.RemoveAll(entry => hashes.Contains(entry.Hash)) > 0 ? excluded : null,
+            excluded =>
+            {
+                stillExcluded.Clear();
+                stillExcluded.UnionWith(excluded.Select(entry => entry.Hash));
+                return excluded.RemoveAll(entry => hashes.Contains(entry.Hash)) > 0 ? excluded : null;
+            },
             cancellationToken);
 
         await store.Unresolved.UpdateAsync(
@@ -1114,7 +1122,8 @@ internal sealed class LocalFileEditor(DataStore store)
             {
                 foreach (var file in files)
                 {
-                    if (!current.Any(entry => string.Equals(entry.Hash, file.Hash, StringComparison.OrdinalIgnoreCase)))
+                    if (stillExcluded.Contains(file.Hash)
+                        && !current.Any(entry => string.Equals(entry.Hash, file.Hash, StringComparison.OrdinalIgnoreCase)))
                     {
                         current.Add(file);
                     }
