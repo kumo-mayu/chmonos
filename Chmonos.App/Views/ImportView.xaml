@@ -198,9 +198,19 @@
                         <StackPanel Margin="18,12">
                             <StackPanel Orientation="Horizontal">
                                 <!-- 実行中は「今の取り込みに積む」に変わる。押した先が今の取り込みだと分かるように -->
-                                <Button Content="{Binding StartText}" Style="{StaticResource PrimaryButton}"
+                                <Button Content="{Binding StartText}"
                                         AutomationProperties.AutomationId="ImportStart"
-                                        Command="{Binding StartCommand}" />
+                                        Command="{Binding StartCommand}">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                            <Style.Triggers>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter Property="ToolTip" Value="取り込むフォルダかzipを追加すると押せます。" />
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                                 <!--
                                     中断はここに置かず、すぐ下の進み具合の欄の1つにする。
                                     2か所あるとどちらを押すか迷わせ、ここのは取り込んでいない間も薄く並んでいた

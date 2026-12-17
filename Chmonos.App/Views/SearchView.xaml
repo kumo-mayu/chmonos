@@ -1001,8 +1001,17 @@
                                                       IsEnabled="{Binding OutliersApply}"
                                                       AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.IgnoreOutliers'}"
                                                       AutomationProperties.Name="外れ値を無視"
-                                                      ToolTip="極端に大きい数の商品を、目盛と絞り込みから外します。"
                                                       Visibility="{Binding SupportsOutliers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                                <CheckBox.Style>
+                                                    <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                                        <Setter Property="ToolTip" Value="極端に大きい数の商品を、目盛と絞り込みから外します。" />
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter Property="ToolTip" Value="この欄は上限が決まっているので、外れ値はありません。" />
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </CheckBox.Style>
                                                 <TextBlock Text="{Binding OutlierLabel}" FontSize="12" TextWrapping="Wrap" />
                                             </CheckBox>
                                         </StackPanel>
@@ -1547,8 +1556,17 @@
                                                   IsEnabled="{Binding OutliersApply}"
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.IgnoreOutliers'}"
                                                   AutomationProperties.Name="外れ値を無視"
-                                                  ToolTip="極端に高い価格を、目盛と絞り込みから外します。商品は外しません。"
                                                   Visibility="{Binding SupportsOutliers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                            <CheckBox.Style>
+                                                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                                                    <Setter Property="ToolTip" Value="極端に高い価格を、目盛と絞り込みから外します。商品は外しません。" />
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter Property="ToolTip" Value="払った額には外れ値がないので使いません。" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </CheckBox.Style>
                                             <TextBlock Text="{Binding OutlierLabel}" FontSize="12" TextWrapping="Wrap" />
                                         </CheckBox>
                                         <!--

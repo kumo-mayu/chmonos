@@ -43,9 +43,19 @@
                     <Button Content="このショップの商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                             Command="{Binding ShowInSearchCommand}"
                             ToolTip="このショップの商品で絞って、検索を開きます。" />
-                    <Button Content="BOOTHのショップページを開く" Style="{StaticResource SmallButton}"
-                            ToolTip="BOOTHのショップページをブラウザで開きます。アプリの外へ出ます。"
-                            Command="{Binding OpenShopPageCommand}" />
+                    <Button Content="BOOTHのショップページを開く"
+                            Command="{Binding OpenShopPageCommand}">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                <Setter Property="ToolTip" Value="BOOTHのショップページをブラウザで開きます。アプリの外へ出ます。" />
+                                <Style.Triggers>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="ToolTip" Value="ショップのURLが分からないので開けません。" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>

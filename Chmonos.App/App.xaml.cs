@@ -33,6 +33,9 @@ public partial class App : Application
 
         // フォーカスを受けた部品を流すとき、外側に出す印が流れの縁で欠けないよう少し余分に流す
         Controls.FocusScrollMargin.Register();
+
+        // 押せないボタン・チェックボックスにも吹き出しを出す（押せない理由を読めるように）
+        Controls.DisabledTips.Register();
     }
 
     private AppServiceContainer? _services;
