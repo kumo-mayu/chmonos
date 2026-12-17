@@ -4,7 +4,7 @@ using Chmonos.Core.Commands;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// ショップの画面：手元のショップ（<c>local-</c> の鍵）を BOOTH のショップへ紐付ける入口（ユーザ判断 2026-11-28）。
+/// ショップの画面：手元のショップ（<c>local-</c> の鍵）を BOOTH のショップへ紐付ける入口（ユーザ判断）。
 /// 裏は <see cref="UiCommand.LinkLocalShop"/>。BOOTH のショップでは出さない。
 /// </summary>
 public sealed partial class ShopViewModel

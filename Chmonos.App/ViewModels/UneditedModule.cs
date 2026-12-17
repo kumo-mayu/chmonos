@@ -5,12 +5,12 @@ using Chmonos.Core.Storage;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 編集状況（ユーザ判断 2026-10-01。前の名前は「未編集」で、ユーザータグが0件かだけを見ていた）。
+/// 編集状況（ユーザ判断）。
 /// 三項「未入力のみ／入力済みのみ／両方」に、どの項目を見るか（<see cref="EditField"/>）のトグルと、2つ以上のときの「すべて」を足した形。
-/// 対応アバターの確認も項目の1つ（ユーザ判断 2026-10-06。前は別の条件）：未入力のみ＝確認待ちあり、入力済みのみ＝確認待ちなし。
+/// 対応アバターの確認も項目の1つ（ユーザ判断）：未入力のみ＝確認待ちあり、入力済みのみ＝確認待ちなし。
 ///
 /// 既定は「ユーザータグのどれかが未入力」＝前の「未編集」と同じ意味（札・ナビの「未編集」もユーザータグが0件のまま）。
-/// 取り込みの③（対応アバターの検出）を待っている商品は「未入力のみ」から外す（カードに「取り込み中」と出る商品で、編集画面の順番にも出ない・D22）。
+/// 取り込みの③（対応アバターの検出）を待っている商品は「未入力のみ」から外す（カードに「取り込み中」と出る商品で、編集画面の順番にも出ない）。
 /// 三項なので「除く」は持たない（「入力済みのみ」が反対を選ぶ）。
 ///
 /// ほかのソフトの人が直せる欄（<c>editable</c>）も項目に並べる（docs/spec/local-api-extensions-search.md「条件「編集状況」に、人が直せる欄を足す」）。
@@ -133,7 +133,7 @@ public sealed class UneditedModule : SearchModule
     public string SelectedKey => _selected.Key;
 
     /// <summary>
-    /// 項目のチェックとつなぎ方を押せるか。「両方」は何も絞らないので、項目を変えても結果が変わらない（メモ2-④ 2026-10-02）。
+    /// 項目のチェックとつなぎ方を押せるか。「両方」は何も絞らないので、項目を変えても結果が変わらない。
     /// 押せなくするだけで値は残す（未入力のみ・入力済みのみに戻すと、そのまま効く）。
     /// </summary>
     public bool CanEditFields => _selected.Key != NeutralKey;
@@ -151,7 +151,7 @@ public sealed class UneditedModule : SearchModule
     private int SelectedCount => _fields.Count + _extensions.Count;
 
     /// <summary>
-    /// 「すべて」で結ぶか。既定はどれか（片付けの一覧として、まだ埋めていない所がある商品を出す・D20）。
+    /// 「すべて」で結ぶか。既定はどれか（片付けの一覧として、まだ埋めていない所がある商品を出す）。
     /// 「入力済みのみ」は「未入力のみ」の反対なので、同じ値が「どれかが入力済み」を表す。
     /// </summary>
     public bool MatchAll
@@ -177,8 +177,8 @@ public sealed class UneditedModule : SearchModule
 
     /// <summary>
     /// つなぎ方の2つの選択肢のうち「すべて」で結ばない方（<see cref="MatchAll"/> が偽）。ラジオボタンの片方が結ぶ。
-    /// 前は1つのチェックで、未入力のみでは絞る向き・入力済みのみでは広げる向きと、同じ印の意味が入れ替わって分かりにくかった
-    /// （ユーザ判断 2026-10-01：案A）。今は両方の選択肢を、選んだときに何が出るかの文で並べる
+    /// 1つのチェックだと、未入力のみでは絞る向き・入力済みのみでは広げる向きと、同じ印の意味が入れ替わって分かりにくい
+    /// （ユーザ判断）。両方の選択肢を、選んだときに何が出るかの文で並べる
     /// </summary>
     public bool MatchAny
     {
@@ -194,7 +194,7 @@ public sealed class UneditedModule : SearchModule
     }
 
     /// <summary>
-    /// 2つ以上入れているときだけ押せる（1つなら結果が変わらない）。1つの間も隠さずに薄くする（ユーザ判断 2026-10-06：出たり消えたりすると下の欄が縦に揺れる）。
+    /// 2つ以上入れているときだけ押せる（1つなら結果が変わらない）。1つの間も隠さずに薄くする（ユーザ判断：出たり消えたりすると下の欄が縦に揺れる）。
     /// 「両方」の間も出したまま押せなくする（<see cref="CanEditFields"/>）。
     /// </summary>
     public bool CanChooseMatchMode => SelectedCount > 1;
@@ -311,7 +311,7 @@ public sealed class UneditedModule : SearchModule
     }
 
     /// <summary>
-    /// 項目のトグルを入れ・切る。**最後の1つは外させない**（全部切ると何も選ばない条件になる。対応アバターの2つのチェックと同じ・D21）。
+    /// 項目のトグルを入れ・切る。**最後の1つは外させない**（全部切ると何も選ばない条件になる。対応アバターの2つのチェックと同じ）。
     /// 外せなかった印は、画面に戻すために通知だけ出す。
     /// </summary>
     internal void Toggle(EditFieldToggle toggle, bool on)
@@ -436,7 +436,7 @@ public sealed class EditFieldToggle : ViewModelBase
 
     public string Display => _count < 0 ? Label : $"{Label}（{_count}）";
 
-    /// <summary>UI Automation の ID。編集状況は複数置けるので、条件の番号を入れる（2つ目から `Unedited-2`。メモ83）。</summary>
+    /// <summary>UI Automation の ID。編集状況は複数置けるので、条件の番号を入れる（2つ目から `Unedited-2`）。</summary>
     public string AutomationId => Field is { } builtIn ? $"SearchModule.{_owner.IdKey}.Field.{builtIn}" : $"SearchModule.{_owner.IdKey}.Field.{ExtensionKey}";
 
     internal void RaiseIsOn() => OnPropertyChanged(nameof(IsOn));

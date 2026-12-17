@@ -27,9 +27,9 @@ internal static class ChoiceQuestion
             };
 
     /// <summary>
-    /// ファイルがほかの商品に付いているときに聞く中身（ユーザ判断 2026-10-05：断るだけにせず、開くか付け直すかを選ばせる）。
+    /// ファイルがほかの商品に付いているときに聞く中身（ユーザ判断：断るだけにせず、開くか付け直すかを選ばせる）。
     /// 付け直すと向こうの手元の物が無くなるなら、押す前に言う。
-    /// 3つ目に「両方に付ける」（向こうにも残す。ユーザ判断 2026-11-11 plan 27）。答えは First＝開く・Second＝付け直す・Third＝両方に付ける
+    /// 3つ目に「両方に付ける」（向こうにも残す。ユーザ判断）。答えは First＝開く・Second＝付け直す・Third＝両方に付ける
     /// （<see cref="Answer"/>）。持ち主が2件以上なら「両方」ではないので「すべてに付ける」と言う。
     /// </summary>
     public static ChoiceRequest OwnedElsewhere(string title, string fileName, IReadOnlyList<Core.Services.ArchiveHolder> holders)

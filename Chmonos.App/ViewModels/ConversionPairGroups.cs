@@ -3,7 +3,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「追加した組」の並び（ユーザ判断 2026-11-20・open.md「変換：追加した組の行に…」③）。覚えるのは <c>ui-state.json</c> の
+/// 「追加した組」の並び（ユーザ判断）。覚えるのは <c>ui-state.json</c> の
 /// <see cref="UiState.ConversionPairSort"/>（設定の画面に出す値ではなく、前回の続きから始めるために覚えるだけの値なので）。
 /// </summary>
 public enum ConversionPairSort
@@ -84,7 +84,7 @@ public sealed class ConversionEndIcon : ViewModelBase
         : null;
 
     /// <summary>
-    /// 乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。吹き出しが開いた時に初めてカードの大きさで読む
+    /// 乗せた時の大きな絵（ユーザ判断・①）。吹き出しが開いた時に初めてカードの大きさで読む
     /// （組の一覧を流す時には読まない。③の右の欄・組の一覧の軽さを崩さない）
     /// </summary>
     public System.Windows.Media.Imaging.BitmapSource? HoverImage => Path is { } path
@@ -114,7 +114,7 @@ public sealed class ConversionEndIcon : ViewModelBase
 }
 
 /// <summary>
-/// 「追加した組」の元ごとのまとまり（ユーザ判断 2026-11-20・④：組はいつも元でまとめ、元のアイコン・名前・組の数を見出しにして畳める）。
+/// 「追加した組」の元ごとのまとまり（ユーザ判断・④：組はいつも元でまとめ、元のアイコン・名前・組の数を見出しにして畳める）。
 /// 見出しは**畳むだけ**で、選ぶ行にはしない（右に出す物はプロファイルの商品か組のどちらか1つで、まとまりには出す中身が無い）。
 /// キーボードでは ↑↓ で行と見出しを渡り、見出しで Enter・Space で開閉、← で畳み → で開く（通知の束の見出しと同じ）
 /// </summary>
@@ -135,7 +135,7 @@ public sealed class ConversionPairGroup : ViewModelBase
     public ConversionEnd From { get; }
 
     /// <summary>
-    /// 見出しの右クリックの「開く」：元のアバター・共通素体へ移る（ユーザ判断 2026-11-20「共通素体から共通素体のページに飛べた方が良い」）。
+    /// 見出しの右クリックの「開く」：元のアバター・共通素体へ移る（ユーザ判断「共通素体から共通素体のページに飛べた方が良い」）。
     /// 見出しを押すと畳むので、移る口は右クリックに置く。右の組の欄の元・先の名前と同じ移り方（登録簿・素体の一覧に無い物は押せない）
     /// </summary>
     public RelayCommand OpenCommand { get; }
@@ -168,7 +168,7 @@ public sealed class ConversionPairGroup : ViewModelBase
     /// <summary>
     /// 開いているか（見出しの三角が見せる値）。絞っていない間は覚えた値で、人が替えたら覚える
     /// （<see cref="ConversionPairEditor"/> が ui-state へ書き、一覧の行を出し入れする）。
-    /// **絞っている間は、絞りの間だけの値**（2026-11-20・open.md「変換：組を探す欄…」）：当たったまとまりは開いて見せるが、
+    /// **絞っている間は、絞りの間だけの値**：当たったまとまりは開いて見せるが、
     /// 畳んだ事の記録は書き換えない。絞りの間に替えた開閉も覚えず、絞りを消すと覚えた姿に戻る
     /// </summary>
     public bool IsExpanded
@@ -262,7 +262,7 @@ public static class ConversionPairOrder
     }
 }
 
-/// <summary>組を探す欄の、語を当てる端（2026-11-20・ユーザ「オプションに元と先、両方を指定できる形」。既定は両方）。</summary>
+/// <summary>組を探す欄の、語を当てる端（ユーザ「オプションに元と先、両方を指定できる形」。既定は両方）。</summary>
 public enum ConversionPairSearchScope
 {
     Both,

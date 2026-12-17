@@ -5,9 +5,9 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// アバターの管理の「変換」の一覧の上の「追加した組」の節（<c>docs/spec/conversion.md</c>「人が足す組」・ユーザ判断 2026-11-20）。
+/// アバターの管理の「変換」の一覧の上の「追加した組」の節（<c>docs/spec/conversion.md</c>「人が足す組」・ユーザ判断）。
 /// 組（<c>conversion-pairs.json</c>）をプロファイルの商品と同じ形の行で並べ（元 → 先と短いメモ）、行を選ぶと右に組の中身（元・先・メモ・外す）を出す。
-/// 「組を追加」の行で元と先の両方にアバターか共通素体を選び、「追加」を押した時だけ足す（ユーザ判断 2026-11-20：候補を決めた瞬間に足すのをやめた）。
+/// 「組を追加」の行で元と先の両方にアバターか共通素体を選び、「追加」を押した時だけ足す（ユーザ判断：候補を決めた瞬間に足すのをやめた）。
 /// 「逆も」は置かない（逆はもう1つの組として足す）。書き込みは <see cref="UiCommand.ChangeConversionPairs"/> 1本。
 /// </summary>
 public sealed class ConversionPairEditor : ViewModelBase
@@ -109,7 +109,7 @@ public sealed class ConversionPairEditor : ViewModelBase
 
     /// <summary>
     /// <see cref="Entries"/> の中の選び。組の行なら組を選び、見出しは選ばない（見出しは畳むだけ）。行を出し入れしている間の null は受けない。
-    /// 画面は 2026-11-20 段11 から組の行を左の流れの行として並べ、選びは <see cref="AvatarsViewModel.SelectedConversionEntry"/> が持つ。
+    /// 画面は組の行を左の流れの行として並べ、選びは <see cref="AvatarsViewModel.SelectedConversionEntry"/> が持つ。
     /// これは組の欄だけで出し入れと選びの決まりを確かめる試験のために残す
     /// </summary>
     public object? SelectedEntry
@@ -227,7 +227,7 @@ public sealed class ConversionPairEditor : ViewModelBase
     /// <summary>絞っている間に見出しで開閉した。覚えずに行を出し入れするだけ。</summary>
     internal void GroupToggledWhileFiltering() => SyncEntries();
 
-    // ---- 組を探す欄（2026-11-20・open.md「変換：組を探す欄・右の欄の絵・畳んだ左の欄の名前」） ----
+    // ---- 組を探す欄 ----
 
     private string _query = string.Empty;
     private ConversionPairSearchScope _scope = ConversionPairSearchScope.Both;
@@ -473,7 +473,7 @@ public sealed class ConversionPairEditor : ViewModelBase
     public Func<string, System.Windows.Media.ImageSource?> IconSelector => text =>
         _thumbnails is { } thumbnails ? IconOf(text, thumbnails.LoadForTile) : null;
 
-    /// <summary>候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。乗せた時に初めて読む。場所の決め方は頭の絵と同じ1つ</summary>
+    /// <summary>候補の頭の絵に乗せた時の大きな絵（ユーザ判断・①）。乗せた時に初めて読む。場所の決め方は頭の絵と同じ1つ</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> HoverIconSelector => (text, onLoaded) =>
         _thumbnails is { } thumbnails ? IconOf(text, path => thumbnails.PeekForCard(path, onLoaded)) : null;
 
@@ -510,7 +510,7 @@ public sealed class ConversionPairEditor : ViewModelBase
 
     /// <summary>
     /// 「追加」（欄の Enter も同じ）。元と先の欄の文字から組を作って足す。候補を決めただけでは足さない
-    /// （ユーザ判断 2026-11-20：先の候補を選んだ瞬間に足されるのは、選び間違いを直す間が無かった）
+    /// （ユーザ判断：先の候補を選んだ瞬間に足されるのは、選び間違いを直す間が無かった）
     /// </summary>
     public RelayCommand AddCommand { get; }
 
@@ -825,7 +825,7 @@ public sealed class ConversionPairRow : ViewModelBase
     /// <summary>追加した順の位置（<c>conversion-pairs.json</c> の配列の位置。並びの「追加が新しい順・古い順」に使う）。</summary>
     public int AddedIndex { get; }
 
-    /// <summary>元と先の頭の絵（ユーザ判断 2026-11-20・①）。</summary>
+    /// <summary>元と先の頭の絵（ユーザ判断・①）。</summary>
     public ConversionEndIcon FromIcon { get; }
 
     public ConversionEndIcon ToIcon { get; }
@@ -837,7 +837,7 @@ public sealed class ConversionPairRow : ViewModelBase
 
     public bool HasTool => !string.IsNullOrWhiteSpace(Tool);
 
-    /// <summary>右の欄のメモ（押さずに残る・I9）。</summary>
+    /// <summary>右の欄のメモ（押さずに残る）。</summary>
     public string MemoText
     {
         get => _memoText;
@@ -884,7 +884,7 @@ public static class ConversionPairText
 }
 
 /// <summary>
-/// アバターの詳細の「変換の組」（読むだけ・ユーザ判断 2026-11-20）。そのアバターが元か先にある組を札で並べ、
+/// アバターの詳細の「変換の組」（読むだけ・ユーザ判断）。そのアバターが元か先にある組を札で並べ、
 /// 「変換で編集」で「変換」へ移る。所属する共通素体が端の組は出さない（このアバターを直に指す組だけ）
 /// </summary>
 public sealed class ConversionPairSummary : ViewModelBase

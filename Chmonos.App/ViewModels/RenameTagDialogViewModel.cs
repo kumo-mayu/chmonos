@@ -3,7 +3,7 @@ using System.Collections.ObjectModel;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 分類の名前を変える窓（ユーザ指示 2026-09-18：行に入力欄を常設せず、ボタンから開く）。
+/// 分類の名前を変える窓（ユーザ指示：行に入力欄を常設せず、ボタンから開く）。
 ///
 /// 既にある名前を選ぶと統合になる。**どちらも商品の書き換えを伴う**ので、
 /// 押す前に何件が書き換わるかと、統合になるのかどうかを言う。
@@ -48,8 +48,8 @@ public sealed class RenameTagDialogViewModel : ViewModelBase
     /// <summary>
     /// 欄に今打ってある文字。
     ///
-    /// **既にある名前と同じ綴りになったら、候補から選んだのと同じに統合先にする**（点検 2026-09-23：そのまま打っても
-    /// 統合と出ず、候補から選び直さないと気付けなかった）。既にある名前は表記の揺れを生まないので、選ばせる手間を省いてよい。
+    /// **既にある名前と同じ綴りになったら、候補から選んだのと同じに統合先にする**（そのまま打っても
+    /// 統合と出ないと、候補から選び直さないと気付けない）。既にある名前は表記の揺れを生まないので、選ばせる手間を省いてよい。
     /// 綴りは候補の側に揃える（大文字・小文字だけ違う打ち方で新しい名前にしない）。
     /// **無い名前は打っただけでは決めない**——候補の「新規」の行を選ばせる決まり（`.claude/rules/screen-and-wording.md`「入力欄には候補を付ける」）のまま。
     /// 決めた後に打ち直して別の文字になったら、決めた物を外す（欄と中身の食い違いを残さない）
@@ -111,7 +111,7 @@ public sealed class RenameTagDialogViewModel : ViewModelBase
             : $"新しい名前になります。{KindText}を参照している商品は、まとめて書き換わります。";
 
     /// <summary>
-    /// 取り返しがつくかを、押す前に必ず出す（`ui-rules.md`・D4：属性の統合の窓にだけ出ていた）。
+    /// 取り返しがつくかを、押す前に必ず出す（`ui-rules.md`）。
     /// **統合と名前の変更で答えが違う。**名前は同じ手順で戻せるが、統合した2つは分け直せない
     /// （どちらの商品がどちらに付いていたかを残していない）。
     /// </summary>
@@ -123,7 +123,7 @@ public sealed class RenameTagDialogViewModel : ViewModelBase
 
     public string CommitText => IsMerge ? "統合する" : "名前を変える";
 
-    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`・E9）。</summary>
+    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`）。</summary>
     public string CommitHint => HasTarget
         ? string.Empty
         : IsTypedNewName

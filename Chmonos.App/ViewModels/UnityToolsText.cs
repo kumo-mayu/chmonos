@@ -5,7 +5,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// Unity Hub・VCC・ALCOM の一覧を名指しする文。**手元にある物の名前で呼ぶ**（公開前の点検 2026-10-01・ユーザ判断「そのように修正して良いです」）。
+/// Unity Hub・VCC・ALCOM の一覧を名指しする文。**手元にある物の名前で呼ぶ**（ユーザ判断「そのように修正して良いです」）。
 /// </summary>
 /// <remarks>
 /// ALCOM は VCC と同じ一覧を書く（alcom.md §2-2）ので、読み取りの上ではどちらも「VCC の一覧」になる。
@@ -25,10 +25,10 @@ internal static class UnityToolsText
 
     /// <summary>
     /// プロジェクトの一覧が空のとき。改変の画面の Unityプロジェクトの見方と、改変の右側の「紐付ける先」で同じことを言う。
-    /// **入っていないのか、入っているがプロジェクトが無いのかを言い分ける**（ユーザ判断 2026-09-13）。
+    /// **入っていないのか、入っているがプロジェクトが無いのかを言い分ける**（ユーザ判断）。
     /// </summary>
     /// <remarks>
-    /// 見つからなかった物（Hub だけの PC での VCC・ALCOM）は書かない。前は文末の括弧で足していたが、1つの文に
+    /// 見つからなかった物（Hub だけの PC での VCC・ALCOM）は書かない。文末の括弧で足すと、1つの文に
     /// 「空」「見つからない」「次にやること」の3つが載る（ui-writing.md：多くても2つ）。VCC・ALCOM が無いことは、
     /// 上の「VCCを開く」が押せない形と、その吹き出し（「VCCかALCOMを入れると…」）が言う。
     /// Hub が無いことは「Unityを開く」で要るときに言う（<see cref="UnityOpenText"/>）。

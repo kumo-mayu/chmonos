@@ -39,8 +39,8 @@ public sealed class PluginMenuChangeLines
 }
 
 /// <summary>
-/// 許したソフトが項目の宣言を変えたときの窓（plan 44 の②・docs/spec/plugins-menu.md）。足す・変わる・消える項目を並べて人に聞く
-/// （ユーザ判断 2026-11-12「変っていたら再認証が必要でしょう」）。許すまでは前の宣言のまま出す。
+/// 許したソフトが項目の宣言を変えたときの窓（docs/spec/plugins-menu.md）。足す・変わる・消える項目を並べて人に聞く
+/// （ユーザ判断「変っていたら再認証が必要でしょう」）。許すまでは前の宣言のまま出す。
 /// ［拒否］の数え方は許しの窓と同じ（<see cref="RefusalClick"/>）
 /// </summary>
 public sealed class PluginMenuApprovalViewModel

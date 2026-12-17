@@ -7,7 +7,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 探した結果の行（メモ76）と通知の行（ユーザ指示 2026-10-06）の左に出す、商品のサムネイル。商品の名前だけを大量に見比べると疲れるので、絵を添える。
+/// 探した結果の行と通知の行（ユーザ指示）の左に出す、商品のサムネイル。商品の名前だけを大量に見比べると疲れるので、絵を添える。
 ///
 /// **見えた行だけが読む**：<see cref="Image"/> は画面が行を作って読んだときに初めて動く（仮想化された一覧は見えている行しか作らない）。
 /// 絵の場所の決定（商品の記録を読む）も、その最初の1回だけ裏で行う。行が作り直されても（再利用）、決めた場所は行が持っているので、読み直さない。
@@ -16,7 +16,7 @@ namespace Chmonos.App.ViewModels;
 public sealed class ResultThumbnail : ViewModelBase
 {
     /// <summary>
-    /// 絵の枠の一辺（DIP）。ファイルの行の3行（商品名・ファイル名・場所）の高さを使い切る。小さいと見分けられない（ユーザ 2026-10-06）
+    /// 絵の枠の一辺（DIP）。ファイルの行の3行（商品名・ファイル名・場所）の高さを使い切る。小さいと見分けられない（ユーザ）
     /// </summary>
     public const int EdgeDip = 56;
 
@@ -54,7 +54,7 @@ public sealed class ResultThumbnail : ViewModelBase
 
     /// <param name="readsAsTile">
     /// 絵をタイルの控え（<see cref="ThumbnailLoader.PeekForTile"/>）で読む。同じ画面の小さな絵がタイルで読む所（「変換」のプロファイルの商品の行。
-    /// 隣の組の一覧の端の絵がタイル）では、同じ絵を別の大きさでもう1枚控えないように揃える（ユーザ判断 2026-11-20「同じ読み方・同じ控え」）
+    /// 隣の組の一覧の端の絵がタイル）では、同じ絵を別の大きさでもう1枚控えないように揃える（ユーザ判断「同じ読み方・同じ控え」）
     /// </param>
     public ResultThumbnail(string? itemName, Func<Task<string?>> resolve, ThumbnailLoader? loader, bool readsAsTile = false)
     {
@@ -97,7 +97,7 @@ public sealed class ResultThumbnail : ViewModelBase
     }
 
     /// <summary>
-    /// 乗せたときに出す大きめの絵（ファイルの割り振りの左の行。ユーザ指摘 2026-11-11「他の商品サムネアイコンと同様に」）。
+    /// 乗せたときに出す大きめの絵（ファイルの割り振りの左の行。ユーザ指摘「他の商品サムネアイコンと同様に」）。
     /// フォルダビュー・改変の一覧・タグの管理の <c>HoverImage</c> と同じく、吹き出しが開いたときに初めてカードの大きさで読む
     /// （行の 36 の枠の大きさで読んだ絵を 180 に引き伸ばすとぼやける。行を作るたびに読むとメモリを食う）。場所がまだ決まっていなければ無し
     /// </summary>

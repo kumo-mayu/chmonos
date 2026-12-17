@@ -8,7 +8,7 @@ public sealed record ApiClientLaunchLine(string Text, bool IsArgument)
 {
     /// <summary>
     /// 一覧の項目の読み上げの名前は項目の ToString から作られる。record の既定の形（「ApiClientLaunchLine { Text = … }」）が
-    /// 読まれていたので、行の字そのものにする（2026-12-03 に UI Automation で見た）
+    /// 読まれていたので、行の字そのものにする
     /// </summary>
     public override string ToString() => Text;
 }
@@ -97,7 +97,7 @@ public sealed class ApiClientSameNameChoice(string id, string name, string exePa
 }
 
 /// <summary>
-/// ソフトが API の許しを求めてきたときの窓（plan 31）。名乗った名前・接続を開いた exe・ブラウザならオリジンを見せ、
+/// ソフトが API の許しを求めてきたときの窓。名乗った名前・接続を開いた exe・ブラウザならオリジンを見せ、
 /// 求められた書き込みの種類から、人が許す物を選ぶ。読み取りは許せばいつもできる。
 /// 名前はソフトが名乗った物で本人の確かめにならないので、そう書く（exe のパスで見分けてもらう）
 /// </summary>
@@ -134,7 +134,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         var menuChange = change is not null ? change.Menu ?? new PluginMenuChange([], [], [])
             : manifest?.Menu is { } menu ? PluginMenus.Diff([], menu) : new PluginMenuChange([], [], []);
 
-        // 基本には項目名と表示する場所だけを出し、渡す情報は詳細へ逃がす（ユーザ判断 2026-12-11）
+        // 基本には項目名と表示する場所だけを出し、渡す情報は詳細へ逃がす（ユーザ判断）
         MenuLines = new PluginMenuChangeLines(menuChange, withNeeds: false);
         MenuNeedsLines = menuChange.Added.Concat(menuChange.Changed)
             .Select(line => new PluginMenuApprovalLine(PluginMenuApprovalViewModel.LabelOf(line), PluginMenuApprovalViewModel.NeedsText(line))).ToList();
@@ -155,10 +155,10 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         LaunchExeBefore = change is { ExeChanged: true } ? change.ExeBefore ?? Unknown : null;
         LaunchExeAfter = launchExe ?? Unknown;
 
-        // 送り直しで名前を変えた（ユーザ判断 2026-12-01）。見出しは許した時の名前のまま（人が知っている方）で、節で「旧 → 新」を並べる
+        // 送り直しで名前を変えた（ユーザ判断）。見出しは許した時の名前のまま（人が知っている方）で、節で「旧 → 新」を並べる
         RenameText = change is { NameChanged: true } ? $"{change.NameBefore} → {change.NameAfter}" : null;
 
-        // 名前が同じで場所の違う前のソフト（2026-12-16・docs/spec/api-clients.md「同じ名前のソフト」）。置き換えか別のソフトかを人が選ぶ。
+        // 名前が同じで場所の違う前のソフト（docs/spec/api-clients.md「同じ名前のソフト」）。置き換えか別のソフトかを人が選ぶ。
         // 置き換える行の既定は最後に許した行（並びは許した順）。ボタンはどちらも既定にしない（Enter は［拒否］のまま）
         SameNames = [.. (request.SameName ?? []).Select(row => new ApiClientSameNameChoice(row.Id, row.ShownName, row.ExePath ?? Unknown))];
         if (SameNames.Count > 0)
@@ -258,7 +258,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
 
     /// <summary>
     /// コマンドラインを引数ごとの行に分けた物（1行目は実行ファイル、2行目からは引数）。窓は1行ずつ並べ、引数の途中では折り返さない
-    /// （「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断 2026-12-01）。1つの引数が幅を超えた時だけ、その中で折り返す
+    /// （「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断）。1つの引数が幅を超えた時だけ、その中で折り返す
     /// </summary>
     public IReadOnlyList<ApiClientLaunchLine> LaunchCommandLines { get; }
 
@@ -393,7 +393,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public bool HasScopes => Scopes.Count > 0;
 
     /// <summary>
-    /// 求められた見張りの種類（plan 44。既定はすべてチェック）。見張りは書き込みではないが、使う人の操作を外へ出すので、人が選ぶ（ユーザ判断 2026-11-12）。
+    /// 求められた見張りの種類（既定はすべてチェック）。見張りは書き込みではないが、使う人の操作を外へ出すので、人が選ぶ（ユーザ判断）。
     /// 書き込みと分けて並べる：「変更」の下に置くと、データを変えない物まで変更に見える
     /// </summary>
     public IReadOnlyList<ApiScopeChoice> Watches { get; }
@@ -416,7 +416,7 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
         ReplaceId: _replace ? SameNames.FirstOrDefault(row => row.IsChecked)?.Id : null);
 
     /// <summary>
-    /// 止めるまでの回数に数える拒否か。数えるのは、マウス（タッチもマウスの押下として来る）で［拒否］をクリックしたときだけ（ユーザ判断 2026-11-11）。
+    /// 止めるまでの回数に数える拒否か。数えるのは、マウス（タッチもマウスの押下として来る）で［拒否］をクリックしたときだけ（ユーザ判断）。
     /// Enter・Space は数えない：窓が開くと［拒否］にフォーカスがあるので、別の所へ打っている途中のキーが当たっただけで止まり得る。
     /// Esc・×・Alt+F4 は押していない
     /// </summary>
@@ -434,15 +434,15 @@ public sealed class ApiClientApprovalViewModel : ViewModelBase
     public void Deny() => _refusal.Deny();
 
     /// <summary>
-    /// 窓の結果を答えにする。拒否に数えるのはマウスで［拒否］をクリックしたときだけ（ユーザ判断 2026-11-11）。
+    /// 窓の結果を答えにする。拒否に数えるのはマウスで［拒否］をクリックしたときだけ（ユーザ判断）。
     /// 閉じた・Esc は「答えなかった」：止める回数に数えると、後で決めようと閉じただけで止まってしまう
     /// </summary>
     public ApiClientDecision Decide(bool? dialogResult) => _refusal.Decide(dialogResult, Approve);
 }
 
 /// <summary>
-/// 許しの窓の［拒否］を、止めるまでの回数に数えるかの見分け（許しの窓と、項目の宣言の窓で同じ数え方にする。plan 44 の②）。
-/// 数えるのはマウス（タッチもマウスの押下として来る）で［拒否］をクリックしたときだけ（ユーザ判断 2026-11-11）
+/// 許しの窓の［拒否］を、止めるまでの回数に数えるかの見分け（許しの窓と、項目の宣言の窓で同じ数え方にする）。
+/// 数えるのはマウス（タッチもマウスの押下として来る）で［拒否］をクリックしたときだけ（ユーザ判断）
 /// </summary>
 public sealed class RefusalClick
 {

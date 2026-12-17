@@ -5,7 +5,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 編集画面の URL の欄と、検索の条件の URL の「を含む」の欄の候補（docs/spec/local-api-extensions-api.md「URL の型」の候補。
-/// ユーザ判断 2026-12-05 案1、検索の条件は同じ日の案A）。
+/// ユーザ判断 案1、検索の条件は同じ日の案A）。
 /// 材料は同じソフトの同じ欄にほかの商品が入れた値（索引の <see cref="ExtensionSearchField.Urls"/>。ファイルは開かない）。
 /// <list type="number">
 /// <item>よく使う始まり：ドメインまで、またはパスの区切り（/）までの頭のうち、2件以上の商品が使う物を、件数の多い順に。打った字で始まる物だけ</item>
@@ -100,7 +100,7 @@ public sealed class ExtensionUrlSuggestions
         var end = url.IndexOfAny(['?', '#']);
 
         // 頭は浅い所だけ作る。区切りの多い長い URL（値の上限 16KB の中に / を数千）だと、頭ごとに部分の文字列を作る分が
-        // 長さのおよそ二乗に膨らみ、数百件で画面が固まりメモリが膨らむ（Codex の点検 2026-12-06 の2件目）。
+        // 長さのおよそ二乗に膨らみ、数百件で画面が固まりメモリが膨らむ。
         // 手で選ぶ始まりは、ドメインとその下の数段で足りる（候補の窓に出すのも ShownHeads の 8 個）
         var limit = Math.Min(end < 0 ? url.Length : end, MaxHeadLength);
         var made = 0;

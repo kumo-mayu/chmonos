@@ -12,7 +12,7 @@ internal static class UnityOpenText
     /// 結果を文にする。Hub が入っているかが要るのは、開けなかったとき（<see cref="UnityOpenResult.Failed"/>）だけ。
     /// </summary>
     /// <remarks>
-    /// 前はここでレジストリを直に読んでいて、試験で「Hub が無い」側を確かめられず、画面のスレッドでレジストリを読んでいた。
+    /// ここでレジストリを直に読むと、試験で「Hub が無い」側を確かめられず、画面のスレッドでレジストリを読むことになる。
     /// Hub の有無は呼ぶ側が渡す（<see cref="ForAsync"/>）。
     /// </remarks>
     public static string For(UnityOpenResult result, string name, bool hasHub) => result switch
@@ -34,7 +34,7 @@ internal static class UnityOpenText
             $"「{name}」のUnityが入っていません。Unity Hubを入れると、このバージョンを入れて開けます。",
         UnityOpenResult.Missing => $"「{name}」のフォルダが見つかりません。",
 
-        // Hub が無い人に Hub を勧めない（ユーザ判断 2026-09-13）
+        // Hub が無い人に Hub を勧めない（ユーザ判断）
         _ => hasHub
             ? "Unityを開けませんでした。Unity Hubから開いてみてください。"
             : "Unityを開けませんでした。Unityを起動して、このプロジェクトのフォルダを開いてみてください。",

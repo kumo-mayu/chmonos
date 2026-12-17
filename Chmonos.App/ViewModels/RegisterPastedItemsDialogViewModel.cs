@@ -43,7 +43,7 @@ public sealed class PastedItemRow : ViewModelBase
 }
 
 /// <summary>
-/// コピーした物（何行かを選んだ文・HTML）から見つけた2件以上の商品を、まとめて登録する窓（計画 26・ユーザ判断 2026-11-11）。
+/// コピーした物（何行かを選んだ文・HTML）から見つけた2件以上の商品を、まとめて登録する窓（ユーザ判断）。
 /// 商品ページの説明文の右クリックからは、1件でも通す（計画 29）。
 /// 出てきた順に並べ、ライブラリに無い物にチェックを付けて開く。ある物はチェックを外して並べる（見つかったことは見せる）。
 /// </summary>
@@ -94,7 +94,7 @@ public sealed class RegisterPastedItemsDialogViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// 通信が起きること・ファイルは来ないこと（ui-writing「正確さを落とさない」）と、取り返しがつくか（ui-dialogs D4）。
+    /// 通信が起きること・ファイルは来ないこと（ui-writing「正確さを落とさない」）と、取り返しがつくか（ui-dialogs）。
     /// 商品の記録を消す操作は無く、戻す道は非表示だけなので、そう書く。すべてある時は何も起きないので出さない。
     /// </summary>
     public string NoteText => AllKnown
@@ -112,7 +112,7 @@ public sealed class RegisterPastedItemsDialogViewModel : ViewModelBase
 
     public bool CanCommit => CheckedCount > 0;
 
-    /// <summary>押せないときの理由（E9）。すべてある時は、見出しの文がそのまま理由なので重ねない。</summary>
+    /// <summary>押せないときの理由。すべてある時は、見出しの文がそのまま理由なので重ねない。</summary>
     public string CommitHint => CanCommit || AllKnown ? string.Empty : "登録する商品を選んでください。";
 
     public bool HasCommitHint => CommitHint.Length > 0;

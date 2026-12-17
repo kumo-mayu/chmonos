@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 手元のショップを BOOTH のショップへ紐付けるとき、ショップの URL を聞く小窓（ユーザ判断 2026-11-28）。
+/// 手元のショップを BOOTH のショップへ紐付けるとき、ショップの URL を聞く小窓（ユーザ判断）。
 /// 読めない URL はここでは断らない（読む規則は <see cref="Core.Services.LocalShopLinker.Plan"/> の1か所だけに置き、
 /// 断った文はボタンの下の1行に出す）。空のままは押せない
 /// </summary>

@@ -43,7 +43,7 @@ public sealed class PickModificationRowViewModel : ViewModelBase
     private bool _isChecked;
     private bool _isBlocked;
 
-    /// <summary>この改変に足すか（ユーザ指示 2026-11-03：いくつでも選べる）。</summary>
+    /// <summary>この改変に足すか（ユーザ指示：いくつでも選べる）。</summary>
     public bool IsChecked
     {
         get => _isChecked;
@@ -51,7 +51,7 @@ public sealed class PickModificationRowViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 選べないか。Unity へ送るときに、先に選んだ改変と紐付けたプロジェクトが違う物（送り先は1つなので、同じプロジェクトの改変だけを一緒に選べる。ユーザ判断 2026-11-03）
+    /// 選べないか。Unity へ送るときに、先に選んだ改変と紐付けたプロジェクトが違う物（送り先は1つなので、同じプロジェクトの改変だけを一緒に選べる。ユーザ判断）
     /// </summary>
     public bool IsBlocked
     {
@@ -77,7 +77,7 @@ public sealed class PickModificationRowViewModel : ViewModelBase
 }
 
 /// <summary>
-/// 「改変に足して送る」で、どの改変に積むかを選ぶ。**今ある改変はいくつでも選べる**（ユーザ指示 2026-11-03）。
+/// 「改変に足して送る」で、どの改変に積むかを選ぶ。**今ある改変はいくつでも選べる**（ユーザ指示）。
 /// 新しく作るのは1つだけで、今ある改変を選ぶのとどちらか一方（混ぜると、何がいくつ増えるのか読みにくい）。
 ///
 /// **1件のときも出す**（ユーザ判断）。1件なら黙って積む方が手数は少ないが、
@@ -139,7 +139,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     public bool HasContext => ContextText.Length > 0;
 
     /// <summary>
-    /// 手で足すときの「使ったファイル」（メモ26-②）。送って足すとき（送る物で決まる）と、選べるファイルが無いときは null。
+    /// 手で足すときの「使ったファイル」。送って足すとき（送る物で決まる）と、選べるファイルが無いときは null。
     /// 選ばなくても押せる（飛ばせる）ので、押せるかには関わらない
     /// </summary>
     public MemberFilePickViewModel? Files { get; init; }
@@ -179,8 +179,8 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     /// <summary>
     /// 探す語を空白で区切り、**全部の語が**、改変の名前・アバターの名前・Unity プロジェクトの名前のどれかに入っている改変だけを残す。
     /// 大文字小文字・かなの種類・全角半角は区別しない（ほかの画面の探す欄と同じ）。
-    /// 選んでいた改変が外れても**選びは残す**（「Aを探して選ぶ → Bを探して選ぶ」で使う。ユーザ指示 2026-11-03）。
-    /// 見えない選びは、ボタンの上の「選んでいる改変」に名前で出す（前は1つしか選べず、見えない物を追加しないよう解いていた）
+    /// 選んでいた改変が外れても**選びは残す**（「Aを探して選ぶ → Bを探して選ぶ」で使う。ユーザ指示）。
+    /// 見えない選びは、ボタンの上の「選んでいる改変」に名前で出す
     /// </summary>
     private void ApplyFilter()
     {
@@ -211,10 +211,10 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     /// <summary>アバターの候補の頭に出す絵。名前から読む（持っていれば商品の1枚目・無ければ控え）。絵が無ければ頭文字が出る。</summary>
     public Func<string, System.Windows.Media.ImageSource?>? AvatarIconSelector { get; init; }
 
-    /// <summary>アバターの候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。乗せた時に初めて読む</summary>
+    /// <summary>アバターの候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。乗せた時に初めて読む</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?>? AvatarHoverIconSelector { get; init; }
 
-    /// <summary>候補の名前から群と呼び方を引く（メモ58）。無ければ <see cref="OwnedAvatarCount"/> の前後で2群に分ける。</summary>
+    /// <summary>候補の名前から群と呼び方を引く。無ければ <see cref="OwnedAvatarCount"/> の前後で2群に分ける。</summary>
     public Func<string, Controls.SuggestInfo?>? AvatarInfoSelector { get; init; }
 
     /// <summary>
@@ -234,7 +234,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
 
     public IReadOnlyList<string> AvatarNames { get; }
 
-    /// <summary>候補の先頭から数えて、持っているアバターの件数。ここまでと残りの間に区切り線を引く（メモ32-②）。init で渡さなければ分けない。</summary>
+    /// <summary>候補の先頭から数えて、持っているアバターの件数。ここまでと残りの間に区切り線を引く。init で渡さなければ分けない。</summary>
     public int OwnedAvatarCount { get; init; }
 
     /// <summary>アバターの名前から商品IDを引く。呼ぶ側が登録簿を持っている。</summary>
@@ -254,7 +254,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     public required string CommitLabel { get; init; }
 
     /// <summary>
-    /// Unity へ送るときに、紐付けたプロジェクトが同じ改変だけを一緒に選ばせるか（送り先は1つ。ユーザ判断 2026-11-03）。
+    /// Unity へ送るときに、紐付けたプロジェクトが同じ改変だけを一緒に選ばせるか（送り先は1つ。ユーザ判断）。
     /// 送り先のプロジェクトの改変だけを並べたときは、並んでいる物が全部同じなので要らない。一覧に無いプロジェクトへ送るとき（全部の改変を並べる）に入れる
     /// </summary>
     public bool RequireSameProject { get; init; }
@@ -266,7 +266,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
 
     /// <summary>
     /// 選んでいる改変の名前（ボタンの上の行）。絞って見えなくなった選びもここで分かる。
-    /// 結果を伝える文と違い、名前を省かない（「ほか n 件」にすると、見えなくなった選びが分からない。Codex の点検 2026-11-03 の2回目）。
+    /// 結果を伝える文と違い、名前を省かない（「ほか n 件」にすると、見えなくなった選びが分からない）。
     /// 長くなれば折り返す
     /// </summary>
     public string PickedText => !MakingNew && PickedRows is { Count: > 0 } picked
@@ -396,7 +396,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     private string _newAvatarQuery = string.Empty;
 
     /// <summary>
-    /// アバターの欄の文字。選んだ名前はこの欄にそのまま出す（ユーザ指摘 2026-09-19：欄が空に戻って、下に「アバター：」と
+    /// アバターの欄の文字。選んだ名前はこの欄にそのまま出す（ユーザ指摘：欄が空に戻って、下に「アバター：」と
     /// 出るだけでは何を選んだか分かりにくかった）。選んだ後に打ち直したら、選んだアバターは外す（欄と中身を食い違わせない）
     /// </summary>
     public string NewAvatarQuery
@@ -428,7 +428,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
         : _allRows.Any(row => row.IsChecked);
 
     /// <summary>
-    /// 押せないときに、**何が足りないか**を書く（`ui-dialogs.md`・E9）。
+    /// 押せないときに、**何が足りないか**を書く（`ui-dialogs.md`）。
     /// 塞がれた理由が出ていないと、押せるようにする道が分からない。
     /// </summary>
     public string CommitHint => CanCommit
@@ -461,7 +461,7 @@ public sealed class PickModificationDialogViewModel : ViewModelBase
     public bool CanDuplicate => Duplicator is not null && RowFactory is not null;
 
     /// <summary>
-    /// 行の「複製」。送る前に今ある改変を元に別の改変を作り、**その複製を選んだ状態にする**（ユーザ判断 2026-11-20・open.md「「改変に追加して送る」の窓で、改変を複製するボタン」）。
+    /// 行の「複製」。送る前に今ある改変を元に別の改変を作り、**その複製を選んだ状態にする**（ユーザ判断）。
     /// 元の行の選びは外す（元を残したまま別の形を試すために複製するので、元にも足すと複製した意味が無い）。ほかに選んでいた改変はそのまま。
     /// 複製の行は元の行のすぐ下に入れる。探す欄で絞っていて複製が当たらなくても、選びはボタンの上の名前に出る
     /// </summary>

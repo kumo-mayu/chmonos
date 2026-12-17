@@ -11,7 +11,7 @@ namespace Chmonos.App.ViewModels;
 /// 空になったトップをどうするかをアプリで決めないのは、そのトップが
 /// このサブのためだけに付いていたとは限らないため（サブなしの単独指定もあり得る）。
 ///
-/// **大分類を別の大分類の小分類にするときも、この窓を使う**（<see cref="ForNestingTop"/>。ユーザ要望 2026-09-29）。
+/// **大分類を別の大分類の小分類にするときも、この窓を使う**（<see cref="ForNestingTop"/>。ユーザ要望）。
 /// どちらも「入れ先の大分類を1つ選ぶ」操作なので、窓の形を1つにしておく。
 /// </summary>
 public sealed class MoveSubDialogViewModel : ViewModelBase
@@ -87,7 +87,7 @@ public sealed class MoveSubDialogViewModel : ViewModelBase
 
     public string TargetText => HasTarget ? $"{TargetLabel}： {Target}" : $"{TargetLabel}をまだ選んでいません";
 
-    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`・E9）。</summary>
+    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`）。</summary>
     public string CommitHint => HasTarget ? string.Empty : $"上の欄で{TargetLabel}の大分類を選ぶと押せます。";
 
     /// <summary>移動後に何が起きるか。押す前に見えていないと判断できない。</summary>
@@ -168,7 +168,7 @@ public sealed class MoveSubDialogViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 取り返しがつくかを、押す前に出す（`ui-rules.md`・D4：属性の統合の窓にだけ出ていた）。
+    /// 取り返しがつくかを、押す前に出す（`ui-rules.md`）。
     /// **移すだけなら戻せる。**戻せなくなるのは「大分類も外す」を選んだときで、
     /// 小分類なしで単独に付いていた分まで消え、どの商品がそうだったかを残していない。
     /// 大分類を小分類にしたときは、小分類を大分類へ戻す操作が無いので戻せない。

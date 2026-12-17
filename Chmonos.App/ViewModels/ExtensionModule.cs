@@ -34,7 +34,7 @@ public enum ExtensionFieldStatus
 /// 数の節は double（小数も持つ）で、見た目は範囲（<see cref="RangeModule"/>）と同じ形。目盛りは宣言の scale・foldBelow・ignoreOutliers で、今の検索のスライダの配り方（属性の直線・スキ数の対数・価格の畳みと外れ値）を使う。
 /// 日付の節は日付の部品（<see cref="DateModule"/>。端の既定は入れない）を中に持ち、その見た目を使う。
 /// 選択肢・文字の一覧・avatarList の節は候補から積む部品（<see cref="ListModule"/>）を型ごとに中に持つ（avatarList の札だけ絵を出すので分ける）。
-/// 文字と URL は「含む」の欄を縦に並べ（［欄を追加］で足す。状態の Items に空でない字を全部）、2つ以上の時は AND／OR を選ぶ（2026-12-05）。
+/// 文字と URL は「含む」の欄を縦に並べ（［欄を追加］で足す。状態の Items に空でない字を全部）、2つ以上の時は AND／OR を選ぶ。
 /// 「表示するもの」（記録のある商品のみ・記録の無い商品のみ・両方の三択。<see cref="ExtensionRecordChoice"/>）はどの型にも出す（中の部品の群は使わない）
 /// </summary>
 public sealed class ExtensionModule : SearchModule
@@ -264,7 +264,7 @@ public sealed class ExtensionModule : SearchModule
     public string MaxValueText => _maxEnabled && ExtensionCondition.ParseDouble(_maxText) is { } max ? Format(max) + Unit : "上限なし";
 
     /// <summary>
-    /// 数の欄は**空欄＝制限なし**で、片側を切るチェックは無い（ユーザ判断 2026-12-11・Q3。価格・スキ数と同じ）。
+    /// 数の欄は**空欄＝制限なし**で、片側を切るチェックは無い（ユーザ判断。価格・スキ数と同じ）。
     /// 前の版は片側をチェックで切れたので、切った側に字の残った状態がある。その字は本体（<see cref="ExtensionCondition"/>）も使っていないので、
     /// 数の欄と分かった時に消して効く側にそろえる（当たり方は変わらない。指紋も切った側・字の無い側を入れないので変わらない）。
     /// 型が分かるまでは触らない（日付の欄は「始まり」「終わり」のチェックを今も持ち、同じ Min・Max を使う）
@@ -311,7 +311,7 @@ public sealed class ExtensionModule : SearchModule
 
     /// <summary>
     /// 桁違いに大きい値を、目盛りの幅・分布の帯と、絞り込みの結果から外すか（価格と同じ境：95%の位置の5倍以上。
-    /// スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断 2026-12-02）。照らすのは Core の <see cref="ExtensionCondition"/>（API・保存した検索と同じ判定）
+    /// スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断）。照らすのは Core の <see cref="ExtensionCondition"/>（API・保存した検索と同じ判定）
     /// </summary>
     public bool IgnoreOutliers
     {
@@ -346,7 +346,7 @@ public sealed class ExtensionModule : SearchModule
 
     /// <summary>
     /// 下のつまみの位置（0〜100。宣言の目盛りで配る：<see cref="PositionOf"/>）。空の下限は左端。
-    /// **左端へ寄せたら空欄（下限なし）にする**（価格と同じ・Q3）。上のつまみも右端へ寄せたら空欄
+    /// **左端へ寄せたら空欄（下限なし）にする**（価格と同じ）。上のつまみも右端へ寄せたら空欄
     /// </summary>
     public double LowPosition
     {
@@ -405,7 +405,7 @@ public sealed class ExtensionModule : SearchModule
     // ---- 文字・URL の節 ----
 
     /// <summary>
-    /// 「含む」の欄の並び（ユーザ判断 2026-12-05：チップにせず欄を足す）。正本は Items（空でない字を全部）で、ここは見せるだけ。
+    /// 「含む」の欄の並び（ユーザ判断：チップにせず欄を足す）。正本は Items（空でない字を全部）で、ここは見せるだけ。
     /// 作り直すのは読んだ時・クリアした時・型が変わって字が食い違った時だけ（<see cref="RefreshSource"/> は値を書くたびに来るので、
     /// そこで毎回作り直すと、足したばかりの空の欄が消え、打っている欄のフォーカスも外れる）
     /// </summary>
@@ -418,7 +418,7 @@ public sealed class ExtensionModule : SearchModule
         PlaceContainsFields();
     });
 
-    /// <summary>AND／OR は欄が2つ以上の時だけ出す（1つでは結果が変わらない。縦にずれるのはユーザが許した・2026-12-05）。</summary>
+    /// <summary>AND／OR は欄が2つ以上の時だけ出す（1つでは結果が変わらない。縦にずれるのはユーザが許した）。</summary>
     public bool ShowsContainsMatch => ContainsFields.Count > 1;
 
     /// <summary>「含む」の字を全部含む商品だけか（状態の MatchAll。候補から積む部品の AND と同じ正本）。</summary>

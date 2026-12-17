@@ -28,7 +28,7 @@ public sealed class DateModule : SearchModule
     }
 
     /// <summary>
-    /// 日付をいくつも持つ項目（入手日：購入記録ごとの日付。メモ45）。**どれか1つが範囲に入れば当たる**（2-A）。
+    /// 日付をいくつも持つ項目（入手日：購入記録ごとの日付）。**どれか1つが範囲に入れば当たる**（2-A）。
     /// 一覧を作らずに照らせるよう、当てる条件を渡して「どれかが当たるか」を答えさせる（全件を照らすので）。
     /// </summary>
     public DateModule(SearchModuleKind kind, Func<ItemRecord, Func<DateOnly, bool>, bool> any)
@@ -36,7 +36,7 @@ public sealed class DateModule : SearchModule
         => _any = any;
 
     /// <summary>
-    /// 日付をいくつも持ち、**最初の1つだけで見るか全部で見るかを選べる**項目（入手日・ユーザ判断 2026-10-06・メモ82・83、判断8）。
+    /// 日付をいくつも持ち、**最初の1つだけで見るか全部で見るかを選べる**項目（入手日・ユーザ判断）。
     /// <paramref name="first"/> は商品の代表の日付（購入の日付のうち最も早い物、無ければ商品の入手日）。既定は「最初の購入のみ」。
     /// </summary>
     public DateModule(SearchModuleKind kind, Func<ItemRecord, Func<DateOnly, bool>, bool> any, Func<ItemRecord, DateOnly?> first)
@@ -125,7 +125,7 @@ public sealed class DateModule : SearchModule
     }
 
     /// <summary>
-    /// 始まり・終わりをそれぞれ効かせるか（既定は両方・ユーザ指示 2026-09-16「カレンダーにもトグルをつけた方がわかりやすい」）。
+    /// 始まり・終わりをそれぞれ効かせるか（既定は両方・ユーザ指示「カレンダーにもトグルをつけた方がわかりやすい」）。
     ///
     /// 空欄を「制限なし」と読ませるより、切ってあることが見えた方が分かる。切った側は日付を残したまま効かない。
     /// </summary>
@@ -234,13 +234,13 @@ public sealed class DateModule : SearchModule
     /// どう読んだかを添える（「9/1」を去年と読んだ、などが分かるように）。読めなければ例を出す。
     ///
     /// **切っている側は「読めません」と言わない。**切ると値が無い扱いになるので、
-    /// 日付が入っているのに「日付として読めません」と出ていた（2026-09-16 の確かめで見つけた）。
+    /// 日付が入っているのに「日付として読めません」と出るため。
     /// </summary>
     public string SinceNote => Note(_sinceEnabled, _sinceText, isEnd: false, _dataSince, "始まり", "から");
 
     public string TillNote => Note(_tillEnabled, _tillText, isEnd: true, _dataTill, "終わり", "まで");
 
-    /// <summary>入れた日付を消す手段を出すか（ユーザ指示 2026-09-16）。</summary>
+    /// <summary>入れた日付を消す手段を出すか（ユーザ指示）。</summary>
     public bool HasSince => _sinceText.Length > 0;
 
     public bool HasTill => _tillText.Length > 0;
@@ -255,8 +255,8 @@ public sealed class DateModule : SearchModule
     protected override bool HasCondition => Since is not null || Till is not null;
 
     /// <summary>
-    /// 境の日付を読むのは判定を作るときの1回だけ（案c）。前は商品ごとに4回読み直していて（条件があるかを見る分と照らす分）、
-    /// 公開日の条件が照らす重さのいちばん上に来ていた（1件 900ns のうち読み直しが大半）
+    /// 境の日付を読むのは判定を作るときの1回だけ。商品ごとに読み直すと（条件があるかを見る分と照らす分で4回）、
+    /// 公開日の条件が照らす重さのいちばん上に来る（1件 900ns のうち読み直しが大半）
     /// </summary>
     protected override ItemCondition BuildCondition()
     {
@@ -362,7 +362,7 @@ public sealed class DateModule : SearchModule
 
     /// <summary>
     /// 日付の欄の吹き出し（検索の日付の条件・編集の入手日と購入の日付で共通）。区切りの3通り（`-`・`/`・年月日）を見せる
-    /// （ユーザのメモ 2026-11-18：前は `-` か `/` の1つだけで、使える区切りが伝わらなかった）。読み方は <see cref="Core.Services.DateText.Parse"/>。
+    /// （使える区切りが伝わるように）。読み方は <see cref="Core.Services.DateText.Parse"/>。
     /// `.`・8桁・全角も読むが、40字に収めるため例には出さない。例は全部読める事を試験で確かめる
     /// </summary>
     public const string InputHint = "2026-9-1・2026/9/1・2026年9月1日 のように入れられます。";
@@ -370,7 +370,7 @@ public sealed class DateModule : SearchModule
     /// <summary>検索の日付の欄に打った物が読めなかったときの、欄の下の1行。検索の欄は年の無い「9/1」も読むので、それも見せる</summary>
     public const string UnreadableNote = "日付として読めません。2026/9/1・2026年9月1日・9/1 のように入れてください。";
 
-    /// <summary>効かせていない側に、使えない理由を出す（`ui-rules.md`・E11）。</summary>
+    /// <summary>効かせていない側に、使えない理由を出す（`ui-rules.md`）。</summary>
     public string SinceHint => SinceEnabled
         ? InputHint
         : "始まりの日を使うには、左のチェックを入れてください。";

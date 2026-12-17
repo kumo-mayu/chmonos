@@ -9,8 +9,8 @@ namespace Chmonos.App.ViewModels;
 /// 商品のカード・行の右クリック（`ItemCardResources` の `CardMenu`）の、項目ごとの「出すか」「押せるか」と吹き出しの文。
 ///
 /// **画面の作りで有り得ない項目は出さず、商品の状態で今できない項目は出したまま押せなくして理由を言う**
-/// （<see cref="IsShown"/> と <see cref="IsEnabled"/>。ユーザ判断 2026-12-11。前は全部出していて、選ぶ帯の無い画面の「選ぶ」や
-/// 通知の無い商品の「更新通知を開く」が、いつも薄いまま場所を取っていた）。
+/// （<see cref="IsShown"/> と <see cref="IsEnabled"/>。ユーザ判断。全部出すと、選ぶ帯の無い画面の「選ぶ」や
+/// 通知の無い商品の「更新通知を開く」が、いつも薄いまま場所を取る）。
 /// 要る物は2種類：**商品の JSON**（カードを持つこと。名前が挙がっただけで商品が手元に無いアバターの行は持たない）と、
 /// **手元のファイル**（ファイルかフォルダを1つ以上持つこと＝所持の定義）。使った記録を残すだけの項目はファイルを要らない。
 /// </summary>
@@ -25,10 +25,10 @@ internal static class CardMenuState
     /// <summary>zip を持っているが全部見つからず、フォルダだけ在るとき。持っていない商品の「手元にzipがありません」と言い分ける。</summary>
     internal const string ArchiveMissingTip = "zipが見つかりません";
 
-    /// <summary>持っているファイル・フォルダが、記録の上で全部「見つからない」とき（メモ65-①）。</summary>
+    /// <summary>持っているファイル・フォルダが、記録の上で全部「見つからない」とき。</summary>
     internal const string AllMissingTip = "手元のファイルが見つかりません";
 
-    /// <summary>Unity の項目で、送れる unitypackage が zip にもフォルダにも無いとき（メモ65-③）。</summary>
+    /// <summary>Unity の項目で、送れる unitypackage が zip にもフォルダにも無いとき。</summary>
     internal const string NoPackageTip = "手元にunitypackageがありません";
 
     /// <summary>「Unityで選択」は手で置いた画像も示せる。</summary>
@@ -45,15 +45,15 @@ internal static class CardMenuState
         => card.Item.IsOwned;
 
     // 「見つからない」は記録だけで決め、ディスクは見ない（メニューは開くたびに引き直す）。1ファイルの式は LocalFileRecord.IsRecordedMissing、
-    // 全部見つからないか（ユーザ判断 2026-10-05・メモ65-①）は ItemRecord.HasAllFilesMissing（カードの札と同じ答え）。
+    // 全部見つからないか（ユーザ判断）は ItemRecord.HasAllFilesMissing（カードの札と同じ答え）。
     // つながっていないドライブの上の物は日時が付かないので「見つからない」に数えず、今までどおり押せる——押せば「取り外しているドライブ」と言う
 
     /// <summary>見つからないと記録されていない、外していないファイル（展開に使える zip）があるか。</summary>
     private static bool HasPresentFile(ItemRecord item) => item.Local.OwnedFiles.Any(file => !file.IsRecordedMissing);
 
     /// <summary>
-    /// Unity へ送れる unitypackage を、見つからないと記録されていない所に持っているか（メモ65-③）。
-    /// 単体の unitypackage も送れる（unity.md・ユーザ判断 2026-10-07）。数え方は Query の <c>hasUnityPackage</c> と同じ1つ（<see cref="UnityHandoff.HasRecordedPackage"/>）。
+    /// Unity へ送れる unitypackage を、見つからないと記録されていない所に持っているか。
+    /// 単体の unitypackage も送れる（unity.md・ユーザ判断）。数え方は Query の <c>hasUnityPackage</c> と同じ1つ（<see cref="UnityHandoff.HasRecordedPackage"/>）。
     /// </summary>
     internal static bool HasSendablePackage(ItemRecord item) => UnityHandoff.HasRecordedPackage(item);
 
@@ -67,8 +67,8 @@ internal static class CardMenuState
     private static bool NeedsArchive(string key) => key is "Unpack";
 
     /// <summary>
-    /// unitypackage が要る項目。zip の中の物も、登録したフォルダの中の物も送れる（ユーザ判断 2026-10-05・メモ65-③。
-    /// 前は zip が要る項目に入れていて、展開してあるフォルダの中に unitypackage があっても押せなかった）。
+    /// unitypackage が要る項目。zip の中の物も、登録したフォルダの中の物も送れる（ユーザ判断。
+    /// zip が要る項目に入れると、展開してあるフォルダの中に unitypackage があっても押せない）。
     /// </summary>
     private static bool NeedsPackage(string key)
         => key is "SendToUnity" or "SendToUnityWithRecord" or "SelectInUnity";
@@ -84,7 +84,7 @@ internal static class CardMenuState
 
     /// <summary>
     /// 子を持つ親の項目（「開く ▸」「Unity ▸」）と、その子。**子が全部押せないときは、親も押せなくして理由を言う**
-    /// （ユーザ判断 2026-10-05・メモ49。子だけ薄くて親が押せると、開いてから全部押せないと分かる）。
+    /// （ユーザ判断。子だけ薄くて親が押せると、開いてから全部押せないと分かる）。
     /// </summary>
     private static readonly Dictionary<string, string[]> Parents = new()
     {
@@ -126,7 +126,7 @@ internal static class CardMenuState
             "Favorite" or "OpenItem" or "Edit" or "AddToModification" or "Hide" or "CopyId" => card is not null,
             "OpenBooth" or "CopyLink" => card is { HasBoothPage: true },
             "OpenShop" => card is { HasShop: true },
-            // 手元のファイルが要る。全部見つからない商品は、どれも押せない（押しても「無い」と言うだけ。メモ65-①）
+            // 手元のファイルが要る。全部見つからない商品は、どれも押せない（押しても「無い」と言うだけ）
             _ when NeedsArchive(key) => card is not null && HasPresentFile(card.Item),
             "SelectInUnity" => card is not null && (HasSendablePackage(card.Item) || HasSelectableImage(card.Item)),
             _ when NeedsPackage(key) => card is not null && HasSendablePackage(card.Item),
@@ -181,7 +181,7 @@ internal static class CardMenuState
             "OpenShop" => card.OpenShopTip,
             _ when NeedsFiles(key) && !HasFiles(card) => NoFilesTip,
             _ when NeedsFiles(key) && card.Item.HasAllFilesMissing => AllMissingTip,
-            // zip を持っているのに全部見つからない（フォルダは在る）商品と、そもそも zip を持たない商品を言い分ける（ユーザ判断 2026-10-05）
+            // zip を持っているのに全部見つからない（フォルダは在る）商品と、そもそも zip を持たない商品を言い分ける（ユーザ判断）
             _ when NeedsArchive(key) => card.Item.Local.OwnedFiles.Count > 0 ? ArchiveMissingTip : NoArchiveTip,
             "SelectInUnity" => NoPackageOrImageTip,
             _ when NeedsPackage(key) => NoPackageTip,

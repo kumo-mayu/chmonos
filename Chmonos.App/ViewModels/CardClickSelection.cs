@@ -2,7 +2,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 選んだ商品の帯を持つ画面（検索・フォルダの表示の右側・ショップの中）。
-/// Ctrl・Shift を押しながらのクリックで選ぶ入口（ユーザ指示 2026-11-12「Ctrl-クリック・Shift-クリックで複数選択に移れていない。
+/// Ctrl・Shift を押しながらのクリックで選ぶ入口（ユーザ指示「Ctrl-クリック・Shift-クリックで複数選択に移れていない。
 /// windows の標準的な動作に揃えよう」）。帯の無い画面（アバター・改変・管理）は持たないので、そこでは今までどおり開く。
 /// </summary>
 public interface ICardClickSelectionHost
@@ -21,11 +21,11 @@ public interface ICardClickSelectionHost
 
     /// <summary>
     /// 今の並び（絞り込みの結果の全部。仮想化で作られていない物も）を全部選ぶ。帯の「すべて選択」と Ctrl+A の両方がここを通る
-    /// （ユーザ判断 2026-11-12「Ctrl-aは、入力欄以外では全選択としよう」）
+    /// （ユーザ判断「Ctrl-aは、入力欄以外では全選択としよう」）
     /// </summary>
     void SelectAllShown();
 
-    /// <summary>今の並びの中で、選んだ物を外し、選んでいない物を選ぶ（Ctrl+Shift+I。ユーザ判断 2026-11-12）</summary>
+    /// <summary>今の並びの中で、選んだ物を外し、選んでいない物を選ぶ（Ctrl+Shift+I。ユーザ判断）</summary>
     void InvertSelection();
 
     /// <summary>選択を全部外す（隠れて選ばれている物も）。帯の「選択を解除」・Esc・Ctrl+Shift+A</summary>
@@ -36,7 +36,7 @@ public interface ICardClickSelectionHost
 }
 
 /// <summary>
-/// Explorer に揃えたクリックでの選び方（ユーザ指示 2026-11-12）。検索・フォルダ・ショップの3つの画面が1つずつ持つ。
+/// Explorer に揃えたクリックでの選び方（ユーザ指示）。検索・フォルダ・ショップの3つの画面が1つずつ持つ。
 ///
 /// - Ctrl+クリック：その1件を切り替え、起点にする（外したときも起点は移る。Explorer と同じ）
 /// - Shift+クリック：起点からその1件までを選び、ほかの選択は外す。起点は動かさない（続けて Shift で範囲を伸び縮みさせられる）
@@ -44,7 +44,7 @@ public interface ICardClickSelectionHost
 /// - 起点が無い・今の並びに居ない（絞り込みで消えた）ときは、押した1件だけを範囲にし、そこを起点にする
 ///
 /// 範囲は画面の並び（検索の結果の順）で取る。並びは ViewModel が持つ全件なので、仮想化で作られていないカードも入る。
-/// まとめて変えるのは画面の <c>ChangeSelectionTogether</c> を通す（1件ごとに知らせると2万件で画面が止まった。外部の点検 2026-10-07）
+/// まとめて変えるのは画面の <c>ChangeSelectionTogether</c> を通す（1件ごとに知らせると2万件で画面が止まる）
 /// </summary>
 internal sealed class CardClickSelection
 {

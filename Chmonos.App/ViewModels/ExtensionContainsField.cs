@@ -26,7 +26,7 @@ public sealed class ExtensionContainsField : ViewModelBase
         RemoveCommand = new RelayCommand(() => remove(this));
     }
 
-    // ---- URL の欄の候補（編集画面の URL の欄と同じ並び・当て方。ユーザ判断 2026-12-05 案A） ----
+    // ---- URL の欄の候補（編集画面の URL の欄と同じ並び・当て方。ユーザ判断 案A） ----
 
     /// <summary>候補付きの欄か（欄の型が URL の時だけ。文字の欄は候補を付けない）。</summary>
     public bool IsUrl => _urlSuggestions is not null;

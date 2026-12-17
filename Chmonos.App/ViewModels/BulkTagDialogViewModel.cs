@@ -4,11 +4,11 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 選択の帯の「タグ・属性 ▾」の窓（ユーザ判断 2026-11-20）。足すときはタグか属性を、外すときはタグか属性を1つ選ぶ。
+/// 選択の帯の「タグ・属性 ▾」の窓（ユーザ判断）。足すときはタグか属性を、外すときはタグか属性を1つ選ぶ。
 /// 書くのは窓を閉じた後で、呼ぶ側（<see cref="SelectionBulkActions"/>）が命令で行う。
 /// </summary>
 /// <remarks>
-/// 属性は**値を付けずに**足す（付いているが値はまだ。ユーザ判断 2026-11-20 の (a)）。スライダーは出さない——
+/// 属性は**値を付けずに**足す（付いているが値はまだ。ユーザ判断 の (a)）。スライダーは出さない——
 /// 選んだ商品に同じ値を入れると、付けただけか評価したかが分からなくなる。値は編集の画面の「未評価」の行から付ける。
 /// 外す候補は選んだ商品に付いている物だけ（付いていない物を選ばせても何も起きない）。
 /// </remarks>
@@ -223,7 +223,7 @@ public sealed class BulkTagDialogViewModel : ViewModelBase
 
     public string CommitText => IsRemoving ? "削除…" : "追加";
 
-    /// <summary>押せないときの理由（E9）。</summary>
+    /// <summary>押せないときの理由。</summary>
     public string CommitHint => HasChoice ? string.Empty
         : _mode switch
         {
@@ -274,7 +274,7 @@ public sealed class BulkTagDialogViewModel : ViewModelBase
 
     /// <summary>
     /// 外す属性に値が入っている商品の数。外して失うのは値だけなので、0 なら（値はまだだけなら）確かめで
-    /// 「値は元に戻せません」と言わずに済む（ユーザ判断 2026-11-20）。
+    /// 「値は元に戻せません」と言わずに済む（ユーザ判断）。
     /// </summary>
     public int CountHavingValue()
         => Removal is null || !RemovesAttribute ? 0 : _items.Count(item => item.Local.Attributes.ContainsKey(Removal.Trim()));

@@ -25,7 +25,7 @@ public sealed class RegistrationJob
     /// <summary>済んだファイルの数（束の n / m 件）。</summary>
     public int Done { get; internal set; }
 
-    /// <summary>今のファイルの BOOTH への問い合わせの残り。分からない・要らないときは null（Core が流す数。メモ34）。</summary>
+    /// <summary>今のファイルの BOOTH への問い合わせの残り。分からない・要らないときは null（Core が流す数）。</summary>
     public int? RequestsLeft { get; internal set; }
 
     /// <summary>今のファイルで Core から残りの数を受けた回数。始めの2回は画像の枚数を知る前の数（後述 <see cref="RegistrationQueue"/>）。</summary>
@@ -49,7 +49,7 @@ public sealed class RegistrationOutcome(RegistrationJob job, IReadOnlyList<strin
 }
 
 /// <summary>
-/// 未確定の画面の「このIDで登録」の順番待ち（ユーザ判断 2026-10-05 メモ60：1-A 主画面が持つ・2-A 待っている物だけやめられる・4 記録して次の起動で続ける）。
+/// 未確定の画面の「このIDで登録」の順番待ち（ユーザ判断：主画面が持つ・待っている物だけやめられる・記録して次の起動で続ける）。
 ///
 /// **BOOTH の門だけでは1件ずつ順に終わらない。**登録の問い合わせはどれも「人が押した」段に並び、同じ段の中は着いた順なので、
 /// 2件を並べると A の JSON → B の JSON → A のページ… と交互に進み、どちらも遅く終わっていた（docs/research/proposals-2026-10-05.md §1）。
@@ -59,8 +59,8 @@ public sealed class RegistrationOutcome(RegistrationJob job, IReadOnlyList<strin
 /// 画面の行とはハッシュで結ぶ（行は読み直しで作り直される）。
 /// 列は <c>registration-queue.json</c> にも書き、閉じても次の起動で同じ順に続ける。書くのは積んだ・済んだ・やめたの3つだけ
 /// （進み具合は書かない。再開すると済んだファイルは未確定から消えていて、商品が持っているかで済んだと分かる）。
-/// **添えた画像を入れ終わるまでが1件**（2026-10-06 外部の点検）。前は画像を入れる前に列と記録から外していたので、
-/// その間に閉じると画像が入らず、次の起動でも続かなかった。
+/// **添えた画像を入れ終わるまでが1件**。画像を入れる前に列と記録から外すと、
+/// その間に閉じると画像が入らず、次の起動でも続かない。
 /// </summary>
 public sealed class RegistrationQueue : ViewModelBase
 {
@@ -83,7 +83,7 @@ public sealed class RegistrationQueue : ViewModelBase
     /// <param name="intervalMs">問い合わせの間隔（設定の値）。見込みの時間に使う。</param>
     /// <param name="settled">登録できた商品を、画面に知らせる前に主画面の控えと検索の写しへ足す。</param>
     /// <param name="holdRemainingImages">
-    /// 列が動いている間、登録の後に続く問い合わせ（残りの画像・対応アバターの検出）を待たせる札を取る（列が空になったら返す。メモ60 案B の続き）。
+    /// 列が動いている間、登録の後に続く問い合わせ（残りの画像・対応アバターの検出）を待たせる札を取る（列が空になったら返す）。
     /// 試験で列だけを組むときは null（待たせない）
     /// </param>
     /// <param name="registeredBefore">
@@ -170,9 +170,9 @@ public sealed class RegistrationQueue : ViewModelBase
     /// 見込みが分からない物は、少なくとも要る2つ（商品JSONと商品ページ）で数える。
     /// </summary>
     /// <remarks>
-    /// Core は商品JSONを読むまで画像があるか・アイコンが要るかを知らないので、始めの2回は「JSON と商品ページの2つ」「ページの1つ」と流す（メモ34）。
+    /// Core は商品JSONを読むまで画像があるか・アイコンが要るかを知らないので、始めの2回は「JSON と商品ページの2つ」「ページの1つ」と流す。
     /// 押したときに確かめた見込みを知っているので、その2回の間は残りに1枚目とアイコンの見込みを足す
-    /// （残りの画像は登録の後に⑤の段で裏に取るので、見込みにも残りにも入らない。メモ60 案B）。
+    /// （残りの画像は登録の後に⑤の段で裏に取るので、見込みにも残りにも入らない）。
     /// </remarks>
     private int RemainingOf(RegistrationJob job, int index)
     {
@@ -206,7 +206,7 @@ public sealed class RegistrationQueue : ViewModelBase
         Start();
     }
 
-    /// <summary>待っている物をやめる。**走っている物は止めない**（ユーザ判断 2026-10-05「2-A」）。やめたら true。</summary>
+    /// <summary>待っている物をやめる。**走っている物は止めない**（ユーザ判断「2-A」）。やめたら true。</summary>
     public bool Cancel(RegistrationJob job)
     {
         if (job.IsRunning || !_jobs.Remove(job))
@@ -220,7 +220,7 @@ public sealed class RegistrationQueue : ViewModelBase
     }
 
     /// <summary>
-    /// 前の起動で残った列を、同じ順で続ける（ユーザ判断 2026-10-05「4」）。起動時の裏の作業とは別の列で、優先度は押した登録と同じ。
+    /// 前の起動で残った列を、同じ順で続ける（ユーザ判断「4」）。起動時の裏の作業とは別の列で、優先度は押した登録と同じ。
     /// 記録は既に書いてあるので書き足さない。ファイルが無い行は捨てる（手で直した記録）。
     /// </summary>
     public void Resume(IReadOnlyList<QueuedRegistration> saved)

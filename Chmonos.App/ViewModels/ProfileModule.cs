@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 検索の条件「プロファイル」（ユーザ判断 2026-11-09・docs/spec/conversion.md「検索」の案B）。
+/// 検索の条件「プロファイル」（ユーザ判断・docs/spec/conversion.md「検索」の案B）。
 /// 「変換元」と「変換先」の2つの欄を持つ。A 用の衣装を B に着せるには A の逆方向と B の順方向が要るので、変換元は逆方向、変換先は順方向で当てる。
 /// 両方に入れたら、どちらの向きが手元に無いかを1行で言う。照らし方は Core の <see cref="ProfileCondition"/>（保存した状態からも同じ物を作る）。
 /// 2つの欄の候補・札は、対応アバターと同じ部品（<see cref="ListModule"/>）を中に持って使い回す。
@@ -33,7 +33,7 @@ public sealed class ProfileModule : SearchModule
     /// <summary>変換先の欄（順方向で当てる）。</summary>
     public ListModule Destination { get; }
 
-    /// <summary>「素体経由を含める」（既定は入・ユーザ判断 2026-11-09）。</summary>
+    /// <summary>「素体経由を含める」（既定は入・ユーザ判断）。</summary>
     public bool ViaBase
     {
         get => _viaBase;
@@ -60,7 +60,7 @@ public sealed class ProfileModule : SearchModule
     }
 
     /// <summary>
-    /// 「組み合わせられるプロファイルも含める」（既定は切・ユーザ判断 2026-11-09）。片方の欄だけ入れたときに、空の側を「持っている物全部」として
+    /// 「組み合わせられるプロファイルも含める」（既定は切・ユーザ判断）。片方の欄だけ入れたときに、空の側を「持っている物全部」として
     /// 反対の向きのプロファイルも出す（変換先だけなら元として使える物、変換元だけなら先として使える物）。
     /// </summary>
     public bool ShowCounterpart
@@ -81,7 +81,7 @@ public sealed class ProfileModule : SearchModule
     private bool _requireBoth;
 
     /// <summary>
-    /// 「両方を持つ商品のみ」（既定は切・ユーザ判断 2026-11-09。名前は 2026-11-27 に「単体で変換できるものだけ」から変えた：意味が分かりにくいとユーザ指摘）。両方の欄に入れたときに、変換元と変換先の両方を1つの商品でまかなえる物
+    /// 「両方を持つ商品のみ」（既定は切・ユーザ判断。名前は、「単体で変換できるものだけ」では意味が分かりにくいとのユーザ指摘で変えた）。両方の欄に入れたときに、変換元と変換先の両方を1つの商品でまかなえる物
     /// （素体用の物・何体分もまとめた物）だけにする。欄の中の AND は置かない（商品1件に B 用と C 用の両方が入っている物はまれで、0件を「持っていない」と読み違える）
     /// </summary>
     public bool RequireBoth

@@ -23,8 +23,8 @@ public sealed class ShopCardViewModel : ViewModelBase
     public required ShopSummary Shop { get; init; }
 
     /// <summary>
-    /// アイコンの読み方。**見えたカードだけが裏で読む**（検索カードと同じ・U12）。
-    /// 以前は一覧を開くときに全店ぶん（友人データで151店）を画面のスレッドで原寸のまま読んでいた。
+    /// アイコンの読み方。**見えたカードだけが裏で読む**（検索カードと同じ）。
+    /// 一覧を開くときに全店ぶん（友人データで151店）を画面のスレッドで原寸のまま読むと遅い。
     /// 裏で取り終えたアイコンは差し替える。
     /// </summary>
     public Func<Action, BitmapSource?>? IconFactory
@@ -56,7 +56,7 @@ public sealed class ShopCardViewModel : ViewModelBase
 
     private bool _isFavorite;
 
-    /// <summary>お気に入りのショップか（shops.json）。一覧のカードの星でも付け外しできる（ユーザ指示 2026-09-16）。</summary>
+    /// <summary>お気に入りのショップか（shops.json）。一覧のカードの星でも付け外しできる（ユーザ指示）。</summary>
     public bool IsFavorite
     {
         get => _isFavorite;
@@ -86,7 +86,7 @@ public sealed class ShopCardViewModel : ViewModelBase
     public bool HasMemoTip => !string.IsNullOrWhiteSpace(Memo);
 
     /// <summary>
-    /// カードに乗せた時のメモ（ユーザ指示 2026-11-18）。空行は詰めず、先頭から <see cref="MemoTipMaxLines"/> 行まで。
+    /// カードに乗せた時のメモ（ユーザ指示）。空行は詰めず、先頭から <see cref="MemoTipMaxLines"/> 行まで。
     /// 続きがあれば最後に「…」を付ける。全文はショップの画面にある。
     /// </summary>
     public string MemoTip
@@ -155,7 +155,7 @@ public sealed class ShopCardViewModel : ViewModelBase
 
     public RelayCommand? OpenCommand { get; set; }
 
-    /// <summary>右クリックから、BOOTHのショップページをブラウザで開く（ユーザ指示 2026-09-20・M2）。URL が分からなければ押せない。</summary>
+    /// <summary>右クリックから、BOOTHのショップページをブラウザで開く（ユーザ指示）。URL が分からなければ押せない。</summary>
     public RelayCommand? OpenBoothCommand { get; set; }
 
     /// <summary>名前から色を決める。同じショップは常に同じ色になる。</summary>
@@ -205,7 +205,7 @@ public sealed class ShopCardRow
 /// 数え方は決定事項に合わせてある（所持＝ファイルあり、非表示とR-18は件数から除く）。
 /// 内部の扱いを隠さないよう、その但し書きは画面にも出す。
 ///
-/// **開くたびに全商品のJSONを読み直さない**（ユーザ指示 2026-09-12：開くのが遅い）。
+/// **開くたびに全商品のJSONを読み直さない**（ユーザ指示：開くのが遅い）。
 /// 検索画面が起動時に読んだ写しから数え、並べ方は検索画面で効いた軽量化に揃える
 /// （行を単位にした仮想化・見えたカードだけが絵を裏で読む）。
 /// </summary>
@@ -229,7 +229,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
     private bool _isLoading;
 
     // 画面は開くたびに作り直すので、**絞り込みと並べ替えはアプリの側で覚える**
-    // （ユーザ判断 2026-09-21・P5）。覚えないと、戻ってきたときに組んでいた絞り込みが消えていた。
+    // （ユーザ判断）。覚えないと、戻ってきたときに組んでいた絞り込みが消える。
     // フォルダの木の開き具合・分類と属性の選択と同じ作法（アプリを閉じるまで保つ）
     private static string s_filterText = string.Empty;
     private static bool s_searchNames = true;
@@ -264,7 +264,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
             new ShopSortOption { Label = "ショップ名順", Key = shop => shop.Name },
         ];
 
-        // 覚えている並べ替えがあればそれで開く（P5）
+        // 覚えている並べ替えがあればそれで開く
         _sort = SortOptions.FirstOrDefault(option => option.Label == s_sortLabel) ?? SortOptions[0];
 
         // 「読み直す」は全商品を読み直してから数える。普段は写しから数えるので、
@@ -277,7 +277,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>行に切った一覧。見えている行のカードだけが作られる。</summary>
     public ObservableCollection<ShopCardRow> Rows { get; } = [];
 
-    // ---- 戻ったときの一覧の位置（ユーザ判断 2026-09-28） ----
+    // ---- 戻ったときの一覧の位置（ユーザ判断） ----
     // 画面は開くたびに作り直すので、離れるときの位置は画面の履歴に預け、戻る・進むで開き直したときだけ当てる。
     // ナビから開いたときは預かりが無いので先頭から出る
 
@@ -335,7 +335,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 打った文字をショップ名（とサブドメイン）で探すか（ユーザ指示 2026-09-16：探す対象を選べるように）。
+    /// 打った文字をショップ名（とサブドメイン）で探すか（ユーザ指示：探す対象を選べるように）。
     /// 名前とメモの両方を切ると何も探せないので、最後の1つは外させない。
     /// </summary>
     public bool SearchNames
@@ -351,7 +351,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
         set => SetTarget(ref _searchMemos, value, other: _searchNames);
     }
 
-    /// <summary>星を付けたショップだけを出す（ユーザ指示 2026-09-16）。</summary>
+    /// <summary>星を付けたショップだけを出す（ユーザ指示）。</summary>
     public bool FavoritesOnly
     {
         get => _favoritesOnly;
@@ -365,7 +365,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 未読の更新がある商品を持つショップだけを出す（2026-10-02 のメモ7「ショップ一覧でも変更のあったものだけを使えるべき」）。
+    /// 未読の更新がある商品を持つショップだけを出す。
     /// 数え方はカードの「更新のあった商品が n 件」と同じ（<see cref="ShopSummary.UpdatedCount"/>）なので、
     /// 絞った後に並ぶのは、その札が出ているカードだけになる。ショップの中の同じチェックと意味を揃えてある
     /// </summary>
@@ -388,12 +388,12 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
     public bool HasUpdatedShops { get; private set; }
 
     /// <summary>
-    /// 対象のメニューの読み上げの名前に、今の対象を入れる（ユーザ指示 2026-09-16「対象がどちらかが常にわかるようにする必要がある」）。
+    /// 対象のメニューの読み上げの名前に、今の対象を入れる（ユーザ指示「対象がどちらかが常にわかるようにする必要がある」）。
     /// 見える所は <see cref="TargetsNote"/>。メニューを開かないと分からない形だと、メモで探しているつもりで名前だけを探していても気付けない。
     /// </summary>
     public string TargetsText => $"対象：{TargetNames}";
 
-    /// <summary>「対象 ▾」の横に小さく添える、今の対象（ユーザ判断 2026-11-19・案C。メニューを開かなくても読める）。</summary>
+    /// <summary>「対象 ▾」の横に小さく添える、今の対象（ユーザ判断・案C。メニューを開かなくても読める）。</summary>
     public string TargetsNote => TargetNames;
 
     /// <summary>探す欄の透かし（打つ前にも、何で探すかが読める）。</summary>
@@ -615,7 +615,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
 
     private void Rebuild()
     {
-        // 組み直すたびに、今の絞り込みと並べ替えを覚え直す（開き直したときに同じ形で出す・P5）
+        // 組み直すたびに、今の絞り込みと並べ替えを覚え直す（開き直したときに同じ形で出す）
         s_filterText = _filterText;
         s_searchNames = _searchNames;
         s_searchMemos = _searchMemos;
@@ -623,7 +623,7 @@ public sealed class ShopsViewModel : ViewModelBase, ILeavingScreen
         s_updatedOnly = _updatedOnly;
         s_sortLabel = _sort.Label;
 
-        // 検索画面と同じ書き方（-・"…"・OR・括弧）で読む（ユーザ判断 2026-09-28）
+        // 検索画面と同じ書き方（-・"…"・OR・括弧）で読む（ユーザ判断）
         var query = SearchQuery.Parse(_filterText);
 
         var matches = _all.Where(card =>

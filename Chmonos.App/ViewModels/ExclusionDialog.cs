@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定の「除外の解除…」の窓（open.md 132・ユーザ判断 2026-11-19）。除外の一覧の共通部品（<see cref="ExclusionListViewModel"/>）を窓に出す。
+/// 未確定の「除外の解除…」の窓（ユーザ判断）。除外の一覧の共通部品（<see cref="ExclusionListViewModel"/>）を窓に出す。
 /// 前の「外した n 件を戻す」は直前に外した物しか戻せず、前に外した物は設定の奥まで行かないと戻せなかった。
 /// </summary>
 public static class ExclusionDialog

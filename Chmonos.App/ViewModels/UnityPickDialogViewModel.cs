@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「Unityで選択」で、見つかった画像と unitypackage を木で選ぶ窓（ユーザ判断 2026-11-13：フォルダツリーにする形）。
+/// 「Unityで選択」で、見つかった画像と unitypackage を木で選ぶ窓（ユーザ判断：フォルダツリーにする形）。
 /// 候補が少ないときは今までの平らな窓（<see cref="ListChoice"/>）のまま。分け方は <see cref="UnityPickTree.IsFlat"/>。
 ///
 /// 木は字下げした平らな一覧で描く（フォルダビューの木と同じ作り）。WPF の TreeView はこのアプリに型が無く暗い表で既定の色のまま残り、

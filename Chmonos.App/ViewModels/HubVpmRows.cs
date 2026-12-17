@@ -3,7 +3,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 改変の画面のプロジェクトの右の欄の、VPM 1つの行（ユーザ判断 2026-11-12）。
+/// 改変の画面のプロジェクトの右の欄の、VPM 1つの行（ユーザ判断）。
 /// 今の版と「{日付}から」を出し、前の状態があれば三角で広げる。外したものは同じ形で薄く出す。
 /// </summary>
 public sealed class HubVpmRow : ViewModelBase

@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>送る候補の unitypackage 1件。**最初はチェックを付けない**（ユーザ判断 2026-09-13：本来は1つずつ押す類のもの）。</summary>
+/// <summary>送る候補の unitypackage 1件。**最初はチェックを付けない**（ユーザ判断：本来は1つずつ押す類のもの）。</summary>
 public sealed class PackageChoiceRow : ViewModelBase
 {
     private bool _isChecked;
@@ -13,7 +13,7 @@ public sealed class PackageChoiceRow : ViewModelBase
 
     /// <summary>
     /// この unitypackage を包んでいる手元のファイル。記録するときのハッシュと種類はここから取る。
-    /// 登録したフォルダの中の物は null（フォルダはハッシュも種類も持たない。メモ65-③）。
+    /// 登録したフォルダの中の物は null（フォルダはハッシュも種類も持たない）。
     /// </summary>
     public required LocalFileRecord? Owner { get; init; }
 
@@ -56,7 +56,7 @@ public sealed class PackageChoiceRow : ViewModelBase
 }
 
 /// <summary>
-/// 横に添えるもの（種類、無ければ zip の名前）が同じ塊。見出しで畳める（ユーザ指示 2026-09-13）。
+/// 横に添えるもの（種類、無ければ zip の名前）が同じ塊。見出しで畳める（ユーザ指示）。
 /// </summary>
 public sealed class PackageChoiceGroup : ViewModelBase
 {
@@ -81,7 +81,7 @@ public sealed class PackageChoiceGroup : ViewModelBase
     public string ExpandGlyph => IsExpanded ? "▾" : "▸";
 
     /// <summary>
-    /// 1件だけの塊は畳まず、見出しを出さずに行を直に見せる（ユーザ判断 2026-11-13「zipの中に一つのunitypackageしか入ってなかったら
+    /// 1件だけの塊は畳まず、見出しを出さずに行を直に見せる（ユーザ判断「zipの中に一つのunitypackageしか入ってなかったら
     /// 折り畳みにせずに直接選択できるようにして良いと思う」）。1件を畳んでも見渡せる物は増えず、見出しの行と押す手間だけが増える
     /// </summary>
     public bool IsSingle => Rows.Count == 1;
@@ -102,7 +102,7 @@ public sealed class PackageChoiceGroup : ViewModelBase
 /// <summary>
 /// 商品1つぶんの候補。どのファイルを使ったか記録が無く、送れる unitypackage が2つ以上あるときに選ばせる。
 ///
-/// **前は全部送っていた**ので、古い版の zip や、持っている別の種類まで Unity に入った（ユーザ指摘 2026-09-13）。
+/// **全部は送らない**。全部送ると、古い版の zip や、持っている別の種類まで Unity に入る（ユーザ指摘）。
 /// 並びは種類ごと（種類の分かる物を BOOTH の種類の順に）、種類の分からない物は zip ごと（手元のファイルの順）にまとめる。
 /// 手元のファイルに種類が付いていることはまず無い（本人のデータ 23 個中 0 個・友人のデータ 324 個中 0 個）ので、ほとんどは zip の名前で分かれる。
 /// 種類を名前から推して出すことはしない（外れても気付けない。案 B を採らなかった）。
@@ -133,12 +133,12 @@ public sealed class PackageChoiceSection : ViewModelBase
     /// <summary>
     /// 候補が2つ以上あるときだけ作る。1つなら選ぶまでもないので null（今までどおり聞かずに送る）。
     ///
-    /// **包みの一覧は item の要約から引く**（<see cref="UnityHandoff.PlacesOf(LocalFileRecord)"/>。2026-09-29）。前は商品の zip を1つずつ開いて
-    /// 数えていて、1GB 級の zip が HDD にあると窓が出るまで止まって見えた。要約が無い・欠けているときだけ zip を読むが、
+    /// **包みの一覧は item の要約から引く**（<see cref="UnityHandoff.PlacesOf(LocalFileRecord)"/>）。商品の zip を1つずつ開いて
+    /// 数えると、1GB 級の zip が HDD にあると窓が出るまで止まって見える。要約が無い・欠けているときだけ zip を読むが、
     /// それでも止まらないよう**画面のスレッドで呼ばない**（呼び手が裏へ出す）。
     /// </summary>
     /// <param name="displayOrder">
-    /// 設定の「ファイルの表示順」（ユーザ判断 2026-11-11）。商品ページの手元のファイルと同じ順で zip を並べる
+    /// 設定の「ファイルの表示順」（ユーザ判断）。商品ページの手元のファイルと同じ順で zip を並べる
     /// （同じ商品の中で、ページと窓でファイルの順が違うと探し直すことになる）。バリエーションの塊は BOOTH の種類の順のまま
     /// </param>
     public static PackageChoiceSection? Build(ItemRecord item, FileSort displayOrder)
@@ -175,7 +175,7 @@ public sealed class PackageChoiceSection : ViewModelBase
             fileOrder++;
         }
 
-        // 登録したフォルダの中の物（メモ65-③）。種類は分からないので、zip と同じくフォルダの名前で塊にし、zip の後に並べる
+        // 登録したフォルダの中の物。種類は分からないので、zip と同じくフォルダの名前で塊にし、zip の後に並べる
         foreach (var folder in item.Local.LocalFolders)
         {
             foreach (var place in UnityHandoff.PlacesOf(folder))
@@ -217,10 +217,10 @@ public sealed class PackageChoiceSection : ViewModelBase
 }
 
 /// <summary>
-/// 送る unitypackage を選ぶ窓。送り先の Unity を決めた後に出す（ユーザ指示 2026-09-13：複数開いていたときの選択の後）。
+/// 送る unitypackage を選ぶ窓。送り先の Unity を決めた後に出す（ユーザ指示：複数開いていたときの選択の後）。
 /// チェックした物は、いつもの連続送りの列に積む。
 ///
-/// **探す欄と「すべて選択」「選択を解除」を持つ**（ユーザ指示 2026-11-03）。1つの商品に unitypackage が何十と入っていると、
+/// **探す欄と「すべて選択」「選択を解除」を持つ**（ユーザ指示）。1つの商品に unitypackage が何十と入っていると、
 /// 目で探して1つずつ押すのでは選び切れない。「すべて選択」「選択を解除」は**見えている物だけ**に効く
 /// （探して絞った物をまとめて選ぶための物。見えない物まで変えると、絞った意味が無くなる）。
 /// </summary>
@@ -231,7 +231,7 @@ public sealed class PickPackagesDialogViewModel : ViewModelBase
 
     /// <param name="headingText">どこへ送るか（紐付けと違うプロジェクトへ送るときの断りも含めて呼ぶ側で作る）。</param>
     /// <param name="othersCount">選ぶまでもなく送る物の数（候補が1つの商品・ファイルを記録済みの使ったもの）。</param>
-    /// <param name="records">選んだ物を改変の使ったものとして記録するか（改変から送るとき・ユーザ判断 2026-09-13）。</param>
+    /// <param name="records">選んだ物を改変の使ったものとして記録するか（改変から送るとき・ユーザ判断）。</param>
     public PickPackagesDialogViewModel(
         string title,
         string headingText,
@@ -375,6 +375,6 @@ public sealed class PickPackagesDialogViewModel : ViewModelBase
 
     public bool CanCommit => CheckedCount + _othersCount > 0;
 
-    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`・E9）。</summary>
+    /// <summary>押せないときに、何が足りないかを書く（`ui-dialogs.md`）。</summary>
     public string CommitHint => CanCommit ? string.Empty : "送るものを1つ以上選んでください。";
 }

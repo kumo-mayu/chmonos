@@ -76,7 +76,7 @@ public sealed class DuplicateRowViewModel(
 {
     public string Label { get; } = group.Label;
 
-    // zip と展開したフォルダの組は、ReclaimableBytes が既に zip の大きさ（移せるのが zip だけ。ユーザ判断 2026-11-20）
+    // zip と展開したフォルダの組は、ReclaimableBytes が既に zip の大きさ（移せるのが zip だけ。ユーザ判断）
     public string ReclaimText { get; } = Core.Models.DisplayText.Size(group.ReclaimableBytes) + " 空きます";
 
     /// <summary>
@@ -109,7 +109,7 @@ public sealed class DuplicateRowViewModel(
 }
 
 /// <summary>
-/// 空けられる場所の1行（置き場所1つ）。押すと、その場所をエクスプローラで選んで開く（open.md 2026-11-18 のメモ）。
+/// 空けられる場所の1行（置き場所1つ）。押すと、その場所をエクスプローラで選んで開く。
 /// 消す前に場所を見に行けるようにするため。ごみ箱へ送る操作は別（ここには持たない）
 /// </summary>
 public sealed class DuplicatePlaceViewModel
@@ -189,7 +189,7 @@ public sealed class BacklogRowViewModel
 }
 
 /// <summary>
-/// 統計の欄を開いているか。画面は <c>Panels[shops]</c> のように欄の鍵で結ぶ（open.md 110）。
+/// 統計の欄を開いているか。画面は <c>Panels[shops]</c> のように欄の鍵で結ぶ。
 /// 覚えるのは起動の間ずっと居る <see cref="Services.StatsPanels"/>。ここは画面との橋渡しだけ
 /// </summary>
 public sealed class StatsPanelsViewModel(Services.StatsPanels memory)
@@ -212,7 +212,7 @@ public sealed class StatsTabRow
     public string AutomationId => $"StatsTab.{Key}";
 }
 
-/// <summary>期間の選び方の種類（ユーザ判断 2026-11-18・open.md 104）。</summary>
+/// <summary>期間の選び方の種類（ユーザ判断）。</summary>
 public enum StatsRangeKind
 {
     LastMonths,
@@ -255,7 +255,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     private readonly MainViewModel _main;
 
     /// <summary>
-    /// 離れたら読み込みを取り消す（既知 P8）。この画面は開くたびに作り直すので、離れた後の集計は誰も見ない。
+    /// 離れたら読み込みを取り消す。この画面は開くたびに作り直すので、離れた後の集計は誰も見ない。
     /// 全商品を読んで数えるので件数に比例して重く、離れた後も走り切って次の画面の読み込みとディスクを取り合っていた。読むだけなので止めてよい
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
@@ -283,7 +283,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         LoadAsync().Forget();
     }
 
-    // ---- 集計に含める範囲（ユーザ判断 2026-11-20）。値は設定に残し、切り替えると集計し直す ----
+    // ---- 集計に含める範囲（ユーザ判断）。値は設定に残し、切り替えると集計し直す ----
 
     private bool _includeHidden;
     private bool _includeAdult;
@@ -344,7 +344,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>欄を開いているか（次の起動まで覚える）。</summary>
     public StatsPanelsViewModel Panels { get; }
 
-    // ---- タブ（2026-12-11・UI/UX 改善 §6：1枚の縦長の画面と、期間の効く欄・効かない欄が混ざっていたのを3つに分けた） ----
+    // ---- タブ（UI/UX 改善 §6：1枚の縦長の画面と、期間の効く欄・効かない欄が混ざっていたのを3つに分けた） ----
 
     private static readonly (string Key, string Label)[] s_tabs =
     [
@@ -391,7 +391,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     public void OnLeaving() => _leaving.Cancel();
 
     /// <summary>
-    /// 期間の選び方（ユーザ判断 2026-11-18・open.md 104）。既定は前と同じ直近12ヶ月。
+    /// 期間の選び方（ユーザ判断）。既定は直近12ヶ月。
     /// 「全期間」は前の「全期間・年別」：棒の並べ方は期間の長さで決めるので「年別」は付けない
     /// </summary>
     public static IReadOnlyList<StatsRangeOption> Ranges { get; } =
@@ -421,7 +421,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }
     }
 
-    // ---- 期間（open.md 104） ----
+    // ---- 期間 ----
 
     private readonly DateOnly _today;
     private StatsSource? _source;
@@ -517,7 +517,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         _ => null,
     };
 
-    /// <summary>期間で変わる欄の見出しの横に出す、その欄が見ている期間（ユーザ判断 2026-11-18：どの期間を見ているか分かるように）</summary>
+    /// <summary>期間で変わる欄の見出しの横に出す、その欄が見ている期間（ユーザ判断：どの期間を見ているか分かるように）</summary>
     public string PeriodText => SelectedRange is { } range ? StatsPeriods.Label(range) : "全期間";
 
     /// <summary>
@@ -529,7 +529,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     public bool HasPeriodNote => PeriodNote.Length > 0;
 
-    // タイルの2行目：期間の値（ユーザ判断 2026-11-18：所持・支出・ショップ数は合計と期間の両方を常に出す）
+    // タイルの2行目：期間の値（ユーザ判断：所持・支出・ショップ数は合計と期間の両方を常に出す）
 
     public string PeriodOwnedText => $"{PeriodText} {Period?.OwnedCount ?? 0:N0}";
 
@@ -588,7 +588,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }, TaskScheduler.Default);
     }
 
-    /// <summary>期間で変わる欄（open.md 104 の分け方）を組み直す</summary>
+    /// <summary>期間で変わる欄を組み直す</summary>
     private void RebuildPeriodPanels()
     {
         RebuildChart();
@@ -653,7 +653,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     public ObservableCollection<StatsRowViewModel> UserTagCounts { get; } = [];
 
-    /// <summary>ユーザータグの欄に先に出す件数。小分類は大分類より数が多く、全部並べると縦に伸びるため（ユーザ判断 2026-11-20）。</summary>
+    /// <summary>ユーザータグの欄に先に出す件数。小分類は大分類より数が多く、全部並べると縦に伸びるため（ユーザ判断）。</summary>
     internal const int UserTagCollapsedRows = 10;
 
     private bool _userTagsBySub;
@@ -794,7 +794,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>
     /// ギフトで貰った額（定価の合計）。自分が払った額ではないので累計支出には混ぜず、別のタイルにする
-    /// （貰った行の <c>Price</c> は定価。open.md 2026-11-18 のメモ）。
+    /// （貰った行の <c>Price</c> は定価）。
     /// </summary>
     public string GiftedText => $"¥{_snapshot?.GiftedValueYen ?? 0:N0}";
 
@@ -830,8 +830,8 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     /// **合計だけでは触る場所が分からない**ので、組ごとに出す。
     /// </summary>
     /// <remarks>
-    /// 集計1回につき1度だけ作る。前は読まれるたびに行を作り直していて、<see cref="HasDuplicates"/>・見出し・一覧の結び付けが
-    /// それぞれ読むので、1回の表示で3回以上作り、一覧は毎回別の行（＝部品の作り直し）になっていた
+    /// 集計1回につき1度だけ作る。読まれるたびに作り直すと、<see cref="HasDuplicates"/>・見出し・一覧の結び付けが
+    /// それぞれ読むので、1回の表示で3回以上作り、一覧は毎回別の行（＝部品の作り直し）になる
     /// </remarks>
     public IReadOnlyList<DuplicateRowViewModel> Duplicates
     {
@@ -912,7 +912,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     public bool HasBacklog => Backlog.Count > 0;
 
     /// <summary>
-    /// 今の集計を取り消して、全商品から読み直す（上の帯の ↺。ユーザ案 2026-11-18）。
+    /// 今の集計を取り消して、全商品から読み直す（上の帯の ↺。ユーザ案）。
     /// 集計は画面を作った時に1回だけなので、取り込みや編集の後に見るには別の画面へ行って戻るしか無かった。
     /// 期間・開いている欄はそのまま
     /// </summary>
@@ -950,10 +950,10 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     private async Task LoadCoreAsync(CancellationToken token, StatsSource? reuse = null)
     {
-        // アバターの欄は検索と同じ設定で、持っていないバリエーションの分を外す（open.md 106）
+        // アバターの欄は検索と同じ設定で、持っていないバリエーションの分を外す
         var useDetected = _services.Settings.UseDetectedVariationTargets;
         var scope = Scope;
-        // 全商品は1回だけ読み、期間を替えるたびには読み直さない（open.md 104）。期間の集計も読み込みと同じ裏で済ませる
+        // 全商品は1回だけ読み、期間を替えるたびには読み直さない。期間の集計も読み込みと同じ裏で済ませる
         var range = SelectedRange;
         var option = _range;
         var version = _periodVersion;
@@ -1086,10 +1086,10 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         => new(int.Parse(key[..4], System.Globalization.CultureInfo.InvariantCulture), int.Parse(key[5..], System.Globalization.CultureInfo.InvariantCulture), 1);
 
     /// <summary>
-    /// 期間の月（24ヶ月まで）か年を、買っていない月・年も0円として並べる（並べ方は期間の長さで決める・open.md 104）。
+    /// 期間の月（24ヶ月まで）か年を、買っていない月・年も0円として並べる（並べ方は期間の長さで決める）。
     ///
     /// 集計は「最初に買った月から最後に買った月まで」しか持たないので、そこから切るだけだと、
-    /// 12ヶ月を選んでいても買った月が1つなら棒が1本だけ浮き、どの時期なのかも読めなかった（点検 2026-09-23）。
+    /// 12ヶ月を選んでいても買った月が1つなら棒が1本だけ浮き、どの時期なのかも読めない。
     /// 期間の目盛りは常に全部出す。棒の値は期間で絞った集計から取るので、年の途中で切った期間でも外の月は混ざらない。
     ///
     /// 軸の月は「09」だけでは年が分からないので、左端と1月の下に年を添える。全部に年を付けると、
@@ -1161,7 +1161,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 持っているアバターだけを出すか（ユーザ判断 2026-11-20）。前の「所有アバターに着られるもの」の欄をこの欄に合わせた。
+    /// 持っているアバターだけを出すか（ユーザ判断）。前の「所有アバターに着られるもの」の欄をこの欄に合わせた。
     /// 画面を出ると戻る（既定は全アバター）。「対応アバター未設定」の行は、全アバターの時だけ出す
     /// </summary>
     public bool OwnedAvatarsOnly
@@ -1269,13 +1269,13 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 同じ中身のファイルの1か所を、確かめの窓を出してからごみ箱へ送る（ユーザ判断 2026-11-20：設定の画面の削除と同じ確かめ方。既定はやめる）。
+    /// 同じ中身のファイルの1か所を、確かめの窓を出してからごみ箱へ送る（ユーザ判断：設定の画面の削除と同じ確かめ方。既定はやめる）。
     /// 送る直前に Core が、同じ中身のほかのファイルが今も在るかを確かめ直す（この一覧は集計した時の写し）。
     /// 送れたら記録の場所を見回り、集計を読み直す
     /// </summary>
     internal async Task RemovePlaceAsync(DuplicateGroup group, DuplicatePlace place)
     {
-        // zip と展開したフォルダの組は、zip だけを送る（展開したフォルダには触らない。ユーザ判断 2026-11-20）
+        // zip と展開したフォルダの組は、zip だけを送る（展開したフォルダには触らない。ユーザ判断）
         var isArchive = group.Kind == DuplicateKind.ArchiveAndUnpacked;
         if (!isArchive && group.Hash is null)
         {
@@ -1388,7 +1388,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// ショップの欄に出す上位の数。前は支出順8・商品数順10の2つの欄で、1つにまとめたので多い方にそろえた（open.md 107）。
+    /// ショップの欄に出す上位の数。支出順・商品数順で共通の数（多い方の10にそろえてある）。
     /// 全部は出さない：ショップの数だけ縦に伸び、全部を見るならナビの「ショップ」がある
     /// </summary>
     public const int ShopRows = 10;
@@ -1426,7 +1426,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// ショップの欄（open.md 107）。選んだ物の順に上位 <see cref="ShopRows"/> 件。右端は選んだ値、その後ろにほかの1つを小さく添える。
+    /// ショップの欄。選んだ物の順に上位 <see cref="ShopRows"/> 件。右端は選んだ値、その後ろにほかの1つを小さく添える。
     /// 行はどれもショップの画面へ
     /// </summary>
     private void RebuildShops()
@@ -1468,7 +1468,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 属性の分布の区切りの幅（5・10・20。open.md 112）。全部の属性に同じ幅を当てる。
+    /// 属性の分布の区切りの幅（5・10・20）。全部の属性に同じ幅を当てる。
     /// アプリを閉じるまで覚える（統計は開くたびに作り直すので、起動の間ずっと居る <see cref="Services.StatsPanels"/> に持つ）
     /// </summary>
     private int AttributeBarWidthCore
@@ -1608,7 +1608,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }
 
         // 金額の記録が無い商品を、編集の画面の順に積んで開く（検索の選択の帯の「まとめて編集する」と同じ口）。
-        // 「容量・整理」のタブは全期間で数えるので、期間に関係なく全部（2026-12-11 に支出の上の帯のボタンからここへ移した）。
+        // 「容量・整理」のタブは全期間で数えるので、期間に関係なく全部。
         // 数えている物は、無料・貰った物だけの商品も含む（0円と未入力は編集画面の空欄が 0 で記録されるため見分けられない）
         if (_snapshot.UnpricedItemIds is { Count: > 0 } unpriced)
         {
@@ -1629,8 +1629,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 見つからないファイルは、検索の条件「見つからないファイル」で開く（ユーザ判断 2026-11-18：検索に条件ができたので変えた。
-    /// 2026-09-16 はその条件が無く、フォルダビューで見る事にしていた）。検索の画面なら、何が入ったかを見てから編集へ送れる
+    /// 見つからないファイルは、検索の条件「見つからないファイル」で開く（ユーザ判断）。検索の画面なら、何が入ったかを見てから編集へ送れる
     /// </summary>
     private void ShowMissing()
     {
@@ -1675,7 +1674,7 @@ public sealed class AttributeBarViewModel
     public required string Tooltip { get; init; }
 }
 
-/// <summary>属性1軸の分布1行。分け方（幅）は統計の画面で選ぶ（open.md 112）。</summary>
+/// <summary>属性1軸の分布1行。分け方（幅）は統計の画面で選ぶ。</summary>
 public sealed class AttributeDistributionRowViewModel
 {
     public AttributeDistributionRowViewModel(StatsAttributeDistribution distribution, int width)

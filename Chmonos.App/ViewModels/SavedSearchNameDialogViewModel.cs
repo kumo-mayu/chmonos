@@ -4,7 +4,7 @@ namespace Chmonos.App.ViewModels;
 /// 保存した検索の小窓（今の検索を保存・条件を上書き・名前を変更・フォルダ）。
 /// 名前は新しく名付ける物なので候補は付けず、今ある名前と同じなら欄の下に「既にあります」と出して保存を押せなくする
 /// （`.claude/rules/screen-and-wording.md`「新しく名付けて作る欄には付けない」）。
-/// 保存と上書きでは、検索文字列・表示順・カードかリストかを含めるかをチェックで選ぶ（ユーザ判断 2026-11-27・案1）
+/// 保存と上書きでは、検索文字列・表示順・カードかリストかを含めるかをチェックで選ぶ（ユーザ判断・案1）
 /// </summary>
 public sealed class SavedSearchNameDialogViewModel : ViewModelBase
 {
@@ -30,13 +30,13 @@ public sealed class SavedSearchNameDialogViewModel : ViewModelBase
         Save,
         Rename,
 
-        /// <summary>新しいフォルダを名付けて、そこへ移す（2026-11-27）。今あるフォルダの名前は「既にあります」（今あるフォルダはメニューから選ぶ）</summary>
+        /// <summary>新しいフォルダを名付けて、そこへ移す。今あるフォルダの名前は「既にあります」（今あるフォルダはメニューから選ぶ）</summary>
         NewFolder,
 
         /// <summary>フォルダの名前を変更（中身をまとめて移す）。</summary>
         RenameFolder,
 
-        /// <summary>条件を上書き（名前は変えない。含める物を選んで、前の内容を消して書く・2026-11-27）。</summary>
+        /// <summary>条件を上書き（名前は変えない。含める物を選んで、前の内容を消して書く）。</summary>
         Overwrite,
     }
 
@@ -62,17 +62,17 @@ public sealed class SavedSearchNameDialogViewModel : ViewModelBase
     /// <summary>名前の欄を出すか（上書きは名前を変えない）。</summary>
     public bool ShowsName => For != Purpose.Overwrite;
 
-    /// <summary>上書きの窓の本文（何が起きるか・取り返しがつかないこと・D4）。</summary>
+    /// <summary>上書きの窓の本文（何が起きるか・取り返しがつかないこと）。</summary>
     public string? Message => For == Purpose.Overwrite ? $"「{_name}」の条件を上書きします。上書きすると、前の内容には戻せません。" : null;
 
     public bool HasMessage => Message is not null;
 
     /// <summary>
-    /// 取り返しのつかない上書きは、Enter で押さない（既定をキャンセル側に倒す・D4）。ほかは Enter で決める
+    /// 取り返しのつかない上書きは、Enter で押さない（既定をキャンセル側に倒す）。ほかは Enter で決める
     /// </summary>
     public bool CommitIsDefault => For != Purpose.Overwrite;
 
-    /// <summary>何が起きるか（保存・新しいフォルダ）・取り返しがつくか（名前の変更・D4）。</summary>
+    /// <summary>何が起きるか（保存・新しいフォルダ）・取り返しがつくか（名前の変更）。</summary>
     public string Note => For switch
     {
         Purpose.Save or Purpose.Overwrite => "条件と「対象」「オプション」は、いつも保存されます。",

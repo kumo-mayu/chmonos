@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 条件「保存した検索」（ユーザ判断 2026-11-27・`docs/spec/search-saved.md`「条件にする・フォルダ」）。
+/// 条件「保存した検索」（ユーザ判断・`docs/spec/search-saved.md`「条件にする・フォルダ」）。
 /// 照らす中身は Core の <see cref="SavedSearchCondition"/>（API と同じ）。ここは名前と「検索文字列も使う」を持ち、元の状態（無い・輪）を言うだけ。
 /// 名前はメニューで選んで足すときに決まり、欄では替えない（別の保存した検索にするときは足し直す）
 /// </summary>
@@ -24,7 +24,7 @@ public sealed class SavedSearchModule : SearchModule
     public string Description => $"「{_name}」に当てはまる商品";
 
     /// <summary>
-    /// 元の検索文字列も照らすか（チェック「検索文字列も使う」・ユーザ判断 2026-11-27 案2）。既定は入で、呼び出した結果と同じになる
+    /// 元の検索文字列も照らすか（チェック「検索文字列も使う」・ユーザ判断 案2）。既定は入で、呼び出した結果と同じになる
     /// </summary>
     public bool UseText
     {

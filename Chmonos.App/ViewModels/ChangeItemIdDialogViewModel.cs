@@ -137,7 +137,7 @@ public sealed partial class ChangeItemIdDialogViewModel : ViewModelBase
     public bool HasPlan => Plan is not null;
 
     /// <summary>
-    /// 押せないときに、何が足りないかを書く（`ui-dialogs.md`・E9）。
+    /// 押せないときに、何が足りないかを書く（`ui-dialogs.md`）。
     /// **下見を見ないと押せない**のがこの窓の要で、そこが出ていないと塞がれた理由が分からない。
     /// </summary>
     public string CommitHint => HasPlan
@@ -174,7 +174,7 @@ public sealed partial class ChangeItemIdDialogViewModel : ViewModelBase
 
     /// <summary>
     /// 届かなかっただけのときは「見つからない」と言わない。移せば商品情報は次の取得で取りに行くので、
-    /// 「取得できません」と言うと事実と違う（点検 2026-09-29・19）
+    /// 「取得できません」と言うと事実と違う
     /// </summary>
     public string NotOnBoothText => Plan?.TargetOnBooth == ItemIdTargetStatus.Unknown
         ? "BOOTHにつながらず、確認できませんでした。このまま移すと、商品情報は後で取得します。"

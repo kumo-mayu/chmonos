@@ -6,12 +6,12 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 使おうとして見たファイルの在る・無いを、記録の「見つからなくなった日時」へ渡す（ユーザ判断 2026-10-04）。
+/// 使おうとして見たファイルの在る・無いを、記録の「見つからなくなった日時」へ渡す（ユーザ判断）。
 /// 商品ページ・開く・一時的に展開する・Unityへ送るが、どれも同じここを通る。
 /// </summary>
 /// <remarks>
-/// 前は商品ページだけがその場でディスクを見て「見つかりません」を出し、記録は書かなかったので、
-/// 同じ商品がカードの印・検索の条件・統計に出ず、画面どうしで食い違っていた。
+/// 商品ページだけがその場でディスクを見て「見つかりません」を出し、記録は書かないと、
+/// 同じ商品がカードの印・検索の条件・統計に出ず、画面どうしで食い違う。
 /// 書くのは <see cref="UiCommand.NoteFilePresence"/>（画面からの書き込みは命令1本）。記録と同じなら命令も出さない
 /// （商品ページを開くたびに書き込みの門を叩かない）。
 /// </remarks>
@@ -24,7 +24,7 @@ internal static class FilePresenceNotes
 
     /// <summary>
     /// <see cref="Look(IReadOnlyList{LocalFileRecord}, Func{string, string}, VolumeSnapshot?)"/> と同じ。読み替えはファイルごとに、
-    /// 記録が持つディスクの通し番号で決める（<see cref="VolumeTable.CurrentOf(LocalFileRecord, string)"/>・点検の3）。
+    /// 記録が持つディスクの通し番号で決める（<see cref="VolumeTable.CurrentOf(LocalFileRecord, string)"/>）。
     /// </summary>
     public static IReadOnlyList<FileSighting> Look(
         IReadOnlyList<LocalFileRecord> files, Func<LocalFileRecord, string, string> remap, VolumeSnapshot? volumes = null)
@@ -38,7 +38,7 @@ internal static class FilePresenceNotes
     /// **見るのは読み替えた後の場所**（フォルダビュー・検索と同じ答えにする。読み替えないと、ドライブ文字が変わった商品だけ
     /// 「取り外しているドライブ」と出て開けなかった。file-lifecycle.md「気になった所」2）。
     /// 返す見た結果の場所は記録のまま（書く側が、見てから書くまでに場所が変わっていないかを記録と突き合わせるため）。
-    /// 控えた文字に別のディスクが来ていれば「取り外しているドライブ」と同じに見る（日時を付けない。2026-10-05・点検の2）。
+    /// 控えた文字に別のディスクが来ていれば「取り外しているドライブ」と同じに見る（日時を付けない）。
     /// 比べるのは記録の文字の控えと、見る文字の今の番号（読み替えた先は控えた番号のディスクなので、別とは見ない）。
     /// </summary>
     public static IReadOnlyList<FileSighting> Look(
@@ -54,7 +54,7 @@ internal static class FilePresenceNotes
     /// <remarks>
     /// 書けなくても使う操作は止めない（記録は印のためで、開く・送るの成否には関わらない）。失敗はログにだけ残す。
     /// </remarks>
-    /// <param name="origin">誰の頼みか（外から使う API の「Unity へ送る」は API。人の操作の優先度を掛けず、ログにも API と残す。点検37）。</param>
+    /// <param name="origin">誰の頼みか（外から使う API の「Unity へ送る」は API。人の操作の優先度を掛けず、ログにも API と残す）。</param>
     public static async Task<ItemRecord?> NoteAsync(
         AppServiceContainer services, ItemRecord item, IReadOnlyList<FileSighting> sightings, CommandOrigin origin = CommandOrigin.App)
     {
@@ -82,8 +82,8 @@ internal static class FilePresenceNotes
 
     /// <summary>
     /// Unity へ送った列のうち、**本当に送れなかった**物の zip を見直して記録へ（検索の複数選択・改変の画面・「Unityで選択」の道。
-    /// 商品ページの1件の送り方と同じく、「無い」を記録に残す。前は商品ページと検索のカードの1件だけが書き、
-    /// 同じ zip が無いのに、こちらの道で送ると印にも条件にも出なかった。file-lifecycle.md「気になった所」17）。
+    /// 商品ページの1件の送り方と同じく、「無い」を記録に残す。この道でも書かないと、
+    /// 同じ zip が無いのに、送っても印にも条件にも出ない（file-lifecycle.md）。
     /// 人が止めた分は、zip の有無と関わらないので見ない。見て在れば何も書かない（理由の文では見分けない）。
     /// </summary>
     /// <param name="sent">送った列（どの商品の包みか）。</param>

@@ -4,11 +4,11 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「隠したもの」の画面（ナビの「管理」。ユーザ判断 2026-12-11：設定から外して独立した画面にする。Gemini の画面のレビュー S2）。
+/// 「隠したもの」の画面（ナビの「管理」。ユーザ判断：設定から外して独立した画面にする）。
 /// 非表示にした商品・管理対象から除外したファイル・商品から外したファイルを並べ、ここから元に戻す。
 /// 書く命令は前の設定の節と同じ（非表示の解除は <see cref="Core.Commands.UiCommand.UnhideItem"/>、除外と外したファイルは除外の一覧の共通部品）。
 /// <para>
-/// 非表示にした商品は、検索と同じカード・リストで出す（ユーザ判断 2026-11-18・案A）。カードの右クリックの宛先（<see cref="IItemCardHost"/>）はこの画面。
+/// 非表示にした商品は、検索と同じカード・リストで出す（ユーザ判断・案A）。カードの右クリックの宛先（<see cref="IItemCardHost"/>）はこの画面。
 /// 書く命令は検索画面と同じ物を借り、「非表示にする」の所だけ「非表示を解除」に替える。
 /// </para>
 /// </summary>
@@ -73,7 +73,7 @@ public sealed class HiddenViewModel : ViewModelBase, IItemCardHost, ILeavingScre
 
     public RelayCommand ShowListCommand => _showList ??= new RelayCommand(() => HiddenItemView.Set(true));
 
-    // ---- 除外したファイルと商品から外したファイル（open.md 171・ユーザ判断 2026-11-19） ----
+    // ---- 除外したファイルと商品から外したファイル（ユーザ判断） ----
     // どちらも除外の一覧の共通部品（ExclusionListViewModel）で、三角で畳み、既定は閉じ、見出しに件数を出す。
     // 開くまで行を作らない（除外は上限なく溜まる。5,000 件で設定を開くたびに 7 秒余り止まった。large-files-2026-09-30.md）
 
@@ -92,7 +92,7 @@ public sealed class HiddenViewModel : ViewModelBase, IItemCardHost, ILeavingScre
     private ExclusionListViewModel MakeDetachedList()
     {
         // 開閉の値を入れるのは作る時だけ。読み直すたびに入れると、探して見た目だけで開けた一覧（行を作る印は部品が立てる）が、
-        // 1件戻した後の読み直しで畳んだ時の値へ戻り、残りの行が消えた（Codex 点検 2026-12-01 の 8）
+        // 1件戻した後の読み直しで畳んだ時の値へ戻り、残りの行が消えた
         var list = ExclusionLifting.ForDetached(_services, LoadAsync);
         list.IsActive = s_detachedExpanded;
         return list;
@@ -228,7 +228,7 @@ public sealed class HiddenViewModel : ViewModelBase, IItemCardHost, ILeavingScre
     // ---- カードの操作（検索画面と同じ・IItemCardHost） ----
 
     /// <summary>
-    /// 商品ページへ移る直前。戻ったときに流した位置を戻すため、画面へ今の位置を覚えさせる（open.md 50）。
+    /// 商品ページへ移る直前。戻ったときに流した位置を戻すため、画面へ今の位置を覚えさせる。
     /// この画面は開くたびに作り直されるので、位置はアプリを閉じるまで持つ静的な値に置く
     /// </summary>
     public event Action? OpeningItem;
