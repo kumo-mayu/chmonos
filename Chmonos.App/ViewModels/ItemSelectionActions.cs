@@ -19,7 +19,8 @@ internal static class ItemSelectionActions
         IReadOnlyList<ItemCardViewModel> cards,
         Action<bool> setSending,
         Action<string> setQueueText,
-        Action<ItemRecord>? presenceChanged = null)
+        Action<ItemRecord>? presenceChanged = null,
+        Action<string>? resultLine = null)
     {
         const string title = "Unityへ送る";
 
@@ -177,7 +178,7 @@ internal static class ItemSelectionActions
             // 止めたときは、1件ずつ理由を並べない（全部同じ理由なので読む物が増えるだけ。E7）
             if (onlyStopped)
             {
-                UnitySendNotice.Result(services, shown, title);
+                UnitySendNotice.Result(services, shown, title, resultLine);
             }
             else
             {

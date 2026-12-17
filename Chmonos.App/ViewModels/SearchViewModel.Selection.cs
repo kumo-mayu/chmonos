@@ -33,6 +33,11 @@ public sealed partial class SearchViewModel
         {
             if (SetField(ref _isSendingToUnity, value))
             {
+                if (value)
+                {
+                    ClearSendResult();
+                }
+
                 OnPropertyChanged(nameof(ShowsSelectionBar));
                 RelayCommand.RaiseCanExecuteChanged();
             }
@@ -64,10 +69,32 @@ public sealed partial class SearchViewModel
     /// </summary>
     internal UnitySendUi SendUi => _sendUi ??= new UnitySendUi(
         sending => IsSendingToUnity = sending,
-        text => UnityQueueText = text);
+        text => UnityQueueText = text,
+        ShowSendResult);
 
-    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間と、BOOTH から取得し直している間（止める口を残す）。</summary>
-    public bool ShowsSelectionBar => HasSelection || IsSendingToUnity || Bulk.IsRefreshing;
+    /// <summary>
+    /// Unity へ送れた・止めた結果の1行（点検 S18）。カードの右クリックには行が無く、送れた事も窓で言っていた。
+    /// 次に送り始める・選び直すまで残す（Unity から戻って読むので、すぐには消さない）。送れなかった事は窓のまま
+    /// </summary>
+    public AreaNotice SendResult { get; } = new();
+
+    private void ShowSendResult(string text)
+    {
+        SendResult.Show(text);
+        OnPropertyChanged(nameof(ShowsSelectionBar));
+    }
+
+    private void ClearSendResult()
+    {
+        if (SendResult.HasText)
+        {
+            SendResult.Clear();
+            OnPropertyChanged(nameof(ShowsSelectionBar));
+        }
+    }
+
+    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間・送った結果がある間と、BOOTH から取得し直している間（止める口を残す）。</summary>
+    public bool ShowsSelectionBar => HasSelection || IsSendingToUnity || SendResult.HasText || Bulk.IsRefreshing;
 
     /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（ユーザ判断。3つの画面で共通の中身）。</summary>
     public SelectionBulkActions Bulk => _bulk ??= new SelectionBulkActions(
@@ -88,7 +115,7 @@ public sealed partial class SearchViewModel
     /// <remarks>中身はフォルダビューの右側と共通（<see cref="ItemSelectionActions"/>）。</remarks>
     private Task SendSelectionToUnityAsync()
         => ItemSelectionActions.SendToUnityAsync(
-            _services, SelectedCards(), sending => IsSendingToUnity = sending, text => UnityQueueText = text, NoteItemChanged);
+            _services, SelectedCards(), sending => IsSendingToUnity = sending, text => UnityQueueText = text, NoteItemChanged, ShowSendResult);
 
     /// <summary>選んだカード。表示中の並びを先に、絞り込みを変えて見えなくなった物を後に。</summary>
     private List<ItemCardViewModel> SelectedCards()
@@ -148,6 +175,7 @@ public sealed partial class SearchViewModel
             return;
         }
 
+        ClearSendResult();
         OnPropertyChanged(nameof(SelectedCount));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasSelectedUpdates));

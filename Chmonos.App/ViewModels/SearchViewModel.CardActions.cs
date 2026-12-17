@@ -183,7 +183,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// Unity へ送った結果を言う。送れたことは設定しだいで Windows の通知にする（<see cref="UnitySendNotice"/>）。
+    /// Unity へ送った結果を言う。送れたことは帯の結果の1行か、設定しだいで Windows の通知にする（<see cref="UnitySendNotice"/>）。
     /// 送れなかったことは <see cref="Tell"/> と同じく窓で言う。
     /// </summary>
     private void TellSent(string title, string text, bool failed)
@@ -194,7 +194,7 @@ public sealed partial class SearchViewModel
             return;
         }
 
-        UnitySendNotice.Result(_services, text, title);
+        UnitySendNotice.Result(_services, text, title, ShowSendResult);
     }
 
     /// <summary>

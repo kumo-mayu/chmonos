@@ -77,6 +77,32 @@ public class UnitySendNoticeTests
     });
 
     /// <summary>
+    /// 結果の1行を持つ画面（検索の帯）は、「ウィンドウ」の設定なら窓でなく1行に出す（点検 S18）。
+    /// 通知の設定と、知らせない設定はそのまま
+    /// </summary>
+    [Theory]
+    [InlineData(true, false, "line")]
+    [InlineData(true, true, "toast")]
+    [InlineData(false, false, "none")]
+    public Task 結果の1行を持つ画面では_ウィンドウの設定なら1行に出す(bool notify, bool toast, string expected) => TestApp.Run(async app =>
+    {
+        await app.ChangeSettingsAsync(settings => settings with { NotifyUnitySendResult = notify, UnitySendResultToast = toast });
+        await app.StartAsync();
+        var lines = new List<string>();
+
+        UnitySendNotice.Result(app.Services, "2 件をUnityへ順に送りました。", "Unityへ順に送る", lines.Add);
+
+        var actual = (lines.Count, app.Notices.Count, app.Toasts.Count) switch
+        {
+            (1, 0, 0) => "line",
+            (0, 0, 1) => "toast",
+            (0, 0, 0) => "none",
+            var other => $"1行 {other.Item1}・窓 {other.Item2}・通知 {other.Item3}",
+        };
+        Assert.Equal(expected, actual);
+    });
+
+    /// <summary>
     /// 前の版の settings.json（3つの欄が無く、古い欄だけ）を読み替える。入れていた人は「確認しない」「Windowsの通知」、
     /// 入れていなかった人は「確認する」「ウィンドウ」。どちらも結果は知らせる（使う人の今の動きを変えない）。
     /// </summary>

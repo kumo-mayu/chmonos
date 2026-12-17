@@ -18,16 +18,20 @@ internal sealed class UnitySendUi
 
     /// <param name="setSending">送っている間だけ true。中止のボタンと二重送信の止めに使う。</param>
     /// <param name="setText">進み具合の1行。空文字で消す。</param>
-    public UnitySendUi(Action<bool> setSending, Action<string> setText)
+    /// <param name="resultLine">送れた・止めたの結果を出す1行。持たない画面は null（結果は窓か通知）。</param>
+    public UnitySendUi(Action<bool> setSending, Action<string> setText, Action<string>? resultLine = null)
     {
         SetSending = setSending;
         _setText = setText;
+        ResultLine = resultLine;
 
         // Progress は作ったスレッドの文脈に戻す。画面を持つ側で作られるので、ここで1回だけ作る
         Progress = new Progress<UnityQueueProgress>(report => _setText(report.Text));
     }
 
     public Action<bool> SetSending { get; }
+
+    public Action<string>? ResultLine { get; }
 
     public IProgress<UnityQueueProgress> Progress { get; }
 

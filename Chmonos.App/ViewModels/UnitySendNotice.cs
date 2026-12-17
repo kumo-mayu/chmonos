@@ -24,8 +24,10 @@ internal static class UnitySendNotice
     /// <summary>
     /// 送れた・止めたの結果。知らせない設定なら何も出さない（主の窓も Unity の手前へ戻さない）。
     /// Windows の通知の設定なら通知で言い、出せなかったら窓で言う（知らせると決めた結果を黙って捨てない）。
+    /// 「ウィンドウ」の設定でも、結果の1行を持つ画面（検索）はその1行に出す（成功は1行・原則案6。ユーザ判断 2026-12-17）。
     /// </summary>
-    public static void Result(AppServiceContainer services, string text, string title)
+    /// <param name="line">結果の1行。持たない画面は null（窓で言う）。</param>
+    public static void Result(AppServiceContainer services, string text, string title, Action<string>? line = null)
     {
         var settings = services.Settings;
         if (!settings.NotifiesUnitySendResult)
@@ -35,6 +37,12 @@ internal static class UnitySendNotice
 
         if (settings.UnitySendResultByToast && WindowsToast.Show(title, text))
         {
+            return;
+        }
+
+        if (line is not null)
+        {
+            line(text);
             return;
         }
 

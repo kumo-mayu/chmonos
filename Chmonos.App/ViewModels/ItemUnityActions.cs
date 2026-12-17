@@ -106,7 +106,7 @@ internal static class ItemUnityActions
         }
         else
         {
-            UnitySendNotice.Result(services, text, title);
+            UnitySendNotice.Result(services, text, title, ui?.ResultLine);
         }
     }
 
@@ -175,7 +175,7 @@ internal static class ItemUnityActions
             }
             else
             {
-                UnitySendNotice.Result(services, note, title);
+                UnitySendNotice.Result(services, note, title, ui?.ResultLine);
             }
         }
 
@@ -189,7 +189,7 @@ internal static class ItemUnityActions
             }
             else
             {
-                UnitySendNotice.Result(services, stopped, title);
+                UnitySendNotice.Result(services, stopped, title, ui?.ResultLine);
             }
         }
     }

@@ -134,6 +134,24 @@ public sealed class CardKeySelectionTests
         Assert.Equal([20], SelectedIndexes(cards));
     });
 
+    /// <summary>Unity へ送った結果の1行（点検 S18）は、選んでいなくても帯ごと残し、次に選び直すと消す。</summary>
+    [Fact]
+    public Task 送った結果の1行は帯ごと残り_選び直すと消える() => TestApp.Run(async app =>
+    {
+        var search = await SearchWithAsync(app, 4);
+        var cards = search.ListItems;
+
+        search.SendUi.ResultLine!("1 件をUnityへ送りました。");
+        Assert.True(search.ShowsSelectionBar);
+        Assert.Equal("1 件をUnityへ送りました。", search.SendResult.Text);
+        Assert.False(search.SendResult.IsWarning);
+
+        search.SelectByClick(cards[1], control: true, shift: false);
+        Assert.False(search.SendResult.HasText);
+        search.SelectByClick(cards[1], control: true, shift: false);
+        Assert.False(search.ShowsSelectionBar);
+    });
+
     [Fact]
     public Task CtrlShiftAは全部外して帯を消し_起点も忘れる_選んでいなければ譲る() => TestApp.Run(async app =>
     {

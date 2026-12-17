@@ -745,6 +745,12 @@
                                AutomationProperties.AutomationId="SelectionBar.UnityQueueText"
                                Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
                                Visibility="{Binding HasUnityQueueText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                    <!-- Unityへ送れた・止めた結果（検索だけが持つ。フォルダ・ショップは持たないので出ない） -->
+                    <TextBlock DataContext="{Binding SendResult}" Text="{Binding Text}" FontSize="12" Margin="14,0,0,0"
+                               AutomationProperties.AutomationId="SelectionBar.SendResult"
+                               Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
+                               ToolTip="{Binding Text}"
+                               Visibility="{Binding HasText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}" />
                     <!-- 送っている間だけ出す。いちばん長い待ちは、人が Unity の取り込み画面を見ている時間 -->
                     <Button Content="中止" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                             VerticalAlignment="Center"
