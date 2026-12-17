@@ -1478,7 +1478,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
         }
 
         if (!Confirm(
-            $"「{row.DisplayName}」を「{name}」に統合します。\n\n{row.ItemCount} 件の商品を書き換えます。",
+            $"「{row.DisplayName}」を「{name}」に統合します。\n\n{row.ItemCount} 件の商品を書き換えます。\n\nこの操作は元に戻せません。",
             "ユーザータグを統合する", "統合する"))
         {
             return;

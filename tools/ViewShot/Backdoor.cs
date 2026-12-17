@@ -97,6 +97,8 @@ internal static class Backdoor
         string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult = MessageBoxResult.None,
         NoticeLabels? labels = null)
     {
+        // 印の決め方も Services.Notice と同じ（戻せない確かめは Warning）
+        icon = Chmonos.App.Services.Notice.IconFor(text, icon);
         // 「閉じる」の決め方は Services.Notice と同じ（OK だけの警告・エラー）
         var layout = NoticeLayout.For(
             (NoticeButtonSet)button, (NoticeAnswer)defaultResult, labels,
