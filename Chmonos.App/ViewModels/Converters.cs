@@ -115,3 +115,18 @@ public sealed class SubtractConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>
+/// 字のときだけその字を、ほかは空を返す。つながったボタンが、選んだときの太字の幅を見えない字で先に取るのに使う
+/// （中身が TextBlock などの部品だと、型の名前の長さで幅を取ってしまう）。
+/// </summary>
+public sealed class TextOnlyConverter : IValueConverter
+{
+    public static readonly TextOnlyConverter Instance = new();
+
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => value as string ?? string.Empty;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

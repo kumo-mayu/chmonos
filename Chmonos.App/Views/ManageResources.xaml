@@ -125,7 +125,7 @@
     </Style>
 
     <!--
-        つながったボタン（並べ方の切り替え）。ユーザ指示：頭の右端のラジオボタンは、
+        つながったボタン（1つを選ぶ2〜3択）。アプリの中で型はこの1つ（点検 R13・ユーザ判断 2026-12-17：濃い青の塗りは主なボタンの印なので、切り替えは薄い青に揃える）。ユーザ指示：頭の右端のラジオボタンは、
         どの一覧の並びなのかが離れていて分かりにくい。並べる一覧のすぐ上に、1つの部品として置く。
         端のボタンだけ外側の角を丸め、間の線は1本にする（隣と枠を重ねる）
     -->
@@ -149,7 +149,15 @@
                     <Border x:Name="Root" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
                             CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0" />
+                        <!--
+                            選んだ区画の字を太らせると幅が変わって隣が動くので、字のときは太字の幅を見えない字で先に取っておく
+                            （改変の画面の切り替えから移した。中身が部品のときは取らない）
+                        -->
+                        <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0">
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static vm:TextOnlyConverter.Instance}}"
+                                       FontWeight="SemiBold" Visibility="Hidden" />
+                            <ContentPresenter HorizontalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

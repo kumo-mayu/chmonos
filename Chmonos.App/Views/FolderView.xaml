@@ -262,8 +262,7 @@
                 -->
                 <DockPanel DockPanel.Dock="Top" Margin="14,16,20,0">
                     <!-- 上下を負の余白で名前の行の高さに収め、下の絞り込みの欄と木を1画素も動かさない -->
-                    <Border DockPanel.Dock="Right" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}"
-                            BorderThickness="1" CornerRadius="6" IsEnabled="{Binding CanChooseRowNames}" Margin="0,-4,0,-4" VerticalAlignment="Center">
+                    <Border DockPanel.Dock="Right" IsEnabled="{Binding CanChooseRowNames}" Margin="0,-4,0,-4" VerticalAlignment="Center">
                         <Border.Style>
                             <Style TargetType="Border">
                                 <Style.Triggers>
@@ -274,21 +273,12 @@
                             </Style>
                         </Border.Style>
                         <StackPanel Orientation="Horizontal">
-                            <controls:CommandRadioButton Content="ファイル名" Style="{StaticResource ItemViewModeSegment}" Height="22" Padding="10,0"
+                            <controls:CommandRadioButton Content="ファイル名" Style="{StaticResource SegmentFirst}" Height="22" Padding="10,0"
                                                          IsChecked="{Binding ShowsFileNames, Mode=OneWay}" AutomationProperties.AutomationId="FolderRowNames.File"
-                                                         Command="{Binding ShowFileNamesCommand}" ToolTip="ファイルの行を、ディスク上のファイル名で表示します">
-                                <controls:CommandRadioButton.Tag>
-                                    <CornerRadius>5,0,0,5</CornerRadius>
-                                </controls:CommandRadioButton.Tag>
-                            </controls:CommandRadioButton>
-                            <Border Width="1" Background="{DynamicResource BorderStrong}" />
-                            <controls:CommandRadioButton Content="商品名" Style="{StaticResource ItemViewModeSegment}" Height="22" Padding="10,0"
+                                                         Command="{Binding ShowFileNamesCommand}" ToolTip="ファイルの行を、ディスク上のファイル名で表示します" />
+                            <controls:CommandRadioButton Content="商品名" Style="{StaticResource SegmentLast}" Height="22" Padding="10,0"
                                                          IsChecked="{Binding ShowsItemNames, Mode=OneWay}" AutomationProperties.AutomationId="FolderRowNames.Item"
-                                                         Command="{Binding ShowItemNamesCommand}" ToolTip="ファイルの行を商品名で表示します。ファイル名はその下に表示されます">
-                                <controls:CommandRadioButton.Tag>
-                                    <CornerRadius>0,5,5,0</CornerRadius>
-                                </controls:CommandRadioButton.Tag>
-                            </controls:CommandRadioButton>
+                                                         Command="{Binding ShowItemNamesCommand}" ToolTip="ファイルの行を商品名で表示します。ファイル名はその下に表示されます" />
                         </StackPanel>
                     </Border>
                     <TextBlock Text="フォルダ" FontWeight="Bold" VerticalAlignment="Center" />

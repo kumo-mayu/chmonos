@@ -8,6 +8,11 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:InboxViewModel}">
     <UserControl.Resources>
+        <ResourceDictionary>
+        <!-- つながったボタンの型（SegmentFirst〜Last）はほかの画面と共通の物を使う -->
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="ManageResources.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <!--
             行の頭の商品の絵。取り込みの探した結果の行（ImportView の ResultThumbnail の型）と同じ枠。絵が届くまで・絵の無い商品は頭文字。
             右の間は枠の側に持たせる（絵の無い行では ContentPresenter が幅 0 になり、間も残さない）
@@ -262,51 +267,7 @@
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
-
-        <!--
-            保管した通知の一番上の切り替え（年月・商品・変更の種類。open 146・ユーザ判断）。
-            改変の画面の HubSegment と同じ見た目（1つの枠を区切る）。あちらは改変の画面の中の資源なので、ここに写して持つ。
-            選んだ区画の字を太らせると幅が変わって隣が動くので、太字の幅を見えない字で先に取っておく
-        -->
-        <Style x:Key="ArchiveSegment" TargetType="RadioButton">
-            <Setter Property="GroupName" Value="InboxArchiveLevel" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Root" Background="Transparent" Padding="{TemplateBinding Padding}"
-                                CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
-                            <Grid VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontWeight="SemiBold" Visibility="Hidden" />
-                                <ContentPresenter HorizontalAlignment="Center">
-                                    <ContentPresenter.Resources>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                                        </Style>
-                                    </ContentPresenter.Resources>
-                                </ContentPresenter>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceAlt}" />
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentFill}" />
-                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                                <Setter Property="Cursor" Value="Arrow" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
     <DockPanel Background="{DynamicResource Bg}">
 
@@ -367,31 +328,17 @@
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
                             Visibility="{Binding Archive.HasMonths, Converter={x:Static vm:BoolToVisibilityConverter.Instance}, FallbackValue=Collapsed}">
-                    <Border VerticalAlignment="Center" Margin="0,0,8,0" Background="{DynamicResource Surface}"
-                            BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton Content="年月" Style="{StaticResource ArchiveSegment}" AutomationProperties.AutomationId="InboxArchiveLevel.Month"
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <RadioButton Content="年月" GroupName="InboxArchiveLevel" Style="{StaticResource SegmentFirst}" AutomationProperties.AutomationId="InboxArchiveLevel.Month"
                                          IsChecked="{Binding Archive.IsMonthLevel, Mode=TwoWay}">
-                                <RadioButton.Tag>
-                                    <CornerRadius>5,0,0,5</CornerRadius>
-                                </RadioButton.Tag>
                             </RadioButton>
-                            <Border Width="1" Background="{DynamicResource BorderStrong}" />
-                            <RadioButton Content="商品" Style="{StaticResource ArchiveSegment}" AutomationProperties.AutomationId="InboxArchiveLevel.Item"
+                            <RadioButton Content="商品" GroupName="InboxArchiveLevel" Style="{StaticResource SegmentMiddle}" AutomationProperties.AutomationId="InboxArchiveLevel.Item"
                                          IsChecked="{Binding Archive.IsItemLevel, Mode=TwoWay}">
-                                <RadioButton.Tag>
-                                    <CornerRadius>0</CornerRadius>
-                                </RadioButton.Tag>
                             </RadioButton>
-                            <Border Width="1" Background="{DynamicResource BorderStrong}" />
-                            <RadioButton Content="変更の種類" Style="{StaticResource ArchiveSegment}" AutomationProperties.AutomationId="InboxArchiveLevel.Kind"
+                            <RadioButton Content="変更の種類" GroupName="InboxArchiveLevel" Style="{StaticResource SegmentLast}" AutomationProperties.AutomationId="InboxArchiveLevel.Kind"
                                          IsChecked="{Binding Archive.IsKindLevel, Mode=TwoWay}">
-                                <RadioButton.Tag>
-                                    <CornerRadius>0,5,5,0</CornerRadius>
-                                </RadioButton.Tag>
                             </RadioButton>
                         </StackPanel>
-                    </Border>
                     <ComboBox Width="130" VerticalAlignment="Center" Margin="0,0,8,0"
                               AutomationProperties.AutomationId="InboxArchiveMonth" AutomationProperties.Name="表示する月"
                               ItemsSource="{Binding Archive.Months}" SelectedItem="{Binding Archive.SelectedMonth, Mode=TwoWay}"

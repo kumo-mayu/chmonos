@@ -166,7 +166,7 @@ public sealed class InboxArchiveViewModel : ViewModelBase
         }
     }
 
-    /// <summary>切り替えの3つの区切り（改変の画面の HubSegment と同じ見た目の RadioButton）が結ぶ。</summary>
+    /// <summary>切り替えの3つの区切り（つながったボタン SegmentFirst〜Last の RadioButton）が結ぶ。</summary>
     public bool IsMonthLevel
     {
         get => _level == ArchiveLevel.Month;

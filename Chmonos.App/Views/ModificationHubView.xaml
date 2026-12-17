@@ -20,53 +20,6 @@
             <ResourceDictionary Source="ManageResources.xaml" />
             <ResourceDictionary Source="RightPaneItemResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
-        <!--
-            見方の切り替え（ユーザ指示：「繋がった一つの四角で3つに分かれていて、それぞれの領域を押すとそれが選択される」）。
-            選べるのは1つだけ、という意味は RadioButton のままで、見た目だけ区切りの付いた1つの枠にする。
-            WPF の ClipToBounds は角丸で切らないので、塗りの角丸は両端の区画にだけ Tag で渡す。
-            選んだ区画の字を太らせると幅が変わって隣が動くので、太字の幅を見えない字で先に取っておく
-        -->
-        <Style x:Key="HubSegment" TargetType="RadioButton">
-            <Setter Property="GroupName" Value="HubLevel" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="FontSize" Value="12.5" />
-            <Setter Property="Foreground" Value="{DynamicResource Text}" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Root" Background="Transparent" Padding="{TemplateBinding Padding}"
-                                CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
-                            <Grid VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontWeight="SemiBold" Visibility="Hidden" />
-                                <!-- 選んだ側の白字が暗黙の TextBlock の色に負けて黒く出ていた。中の文字に親の色を渡す（ItemViewModeSegment と同じ） -->
-                                <ContentPresenter HorizontalAlignment="Center">
-                                    <ContentPresenter.Resources>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                                        </Style>
-                                    </ContentPresenter.Resources>
-                                </ContentPresenter>
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SurfaceAlt}" />
-                            </Trigger>
-                            <!-- 白字を色地に載せると細い字画が沈むので、PrimaryButton と同じく少し太らせる -->
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentFill}" />
-                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
-                                <Setter Property="FontWeight" Value="SemiBold" />
-                                <Setter Property="Cursor" Value="Arrow" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <Style x:Key="HubBadge" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource SurfaceAlt}" />
@@ -908,31 +861,17 @@
                 <StackPanel DockPanel.Dock="Top" Margin="16,10,16,8">
                     <!-- 切り替えは縮めない（MinLeftWidth を大きく取り、要る幅のまま測る） -->
                     <controls:SplitRowPanel Gap="8" MinLeftWidth="10000">
-                        <Border HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource Surface}"
-                                BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6">
-                            <StackPanel Orientation="Horizontal">
-                                <RadioButton Content="Unityプロジェクト" Style="{StaticResource HubSegment}" AutomationProperties.AutomationId="ModificationHubLevel.Project"
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <RadioButton Content="Unityプロジェクト" GroupName="HubLevel" Style="{StaticResource SegmentFirst}" AutomationProperties.AutomationId="ModificationHubLevel.Project"
                                              IsChecked="{Binding IsProjectLevel, Mode=TwoWay}">
-                                    <RadioButton.Tag>
-                                        <CornerRadius>5,0,0,5</CornerRadius>
-                                    </RadioButton.Tag>
                                 </RadioButton>
-                                <Border Width="1" Background="{DynamicResource BorderStrong}" />
-                                <RadioButton Content="アバター" Style="{StaticResource HubSegment}" AutomationProperties.AutomationId="ModificationHubLevel.Avatar"
+                                <RadioButton Content="アバター" GroupName="HubLevel" Style="{StaticResource SegmentMiddle}" AutomationProperties.AutomationId="ModificationHubLevel.Avatar"
                                              IsChecked="{Binding IsAvatarLevel, Mode=TwoWay}">
-                                    <RadioButton.Tag>
-                                        <CornerRadius>0</CornerRadius>
-                                    </RadioButton.Tag>
                                 </RadioButton>
-                                <Border Width="1" Background="{DynamicResource BorderStrong}" />
-                                <RadioButton Content="改変" Style="{StaticResource HubSegment}" AutomationProperties.AutomationId="ModificationHubLevel.Modification"
+                                <RadioButton Content="改変" GroupName="HubLevel" Style="{StaticResource SegmentLast}" AutomationProperties.AutomationId="ModificationHubLevel.Modification"
                                              IsChecked="{Binding IsModificationLevel, Mode=TwoWay}">
-                                    <RadioButton.Tag>
-                                        <CornerRadius>0,5,5,0</CornerRadius>
-                                    </RadioButton.Tag>
                                 </RadioButton>
                             </StackPanel>
-                        </Border>
                         <!--
                             VCC・ALCOM は起動するだけ（中身の管理はしない・ユーザ仕様）。Unityプロジェクトの見方の時だけ、
                             切り替えの右に出す（ユーザ指示。検索欄の横に並べると、何に効くボタンか分かりにくかった）。
