@@ -89,6 +89,12 @@ public sealed class ConversionPairEditor : ViewModelBase
 
             _sort = value.Sort;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(SortByName));
+            OnPropertyChanged(nameof(SortByAdded));
+            OnPropertyChanged(nameof(SortFirstDirection));
+            OnPropertyChanged(nameof(SortSecondDirection));
+            OnPropertyChanged(nameof(SortFirstDirectionLabel));
+            OnPropertyChanged(nameof(SortSecondDirectionLabel));
             var key = value.Key;
             _services.Commands.ExecuteAsync(new UiCommand.ChangeUiState(state => state with { ConversionPairSort = key })).Forget();
             Arrange();
@@ -97,6 +103,67 @@ public sealed class ConversionPairEditor : ViewModelBase
 
     /// <summary>今の並び。</summary>
     public ConversionPairSort Sort => _sort;
+
+    // 並べ替えの決まり（ui-rules.md「並べ替えの出し方」）どおり、項目と向きを分けたつながったボタンで選ぶ（点検 R15）。
+    // 項目を替えたら、その項目の既定の向き（名前は昇順・追加日は新しい順）に戻す。ラジオボタンは外れる側の偽も書きに来るので、真だけを受ける
+
+    /// <summary>項目：元の名前。</summary>
+    public bool SortByName
+    {
+        get => _sort is ConversionPairSort.Name or ConversionPairSort.NameDescending;
+        set
+        {
+            if (value && !SortByName)
+            {
+                SelectSort(ConversionPairSort.Name);
+            }
+        }
+    }
+
+    /// <summary>項目：追加した日。</summary>
+    public bool SortByAdded
+    {
+        get => !SortByName;
+        set
+        {
+            if (value && SortByName)
+            {
+                SelectSort(ConversionPairSort.Newest);
+            }
+        }
+    }
+
+    /// <summary>向きの左（名前は昇順・追加日は新しい順）。</summary>
+    public bool SortFirstDirection
+    {
+        get => _sort is ConversionPairSort.Name or ConversionPairSort.Newest;
+        set
+        {
+            if (value)
+            {
+                SelectSort(SortByName ? ConversionPairSort.Name : ConversionPairSort.Newest);
+            }
+        }
+    }
+
+    /// <summary>向きの右（名前は降順・追加日は古い順）。</summary>
+    public bool SortSecondDirection
+    {
+        get => !SortFirstDirection;
+        set
+        {
+            if (value)
+            {
+                SelectSort(SortByName ? ConversionPairSort.NameDescending : ConversionPairSort.Oldest);
+            }
+        }
+    }
+
+    public string SortFirstDirectionLabel => SortByName ? "昇順" : "新しい順";
+
+    public string SortSecondDirectionLabel => SortByName ? "降順" : "古い順";
+
+    private void SelectSort(ConversionPairSort sort) => SelectedSortChoice = SortChoices.First(choice => choice.Sort == sort);
 
     /// <summary>元ごとのまとまり（今の並び）。</summary>
     public IReadOnlyList<ConversionPairGroup> Groups => _groups;

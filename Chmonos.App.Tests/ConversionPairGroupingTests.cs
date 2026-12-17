@@ -103,6 +103,34 @@ public class ConversionPairGroupingTests
     });
 
     [Fact]
+    public Task 表示順は項目と向きを分けて選び_項目を替えるとその項目の既定の向きに戻る() => TestApp.Run(async app =>
+    {
+        var pairs = (await OpenAsync(app)).ConversionPairs;
+        Assert.True(pairs.SortByName);
+        Assert.Equal(("昇順", "降順"), (pairs.SortFirstDirectionLabel, pairs.SortSecondDirectionLabel));
+
+        pairs.SortSecondDirection = true;
+        Assert.Equal(ConversionPairSort.NameDescending, pairs.Sort);
+
+        // 名前の降順から追加日へ替えると、追加日の既定（新しい順）から始める
+        pairs.SortByAdded = true;
+        Assert.Equal(ConversionPairSort.Newest, pairs.Sort);
+        Assert.True(pairs.SortFirstDirection);
+        Assert.Equal(("新しい順", "古い順"), (pairs.SortFirstDirectionLabel, pairs.SortSecondDirectionLabel));
+
+        pairs.SortSecondDirection = true;
+        Assert.Equal(ConversionPairSort.Oldest, pairs.Sort);
+
+        // ラジオボタンが外れる側へ書く偽では動かない
+        pairs.SortFirstDirection = false;
+        pairs.SortByName = false;
+        Assert.Equal(ConversionPairSort.Oldest, pairs.Sort);
+
+        pairs.SortByName = true;
+        Assert.Equal(ConversionPairSort.Name, pairs.Sort);
+    });
+
+    [Fact]
     public Task 選んだ並びはui_stateに覚え_次に開いた時もその並びで始まる() => TestApp.Run(async app =>
     {
         var pairs = (await OpenAsync(app)).ConversionPairs;

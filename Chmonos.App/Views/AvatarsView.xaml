@@ -938,14 +938,23 @@
                                 <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                            AutomationProperties.AutomationId="AvatarsConversionPairNotice" />
 
-                                <!-- 並び（ユーザ判断）。選んだ並びは覚える（ui-state） -->
-                                <DockPanel Margin="0,8,0,2" Visibility="{Binding HasRows, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <TextBlock DockPanel.Dock="Left" Text="並び" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0,8,0" />
-                                    <ComboBox ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSortChoice, Mode=TwoWay}"
-                                              DisplayMemberPath="Label" Height="26" FontSize="12" HorizontalAlignment="Left" MinWidth="140"
-                                              VerticalContentAlignment="Center"
-                                              AutomationProperties.Name="追加した組の並び" AutomationProperties.AutomationId="AvatarsConversionPairSort" />
-                                </DockPanel>
+                                <!-- 表示順（ユーザ判断）。項目と向きを分けたつながったボタン（ui-rules.md「並べ替えの出し方」）。選んだ並びは覚える（ui-state） -->
+                                <WrapPanel Margin="0,8,0,2" Visibility="{Binding HasRows, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                           AutomationProperties.AutomationId="AvatarsConversionPairSort">
+                                    <TextBlock Text="表示順" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,10,0">
+                                        <RadioButton Content="名前" Style="{StaticResource SegmentFirst}" GroupName="ConversionPairSortKey"
+                                                     IsChecked="{Binding SortByName, Mode=TwoWay}" AutomationProperties.Name="表示順：名前" />
+                                        <RadioButton Content="追加日" Style="{StaticResource SegmentLast}" GroupName="ConversionPairSortKey"
+                                                     IsChecked="{Binding SortByAdded, Mode=TwoWay}" AutomationProperties.Name="表示順：追加日" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton Content="{Binding SortFirstDirectionLabel}" Style="{StaticResource SegmentFirst}" GroupName="ConversionPairSortDirection"
+                                                     IsChecked="{Binding SortFirstDirection, Mode=TwoWay}" AutomationProperties.Name="{Binding SortFirstDirectionLabel}" />
+                                        <RadioButton Content="{Binding SortSecondDirectionLabel}" Style="{StaticResource SegmentLast}" GroupName="ConversionPairSortDirection"
+                                                     IsChecked="{Binding SortSecondDirection, Mode=TwoWay}" AutomationProperties.Name="{Binding SortSecondDirectionLabel}" />
+                                    </StackPanel>
+                                </WrapPanel>
 
                                 <!-- 探して0件と、組がまだ無いのを言い分ける（「アバター」の見方と同じ） -->
                                 <StackPanel Margin="2,6,0,0" HorizontalAlignment="Left"
