@@ -17,6 +17,7 @@ public sealed partial class ModificationHubViewModel
     private void Rebuild()
     {
         Groups.Clear();
+        RefreshBehind();
 
         if (!_isLoading)
         {
