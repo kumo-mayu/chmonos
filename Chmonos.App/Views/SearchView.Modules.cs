@@ -9,7 +9,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Views;
 
 /// <summary>
-/// 検索画面：絞り込みの条件の見出しのメニュー（「…」・右クリック・Shift+F10）と、止まり直し（2026-10-01）。
+/// 検索画面：絞り込みの条件の見出しのメニュー（「…」・右クリック・Shift+F10）と、止まり直し。
 /// </summary>
 public partial class SearchView
 {
@@ -23,7 +23,7 @@ public partial class SearchView
         => OpenMenuBelow(sender as FrameworkElement);
 
     /// <summary>
-    /// パネルのメニューの「絞り込みを折りたたむ」（メモ2-③）。畳むと見出しの行ごと「…」が消え、止まり先が窓へ落ちるので、
+    /// パネルのメニューの「絞り込みを折りたたむ」。畳むと見出しの行ごと「…」が消え、止まり先が窓へ落ちるので、
     /// 開け閉めのつまみに止まり直す（次の Enter で開き直せる）。
     /// </summary>
     private void OnCollapsePanelMenuClick(object sender, RoutedEventArgs e)

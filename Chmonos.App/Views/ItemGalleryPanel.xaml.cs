@@ -8,7 +8,7 @@ namespace Chmonos.App.Views;
 
 /// <summary>
 /// 画像の欄（ギャラリー）。商品ページと編集画面で同じ部品を使う（ユーザ判断：画像の追加などの編集は両方で同等にする）。
-/// 改変の写真もこの部品で出す（ユーザ指示 2026-09-13）。DataContext は <see cref="IGalleryHost"/>
+/// 改変の写真もこの部品で出す（ユーザ指示）。DataContext は <see cref="IGalleryHost"/>
 /// </summary>
 public partial class ItemGalleryPanel : UserControl
 {
@@ -51,7 +51,7 @@ public partial class ItemGalleryPanel : UserControl
     internal const double BigImageMaxHeight = 720;
 
     /// <summary>
-    /// 欄の幅から大きな絵の高さを決める（ユーザ判断 2026-11-20：右の欄の幅を広げたら絵も大きくなる方が画面を広く使える）。
+    /// 欄の幅から大きな絵の高さを決める（ユーザ判断：右の欄の幅を広げたら絵も大きくなる方が画面を広く使える）。
     /// 幅の 3/4 にする。BOOTH の商品の絵は正方形と横長が多く、正方形の絵は幅の 3/4 の高さで左右に少し余白が出るくらいに収まる。
     /// 前は高さが 420 に決まっていて、幅を広げても縦長・正方形の絵は大きくならなかった
     /// </summary>
@@ -63,7 +63,7 @@ public partial class ItemGalleryPanel : UserControl
         }
 
         // 左の列は 260 まで狭められる。幅が下限より狭いのに高さを 420 に保つと、細長い灰色の枠が残る
-        // （ユーザ判断 2026-11-20）ので、その間は高さを幅に合わせる（正方形）
+        // （ユーザ判断）ので、その間は高さを幅に合わせる（正方形）
         return width < BigImageMinHeight
             ? Math.Round(width)
             : Math.Clamp(Math.Round(width * 3 / 4), BigImageMinHeight, BigImageMaxHeight);

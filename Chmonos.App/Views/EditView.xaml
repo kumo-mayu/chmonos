@@ -11,16 +11,16 @@
              d:DataContext="{d:DesignInstance Type=vm:EditViewModel}">
     <UserControl.Resources>
       <ResourceDictionary>
-        <!-- 続く商品の帯の右クリックは、カードと同じメニュー（ユーザ指示 2026-09-20・M2） -->
+        <!-- 続く商品の帯の右クリックは、カードと同じメニュー（ユーザ指示） -->
         <ResourceDictionary.MergedDictionaries>
             <views:ItemCardResources />
-            <!-- 畳む印は商品ページと同じ三角（ユーザ判断 2026-09-27）。対応アバターの部品もここから見た目を引く -->
+            <!-- 畳む印は商品ページと同じ三角（ユーザ判断）。対応アバターの部品もここから見た目を引く -->
             <ResourceDictionary Source="ManageResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <!--
-            バリエーションの行の「対応」の欄（ユーザ判断 2026-11-06・docs/spec/conversion.md）。
+            バリエーションの行の「対応」の欄（ユーザ判断・docs/spec/conversion.md）。
             テンプレートと Style を行のテンプレートの中に書くと、行の数だけ作られる。友人のデータのバリエーション52行の商品で、
-            編集画面を開いて描き終えるまでが約0.35秒延びた（実測 2026-11-07。VM は数ミリ秒で、延びたのは開いた直後の配置の1回）。ここに置いて行からは参照だけにする
+            編集画面を開いて描き終えるまでが約0.35秒延びた（実測。VM は数ミリ秒で、延びたのは開いた直後の配置の1回）。ここに置いて行からは参照だけにする
         -->
         <DataTemplate x:Key="VariationTargetsShown">
             <DockPanel>
@@ -35,7 +35,7 @@
                 </DockPanel.Style>
                 <TextBlock DockPanel.Dock="Left" Text="対応" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0"
                            ToolTip="このバリエーションが、どのアバター向けかです。" />
-                <!-- まだ決めていない印（ユーザ判断 2026-11-07・案A）。ファイルのバリエーション分けの「未指定」と同じ札。買った行だけ -->
+                <!-- まだ決めていない印（ユーザ判断）。ファイルのバリエーション分けの「未指定」と同じ札。買った行だけ -->
                 <Border DockPanel.Dock="Left" Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                         BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="0,0,7,0" VerticalAlignment="Center"
                         ToolTip="{Binding StateTip}"
@@ -75,9 +75,9 @@
                         </ItemsControl.ItemTemplate>
                     </controls:ContentItemsControl>
                     <!--
-                        名前から見つけた、まだ確認していない対応（ユーザ指摘 2026-11-07：前の「〇〇（名前から）」の字と「この内容で決める」が分かりにくく、ボタンが押せる見た目でなかった）。
+                        名前から見つけた、まだ確認していない対応（ユーザ指摘：前の「〇〇（名前から）」の字と「この内容で決める」が分かりにくく、ボタンが押せる見た目でなかった）。
                         商品ページの対応アバターの確認待ちと同じ形：頭に点、乗せたときとフォーカスがあるときは点を ✓ に替える。札を押しても確認済みになる
-                        一度決めた行で外した候補はグレーの札で残し（点も ✓ ✕ も無い）、押すと確認済みに戻す（ユーザ指摘 2026-11-07：外した候補が、また確認待ちで出ていた）
+                        一度決めた行で外した候補はグレーの札で残し（点も ✓ ✕ も無い）、押すと確認済みに戻す（ユーザ指摘：外した候補が、また確認待ちで出ていた）
                     -->
                     <controls:ContentItemsControl ItemsSource="{Binding Candidates}" controls:ArrowGroup.IsEnabled="True">
                         <ItemsControl.ItemsPanel>
@@ -163,8 +163,8 @@
             </DockPanel>
         </DataTemplate>
         <!--
-            買っていない行は既定で隠す（ユーザ指示 2026-11-07「画面がうるさい」）。隠した行は部品を組まず、場所も取らない
-            （ユーザ判断 2026-11-07：大量に並ぶ欄なので、畳みを開いたときのスクロール量を増やさない）。
+            買っていない行は既定で隠す（ユーザ指示「画面がうるさい」）。隠した行は部品を組まず、場所も取らない
+            （ユーザ判断：大量に並ぶ欄なので、畳みを開いたときのスクロール量を増やさない）。
             出す行も、開いた後に上から少しずつ組む（Targets.IsReady。EditViewModel の BuildTargetsGradually）。
             テンプレートは出すときにだけ当てる（畳んだままの要素にもテンプレートを持たせると、組まれ得るので）
         -->
@@ -209,7 +209,7 @@
 
                 <!--
                     左（件数・バー・書きかけ・「所持している商品だけ」）と右（取り直す・BOOTH・来た画面へ戻る）は SplitRowPanel で並べる。
-                    前は列の無い Grid に重ねていて、窓の最小の幅（900）でナビを開くと右のボタンが左の文字・バーの上に乗った（Gemini のレビュー E3・確かめ 2026-12-11）。
+                    前は列の無い Grid に重ねていて、窓の最小の幅（900）でナビを開くと右のボタンが左の文字・バーの上に乗った。
                     左は縮めず（MinLeftWidth を大きくして「左が要る幅」を実際の幅にする）、入り切らなければ右を次の行の右端へ送る
                 -->
                 <controls:SplitRowPanel Margin="0,8" Gap="16" MinLeftWidth="10000">
@@ -236,7 +236,7 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!--
-                        取り直す（ユーザ指示 2026-09-12。商品ページと同じ位置・同じ動き）。
+                        取り直す（ユーザ指示。商品ページと同じ位置・同じ動き）。
                         取り直した後は編集の中で読み直す。右の打ちかけの入力は書きかけとして控えて重ね直すので消えない
                     -->
                     <TextBlock Text="{Binding ItemPage.RefreshStatus, FallbackValue=''}" Style="{StaticResource Caption}"
@@ -246,10 +246,10 @@
                             Visibility="{Binding HasItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <Button Content="BOOTHで開く" Command="{Binding OpenBoothCommand}" Margin="0,0,8,0"
                             ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenBoothTip}" />
-                    <!-- 「1つ戻る」「スキップ」「保存して次へ」は右の入力欄の下の固定の段にだけ置く（ユーザ指示 2026-12-05・上の「保存して次へ」は 2026-12-11 に消した）。入力しながら押す物なので入力欄の側に置く -->
+                    <!-- 「1つ戻る」「スキップ」「保存して次へ」は右の入力欄の下の固定の段にだけ置く（ユーザ指示）。入力しながら押す物なので入力欄の側に置く -->
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="4,0,12,0" />
                     <!--
-                        行き先を名乗る（ユーザ判断 2026-11-18）。前は「終える」で、まとめて編集から入ると、1手で検索へ戻れる事が分からず
+                        行き先を名乗る（ユーザ判断）。前は「終える」で、まとめて編集から入ると、1手で検索へ戻れる事が分からず
                         履歴を n 回辿っていた。商品ページから来ると商品名が入るので、長い名前は名前だけを切り（「に戻る」は残す。
                         切れると何のボタンか分からない）、吹き出しで全部見せる
                     -->
@@ -353,7 +353,7 @@
                                                     Background="{DynamicResource Warn}" BorderBrush="{DynamicResource Surface}"
                                                     BorderThickness="2" HorizontalAlignment="Left" VerticalAlignment="Top"
                                                     Margin="1,1,0,0" Visibility="Collapsed" />
-                                            <!-- 未所持（ファイルもフォルダも無い）。空いている右上に、検索のカードの「未所持」の帯と同じ色で置く（ユーザ指示 2026-11-27） -->
+                                            <!-- 未所持（ファイルもフォルダも無い）。空いている右上に、検索のカードの「未所持」の帯と同じ色で置く（ユーザ指示） -->
                                             <Border x:Name="UnownedMark" CornerRadius="4" Background="{DynamicResource BadFill}" Padding="3,0,3,1"
                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" Visibility="Collapsed"
                                                     IsHitTestVisible="False">
@@ -417,7 +417,7 @@
               Pane="{Binding RightPane}">
             <Grid.ColumnDefinitions>
                 <!--
-                    左の最小は、窓の最小の幅（900）でナビを開いたときの本文（692）に、右の最小（380）と並べて収まる幅（2026-10-06）。
+                    左の最小は、窓の最小の幅（900）でナビを開いたときの本文（692）に、右の最小（380）と並べて収まる幅。
                     前は360で、合計740が692を超え、右の列と上の帯の右端のボタンが窓の縁で切れていた
                 -->
                 <ColumnDefinition Width="*" MinWidth="300" />
@@ -425,20 +425,20 @@
                                   MinWidth="{Binding RightPane.MinWidth}" MaxWidth="{Binding RightPane.MaxWidth}" />
             </Grid.ColumnDefinitions>
 
-            <!-- 右の入力欄の幅を変える境目（ユーザ判断 2026-09-14）。右の列の左端に置く -->
+            <!-- 右の入力欄の幅を変える境目（ユーザ判断）。右の列の左端に置く -->
             <controls:PaneSplitter Grid.Column="1" HorizontalAlignment="Left" Panel.ZIndex="2"
                                    ResetCommand="{Binding RightPane.ResetCommand}" />
 
             <!-- 左：何を編集しているかが分かるだけの控えめな表示 -->
             <!--
-                商品名の段が流れ去ったら、1行の見出し（LeftCompactBar）を左の列の上に重ねる（ユーザ指示 2026-11-11。商品ページ・ショップの中と同じ考え）。
+                商品名の段が流れ去ったら、1行の見出し（LeftCompactBar）を左の列の上に重ねる（ユーザ指示。商品ページ・ショップの中と同じ考え）。
                 右の入力の列は別に流れるので、重ねるのは左だけ
             -->
             <Grid Grid.Column="0">
             <controls:InsetScrollViewer x:Name="LeftScroll" VerticalScrollBarVisibility="Auto" Padding="20">
                 <StackPanel>
-                    <!-- 左右で保存のしかたが違う事の案内の1行は、要らないので消した（ユーザ指示 2026-11-27。前は B7 で画面に書いていた）。マニュアルの 12-edit に書いてある -->
-                    <!-- 商品の札（名前・ショップ・ID・「編集」で開く欄）は画像の上（ユーザ指示 2026-11-14・11-18：開いてすぐに商品名が分かるように） -->
+                    <!-- 左右で保存のしかたが違う事の案内の1行は、要らないので消した（ユーザ指示。前は B7 で画面に書いていた）。マニュアルの 12-edit に書いてある -->
+                    <!-- 商品の札（名前・ショップ・ID・「編集」で開く欄）は画像の上（ユーザ指示・11-18：開いてすぐに商品名が分かるように） -->
                     <Border Style="{StaticResource Card}" Margin="0,0,0,14" Padding="18,16">
                         <StackPanel>
                             <Grid>
@@ -449,7 +449,7 @@
                                         ToolTip="商品名・ショップ・カテゴリを直します。" />
                             </Grid>
                             <!--
-                                お気に入りの星は商品名の先頭（ユーザ指示 2026-09-12。商品ページと同じ位置・同じ見た目）。
+                                お気に入りの星は商品名の先頭（ユーザ指示。商品ページと同じ位置・同じ見た目）。
                                 押すとその場で保存する（右の入力の「保存して次へ」を待たない）
                             -->
                             <DockPanel x:Name="NameRow" Margin="0,6,0,0">
@@ -461,7 +461,7 @@
                                         AutomationProperties.Name="{Binding FavoriteTip}" />
                                 <TextBlock Text="{Binding Name}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
                             </DockPanel>
-                            <!-- 商品ページの頭の段と同じく、押すと保存してあるショップの画面へ、中クリックで BOOTH のショップのページへ（ユーザ判断 2026-11-25）。
+                            <!-- 商品ページの頭の段と同じく、押すと保存してあるショップの画面へ、中クリックで BOOTH のショップのページへ（ユーザ判断）。
                                  字は入力欄に打った内容を映し、行き先は保存してあるショップ（打っただけで保存前の名前では移れない。ショップが無い間は押しても何も起きない） -->
                             <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="13" Margin="-2,6,0,0"
                                                      IsTabStop="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
@@ -613,7 +613,7 @@
                                 <Border Height="1" Background="{DynamicResource Divider}" Margin="0,16,0,16" />
 
                                 <!--
-                                    BOOTHのカテゴリ。検索の絞り込みと並べ替えと同じ「カテゴリ」と呼ぶ（ユーザ指示 2026-09-24。
+                                    BOOTHのカテゴリ。検索の絞り込みと並べ替えと同じ「カテゴリ」と呼ぶ（ユーザ指示。
                                     前は「BOOTH分類名」で、同じ物に2つの名前が付いていた）。
                                     取れない商品には無いので、統計にも絞り込みにも出てこない。
                                     候補は同梱したBOOTHのカテゴリ表から出す。
@@ -667,7 +667,7 @@
                     </Border>
 
                     <!--
-                        画像の欄は商品ページと同じ部品（ユーザ判断 2026-09-12：画像の追加などの編集は両方で同等にする）。
+                        画像の欄は商品ページと同じ部品（ユーザ判断：画像の追加などの編集は両方で同等にする）。
                         足す（ファイル・落とす・貼る）・消す・並べ替え・サムネイルの指名・役割・足りない画像の取得がそのまま使える。
                         書き込みはその場で保存する（右の入力の「保存して次へ」を待たない。商品ページと同じ）
                     -->
@@ -675,7 +675,7 @@
 
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,16">
                         <StackPanel>
-                            <!-- BOOTHのタグは畳める（ユーザ指示 2026-09-12）。畳んだかどうかは商品ページと共通 -->
+                            <!-- BOOTHのタグは畳める（ユーザ指示）。畳んだかどうかは商品ページと共通 -->
                             <Expander Style="{StaticResource TriangleExpander}" Margin="0" IsExpanded="{Binding IsBoothTagsExpanded, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="EditBoothTagsExpander" AutomationProperties.Name="BOOTHのタグ">
                                 <Expander.Header>
@@ -692,12 +692,12 @@
                     </Border>
 
                     <!--
-                        対応アバターと手元のファイルも商品ページと同じ部品（ユーザ判断 2026-09-12）。
+                        対応アバターと手元のファイルも商品ページと同じ部品（ユーザ判断）。
                         手元のファイルの欄は、外す・フォルダの登録を外す・エクスプローラで開くだけを出す
                         （Unityへ送る・展開して開くは商品ページ。編集画面はJSONに関わる操作と確かめたいものを見せる所）
                     -->
                     <!--
-                        最初の画面に見えないときは、次の商品へ移った後、絵を出してから作る（商品ページと同じ DeferredSection・2026-11-09）。
+                        最初の画面に見えないときは、次の商品へ移った後、絵を出してから作る（商品ページと同じ DeferredSection）。
                         900×800 の窓で次の商品へ移るのが約20ms（対応207体で約131→約106ms）速くなった。大きい窓では欄が最初の画面に入るので変わらない。
                         中身の DataContext は入れ物が渡す（中身に直に結ぶと、移るたびにその場で作り直す）
                     -->
@@ -711,7 +711,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,16">
                         <StackPanel>
                             <TextBlock Text="商品説明" FontWeight="Bold" Margin="0,0,0,10" />
-                            <!-- 高さの上限は人が変えられる（ユーザ指摘 2026-10-02 メモ4）。下の縁のつまみで変え、ダブルクリックで既定の 360 に戻す -->
+                            <!-- 高さの上限は人が変えられる（ユーザ指摘）。下の縁のつまみで変え、ダブルクリックで既定の 360 に戻す -->
                             <!-- 右クリック（リンクの商品・選んだ範囲の商品を登録。計画 29）だけを商品ページに渡す。左クリックの行き先（Navigator）は結ばず、今までどおりブラウザで開く -->
                             <RichTextBox x:Name="DescriptionBox" Style="{StaticResource SelectableBody}" MaxHeight="{Binding DescriptionHeight}"
                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -724,15 +724,15 @@
                                                  AutomationProperties.Name="商品説明の高さ" />
                         </StackPanel>
                     </Border>
-                    <!-- 説明文に載っている YouTube の動画。商品ページと同じ部品（ユーザ判断 2026-09-29）。
-                         一番下に置く（商品ページの左の列と同じ並び。ユーザ判断 2026-11-18） -->
+                    <!-- 説明文に載っている YouTube の動画。商品ページと同じ部品（ユーザ判断）。
+                         一番下に置く（商品ページの左の列と同じ並び。ユーザ判断） -->
                     <controls:DeferredSection DataContext="{Binding ItemPage}" Margin="0,0,0,20">
                         <views:ItemVideosPanel />
                     </controls:DeferredSection>
                 </StackPanel>
             </controls:InsetScrollViewer>
 
-            <!-- 名前とショップ名は左の頭の段と同じ出どころ（入力欄に打った内容を映す）。星と絵は商品ページの持ち主から。ショップ名は頭の段と同じく押せる（ユーザ判断 2026-11-25） -->
+            <!-- 名前とショップ名は左の頭の段と同じ出どころ（入力欄に打った内容を映す）。星と絵は商品ページの持ち主から。ショップ名は頭の段と同じく押せる（ユーザ判断） -->
             <views:ItemCompactBar x:Name="LeftCompactBar" Page="{Binding ItemPage}" ItemName="{Binding Name}" ShopName="{Binding ShopName}"
                                   ShopCommand="{Binding ItemPage.OpenShopCommand}" ShopBoothCommand="{Binding ItemPage.OpenShopInBoothCommand}" IdPrefix="Edit" />
             </Grid>
@@ -749,7 +749,7 @@
                     <StackPanel>
 
                         <!-- userTag：候補から選んで積む。マスタ全部は並べない -->
-                        <!-- 既定は開いた折りたたみ（ユーザ指示 2026-11-18）。畳んでも何個付いているかは見出しで分かる -->
+                        <!-- 既定は開いた折りたたみ（ユーザ指示）。畳んでも何個付いているかは見出しで分かる -->
                         <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsTagsExpanded, Mode=TwoWay}"
                                   AutomationProperties.AutomationId="EditTagsExpander" AutomationProperties.Name="ユーザータグ">
                         <Expander.Header>
@@ -772,7 +772,7 @@
                         <TextBlock Text="入力すると候補が表示されます。候補に無い語はそのまま新しいユーザータグとして追加されます。"
                                    Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,8" />
 
-                        <!-- 打ちかけの字も書きかけに残す（I4）。Text を結んでおくと、控えに入れられる -->
+                        <!-- 打ちかけの字も書きかけに残す。Text を結んでおくと、控えに入れられる -->
                         <controls:SuggestBox Source="{Binding TagSuggestions}" CommitCommand="{Binding AddTagCommand}"
                                              Text="{Binding TagInput, Mode=TwoWay}"
                                              Placeholder="ユーザータグを追加（例：衣装）" AutomationProperties.Name="ユーザータグを追加"
@@ -796,7 +796,7 @@
 
                                             <!-- 付けたサブだけを並べる -->
                                             <!--
-                                                付けた小分類の札の並び。✕ に Tab で止まる（点検 2026-10-01：キーボードからは外せなかった）。
+                                                付けた小分類の札の並び。✕ に Tab で止まる（キーボードからは外せなかった）。
                                                 札の並びなので Tab で1回だけ入り、中は矢印で ✕ から ✕ へ移る（ArrowGroup。商品ページの対応アバターと同じ）
                                             -->
                                             <controls:ContentItemsControl ItemsSource="{Binding Subs}" Margin="0,8,0,0" controls:ArrowGroup.IsEnabled="True"
@@ -890,9 +890,9 @@
                                         <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="12"
                                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         <!--
-                                            1%刻み（ユーザ判断 2026-10-06・判断9。検索の属性のスライダとそろえる。前は5%）。目盛りは描かず、吸い付けるだけに使う。
+                                            1%刻み（ユーザ判断・判断9。検索の属性のスライダとそろえる。前は5%）。目盛りは描かず、吸い付けるだけに使う。
                                             キーの刻みも合わせる：←→ で1、PageUp/PageDown で25（4分の1）、Home/End で0/100。
-                                            既定の刻み（0.1）のままだと、動かした値が目盛りへ吸い寄せられて元に戻り、キーでは動かなかった（点検 2026-09-23）。
+                                            既定の刻み（0.1）のままだと、動かした値が目盛りへ吸い寄せられて元に戻り、キーでは動かなかった。
                                             キーで値が変わったら触ったのと同じ（並べてあるだけの行も、その時点で保存する行になる）
                                         -->
                                         <Slider Grid.Column="1" Minimum="0" Maximum="100" VerticalAlignment="Center"
@@ -925,9 +925,9 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,16" />
 
                         <!--
-                            購入記録（案A・ユーザ判断）。**種類の行はお金のことだけ**にする。
+                            購入記録（ユーザ判断）。**種類の行はお金のことだけ**にする。
                             印の無い（買っていない）行はチェック・名前・今の価格の1行に畳み、印を付けた行だけ値段・誰のためか・日付・［＋ 追加購入］を出す
-                            （ユーザ判断 2026-12-11・E1。前は印を付けても形を変えず、印が無い行も灰色で並べていた）。
+                            （ユーザ判断。前は印を付けても形を変えず、印が無い行も灰色で並べていた）。
                             ファイルの結び付けは下の「ファイルの種類分け」だけで行い、ここには数だけ出す。
                             種類の多い商品では膨大になるので、この欄だけ畳める。畳んだかどうかは次の商品へ進んでも保つ
                         -->
@@ -936,7 +936,7 @@
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock FontWeight="Bold" FontSize="13" VerticalAlignment="Center"><Run Text="購入したバリエーション" /><Run Text="{Binding PurchasesCountText, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource TextFaint}" /></TextBlock>
-                                    <!-- 印が1つも無ければ、畳んでいても見出しで分かるようにする（ユーザ指示 2026-09-13） -->
+                                    <!-- 印が1つも無ければ、畳んでいても見出しで分かるようにする（ユーザ指示） -->
                                     <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                                             ToolTip="買ったバリエーションにチェックを付けてください。"
                                             Visibility="{Binding IsPurchaseUnselected, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -950,7 +950,7 @@
                                            ToolTip="空欄は0円として記録します。2回買ったときは［＋］で追加します。" />
 
                                 <!--
-                                    行は見えている分だけ先に作り、残りは画面が出てから1行ずつ足す（ProgressiveItems。ユーザ指示 2026-11-07）。
+                                    行は見えている分だけ先に作り、残りは画面が出てから1行ずつ足す（ProgressiveItems。ユーザ指示）。
                                     1行に入力欄・選ぶ欄・ボタンがあり、友人のデータのバリエーション52行の商品では、この欄だけで開くときの固まりが約0.35〜0.5秒あった（実測）
                                 -->
                                 <controls:ContentItemsControl controls:ProgressiveItems.Source="{Binding Variations}">
@@ -974,7 +974,7 @@
                                                                     Visibility="{Binding IsGone, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                                 <TextBlock Text="BOOTHに現存しない" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextFaint}" />
                                                             </Border>
-                                                            <!-- 畳んだ（買っていない）行は、チェック・名前・今の価格の1行（ユーザ判断 2026-12-11・E1）。開いた行は下の段に「現在」を出す -->
+                                                            <!-- 畳んだ（買っていない）行は、チェック・名前・今の価格の1行（ユーザ判断）。開いた行は下の段に「現在」を出す -->
                                                             <TextBlock Text="{Binding ListPriceText, StringFormat=現在 {0}}" Style="{StaticResource Caption}"
                                                                        VerticalAlignment="Center" Margin="10,0,0,0"
                                                                        AutomationProperties.AutomationId="EditVariationFoldedPrice"
@@ -984,14 +984,14 @@
 
                                                     <!--
                                                         値段・誰のためか・日付・［＋］。2段に分ける（日付を足すと右の欄の幅に収まらない）。
-                                                        チェックした行だけ出す（ユーザ判断 2026-12-11・E1。前は印が無いときも灰色で出し、行が膨らまないようにしていたが、
+                                                        チェックした行だけ出す（ユーザ判断。前は印が無いときも灰色で出し、行が膨らまないようにしていたが、
                                                         買っていない行が多い商品で欄が長くなった）。チェックを外しても入れた値は消さない（畳むだけ）
                                                     -->
                                                     <StackPanel Margin="22,6,0,0"
                                                                 Visibility="{Binding IsPurchased, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                         <StackPanel Orientation="Horizontal" Margin="0">
                                                         <TextBlock Text="¥" VerticalAlignment="Center" Style="{StaticResource Caption}" />
-                                                        <!-- 空欄は0円として記録する（ユーザ判断 2026-09-29：未入力を無くす）。空欄のときは薄い 0 を出す -->
+                                                        <!-- 空欄は0円として記録する（ユーザ判断：未入力を無くす）。空欄のときは薄い 0 を出す -->
                                                         <Grid>
                                                             <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" Width="86"
                                                                      Height="26" FontSize="12" Margin="4,0,0,0" Padding="7,0"
@@ -1020,7 +1020,7 @@
                                                         </ComboBox>
                                                         </StackPanel>
                                                         <!--
-                                                            この1回の日付（メモ45）。名前は種類に合わせる（買った日／贈った日／貰った日）。
+                                                            この1回の日付。名前は種類に合わせる（買った日／贈った日／貰った日）。
                                                             空欄は入手日を使うので、空のときは薄い字でそう出す（入手日の欄と同じ作り）
                                                         -->
                                                         <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
@@ -1110,7 +1110,7 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,16" />
 
                         <!--
-                            ファイルの種類分け（ユーザ指示・案A）。ファイルの結び付けはこの欄だけで行う。
+                            ファイルの種類分け（ユーザ指示）。ファイルの結び付けはこの欄だけで行う。
                             中の表示は「ファイルごと」（ファイルを主に種類を選ぶ）と「種類ごと」（種類を主にファイルを足す）。
                             どちらも同じ中身を直す。既定は畳み、勝手には開かない（残りは見出しの「未指定 n」で知らせる）。
                             開けないとき（種類を1つしか買っていない・ファイルも1つ以下）は消さずに灰色にして、理由を右に書く。
@@ -1129,7 +1129,7 @@
                             </Expander.Style>
                             <Expander.Header>
                                 <DockPanel>
-                                    <!-- 種類を選んでいないファイルがあれば、畳んでいても見出しで分かるようにする（「購入した種類」と同じ・ユーザ指示 2026-09-13） -->
+                                    <!-- 種類を選んでいないファイルがあれば、畳んでいても見出しで分かるようにする（「購入した種類」と同じ・ユーザ指示） -->
                                     <Border DockPanel.Dock="Right" Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                                             ToolTip="ファイルごとにバリエーションを選んでください。"
                                             Visibility="{Binding IsFileSortUnselected, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1206,7 +1206,7 @@
                                                                                     Converter={x:Static vm:EmptyToVisibilityConverter.Instance}}" />
                                                         </Grid>
                                                         <!--
-                                                            新しいファイルを選んでこの商品に紐付け、このバリエーションにも付ける（ユーザ判断 2026-10-06）。
+                                                            新しいファイルを選んでこの商品に紐付け、このバリエーションにも付ける（ユーザ判断）。
                                                             行の名前が何に足すかを言っているので動詞だけ（ui-writing.md「文脈が薄くないボタンは、動詞だけで言う」）。
                                                             左の選ぶ欄は今あるファイルから選ぶ（空欄の文字「ファイルを選択…」）
                                                         -->
@@ -1273,7 +1273,7 @@
                         <TextBlock Text="入手日" FontWeight="Bold" FontSize="13" Margin="0,18,0,8" />
                         <!--
                             空欄のときに使われる日付は、欄の中の薄い字で出す（商品名・ショップ・カテゴリの欄と同じ）。
-                            前は欄の右の余白に置いていたが、文が余白より長く、欄の枠が字に掛かって浮いて見えた（ユーザ指摘 2026-09-27）
+                            前は欄の右の余白に置いていたが、文が余白より長く、欄の枠が字に掛かって浮いて見えた（ユーザ指摘）
                         -->
                         <Grid>
                             <TextBox x:Name="AcquiredBox" Text="{Binding AcquiredAt, UpdateSourceTrigger=PropertyChanged}" Height="30"
@@ -1292,7 +1292,7 @@
                                   Margin="0,9,0,0" Foreground="{DynamicResource Text}" />
 
                         <!--
-                            アバターとして登録する（ユーザ判断 2026-10-07）。作者がカテゴリを3Dキャラクターにしていないアバターは、
+                            アバターとして登録する（ユーザ判断）。作者がカテゴリを3Dキャラクターにしていないアバターは、
                             登録簿に載らず扱いを変える場所が無かった。押した時にすぐ登録簿へ書く（商品ページと編集ページで同じ部品）
                         -->
                         <StackPanel Margin="0,0,0,0">
@@ -1311,7 +1311,7 @@
                         </Grid>
 
                         <!--
-                            保存できたこと（I8）と、読めなかった欄（I3）を同じ行に出す。
+                            保存できたことと、読めなかった欄を同じ行に出す。
                             **困りごとのときだけ赤**にする——「保存しました。」まで赤いと、できたのか失敗したのか読めない
                         -->
                         <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,14,0,20" AutomationProperties.AutomationId="EditStatusText">
@@ -1331,7 +1331,7 @@
 
                 <!--
                     戻る・飛ばす・保存して次へは、スクロールの外の固定の段に置いて、いつも見えるようにする
-                    （ユーザ指示 2026-12-05。入力欄が縦に伸び得るので、スクロールの中や上の端に置くと届かなくなる）。
+                    （ユーザ指示。入力欄が縦に伸び得るので、スクロールの中や上の端に置くと届かなくなる）。
                     上の端の「前へ」「スキップ」は廃止。並びは「1つ戻る」「スキップ」「保存して次へ」。
                     上部バーの分は消さない（キューの進捗と並び、「終える」もある）
                 -->

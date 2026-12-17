@@ -9,13 +9,13 @@
              d:DataContext="{d:DesignInstance Type=vm:StatsViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
-        <!-- 畳む三角はほかの欄と同じ物（統計の各欄を畳めるようにした。ユーザ指示 2026-11-18） -->
+        <!-- 畳む三角はほかの欄と同じ物（統計の各欄を畳めるようにした。ユーザ指示） -->
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
 
         <!--
-            期間で変わる欄の見出しの横の札（ユーザ判断 2026-11-18・open.md 104：どの期間を見ているか欄ごとに分かるように）。
+            期間で変わる欄の見出しの横の札（ユーザ判断：どの期間を見ているか欄ごとに分かるように）。
             全期間のままの欄には付けない。札の有る無しで、期間で変わる欄と見分ける
         -->
         <Style x:Key="PeriodPill" TargetType="Border">
@@ -150,7 +150,7 @@
     <DockPanel Background="{DynamicResource Bg}">
 
         <!--
-            狭いと説明文が右の選択欄の下に潜っていたので、入り切らないときは選択欄を次の段へ送る（SplitRowPanel。2026-10-02 メモ6-④）。
+            狭いと説明文が右の選択欄の下に潜っていたので、入り切らないときは選択欄を次の段へ送る（SplitRowPanel メモ6-④）。
             MinLeftWidth は説明文が省略されずに読める幅。これより左が狭くなる幅では送る
         -->
         <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}">
@@ -164,10 +164,10 @@
                 </DockPanel>
 
                 <!--
-                    期間（ユーザ判断 2026-11-18・open.md 104）。「年を選ぶ」は右に年の欄、「開始と終了を選ぶ」は右に日の欄2つ（カレンダーは検索の日付の条件と同じ部品）
+                    期間（ユーザ判断）。「年を選ぶ」は右に年の欄、「開始と終了を選ぶ」は右に日の欄2つ（カレンダーは検索の日付の条件と同じ部品）
                 -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <!-- 数える範囲（ユーザ判断 2026-11-20）。値は設定に残る。検索の「R-18を表示」とは別 -->
+                    <!-- 数える範囲（ユーザ判断）。値は設定に残る。検索の「R-18を表示」とは別 -->
                     <CheckBox Content="非表示を含む" IsChecked="{Binding IncludeHidden, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,12,0"
                               Foreground="{DynamicResource Text}" AutomationProperties.AutomationId="StatsIncludeHidden"
                               ToolTip="オフにすると、非表示にした商品を数・金額・容量から外します。" />
@@ -226,7 +226,7 @@
         </Border>
 
         <!--
-            タブ（2026-12-11・UI/UX 改善 §6）。画面の中の切り替えなので、設定の画面のカテゴリ一覧（狭い時の横並び）と同じ作り：
+            タブ。画面の中の切り替えなので、設定の画面のカテゴリ一覧（狭い時の横並び）と同じ作り：
             Tab で1回止まり、←→ でタブを移り、Enter で中身の最初の操作できる所へ移る。選んだタブはアプリを閉じるまで覚える（StatsPanels.Tab）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
@@ -272,7 +272,7 @@
             <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24"
                           Visibility="{Binding HasData, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <!--
-                    3つのタブ（2026-12-11・UI/UX 改善 §6）。選んでいないタブは隠すだけで、中の一覧は見えるまで並べない（WPF は隠した物を配置しない）。
+                    3つのタブ。選んでいないタブは隠すだけで、中の一覧は見えるまで並べない（WPF は隠した物を配置しない）。
                     「支出・所持」は期間で変わる欄（見出しに期間の札）と全部を数える欄が混ざる。「容量・整理」は全部を数える欄だけ。「タグ・属性」はユーザータグだけ期間で変わる
                 -->
                 <Grid>
@@ -360,7 +360,7 @@
                             </Border>
                         </UniformGrid>
 
-                        <!-- 日付の分からない商品は期間に入らない。期間で変わる欄の全部に効くので、グラフの下ではなくここで断る（open.md 104） -->
+                        <!-- 日付の分からない商品は期間に入らない。期間で変わる欄の全部に効くので、グラフの下ではなくここで断る -->
                         <TextBlock Text="{Binding PeriodNote}" Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding HasPeriodNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
@@ -432,7 +432,7 @@
                                                         <!-- Background を付けないと WPF は描いた物にしか当たらず、0円の月（棒の高さ0）は月の字にしか吹き出しが出ない。月の幅と高さ全体で当てる -->
                                                         <DockPanel Background="Transparent" ToolTip="{Binding Tooltip}">
                                                             <!--
-                                                                月の下に年（左端と1月だけ。点検 2026-09-23：「09」だけでは年が分からなかった）。
+                                                                月の下に年（左端と1月だけ。「09」だけでは年が分からなかった）。
                                                                 年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
                                                             -->
                                                             <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
@@ -495,7 +495,7 @@
                                         </StackPanel>
                                     </Expander.Header>
                                     <DockPanel>
-                                        <!-- 前の「所有アバターに着られるもの」はこの欄に合わせた（ユーザ判断 2026-11-20）。点の付いた行が持っているアバター -->
+                                        <!-- 前の「所有アバターに着られるもの」はこの欄に合わせた（ユーザ判断）。点の付いた行が持っているアバター -->
                                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,10,0,0">
                                             <CheckBox Content="持っているアバターだけ" IsChecked="{Binding OwnedAvatarsOnly, Mode=TwoWay}"
                                                       VerticalAlignment="Center" Foreground="{DynamicResource Text}"
@@ -517,7 +517,7 @@
                                                                 ToolTip="{Binding Tooltip}"
                                                                 ContentTemplate="{StaticResource BarRow}"
                                                                 Content="{Binding}">
-                                                            <!-- 押すと検索へ行く行に、アバターの管理へ移る口を右クリックで足す（ユーザ判断 2026-11-25）。
+                                                            <!-- 押すと検索へ行く行に、アバターの管理へ移る口を右クリックで足す（ユーザ判断）。
                                                                  「未設定」の行は移る先が無いので、この項目は押せない -->
                                                             <Button.ContextMenu>
                                                                 <ContextMenu>
@@ -544,7 +544,7 @@
                             </Border>
 
                             <!--
-                                ショップ（open.md 107・ユーザ判断 2026-11-19）。前の「よく買っているショップ」（支出順）と「点数の多いショップ」（商品数順）を1つにし、
+                                ショップ（ユーザ判断）。前の「よく買っているショップ」（支出順）と「点数の多いショップ」（商品数順）を1つにし、
                                 並べる物を見出しの右で選ぶ。スキ数は、そのショップの所持している商品のスキ数の合計
                             -->
                             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="8,0,0,0" Padding="20,18">
@@ -651,7 +651,7 @@
                     <StackPanel Visibility="{Binding ShowsStorage, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <!-- 容量の内訳 / 積み残し -->
                         <Grid>
-                            <!-- 内訳の見出しの横の断り（「同じ中身を二重に持っているものはありません」など）が幅 900 で切れていたので、2つの欄を縦に積んで横幅を全部使う（3タブ化 2026-12-11。前は左右に並べていた） -->
+                            <!-- 内訳の見出しの横の断り（「同じ中身を二重に持っているものはありません」など）が幅 900 で切れていたので、2つの欄を縦に積んで横幅を全部使う -->
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -948,7 +948,7 @@
                                 </Expander.Header>
                                 <StackPanel>
                                     <!--
-                                        区切りの幅（open.md 112・ユーザ判断 2026-11-19）。見出しは開け閉めのボタンの中なので、
+                                        区切りの幅（ユーザ判断）。見出しは開け閉めのボタンの中なので、
                                         見出しの横に重ねず欄の中の最初の行に置く（重ねると狭い幅でぶつかり、畳んでも残った）。全部の属性に同じ幅を当てる
                                     -->
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"

@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 
 namespace Chmonos.App.Views;
 
-/// <summary>フォルダビューの右側（ユーザ指示 2026-09-14）。カードの上の操作は <see cref="ItemCardResources"/> が持つ。</summary>
+/// <summary>フォルダビューの右側（ユーザ指示）。カードの上の操作は <see cref="ItemCardResources"/> が持つ。</summary>
 public partial class FolderBrowserView : UserControl
 {
     public FolderBrowserView()

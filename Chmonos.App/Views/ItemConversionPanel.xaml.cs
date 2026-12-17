@@ -12,7 +12,7 @@ public partial class ItemConversionPanel : UserControl
     }
 
     /// <summary>
-    /// つなぎ先の札に乗せたとき、アバターか共通素体の絵の入った吹き出しをその場で作る（ユーザ指示 2026-11-09）。
+    /// つなぎ先の札に乗せたとき、アバターか共通素体の絵の入った吹き出しをその場で作る（ユーザ指示）。
     /// 対応アバターの札と同じ作り：札ごとに先に読むと、プロファイルの多い商品で開くのが遅れる。札の中の ✓・× の説明のときは作らない
     /// </summary>
     private void OnTargetToolTipOpening(object sender, ToolTipEventArgs e)

@@ -8,7 +8,7 @@ namespace Chmonos.App.Views;
 
 /// <summary>
 /// 管理の画面（タグ・属性）のリストの行に、カードと同じ中クリック（BOOTH を開く）を付ける
-/// （ユーザ判断 2026-11-18：リストの行にもカードと同じ右クリックと中クリック）。
+/// （ユーザ判断：リストの行にもカードと同じ右クリックと中クリック）。
 /// 行の型（<c>ManageItemTemplate</c>）は共有の資源にあり、<c>OnCardMouseDown</c> の EventSetter は付けられないので、画面ごと受ける
 /// </summary>
 internal static class ManageRowInput

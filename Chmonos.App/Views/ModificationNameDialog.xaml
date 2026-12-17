@@ -25,7 +25,7 @@
                    AutomationProperties.AutomationId="ModificationNameTaken"
                    Visibility="{Binding IsTaken, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!-- 複製だけ：複製先のアバター（U9・2026-12-01）。既定は複製元のアバターで、名前は欄にそのまま出す（改変を選ぶ窓の欄と同じ作り）。
+        <!-- 複製だけ：複製先のアバター。既定は複製元のアバターで、名前は欄にそのまま出す（改変を選ぶ窓の欄と同じ作り）。
              名前の欄を上に置くのは、多くは名前だけ変えて決めるので、開いた時のフォーカスから下へ読めるように -->
         <StackPanel Visibility="{Binding CanPickAvatar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="複製先のアバター" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />

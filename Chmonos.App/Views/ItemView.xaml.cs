@@ -21,7 +21,7 @@ public partial class ItemView : UserControl
     /// <summary>最初の1回を当て終えたか（<see cref="ApplyRestore"/>）。ここから先は、伸びた知らせに乗せて送り直すだけ。</summary>
     private bool _restoreApplied;
 
-    /// <summary>商品名の段が流れ去ったら重ねる1行の見出し（ショップの中と同じ考え。ユーザ指示 2026-11-11）。</summary>
+    /// <summary>商品名の段が流れ去ったら重ねる1行の見出し（ショップの中と同じ考え。ユーザ指示）。</summary>
     private readonly CompactHeaderTracker _compactHeader;
 
     public ItemView()
@@ -63,7 +63,7 @@ public partial class ItemView : UserControl
     /// 同じ型の ViewModel に替わるとき、WPF は画面を作り直さず DataContext だけを替える。流した位置は画面が持つので、
     /// 何もしないと前の商品の位置のまま次の商品が出る（説明の途中や、右の列の下の方）。
     ///
-    /// 主の窓（ユーザ判断 2026-09-30。ショップの画面と同じ決まり。<c>ItemViewModel.Scroll.cs</c>）：
+    /// 主の窓（ユーザ判断。ショップの画面と同じ決まり。<c>ItemViewModel.Scroll.cs</c>）：
     /// 進むときは先頭から、戻る・進むは離れたときの位置へ、同じ商品の開き直しは今の位置を保つ。
     /// フォルダビューと改変の画面に組み込んだ商品ページ（同じ日のユーザ判断）：別の商品を選び直したら先頭へ、同じ商品の開き直しは保つ。
     /// </summary>
@@ -253,7 +253,7 @@ public partial class ItemView : UserControl
     /// <summary>
     /// 説明の欄で Tab を押したときに手で移す。移したら true（WPF の既定の「次へ」に任せないとき）。
     /// 修飾キーを引数で受けるのは、試験が実キーボードの状態に左右されないため：<see cref="System.Windows.Input.Keyboard.Modifiers"/> は
-    /// その時に実際に押されているキーを読むので、試験の最中に人や別の作業が Alt・Shift を押していると、Tab が別の道へ進んで落ちた（2026-11-12）
+    /// その時に実際に押されているキーを読むので、試験の最中に人や別の作業が Alt・Shift を押していると、Tab が別の道へ進んで落ちた
     /// </summary>
     internal bool MoveDescriptionTab(System.Windows.Input.ModifierKeys modifiers)
     {
@@ -330,7 +330,7 @@ public partial class ItemView : UserControl
         }
     }
 
-    // ---- 流した後の1行の見出しの「更新」「変更」の印（ユーザ判断 2026-11-20） ----
+    // ---- 流した後の1行の見出しの「更新」「変更」の印（ユーザ判断） ----
 
     /// <summary>見出しの右端に足した印（ToggleButton）と小窓（Popup）。見出しの部品の中なので名前で引けず、Tag で組にする。</summary>
     private IEnumerable<T> BarMarkParts<T>() where T : FrameworkElement
@@ -429,7 +429,7 @@ public partial class ItemView : UserControl
     }
 
 
-    // ---- BOOTH で変わった所（メモ17） ----
+    // ---- BOOTH で変わった所 ----
 
     /// <summary>上の帯の「ほか n 件」：入り切らなかった分も含めて、変わった所を全部並べる。</summary>
     private void OnMoreChangesClick(object sender, RoutedEventArgs e)
@@ -445,7 +445,7 @@ public partial class ItemView : UserControl
 
     /// <summary>
     /// 変わった所まで流す。畳んだ欄は ViewModel が開いてあるので、**並べ直してから位置を測る**
-    /// （開く前・並ぶ前に測ると、開いて伸びた分だけ行き先がずれる。ユーザ指示 2026-10-03）。
+    /// （開く前・並ぶ前に測ると、開いて伸びた分だけ行き先がずれる。ユーザ指示）。
     /// 説明の見出しは画面の外の分を後から足すので（ProgressiveItems）、行き先が在るように先に足し切る
     /// </summary>
     private void RevealChange(ChangeTarget target)
@@ -487,7 +487,7 @@ public partial class ItemView : UserControl
 
     /// <summary>
     /// 既読にして帯を外すと、消えた行・消えた見出し・消えたバリエーションが無くなり、その分だけ下の物が上へ詰まる。
-    /// 見ている所より上で消える分だけ流した位置を戻し、**見ている所を動かさない**（ユーザ指示 2026-10-03）。
+    /// 見ている所より上で消える分だけ流した位置を戻し、**見ている所を動かさない**（ユーザ指示）。
     /// 測るのは左の列（説明文）：消えた物の大半はここにあり、左右の列は高さが別々なので、両方を同時に保つことはできない
     /// </summary>
     private void KeepPlaceWhileClearing()

@@ -97,7 +97,7 @@
         <PathGeometry x:Key="IconSettings" Figures="M8.8,12 A3.2,3.2 0 1 1 15.2,12 A3.2,3.2 0 1 1 8.8,12 M12,3 V6 M12,18 V21 M3,12 H6 M18,12 H21 M5.6,5.6 L7.7,7.7 M16.3,16.3 L18.4,18.4 M18.4,5.6 L16.3,7.7 M7.7,16.3 L5.6,18.4" />
 
         <!--
-            ナビのボタンにキーボードで止まった印（ユーザ判断 2026-10-05・メモ62）。ナビは明暗どちらのテーマでも暗い地なので、
+            ナビのボタンにキーボードで止まった印（ユーザ判断）。ナビは明暗どちらのテーマでも暗い地なので、
             App.xaml の SmallFocusVisual（Accent。明るい配色の Accent は暗い地で沈む）ではなく、ナビの字の色で枠を描く。
             マウスで押したときは WPF の既定どおり出ない
         -->
@@ -242,7 +242,7 @@
 
         <!--
             区切りの見出し。畳んでも場所は残す（Hidden）。場所ごと消すと、下のアイコンが
-            開閉のたびに上下へずれた（U2）。畳んだときは同じ高さに細い線（NavGroupRule）を出す
+            開閉のたびに上下へずれた。畳んだときは同じ高さに細い線（NavGroupRule）を出す
         -->
         <Style x:Key="NavGroupLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource RailLabel}" />
@@ -273,7 +273,7 @@
 
         <!--
             ナビの中の小さなボタン（戻る・進む）。ナビの配色に合わせる
-            （既定のボタンのままだと、暗いナビの上に明るい箱が浮いた。2026-09-20）
+            （既定のボタンのままだと、暗いナビの上に明るい箱が浮いた）
         -->
         <Style x:Key="RailSmallButton" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource RailFocusVisual}" />
@@ -384,7 +384,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ナビの幅を変える境目（ユーザ判断 2026-09-14）。畳んでいる間は出さない -->
+        <!-- ナビの幅を変える境目（ユーザ判断）。畳んでいる間は出さない -->
         <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                ResetCommand="{Binding NavPane.ResetCommand}"
                                Visibility="{Binding NavPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -392,9 +392,9 @@
         <!-- ナビゲーション -->
         <Border x:Name="NavRail" Grid.Column="0" Background="{DynamicResource Rail}" controls:NavKeys.IsEnabled="True">
             <!--
-                窓が低いと下の「設定」が窓の外に出て押せなかった（点検 2026-09-23・高さ700px）。
+                窓が低いと下の「設定」が窓の外に出て押せなかった。
                 「設定」（と BOOTH の形式の知らせ）は送る入れ物の外で下端に固定し、残りの項目だけを溢れたときに縦に送る。
-                送る入れ物はスクロールバーを見せない（ユーザ指摘 2026-10-02 メモ6：畳んだ 56px の列ではバーの幅がそのまま中身をつぶした）。
+                送る入れ物はスクロールバーを見せない（ユーザ指摘：畳んだ 56px の列ではバーの幅がそのまま中身をつぶした）。
                 ホイールと、Tab で移った先を見せる送り（BringIntoView）はバーが無くても効く
             -->
             <!-- 行で分ける（DockPanel の下端に先に書くと、Tab の順で「設定」がナビの先頭に来る） -->
@@ -405,21 +405,21 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-            <!-- 送る入れ物と、上下に続きがある印を重ねる入れ物。印は重ねるだけで、出入りで項目を押し動かさない（ユーザ指示 2026-10-03） -->
+            <!-- 送る入れ物と、上下に続きがある印を重ねる入れ物。印は重ねるだけで、出入りで項目を押し動かさない（ユーザ指示） -->
             <Grid Grid.Row="0">
             <ScrollViewer x:Name="NavScroller" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                           ScrollChanged="OnNavScrollChanged">
                 <StackPanel Margin="0,16,0,0">
                     <!--
                         畳んだ幅ではタイトルが入らないので、同じ高さにアプリの印を置く。
-                        場所ごと消すと、畳むボタンと下のアイコンが開閉のたびに上へ詰まってずれた（U2）。
+                        場所ごと消すと、畳むボタンと下のアイコンが開閉のたびに上へ詰まってずれた。
                         印の位置と描き方はナビのアイコン（左から20・16px・線の太さ1.8）にそろえる
                     -->
                     <Grid Margin="10,0,10,14">
                         <StackPanel Margin="8,0" Style="{StaticResource NavExpandedOnly}">
                             <!--
-                                読みを添える（ユーザ判断 2026-09-14）。綴りから「クモノス」とは読めない（ch をクと読むのはギリシャ語から来た綴りの約束）。
-                                行を増やすとナビの頭の高さが変わる（U2）ので、同じ行に小さく薄く続ける
+                                読みを添える（ユーザ判断）。綴りから「クモノス」とは読めない（ch をクと読むのはギリシャ語から来た綴りの約束）。
+                                行を増やすとナビの頭の高さが変わるので、同じ行に小さく薄く続ける
                             -->
                             <TextBlock Foreground="{DynamicResource RailTitle}" FontSize="13">
                                 <Run Text="Chmonos" FontWeight="Bold" /><Run Text=" クモノス" FontSize="10.5" Foreground="{DynamicResource RailSubtitle}" />
@@ -438,9 +438,9 @@
                         </Viewbox>
                     </Grid>
                     <!--
-                        戻る・進む（ユーザ指示 2026-09-20・M7：ブラウザと同じく左上に）。
+                        戻る・進む（ユーザ指示：ブラウザと同じく左上に）。
                         画面の中の「← ○○に戻る」は残す（行き先の名前が出せるのはあちらだけ）。
-                        畳んでいる間は幅（56）に2つは入らないので、戻るだけを残す（ユーザ判断 2026-09-27。畳むと両方消えていた）。
+                        畳んでいる間は幅（56）に2つは入らないので、戻るだけを残す（ユーザ判断。畳むと両方消えていた）。
                         進むはキー（Alt+→）とマウスのボタンで効く
                     -->
                     <StackPanel Orientation="Horizontal" Margin="16,2,10,6">
@@ -481,7 +481,7 @@
 
                     <!--
                         区切りの見出しは、畳んでも高さを残し、名前の代わりに細い線を引く。
-                        場所ごと消すと、下のアイコンが開閉のたびに上下へずれた（U2）
+                        場所ごと消すと、下のアイコンが開閉のたびに上下へずれた
                     -->
                     <Grid>
                         <TextBlock Text="ライブラリ" Style="{StaticResource NavGroupLabel}" />
@@ -490,14 +490,14 @@
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowSearchCommand}" AutomationProperties.AutomationId="Nav.Search"
                             views:Nav.Label="検索" views:Nav.Icon="{StaticResource IconSearch}"
                             views:Nav.IsActive="{Binding IsSearchActive}" />
-                    <!-- 改変は item に対する検索のような関係なので、検索の隣に置く（ユーザ判断 2026-09-13） -->
+                    <!-- 改変は item に対する検索のような関係なので、検索の隣に置く（ユーザ判断） -->
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowModificationsCommand}" AutomationProperties.AutomationId="Nav.Modifications"
                             views:Nav.Label="改変" views:Nav.Icon="{StaticResource IconModifications}"
                             views:Nav.IsActive="{Binding IsModificationsActive}" />
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowShopsCommand}" AutomationProperties.AutomationId="Nav.Shops"
                             views:Nav.Label="ショップ" views:Nav.Icon="{StaticResource IconShops}"
                             views:Nav.IsActive="{Binding IsShopsActive}" />
-                    <!-- フォルダビュー（ユーザ指示 2026-09-13：「一旦ショップの下に置いてくれ」） -->
+                    <!-- フォルダビュー（ユーザ指示：「一旦ショップの下に置いてくれ」） -->
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowFoldersCommand}" AutomationProperties.AutomationId="Nav.Folders"
                             views:Nav.Label="フォルダ" views:Nav.Icon="{StaticResource IconFolders}"
                             views:Nav.IsActive="{Binding IsFoldersActive}" />
@@ -527,7 +527,7 @@
                         <Border Style="{StaticResource NavGroupRule}" />
                     </Grid>
                     <!--
-                        要確認は「取り込んだ物を片付ける流れ」ではなく管理の側（U6・ユーザ判断）。
+                        要確認は「取り込んだ物を片付ける流れ」ではなく管理の側（ユーザ判断）。
                         件数のバッジが付くのはここだけなので、先頭に置いて目に入るようにする
                     -->
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowInboxCommand}" AutomationProperties.AutomationId="Nav.Inbox"
@@ -543,7 +543,7 @@
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowAttributeManageCommand}" AutomationProperties.AutomationId="Nav.AttributeManage"
                             views:Nav.Label="属性の管理" views:Nav.Icon="{StaticResource IconAttributes}"
                             views:Nav.IsActive="{Binding IsAttributeManageActive}" />
-                    <!-- 隠したもの（ユーザ判断 2026-12-11：設定から外し、管理の並びの最後に独立した画面として置く） -->
+                    <!-- 隠したもの（ユーザ判断：設定から外し、管理の並びの最後に独立した画面として置く） -->
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowHiddenCommand}" AutomationProperties.AutomationId="Nav.Hidden"
                             views:Nav.Label="隠したもの" views:Nav.Icon="{StaticResource IconHidden}"
                             views:Nav.IsActive="{Binding IsHiddenActive}" />
@@ -566,7 +566,7 @@
             </Grid>
 
                 <!--
-                    BOOTHから取れる情報の形が変わった疑い（ユーザ判断 2026-09-18）と、変換ツールのプロファイルを読めなくなった疑い（2026-11-09）。商品1件ごとの話と
+                    BOOTHから取れる情報の形が変わった疑い（ユーザ判断）と、変換ツールのプロファイルを読めなくなった疑い。商品1件ごとの話と
                     同列に並べると埋もれるので、要確認の束ではなくここに出す。アプリ全体の話なので設定の上。
                     設定と同じく送らずに見せておく
                 -->
@@ -611,7 +611,7 @@
                 何もしていないときは畳む（高さを取らない）。
             -->
             <!--
-                Unity へ送っている間の帯（ユーザ判断 2026-09-20）。**どの画面へ移っても止められるように**
+                Unity へ送っている間の帯（ユーザ判断）。**どの画面へ移っても止められるように**
                 ここに置く。前は「中止」が送信を始めた画面にしか無く、移ると止める手立てが無くなっていた。
                 通信の帯とは別に出す（押しても画面は移らない。ここは止めるための場所）
             -->
@@ -633,11 +633,11 @@
 
             <!--
                 分単位で掛かる作業（対応アバターの検出・未確定の候補を検索・保存先の移動・バックアップの書き出しと戻す）の帯。
-                **どの画面でも進み具合と「中止」を出す**（ユーザ判断 2026-09-21・C1/C2）。
+                **どの画面でも進み具合と「中止」を出す**（ユーザ判断/C2）。
                 始めた画面にしか止める手立てが無いと、画面を移った時点で止められなくなる。
-                この間できなくなることも1行で言う（黙って押せなくしない）。帯は1本で、走っている間はほかの長い作業を始められない（2026-10-01）。
-                進み具合の棒は一時展開の帯と同じ見た目で、件数が分かるまでは流れる棒にする（2026-10-02）。
-                バックアップから戻すも「中止」を出す（止めると Core が戻す先へ展開した物を消す。2026-10-02）
+                この間できなくなることも1行で言う（黙って押せなくしない）。帯は1本で、走っている間はほかの長い作業を始められない。
+                進み具合の棒は一時展開の帯と同じ見た目で、件数が分かるまでは流れる棒にする。
+                バックアップから戻すも「中止」を出す（止めると Core が戻す先へ展開した物を消す）
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
                     BorderBrush="{DynamicResource AccentBorder}" BorderThickness="0,1,0,0" Padding="18,0"
@@ -667,7 +667,7 @@
             </Border>
 
             <!--
-                「一時的に展開して開く」の間の帯（大容量の確かめ #3・ユーザ判断 2026-09-30）。前は押してからエクスプローラが開くまで
+                「一時的に展開して開く」の間の帯（大容量の確かめ #3・ユーザ判断）。前は押してからエクスプローラが開くまで
                 何も変わらず、遅いディスクでは数十秒「押したのに何も起きない」と見えた。待つ間に別の画面へ移れるので、
                 Unity へ送る帯と同じ場所・同じ見た目で、進み具合と「中止」を出す。終われば畳んでエクスプローラを開く。
                 「中止」は押した後に引っ込める（片付けが済むまで帯は「展開を中止しています…」で残る）
@@ -683,7 +683,7 @@
                             AutomationProperties.Name="展開を中止"
                             ToolTip="展開をやめます。元のzipはそのまま残ります。"
                             Visibility="{Binding CanStopUnpack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 棒の地は帯の線の色にする。既定（BarTrack）は薄い青の帯の上ではほぼ同じ色で、まだ進んでいない部分が見えなかった（画面の確かめ 2026-09-30） -->
+                    <!-- 棒の地は帯の線の色にする。既定（BarTrack）は薄い青の帯の上ではほぼ同じ色で、まだ進んでいない部分が見えなかった -->
                     <ProgressBar Background="{DynamicResource AccentBorder}" DockPanel.Dock="Left" Width="90" Height="4" Margin="0,0,10,0" VerticalAlignment="Center"
                                  Minimum="0" Maximum="1"
                                  Value="{Binding UnpackProgress, Mode=OneWay}"
@@ -700,7 +700,7 @@
             </Border>
 
             <!--
-                同梱の辞書などが無いまま起動すると、検索の一部が黙って効かなかった（2026-10-07）。開き直すまで直らないので、
+                同梱の辞書などが無いまま起動すると、検索の一部が黙って効かなかった。開き直すまで直らないので、
                 閉じるボタンは付けず、出ている間ずっと出す。文が長いので切らずに折り返す
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource WarnSoft}"
@@ -713,7 +713,7 @@
 
             <!--
                 前回の取り込みが途中で止まったままだと、どの画面からも分からず、再開の道も取り込み画面にしか無かった
-                （ユーザ指摘 2026-09-22）。**帯は常設ではない**——続きが残っている間と、通信している間だけ出す。
+                （ユーザ指摘）。**帯は常設ではない**——続きが残っている間と、通信している間だけ出す。
                 走っている間は下の通信の帯が同じ場所に出るので、こちらは引っ込む（2本並べない）
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -734,7 +734,7 @@
                 </DockPanel>
             </Border>
 
-            <!-- 押すと取り込みの画面へ（U24）。通信の話を見に行く先は1つにしておく -->
+            <!-- 押すと取り込みの画面へ。通信の話を見に行く先は1つにしておく -->
             <!-- 押せる帯は Border のままだと読み上げ・自動操作から押せない。見た目はそのままで「押せるボタン」として出す（PressableBorder） -->
             <controls:PressableBorder DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceAlt}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="18,0"
@@ -758,7 +758,7 @@
                                    AutomationProperties.AutomationId="BoothActivityText"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         <!--
-                            閉じてよいことを、走っている間はどの画面でも見えるようにする（ユーザ判断 2026-09-21）。
+                            閉じてよいことを、走っている間はどの画面でも見えるようにする（ユーザ判断）。
                             取り込み画面まで行かないと読めなかった。人が押した取り直しだけのときは出さない（CanResumeLater）
                         -->
                         <TextBlock Text="閉じても続きから進みます" Style="{StaticResource Caption}"
@@ -797,7 +797,7 @@
             </Border>
 
             <!--
-                新しい版の知らせ（ユーザ判断 2026-10-08）。登録し終えた知らせの帯と同じ場所・同じ見た目。× で閉じた版は、次の版が出るまで出さない
+                新しい版の知らせ（ユーザ判断）。登録し終えた知らせの帯と同じ場所・同じ見た目。× で閉じた版は、次の版が出るまで出さない
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="18,0"
@@ -816,7 +816,7 @@
             </Border>
 
             <!--
-                登録し終えた商品への入口（ユーザ指示 2026-09-15）。前は登録が終わると商品ページへ移り、検索を進めていた画面が勝手に替わっていた。
+                登録し終えた商品への入口（ユーザ指示）。前は登録が終わると商品ページへ移り、検索を進めていた画面が勝手に替わっていた。
                 通信の帯のすぐ上に出し、開くかを選ばせる。通信が終わって通信の帯が畳まれても、押すか閉じるまでは残す。
                 商品ページを離れた後に取り直しが済んだときも同じ帯で知らせる（画面を引き戻さない）
             -->
@@ -830,7 +830,7 @@
                             ToolTip="この知らせを閉じます。商品は検索から開けます。" />
                     <Button DockPanel.Dock="Right" Content="{Binding RegisteredNoticeAction}" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
                             Command="{Binding OpenRegisteredCommand}" AutomationProperties.AutomationId="RegisteredNoticeOpen" />
-                    <!-- 出ている間に来た別の知らせは待たせて、閉じたら次を出す（ユーザ判断 2026-09-23）。待っていると分かるように数を出す -->
+                    <!-- 出ている間に来た別の知らせは待たせて、閉じたら次を出す（ユーザ判断）。待っていると分かるように数を出す -->
                     <TextBlock DockPanel.Dock="Right" Text="{Binding RegisteredNoticeWaitingText}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,10,0"
                                ToolTip="この知らせを押すか閉じると、次の知らせが表示されます。"
@@ -842,7 +842,7 @@
             </Border>
 
             <!--
-                開いている間に監視フォルダで見つけた新しいファイル（plan 49・ユーザ判断 2026-11-13「オンの時は既定で帯を出し」）。
+                開いている間に監視フォルダで見つけた新しいファイル（ユーザ判断「オンの時は既定で帯を出し」）。
                 設定「開いている間も…探す」が入のときだけ出る。［取り込む］は取り込み画面の「新しいファイルを取り込む」と同じ（画面は移さず、取り込みの帯に替わる）。
                 × は「知らせなくてよい」と同じ（同じファイルの間は出さない）。取り込みの帯と同じ場所・同じ見た目
             -->
@@ -864,7 +864,7 @@
             </Border>
 
             <!--
-                落とした物・フォルダビューから始めた取り込みの知らせ（点検 2026-09-23・動線の点検 A2・A3）。
+                落とした物・フォルダビューから始めた取り込みの知らせ。
                 前は取り込み画面へ移り、見ていた画面が勝手に替わった。画面は移さず、進み具合と入口をここに出す（登録の帯と同じ場所・同じ見た目）
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -884,9 +884,9 @@
             </Border>
 
             <!--
-                バックアップの書き出し・戻すが、設定の画面を離れている間に終わった知らせ（公開前の点検 2026-10-01）。
+                バックアップの書き出し・戻すが、設定の画面を離れている間に終わった知らせ。
                 前は捨てた設定の画面に書かれ、どこにも出なかった。取り込みの帯と同じ形で、結果と設定の画面への入口を出す。押すか閉じるまで残す。
-                書き出せたときだけ「エクスプローラで開く」も出す（書き出した後にすることは、たいてい zip を別の場所へ移すこと。ユーザ判断 2026-10-01）。
+                書き出せたときだけ「エクスプローラで開く」も出す（書き出した後にすることは、たいてい zip を別の場所へ移すこと。ユーザ判断）。
                 zip の中ではなく、zip を選んだ状態で開く
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -911,7 +911,7 @@
             </Border>
 
             <!--
-                前のバックアップの書きかけが、ごみ箱の無いドライブに残った知らせ（ユーザ判断 2026-11-20）。消していないので、場所を言い、
+                前のバックアップの書きかけが、ごみ箱の無いドライブに残った知らせ（ユーザ判断）。消していないので、場所を言い、
                 エクスプローラで開けるようにする。起動のこの1回だけ（記録は外した後）なので、閉じるまで出す。長い場所は「…」で切り、乗せると全文
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource WarnSoft}"
@@ -933,7 +933,7 @@
             </Border>
 
             <!--
-                カードの右クリックで非表示にした知らせ（点検 2026-09-23・動線の点検 B2）。戻せる操作なので窓では聞かず、
+                カードの右クリックで非表示にした知らせ。戻せる操作なので窓では聞かず、
                 戻す場所とその場の解除をここに出す（登録の帯と同じ場所・同じ見た目）。押すか閉じるまで残す
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -954,7 +954,7 @@
             </Border>
 
             <!--
-                取り込み・未確定からの登録で、非表示の商品にファイルが付いた知らせ（ユーザ判断 2026-12-04・12-05）。
+                取り込み・未確定からの登録で、非表示の商品にファイルが付いた知らせ（ユーザ判断・12-05）。
                 自動では外さず、戻せる操作なので窓でも聞かない。非表示にした直後の帯と同じ形で、解除をその場に出す。押すか閉じるまで残す
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -975,7 +975,7 @@
             </Border>
 
             <!--
-                保存していない入力を持って編集画面を離れた知らせ（ユーザ判断 2026-11-18）。離れるたびに窓で聞くと、行き来しながら埋める使い方で
+                保存していない入力を持って編集画面を離れた知らせ（ユーザ判断）。離れるたびに窓で聞くと、行き来しながら埋める使い方で
                 毎回窓が出るので、窓は足さずに控えた事だけをここで言う（非表示の帯と同じ場所・同じ見た目）。編集へ入るか閉じるまで残す
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -1024,7 +1024,7 @@
             </Border>
 
             <!--
-                取り込み元・監視フォルダを外した知らせ（ユーザ判断 2026-09-27・動線の洗い出し B4）。
+                取り込み元・監視フォルダを外した知らせ（ユーザ判断・動線の洗い出し B4）。
                 外すのは確かめずに行うので、外した直後にその場で戻せるようにする（非表示の帯と同じ場所・同じ見た目）
             -->
             <Border DockPanel.Dock="Bottom" Background="{DynamicResource AccentSoft}"
@@ -1043,16 +1043,16 @@
                 </DockPanel>
             </Border>
 
-            <!-- 画面内検索（U20）の帯を今の画面の上に重ねるため、同じ枠に置く -->
+            <!-- 画面内検索の帯を今の画面の上に重ねるため、同じ枠に置く -->
             <Grid>
                 <!--
-                    窓が画面の中身の最小より狭いときは、横に送って届かせる（ユーザ判断 2026-09-23：窓の最小の幅は付けない）。
+                    窓が画面の中身の最小より狭いときは、横に送って届かせる（ユーザ判断：窓の最小の幅は付けない）。
                     縦は画面ごとに自分で送るので、ここでは送らない。幅が足りていれば中身は前と同じ幅で並ぶ（ViewportFitHost）
                 -->
                 <ScrollViewer x:Name="ScreenScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" CanContentScroll="True"
                               Focusable="False">
                     <controls:ViewportFitHost>
-                        <!-- 画面の入れ物。止まっても何も起きないので Tab で止まらない（点検 2026-10-01：どの画面でもナビの後に名前の無い止まりが1つ入っていた） -->
+                        <!-- 画面の入れ物。止まっても何も起きないので Tab で止まらない（どの画面でもナビの後に名前の無い止まりが1つ入っていた） -->
                         <ContentControl x:Name="ScreenHost" Content="{Binding CurrentViewModel}" Focusable="False" />
                     </controls:ViewportFitHost>
                 </ScrollViewer>

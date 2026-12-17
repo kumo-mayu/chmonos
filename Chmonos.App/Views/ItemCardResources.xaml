@@ -1,5 +1,5 @@
 <!--
-    商品のカード（検索画面と同じ見た目と操作）。検索画面とフォルダビューの右側で使い回す（ユーザ指示 2026-09-14：
+    商品のカード（検索画面と同じ見た目と操作）。検索画面とフォルダビューの右側で使い回す（ユーザ指示：
     フォルダビューの右側は検索画面同等の UI で、リンクなども同じ）。操作は入れ物の画面（IItemCardHost）へ返す。
 -->
 <ResourceDictionary x:Class="Chmonos.App.Views.ItemCardResources"
@@ -9,20 +9,20 @@
                     xmlns:controls="clr-namespace:Chmonos.App.Controls"
                     xmlns:views="clr-namespace:Chmonos.App.Views">
     <!--
-        カードの右クリックのメニュー（U12）。以前はカード1枚ごとにメニューと項目6つを作っていた。
+        カードの右クリックのメニュー。以前はカード1枚ごとにメニューと項目6つを作っていた。
         開くのは一度に1つなので、1つを全カードで使い回す。項目は開いたカード（PlacementTarget）を見る。
         命令はカードの Tag（並べている画面）の MenuCommands から引く（CardMenuCommands。画面ごとに名前で写すと書き忘れても気付けなかった・R1）
     -->
     <ContextMenu x:Key="CardMenu" Opened="OnCardMenuOpened">
         <!--
             **画面の作りで有り得ない項目は出さず、商品の状態で今できない項目は出したまま押せなくして、吹き出しで理由を言う**
-            （ユーザ判断 2026-12-11・ui-ux-improvements §6「改めます」。前の「どの画面でも全部出す」（2026-10-04・メモ20-①）を改めた）。
+            （ユーザ判断・ui-ux-improvements §6「改めます」。前の「どの画面でも全部出す」を改めた）。
             出すか（IsShown）・押せるか・吹き出しは CardMenuState に集め、開くたびに OnCardMenuOpened で組み直す。
             吹き出しは ShowOnDisabled を全 MenuItem の既定にしてある（Themes/Controls.xaml）。
             出し入れで群が空になったら、その区切りも消す（CardMenuLayout。CardMenuOrderTests）
         -->
         <!--
-            並びは6つの群（ユーザ判断 2026-12-11・ui-ux-improvements §2 の 7。前は 2026-10-06 の BOOTH / アプリの中 / 印 / 更新 / 手元のファイル / 隠す）：
+            並びは6つの群（ユーザ判断・ui-ux-improvements §2 の 7。前は BOOTH / アプリの中 / 印 / 更新 / 手元のファイル / 隠す）：
             （選んでいる最中だけ）商品ページ / すぐ使う物 / ページ・コピー / 整理・印 / 更新通知 / 隠す
         -->
         <!--
@@ -34,7 +34,7 @@
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenItem}" />
         <Separator />
         <!--
-            商品ページの「開く ▾」「Unity ▾」と同じ中身（ユーザ指示 2026-09-19：右クリックには Unity が無く、開き方も1つだけで
+            商品ページの「開く ▾」「Unity ▾」と同じ中身（ユーザ指示：右クリックには Unity が無く、開き方も1つだけで
             一時展開が見えなかった）。ファイルや unitypackage が2つ以上あれば、押した後にどれにするかを選ばせる（「…」はその印）。
             どれも手元のファイルが要る
         -->
@@ -71,7 +71,7 @@
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Edit}"
                   Command="{Binding PlacementTarget.Tag.MenuCommands.EditItemCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         <Separator />
-        <!-- 行き先が無い商品（BOOTHに無い商品として登録した物・店の分からない物）では押せない（ユーザ指示 2026-09-20・R1） -->
+        <!-- 行き先が無い商品（BOOTHに無い商品として登録した物・店の分からない物）では押せない（ユーザ指示） -->
         <MenuItem Header="BOOTHで開く" CommandParameter="{Binding}" AutomationProperties.AutomationId="CardMenu.OpenBooth"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=OpenBooth}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenBooth}"
@@ -81,8 +81,8 @@
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=OpenShop}"
                   Command="{Binding PlacementTarget.Tag.MenuCommands.OpenShopCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
         <!--
-            リンクは人に商品を教えるときに、ID は統合先の指定や人への連絡で手で書き写さずに取り出すときに要る（ユーザ指示 2026-11-15）。
-            2つを1つの「コピー ▸」にまとめる（ユーザ判断 2026-12-11。前は上の段に2つ並べていた）
+            リンクは人に商品を教えるときに、ID は統合先の指定や人への連絡で手で書き写さずに取り出すときに要る（ユーザ指示）。
+            2つを1つの「コピー ▸」にまとめる（ユーザ判断。前は上の段に2つ並べていた）
         -->
         <MenuItem Header="コピー" AutomationProperties.AutomationId="CardMenu.CopyParent"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=CopyParent}"
@@ -102,8 +102,8 @@
         <Separator />
         <!--
             お気に入り（星と同じ操作。カードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る（ArrowGroup）ので、
-            中の物を矢印の止まりにすると隣のカードへ移るのに最大4回押すことになる。点検 2026-10-01）。
-            カードそのものも、カードを持つ行（アバター・改変のリストなど。メモ9-④ 2026-10-02）も同じ道（入れ物の画面の ToggleFavoriteAsync）。
+            中の物を矢印の止まりにすると隣のカードへ移るのに最大4回押すことになる。点検）。
+            カードそのものも、カードを持つ行も同じ道（入れ物の画面の ToggleFavoriteAsync）。
             商品が手元に無い行（名前が挙がっただけのアバター）では出したまま押せない（商品の状態なので隠さない）
         -->
         <MenuItem Header="{Binding Converter={x:Static vm:CardMenuFavoriteHeaderConverter.Instance}}" Click="OnMenuFavoriteClick"
@@ -111,7 +111,7 @@
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Favorite}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Favorite}" />
         <!--
-            送らずに改変へ足すだけの口（商品ページの「改変に追加」・選んだ帯の「改変に追加…」と同じ窓。ユーザ指示 2026-10-03）。
+            送らずに改変へ足すだけの口（商品ページの「改変に追加」・選んだ帯の「改変に追加…」と同じ窓。ユーザ指示）。
             使った記録を残すだけなので、手元のファイルは要らない（商品ページの「改変に追加」も同じ）。
             選んでいる最中に選んだ物の上で押したら選んだ全部
         -->
@@ -124,18 +124,18 @@
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=Select}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=Select}" />
         <Separator />
-        <!-- 更新通知の2つは、未読の更新がある商品のカードにだけ出す（ユーザ判断 2026-12-11） -->
+        <!-- 更新通知の2つは、未読の更新がある商品のカードにだけ出す（ユーザ判断） -->
         <MenuItem Header="更新通知を開く" Command="{Binding ShowUpdateCommand}" AutomationProperties.AutomationId="CardMenu.ShowUpdate"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=ShowUpdate}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=ShowUpdate}" />
         <!--
-            この商品の未読の更新の知らせを既読にする（ユーザ指示 2026-10-02。商品ページの「既読にする」と同じ命令）。
+            この商品の未読の更新の知らせを既読にする（ユーザ指示。商品ページの「既読にする」と同じ命令）。
             既読にする道を渡した画面（検索・フォルダの右の欄・ショップ）のカードにだけ出す
         -->
         <MenuItem Header="既読にする" Command="{Binding MarkUpdateReadCommand}" AutomationProperties.AutomationId="CardMenu.MarkUpdateRead"
                   IsEnabled="{Binding Converter={x:Static vm:CardMenuEnabledConverter.Instance}, ConverterParameter=MarkUpdateRead}"
                   ToolTip="{Binding Converter={x:Static vm:CardMenuTipConverter.Instance}, ConverterParameter=MarkUpdateRead}" />
-        <!-- 選んだ商品をまとめて既読にするのは、複数選んだときの下の帯の「既読にする」だけ（メモ33-①：右クリックには置かない） -->
+        <!-- 選んだ商品をまとめて既読にするのは、複数選んだときの下の帯の「既読にする」だけ（右クリックには置かない） -->
         <Separator />
         <!-- 設定画面から戻せるので、確認は挟まない。プラグインの項目（PluginMenuItems.AttachTo）はこの後ろに足される -->
         <MenuItem Header="{Binding PlacementTarget.Tag.MenuCommands.HideItemHeader, RelativeSource={RelativeSource AncestorType=ContextMenu}, FallbackValue=非表示にする}"
@@ -178,7 +178,7 @@
             <Border Background="{DynamicResource ImageScrim}" CornerRadius="9" Padding="7,1"
                     HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8">
                 <TextBlock Text="{Binding CounterText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource OnImage}" />
-                <!-- 画像が1枚だと文字が空になり、余白だけの黒い丸が出ていた（U11）。空なら出さない -->
+                <!-- 画像が1枚だと文字が空になり、余白だけの黒い丸が出ていた。空なら出さない -->
                 <Border.Style>
                     <Style TargetType="Border">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -204,7 +204,7 @@
                 <!--
                     カード全体でも切り替わるが、状態を示す印としても要る。
                     キーボードでは止まらない：選んでいる最中はカードの Enter・Space が同じ切り替えで、キーで選び始めるのは右クリックのメニューの「選ぶ」
-                    （マウスなら Ctrl・Shift+クリックでも選び始められる。2026-11-12）。
+                    （マウスなら Ctrl・Shift+クリックでも選び始められる）。
                     止まる物にすると、選んでいる間は全部のカードに出るので、カードの一覧の矢印がカードと箱を交互に通る。
                     押したら次の Shift+クリックの起点にする（OnSelectBoxClick）
                 -->
@@ -230,7 +230,7 @@
                             <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                 <Setter Property="Visibility" Value="Visible" />
                             </DataTrigger>
-                            <!-- 選んでも送る先の無い画面（アバターの管理）では出さない（メモ9-⑤）。後に書いて上の2つより勝たせる -->
+                            <!-- 選んでも送る先の無い画面（アバターの管理）では出さない。後に書いて上の2つより勝たせる -->
                             <DataTrigger Binding="{Binding CanSelect}" Value="False">
                                 <Setter Property="Visibility" Value="Collapsed" />
                             </DataTrigger>
@@ -268,13 +268,13 @@
 
     <!--
         カードの枠。右クリックのメニューが開いている間は地を乗せたときの灰（SurfaceAlt）にし、どのカードのメニューか分かるようにする
-        （2026-12-03 の画面の確かめ⑥。メニューへマウスが移ると、どのカードにも印が無かった。リストの行と同じ MenuOpenMark）
+        （の画面の確かめ⑥。メニューへマウスが移ると、どのカードにも印が無かった。リストの行と同じ MenuOpenMark）
     -->
     <Style x:Key="ItemCardFrame" TargetType="controls:ItemCardBorder" BasedOn="{StaticResource Card}">
         <Setter Property="controls:MenuOpenMark.Track" Value="True" />
         <Style.Triggers>
             <!--
-                選んだカードは、前はチェックが出るだけで、並べて見ると選んだかが分かりにくかった（ユーザ 2026-12-04）。
+                選んだカードは、前はチェックが出るだけで、並べて見ると選んだかが分かりにくかった（ユーザ）。
                 リストの選んだ行と同じ薄い青の地と、青の 1px の枠にする。メニューの印（下・2px）を後ろに置いて勝たせる
             -->
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
@@ -282,7 +282,7 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
             </DataTrigger>
             <!--
-                カードは地の大半が絵で、灰の地と一段濃い枠では控えめだった（ユーザ 2026-12-04「複数選択も考慮。もう少し強めよう」）。
+                カードは地の大半が絵で、灰の地と一段濃い枠では控えめだった（ユーザ「複数選択も考慮。もう少し強めよう」）。
                 選んだカードはチェックが出るだけで枠は変わらないので、青の太い枠なら選んだカードが並んでいても、どれのメニューかが分かる。
                 太くした 1px ぶん中身が内へ寄るが、メニューの間だけなので許す
             -->
@@ -326,7 +326,7 @@
                 <ControlTemplate TargetType="Button">
                     <!--
                         入り切らないときは丸に描く（StatusBadge）。丸になってもこのボタンのままなので、押せば札と同じく通知を開く。
-                        色は通知の未読の色（Unread。ナビの通知の数・通知の画面の「未読」の札と同じ）。前は青で、丸にすると「取り込み中」（青）と見分けられなかった（ユーザ判断 2026-10-06）
+                        色は通知の未読の色（Unread。ナビの通知の数・通知の画面の「未読」の札と同じ）。前は青で、丸にすると「取り込み中」（青）と見分けられなかった（ユーザ判断）
                     -->
                     <controls:StatusBadge x:Name="Frame" Background="{DynamicResource UnreadSoft}" BorderBrush="{DynamicResource UnreadBorder}"
                             BorderThickness="1" CornerRadius="9" Padding="7,1">
@@ -344,7 +344,7 @@
 
 
     <!--
-        乗せたとき・キーボードで止まったときに絵の上に重ねる中身（案C・CardPeek）。行の高さは決め打ち——
+        乗せたとき・キーボードで止まったときに絵の上に重ねる中身（CardPeek）。行の高さは決め打ち——
         絵の枠に入る棒の数を ViewModel の側で数えている（CardPeek の定数と揃える）。入らない分は「ほか n 件」
     -->
     <DataTemplate x:Key="CardPeekTemplate">
@@ -397,7 +397,7 @@
 
                             <DataTemplate x:Key="ItemCardTemplate">
                               <!--
-                                  カードの中身は DeferredCardHost が、画面のスレッドが空いたときに4枚ずつ作る（U12・4回目・ユーザ判断）。
+                                  カードの中身は DeferredCardHost が、画面のスレッドが空いたときに4枚ずつ作る（4回目・ユーザ判断）。
                                   まとめて作ると流すたびに画面が固まっていた。作るまでは白いカードの枠だけを出す。
                                   大きさと間隔はこの外側で決め、中身がまだ無くても行の高さと並びが崩れないようにする
                               -->
@@ -412,11 +412,11 @@
                                     PlacementTarget 経由でないと画面側のコマンドに届かない。
                                 -->
                                 <!--
-                                    カードは Border なので、名前を付けないと確かめから掴めない（商品名の文字も見えなかった。2026-09-20）。
+                                    カードは Border なので、名前を付けないと確かめから掴めない（商品名の文字も見えなかった）。
                                     付けるのは AutomationProperties なので、画面の見た目は変わらない
                                 -->
                                 <!--
-                                    Tab で止まり、Enter・Space で押したのと同じことをする（点検 2026-09-23：キーボードだけでは
+                                    Tab で止まり、Enter・Space で押したのと同じことをする（キーボードだけでは
                                     検索→商品ページ→戻るが進められなかった）。右クリックのメニューは Shift+F10・アプリケーションキーで出る
                                 -->
                                 <controls:ItemCardBorder Style="{StaticResource ItemCardFrame}" Width="{DynamicResource CardWidth}" Height="{DynamicResource CardHeight}"
@@ -437,21 +437,21 @@
                                         <Grid DockPanel.Dock="Top" Height="{DynamicResource CardImageHeight}" Background="{DynamicResource ImageBack}" Cursor="Hand"
                                               MouseMove="OnThumbnailMouseMove" MouseLeave="OnThumbnailMouseLeave">
                                             <Image Source="{Binding Thumbnail}" Stretch="Uniform" />
-                                            <!-- 取り込みの途中で絵がまだ無いカード（U8）。灰色の枠だけだと壊れて見える -->
+                                            <!-- 取り込みの途中で絵がまだ無いカード。灰色の枠だけだと壊れて見える -->
                                             <TextBlock Text="画像を取得中" Style="{StaticResource Caption}"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                                        Visibility="{Binding IsImagePending, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                                             <!--
                                                 乗せたとき（か選択中）にだけ出す部品。**畳んでいても作られていた**ので、
-                                                出すときに初めて作る（U12）。畳んだ要素は測られず、型も当てられない
+                                                出すときに初めて作る。畳んだ要素は測られず、型も当てられない
                                             -->
                                             <!--
-                                                入れ物は止まらない（点検 2026-10-01）。ContentControl は既定でフォーカスを受けるので、選んでいる最中は
+                                                入れ物は止まらない。ContentControl は既定でフォーカスを受けるので、選んでいる最中は
                                                 全部のカードに名前の無い止まりが1つずつ増え、カードの並びの → がそこへ移ってフォーカスが見えなくなった
                                             -->
                                             <!--
-                                                乗せたとき（名前の欄）・キーボードで止まったときだけ、絵の上にタグ・属性・額・対応を重ねる（ユーザ判断 2026-10-04：案C）。
+                                                乗せたとき（名前の欄）・キーボードで止まったときだけ、絵の上にタグ・属性・額・対応を重ねる（ユーザ判断：案C）。
                                                 畳んでいる間は型を当てないので、数千枚のカードに重ねの部品は作られない（出すときに初めて作る）。
                                                 選ぶ印と「中を見る」（下の CardOverlay）はこの上に出す
                                             -->
@@ -475,7 +475,7 @@
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
                                                 <!--
-                                                    札が多いと、容量を先に取り、札は残りの幅に入るだけ出して、入らない分は後ろ（右）から文字の無い色の丸にする（BadgeOverflowPanel・ユーザ判断 2026-10-06。前は「+n」にまとめていた）。
+                                                    札が多いと、容量を先に取り、札は残りの幅に入るだけ出して、入らない分は後ろ（右）から文字の無い色の丸にする（BadgeOverflowPanel・ユーザ判断。前は「+n」にまとめていた）。
                                                     吹き出しは ToolTip に直に書かず BadgeOverflowPanel.Tip に書く（丸のときは札の名前を頭に足す）。
                                                     未所持のときは左下の襷が同じことを言うので、容量を重ねて出さない
                                                 -->
@@ -483,7 +483,7 @@
                                                            VerticalAlignment="Center"
                                                            Visibility="{Binding ShowsSize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                 <!--
-                                                    並びは左から字の少ない順：所持・未編集・更新あり・取り込み中・見つからない（一部見つからない）（ユーザ判断 2026-10-06）。
+                                                    並びは左から字の少ない順：所持・未編集・更新あり・取り込み中・見つからない（一部見つからない）（ユーザ判断）。
                                                     BadgeOverflowPanel は右（後ろ）の札から丸にするので、幅を取る札ほど先に丸になり、丸は右の端に続けて並ぶ（札と丸が混ざっても順は同じ）
                                                 -->
                                                 <controls:BadgeOverflowPanel Grid.Column="1" HorizontalAlignment="Right" Margin="6,0,0,0">
@@ -498,14 +498,14 @@
                                                             Visibility="{Binding NeedsEdit, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                         <TextBlock Text="未編集" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </controls:StatusBadge>
-                                                    <!-- 要確認に未読の更新がある。入れるのはショップの画面だけ（ユーザ判断 2026-09-27） -->
+                                                    <!-- 要確認に未読の更新がある。入れるのはショップの画面だけ（ユーザ判断） -->
                                                     <Button controls:BadgeOverflowPanel.Label="更新あり" Style="{StaticResource UpdateBadgeButton}"
                                                             Command="{Binding ShowUpdateCommand}"
                                                             AutomationProperties.AutomationId="ItemCardUpdate"
                                                             AutomationProperties.Name="{Binding Name, StringFormat={}{0}に更新あり}"
                                                             controls:BadgeOverflowPanel.Tip="通知に更新があります。押すとその通知を開きます。"
                                                             Visibility="{Binding HasUpdate, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                                    <!-- 取り込みの③がまだ。「未編集」と出すと押しても編集に出てこない（U8・U10） -->
+                                                    <!-- 取り込みの③がまだ。「未編集」と出すと押しても編集に出てこない -->
                                                     <controls:StatusBadge controls:BadgeOverflowPanel.Label="取り込み中"
                                                             Style="{StaticResource BadgeAccent}"
                                                             controls:BadgeOverflowPanel.Tip="取り込みの途中です。対応アバターの検出が終わると編集できます"
@@ -523,20 +523,20 @@
                                         </Border>
 
                                         <!--
-                                            名前とショップ名の欄。お気に入りの星はこの欄の右下の角に置く（U22・ユーザ指示）。
+                                            名前とショップ名の欄。お気に入りの星はこの欄の右下の角に置く（ユーザ指示）。
                                             下の段の真ん中に置いていた頃（#70）は、左右の容量や状態の札が商品ごとに出たり消えたりして
                                             星の見え方がずれた。この欄の高さはカードの高さで決まるので、角の位置は全カードで同じになる
                                         -->
                                         <Grid Margin="11,10,11,0">
                                             <StackPanel>
-                                                <!-- 高さは2行ぶんで固定（メモ37-①）。1行の名前だと下の札と1行が上へ詰まり、名前が2行の商品とずれた -->
-                                                <!-- R-18 の印は名前の頭の1区切り（メモ82。ピンク・赤は消す操作の色なので使わない）。札の部品を増やさない -->
+                                                <!-- 高さは2行ぶんで固定。1行の名前だと下の札と1行が上へ詰まり、名前が2行の商品とずれた -->
+                                                <!-- R-18 の印は名前の頭の1区切り（ピンク・赤は消す操作の色なので使わない）。札の部品を増やさない -->
                                                 <TextBlock FontSize="12.5" FontWeight="Medium"
                                                            TextWrapping="Wrap" Height="36" TextTrimming="CharacterEllipsis"><Run Text="{Binding AdultMark, Mode=OneWay}" Foreground="{DynamicResource AdultText}" FontWeight="Bold" /><Run Text="{Binding Name, Mode=OneWay}" /></TextBlock>
                                                 <TextBlock Text="{Binding ShopName}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                                            TextTrimming="CharacterEllipsis" />
                                                 <!--
-                                                    ユーザータグ・属性の札と、払った額・対応の数の1行（ユーザ判断 2026-10-04：案A）。
+                                                    ユーザータグ・属性の札と、払った額・対応の数の1行（ユーザ判断：案A）。
                                                     中身はカードの幅で変わる（200 未満は札1枚・短い1行）ので、幅と組み直しの印に結んで CardInfo を受ける。
                                                     札の段は高さを決め打ちにし、値の無い商品でも名前の欄の高さを変えない（一覧の段が揃う）。
                                                     札は一覧の ItemsControl にせず決まった数の枠にする——カードは数千枚並ぶので、1枚の部品の数を増やさない
@@ -554,11 +554,11 @@
                                             <!-- 背景を塗るのは、星の字の隙間でも押せるようにするため -->
                                             <!--
                                                 星は文字を載せた Border なので、読み上げ・自動操作からは在ることも分からなかった
-                                                （確かめでは文字の座標を取って実際のマウスで押していた。2026-09-30）。
+                                                （確かめでは文字の座標を取って実際のマウスで押していた）。
                                                 どの商品の星かが分かる名前で、押せるボタンとして出す
                                             -->
                                             <!--
-                                                スキ数は星の上（ユーザ判断 2026-11-25）。重ねて置くだけなので行の高さは変わらない。
+                                                スキ数は星の上（ユーザ判断）。重ねて置くだけなので行の高さは変わらない。
                                                 値の無い商品は文字が空で何も描かれない（場所は空けたまま）。押せない字なので操作は下の欄へ通す
                                             -->
                                             <TextBlock Text="{Binding WishText}" Style="{StaticResource Mono}" FontSize="11"
@@ -573,7 +573,7 @@
                                                         <Binding Path="FavoriteTip" />
                                                     </MultiBinding>
                                                 </AutomationProperties.Name>
-                                                <!-- 22（15 → 17 → 22）：周りが空いていて小さく見えた（ユーザ判断 2026-10-06「カードはもう5px」）。名前の欄の右下の角の余白に収まる大きさ -->
+                                                <!-- 22（15 → 17 → 22）：周りが空いていて小さく見えた（ユーザ判断「カードはもう5px」）。名前の欄の右下の角の余白に収まる大きさ -->
                                                 <TextBlock Text="{Binding FavoriteGlyph}" FontSize="22">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
@@ -592,7 +592,7 @@
 
                                     <!--
                                         未所持の襷（ユーザ指示：左下の隅にバックスラッシュの形で掛ける）。
-                                        **掛かる場所には札を置かない**（ユーザ指摘 2026-09-20：ユーザタグの札と重なっていた）。
+                                        **掛かる場所には札を置かない**（ユーザ指摘：ユーザタグの札と重なっていた）。
                                         未所持のときだけ、下のユーザタグの札を襷のぶん右へ寄せる。
                                         所持が大半なので、所持の側に札を付けても「無い」ことに気付けなかった（友人の要望 #42）。
                                         カードの角で切れるよう、カード自体の ClipToBounds に任せる。押した操作はカードへ通す
@@ -609,7 +609,7 @@
                                     </Border>
 
                                     <!--
-                                        取り外し中の襷（ユーザ判断 2026-11-20）。手元の物が全部、今つながっていないドライブの上にあるとき。
+                                        取り外し中の襷（ユーザ判断）。手元の物が全部、今つながっていないドライブの上にあるとき。
                                         未所持と同じ形・同じ場所で、色だけ灰色（無くなったのではない）。未所持とは同時に出ない（所持のまま印だけ足す）
                                     -->
                                     <Border Width="150" Height="22" Background="{DynamicResource DetachedFill}"
@@ -631,9 +631,9 @@
                             </DataTemplate>
 
     <!--
-        並べ替えの区切りの札（ユーザ判断 2026-10-01：図書館やビデオショップの分類の札）。カードと同じ升に入り、まとまりの最初の商品の前に立つ。
+        並べ替えの区切りの札（ユーザ判断：図書館やビデオショップの分類の札）。カードと同じ升に入り、まとまりの最初の商品の前に立つ。
         商品ではないので、選ぶ・キーボードの止まりを持たない（SortDivider の注記）。ショップの札だけ、ショップのアイコンを出し、
-        押す・中クリック・右クリックでショップを開く（メモ2-⑤ 2026-10-02。マウスとメニューは SortDividerBorder が持つ）。
+        押す・中クリック・右クリックでショップを開く（マウスとメニューは SortDividerBorder が持つ）。
         部品が少ないので、カードのように後から作らない（DeferredCardHost を通さない）。大きさと間隔はカードと同じ
     -->
     <DataTemplate x:Key="SortDividerCardTemplate" DataType="{x:Type vm:SortDivider}">
@@ -679,7 +679,7 @@
     <views:CardSlotTemplateSelector x:Key="CardSlotTemplate"
                                     Card="{StaticResource ItemCardTemplate}" Divider="{StaticResource SortDividerCardTemplate}" />
 
-    <!-- ===== リスト（ユーザ指示 2026-09-14：カードの代わりに1行ずつ並べる。列の幅はドラッグで変え、その画面の一覧で共通） ===== -->
+    <!-- ===== リスト（ユーザ指示：カードの代わりに1行ずつ並べる。列の幅はドラッグで変え、その画面の一覧で共通） ===== -->
 
     <!-- カード／リストの切り替えの1区画（置き場所は下の ItemViewModeSwitch） -->
     <Style x:Key="ItemViewModeSegment" TargetType="RadioButton">
@@ -693,7 +693,7 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Root" Background="Transparent" Padding="{TemplateBinding Padding}"
                             CornerRadius="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}">
-                        <!-- 選んだ側の白字は、アプリ全体の暗黙の TextBlock の色に負けて黒く出ていた（ユーザ指摘 2026-09-14）。
+                        <!-- 選んだ側の白字は、アプリ全体の暗黙の TextBlock の色に負けて黒く出ていた（ユーザ指摘）。
                              重要なボタン（App.xaml）と同じく、中の文字に親の色を渡す -->
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center">
                             <ContentPresenter.Resources>
@@ -720,7 +720,7 @@
 
     <!--
         選んでいる間だけ出す、まとめて操作の帯（検索画面から移した。中身は変えていない）。
-        検索画面とフォルダビューの右側で共通（ユーザ指示 2026-09-14：フォルダも検索と同等にする）。下端に重ねて出す
+        検索画面とフォルダビューの右側で共通（ユーザ指示：フォルダも検索と同等にする）。下端に重ねて出す
     -->
     <DataTemplate x:Key="ItemSelectionBar">
         <Border Background="{DynamicResource AccentSoft}"
@@ -739,13 +739,13 @@
                                Visibility="{Binding HasSelection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <!--
                         Unityへ送っている最中の進み具合（#69）。取り込み画面は Unity 側に出る。
-                        1件だけ送るとき（カードの右クリック）もここに出す（E10）
+                        1件だけ送るとき（カードの右クリック）もここに出す
                     -->
                     <TextBlock Text="{Binding UnityQueueText}" FontSize="12" Margin="14,0,0,0"
                                AutomationProperties.AutomationId="SelectionBar.UnityQueueText"
                                Foreground="{DynamicResource AccentText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"
                                Visibility="{Binding HasUnityQueueText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 送っている間だけ出す（E7）。いちばん長い待ちは、人が Unity の取り込み画面を見ている時間 -->
+                    <!-- 送っている間だけ出す。いちばん長い待ちは、人が Unity の取り込み画面を見ている時間 -->
                     <Button Content="中止" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                             VerticalAlignment="Center"
                             Command="{Binding StopUnityCommand}"
@@ -754,7 +754,7 @@
                             Visibility="{Binding IsSendingToUnity, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                             ToolTip="送るのをやめます。Unityに残った画面は「Cancel」で閉じてください。" />
                     <!--
-                        まとめた操作の件数（「5件に追加しました（2件は既に付いていました）」・ユーザ判断 2026-11-20）と、BOOTH から取得している進み具合。
+                        まとめた操作の件数（「5件に追加しました（2件は既に付いていました）」・ユーザ判断）と、BOOTH から取得している進み具合。
                         窓にしないのは、続けて別の操作をする流れを止めないため
                     -->
                     <TextBlock Text="{Binding Bulk.StatusText}" FontSize="12" Margin="14,0,0,0"
@@ -777,22 +777,22 @@
                 <WrapPanel HorizontalAlignment="Right" IsVisibleChanged="OnSelectionButtonsVisibleChanged"
                            Visibility="{Binding HasSelection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <!--
-                        並びはユーザ判断 2026-11-20：選ぶ・外す｜お気に入り ▾｜タグ・属性 ▾｜改変に追加…｜Unityへ送る…｜その他 ▾｜まとめて編集する。
+                        並びはユーザ判断：選ぶ・外す｜お気に入り ▾｜タグ・属性 ▾｜改変に追加…｜Unityへ送る…｜その他 ▾｜まとめて編集する。
                         前は「既読にする」「プラグイン ▾」「ファイルを割り振る」をボタンで並べ、出し入れで帯の長さが変わった。
                         たまにしか使わない物は「その他 ▾」へ畳み、使えない物は消さずに押せなくする（出し入れで他のボタンが動かない）。
                         「▾」のボタンは押すとメニューを開く（MenuButton。メニューの DataContext は帯の入れ物の画面）
                     -->
-                    <!-- 未確定の画面と同じ名前にする（B8）。どちらも見えている分に効くので、言い分ける必要はない -->
+                    <!-- 未確定の画面と同じ名前にする。どちらも見えている分に効くので、言い分ける必要はない -->
                     <Button Content="すべて選択" Style="{StaticResource SmallButton}" Margin="0,2,7,2"
                             AutomationProperties.AutomationId="SelectionBar.SelectAll"
                             Command="{Binding SelectAllCommand}"
                             ToolTip="今表示されている商品をすべて選びます（Ctrl + A）" />
-                    <!-- 反転（Ctrl+Shift+I）はボタンを足さずキーだけ（ユーザ判断 2026-11-12）。帯をこれ以上長くしない -->
+                    <!-- 反転（Ctrl+Shift+I）はボタンを足さずキーだけ（ユーザ判断）。帯をこれ以上長くしない -->
                     <Button Content="選択を解除" Style="{StaticResource SmallButton}" Margin="0,2,10,2"
                             AutomationProperties.AutomationId="SelectionBar.Clear"
                             Command="{Binding ClearSelectionCommand}"
                             ToolTip="選択をすべて解除します（Esc / Ctrl + Shift + A）" />
-                    <!-- 反転は入れない（ユーザ判断 2026-11-20）。既に入っている物・入っていない物は何もせず、後で件数を出す -->
+                    <!-- 反転は入れない（ユーザ判断）。既に入っている物・入っていない物は何もせず、後で件数を出す -->
                     <Button Content="お気に入り ▾" Style="{StaticResource SmallButton}" Margin="0,2,7,2"
                             AutomationProperties.AutomationId="SelectionBar.Favorites"
                             Click="OnSelectionMenuClick" PreviewKeyDown="OnSelectionMenuKeyDown">
@@ -838,11 +838,11 @@
                                 <MenuItem Header="Unityへ送る…" Command="{Binding SendSelectionToUnityCommand}" Visibility="Collapsed"
                                           AutomationProperties.AutomationId="SelectionBar.More.Folded.SendToUnity" />
                                 <Separator Visibility="Collapsed" AutomationProperties.AutomationId="SelectionBar.More.FoldedSeparator" />
-                                <!-- 探すのは選んだ物のうち見つからないファイルを持つ商品だけ。その数を出す（ユーザ判断 2026-11-20） -->
+                                <!-- 探すのは選んだ物のうち見つからないファイルを持つ商品だけ。その数を出す（ユーザ判断） -->
                                 <MenuItem Header="{Binding Bulk.FindMissingText}" Command="{Binding Bulk.FindMissingCommand}"
                                           AutomationProperties.AutomationId="SelectionBar.More.FindMissing" />
                                 <!--
-                                    選んだ商品の間でファイルを割り振るサブ画面（plan 30）。別の窓が開くだけで聞き返さないので「…」は付けない（ui-dialogs.md）。
+                                    選んだ商品の間でファイルを割り振るサブ画面。別の窓が開くだけで聞き返さないので「…」は付けない（ui-dialogs.md）。
                                     1件では割り振る相手がいないので押せなくする
                                 -->
                                 <MenuItem Header="ファイルを割り振る" Command="{Binding OpenFilePoolCommand}"
@@ -887,14 +887,14 @@
     <!--
         切り替え。点いているかは入れ物の画面の IsCardMode・IsListMode を読むだけ（OneWay）で、押したときだけコマンドで変える。
         両方向に結ぶと、画面を作る・組み直すときに WPF が片方を外した拍子に「外れた」が書き戻され、
-        押していないのにカードへ戻って覚えてしまうことがあった（2026-09-14・起動し直すと検索がカードで始まった）
+        押していないのにカードへ戻って覚えてしまうことがあった（起動し直すと検索がカードで始まった）
     -->
     <!--
         置き場所は一覧の上の帯（検索・ショップ・フォルダ）か見出しの行（改変）。一覧の右下に浮かせていたときは
-        影を付けていたが、狭い窓でカードの上に重なったので帯へ移した（点検 2026-09-23）。帯の中では影は要らない
+        影を付けていたが、狭い窓でカードの上に重なったので帯へ移した。帯の中では影は要らない
     -->
     <!--
-        どの画面の切り替えもこれ1つ（タグ・属性の管理・アバターも。2026-12-12 §4）。列の見出しの無いリスト（管理の画面・アバター）は、
+        どの画面の切り替えもこれ1つ（タグ・属性の管理・アバターも §4）。列の見出しの無いリスト（管理の画面・アバター）は、
         置く ContentControl の Tag に「リスト」の吹き出しを渡す（無い画面で「列の幅をドラッグ」と言わないため）
     -->
     <DataTemplate x:Key="ItemViewModeSwitch">
@@ -921,9 +921,9 @@
     </DataTemplate>
 
     <!--
-        一覧の右下の大きさのスライダー（ユーザ判断 2026-09-29）。カードで出しているときはカードの大きさ、
+        一覧の右下の大きさのスライダー（ユーザ判断）。カードで出しているときはカードの大きさ、
         リストで出しているときは行の高さ（行の頭の絵も一緒に変わる）。値はアプリに1つで、どの画面で動かしても同じ（ItemViewSize）。
-        一覧の下の細い帯に置く——一覧の上に浮かせると、狭い窓でカードに重なった（切り替えのボタンで点検 2026-09-23 に踏んだ）。
+        一覧の下の細い帯に置く——一覧の上に浮かせると、狭い窓でカードに重なった。
         両端の小さい四角と大きい四角で、どちらへ動かすと大きくなるかを見せる
     -->
     <DataTemplate x:Key="ItemSizeBar">
@@ -961,7 +961,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Background" Value="Transparent" />
-        <!-- 行の高さは一覧の右下のスライダー（全画面で共有・ユーザ判断 2026-09-29）。絵がこの高さに合わせて大きさを変える -->
+        <!-- 行の高さは一覧の右下のスライダー（全画面で共有・ユーザ判断）。絵がこの高さに合わせて大きさを変える -->
         <Setter Property="MinHeight" Value="{Binding ListRowHeight, Source={x:Static vm:ItemViewSize.Current}}" />
         <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}" />
         <Setter Property="ContextMenu" Value="{StaticResource CardMenu}" />
@@ -977,7 +977,7 @@
                         </Border>
                         <!--
                             右クリックのメニューが開いている行の青い枠。選んだ行（薄い青）が並ぶと灰の地は選んだ色に負けて見えないので、
-                            地とは別に枠で示す（ユーザ 2026-12-04「複数選択も考慮」）。行の上に重ねるだけなので、中身は動かない
+                            地とは別に枠で示す（ユーザ「複数選択も考慮」）。行の上に重ねるだけなので、中身は動かない
                         -->
                         <Border x:Name="MenuMark" BorderBrush="{DynamicResource Accent}" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed" />
                     </Grid>
@@ -1005,7 +1005,7 @@
         フォルダの行（フォルダビュー）は押すとそのフォルダへ移り、右クリックのメニューは出さない
     -->
     <!--
-        行の見た目は自前にする（ユーザ指摘 2026-09-14：既定の乗せたときの青い枠と塗りが強すぎた）。
+        行の見た目は自前にする（ユーザ指摘：既定の乗せたときの青い枠と塗りが強すぎた）。
         行の境目に細い線を引き、乗せたときは薄い灰、選んだ行（まとめて操作）は薄い青
     -->
     <Style x:Key="ItemListRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource ListRowBase}"><Setter Property="AutomationProperties.AutomationId" Value="ItemListRow" />
@@ -1095,13 +1095,13 @@
                                     Row="{StaticResource ItemListRowStyle}" Divider="{StaticResource ItemListDividerRowStyle}" />
 
     <!--
-        列の境目の細い縦線（ユーザ指摘 2026-09-14：要素の間に何も無くて境目が分からない。表まではしない）。
+        列の境目の細い縦線（ユーザ指摘：要素の間に何も無くて境目が分からない。表まではしない）。
         名前・ショップ・状態の中身を包み、左に線と余白を置く
     -->
     <Style x:Key="ItemListCellFrame" TargetType="Border">
         <!--
             GridView は列の中身の左右に既定で6pxずつ余白を置く。そのままだと縦線が見出しの境目より6px右にずれ、
-            中央に置いた物も中心が合わない（ユーザ指摘 2026-09-14：星・絵・チェックが左に寄って見える、星が切れる）。
+            中央に置いた物も中心が合わない（ユーザ指摘：星・絵・チェックが左に寄って見える、星が切れる）。
             各列の中身はこの余白を打ち消し、列の幅いっぱいに置く（ItemListCellFill も同じ）
         -->
         <Setter Property="Margin" Value="-6,0" />
@@ -1133,8 +1133,8 @@
     </DataTemplate>
 
     <!--
-        絵。乗せると大きな絵を出す（カードと同じ1枚）。大きさは行の高さ（一覧の右下のスライダー・ユーザ判断 2026-09-29）に合わせ、
-        絵の列の境目をドラッグしても行の高さが変わる（ユーザ指示 2026-09-14：絵の欄を大きくしたら縦の幅も変える）。
+        絵。乗せると大きな絵を出す（カードと同じ1枚）。大きさは行の高さ（一覧の右下のスライダー・ユーザ判断）に合わせ、
+        絵の列の境目をドラッグしても行の高さが変わる（ユーザ指示：絵の欄を大きくしたら縦の幅も変える）。
         絵はカードと同じ大きさで読む（いちばん大きい行でもぼやけない）
     -->
     <DataTemplate x:Key="ItemListIconCell">
@@ -1153,7 +1153,7 @@
                 </Border.ToolTip>
             </Border>
             <!--
-                フォルダの行。乗せると名前・場所・件数を出す（ユーザ指摘 2026-09-14：フォルダのアイコンにホバーが無い。
+                フォルダの行。乗せると名前・場所・件数を出す（ユーザ指摘：フォルダのアイコンにホバーが無い。
                 商品の行は絵に乗せると大きな絵が出るので、同じ出し方でフォルダの中身を言う）
             -->
             <Border Background="Transparent" ToolTipService.InitialShowDelay="250" ToolTipService.Placement="Right"
@@ -1175,7 +1175,7 @@
         </Grid>
     </DataTemplate>
 
-    <!-- お気に入りの星。行のクリックへは流さない（OnFavoriteClick）。絵との間にも区切りを置く（ユーザ指示 2026-09-14） -->
+    <!-- お気に入りの星。行のクリックへは流さない（OnFavoriteClick）。絵との間にも区切りを置く（ユーザ指示） -->
     <DataTemplate x:Key="ItemListFavCell">
         <Border Style="{StaticResource ItemListCellFrame}" Padding="0">
         <controls:PressableBorder Background="Transparent" Cursor="Hand" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="2"
@@ -1188,7 +1188,7 @@
                     <Binding Path="FavoriteTip" />
                 </MultiBinding>
             </AutomationProperties.Name>
-            <!-- 18（前は 15。ユーザ判断 2026-10-06「リストはあと3px」）。行の高さは変えない -->
+            <!-- 18（前は 15。ユーザ判断「リストはあと3px」）。行の高さは変えない -->
             <TextBlock Text="{Binding FavoriteGlyph}" FontSize="18">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -1229,7 +1229,7 @@
         <Border Style="{StaticResource ItemListCellFrame}">
         <Grid VerticalAlignment="Center">
             <WrapPanel Visibility="{Binding IsFolder, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
-                <!-- 左から字の少ない順（カードと同じ。未所持は所持と同じ所。ユーザ判断 2026-10-06）。リストは折り返すので丸にはしないが、読む順をカードとそろえる -->
+                <!-- 左から字の少ない順（カードと同じ。未所持は所持と同じ所。ユーザ判断）。リストは折り返すので丸にはしないが、読む順をカードとそろえる -->
                 <Border Style="{StaticResource BadgeGood}" Margin="0,1,4,1"
                         Visibility="{Binding IsOwned, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="所持" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Good}" />
@@ -1269,7 +1269,7 @@
             <StackPanel Orientation="Horizontal"
                         Visibility="{Binding IsFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示 2026-09-15） -->
+                <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示） -->
                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
                         ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1281,7 +1281,7 @@
     </DataTemplate>
 
     <!--
-        前は検索のリストだけの列（ユーザ判断 2026-10-04・案C）：ユーザータグ・属性（設定で選んだ物）・払った額・対応の数。今はどの画面でも選べる（ItemListColumnCatalog）。
+        前は検索のリストだけの列（ユーザ判断）：ユーザータグ・属性（設定で選んだ物）・払った額・対応の数。今はどの画面でも選べる（ItemListColumnCatalog）。
         中身はカードの札と同じ CardInfo（幅で変えない ListInfo）。切れた分は吹き出しで全文
     -->
     <DataTemplate x:Key="ItemListTagsCell">

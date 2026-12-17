@@ -9,7 +9,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:FolderViewDetail}">
     <!--
-        フォルダビューの右側（ユーザ指示 2026-09-14）。検索画面と同じカードで、そのフォルダの直下の商品を並べ、
+        フォルダビューの右側（ユーザ指示）。検索画面と同じカードで、そのフォルダの直下の商品を並べ、
         先頭に子フォルダのカード（商品のカードと同じ大きさ）を置く。文字で探せるが、絞り込みは付けない。
     -->
     <UserControl.Resources>
@@ -38,7 +38,7 @@
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Face" Style="{StaticResource Card}" ClipToBounds="True">
                                 <DockPanel>
-                                    <!-- パスはカードの下の空いた所に出す（名前は名前だけ・ユーザ指示 2026-09-14） -->
+                                    <!-- パスはカードの下の空いた所に出す（名前は名前だけ・ユーザ指示） -->
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding Path}" Style="{StaticResource Mono}" FontSize="10.5"
                                                Foreground="{DynamicResource TextMuted}" Margin="11,0,11,11" TextWrapping="Wrap"
                                                MaxHeight="42" TextTrimming="CharacterEllipsis" />
@@ -56,7 +56,7 @@
                                                    Visibility="{Binding HasSubText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <WrapPanel Margin="0,8,0,0">
                                             <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                                            <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示 2026-09-15） -->
+                                            <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示） -->
                                             <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
                                                     ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                                                     Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -90,7 +90,7 @@
                        Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
-                <!-- 未確定を出していないとき：件数と案内は出さず、あることだけ（ユーザ指示 2026-09-15） -->
+                <!-- 未確定を出していないとき：件数と案内は出さず、あることだけ（ユーザ指示） -->
                 <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
                         ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -103,9 +103,9 @@
             </StackPanel>
 
             <!--
-                大きさの違うボタンと枠付きの監視が1つの流れに混ざり、どれが主か分かりにくかった（ユーザ指摘 2026-11-20）。
+                大きさの違うボタンと枠付きの監視が1つの流れに混ざり、どれが主か分かりにくかった（ユーザ指摘）。
                 主な2つ（商品で検索を開く・商品を取り込む）を1段目に、補助（エクスプローラ・監視）を小さい2段目へ下げる。
-                見出しを付けて3行にする案もあったが、画面を広く使いたいのでこちら（ユーザ判断 2026-11-27・案A）。監視の枠は外し、「監視：状態 ボタン」を文の並びにする
+                見出しを付けて3行にする案もあったが、画面を広く使いたいのでこちら（ユーザ判断）。監視の枠は外し、「監視：状態 ボタン」を文の並びにする
             -->
             <StackPanel Margin="0,12,0,0">
                 <WrapPanel>
@@ -154,7 +154,7 @@
                     Visibility="{Binding HasUnresolved, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <!--
                     文とボタンは SplitRowPanel で並べる。DockPanel で右にボタンを寄せていたときは、ボタンが先に幅を取り、
-                    文に残る幅が0近くまで減って1文字ずつ縦に折り返された（幅 900・1100。2026-10-01）。
+                    文に残る幅が0近くまで減って1文字ずつ縦に折り返された（幅 900・1100）。
                     文に残る幅が MinLeftWidth を割るときはボタンを下の段へ送る。1280 の窓（文に約180）では今までどおり横に並ぶ
                 -->
                 <controls:SplitRowPanel Gap="12" MinLeftWidth="160">
@@ -172,11 +172,11 @@
 
             <!-- 文字で探す（絞り込みは付けない・ユーザ指示）。探すときは、この下の全部から -->
             <!--
-                カード／リストの切り替えは探す欄の行の右に置く（点検 2026-09-23：一覧の右下に浮かせると、狭い窓でカードの上に重なった）。
+                カード／リストの切り替えは探す欄の行の右に置く（一覧の右下に浮かせると、狭い窓でカードの上に重なった）。
                 入り切らなければ次の行へ送る（検索の結果の上の帯と同じ部品）
             -->
             <!--
-                欄は広いときは今の幅（案内の文が収まる 320）で左に寄せ、狭いときは右の欄の幅まで縮める（2026-10-01：幅 900 で、
+                欄は広いときは今の幅（案内の文が収まる 320）で左に寄せ、狭いときは右の欄の幅まで縮める（幅 900 で、
                 欄の最小の幅 320 が右の欄の幅を越えて右端が切れていた）。縮めると案内の文は末尾を「…」にする。
                 案内の文が全部入る 320 を残せないときは、前と同じくカード／リストの切り替えを下の段へ送る
             -->
@@ -206,24 +206,24 @@
                        Visibility="{Binding HasExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
         </StackPanel>
 
-        <!-- 右下の大きさのスライダー（検索と同じ・ユーザ判断 2026-09-29）。下から積むので、まとめて操作の帯より先に書く -->
+        <!-- 右下の大きさのスライダー（検索と同じ・ユーザ判断）。下から積むので、まとめて操作の帯より先に書く -->
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
 
-        <!-- 選んでいる間と、Unity へ送っている間に出す、まとめて操作の帯（検索画面と同じ・ユーザ指示 2026-09-14） -->
+        <!-- 選んでいる間と、Unity へ送っている間に出す、まとめて操作の帯（検索画面と同じ・ユーザ指示） -->
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSelectionBar}" Focusable="False"
                         Visibility="{Binding ShowsSelectionBar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
         <Grid x:Name="ListArea" SizeChanged="OnListSizeChanged" Margin="10,10,0,0">
             <!-- 行を仮想化の単位にする（検索画面と同じ）。画面外の行のカードは作られないので、絵の読み込みも走らない -->
-            <!-- リスト（ユーザ指示 2026-09-14）。列の幅は見出しの境目をドラッグで変え、全部の行で共通。フォルダの行も同じ列に並ぶ -->
+            <!-- リスト（ユーザ指示）。列の幅は見出しの境目をドラッグで変え、全部の行で共通。フォルダの行も同じ列に並ぶ -->
             <controls:ItemListView ItemsSource="{Binding ListItems}" controls:ItemListColumnsView.Columns="{Binding ListColumns}"
                       ItemContainerStyle="{StaticResource ItemListRowStyle}"
                       BorderThickness="0" Background="Transparent" Margin="18,4,18,18"
                       VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                       Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-            <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断 2026-10-01） -->
-            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断 2026-09-30） -->
+            <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断） -->
+            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断） -->
             <controls:CardRowsListBox ItemsSource="{Binding Rows}"
                      Visibility="{Binding IsCardMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <controls:CardRowsListBox.ItemTemplate>

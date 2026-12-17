@@ -8,13 +8,13 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:AttributeManageViewModel}">
-    <!-- 商品の行・畳む印はタグの管理と共用（ユーザ指示 2026-09-19：操作感を揃える） -->
+    <!-- 商品の行・畳む印はタグの管理と共用（ユーザ指示：操作感を揃える） -->
     <UserControl.Resources>
       <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
             <ResourceDictionary Source="RightPaneItemResources.xaml" />
-            <!-- カード表示は検索と同じカード（ユーザ指示 2026-09-20・M4） -->
+            <!-- カード表示は検索と同じカード（ユーザ指示） -->
             <views:ItemCardResources />
         </ResourceDictionary.MergedDictionaries>
       </ResourceDictionary>
@@ -25,7 +25,7 @@
         <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
             <Grid Margin="20,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- 戻る（V3）。ほかの画面と同じ見た目・同じ出し方 -->
+                    <!-- 戻る。ほかの画面と同じ見た目・同じ出し方 -->
                     <StackPanel Orientation="Horizontal"
                                 Visibility="{Binding Main.CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
@@ -36,7 +36,7 @@
                     <TextBlock Text="{Binding HeaderText}" Style="{StaticResource Mono}" VerticalAlignment="Center" />
                 </StackPanel>
 
-                <!-- 保存先のファイル名は出さない（内部の名前。タグの管理と揃える。ユーザ指示 2026-09-19） -->
+                <!-- 保存先のファイル名は出さない（内部の名前。タグの管理と揃える。ユーザ指示） -->
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="↺" Style="{StaticResource SmallButton}" Width="27" Padding="0" FontSize="17"
                             Command="{Binding RefreshCommand}" ToolTip="属性の一覧を読み直します。"
@@ -52,11 +52,11 @@
                 <ColumnDefinition Width="*" MinWidth="360" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左の一覧の幅を変える境目（ユーザ判断 2026-09-14） -->
+            <!-- 左の一覧の幅を変える境目（ユーザ判断） -->
             <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                    ResetCommand="{Binding ListPane.ResetCommand}"
                                    Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-            <!-- 左の一覧を畳む・広げるつまみ（open.md 51。検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
+            <!-- 左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
             <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="属性" AutomationKey="AttributesToggleList" />
 
             <!-- 左：属性の一覧。件数を並べるのは、消す前に影響が見えるように -->
@@ -66,8 +66,8 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="16,14">
                         <TextBlock Text="属性を検索・追加" Style="{StaticResource Caption}" Margin="2,0,0,4" />
-                        <!-- 検索と追加は1本の欄（ユーザ指示 2026-10-02）。欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない。
-                             Enter は同じ名前の行を選ぶだけで足さず、足すのは「追加」か Ctrl+Enter（ユーザ判断 2026-12-11・A1） -->
+                        <!-- 検索と追加は1本の欄（ユーザ指示）。欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない。
+                             Enter は同じ名前の行を選ぶだけで足さず、足すのは「追加」か Ctrl+Enter（ユーザ判断） -->
                         <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" controls:ScreenSearchBox.IsTarget="True"
                                                Placeholder="検索、または追加（例：かっこいい）"
                                                NoticeText="{Binding AddNoticeText}" NoticeIsWarning="{Binding AddNoticeIsWarning}" AddCommand="{Binding AddCommand}"
@@ -79,8 +79,8 @@
                                    TextWrapping="Wrap"
                                    Visibility="{Binding HasFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                        <!-- 並べ方は一覧のすぐ上に、つながったボタンで（タグの管理と同じ。ユーザ指示 2026-09-19） -->
-                        <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示 2026-09-20・M5） -->
+                        <!-- 並べ方は一覧のすぐ上に、つながったボタンで（タグの管理と同じ。ユーザ指示） -->
+                        <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示） -->
                         <TextBlock Text="表示順" Style="{StaticResource Caption}" Margin="2,12,0,4" />
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
@@ -92,7 +92,7 @@
                                          IsChecked="{Binding SortsByName, Mode=TwoWay}" />
                             <RadioButton Grid.Column="1" Content="件数順" GroupName="AttributeSort" Style="{StaticResource SegmentMiddle}"
                                          IsChecked="{Binding SortsByCount, Mode=TwoWay}" />
-                            <!-- 3つ目は「手動順」（ユーザ判断 2026-12-11・§8。前の「候補の並べ替え」（2026-09-29）は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
+                            <!-- 3つ目は「手動順」（ユーザ判断。前の「候補の並べ替え」は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
                             <RadioButton Grid.Column="2" Content="手動順" GroupName="AttributeSort" Style="{StaticResource SegmentLast}"
                                          IsChecked="{Binding SortsManually, Mode=TwoWay}"
                                          ToolTip="ドラッグで決める順です。検索と編集の候補もこの順です。" />
@@ -109,7 +109,7 @@
 
                     <!-- 並びは検索の候補にも編集の候補にも出るので、ドラッグで変えられる -->
                     <Grid>
-                    <!-- 0件のときに真っ白にしない（E1）。一覧の上に重ねて出す -->
+                    <!-- 0件のときに真っ白にしない。一覧の上に重ねて出す -->
                     <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Margin="18,26,18,0" VerticalAlignment="Top"
                                Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -130,7 +130,7 @@
                                 <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
                                 <Setter Property="AutomationProperties.AutomationId" Value="AttributeRow" />
                                 <Setter Property="Padding" Value="0" />
-                                <!-- 右クリックのメニュー（メモ35）。タグの管理の左の一覧と同じ作り（TagManageView のコメント） -->
+                                <!-- 右クリックのメニュー。タグの管理の左の一覧と同じ作り（TagManageView のコメント） -->
                                 <Setter Property="controls:SelectOnContextMenu.IsEnabled" Value="True" />
                                 <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                 <Setter Property="ContextMenu">
@@ -189,12 +189,12 @@
             </Border>
 
             <!--
-                右：選んだ属性の中身。平らな1本の一覧にして仮想化する（2026-09-24：この属性を持つ商品を WrapPanel に
+                右：選んだ属性の中身。平らな1本の一覧にして仮想化する（この属性を持つ商品を WrapPanel に
                 全部並べていた頃は、2000件の属性を開くと約8秒固まった）。並べる物は、頭（属性の札・商品の見出し）→
                 商品の段（幅から数を決めて切る）→ 下の枠。商品を囲む枠は段ごとに描き分け、見た目は前と同じ1枚の札のまま
             -->
             <!--
-                商品の段（カード・リストの行）は並び（ArrowGroup。ユーザ判断 2026-10-01）：Tab で1回だけ入り、中は矢印で商品から商品へ移る。
+                商品の段（カード・リストの行）は並び（ArrowGroup。ユーザ判断）：Tab で1回だけ入り、中は矢印で商品から商品へ移る。
                 前は商品の数だけ Tab が止まり、下の「編集画面に最初から並べる」へ行くのに商品の数だけ押した。
                 頭・見出し・下の枠は入力欄とボタンのある所なので、並びの外（ArrowGroup.IsOutside）にして今までどおり1つずつ止まる
             -->
@@ -212,7 +212,7 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <!-- 右下の大きさのスライダー（検索と同じ。メモ10-④ 2026-10-02） -->
+            <!-- 右下の大きさのスライダー -->
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
             <controls:ContentItemsControl x:Name="DetailList" ItemsSource="{Binding Lines}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
                                           VirtualizingPanel.IsVirtualizing="True"
@@ -236,7 +236,7 @@
                 <ItemsControl.Resources>
                     <!-- 頭：状況の文・一覧に無い属性・属性の札・この属性を持つ商品の見出し（この画面そのものに結ぶ） -->
                     <DataTemplate DataType="{x:Type vm:AttributeManageViewModel}">
-                <!-- 使える幅いっぱいを使う（タグの管理と揃える。ユーザ指示 2026-09-19） -->
+                <!-- 使える幅いっぱいを使う（タグの管理と揃える。ユーザ指示） -->
                 <StackPanel HorizontalAlignment="Stretch" controls:ArrowGroup.IsOutside="True">
 
                     <!-- マスタに無い名前をitemが参照したまま。要確認は知らせるだけで、直せるのはここ -->
@@ -297,7 +297,7 @@
                                 <StackPanel>
                                     <TextBlock Text="属性" Style="{StaticResource SectionLabel}" Margin="0,0,120,0" />
                                     <!--
-                                        名前の変更は名前の横に置き、窓で聞く（タグの管理と揃える。ユーザ指示 2026-09-19）。
+                                        名前の変更は名前の横に置き、窓で聞く（タグの管理と揃える。ユーザ指示）。
                                         右の 120 は右上の「削除」を避ける分（タグの管理と同じ。無いと長い名前で「名前を変更」が「削除」に重なった）
                                     -->
                                     <WrapPanel Margin="0,6,120,0">
@@ -316,7 +316,7 @@
                                                 IsEnabled="{Binding SelectedIsUsed}"
                                                 ToolTipService.ShowOnDisabled="True"
                                                 ToolTip="{Binding ShowItemsToolTip}" />
-                                        <!-- 編集画面での扱い（ユーザ指示 2026-11-18：下の札のボタン1つだけだったので、ここへ。商品を開いていても押せる）。字が今の状態を兼ねる -->
+                                        <!-- 編集画面での扱い（ユーザ指示：下の札のボタン1つだけだったので、ここへ。商品を開いていても押せる）。字が今の状態を兼ねる -->
                                         <Button Content="{Binding ToggleDefaultText}" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
                                                 Command="{Binding ToggleDefaultCommand}" AutomationProperties.AutomationId="AttributeToggleDefault"
                                                 ToolTip="{Binding DefaultNote}" />
@@ -333,7 +333,7 @@
 
                             <Border Height="1" Background="{DynamicResource Border}" Margin="0,16" />
 
-                            <!-- 保存の案内は欄の吹き出しへ（ユーザ判断 2026-12-11・§8：常設の文を減らす。タグの管理と同じ） -->
+                            <!-- 保存の案内は欄の吹き出しへ（ユーザ判断：常設の文を減らす。タグの管理と同じ） -->
                             <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" />
                             <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.Name="メモ" Margin="0,7,0,0" ToolTip="打ち終えると保存されます。"
@@ -343,7 +343,7 @@
                     </Border>
 
                     <!--
-                        この属性を持つ商品（ユーザ指示 2026-09-19：タグの管理の小分類の中身と揃える）。
+                        この属性を持つ商品（ユーザ指示：タグの管理の小分類の中身と揃える）。
                         同じ三角・同じ商品の行・同じ書き方の探す欄。値の高い順に並べ、値を札で出す
                     -->
                     <!-- 商品を囲む枠の上側。段と下の枠（ManageFoot）が続きを描く -->
@@ -352,7 +352,7 @@
                             Visibility="{Binding HasSelection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <StackPanel Margin="20,16,20,0">
                             <!--
-                                帯は入り切らなければ次の段へ送る（UI/UX 改善 2026-12-11 §1-1）。横並びのままだと、右の欄を最小まで狭めたとき右半分が切れていた。
+                                帯は入り切らなければ次の段へ送る。横並びのままだと、右の欄を最小まで狭めたとき右半分が切れていた。
                                 各組は右と上に空きを持たせ、送った段も左端から始めて上の段と詰まらないようにする（帯の上の -4 は1段目の上の空きを打ち消す分）
                             -->
                             <WrapPanel Margin="0,-4,0,0">
@@ -364,12 +364,12 @@
                                               ToolTip="{Binding ExpandToolTip}" />
                                 <TextBlock Text="{Binding ItemsHeaderText}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" Margin="0,4,16,0" />
 
-                                <!-- カードで見るかリストで見るか（ユーザ指示 2026-09-20・M4）。ほかの画面と同じ部品。リストに列の見出しは無い -->
+                                <!-- カードで見るかリストで見るか（ユーザ指示）。ほかの画面と同じ部品。リストに列の見出しは無い -->
                                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False"
                                                 Tag="1行ずつ並べます" Margin="0,4,16,0" VerticalAlignment="Center"
                                                 IsEnabled="{Binding SelectedIsUsed}" />
 
-                                <!-- 値の向き（ユーザ指示 2026-09-19）。並べ方と同じつながったボタンで、見出しのすぐ横に -->
+                                <!-- 値の向き（ユーザ指示）。並べ方と同じつながったボタンで、見出しのすぐ横に -->
                                 <StackPanel Orientation="Horizontal" Margin="0,4,10,0" VerticalAlignment="Center"
                                             IsEnabled="{Binding SelectedIsUsed}">
                                     <RadioButton Content="高い順" GroupName="AttributeItemsOrder" Style="{StaticResource SegmentFirst}"
@@ -379,9 +379,9 @@
                                 </StackPanel>
 
                                 <!--
-                                    並ぶ向き（縦｜横。ユーザ指示 2026-09-19）と値の見せ方（数値｜グラフ。ユーザ判断 2026-11-19・open.md 164）は、
-                                    常に並べず見出しの「…」の中に置く（ユーザ判断 2026-12-11・§8。どちらも消さない。選んだ値と覚え方は前のまま）。
-                                    縦横はリストのときだけ効くので、カードの間は押せなくし、理由を吹き出しで言う（ユーザ判断 2026-11-19）
+                                    並ぶ向き（縦｜横。ユーザ指示）と値の見せ方（数値｜グラフ。ユーザ判断）は、
+                                    常に並べず見出しの「…」の中に置く（ユーザ判断。どちらも消さない。選んだ値と覚え方は前のまま）。
+                                    縦横はリストのときだけ効くので、カードの間は押せなくし、理由を吹き出しで言う（ユーザ判断）
                                 -->
                                 <Button Content="…" Style="{StaticResource SmallButton}" Margin="0,4,0,0" Padding="10,0" VerticalAlignment="Center"
                                         IsEnabled="{Binding SelectedIsUsed}"
@@ -412,7 +412,7 @@
                                 </Button>
                             </WrapPanel>
 
-                            <!-- 上の並べ方・向き・下の欄がまとめて押せなくなるので、その理由を1行で出す（E11） -->
+                            <!-- 上の並べ方・向き・下の欄がまとめて押せなくなるので、その理由を1行で出す -->
                             <TextBlock Text="どの商品にも付いていないので、並べ方と絞り込みには使えません。編集画面で値を付けてください。"
                                        Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="30,10,0,0"
                                        Visibility="{Binding ShowsUnusedReason, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -432,7 +432,7 @@
                                          IsEnabled="{Binding SelectedIsUsed}" />
                                 <TextBlock Text="この属性を持つ商品の中を探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                            Visibility="{Binding Text.IsEmpty, ElementName=AttributeItemFilterBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                <!-- 書き方は欄の右端の「?」（ユーザ判断 2026-12-11・§8。検索画面の欄と同じ形。欄の下の常設の案内はやめた） -->
+                                <!-- 書き方は欄の右端の「?」（ユーザ判断。検索画面の欄と同じ形。欄の下の常設の案内はやめた） -->
                                 <controls:SearchSyntaxHint IsButton="True" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0" />
                             </Grid>
                             <TextBlock Text="{Binding ItemFilterResultText}" Style="{StaticResource Caption}" Margin="32,4,0,0"
@@ -448,7 +448,7 @@
 
                     <!--
                         商品の段。左の線は「開いている」印（タグの管理と同じ）。段の左右の線は商品を囲む枠の続き。
-                        リスト（詰まった行）とカードを選べる（ユーザ指示 2026-09-20・M4）
+                        リスト（詰まった行）とカードを選べる（ユーザ指示）
                     -->
                     <DataTemplate DataType="{x:Type vm:ManageListLine}">
                         <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1,0,1,0">
@@ -477,7 +477,7 @@
                                     <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <!--
-                                        カードにも値を出す（ユーザ指摘 2026-09-20：リストに出ている情報を落とさない）。
+                                        カードにも値を出す（ユーザ指摘：リストに出ている情報を落とさない）。
                                         札の見た目はリストと同じ。カードの右上は空いている（選ぶ箱は左上、星は右下）
                                     -->
                                     <Grid>

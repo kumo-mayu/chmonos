@@ -2,7 +2,7 @@ using System.Windows.Controls;
 
 namespace Chmonos.App.Views;
 
-/// <summary>フォルダビュー（ユーザ仕様 2026-09-13）。</summary>
+/// <summary>フォルダビュー（ユーザ仕様）。</summary>
 public partial class FolderView : UserControl
 {
     public FolderView()

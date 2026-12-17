@@ -11,7 +11,7 @@
         Width="440" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Surface}">
-    <!-- 改変のアバターを変える窓（U9・2026-12-01）。欄の作りは複製の窓の「複製先のアバター」と同じ -->
+    <!-- 改変のアバターを変える窓。欄の作りは複製の窓の「複製先のアバター」と同じ -->
     <StackPanel Margin="22,20">
         <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="14" />
         <TextBlock Text="{Binding ContextText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,7,0,0" />
@@ -27,7 +27,7 @@
         <TextBlock Text="{Binding AvatarHint}" Style="{StaticResource FieldNotice}" Margin="0,4,0,0"
                    Visibility="{Binding ShowsAvatarHint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!-- blueprint ID がある改変だけ聞く（ユーザ判断 2026-12-01）。既定は残す（理由は ModificationAvatarDialogViewModel）。見出しと説明は置かない（チェックボックスの字だけで伝わる。ユーザ判断 2026-12-01） -->
+        <!-- blueprint ID がある改変だけ聞く（ユーザ判断）。既定は残す（理由は ModificationAvatarDialogViewModel）。見出しと説明は置かない（チェックボックスの字だけで伝わる。ユーザ判断） -->
         <StackPanel Visibility="{Binding HasBlueprint, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <CheckBox IsChecked="{Binding KeepBlueprint, Mode=TwoWay}" Foreground="{DynamicResource Text}" Margin="0,16,0,0"
                       AutomationProperties.AutomationId="ModificationAvatarKeepBlueprint"

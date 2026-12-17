@@ -15,9 +15,9 @@
         </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <!-- 商品ページと編集画面で同じ部品（ユーザ判断 2026-09-29「編集画面にも動画を出す」） -->
+    <!-- 商品ページと編集画面で同じ部品（ユーザ判断「編集画面にも動画を出す」） -->
     <!--
-        動画（ユーザ指示 2026-09-14）。説明に載っている YouTube の動画を、絵とタイトル付きのリンクで出す。
+        動画（ユーザ指示）。説明に載っている YouTube の動画を、絵とタイトル付きのリンクで出す。
         既定は畳み、開いたときだけ YouTube へ絵とタイトルを取りに行く。動画が無ければその旨を出し、開けない
     -->
     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,14">
@@ -34,7 +34,7 @@
                     <DataTemplate>
                         <!--
                             高さは中身に合わせる。アプリ全体のボタンの既定の高さ（32）が効くと、90px の絵が上だけ残して切れる
-                            （2026-09-14・ユーザ指摘「サムネの縦幅が足りていない」。編集画面の帯で踏んだのと同じ）
+                            （ユーザ指摘「サムネの縦幅が足りていない」。編集画面の帯で踏んだのと同じ）
                         -->
                         <Button Command="{Binding OpenCommand}" Cursor="Hand" Margin="0,0,0,10" ToolTip="{Binding Url}"
                                 Height="Auto" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"

@@ -9,7 +9,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ShopViewModel}">
     <!--
-        商品は検索画面と同じカードとリストで並べる（ユーザ指示 2026-09-15：ショップ画面の item 閲覧も検索同等に）。
+        商品は検索画面と同じカードとリストで並べる（ユーザ指示：ショップ画面の item 閲覧も検索同等に）。
         前はこの画面だけの小さなカードで、押して開く以外の操作（右クリック・星・リスト）が無かった
     -->
     <UserControl.Resources>
@@ -51,7 +51,7 @@
         </Border>
 
 
-        <!-- 右下の大きさのスライダー（検索と同じ・ユーザ判断 2026-09-29）。下から積むので、まとめて操作の帯より先に書く -->
+        <!-- 右下の大きさのスライダー（検索と同じ・ユーザ判断）。下から積むので、まとめて操作の帯より先に書く -->
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
 
         <!-- 選んでいる間と、Unity へ送っている間に出す、まとめて操作の帯（検索・フォルダビューと同じ。動線の点検 C1） -->
@@ -59,7 +59,7 @@
                         Visibility="{Binding ShowsSelectionBar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
         <!--
-            上の段（バナー・見出しと集計・メモ）と商品の一覧は1つのスクロール（ユーザ判断 2026-10-03、メモ24）。
+            上の段（バナー・見出しと集計・メモ）と商品の一覧は1つのスクロール（ユーザ判断、メモ24）。
             前は一覧だけが流れ、上の段は別に詰めていて、別々に動いて見えた。一番上の「← 検索に戻る」の帯は動かさない。
             名前の段が流れ去ったら1行の見出し（CompactBar）を上に重ね、「このショップの商品」の行（StickyRow）はその下で止める
         -->
@@ -73,7 +73,7 @@
             切り取らずに全体を出す（作者が作った絵なので、勝手に一部だけ見せない）。
             大きさはBOOTHの見せ方（960x320）に合わせ、縦横比が違うバナーは
             その枠に収まるところまで縮める。
-            高さ320を取るので、見出しの三角で畳める（ユーザ指示 2026-09-29）。畳んだかは全部のショップで同じで、閉じても覚える。
+            高さ320を取るので、見出しの三角で畳める（ユーザ指示）。畳んだかは全部のショップで同じで、閉じても覚える。
             三角は商品ページ・編集画面と同じ物（TriangleExpander）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
@@ -122,7 +122,7 @@
                     <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
                             <!--
-                                お気に入りのショップ（ユーザ判断 2026-09-16）。キーボードと読み上げから押せるようボタンにし、
+                                お気に入りのショップ（ユーザ判断）。キーボードと読み上げから押せるようボタンにし、
                                 暗黙のボタンの枠と余白が付かないよう見た目は差し替える
                             -->
                             <Button Style="{StaticResource FavoriteStar}" Command="{Binding ToggleFavoriteCommand}" Margin="0,0,10,0"
@@ -140,7 +140,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <RichTextBox Style="{StaticResource SelectableBody}" FontFamily="Consolas, Cascadia Mono" FontSize="12" Foreground="{DynamicResource TextFaint}" Margin="-2,5,0,0" controls:SelectableText.FitWidth="True" HorizontalAlignment="Left" controls:SelectableText.LineHeight="17" AutomationProperties.Name="{Binding DomainText}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding DomainText}" />
-                            <!-- 手元のショップだけ（BOOTH のショップでは出さない）。ユーザ判断 2026-11-28 -->
+                            <!-- 手元のショップだけ（BOOTH のショップでは出さない）。ユーザ判断 -->
                             <Button Content="BOOTHのショップに紐付ける…" Style="{StaticResource SmallButton}" Margin="12,2,0,0" VerticalAlignment="Center"
                                     Command="{Binding LinkToBoothCommand}"
                                     AutomationProperties.AutomationId="ShopLinkToBooth"
@@ -185,7 +185,7 @@
         </Border>
 
         <!--
-            ショップのメモ（ユーザ判断 2026-09-16）。利用規約・問い合わせ先・作者の別名義など、ショップ単位でしか持てない知識。
+            ショップのメモ（ユーザ判断）。利用規約・問い合わせ先・作者の別名義など、ショップ単位でしか持てない知識。
             止まってから書く（打つたびには書かない）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
@@ -203,8 +203,8 @@
 
         <!--
             件数（左）と「所持しているものだけ」・カード／リスト（右）。入り切らなければ右を次の行へ送る（検索の結果の上の帯と同じ部品）。
-            切り替えは一覧の右下に浮かせていたが、狭い窓でカードの上に重なった（点検 2026-09-23）。
-            流していくと上端（1行の見出しのすぐ下）で止まり、商品の上に重なって残る（ユーザ判断 2026-10-03）。止まっている間だけ下に細い線を引く
+            切り替えは一覧の右下に浮かせていたが、狭い窓でカードの上に重なった。
+            流していくと上端（1行の見出しのすぐ下）で止まり、商品の上に重なって残る（ユーザ判断）。止まっている間だけ下に細い線を引く
         -->
         <Border x:Name="StickyRow" Background="{DynamicResource Bg}" Panel.ZIndex="1"
                 BorderBrush="Transparent" BorderThickness="0,0,0,1" Padding="24,14,24,8"
@@ -245,7 +245,7 @@
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,60"
                         Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <TextBlock Text="表示する商品がありません" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" />
-                <!-- なぜ無いのかと戻し方（動線の点検 D8）。空表示には次にやることを書く -->
+                <!-- なぜ無いのかと戻し方。空表示には次にやることを書く -->
                 <TextBlock Text="{Binding EmptyReasonText}" Style="{StaticResource Caption}" HorizontalAlignment="Center"
                            TextAlignment="Center" TextWrapping="Wrap" MaxWidth="520" Margin="0,6,0,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
@@ -273,8 +273,8 @@
                 行を仮想化の単位にする（検索画面と同じ）。列数はViewModel側で幅から決める。
                 画面外の行のカードは作られないので、サムネイルの読み込みも走らない
             -->
-            <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断 2026-10-01） -->
-            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断 2026-09-30） -->
+            <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断） -->
+            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断） -->
             <controls:CardRowsListBox x:Name="CardList" ItemsSource="{Binding Rows}"
                      Visibility="{Binding IsCardMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                      Padding="24,6,24,24"
@@ -308,7 +308,7 @@
             </controls:CardRowsListBox>
         </Grid>
 
-        <!-- プラグインの情報（読むだけ。値が無ければ節ごと出さない。一覧の後の一番下。ユーザ判断 2026-11-29） -->
+        <!-- プラグインの情報（読むだけ。値が無ければ節ごと出さない。一覧の後の一番下。ユーザ判断） -->
         <Grid Margin="24,0,24,24" Visibility="{Binding Extensions.HasSections, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <views:ExtensionSectionsPanel DataContext="{Binding Extensions.Sections}" />
         </Grid>
@@ -316,7 +316,7 @@
         </controls:InsetScrollViewer>
 
         <!--
-            1行の見出し。名前の段が流れ去ったら、スクロールの上に重ねて出す（ユーザ判断 2026-10-03）。重ねるので、出入りで中身は動かない。
+            1行の見出し。名前の段が流れ去ったら、スクロールの上に重ねて出す（ユーザ判断）。重ねるので、出入りで中身は動かない。
             高さは決め打ち（Controls.CompactHeader.Height と揃える）——「このショップの商品」の行が、このすぐ下で止まる。
             右はスクロールバーの幅だけ空ける（バーを隠さない。ShopView.xaml.cs）
         -->
@@ -342,7 +342,7 @@
                 </Border>
                 <!-- 名前が長いときは名前だけを詰め、星は名前の前に残す（商品ページと同じ並び・メモ55）（左寄せの DockPanel は中身の幅までしか広がらない） -->
                 <!--
-                    名前の右が空いているので、メモがあるときだけ先頭1行を薄く出す（メモ28）。名前を先に取り、残りがメモ。
+                    名前の右が空いているので、メモがあるときだけ先頭1行を薄く出す。名前を先に取り、残りがメモ。
                     入り切らなければ「…」で切り、乗せると全文を出す。メモが無いときは何も出さない（高さは決め打ちなので変わらない）
                 -->
                 <Grid Grid.Column="1" Margin="12,0,16,0" VerticalAlignment="Center">

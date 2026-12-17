@@ -8,7 +8,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ItemConversionEditor}">
     <!--
-        「変換扱い」の欄（docs/spec/conversion.md「画面」）。商品ページとアバターの管理の「変換」で同じ部品を使う（ユーザ判断 2026-11-09）。
+        「変換扱い」の欄（docs/spec/conversion.md「画面」）。商品ページとアバターの管理の「変換」で同じ部品を使う（ユーザ判断）。
         DataContext は ItemConversionEditor。今の扱いは文で出し、繋がったボタンは変える操作だけ（アバターの管理の「アバターかどうか」と同じ作り）
     -->
     <UserControl.Resources>
@@ -28,7 +28,7 @@
                    Visibility="{Binding HasCommonSource, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
         <Border Height="8" />
         <!--
-            ボタンの字は短くする（ユーザ判断 2026-11-09）。上に「変換扱い」の見出しがあるので「扱う」で通じる。
+            ボタンの字は短くする（ユーザ判断）。上に「変換扱い」の見出しがあるので「扱う」で通じる。
             右の列を狭くしても（列の幅 約370）3つが1行に入るように。前の長い字は約400 要り、3つ目が次の行に落ちて角がそろわなかった
         -->
         <WrapPanel HorizontalAlignment="Left">
@@ -51,7 +51,7 @@
 
         <!--
             中のプロファイルごとの行：名前・向き・つなぎ先の札（決まっていなければ選ぶ欄）。
-            プロファイルの多い商品（数百。ユーザ判断 2026-11-20・③）でも軽いよう、高さに上限を付けて中で流し、見えている行だけ作る
+            プロファイルの多い商品（数百。ユーザ判断）でも軽いよう、高さに上限を付けて中で流し、見えている行だけ作る
             （外の ScrollViewer の中では仮想化が効かず、400個で開くのに約2.6秒・行を全部作っていた。docs/dev/wpf.md「一覧と速さ」）。
             上限の 480 は、ふつうの商品（プロファイル十数個まで）の行が全部収まる高さで、少ない商品の見た目は変わらない。
             行の使い回し（Recycling）はしない：選ぶ欄は打ちかけの字を行に結んでいないので、使い回すと別の行に字が残る。
@@ -80,7 +80,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:ConversionTargetRow}">
                     <!--
-                        1行に収める（ユーザ指摘 2026-11-09：「確認済みにする」「外す」の文字のボタンで行が2段・3段になっていた）。
+                        1行に収める（ユーザ指摘：「確認済みにする」「外す」の文字のボタンで行が2段・3段になっていた）。
                         つなぎ先は対応アバターの確認待ちの札と同じ形にする：確認待ちは頭に点、✓ は点と同じ場所に、× は名前の後ろに、
                         どちらも札に乗せたとき・札にフォーカスがあるときだけ出す。右クリックにも同じ操作を置く。
                         狭い列では、名前と向き／つなぎ先の2つの塊で折り返す（塊の中では切らない）
@@ -91,7 +91,7 @@
                             <TextBlock Text="{Binding ProfileText}" Style="{StaticResource Mono}" MinWidth="110" VerticalAlignment="Center"
                                        Visibility="{Binding HasProfile, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <!--
-                                向きはふつう中のファイルの名前で決まるので、変える口は右クリックだけ（ユーザ判断 2026-11-09）。
+                                向きはふつう中のファイルの名前で決まるので、変える口は右クリックだけ（ユーザ判断）。
                                 字の無い所でも右クリックが効くよう、地を透明で塗る。つなぎ先の無い行は押せなくして理由を言う（右クリックの決まり）
                             -->
                             <TextBlock Text="{Binding DirectionText}" Style="{StaticResource Caption}" MinWidth="50" Margin="8,0,0,0" VerticalAlignment="Center"
@@ -111,8 +111,8 @@
                                                   controls:MenuTips.Disabled="つなぎ先を選ぶと変えられます"
                                                   AutomationProperties.AutomationId="ItemConversionDirection.Both" />
                                         <!--
-                                            人が変えた向きを消して、中のファイルの名前どおりに戻す口（2026-11-18 のメモ）。
-                                            既定と同じ時は押しても何も変わらないので出さない。人の指定を消す操作なので赤（V4）
+                                            人が変えた向きを消して、中のファイルの名前どおりに戻す口。
+                                            既定と同じ時は押しても何も変わらないので出さない。人の指定を消す操作なので赤
                                         -->
                                         <Separator Visibility="{Binding IsDirectionChanged, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <MenuItem Header="既定に戻す" Command="{Binding SetDirectionCommand}" CommandParameter="{Binding FileDirection}"
@@ -136,7 +136,7 @@
                                 <Border.ContextMenu>
                                     <ContextMenu>
                                         <!--
-                                            つなぎ先のアバター・共通素体へ移る（ユーザ判断 2026-11-20「共通素体から共通素体のページに飛べた方が良い」）。
+                                            つなぎ先のアバター・共通素体へ移る（ユーザ判断「共通素体から共通素体のページに飛べた方が良い」）。
                                             アバターの管理の「変換」だけ（持ち主が口を渡した時）。商品ページでは出さない
                                         -->
                                         <MenuItem Header="開く" Command="{Binding OpenCommand}"
@@ -164,7 +164,7 @@
                                                 AutomationProperties.Name="{Binding TargetText, StringFormat={}{0}を確認済みにする}"
                                                 ToolTip="確認済みにします。変換経由に使います。" Style="{StaticResource ConfirmMarkButton}" />
                                     </Grid>
-                                    <!-- つなぎ先の絵（ユーザ判断 2026-11-20・②：左の組の行と同じ絵で、どれに繋がるかを一目で分かるように） -->
+                                    <!-- つなぎ先の絵（ユーザ判断：左の組の行と同じ絵で、どれに繋がるかを一目で分かるように） -->
                                     <ContentPresenter Content="{Binding TargetIcon}" ContentTemplate="{StaticResource ConversionEndChipIcon}"
                                                       VerticalAlignment="Center" AutomationProperties.AutomationId="ItemConversionTargetIcon" />
                                     <TextBlock Text="{Binding TargetText}" FontSize="11.5" VerticalAlignment="Center" />
@@ -193,13 +193,13 @@
                         </StackPanel>
                     </WrapPanel>
                     <!--
-                        入っているファイル（ユーザ指示 2026-11-09：アバターとプロファイルのセット商品で、アバター扱いと変換扱いのどちらの話か分かりにくかった）。
+                        入っているファイル（ユーザ指示：アバターとプロファイルのセット商品で、アバター扱いと変換扱いのどちらの話か分かりにくかった）。
                         プロファイルの名前の下に、どの zip のどの unitypackage かを小さく出す
                     -->
                     <TextBlock Text="{Binding SourceText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,2"
                                AutomationProperties.AutomationId="ItemConversionSource"
                                Visibility="{Binding HasSource, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 推した理由（アバターの管理の「変換」だけ・ユーザ判断 2026-11-09）。名前の列の頭に揃えて、行の下に小さく出す -->
+                    <!-- 推した理由（アバターの管理の「変換」だけ・ユーザ判断）。名前の列の頭に揃えて、行の下に小さく出す -->
                     <TextBlock Text="{Binding ReasonText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
                                AutomationProperties.AutomationId="ItemConversionReason"
                                Visibility="{Binding HasReason, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -208,7 +208,7 @@
             </ItemsControl.ItemTemplate>
         </controls:ContentItemsControl>
         <!--
-            外したつなぎ先（ユーザ判断 2026-11-09）。対応アバターの「消したもの」と同じく、普段は畳んで末尾に置き、1件ずつ戻せる。
+            外したつなぎ先（ユーザ判断）。対応アバターの「消したもの」と同じく、普段は畳んで末尾に置き、1件ずつ戻せる。
             戻すと確認済みになる（人が決めた値なので）
         -->
         <Expander Style="{DynamicResource TriangleExpander}" Header="{Binding RejectedHeader}" Margin="0,6,0,0"

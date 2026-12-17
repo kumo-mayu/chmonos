@@ -8,7 +8,7 @@ namespace Chmonos.App.Views;
 
 /// <summary>
 /// 検索画面。カードの上の操作（押す・星・中クリック・なぞる）は、フォルダビューの右側と共通の
-/// <see cref="ItemCardResources"/> にある（2026-09-14 にここから移した）。
+/// <see cref="ItemCardResources"/> にある。
 /// </summary>
 public partial class SearchView : UserControl
 {
@@ -130,7 +130,7 @@ public partial class SearchView : UserControl
     }
 
     /// <summary>
-    /// 検索履歴の帯をホイールで横に送る。帯はバーを出さない（ユーザ指示 2026-09-16）ので、ほかに送る手段が無い。
+    /// 検索履歴の帯をホイールで横に送る。帯はバーを出さない（ユーザ指示）ので、ほかに送る手段が無い。
     /// 縦には送らない帯なので、縦のホイールをそのまま横に読み替える。
     /// </summary>
     private void OnHistoryMouseWheel(object sender, MouseWheelEventArgs e)
@@ -144,7 +144,7 @@ public partial class SearchView : UserControl
 
     /// <summary>
     /// 続きがある側の端にだけ「‹」「›」を出す。バーを出さない帯なので、これが無いと右端のチップが切れていても
-    /// 続きがあると分からなかった（点検 2026-09-23）。幅が変わったとき・履歴が増減したときも ScrollChanged が来る
+    /// 続きがあると分からなかった。幅が変わったとき・履歴が増減したときも ScrollChanged が来る
     /// </summary>
     private void OnHistoryScrollChanged(object sender, ScrollChangedEventArgs e)
     {
@@ -180,7 +180,7 @@ public partial class SearchView : UserControl
     }
 
     /// <summary>
-    /// 一覧を下へ読み進めているかを知らせる（U10）。
+    /// 一覧を下へ読み進めているかを知らせる。
     /// 先頭を見ているなら、取り込みで増えた商品を黙って入れてよい。下を読んでいる最中なら
     /// 足元を動かさず「押すと反映」の1行にする。
     /// </summary>
@@ -218,7 +218,7 @@ public partial class SearchView : UserControl
             search.CardScrollOffset = e.VerticalOffset;
         }
 
-        // 速く流しているかを見る（U12・U27）。間が0.5秒より空いたら、そこから流し始めたとみなして速さは測らない
+        // 速く流しているかを見る。間が0.5秒より空いたら、そこから流し始めたとみなして速さは測らない
         var now = DateTime.UtcNow;
         var seconds = (now - _lastScrollAt).TotalSeconds;
         _lastScrollAt = now;
@@ -235,7 +235,7 @@ public partial class SearchView : UserControl
     }
 
     /// <summary>
-    /// 送っていた所へ返す（ユーザ指示 2026-09-21：「検索に戻る時など、スクロール位置も保存しておかないといけない」）。
+    /// 送っていた所へ返す（ユーザ指示：「検索に戻る時など、スクロール位置も保存しておかないといけない」）。
     ///
     /// 条件も並びも ViewModel に残るのに、足元だけ先頭へ戻っていた。
     /// 主画面の `ContentControl` が行き来のたびに View を作り直すので、
@@ -332,7 +332,7 @@ public partial class SearchView : UserControl
     public enum TabStop { FilterMenu, ClearFilters, Toggle, AddModule }
 
     /// <summary>
-    /// 絞り込みのつまみを、見た目どおり「条件をクリア」の次・「条件を追加」の前に止めるための行き先（ユーザ指示 2026-10-06）。
+    /// 絞り込みのつまみを、見た目どおり「条件をクリア」の次・「条件を追加」の前に止めるための行き先（ユーザ指示）。
     /// null なら手でつながず、いつもの Tab に任せる。条件が無いと「条件をクリア」は押せず止まれないので、そのときは「…」の次に置く。
     /// 畳んだ間は前後の部品が見えないので、つながない（つまみは画面の最初に止まる）
     /// </summary>
@@ -373,7 +373,7 @@ public partial class SearchView : UserControl
     /// <summary>
     /// 絞り込みのつまみの前後で Tab を押したときに手で移す。移したら true（WPF の既定の「次へ」に任せないとき）。
     /// 修飾キーを引数で受けるのは、試験が実キーボードの状態に左右されないため：<see cref="Keyboard.Modifiers"/> は
-    /// その時に実際に押されているキーを読むので、試験の最中に Alt などが押されていると手でつないだ道を通らない（ItemView.MoveDescriptionTab と同じ。2026-11-12）
+    /// その時に実際に押されているキーを読むので、試験の最中に Alt などが押されていると手でつないだ道を通らない（ItemView.MoveDescriptionTab と同じ）
     /// </summary>
     internal bool MoveFilterToggleTab(TabStop from, ModifierKeys modifiers)
     {

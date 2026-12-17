@@ -9,14 +9,14 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:HiddenViewModel}">
     <!--
-        隠したもの（ユーザ判断 2026-12-11：設定から外し、ナビの「管理」に独立した画面として置く。Gemini の画面のレビュー S2）。
+        隠したもの（ユーザ判断：設定から外し、ナビの「管理」に独立した画面として置く。S2）。
         非表示にした商品・除外したファイル・商品から外したファイルを並べ、ここから元に戻す。中身の並びと文言は設定の節だった頃のまま
     -->
     <UserControl.Resources>
         <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
-            <!-- 非表示にした商品は検索と同じカードで出す（ユーザ判断 2026-11-18） -->
+            <!-- 非表示にした商品は検索と同じカードで出す（ユーザ判断） -->
             <views:ItemCardResources />
         </ResourceDictionary.MergedDictionaries>
 
@@ -50,7 +50,7 @@
                                    Text="{Binding HiddenNote}" />
                     </StackPanel>
                     <!--
-                        非表示にした商品は、検索と同じカード・リストで出す（ユーザ判断 2026-11-18・案A）。右クリックの「非表示を解除」で戻す。
+                        非表示にした商品は、検索と同じカード・リストで出す（ユーザ判断）。右クリックの「非表示を解除」で戻す。
                         カードの右クリック・クリックの宛先はこの画面（Tag に入る。HiddenViewModel の IItemCardHost）。
                         カードの中身は流れてきたときに作る（DeferredCardHost）ので、多くても開くのは軽い
                     -->
@@ -90,7 +90,7 @@
                     </StackPanel>
 
                     <!--
-                        除外したファイルと商品から外したファイル（open.md 171・ユーザ判断 2026-11-19）。どちらも除外の一覧の共通部品
+                        除外したファイルと商品から外したファイル（ユーザ判断）。どちらも除外の一覧の共通部品
                         （Controls/ExclusionList）で、三角で畳み、既定は閉じ、見出しに件数を出す。新しい順・探す欄・行のチェック・行ごとの解除・
                         下の「選んだ n 件の…」は部品が持つ。
                         除外は溜まる一方で上限が無い。1件ごとに行を作って並べていた頃は、5,000 件で設定を開くたびに 7 秒余り止まった

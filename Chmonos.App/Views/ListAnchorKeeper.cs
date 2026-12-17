@@ -8,7 +8,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Views;
 
 /// <summary>
-/// 戻る・進むで来た画面の一覧を、離れたときの位置へ戻す（U4・ユーザ判断 2026-12-01。通知・タグの管理・属性の管理・アバターの管理の左の一覧）。
+/// 戻る・進むで来た画面の一覧を、離れたときの位置へ戻す（ユーザ判断。通知・タグの管理・属性の管理・アバターの管理の左の一覧）。
 /// 画面の View に1つ置き、画面の預かり（<see cref="ListPositionSlot"/>）と一覧を結ぶ。
 /// </summary>
 /// <remarks>
@@ -126,7 +126,7 @@ internal sealed class ListAnchorKeeper
                 return;
             }
 
-            // 出したばかりの一覧は、当てた位置が配置の後で戻されることがある（アバターの管理の素体の見方。2026-12-01 の試験で、
+            // 出したばかりの一覧は、当てた位置が配置の後で戻されることがある（アバターの管理の素体の見方 の試験で、
             // 見方を切り替えた直後に当てると、一覧の板が別の位置を保ったまま流れなかった）。先頭に着いていなければ、手が空いた所で当て直す
             if (_retries < MaxRetries && ListScrollAnchor.Capture(_list, _keyOf, _evenIfHidden)?.Key != anchor.Key)
             {

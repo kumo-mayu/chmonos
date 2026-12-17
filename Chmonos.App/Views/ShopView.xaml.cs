@@ -194,7 +194,7 @@ public partial class ShopView : UserControl
         ShopScroll.TopInset = (shop.IsHeaderCompact ? Controls.CompactHeader.Height : 0) + (stuck ? StickyRow.ActualHeight : 0);
     }
 
-    // ---- 見方・絞り・列数が変わっても、見ていた商品を同じ高さに残す（ユーザ判断 2026-10-03：画面を跳ねさせない） ----
+    // ---- 見方・絞り・列数が変わっても、見ていた商品を同じ高さに残す（ユーザ判断：画面を跳ねさせない） ----
     // 一覧は全体のスクロールの中に1つだけ置いているので、カード⇄リスト（高さがまるで違う）や絞りで中身の高さが変わると、
     // 流れの位置はそのままでも見ている物が別の物へ飛ぶ。変える直前に先頭に見えていた商品とそのずれを控え、
     // 並べ直した後（描く前）に同じ高さへ戻す。中身が縮んで流せる長さが足りなくなると戻せないので、見方・絞りが変わるときは
@@ -277,7 +277,7 @@ public partial class ShopView : UserControl
         }
     }
 
-    // ---- 戻ったときの一覧の位置（ユーザ判断 2026-09-28） ----
+    // ---- 戻ったときの一覧の位置（ユーザ判断） ----
     // 同じ型の画面が続くと View は使い回されるので、Loaded ではなく DataContext の付け替えで結び直す
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

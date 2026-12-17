@@ -13,10 +13,10 @@
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{DynamicResource Surface}">
     <!--
-        ソフトが API の許しを求めてきたときの窓（plan 31・docs/spec/api-clients.md）。
+        ソフトが API の許しを求めてきたときの窓（docs/spec/api-clients.md）。
         頼んでいないのに出る窓なので、Enter は「拒否」（打っている途中の Enter で許してしまわないように）。
         Esc と × は許さずに閉じる。止めるまでの回数に数えるのは、マウスで［拒否］をクリックしたときだけ
-        （ユーザ判断 2026-11-11。Enter・Space・Esc・× は数えない。コードの OnDenyPointerDown・OnPreviewKeyDown）
+        （ユーザ判断。Enter・Space・Esc・× は数えない。コードの OnDenyPointerDown・OnPreviewKeyDown）
         manifest（docs/spec/plugin-manifest.md「窓」）は欄・メニューの項目・起動の節を足し、項目32個・欄64個まで並ぶ。
         ボタンの上までを1つの縦の送りに入れ、ボタンは送りの外に置く（どれだけ並んでも押せる）。窓の高さは作業領域の8割まで（コードの DialogFit）
     -->
@@ -38,7 +38,7 @@
     <StackPanel Margin="22,20,22,0">
         <TextBlock Text="{Binding Heading}" FontWeight="Bold" FontSize="14" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="ApiApproval.Heading" />
-        <!-- 送り直しで名前を変えた（ユーザ判断 2026-12-01）。名前もソフトが自分で付けた物なので、警告として基本に出す。見出しは許した時の名前のまま -->
+        <!-- 送り直しで名前を変えた（ユーザ判断）。名前もソフトが自分で付けた物なので、警告として基本に出す。見出しは許した時の名前のまま -->
         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                 BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,12,0,0"
                 Visibility="{Binding HasRename, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -58,7 +58,7 @@
                    Visibility="{Binding IdentityVerified, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
         <!--
-            名前が同じで場所の違う前のソフト（2026-12-16・docs/spec/api-clients.md「同じ名前のソフト」）。前と今の場所を並べ、置き換えか別のソフトかを下のボタンで人が選ぶ。
+            名前が同じで場所の違う前のソフト（docs/spec/api-clients.md「同じ名前のソフト」）。前と今の場所を並べ、置き換えか別のソフトかを下のボタンで人が選ぶ。
             前のソフトが2つ以上なら、置き換えるソフトをラジオで1つ選ぶ（既定は最後に許可したソフト）
         -->
         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -108,7 +108,7 @@
         </Border>
 
         <!--
-            名前空間の知らせ（ユーザ判断 2026-11-27・11-29。別の窓を重ねず、この窓の中に段を足す）。
+            名前空間の知らせ（ユーザ判断・11-29。別の窓を重ねず、この窓の中に段を足す）。
             FieldWarning は1行の高さに固定なので使わず、注意の色の枠で囲む（折り返した2行目が切れないように）
         -->
         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -196,7 +196,7 @@
             </controls:ContentItemsControl>
         </StackPanel>
 
-        <!-- 見られる操作（plan 44）。データを変えないので「変更」とは分けて並べる。求めていなければ節ごと出さない -->
+        <!-- 見られる操作。データを変えないので「変更」とは分けて並べる。求めていなければ節ごと出さない -->
         <StackPanel Visibility="{Binding HasWatches, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <TextBlock Text="知らせる操作" Style="{StaticResource SectionLabel}" Margin="0,16,0,4" />
             <controls:ContentItemsControl ItemsSource="{Binding Watches}">
@@ -244,14 +244,14 @@
                    Style="{StaticResource FieldWarning}" TextWrapping="Wrap" Margin="0,12,0,0"
                    Visibility="{Binding Replaces, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!-- 次の拒否で止まるときだけ言う（2026-11-11。止めると窓が出なくなり、人が気付く場が無くなるので、その前に1度だけ） -->
+        <!-- 次の拒否で止まるときだけ言う（。止めると窓が出なくなり、人が気付く場が無くなるので、その前に1度だけ） -->
         <TextBlock Text="このソフトはあと1回拒否すると、次からウィンドウを開かずに断ります。"
                    Style="{StaticResource FieldWarning}" TextWrapping="Wrap" Margin="0,12,0,0"
                    AutomationProperties.AutomationId="ApiApproval.LastRefusal"
                    Visibility="{Binding LastRefusal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
         <!--
-            詳細（既定は畳む。ユーザ判断 2026-12-11：基本は許すかを決める物だけにし、確かめたい人がここで見る）。
+            詳細（既定は畳む。ユーザ判断：基本は許すかを決める物だけにし、確かめたい人がここで見る）。
             畳む印は他の画面と同じ三角（TriangleExpander）で、Tab で寄せて Space・Enter で開ける
         -->
         <Expander x:Name="Details" Style="{StaticResource TriangleExpander}" Margin="0,16,0,0"
@@ -312,13 +312,13 @@
                     </controls:ContentItemsControl>
                 </StackPanel>
 
-                <!-- 起動のコマンドの引数。1行ずつ並べ、引数の途中では折り返さない（「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断 2026-12-01）。実行ファイルは上と同じ物なので繰り返さない -->
+                <!-- 起動のコマンドの引数。1行ずつ並べ、引数の途中では折り返さない（「-Store」の「-」の後で切れて別の語に読めた。ユーザ判断）。実行ファイルは上と同じ物なので繰り返さない -->
                 <StackPanel Visibility="{Binding HasLaunchArgs, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="起動のコマンドの引数" Style="{StaticResource SectionLabel}" Margin="0,12,0,4" />
                     <ItemsControl Focusable="False" ItemsSource="{Binding LaunchArgLines}" AutomationProperties.AutomationId="ApiApproval.LaunchCommandLine">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた。2026-12-03） -->
+                                <!-- 読み上げの名前は行の字そのもの（付けないと項目の型の ToString が読まれた） -->
                                 <TextBlock Text="{Binding Text}" Style="{StaticResource Mono}" TextWrapping="Wrap"
                                            AutomationProperties.Name="{Binding Text}" />
                             </DataTemplate>

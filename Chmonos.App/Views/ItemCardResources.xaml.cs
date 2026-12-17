@@ -100,7 +100,7 @@ public partial class ItemCardResources : ResourceDictionary
         _peekCard?.SetPointerOnChips(true);
     };
 
-    /// <summary>キーボードでカードに止まった・離れた。止まっている間は乗せたときと同じ中身を重ねる（ユーザ判断 2026-10-04）。</summary>
+    /// <summary>キーボードでカードに止まった・離れた。止まっている間は乗せたときと同じ中身を重ねる（ユーザ判断）。</summary>
     private void OnCardFocusChanged(object sender, KeyboardFocusChangedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: ItemCardViewModel card } element)
@@ -115,7 +115,7 @@ public partial class ItemCardResources : ResourceDictionary
     /// 何も選んでいないときは商品ページへ移る（普段の主操作）。
     /// 1件でも選んでいるときは選択の切り替えにする。選んでいる最中に
     /// 少しずれただけで別画面へ飛ばされると、操作が途切れてしまうため。
-    /// Ctrl・Shift を押しながらなら、選んでいなくても選ぶ（Explorer と同じ。ユーザ指示 2026-11-12）。
+    /// Ctrl・Shift を押しながらなら、選んでいなくても選ぶ（Explorer と同じ。ユーザ指示）。
     /// </summary>
     private void OnCardClick(object sender, MouseButtonEventArgs e)
     {
@@ -203,7 +203,7 @@ public partial class ItemCardResources : ResourceDictionary
     }
 
     /// <summary>
-    /// リストの行のクリック（ユーザ指示 2026-09-14）。商品の行はカードと同じ（選んでいる最中は選択の切り替え、ほかは商品ページ）。
+    /// リストの行のクリック（ユーザ指示）。商品の行はカードと同じ（選んでいる最中は選択の切り替え、ほかは商品ページ）。
     /// フォルダの行（フォルダビュー）はそのフォルダへ移る。Ctrl・Shift+クリックもカードと同じ（フォルダの行は選べないので今までどおり移る）
     /// </summary>
     private void OnListRowClick(object sender, MouseButtonEventArgs e)
@@ -234,7 +234,7 @@ public partial class ItemCardResources : ResourceDictionary
     }
 
     /// <summary>
-    /// キーボードで止まったカード・行の Enter・Space は、押したのと同じ（点検 2026-09-23）。
+    /// キーボードで止まったカード・行の Enter・Space は、押したのと同じ。
     /// 中の部品（ボタン）に止まっているときの Enter・Space はその部品の物なので、カード・行そのものに止まっているときだけ受ける
     /// </summary>
     private static bool IsActivateKey(object sender, KeyEventArgs e) =>
@@ -522,7 +522,7 @@ public partial class ItemCardResources : ResourceDictionary
 
     /// <summary>
     /// 「その他 ▾」の「プラグイン」（plan 44 の②）。中身は開くたびに、帯を持つ画面の今の選択で組む（ソフトごとの段）。
-    /// 前は帯の「プラグイン ▾」ボタンだったが、帯の並びを決め直したときに「その他」へ畳んだ（ユーザ判断 2026-11-20）
+    /// 前は帯の「プラグイン ▾」ボタンだったが、帯の並びを決め直したときに「その他」へ畳んだ（ユーザ判断）
     /// </summary>
     private void OnSelectionMoreOpened(object sender, RoutedEventArgs e)
     {
@@ -570,7 +570,7 @@ public partial class ItemCardResources : ResourceDictionary
     /// <summary>右クリックのメニューの項目から、押されたカードと、カードを並べている画面を取り出す（メニューは画面の木の外に出る）。</summary>
     /// <remarks>
     /// 行（アバター・改変のリストなど <see cref="IHasItemCard"/>）から開いたメニューは、行の持つカードを宛先にする
-    /// （メモ9-④ 2026-10-02：アバターのカードの右クリックにお気に入りが無く、星のある検索のカードとできることが分かれていた）
+    /// （アバターのカードの右クリックにお気に入りが無く、星のある検索のカードとできることが分かれていた）
     /// </remarks>
     private static (ItemCardViewModel Card, IItemCardHost Host)? MenuTarget(object sender)
         => sender is MenuItem item

@@ -24,7 +24,7 @@ public partial class AttributeManageView : UserControl
             }
         };
 
-        // 戻る・進むで来たら、右の一覧を離れたときの位置へ（U4）。商品ページを右に重ねている間は一覧を Hidden にするので、そこから離れても読む
+        // 戻る・進むで来たら、右の一覧を離れたときの位置へ。商品ページを右に重ねている間は一覧を Hidden にするので、そこから離れても読む
         _ = new ListAnchorKeeper(this, DetailList,
             context => context is AttributeManageViewModel attributes ? (attributes.ListPosition, attributes.Lines) : null,
             line => KeysOf(line).FirstOrDefault(), KeysOf, evenIfHidden: true);
@@ -64,7 +64,7 @@ public partial class AttributeManageView : UserControl
 
     private void OnRowsMouseMove(object sender, MouseEventArgs e) => RunIfManual(() => _reorder.OnMouseMove(sender, e));
 
-    /// <summary>「手動順」のときだけ、行をつかんで動かせる（メモ10-⑤ 2026-10-02）。ほかの並べ方ではつかみも出さない。</summary>
+    /// <summary>「手動順」のときだけ、行をつかんで動かせる。ほかの並べ方ではつかみも出さない。</summary>
     private void RunIfManual(Action grab)
     {
         if (Model?.SortsManually == true)

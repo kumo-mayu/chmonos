@@ -9,13 +9,13 @@
              d:DataContext="{d:DesignInstance Type=vm:ItemViewModel}">
     <!--
         対応アバターの欄（出品者の宣言の札・共通素体・手で足す・消したもの）。
-        商品ページと編集画面で同じ部品を使う（ユーザ判断 2026-09-12：画像の追加などの編集は両方で同等にする）。
+        商品ページと編集画面で同じ部品を使う（ユーザ判断：画像の追加などの編集は両方で同等にする）。
         DataContext は ItemViewModel（編集画面では、今開いている商品の分）
     -->
     <UserControl.Resources>
         <!--
             対応アバターの札の中身（印・名前・✓・×）と右クリックのメニュー。札（AvatarChip）は普段は枠と名前を自分で描き、
-            乗せたとき・キーボードで止まったときに、ここから中身を作る（2026-11-08：対応40体の商品で、札を組む約25ms・読み上げの木の約25msが開くたびに乗っていた）。
+            乗せたとき・キーボードで止まったときに、ここから中身を作る（対応40体の商品で、札を組む約25ms・読み上げの木の約25msが開くたびに乗っていた）。
             ✓・× は札（祖先の Border）に乗せている間・札にフォーカスがある間だけ出る
         -->
         <DataTemplate x:Key="AvatarChipContent" DataType="{x:Type vm:AvatarRow}">
@@ -25,7 +25,7 @@
                     ただし語ではなく印にして、幅を取らない形にする。
 
                     確認待ちの推定を確認済みにする ✓ は、この印と同じ場所に重ね、乗せたとき・フォーカスがあるときだけ
-                    印と入れ替える（ユーザ判断 2026-10-06・メモ83。前は手で足す・戻すときしか確認済みにならなかった）。
+                    印と入れ替える（ユーザ判断。前は手で足す・戻すときしか確認済みにならなかった）。
                     × の横に並べると、乗せていない間も場所を取って確認待ちの札だけ横に長くなり、狭い列で1行に1枚しか入らなかった。
                     確認済みの札には置かない（押す物が無い）。右クリックのメニューにも同じ命令を置く（基本の操作は画面と右クリックの両方）
                 -->
@@ -73,7 +73,7 @@
                         対応アバター。出品者の宣言（上）と、自分が着せている記録（下）を分ける。
                         混ぜると「誰が言っていることなのか」が分からなくなる。
 
-                        **欄ごと畳める**（ユーザ指示 2026-09-12：200体を超える商品があり、多過ぎる）。
+                        **欄ごと畳める**（ユーザ指示：200体を超える商品があり、多過ぎる）。
                         畳んだかどうかは商品ページと編集画面で共通で、商品を移っても保つ（アプリを閉じるまで）
                     -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,16">
@@ -85,7 +85,7 @@
                                 <WrapPanel Orientation="Horizontal">
                                     <TextBlock FontWeight="Bold" VerticalAlignment="Center"><Run Text="対応アバター" /><Run Text="{Binding AvatarsCountText, Mode=OneWay}" FontWeight="Normal" Foreground="{DynamicResource TextFaint}" /></TextBlock>
                                     <!--
-                                        確かめていない推定の数（ユーザ判断 2026-09-18）。対応と数えていないので、
+                                        確かめていない推定の数（ユーザ判断）。対応と数えていないので、
                                         確かめるまで検索にも統計にも出てこない。畳んでいても気付けるよう見出しに出す
                                     -->
                                     <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -96,7 +96,7 @@
                                         <TextBlock Text="{Binding UnconfirmedAvatarText}" FontSize="11" Foreground="{DynamicResource Warn}" />
                                     </Border>
                                     <!--
-                                        確認待ちをまとめて確認済みにする（ユーザ判断 2026-10-06・メモ83）。説明文のリンクの推定は1商品に何十体と並ぶことがあり、
+                                        確認待ちをまとめて確認済みにする（ユーザ判断）。説明文のリンクの推定は1商品に何十体と並ぶことがあり、
                                         1枚ずつでは手間が見合わない。確認待ちがある間だけ出す。畳んでいても押せるよう見出しに置く
                                     -->
                                     <!-- 左の余白は札の右に持たせる：折り返したとき、ボタンが見出しの文字の頭にそろう -->
@@ -111,13 +111,13 @@
                             <StackPanel>
                                 <!--
                                     開いている間に裏の判定が終わったら、説明の文が「判定が終わりました」に切り替わり、横に「表示する」が出る。
-                                    勝手に入れ替えると欄が伸びて下が急にずれるので、押したら入れ替える（ユーザ判断 2026-10-06）
+                                    勝手に入れ替えると欄が伸びて下が急にずれるので、押したら入れ替える（ユーザ判断）
                                 -->
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap" ToolTip="{Binding AvatarSectionTip}">
                                     <Run Text="{Binding AvatarSectionNote, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center">
                                         <!--
-                                            出ていない間は場所を取らない（Collapsed。ユーザ判断 2026-12-11・P5。前は Hidden で文の後ろに常に空きがあった）。
-                                            ボタンは文字の行より高く、出た瞬間に欄が伸びて下がずれる（2026-10-06 の手触りの確認）ので、上下の余白を負にして行の高さに収める
+                                            出ていない間は場所を取らない（Collapsed。ユーザ判断。前は Hidden で文の後ろに常に空きがあった）。
+                                            ボタンは文字の行より高く、出た瞬間に欄が伸びて下がずれるので、上下の余白を負にして行の高さに収める
                                             （-8：-4 では出た時に下が数 px ずれた。ViewShot の item-page-avatars-pending と -detected の diff で、ボタンの所だけが違う値）
                                         -->
                                         <Button Content="表示する" Margin="8,-8,0,-8"
@@ -140,7 +140,7 @@
                                 <!-- 共通素体を足す・対応アバターの保存の失敗。1行ぶんの場所は常に取る -->
                                 <controls:AreaNoticeLine DataContext="{Binding AvatarsNotice}" Margin="0,2,0,0" />
 
-                                <!-- 札が多い商品だけ、アバター名で絞る欄を出す（U26） -->
+                                <!-- 札が多い商品だけ、アバター名で絞る欄を出す -->
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
                                             Visibility="{Binding ShowsAvatarFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                     <Grid Width="260">
@@ -180,7 +180,7 @@
                                     </ItemsControl.ItemsPanel>
                                     <!--
                                         札・切り替え（App.xaml）・「＋ 追加」を型で選んで並べる。
-                                        作った札は隠すだけで捨てない（ChipStrip・ユーザ判断 2026-09-12：2回目以降に全部並べるのを速くする）
+                                        作った札は隠すだけで捨てない（ChipStrip・ユーザ判断：2回目以降に全部並べるのを速くする）
                                     -->
                                     <ItemsControl.Resources>
                                         <DataTemplate DataType="{x:Type vm:AvatarRow}">
@@ -188,12 +188,12 @@
                                                     ここは閲覧が目的なので、全部が一度に見えることを優先する。
                                                     出所を常時出すとチップが横に長くなり、1行に1〜2個しか入らなくなる。
                                                     名前だけにして、出所はホバーへ回す。
-                                                    押すとそのアバターを開く（U13）。「×」はボタンなので、押しても開かない。
-                                                    持っているアバターは検索カードの「所持」と同じ緑（U25）
+                                                    押すとそのアバターを開く。「×」はボタンなので、押しても開かない。
+                                                    持っているアバターは検索カードの「所持」と同じ緑
                                                 -->
                                                 <!--
-                                                    ツールチップにアバターの絵を出す（R3）。名前だけでは見分けにくいアバターがある。
-                                                    **絵の入った枠は乗せたときに作る**（ユーザ判断 2026-09-12）。札ごとに先に作ると、
+                                                    ツールチップにアバターの絵を出す。名前だけでは見分けにくいアバターがある。
+                                                    **絵の入った枠は乗せたときに作る**（ユーザ判断）。札ごとに先に作ると、
                                                     244体の商品で開くのが150〜200ms遅れた。普段は短い文字だけを持たせておく
                                                 -->
                                                 <!-- 押せる札は Border のままだと読み上げ・自動操作から押せない。見た目はそのままで「押せるボタン」として出す（PressableBorder） -->
@@ -208,7 +208,7 @@
                                         </DataTemplate>
 
                                         <!--
-                                            共通素体経由の札（ユーザ指示 2026-11-04）。記録した対応と同じ顔で並べず、点線の枠にする（素体経由は推定）。
+                                            共通素体経由の札（ユーザ指示）。記録した対応と同じ顔で並べず、点線の枠にする（素体経由は推定）。
                                             Border は点線を描けないので、角の丸い点線の四角を下に敷く。外す・確認済みにするは無い（計算で出した物）
                                         -->
                                         <DataTemplate DataType="{x:Type vm:ViaBaseAvatarRow}">
@@ -260,7 +260,7 @@
                                         </DataTemplate>
 
                                         <!--
-                                            共通素体の見出し（ユーザ指示 2026-11-04：段は分けず、札の並びの中でどの素体のまとまりかを見せる）。
+                                            共通素体の見出し（ユーザ指示：段は分けず、札の並びの中でどの素体のまとまりかを見せる）。
                                             灰色の字だけでは札の間に埋もれて見分けにくかったので、左に色の縦線を引き、名前を太くする。
                                             字は素体の名前だけ（前の「共通素体「A」」は下の共通素体の札「A 共通素体」と形が混ざっていた。縦線で見出しと分かるので語は付けない）。
                                             札と違って枠を付けないのは、押せる物に見せないため
@@ -339,7 +339,7 @@
                                                     BorderThickness="1" CornerRadius="10" Padding="9,3" Margin="0,0,6,6"
                                                     AutomationProperties.AutomationId="ItemAvatarBaseChip"
                                                     ToolTip="{Binding Name}" ToolTipOpening="OnBaseChipToolTipOpening">
-                                                <!-- 札は押せないので、移る口は右クリックだけ（共通素体の見方でその素体を選ぶ。ユーザ判断 2026-11-25）。
+                                                <!-- 札は押せないので、移る口は右クリックだけ（共通素体の見方でその素体を選ぶ。ユーザ判断）。
                                                      アバターの管理の素体の一覧に無い素体は押せなくして理由を言う（アバターの札と同じ） -->
                                                 <Border.ContextMenu>
                                                     <ContextMenu>
@@ -352,7 +352,7 @@
                                                     <TextBlock Text="{Binding Name}" FontSize="11.5" VerticalAlignment="Center" />
                                                     <TextBlock Text="共通素体" FontSize="{StaticResource FontSizeBadge}" Margin="7,0,0,0"
                                                                VerticalAlignment="Center" Foreground="{DynamicResource TextFaint}" />
-                                                    <!-- 対応アバターと同じ形で消せる（X4）。乗せたときと、Tab で × に止まったときに出す（この札は押せないので、止まるのは × だけ） -->
+                                                    <!-- 対応アバターと同じ形で消せる。乗せたときと、Tab で × に止まったときに出す（この札は押せないので、止まるのは × だけ） -->
                                                     <Button Content="×" ContentTemplate="{StaticResource CrossGlyph}" Margin="7,0,0,0" Padding="3,0" FontSize="11"
                                                             Height="16" Background="Transparent" BorderThickness="0"
                                                             Cursor="Hand" Foreground="{DynamicResource TextMuted}"
@@ -367,13 +367,13 @@
                                 </controls:ContentItemsControl>
 
                                 <!--
-                                    変換経由（docs/spec/conversion.md「衣装の商品ページの「変換経由」段」・ユーザ案 2026-11-06）。共通素体の段の下に別の段で置き、
+                                    変換経由（docs/spec/conversion.md「衣装の商品ページの「変換経由」段」・ユーザ案）。共通素体の段の下に別の段で置き、
                                     持っているプロファイルで変換できる見込みのアバターを並べる。段の名前は「変換経由」（「使える」は約束しすぎ）。
                                     札は素体経由と同じ点線の枠（計算で出した推定。外す・確認済みにするは無い）。数は多くないので部品で組む
                                 -->
                                 <StackPanel Margin="0,4,0,0"
                                             Visibility="{Binding HasViaConversionAvatars, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断 2026-12-11・P5。畳まずに出したまま層だけ見分ける） -->
+                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断。畳まずに出したまま層だけ見分ける） -->
                                     <Border Height="1" Background="{DynamicResource Divider}" Margin="0,8,0,10" />
                                     <TextBlock Text="変換経由" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                                     <controls:ContentItemsControl ItemsSource="{Binding ViaConversionAvatars}" controls:ArrowGroup.IsEnabled="True">
@@ -425,13 +425,13 @@
                                 </StackPanel>
 
                                 <!--
-                                    説明文に「〇〇共通素体」と書かれた素体の候補（ユーザ判断 2026-09-29）。
+                                    説明文に「〇〇共通素体」と書かれた素体の候補（ユーザ判断）。
                                     「共通素体ではありません」のような書き方の揺れを規則で吸収しきれないので、自動では入れない。
                                     札の形は共通素体の札に揃え、押したときだけ入れる。推定を確定と同じ顔で出さないよう、塗らずに枠だけにして見出しの下に分ける
                                 -->
                                 <StackPanel Margin="0,4,0,0"
                                             Visibility="{Binding HasBaseMentions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断 2026-12-11・P5。畳まずに出したまま層だけ見分ける） -->
+                                    <!-- 上の層（直接対応・素体経由）と分ける薄い線と余白（ユーザ判断。畳まずに出したまま層だけ見分ける） -->
                                     <Border Height="1" Background="{DynamicResource Divider}" Margin="0,8,0,10" />
                                     <TextBlock Text="説明文にある共通素体" Style="{StaticResource Caption}" Margin="0,0,0,4" />
                                     <controls:ContentItemsControl ItemsSource="{Binding BaseMentions}" controls:ArrowGroup.IsEnabled="True">
@@ -453,7 +453,7 @@
                                                                 AutomationProperties.AutomationId="ItemBaseMentionAdd"
                                                                 AutomationProperties.Name="{Binding Name, StringFormat={}{0}を追加}"
                                                                 Command="{Binding AddCommand}" ToolTip="{Binding AddTooltip}" />
-                                                        <!-- 違う候補は消せる（ユーザ判断 2026-09-29。付いている素体の × と同じ形で、乗せたときと、札の中にフォーカスがあるときに出す） -->
+                                                        <!-- 違う候補は消せる（ユーザ判断。付いている素体の × と同じ形で、乗せたときと、札の中にフォーカスがあるときに出す） -->
                                                         <Button Content="×" ContentTemplate="{StaticResource CrossGlyph}" Margin="7,0,0,0" Padding="3,0" FontSize="11"
                                                                 Height="16" Background="Transparent" BorderThickness="0"
                                                                 Cursor="Hand" Foreground="{DynamicResource TextMuted}"
@@ -469,7 +469,7 @@
                                 </StackPanel>
 
                                 <!--
-                                    消したもの（ユーザ判断 2026-09-12）。以前は消すと画面のどこにも出ず、
+                                    消したもの（ユーザ判断）。以前は消すと画面のどこにも出ず、
                                     消したことも戻せることも分からなかった。普段は畳んで末尾に置き、1件ずつ戻せる
                                 -->
                                 <Expander Style="{DynamicResource TriangleExpander}" Header="{Binding RejectedAvatarsHeader}" Margin="0,10,0,0"

@@ -9,7 +9,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ModificationHubViewModel}">
     <!--
-        改変の画面（2026-09-13 ユーザ仕様「改変周りの刷新」）。
+        改変の画面（ユーザ仕様「改変周りの刷新」）。
         左の上で「Unityプロジェクト」「アバター」「改変」の見方を切り替え、その下で探す。右は押したもののビュー。
         右のビューの中身はこれまでの画面から程よい量で作った（ユーザ：後から修正を指示する）。
     -->
@@ -21,7 +21,7 @@
             <ResourceDictionary Source="RightPaneItemResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
         <!--
-            見方の切り替え（ユーザ指示 2026-09-13：「繋がった一つの四角で3つに分かれていて、それぞれの領域を押すとそれが選択される」）。
+            見方の切り替え（ユーザ指示：「繋がった一つの四角で3つに分かれていて、それぞれの領域を押すとそれが選択される」）。
             選べるのは1つだけ、という意味は RadioButton のままで、見た目だけ区切りの付いた1つの枠にする。
             WPF の ClipToBounds は角丸で切らないので、塗りの角丸は両端の区画にだけ Tag で渡す。
             選んだ区画の字を太らせると幅が変わって隣が動くので、太字の幅を見えない字で先に取っておく
@@ -78,7 +78,7 @@
         </Style>
 
         <!--
-            押せる行（ユーザ指示 2026-09-20・B3）。行を押す意味は「選ぶ（右に出す）」と「開く」の2つだけにし、
+            押せる行（ユーザ指示）。行を押す意味は「選ぶ（右に出す）」と「開く」の2つだけにし、
             **この一覧は全部「選ぶ」**。以前は名前の文字だけが押せて、行のどこを押しても何も起きなかった。
             中のボタン（Unityで選択・Unityを開く・アバター・プロジェクト・三角）は自分で受け止めるので、ここまで上がってこない。
             押せることは、乗せたときの色と手の形で見せる
@@ -118,7 +118,7 @@
         <DataTemplate DataType="{x:Type vm:HubMemberRow}">
             <Border Style="{StaticResource HubPressableRow}"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                <!-- 右クリック（改変の行の「複製」と同じ形）。記録した使ったファイルを選び直す（ユーザ指示 2026-11-11） -->
+                <!-- 右クリック（改変の行の「複製」と同じ形）。記録した使ったファイルを選び直す（ユーザ指示） -->
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="使ったファイルを選び直す…" AutomationProperties.AutomationId="ModificationsMemberMenu.Repick"
@@ -143,13 +143,13 @@
                         Command="{Binding DataContext.SelectInUnityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}"
                         ToolTip="紐付けたプロジェクトで場所を示します。入っていなければ送るか聞きます。" />
-                <!-- 絵も名前と同じリンク（ユーザ指示 2026-09-13）。小さな名前だけを狙って押させない -->
+                <!-- 絵も名前と同じリンク（ユーザ指示）。小さな名前だけを狙って押させない -->
                 <Button AutomationProperties.AutomationId="ModificationsMemberImage" DockPanel.Dock="Left" Style="{StaticResource HubLink}" Margin="0,0,8,0"
                         AutomationProperties.Name="{Binding Name}"
                         ToolTipService.InitialShowDelay="300" ToolTipService.Placement="Right"
                         Command="{Binding DataContext.ShowMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                         CommandParameter="{Binding}">
-                    <!-- ホバーで大きめの絵を出す（ユーザ指示 2026-09-13）。編集画面の上の帯と同じ形。
+                    <!-- ホバーで大きめの絵を出す（ユーザ指示）。編集画面の上の帯と同じ形。
                          はじめ 240px にしたら「大きすぎるかも。少し小さくして」と言われて 180px にした -->
 
                     <Button.ToolTip>
@@ -176,7 +176,7 @@
                 </Button>
                 <StackPanel VerticalAlignment="Center">
                     <!--
-                        商品名を写せるように、なぞると選べて押すと開く字にする（ユーザ指摘 2026-11-01）。行の高さを揃えるため1行ぶんで切り、全文は吹き出し。
+                        商品名を写せるように、なぞると選べて押すと開く字にする（ユーザ指摘）。行の高さを揃えるため1行ぶんで切り、全文は吹き出し。
                         キーボードでは隣の絵のボタンが同じ動きをするので、Tab の止まり先を増やさない
                     -->
                     <controls:SelectableLink AutomationProperties.AutomationId="ModificationsMemberLink" AutomationProperties.Name="{Binding Name}"
@@ -208,12 +208,12 @@
         <!-- 改変1件。見方によって、アバター・プロジェクトへの繋がりを出し分ける -->
         <!--
             改変1件の見出しの部分。入れ子の一覧（右の詳細）と、左の平らな一覧（HubModLine）の両方から使う。
-            左の一覧は仮想化するために見出しと中身を別の行に分けた（2026-09-24）ので、見出しだけを切り出してある
+            左の一覧は仮想化するために見出しと中身を別の行に分けたので、見出しだけを切り出してある
         -->
         <DataTemplate x:Key="HubModHeader" DataType="{x:Type vm:HubModificationRow}">
             <Border Style="{StaticResource HubPressableRow}"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
-            <!-- 右クリック（メモ44 2026-10-05）。いつでも押せる（元が無いときは失敗の文を出す）。削除は確認の窓を出す（feedback 2026-11-18） -->
+            <!-- 右クリック。いつでも押せる（元が無いときは失敗の文を出す）。削除は確認の窓を出す -->
             <Border.ContextMenu>
                 <ContextMenu Opened="OnModificationMenuOpened">
                     <MenuItem Header="複製…" AutomationProperties.AutomationId="ModificationRowMenu.Duplicate"
@@ -285,7 +285,7 @@
                                        TextDecorations="Underline" />
                         </Button>
                         <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
-                        <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
+                        <!-- 新しい版が出た物を使っている数（ユーザ指示：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                         <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
                                 ToolTip="新しい版が出たものを使っている数です。"
@@ -304,7 +304,7 @@
         <DataTemplate DataType="{x:Type vm:HubModificationRow}">
             <StackPanel Margin="0,4,0,2">
                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HubModHeader}" />
-                <!-- 畳んだ中身の字下げは、ユーザ指示（2026-09-13「少しだけ深く」）で見出しの下 14→22、改変の下 28→36 にした -->
+                <!-- 畳んだ中身の字下げは、ユーザ指示で見出しの下 14→22、改変の下 28→36 にした -->
                 <!-- 縦線は改変の三角の真下（三角の幅 18 の半分 = 9）。中身の位置は線が無かったときと同じ 36 -->
                 <Border Margin="9,4,0,4" Padding="26,0,0,0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1,0,0,0"
                         Visibility="{Binding IsExpanded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -319,10 +319,10 @@
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
                     ContextMenuService.IsEnabled="{Binding IsProject}">
                 <!--
-                    右クリック（ユーザ判断 2026-11-10）：見つかるプロジェクトでも場所を付け替えられる（同じ名前で残った古いフォルダを片付ける前など）。
+                    右クリック（ユーザ判断）：見つかるプロジェクトでも場所を付け替えられる（同じ名前で残った古いフォルダを片付ける前など）。
                     紐付けていない改変の見出しには付け替える先が無いので、メニューを開かない（空のメニューを出さない）
                 -->
-                <!-- 「Unityを開く」「エクスプローラで開く」も置く（feedback 2026-11-18）。見つからないフォルダでは押せない（ボタンと同じ） -->
+                <!-- 「Unityを開く」「エクスプローラで開く」も置く。見つからないフォルダでは押せない（ボタンと同じ） -->
                 <Border.ContextMenu>
                     <ContextMenu>
                         <MenuItem Header="Unityを開く" AutomationProperties.AutomationId="ProjectRowMenu.OpenUnity"
@@ -346,7 +346,7 @@
                                   CommandParameter="{Binding Path}" />
                 </Border.InputBindings>
                 <!--
-                    三角・名前と版・「Unityを開く」は上の段、「場所を付け替える…」と結果の知らせは下の段（2026-12-03 の画面の確かめ③）。
+                    三角・名前と版・「Unityを開く」は上の段、「場所を付け替える…」と結果の知らせは下の段。
                     1段の DockPanel だった頃は、見つからない行で三角と「Unityを開く」が4段の真ん中に来て、見つかる行（2段の真ん中）と位置がずれた
                 -->
                 <Grid>
@@ -361,7 +361,7 @@
                     </Grid.RowDefinitions>
                     <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsProjectToggle" Subject="{Binding Title, StringFormat={}{0}の改変}" Style="{StaticResource HubToggle}" Margin="0,-7"
                                   IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
-                    <!-- 文言はユーザ指摘（2026-09-13「「Unityで開く」は「Unityを開く」ですね」） -->
+                    <!-- 文言はユーザ指摘（「「Unityで開く」は「Unityを開く」ですね」） -->
                     <Button AutomationProperties.AutomationId="ModificationsProjectOpenUnity" AutomationProperties.Name="{Binding Title, StringFormat={}{0}のUnityを開く}" Grid.Column="2" Content="Unityを開く" Style="{StaticResource SmallButton}"
                             VerticalAlignment="Center" Margin="6,0,0,0"
                             IsEnabled="{Binding CanOpen}"
@@ -389,7 +389,7 @@
                             <TextBlock Text="{Binding DetailText}" Style="{StaticResource Caption}" Margin="0,0,8,0"
                                        TextWrapping="Wrap" />
                             <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
-                            <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
+                            <!-- 新しい版が出た物を使っている数（ユーザ指示：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
                                     ToolTip="新しい版が出たものを使っている数です。"
@@ -401,7 +401,7 @@
                     <!-- 下の段は右端（「Unityを開く」の下）まで使う。知らせの文を少しでも長く1行に収める -->
                     <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
                         <!--
-                            フォルダが見つからない行だけに出す（ユーザ判断 2026-11-10）。見つかる行は右クリックから。
+                            フォルダが見つからない行だけに出す（ユーザ判断）。見つかる行は右クリックから。
                             「Unityを開く」の横に並べると、幅900で左の欄（約300）に収まらず、プロジェクトの名前が数文字で切れた。見出しの下の段に置く
                         -->
                         <Button AutomationProperties.AutomationId="ModificationsProjectRelocate" AutomationProperties.Name="{Binding Title, StringFormat={}{0}の場所を付け替える}" Content="場所を付け替える…" Style="{StaticResource SmallButton}"
@@ -412,7 +412,7 @@
                                 ToolTip="移した先のフォルダを選び、改変と検索の条件を付け替えます。" />
                         <!--
                             「Unityを開く」「場所を付け替える…」の結果。出ていない間は場所を取らない（行の下が1度だけ下がる）。
-                            折り返して全部出す（2026-12-03 の画面の確かめ②：左の欄の幅では「…Asset...」で切れ、どのフォルダを選べば良いかが読めなかった）
+                            折り返して全部出す（左の欄の幅では「…Asset...」で切れ、どのフォルダを選べば良いかが読めなかった）
                         -->
                         <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
                                    Height="Auto" TextWrapping="Wrap" TextTrimming="None"
@@ -426,7 +426,7 @@
             <StackPanel Margin="0,0,0,8">
                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HubProjectHeader}" />
                 <!--
-                    畳んだ中身の左に縦線を下ろし、どの見出しの中身かを分かりやすくする（ユーザ指示 2026-09-13）。
+                    畳んだ中身の左に縦線を下ろし、どの見出しの中身かを分かりやすくする（ユーザ指示）。
                     線は三角の真下（見出しの枠の左の余白 4 ＋ 三角の幅 18 の半分 = 13）。中身の位置は線が無かったときと同じ 22
                 -->
                 <Border Margin="13,2,0,0" Padding="8,0,0,0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1,0,0,0"
@@ -482,7 +482,7 @@
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <!--
                             文字のボタン（「改変を作る…」「アバターの管理へ」）は左の欄が狭いと名前を先に削っていたので、
-                            ＋ とナビのアバターの印にし、何をするかは吹き出しで言う（ユーザ判断 2026-11-20）。読み上げの名前はアバター名付きのまま
+                            ＋ とナビのアバターの印にし、何をするかは吹き出しで言う（ユーザ判断）。読み上げの名前はアバター名付きのまま
                         -->
                         <Button AutomationProperties.AutomationId="ModificationsAvatarCreate" AutomationProperties.Name="{Binding Title, StringFormat={}{0}の改変を作る}"
                                 Content="＋" FontSize="14" Style="{StaticResource SmallButton}" Width="27" Padding="0" Margin="4,0,0,0"
@@ -512,7 +512,7 @@
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                             <TextBlock Text="{Binding OwnedText}" Style="{StaticResource Caption}" Margin="0,0,8,0" />
                             <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" />
-                            <!-- 新しい版が出た物を使っている数（ユーザ指示 2026-11-09：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
+                            <!-- 新しい版が出た物を使っている数（ユーザ指示：中を開かなくてもツリーで分かるように。docs/spec/used-updates.md） -->
                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="ModificationsBehind" AutomationProperties.Name="{Binding BehindText}"
                                     ToolTip="新しい版が出たものを使っている数です。"
@@ -529,7 +529,7 @@
             <StackPanel Margin="0,0,0,8">
                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource HubAvatarHeader}" />
                 <!--
-                    畳んだ中身の左に縦線を下ろし、どの見出しの中身かを分かりやすくする（ユーザ指示 2026-09-13）。
+                    畳んだ中身の左に縦線を下ろし、どの見出しの中身かを分かりやすくする（ユーザ指示）。
                     線は三角の真下（見出しの枠の左の余白 4 ＋ 三角の幅 18 の半分 = 13）。中身の位置は線が無かったときと同じ 22
                 -->
                 <Border Margin="13,2,0,0" Padding="8,0,0,0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1,0,0,0"
@@ -547,7 +547,7 @@
                     <RichTextBox Style="{StaticResource SelectableBody}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Text}" Margin="-2,4,0,0" AutomationProperties.Name="{Binding Name}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Name}" />
                     <RichTextBox Style="{StaticResource SelectableBody}" FontFamily="Consolas, Cascadia Mono" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="-2,4,0,0" controls:SelectableText.LineHeight="16" AutomationProperties.Name="{Binding Path}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Path}" />
                     <!--
-                        「項目：値」の行で並べる（ユーザ指示 2026-09-14：版・開いているか・一覧の名前が、見出しの無い札で
+                        「項目：値」の行で並べる（ユーザ指示：版・開いているか・一覧の名前が、見出しの無い札で
                         「Unity 2022.3.22f1」「閉じています」「VCC の一覧」と内部の言い方のまま並んでいた）
                     -->
                     <Grid Margin="0,12,0,0">
@@ -606,9 +606,9 @@
                                    Visibility="{Binding HasLastWrite, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                         <!--
-                            入っている VPM（plan 40）。1つ1行。行は多くても十数本（確かめ用のプロジェクトで9本）なので、行の一覧は畳まない。
+                            入っている VPM。1つ1行。行は多くても十数本（確かめ用のプロジェクトで9本）なので、行の一覧は畳まない。
                             見出しは値の1行目にそろえる（値が何行にもなるので、真ん中に置くと見出しが浮く）。
-                            行ごとに見つけた日を添え、前の版があれば三角で広げる。外したものはまとめて畳み、薄く出す（ユーザ判断 2026-11-12）
+                            行ごとに見つけた日を添え、前の版があれば三角で広げる。外したものはまとめて畳み、薄く出す（ユーザ判断）
                         -->
                         <TextBlock Grid.Row="4" Grid.Column="0" Text="VPM" Style="{StaticResource ProjectInfoLabel}" VerticalAlignment="Top" />
                         <StackPanel Grid.Row="4" Grid.Column="1">
@@ -677,7 +677,7 @@
                         </StackPanel>
                     </Grid>
                     <!--
-                        外のアプリ・エクスプローラを開くのは**どの画面でも小さいボタン**（ユーザ判断 2026-09-20・V1）。
+                        外のアプリ・エクスプローラを開くのは**どの画面でも小さいボタン**（ユーザ判断）。
                         主のボタン（青）は「その画面で今いちばんやってほしいこと」1つだけに使う
                     -->
                     <WrapPanel Margin="0,14,0,0">
@@ -759,7 +759,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="18,16">
                         <StackPanel>
                             <!--
-                                「新しい改変…」は枠の上に置き、名前は窓で聞く（feedback 2026-11-18・ユーザ判断）。
+                                「新しい改変…」は枠の上に置き、名前は窓で聞く（ユーザ判断）。
                                 前は一覧の下に名前の欄があり、改変が多いと流した先になり、欄の Enter でも作れなかった
                             -->
                             <DockPanel Margin="0,0,0,8">
@@ -781,7 +781,7 @@
 
         <!-- 右側：使ったもの1件（商品の要約）。全部の操作は商品ページで -->
         <!--
-            右側：使ったもの1件。手元にある商品は商品ページをそのまま組み込み（ユーザ指示 2026-09-14：ほかの画面と同じ商品ページを右に出す。
+            右側：使ったもの1件。手元にある商品は商品ページをそのまま組み込み（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
             3つの見方すべて）、この改変に固有の物は上の帯に出す。手元に無い商品は商品ページが無いので、下のこれまでの要約
         -->
         <DataTemplate DataType="{x:Type vm:HubItemDetail}">
@@ -891,11 +891,11 @@
             <ColumnDefinition Width="*" MinWidth="360" />
         </Grid.ColumnDefinitions>
 
-        <!-- 左の一覧の幅を変える境目（ユーザ判断 2026-09-14） -->
+        <!-- 左の一覧の幅を変える境目（ユーザ判断） -->
         <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                ResetCommand="{Binding ListPane.ResetCommand}"
                                Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-        <!-- 左の一覧を畳む・広げるつまみ（open.md 51。検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
+        <!-- 左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
         <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="改変" AutomationKey="ModificationsToggleList" />
 
         <!-- 左：見方の切り替え・探す・一覧 -->
@@ -903,7 +903,7 @@
                 BorderThickness="0,0,1,0"
                 Visibility="{Binding ListPane.IsCollapsed, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
             <DockPanel>
-                <!-- 今どの画面にいるかを、ほかの画面の上の帯と同じく太字の名前で出す（ユーザ指示 2026-09-14） -->
+                <!-- 今どの画面にいるかを、ほかの画面の上の帯と同じく太字の名前で出す（ユーザ指示） -->
                 <TextBlock DockPanel.Dock="Top" Text="改変" FontWeight="Bold" Margin="16,16,16,0" />
                 <StackPanel DockPanel.Dock="Top" Margin="16,10,16,8">
                     <!-- 切り替えは縮めない（MinLeftWidth を大きく取り、要る幅のまま測る） -->
@@ -935,9 +935,9 @@
                         </Border>
                         <!--
                             VCC・ALCOM は起動するだけ（中身の管理はしない・ユーザ仕様）。Unityプロジェクトの見方の時だけ、
-                            切り替えの右に出す（ユーザ指示 2026-09-13。検索欄の横に並べると、何に効くボタンか分かりにくかった）。
-                            入り切らない幅（一覧を狭めたとき）では切り替えの下の段の右へ送る（SplitRowPanel。ユーザ判断 2026-09-29）。
-                            出すのは入っている方の1つ。両方あれば設定で選んだ方で、既定は vcc:// を引き受けている方（ユーザ指示 2026-09-29）
+                            切り替えの右に出す（ユーザ指示。検索欄の横に並べると、何に効くボタンか分かりにくかった）。
+                            入り切らない幅（一覧を狭めたとき）では切り替えの下の段の右へ送る（SplitRowPanel。ユーザ判断）。
+                            出すのは入っている方の1つ。両方あれば設定で選んだ方で、既定は vcc:// を引き受けている方（ユーザ指示）
                         -->
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                     Visibility="{Binding IsProjectLevel, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -970,9 +970,9 @@
                         <TextBlock DataContext="{Binding ToolNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
                     </Border>
 
-                    <!-- 「読み直す」のボタンは置かない。窓が手前に戻るたびに読み直す（ユーザ判断 2026-09-13） -->
+                    <!-- 「読み直す」のボタンは置かない。窓が手前に戻るたびに読み直す（ユーザ判断） -->
                     <!--
-                        まとめて畳む・広げる（ユーザ指示 2026-11-03。「開く・閉じる」は「Unityを開く」と取り違える）。「広げる」は一番上の段だけ（開いたときと同じ姿）。「全部」「すべて」という言い方はしない（ユーザ指示 2026-12-11）。
+                        まとめて畳む・広げる（ユーザ指示。「開く・閉じる」は「Unityを開く」と取り違える）。「広げる」は一番上の段だけ（開いたときと同じ姿）。「全部」「すべて」という言い方はしない（ユーザ指示）。
                         一覧を狭めると探す欄が数文字まで縮むので、入り切らなければボタンを次の行の右へ送る
                     -->
                     <controls:SplitRowPanel Margin="0,12,0,0" Gap="6" MinLeftWidth="220">
@@ -983,7 +983,7 @@
                                      AutomationProperties.Name="{Binding QueryPlaceholder}" />
                             <TextBlock Text="{Binding QueryPlaceholder}" Margin="10,0,0,0" Style="{StaticResource InputPlaceholder}"
                                        Visibility="{Binding Text.IsEmpty, ElementName=HubQueryBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                            <!-- 打った文字を消す ×（どの検索欄にも付ける。§4） -->
                             <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
                                     controls:ClearTextButton.Target="{Binding ElementName=HubQueryBox}"
                                     ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
@@ -1009,7 +1009,7 @@
                     </controls:SplitRowPanel>
 
                     <!--
-                        新しい版が出たものを使っている改変だけにする（ユーザ指示 2026-11-09。探す欄の下）。
+                        新しい版が出たものを使っている改変だけにする（ユーザ指示。探す欄の下）。
                         1件も無ければ出さない（押しても空になるだけ）。入れている間は、0件になっても外せるよう出したまま
                     -->
                     <CheckBox Content="{Binding OnlyBehindText}" IsChecked="{Binding OnlyBehind}" Margin="0,8,0,0"
@@ -1020,7 +1020,7 @@
                 </StackPanel>
 
                 <!--
-                    状態の1行は左の欄のいちばん下に置く（ユーザ指示 2026-09-13）。一覧の上に置いていたときは、
+                    状態の1行は左の欄のいちばん下に置く（ユーザ指示）。一覧の上に置いていたときは、
                     「Unityで選択」の「…の中を調べています」から結果の文（2〜3行）に変わるたびに一覧が押し下げられ、
                     押したボタンがカーソルの下から逃げた。下なら文が出ても消えても長さが変わっても、行は動かない
                 -->
@@ -1035,7 +1035,7 @@
                            Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                 <!--
-                    見出し・改変・使ったものを平らな1本に並べて仮想化する（2026-09-24：3段の入れ子のまま並べていた頃は、
+                    見出し・改変・使ったものを平らな1本に並べて仮想化する（3段の入れ子のまま並べていた頃は、
                     改変300件で見方を切り替えると約8秒固まった）。字下げ・縦線・行の間は行ごとの余白で描き分け、
                     見た目は入れ子の頃と同じ（数字は HubLineBuilder）。左右の 12 は行ごと、下の 12 は最後の行（HubEndLine）
                 -->

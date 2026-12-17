@@ -23,7 +23,7 @@ public partial class ShopsView : UserControl
         }
     }
 
-    // ---- 戻ったときの一覧の位置（ユーザ判断 2026-09-28） ----
+    // ---- 戻ったときの一覧の位置（ユーザ判断） ----
     // 同じ型の画面が続くと View は使い回されるので、Loaded ではなく DataContext の付け替えで結び直す
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
