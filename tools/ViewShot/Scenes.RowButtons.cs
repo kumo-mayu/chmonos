@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 右クリックにしか無かった操作を画面にも置いた所（ユーザ判断 2026-10-06・メモ73）。
+/// 右クリックにしか無かった操作を画面にも置いた所（ユーザ判断）。
 /// 取り込み画面の3つの一覧の「エクスプローラで開く」と、商品の画像の「この画像を削除」。
 /// 幅900で行の右端のボタンが溢れないか・赤と普通の色の並びを見る
 /// </summary>
@@ -16,7 +16,7 @@ internal static partial class Scenes
     [
         new Scene("import-row-reveal", "取り込み画面：3つの一覧の各行（赤いボタンは1語で同じ幅。見つからない・つながっていない行は「エクスプローラで開く」が薄い）", async context =>
         {
-            // 在る場所（試験の置き場）・見つからない場所・つながっていないドライブの上の3通り（メモ75：後ろの2つは押せなくして理由を言う）
+            // 在る場所（試験の置き場）・見つからない場所・つながっていないドライブの上の3通り（後ろの2つは押せなくして理由を言う）
             var existing = Path.GetTempPath().TrimEnd('\\');
             var used = DriveInfo.GetDrives().Select(drive => drive.Name[0]).ToHashSet();
             var unusedDrive = "ZYXWVUTSRQPONMLKJIHGFED".First(c => !used.Contains(c));
@@ -30,7 +30,7 @@ internal static partial class Scenes
             main.ShowImportCommand.Execute(null);
             var import = context.Screen<ImportViewModel>();
 
-            // 履歴の一覧は既定で閉じる（2026-11-18）。この場面は行を見るので開く
+            // 履歴の一覧は既定で閉じる。この場面は行を見るので開く
             import.IsHistoryExpanded = true;
             foreach (var folder in folders)
             {

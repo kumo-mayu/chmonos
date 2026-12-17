@@ -21,13 +21,13 @@ public sealed record UnityQueueOutcome(
 {
     /// <summary>
     /// プロジェクトに入ったと見なせるか（「使った」の足跡を付けるか）。取り込みの窓で Cancel された物と、窓を出したまま Unity ごと閉じられた物は入っていない。
-    /// 前は送る所ごとに「窓が開いた かつ Cancel でない」と書いていて、閉じられた送りにも足跡が付いた（2026-10-14・使い手の試作の 4-1。API の側は editorClosed にして直した）
+    /// 前は送る所ごとに「窓が開いた かつ Cancel でない」と書いていて、閉じられた送りにも足跡が付いた
     /// </summary>
     public bool Taken => Opened && !Cancelled && !UnityImportQueue.IsEditorClosed(Problem);
 
     /// <summary>
-    /// 止めたときの言い方（E7）。**「n 件は送れませんでした（理由）」の括弧に入れない**——
-    /// 止めた理由は文が長く、入れ子の括弧になって読めなかった（2026-09-20 に実機で見た）。
+    /// 止めたときの言い方。**「n 件は送れませんでした（理由）」の括弧に入れない**——
+    /// 止めた理由は文が長く、入れ子の括弧になって読めなかった（実機で見た）。
     /// </summary>
     public static string Describe(IReadOnlyList<UnityQueueOutcome> outcomes)
     {
@@ -38,7 +38,7 @@ public sealed record UnityQueueOutcome(
 
         var shown = DescribeShown(outcomes);
 
-        // VPM と重なるので飛ばした物は、止めた物・送れなかった物と分けて数える（plan 40）。
+        // VPM と重なるので飛ばした物は、止めた物・送れなかった物と分けて数える。
         // 混ぜると、飛ばした後に「中止」を押したとき、残った取り込み画面の閉じ方が飛ばしの文に隠れる
         var skipped = outcomes.Count(outcome => outcome.Problem == UnityVpmGuard.SkippedMessage);
         if (skipped > 0)
@@ -59,7 +59,7 @@ public sealed record UnityQueueOutcome(
     }
 
     /// <summary>
-    /// 送る前の VPM の窓で、何も送らずにやめたか（plan 40）。人が窓で選んだ直後で、何も起きていないのは見れば分かるので、
+    /// 送る前の VPM の窓で、何も送らずにやめたか。人が窓で選んだ直後で、何も起きていないのは見れば分かるので、
     /// 呼び手は結果を言わない（「やめました」の窓をもう1枚出さない）
     /// </summary>
     public static bool AllDeclined(IReadOnlyList<UnityQueueOutcome> outcomes)
@@ -146,7 +146,7 @@ public static class UnityImportQueue
     private static int _running;
 
     /// <summary>
-    /// 送っている最中か。**送信は1列に限る（ユーザ判断 2026-09-11）。**Editor.log は全エディタが共有するので、
+    /// 送っている最中か。**送信は1列に限る（ユーザ判断）。**Editor.log は全エディタが共有するので、
     /// 2つのエディタへ同時に取り込ませると、完了の行がどちらの物か分からなくなる。
     /// VRChat の使い方で、複数のプロジェクトへ同時に取り込むことは考えにくい。
     /// </summary>
@@ -158,7 +158,7 @@ public static class UnityImportQueue
         + "やめるなら、画面の下のバーの「中止」を押してください。";
 
     /// <summary>
-    /// 走っているかが変わった（ユーザ判断 2026-09-20）。**どの画面からでも止められるように**、常設の帯を出すのに使う。
+    /// 走っているかが変わった（ユーザ判断）。**どの画面からでも止められるように**、常設の帯を出すのに使う。
     /// 前は「中止」が送信を始めた画面にしか無く、別の画面へ移ると止める手立てが無くなっていた（実機で踏んだ）。
     /// </summary>
     public static event Action<bool>? RunningChanged;
@@ -170,9 +170,9 @@ public static class UnityImportQueue
     private static CancellationTokenSource? _stop;
 
     /// <summary>
-    /// 送るのをやめる（ユーザ判断 2026-09-20・E7）。**止められるのは待っている間**——
+    /// 送るのをやめる（ユーザ判断）。**止められるのは待っている間**——
     /// いちばん長いのは、人が Unity の取り込み画面を見ている時間（上限30分）で、そこが止まる。
-    /// zip からの取り出しも書き出しの途中で止まり、書きかけを消す（ユーザ判断 2026-09-30。前は1件を書き切るまで止まらなかった）。
+    /// zip からの取り出しも書き出しの途中で止まり、書きかけを消す（ユーザ判断。前は1件を書き切るまで止まらなかった）。
     /// 中身のパス読みとプロジェクトの走査は、始まってしまえば最後まで走る（割り込む手段が無い）。
     ///
     /// **止めても Unity の取り込み画面は残る。**閉じる手段をこちらは持たないので、
@@ -185,7 +185,7 @@ public static class UnityImportQueue
         + "「Import」を押すと、このアプリの記録には残りません。";
 
     /// <summary>
-    /// Unity に窓を出す前に止めたときの言い方（ユーザ判断 2026-09-30）。zip から取り出している途中で止められるようになり、
+    /// Unity に窓を出す前に止めたときの言い方（ユーザ判断）。zip から取り出している途中で止められるようになり、
     /// その時点では閉じてもらう取り込み画面がまだ無い。無い画面を「閉じてください」と言わない
     /// </summary>
     public const string StoppedBeforeWindowMessage = "送るのを中止しました。";
@@ -198,7 +198,7 @@ public static class UnityImportQueue
 
     /// <summary>
     /// 止めた・閉じた後に送らなかった残りの行の理由。止めたことをどこで見つけても同じ文にする——前はループの先頭で見つけたときだけ
-    /// 「途中でやめました」で、人が止めたと見分けられず、外から使う API が stopped ではなく failed と答えた（点検40）
+    /// 「途中でやめました」で、人が止めたと見分けられず、外から使う API が stopped ではなく failed と答えた
     /// </summary>
     internal static string RemainderReason(string? stop) => stop ?? StoppedBeforeWindowMessage;
 
@@ -234,7 +234,7 @@ public static class UnityImportQueue
 
     /// <summary>
     /// <see cref="PackagesOf"/> に、item に書いてある入る先を添えた物。zip の中の物の後に、登録したフォルダの中の物を並べる
-    /// （ユーザ判断 2026-10-05・メモ65-③。展開してあるだけで中身は同じ unitypackage なので、送れない理由が無い）。
+    /// （ユーザ判断。展開してあるだけで中身は同じ unitypackage なので、送れない理由が無い）。
     /// </summary>
     public static IReadOnlyList<UnityPackagePlace> PlacesOf(ItemRecord item) => ModificationSendPlan.PlacesOf(item);
 
@@ -281,7 +281,7 @@ public static class UnityImportQueue
     /// 呼ぶのは送っている側の流れの中なので、受け手は軽く済ませる
     /// </param>
     /// <param name="askVpm">
-    /// 送る前に VPM との重なりを窓で聞くか（plan 40・<see cref="UnityVpmGuard"/>）。画面の送りはどれも聞く。聞かないのは、
+    /// 送る前に VPM との重なりを窓で聞くか（<see cref="UnityVpmGuard"/>）。画面の送りはどれも聞く。聞かないのは、
     /// 窓を出せない外から使う API（自分で照らして 409 で返す）と、記録の前に聞き終えた「改変に追加して送る」
     /// </param>
     public static async Task<IReadOnlyList<UnityQueueOutcome>> RunAsync(
@@ -297,7 +297,7 @@ public static class UnityImportQueue
             return packages.Select(package => new UnityQueueOutcome(package, false, "前の送信がまだ続いていました")).ToList();
         }
 
-        // 画面の「中止」から止められるように、この送信のトークンを預かる（E7）
+        // 画面の「中止」から止められるように、この送信のトークンを預かる
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _stop = stop;
         RunningChanged?.Invoke(true);
@@ -341,11 +341,11 @@ public static class UnityImportQueue
         try
         {
             // 送り先のプロジェクトの場所。「既に全部入っているか」を調べるのに使う（引けなければ調べない）。
-            // **止める口の内側で引く**（メモ3-②の試験で見つけた）。帯の「中止」は送り始めた瞬間から出ているので、
+            // **止める口の内側で引く**。帯の「中止」は送り始めた瞬間から出ているので、
             // ここで止めると、外に置いていた頃は中止が呼んだ側へ例外のまま抜け、「残りは理由を付けて返す」約束が破れていた
             project = await Task.Run(() => UnityEditors.PathOf(processId), cancellationToken);
 
-            // 送る前に、送り先の VPM と同じ GUID の物が無いかを1回で照らし、重なる包みだけ聞く（plan 40）。
+            // 送る前に、送り先の VPM と同じ GUID の物が無いかを1回で照らし、重なる包みだけ聞く。
             // 1件ずつ取り込み画面を待つ間に聞くと、Unity の窓と入れ替わりに出て読みにくい。選ぶ窓と同じく、送り始める前に聞き終える
             if (askVpm && project is not null)
             {
@@ -363,7 +363,7 @@ public static class UnityImportQueue
         catch (OperationCanceledException)
         {
             // 止めたときは待ちの中（`Task.Delay`）から例外で出てくる。**そのまま上へ投げない**——
-            // 「残りは理由を付けて返す」という約束が果たせず、呼んだ側は結果を受け取れない（E7）
+            // 「残りは理由を付けて返す」という約束が果たせず、呼んだ側は結果を受け取れない
             stop = windowPending ? StoppedMessage : StoppedBeforeWindowMessage;
         }
 
@@ -408,14 +408,14 @@ public static class UnityImportQueue
                 continue;
             }
 
-            // 最小化されていると取り込み画面を見逃し、押されないまま Cancel と数えてしまう（ユーザ指摘 2026-09-20）。
+            // 最小化されていると取り込み画面を見逃し、押されないまま Cancel と数えてしまう（ユーザ指摘）。
             // 人に見せて押してもらう画面なので、送る前に開いておく
             Restore(main);
 
             var sendingLine = $"{index + 1}/{packages.Count}：「{package.Name}」を送っています…";
             Report(sendingLine);
 
-            // **取り出しが長いときだけ、文を大きさの進み具合に替える**（ユーザ判断 2026-09-30）。数GBの unitypackage を
+            // **取り出しが長いときだけ、文を大きさの進み具合に替える**（ユーザ判断）。数GBの unitypackage を
             // 遅いディスクで送ると、「送っています…」のまま長く動かなかった。すぐ終わる取り出しでは替えない
             // （替えるかの決まりは DisplayText.ShowsUnityExtracting）。
             // 進み具合は 81,920 バイトごとに届くので、最新だけを1秒に10回まで出す（LatestProgress に理由）
@@ -481,7 +481,7 @@ public static class UnityImportQueue
             }
 
             // 中身がプロジェクトに全部あれば、Unity は取り込み画面に「Nothing to import!」しか出さない。
-            // その窓を OK で閉じても Unity は1行も書かないので、ログだけでは Cancel と見分けられない（2026-09-19 に実機で確かめた）。
+            // その窓を OK で閉じても Unity は1行も書かないので、ログだけでは Cancel と見分けられない（実機で確かめた）。
             // 入っているかは「Unityで選択」と同じ調べ方（<see cref="UnityProjectMatcher"/>。パスの一覧は控えがある）。
             // 利用者が移した物も GUID で見つけて「入っている」と数える（Unity も GUID で同じ物と見て取り込まない）
             var before = project is not null && assets.Count > 0
@@ -789,7 +789,7 @@ public static class UnityImportQueue
     }
 
     /// <param name="busyProcessId">
-    /// **Unity が作業中の間は待ち時間を数え直す**（ユーザ判断 2026-09-21・C18）。
+    /// **Unity が作業中の間は待ち時間を数え直す**（ユーザ判断）。
     ///
     /// 固定の待ちだけで見ていたので、Unity がコンパイル中・ドメイン再読込中だと
     /// 普通に超えてしまい、「ファイル選択の画面が出ませんでした」で1件落ちていた。
@@ -834,10 +834,10 @@ public static class UnityImportQueue
     /// 見張りが「取り消した」と決めた物を、ディスクで見直す。送る前より入っているファイルが増えていれば取り込んだ。
     ///
     /// **一度入れてから消した物を入れ直すと、Unity は Library の控えから取り込み、送った物の「Start importing」を1行も出さず、
-    /// 進捗の窓も出さない**（実機 2026-11-27・スクリプトの無い102件の物で4回）。見張りはログと窓しか見ないので、5秒後に取り消しと決め、
+    /// 進捗の窓も出さない**（実機・スクリプトの無い102件の物で4回）。見張りはログと窓しか見ないので、5秒後に取り消しと決め、
     /// 入っているのに「取り消した」と言い、入ったフォルダも選ばなかった。Unity は取り込んだ物に必ずファイルと <c>.meta</c> を書き、
     /// Cancel では何も書かないので、増えたかで見分けられる。
-    /// 全部はそろっていない物で、増えないまま上書きだけした物は見分けられず、取り消しのままになる（ユーザ判断 2026-11-27：記録のみ。
+    /// 全部はそろっていない物で、増えないまま上書きだけした物は見分けられず、取り消しのままになる（ユーザ判断：記録のみ。
     /// データは傷まず、知らせ・足跡・選択が抜けるだけ）。全部そろっている物は送る前に「既に全部入っている」と決まり、ここを通らない。
     /// </summary>
     internal static UnityImportState Reconsider(UnityImportState state, int presentBefore, int presentAfter)
@@ -870,7 +870,7 @@ public static class UnityImportQueue
 
     /// <summary>
     /// Unity が取り込みの後の作業を終え、外から打った検索を受け付けるまで待つ（決め方は <see cref="UnitySettleWatch"/>）。
-    /// 「Imported」と決めた時点では、スクリプト入りの物だとまだ主窓が返事をしておらず、その間に打った検索が捨てられた（実機 2026-11-27）。
+    /// 「Imported」と決めた時点では、スクリプト入りの物だとまだ主窓が返事をしておらず、その間に打った検索が捨てられた（実機で確かめた）。
     /// 落ち着かないまま <paramref name="timeout"/> を過ぎた・エディタが閉じた時は false。
     /// </summary>
     internal static Task<bool> WaitUntilSettledAsync(int processId, TimeSpan timeout)

@@ -297,7 +297,7 @@ internal static partial class Scenes
 
         new Scene("resolve-many-contents", "未確定：中身7万件の zip の行を選んだ右の欄（中身の一覧は見える行だけ作る。選ぶ・離れる・戻るの時間と作った行の数を書き出す）", async context =>
         {
-            // 大容量の確かめ（2026-09-30）で、中身7万件の zip の行を選ぶと約49秒止まり、メモリが約1GBまで上がって戻らなかった。
+            // 大容量の確かめで、中身7万件の zip の行を選ぶと約49秒止まり、メモリが約1GBまで上がって戻らなかった。
             // 一覧を仮想化して直した（00f242f）。アプリを起動せずに同じ数で効いているかを確かめられるよう、時間と作った行を書き出す
             const int count = 70_000;
             var contents = Enumerable.Range(0, count)
@@ -319,7 +319,7 @@ internal static partial class Scenes
             var big = screen.Files.First(row => row.File.Contents.Count == count);
             var small = screen.Files.First(row => row.File.Contents.Count == 1);
 
-            // 中身は既定で畳む（2026-12-11・設計 D）。畳んだままでは一覧を作らないので、開いて測る（場面はプロセスごとなので戻さない）
+            // 中身は既定で畳む。畳んだままでは一覧を作らないので、開いて測る（場面はプロセスごとなので戻さない）
             screen.IsContentsExpanded = true;
             screen.Selected = small;
             await context.SettleAsync();
@@ -357,7 +357,7 @@ internal static partial class Scenes
             }
         }),
 
-        // 右の欄の組み立ての案（メモ22）を、対象の4つの状態で見比べるための場面。案の枝だけに置く
+        // 右の欄の組み立ての案を、対象の4つの状態で見比べるための場面。案の枝だけに置く
         new Scene("resolve-target-single", "未確定：対象が1件（zip 1つ）のときの右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
@@ -375,7 +375,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        // 先に検索しておいた控えがある行（ユーザ判断 2026-11-11）。待たずに候補が並び、ボタンは「再検索」
+        // 先に検索しておいた控えがある行（ユーザ判断）。待たずに候補が並び、ボタンは「再検索」
         new Scene("resolve-cached-search", "未確定：先に検索した控えがある zip を選んだ右の欄（ボタンが「再検索」・候補と状態の1行）", async context =>
         {
             var file = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage", "readme.txt"),
@@ -402,7 +402,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        // 候補の行から1回で登録（2026-12-11・ユーザ判断 F）。カテゴリと価格の行・ライブラリにあり・n 件を登録・IDしか分からない行の「情報を確認」
+        // 候補の行から1回で登録（ユーザ判断）。カテゴリと価格の行・ライブラリにあり・n 件を登録・IDしか分からない行の「情報を確認」
         new Scene("resolve-candidate-rows", "未確定：候補の行（ショップ・カテゴリ・価格・公開日の行、ライブラリにあり、2件にチェックした「2 件を登録」、IDだけの候補の「情報を確認」）", async context =>
         {
             await context.Seed.Items.SaveAsync(new Chmonos.Core.Models.ItemRecord

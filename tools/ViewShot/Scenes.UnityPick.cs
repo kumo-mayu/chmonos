@@ -5,7 +5,7 @@ namespace ViewShot;
 
 internal static partial class Scenes
 {
-    // 「Unityで選択」の木の窓（ユーザ判断 2026-11-13：候補が平らに大量に並んだのをフォルダの木にする）。
+    // 「Unityで選択」の木の窓（ユーザ判断：候補が平らに大量に並んだのをフォルダの木にする）。
     // 平らになる場合（8件以下）は今までの ListChoice の窓のままなので、ここでは描かない（窓を出す作りで台に載らない）。
     // フォルダ名・画像名・zip 名は作り物
     private static IEnumerable<Scene> UnityPick =>

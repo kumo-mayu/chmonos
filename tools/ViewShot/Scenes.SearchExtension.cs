@@ -215,7 +215,7 @@ internal static partial class Scenes
                 new() { Key = "fits", Label = "試したアバター", Type = ExtensionFieldTypes.AvatarList, Search = true },
                 new() { Key = "memo", Label = "メモ", Type = ExtensionFieldTypes.Text, Search = true },
 
-                // 検索できるだけの URL の欄（人は直せない）。「含む」の欄に候補が付く（ユーザ判断 2026-12-05 案A）
+                // 検索できるだけの URL の欄（人は直せない）。「含む」の欄に候補が付く（ユーザ判断）
                 new() { Key = "result", Label = "結果のページ", Type = ExtensionFieldTypes.Url, Search = true },
 
                 // group にまとめた欄（選択肢と真偽）

@@ -10,7 +10,7 @@ public sealed record ListChoiceItem(string Label, string? Detail = null);
 /// <summary>
 /// 一覧から1つを選ばせる窓（送り先の Unity・どのファイルを開くか・どの unitypackage を送るか）。
 ///
-/// **候補が2つ以上のときだけ出す。**呼ぶ側が1つなら聞かずに進める（ユーザ指示 2026-09-19：複数あるときの動きが決まっていなかった。
+/// **候補が2つ以上のときだけ出す。**呼ぶ側が1つなら聞かずに進める（ユーザ指示：複数あるときの動きが決まっていなかった。
 /// 最初の1つを黙って使うと、別のファイルを開いた・送ったことに気付けない）。
 /// 前は送り先の Unity を選ぶ所にだけ直に書いてあった
 /// </summary>
@@ -21,7 +21,7 @@ public static class ListChoice
 
     /// <param name="skipText">
     /// 順に聞くとき（検索で複数選んで送る）に、この1件だけを見送るボタンの名前。null なら出さない。
-    /// **やめる側は全体を中止する意味**になるので、順に聞いている間だけ名前を「残り全部を中止」に変える（D11）。
+    /// **やめる側は全体を中止する意味**になるので、順に聞いている間だけ名前を「残り全部を中止」に変える。
     /// 「やめる」と「この商品は送らない」が同じ並びにあると、どちらが1件でどちらが全部か読めなかった
     /// </param>
     /// <returns>選んだ位置。飛ばしたら <see cref="Skipped"/>。やめたら null。</returns>
@@ -67,7 +67,7 @@ public static class ListChoice
 
         var ok = new Button { Content = okText, IsDefault = true, Padding = new Thickness(12, 3, 12, 3) };
 
-        // 名前は「キャンセル」で揃える（`ui-rules.md`・D3）。順に聞いている間だけ、範囲が分かる名前にする（D11）
+        // 名前は「キャンセル」で揃える（`ui-rules.md`・D3）。順に聞いている間だけ、範囲が分かる名前にする
         var cancel = new Button
         {
             Content = skipText is null ? "キャンセル" : "残りすべてを中止",

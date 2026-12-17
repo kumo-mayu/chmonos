@@ -7,7 +7,7 @@ namespace ViewShot;
 
 internal static partial class Scenes
 {
-    // 既読の丸を Tab で止まれるようにしたときに、見た目が変わっていないことを前後で比べるために足した（2026-09-30）。
+    // 既読の丸を Tab で止まれるようにしたときに、見た目が変わっていないことを前後で比べるために足した。
     // フォーカスの枠は、この台では描けない（止まった所は experiments/PeerProbe -- focus で見る）
     private static IEnumerable<Scene> Inbox =>
     [
@@ -61,7 +61,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 読めない商品の記録の題（2026-10-05）：控えから商品名を引けた行（札にファイル名）と、引けなかった行（題がファイル名）
+        // 読めない商品の記録の題：控えから商品名を引けた行（札にファイル名）と、引けなかった行（題がファイル名）
         new Scene("inbox-unreadable", "通知：読めない商品の記録。題が商品名の行（札にファイル名）と、題がファイル名の行", async context =>
         {
             // 知らせは本物の検出に作らせる：控えの有る商品（題が商品名）と、控えを消した商品（題がファイル名）
@@ -84,9 +84,9 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 行のボタンの結果を、行の中と一覧の見出しの下へ移した（2026-10-04）。出る前（inbox-rows）と並べて、行が動かないことを見る
+        // 行のボタンの結果を、行の中と一覧の見出しの下へ移した。出る前（inbox-rows）と並べて、行が動かないことを見る
         // 途中で止まった操作の行（open 145）：続けられる物は「今すぐ続ける」、内容が変わって止めた物は「もう一度操作する」
-        // 乗せなくても出す行のボタン（zipで登録し直す）は、行に乗せて出る「商品ページを開く」に押されて右へ動かないこと（Gemini のレビュー N2・2026-12-11）。
+        // 乗せなくても出す行のボタン（zipで登録し直す）は、行に乗せて出る「商品ページを開く」に押されて右へ動かないこと。
         // 乗せた状態は台では作れないので、乗せたときに出る並びに実値の Visibility を置いて同じ姿にする
         new Scene("inbox-action-always", "通知：乗せなくても出す行のボタン（zipで登録し直す）。乗せていない状態", context => InboxActionAlwaysAsync(context, hover: false)),
         new Scene("inbox-action-always-hover", "通知：乗せなくても出す行のボタン（zipで登録し直す）。乗せたときの並び（商品ページを開く）を出した状態。ボタンは動かない", context => InboxActionAlwaysAsync(context, hover: true)),
@@ -204,7 +204,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 説明文の見出しの変更を、変わった行だけで出す（メモ13-②）。行の多い見出しは「ほか n 行」、行を持たない前の形の知らせは頭の抜き出しのまま
+        // 説明文の見出しの変更を、変わった行だけで出す。行の多い見出しは「ほか n 行」、行を持たない前の形の知らせは頭の抜き出しのまま
         new Scene("inbox-lines", "通知：説明文の見出しの変更を、足した行・消した行で出した所（行の多い見出し・前の形の知らせ・価格と並べて）", async context =>
         {
             var item = await context.Fake.ItemAsync("9900502", "作り物の衣装セット");
@@ -281,7 +281,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // メモ51（2026-10-05）。「商品ページの変更」の束の見出しが画面の上に合い、その商品の行が先頭で強調され、
+        // 「商品ページの変更」の束の見出しが画面の上に合い、その商品の行が先頭で強調され、
         // 下の束の見出しに「この商品 n」が出る所。指していない商品の行を先に並べ、送らないと見えない位置にしてある
         new Scene("inbox-target", "通知：商品を指して開いた所（束の見出しが上に合う・その商品の行を強調・ほかの束の見出しに印）", async context =>
         {
@@ -367,7 +367,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 保管した通知を読む見方を足したとき（2026-11-11）：上の段（戻る・件数・月・商品名で絞る）と、種類を日時の前に言う読むだけの行
+        // 保管した通知を読む見方を足したとき：上の段（戻る・件数・月・商品名で絞る）と、種類を日時の前に言う読むだけの行
         new Scene("inbox-archive", "通知：保管した通知の見方。月の見出しの下に新しい順の行（既読の丸と行のボタンが無く、種類を日時の前に）", async context =>
         {
             var item = await context.Fake.ItemAsync("9900502", "作り物のワンピース");
@@ -486,7 +486,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 流して続きを読む配線を、実際の一覧で確かめる（2026-11-11）：落ち着いた後は100件のまま（行の中の部品のスクロールの知らせで読み進めない）、
+        // 流して続きを読む配線を、実際の一覧で確かめる：落ち着いた後は100件のまま（行の中の部品のスクロールの知らせで読み進めない）、
         // 終わりまで流して初めて続きの100件を読む。数が合わなければ撮らずに止まる
         new Scene("inbox-archive-scroll", "通知：保管した通知250件を終わりまで流し、続きの100件を読んだ所", async context =>
         {
@@ -537,7 +537,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 行の名前と ID を付けたときに、木（peers）と見た目の前後を比べるために足した（2026-09-30）
+        // 行の名前と ID を付けたときに、木（peers）と見た目の前後を比べるために足した
         new Scene("stats", "統計：作り物の商品8件・「支出・所持」のタブ（タイル・支出の推移・アバター・ショップ）", async context =>
         {
             var (main, root) = await OpenLibraryAsync(context);
@@ -550,7 +550,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 3タブ化（2026-12-11）で「容量・整理」に移した欄の並び
+        // 3タブ化で「容量・整理」に移した欄の並び
         new Scene("stats-storage", "統計：作り物の商品8件・「容量・整理」のタブ（ディスク使用量の内訳・未処理・容量の大きい商品・手元の状態）", async context =>
         {
             var (main, root) = await OpenLibraryAsync(context);
@@ -562,7 +562,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 同じ中身の置き場の行（Controls/PathLine。U5 2026-12-01）。長いパスを細い幅で間を省いて出せるかを見る
+        // 同じ中身の置き場の行（Controls/PathLine）。長いパスを細い幅で間を省いて出せるかを見る
         new Scene("stats-duplicates", "統計：「容量・整理」のタブ。同じ中身のファイルが2か所にある行（長い置き場のパスを PathLine で出す・期間の欄は出ない）", async context =>
         {
             var copy = Fake.Zip(@"控え\とても深いフォルダの中の\さらに深い作り物のフォルダ\item3.zip");
@@ -582,7 +582,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 期間を選んだ所（open.md 104）：上の帯の年の欄・タイルの2行目・期間で変わる欄の見出しの札。作り物の日付（2026-09-01）の年を選ぶ
+        // 期間を選んだ所：上の帯の年の欄・タイルの2行目・期間で変わる欄の見出しの札。作り物の日付の年を選ぶ
         new Scene("stats-period", "統計：期間「年を選ぶ」で2026年（年の欄・タイルの期間の値・欄の見出しの期間の札）", async context =>
         {
             var (main, root) = await OpenLibraryAsync(context);

@@ -12,7 +12,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// メモ48・メモ58（2026-10-05）の確かめ：アバターの候補の3群の見出し・呼び方で当たったときの札・改変を選ぶ窓の今ある改変の行の絵。
+/// 確かめ：アバターの候補の3群の見出し・呼び方で当たったときの札・改変を選ぶ窓の今ある改変の行の絵。
 /// </summary>
 internal static partial class Scenes
 {
@@ -112,7 +112,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // 検索の「改変」の候補（「アバター名：改変名」）。アバター名の呼び方でも当たり、名前で当たった行には札が付かない（2026-10-05 判断⑥）
+        // 検索の「改変」の候補（「アバター名：改変名」）。アバター名の呼び方でも当たり、名前で当たった行には札が付かない
         new Scene("suggest-modification-alias", "検索の改変の候補（アバター → 改変）：空の入力／「mzh」（アバターの呼び方で当たる）／「ミズホ 普段」（語を区切って当てる。名前以外で当たった札）", context =>
         {
             var created = DateTimeOffset.UnixEpoch;

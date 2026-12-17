@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// プラグインが足した項目（plan 44 の②・docs/spec/plugins-menu.md）を画面に出す係と、押した後の下の帯。
+/// プラグインが足した項目（docs/spec/plugins-menu.md）を画面に出す係と、押した後の下の帯。
 /// 何を出すか・押せるかは列（<see cref="PluginEventHub"/>）が決め、ここは文と帯を持つ。帯は主の窓が1本だけ出す
 /// （押した所が右クリックで、知らせる行を持たないため。非表示の帯と同じ置き場）
 /// </summary>
@@ -190,7 +190,7 @@ public sealed class PluginMenuService : ViewModelBase
         }
 
         // 列に残る出来事は前の操作で、起動し直したソフトに頭から渡すと古い操作が走る（決めてほしい事 15 の A）。
-        // 捨てるのは起動すると決まった後（持てなかった・起動を外された時に列を失わない。review-2026-12-04 の残りの3か所の5）
+        // 捨てるのは起動すると決まった後（持てなかった・起動を外された時に列を失わない）
         _hub.DropQueuedForLaunch(clientId);
 
         IPluginProcess started;

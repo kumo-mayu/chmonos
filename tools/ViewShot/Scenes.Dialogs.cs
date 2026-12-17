@@ -65,7 +65,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // ソフトが API の許しを求めてきた窓（plan 31）。長いパス・ブラウザのオリジン・前に許したソフト・変更3つのうち1つを外した
+        // ソフトが API の許しを求めてきた窓。長いパス・ブラウザのオリジン・前に許したソフト・変更3つのうち1つを外した
         new Scene("api-client-approval", "APIの利用の許可の窓：長い exe のパス・オリジン・前に許可したソフト・求められた変更3つ（1つ外した）・知らせる操作", context =>
         {
             var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
@@ -114,7 +114,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // 名前が同じで場所の違う前のソフトがある（2026-12-16）。前と今の場所を並べ、置き換えか別のソフトかを選ぶ
+        // 名前が同じで場所の違う前のソフトがある。前と今の場所を並べ、置き換えか別のソフトかを選ぶ
         new Scene("api-client-approval-same-name", "APIの利用の許可の窓：同じ名前で場所の違う前のソフトが1つ", context =>
         {
             var model = new Chmonos.App.ViewModels.ApiClientApprovalViewModel(new Chmonos.Api.ApiClientRequestInfo(
@@ -262,7 +262,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // 名前の最初の「_」が画面から消えるかを、絵で確かめる場面（2026-09-30）。
+        // 名前の最初の「_」が画面から消えるかを、絵で確かめる場面。
         // 型の ContentPresenter が RecognizesAccessKey="True" を持つ部品は、中身が文字のとき、最初の「_」をアクセスキーの印として食べる。
         // 左に部品の種類、右に同じ文字「tag_name_01」を中身に渡した部品。右の字が「tagname_01」になっていれば消えている。
         // アプリの型からはこの指定を全部外したので、今はどの部品でも消えないのが正しい（同日に直した。型に付け直すとここで分かる）

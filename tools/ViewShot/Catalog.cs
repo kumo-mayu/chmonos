@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 namespace ViewShot;
 
 /// <summary>
-/// 全部の場面を明るい色と暗い色で撮り、画面ごとのフォルダに分け、見て回る索引（index.html）を付けて zip にまとめる（2026-10-05）。
+/// 全部の場面を明るい色と暗い色で撮り、画面ごとのフォルダに分け、見て回る索引（index.html）を付けて zip にまとめる。
 ///
 /// <code>
 /// ViewShot catalog [--out フォルダ] [--zip 置き場.zip] [--only 名前の頭,…] [--changed [基準]] [--from 前の回の置き場] [--dry] [--jobs n] [--timeout 秒] [--quiet ms]
@@ -61,7 +61,7 @@ internal static class Catalog
     internal const string TourPrefix = "tour-";
 
     /// <summary>
-    /// 窓の最小の幅（900）でも撮る場面。主な画面の代表と、空の表示（空の文は狭い幅ではみ出したことがある。2026-10-02 メモ6-④）。
+    /// 窓の最小の幅（900）でも撮る場面。主な画面の代表と、空の表示（空の文は狭い幅ではみ出したことがある）。
     /// 全部を2つの幅で撮ると時間も枚数も倍になるので、並びが幅で変わる画面の代表だけにする
     /// </summary>
     private static readonly HashSet<string> NarrowToo =
@@ -298,7 +298,7 @@ internal static class Catalog
         => JsonSerializer.Deserialize<List<SavedResult>>(File.ReadAllText(Path.Combine(from, ResultsFile)), Json) ?? [];
 
     /// <summary>
-    /// 並べる本数の既定。CPU の論理数の 3/4（2026-10-05 に論理 16 の PC で測った：4 本 9.5 分・8 本 3.4 分・12 本 2.9 分・16 本 2.7 分）。
+    /// 並べる本数の既定。CPU の論理数の 3/4（論理 16 の PC で測った：4 本 9.5 分・8 本 3.4 分・12 本 2.9 分・16 本 2.7 分）。
     /// 場面の時間の多くは描画が止まるのを待つ間で CPU は空くので、論理数の近くまで伸びる。16 本では1場面ずつが遅くなり（合計 2061→2608 秒）、
     /// 流す位置が決まりきらずに絵が変わる場面が出た（tag-manage-cards の送りの棒）ので、PC をほかの作業にも残す 3/4 にした
     /// </summary>
@@ -425,7 +425,7 @@ internal static class Catalog
 
     /// <summary>
     /// 時間の内訳。場面ごとの合計（並べて走らせるので、足すと全体の時間の「本数」倍ほどになる）と、重い場面。
-    /// 何に時間を使っているかが分からないと、速くする所を思い込みで選ぶことになる（2026-10-05 に 8 分かかって初めて測った）
+    /// 何に時間を使っているかが分からないと、速くする所を思い込みで選ぶことになる（8 分かかって初めて測った）
     /// </summary>
     private static string Breakdown(IReadOnlyList<SceneResult> results)
     {

@@ -176,7 +176,7 @@ internal static partial class Scenes
                 ["polyCount"] = J("70000"),
                 ["size"] = J("12.5"),
                 ["checkedAt"] = J("\"2026-11-27\""),
-                // 長い URL（全体を出して折り返す）と手元のフォルダ（file:///）。2026-12-05
+                // 長い URL（全体を出して折り返す）と手元のフォルダ（file:///）
                 ["page"] = J("\"https://www.example.com/results/9900701/fitting-report/2026-11-27/details?avatar=9800701&view=full\""),
                 ["folder"] = J("\"file:///D:/作り物/試着の結果/9900701/\""),
                 ["results"] = J($"[{rows}]"),

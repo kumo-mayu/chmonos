@@ -104,7 +104,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 取り込み画面の「足りない情報を取得」から、起動時と同じ裏の作業を今始める（ユーザ判断 2026-09-28）。
+    /// 取り込み画面の「足りない情報を取得」から、起動時と同じ裏の作業を今始める（ユーザ判断）。
     /// 設定で裏の取得を切っていても始める——人が頼んだので。
     /// 優先度は起動時と同じ低い段のまま：量が多い取得で、取り込みや商品ページで押した取り直しを先に通したいため
     /// （CLAUDE.md の「UiCommand を通さない例外」にこのボタンも入る）。
@@ -169,7 +169,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
 
                 await RunStageAsync("前の取り込みで残った画像", () => services.Backlog.ResumeAsync(images, token));
 
-                // 持っていないアバターの1枚目（U18）。商品の画像の穴の方が先に目に入るので⑤の後
+                // 持っていないアバターの1枚目。商品の画像の穴の方が先に目に入るので⑤の後
                 await RunStageAsync("持っていないアバターの画像", () => services.AvatarImages.SyncAsync(avatars, token));
 
                 await RunStageAsync("期限の来た商品の取り直し", () => services.Due.RunAsync(due, token));
@@ -177,7 +177,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
                 // ⑦で商品ページが変わっていれば要確認が増える。件数を出し直す
                 CountsChanged?.Invoke();
 
-                // 未確定の自動検索の先回りは、起動したときの⑦が終わってから（ユーザ判断 2026-11-11）。設定がオフなら始めない
+                // 未確定の自動検索の先回りは、起動したときの⑦が終わってから（ユーザ判断）。設定がオフなら始めない
                 MarkStartupFetchDone(startPrefetch: true);
             }
             catch (OperationCanceledException)
@@ -192,7 +192,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
     /// <summary>起動時の裏の作業のうち、通信しない確かめ。設定「起動したとき、裏で取得を始める」に関わらず走る。</summary>
     private async Task RunLocalChecksAsync(CancellationToken token)
     {
-        // 足すときは上限を見ていないので、ここで1回だけ落とす（ユーザ判断 2026-09-18）。
+        // 足すときは上限を見ていないので、ここで1回だけ落とす（ユーザ判断）。
         // どちらも要確認の一覧を**書く**ので、他の段と同じく門と受け止めを通す——
         // 直に await していたため、ここで転ぶと残りの段（残った画像・アバターの画像・期限）が丸ごと走らなかった
         await RunStageAsync("通知の整理", () => services.Notifications.PruneAsync(token));
@@ -201,14 +201,14 @@ public sealed partial class StartupWork(AppServiceContainer services)
         await RunStageAsync("ページの作りの確認", () => services.Notifications.DetectPageStructureAsync(token));
 
         // 手で直した JSON の食い違い（同じ名前が2つ・商品IDとファイル名が違う）。
-        // 通信はしないので、裏の取得を切っていても見る（J2・L6）
+        // 通信はしないので、裏の取得を切っていても見る
         await RunStageAsync("手で直したJSONの確認", () => services.Notifications.DetectHandEditIssuesAsync(token));
 
         CountsChanged?.Invoke();
     }
 
     /// <summary>
-    /// 起動したときに裏で一度、記録しているファイルとフォルダの場所を全部見て、見つからなくなった日時を付け外しする（ユーザ判断 2026-10-05）。
+    /// 起動したときに裏で一度、記録しているファイルとフォルダの場所を全部見て、見つからなくなった日時を付け外しする（ユーザ判断）。
     /// **窓を出した後に呼ぶ**（全件を読み、ディスクを見るので、窓が出るまでの待ちに乗せない）。
     /// </summary>
     /// <remarks>
@@ -230,7 +230,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
                 var written = await services.MissingMarks.SweepAsync(token);
                 Core.Services.UiTrace.Write("速さ", $"起動時の見回り：見つからなくなった日時を {written.Count} 件の商品に書いた（{watch.ElapsedMilliseconds} ms）");
 
-                // まだ読んでいないファイルの行に、ダウンロード元を1回だけ読んで書く（docs/spec/import.md・ユーザ判断 2026-11-10）。
+                // まだ読んでいないファイルの行に、ダウンロード元を1回だけ読んで書く（docs/spec/import.md・ユーザ判断）。
                 // 画面に出さない欄なので、書いた商品を検索の写しへは知らせない。BOOTH には問い合わせない
                 // 失敗しても後の見回り（変換・更新の控え）は止めない。読めなかった行は次の起動でまた見る
                 try
@@ -256,7 +256,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
                 }
 
                 // どちらの見回りが書いた商品も、検索の写しへ知らせる（起動時は検索が先に全件を読んでいるので、
-                // 知らせないと商品ページの「変換扱い」に推した値が出ず、決まっていない行に見えた。実データで確かめた 2026-11-09）
+                // 知らせないと商品ページの「変換扱い」に推した値が出ず、決まっていない行に見えた。実データで確かめた）
                 var changed = written.Union(converted, StringComparer.Ordinal).ToList();
                 if (changed.Count > 0)
                 {
@@ -276,7 +276,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 取り込みの後、新しく見つかったアバターの1枚目を続けて取る（ユーザ判断 2026-09-12）。
+    /// 取り込みの後、新しく見つかったアバターの1枚目を続けて取る（ユーザ判断）。
     /// 以前は次の起動の裏の取得まで待っていたので、取り込んだ直後の一覧や候補は頭文字のままだった。
     /// 検出のときにJSONを取っているので1枚目のURLは分かっており、ここで増えるのは画像の取得だけ。
     /// 起動時の裏の取得と重なっても、<see cref="Core.Services.AvatarImageSync"/> が1本ずつ回すので二重には取らない。
@@ -327,7 +327,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
         }).Forget();
 
     /// <summary>
-    /// 起動したときに、読めない商品の記録を数えて通知に出す（ユーザ判断 2026-10-05）。
+    /// 起動したときに、読めない商品の記録を数えて通知に出す（ユーザ判断）。
     ///
     /// 読めない記録は全件の読み込みが飛ばすので、その商品は黙って検索から消えていた。
     /// BOOTH に問い合わせないので、設定「起動したとき、裏で取得を始める」を切っていても見る
@@ -351,7 +351,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
         }).Forget();
 
     /// <summary>
-    /// 起動したときに、前の起動で途中で止まった操作（IDの変更・タグや属性の名前の変更）の続きを済ませる（ユーザ判断 2026-10-06「A」）。
+    /// 起動したときに、前の起動で途中で止まった操作（IDの変更・タグや属性の名前の変更）の続きを済ませる（ユーザ判断「A」）。
     ///
     /// 途中で止まると、一部の商品や参照だけが新しい名前（ID）を指したまま残る。人が押した操作の続きで、BOOTHへは問い合わせないので、
     /// 設定「起動したとき、裏で取得を始める」を切っていても行う（その設定で止まる裏の作業の段には入れない）。
@@ -395,7 +395,7 @@ public sealed partial class StartupWork(AppServiceContainer services)
     {
         try
         {
-            // 裏の作業は `UiCommand` を通らないので、門はここで通す（E8）。
+            // 裏の作業は `UiCommand` を通らないので、門はここで通す。
             // 保存先を運んでいる間に書き込むと、コピー済みへ書いた分が元を消すときに失われる
             await Core.Storage.StoreWriteGate.WaitAsync(_backlog?.Token ?? CancellationToken.None);
             await stage();

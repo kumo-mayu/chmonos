@@ -24,7 +24,7 @@ internal enum GalleryArrow
 /// <summary>
 /// 商品ページと編集画面で、窓が素の ← → を受けたとき、止まっている所によって絵を送るかを決める（窓の受け口 <c>MainWindow.TryMoveGallery</c>）。
 ///
-/// **Tab で止まるリンクの上では絵を送らない**（メモ27-③・ユーザ判断 2026-10-04「直す」）。ショップ名・ID のリンクに止まって ← → を押すと、
+/// **Tab で止まるリンクの上では絵を送らない**（ユーザ判断「直す」）。ショップ名・ID のリンクに止まって ← → を押すと、
 /// 離れた所のギャラリーの絵が変わり、止まっている所は動かなかった。リンクの上の ← → には使い道が無いので、何もしない。
 ///
 /// 説明の本文（読み取り専用の RichTextBox）とその中のリンクは、今まで通り絵を送る。本文は Tab で止まらず（押したときだけ入る）、
@@ -34,13 +34,13 @@ internal static class GalleryArrows
 {
     public static GalleryArrow For(object? focused)
     {
-        // スライダー（編集画面の属性）の左右は値を動かすキー（点検 2026-09-23）。入力欄はカーソル、選ぶ欄は候補を選ぶキー
+        // スライダー（編集画面の属性）の左右は値を動かすキー。入力欄はカーソル、選ぶ欄は候補を選ぶキー
         if (focused is TextBox or ComboBox or Slider or Controls.RangeSliderThumb)
         {
             return GalleryArrow.Yield;
         }
 
-        // 並び（対応アバターの札・ローカルファイルの行・ギャラリーの小さな絵など）の中の左右は、並びの中を移るキー（ユーザ判断 2026-10-01）
+        // 並び（対応アバターの札・ローカルファイルの行・ギャラリーの小さな絵など）の中の左右は、並びの中を移るキー（ユーザ判断）
         // ナビの項目の左右も同じ（戻る・進むの間を移るキー。ほかの項目では何もしないが、絵は送らない）
         if (Controls.ArrowGroup.OwnsArrows(focused as DependencyObject) || Controls.NavKeys.OwnsArrows(focused as DependencyObject))
         {

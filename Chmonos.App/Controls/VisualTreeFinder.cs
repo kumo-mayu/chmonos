@@ -5,7 +5,7 @@ using System.Windows.Media;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 画面の木（Visual）をたどる小さな手伝い。部品ごとに同じ関数が写されていたので、1か所に寄せた（2026-11-10）。
+/// 画面の木（Visual）をたどる小さな手伝い。部品ごとに同じ関数が写されていたので、1か所に寄せた。
 /// 見方が違う物（<see cref="ContentItemsControl.FindScrollViewer"/> は項目の中へ下りない、
 /// <see cref="DragEdgeScroll.FindScroller"/> は並びの外側の流す枠を取る、一覧の板を探す3通り）は、見方そのものが違うので寄せていない。
 /// </summary>

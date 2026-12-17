@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 検索の絞り込みの条件（2026-10-01：除く・同じ種類を複数・編集状況）。
+/// 検索の絞り込みの条件（除く・同じ種類を複数・編集状況）。
 /// 見たい所は絞り込みの欄（「＋ 条件を追加」から下）。「…」とメニューはマウスを乗せる・押すと出る物なので描けない（アプリで確かめる）。
 /// </summary>
 internal static partial class Scenes
@@ -154,10 +154,10 @@ internal static partial class Scenes
     ];
 
     /// <summary>
-    /// 未読の更新がある商品（2026-10-02）：条件「更新あり」（足したときの「更新ありのみ」）で絞った結果と、カード・行の札「更新あり」。
+    /// 未読の更新がある商品：条件「更新あり」（足したときの「更新ありのみ」）で絞った結果と、カード・行の札「更新あり」。
     /// 8件のうち2件に未読の更新、1件に既読の更新を置く（既読の物には札が出ない）
     /// </summary>
-    /// <param name="select">条件で絞らず、カードを選んで下の帯を出す（2026-10-02 のまとめて既読にする）。</param>
+    /// <param name="select">条件で絞らず、カードを選んで下の帯を出す（まとめて既読にする）。</param>
     /// <param name="quiet">選ぶのを未読の更新が無い商品だけにする。</param>
     private static Scene UpdatedScene(string name, string description, bool list, bool select = false, bool quiet = false) => new(name, description, async context =>
     {
@@ -216,7 +216,7 @@ internal static partial class Scenes
         return Task.CompletedTask;
     }
 
-    /// <summary>8件のうち1件にだけ止め値の種類（99,999円）を足し、価格の条件を足す（メモ16-③）。</summary>
+    /// <summary>8件のうち1件にだけ止め値の種類（99,999円）を足し、価格の条件を足す。</summary>
     private static Scene PriceOutlierScene(string name, string description, bool booth) => new(name, description, async context =>
     {
         await SeedLibraryAsync(context, count: 24, (index, item) => item with

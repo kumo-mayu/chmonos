@@ -6,7 +6,7 @@ namespace Chmonos.App.Controls;
 
 /// <summary>
 /// カードの下の段の札（枠と中の文字1つ）。<see cref="BadgeOverflowPanel"/> が丸にした間（<see cref="BadgeOverflowPanel.IsDotProperty"/>）は、
-/// 文字を描かずに中の文字の色の丸だけを描く（ユーザ判断 2026-10-06）。
+/// 文字を描かずに中の文字の色の丸だけを描く（ユーザ判断）。
 ///
 /// 丸のための部品を別に持たないのは、カードが数千枚並び、1枚の部品の数がそのまま流す重さになるため（`CardInfoStrip` と同じ考え）。
 /// 中の文字は消さずに大きさ0で置く——読み上げには札の名前が残り、結び付けの値も上書きしない。

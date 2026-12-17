@@ -7,7 +7,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// Unity プロジェクトの場所の付け替え（ユーザ判断 2026-11-10）の確かめ：改変の画面のプロジェクトの見方で、
+/// Unity プロジェクトの場所の付け替え（ユーザ判断）の確かめ：改変の画面のプロジェクトの見方で、
 /// フォルダが見つからないプロジェクトの行と、それを選んだ右の欄。
 /// Hub・VCC の一覧は空の作り物にする（差し替えないと、この PC の Hub の一覧を読み、PC ごとに違う絵になり実名が写る）。
 /// 並ぶのは改変から紐付けたプロジェクトだけで、そのうち1つは在らないフォルダを指す
@@ -26,7 +26,7 @@ internal static partial class Scenes
     ];
 
     /// <summary>
-    /// 改変の詳細の「記録した時のVPM」（ユーザ判断 2026-11-12）。プロジェクトのフォルダは右の欄の VPM の場面と同じ作り物の今の姿。
+    /// 改変の詳細の「記録した時のVPM」（ユーザ判断）。プロジェクトのフォルダは右の欄の VPM の場面と同じ作り物の今の姿。
     /// 控えた写しは、シェーダーが 2.3.2・外した道具が入っていた・フレームワークがまだ無かった頃の姿にして、今との違いを3通り出す。
     /// 写しの無い方は、履歴（<see cref="SeedVpmHistory"/>）から最後に使ったものを足した日の姿を引く
     /// </summary>
@@ -144,7 +144,7 @@ internal static partial class Scenes
         };
 
     /// <summary>
-    /// 右の欄の「VPM」の行（plan 40）。作り物のプロジェクトのフォルダに manifest と package.json を置き、調べた控えも先に書く
+    /// 右の欄の「VPM」の行。作り物のプロジェクトのフォルダに manifest と package.json を置き、調べた控えも先に書く
     /// （右の欄は控えから読む。起動後の見張りが調べ直しても、同じフォルダを読むので同じ中身になる）。
     /// 名前は作り物。manifest にだけある物（フォルダが無い）と、manifest に無い埋め込みの物も1つずつ置く
     /// </summary>
@@ -213,7 +213,7 @@ internal static partial class Scenes
         };
 
     /// <summary>
-    /// 控えに VPM の履歴を書き込む（ユーザ判断 2026-11-12）。日付は決めた作り物。
+    /// 控えに VPM の履歴を書き込む（ユーザ判断）。日付は決めた作り物。
     /// **最後の行はフォルダの中身と同じにする**：起動後の見張りが調べ直して控えると、違う物には今日の行が足され、撮る日で絵が変わる
     /// </summary>
     private static void SeedVpmHistory(string project)
@@ -244,7 +244,7 @@ internal static partial class Scenes
 
     /// <param name="refused">
     /// 付け替えで選んだフォルダがプロジェクトでなかった後の姿。台ではフォルダを選ぶ窓を開けないので、見つからない行の知らせに断りを直に入れる
-    /// （2026-12-03 の画面の確かめ②：左の欄の幅で「…Asset...」と切れていた）
+    /// （左の欄の幅で「…Asset...」と切れていた）
     /// </param>
     private static Scene ProjectRelocateScene(string name, string title, int width, bool refused = false)
         => new(name, title, async context =>

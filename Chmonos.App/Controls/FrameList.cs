@@ -9,16 +9,16 @@ namespace Chmonos.App.Controls;
 
 /// <summary>
 /// 枠の並び（検索の条件）を、Tab では1回だけ止まる塊にし、枠の間は ↑↓ で移り、Enter で枠の中へ入れるようにする
-/// （ユーザ判断 2026-10-02・メモ1-③「tab移動で検索モジュールが大量だと使いにくいかも」→「条件の並びを1つの止まりにする」）。
+/// （ユーザ判断「tab移動で検索モジュールが大量だと使いにくいかも」→「条件の並びを1つの止まりにする」）。
 /// 一覧（<see cref="ItemsControl"/>）に <c>controls:FrameList.IsEnabled="True"</c> を付け、項目の枠を <see cref="FocusFrame"/> にする。
-/// 保存した検索の行（2026-10-04）も同じ並びで、枠に操作（<see cref="FocusFrame.Command"/>）を付けると Enter は中へ入らずそれを押す。
+/// 保存した検索の行も同じ並びで、枠に操作（<see cref="FocusFrame.Command"/>）を付けると Enter は中へ入らずそれを押す。
 ///
 /// - 外から Tab で入ると、前にいた枠（初めてなら Tab で先頭・Shift+Tab で末尾の枠）に止まる
 /// - 枠の上：↑↓ で隣の枠、Home・End で端の枠（端では止まる）。Enter で枠の中の最初の部品へ。Tab で並びの後ろへ、Shift+Tab で並びの前へ出る
 ///   （初めは枠の上の Tab も中へ入れていた。並びを素通りしたいときに中へ入って条件1つ分を送ることになるので、
-///   中へは Enter だけにした。ユーザ判断 2026-10-02「3はそのように直してくれ」）
+///   中へは Enter だけにした。ユーザ判断「3はそのように直してくれ」）
 /// - 枠の中：Tab・Shift+Tab は枠の中の部品だけを巡る。最後の部品から Tab で最初の部品へ、最初の部品から Shift+Tab で最後の部品へ戻り、枠の外へは出ない
-///   （ユーザ判断 2026-10-03・メモ16-②。前は最後の部品から並びの後ろへ出ていて、入力欄の中で矢印が文字に吸われる分、Tab で意図せず別の所へ抜けた）。
+///   （ユーザ判断。前は最後の部品から並びの後ろへ出ていて、入力欄の中で矢印が文字に吸われる分、Tab で意図せず別の所へ抜けた）。
 ///   外へは Esc で枠へ戻ってから（中の部品が Esc を使ったとき＝候補を閉じたときは戻らない）
 ///
 /// カードの一覧などの「並び」（<see cref="ArrowGroup"/>）を使わないのは、並びは中の止まり先を全部1段に並べて矢印で渡る作りで、
@@ -78,7 +78,7 @@ public static class FrameList
     {
         (Key.Tab, ModifierKeys.Shift) => FrameKey.ExitBefore,
 
-        // 枠の上の Tab は並びの後ろへ抜ける。中へは Enter だけで入る（ユーザ判断 2026-10-02「3はそのように直してくれ」）
+        // 枠の上の Tab は並びの後ろへ抜ける。中へは Enter だけで入る（ユーザ判断「3はそのように直してくれ」）
         (Key.Tab, ModifierKeys.None) => FrameKey.ExitAfter,
         (Key.Enter, ModifierKeys.None) => FrameKey.Enter,
         (Key.Down, ModifierKeys.None) => FrameKey.Next,
@@ -391,7 +391,7 @@ public static class FrameList
         }
 
         /// <summary>
-        /// 枠の中の端の部品から Tab／Shift+Tab を押したとき、枠の外へ出ず反対の端へ戻す（メモ16-②）。端でなければ何もせず、WPF に任せる。
+        /// 枠の中の端の部品から Tab／Shift+Tab を押したとき、枠の外へ出ず反対の端へ戻す。端でなければ何もせず、WPF に任せる。
         /// 候補を開いている選ぶ欄の中の Tab は、その欄の物なので触らない
         /// </summary>
         private bool CycleInside(FocusFrame frame, DependencyObject focused, bool backward)

@@ -29,7 +29,7 @@ public sealed class AppServiceContainer : IDisposable
     /// <summary>
     /// 保存先と、外へ出る所を渡して組む。**アプリは上の引数なしの方だけを使う**（既定の値がアプリの動き）。
     /// 試験（<c>Chmonos.App.Tests</c> の <c>TestApp</c>）が、一時フォルダの保存先と通信しない作り物で
-    /// ViewModel を組むための入口（ユーザ判断 2026-09-30：計算で決まる文言やボタンの出し分けを、起動して撮らずに確かめる）
+    /// ViewModel を組むための入口（ユーザ判断：計算で決まる文言やボタンの出し分けを、起動して撮らずに確かめる）
     /// </summary>
     /// <param name="http">BOOTH への通信の出口。渡さなければ本物。試験は決まった応答を返す作り物を渡す。</param>
     /// <param name="boothDelay">
@@ -42,12 +42,12 @@ public sealed class AppServiceContainer : IDisposable
     /// </param>
     /// <param name="searchBridge">
     /// 辞書の橋渡し。渡さなければ保存先に索引の控えを組む（アプリの動き）。試験は一式で1つを使い回す——
-    /// 保存先は試験ごとに新しく、英語の語を引く試験は毎回 JMdict（63MB）から索引を組み直して1件 約3秒かかっていた（2026-10-14 に測った）。
+    /// 保存先は試験ごとに新しく、英語の語を引く試験は毎回 JMdict（63MB）から索引を組み直して1件 約3秒かかっていた（実測）。
     /// 索引は組んだ後に書き換えないので、保存先が違っても同じ物を使える
     /// </param>
     /// <param name="kanjiReadings">
     /// 漢字の読みの表。渡さなければ保存先の控えから読む（アプリの動き）。試験は一式で1つを使い回す——
-    /// 控えから読むのにも1回 約16ms・4MB かかり、商品を置く試験のたびに読み直して一式の 5.8秒を占めていた（2026-10-05 に測った）。
+    /// 控えから読むのにも1回 約16ms・4MB かかり、商品を置く試験のたびに読み直して一式の 5.8秒を占めていた（実測）。
     /// 表は読んだ後に書き換えないので、保存先が違っても同じ物を使える
     /// </param>
     internal AppServiceContainer(
@@ -75,7 +75,7 @@ public sealed class AppServiceContainer : IDisposable
         _instanceLock = SingleInstanceLock.TryAcquire(Paths);
         IsSingleInstance = _instanceLock is not null;
 
-        // **組み立ての途中で失敗したら、取った錠と出口を放してから投げ直す**（外部の点検 2026-10-06）。
+        // **組み立ての途中で失敗したら、取った錠と出口を放してから投げ直す**。
         // 設定の JSON が壊れているなどで止まると、呼んだ側はこの一式を受け取れず片付けられないので、
         // 錠を握ったまま残り、開き直すと「既に起動しています」になっていた
         try
@@ -83,7 +83,7 @@ public sealed class AppServiceContainer : IDisposable
 
             Store = new DataStore(Paths);
 
-            // 一時展開（#56）と Unity へ送る前の取り出しの置き場所は、保存先ごと（ユーザ判断 2026-09-30）。
+            // 一時展開（#56）と Unity へ送る前の取り出しの置き場所は、保存先ごと（ユーザ判断）。
             // 前は全部の保存先が1つの置き場所を使い、下の片付けが、保存先の違う別のアプリ（普段使いと確かめ用の写し）の
             // 展開した物まで消していた。「1つ目のときだけ」の判定（二重起動の錠）は保存先ごとなので、片付ける範囲も保存先ごとにする
             TemporaryUnpacker.UseStore(Paths.Root);
@@ -107,24 +107,24 @@ public sealed class AppServiceContainer : IDisposable
             // 検出は梯子の③なので、取り込みより先に組み立てる
             Avatars = new AvatarService(Store, () => Settings, Client, Images);
 
-            // unitypackage の中身は取り込みの裏で1度だけ読み、ハッシュごとの控えに置く（2026-09-13 ユーザ判断）。
+            // unitypackage の中身は取り込みの裏で1度だけ読み、ハッシュごとの控えに置く（ユーザ判断）。
             // 商品ページや改変の画面は zip を解く前に控えを見る
             var unityPackagePaths = new UnityPackagePathStore(Paths);
             UnityHandoff.UsePathStore(unityPackagePaths);
             ZipImages = new ZipImageStore(Paths);
             UnityScans = new UnityScanStore(Paths);
-            // VPM の控えも同じ時に読む（plan 40）。manifest と package.json の十数個だけで、商品の照合に比べて軽い。
+            // VPM の控えも同じ時に読む。manifest と package.json の十数個だけで、商品の照合に比べて軽い。
             // 全部を読めなかったときは null にして、控えの前の VPM と履歴を残す（欠けた読みを「外した」と記録しない）
             ScanUnityProject = (project, items, progress, token) => Services.UnityProjectItemScan.RunWithImages(project, items, ZipImages, progress, token)
                 with { Vpm = Core.Services.VpmPackages.TryRead(project) };
             UnityPackages = new UnityPackageCatalog(Store, unityPackagePaths, ZipImages);
 
-            // 外付けはドライブ文字が変わる。取り込みとフォルダビューを開いた時に文字と通し番号の組を控える（2026-09-14 ユーザ判断）
+            // 外付けはドライブ文字が変わる。取り込みとフォルダビューを開いた時に文字と通し番号の組を控える（ユーザ判断）
             Volumes = new VolumeTable(Store, new Services.VolumeReader());
-            // 見つからなくなった日時の見回りは、取り込みと起動時の見回りで1つを分け合う（1本ずつ回して重ならないように。ユーザ判断 2026-10-05）
-            // 控えた文字に別のディスクが来ている間は、その上を「つながっていない」と同じに扱う（2026-10-05・点検の2）
+            // 見つからなくなった日時の見回りは、取り込みと起動時の見回りで1つを分け合う（1本ずつ回して重ならないように。ユーザ判断）
+            // 控えた文字に別のディスクが来ている間は、その上を「つながっていない」と同じに扱う
             MissingMarks = new MissingMarksSweep(Store, volumes: Volumes);
-            // 前からのファイルの行にダウンロード元を1回だけ読んで埋める（ユーザ判断 2026-11-10）。見方は見つからない印の見回りと同じ作り
+            // 前からのファイルの行にダウンロード元を1回だけ読んで埋める（ユーザ判断）。見方は見つからない印の見回りと同じ作り
             DownloadSourceSweep = new DownloadSourceSweep(Store, () => new FilePresenceProbe(volumes: Volumes.Snapshot()));
             // 変換ツールのプロファイルの見回り（docs/spec/conversion.md）。控えから見分けるので zip は開かない。取り込みの終わりと起動時の見回りで使う
             Conversion = new ConversionScan(Store, unityPackagePaths);
@@ -144,7 +144,7 @@ public sealed class AppServiceContainer : IDisposable
                 Paths.SearchBridgeCacheFile));
 
             // 辞書に載っていない造語の読みは、漢字1字ごとの音訓から組み立てる。
-            // 字の表は控えから読む（gz の XML から組むと 0.3秒・19.5MB、控えなら 14ms・4.1MB。2026-09-24 の実測）
+            // 字の表は控えから読む（gz の XML から組むと 0.3秒・19.5MB、控えなら 14ms・4.1MB）
             KanjiReadings = kanjiReadings ?? new KanjiReadings(
                 Path.Combine(AppContext.BaseDirectory, "assets", "kanjidic2.xml.gz"),
                 Paths.KanjiReadingsCacheFile);
@@ -153,9 +153,9 @@ public sealed class AppServiceContainer : IDisposable
             NameOrder = new Core.Services.NameCollation(KanjiReadings);
             Due = new DueRefresh(Store, Items);
             // 登録簿を渡すと、ファイル名の中のアバターの名前を検索語から外す（「商品名_アバター名」で AND 検索が0件になっていた。
-            // 2026-09-29 の再調整で最も効いた分）。押すたびに読み直すので、検出で登録簿が増えればそのまま効く
+            // 再調整で最も効いた分）。押すたびに読み直すので、検出で登録簿が増えればそのまま効く
             Resolver = new FallbackResolver(Client, Bridge, KanjiReadings, () => Store.Avatars.Load());
-            // 未確定の自動検索の控え（先回りと再検索。ユーザ判断 2026-11-11）。書くのは先回り（裏の作業）と命令（再検索・片付いた物を外す）だけ
+            // 未確定の自動検索の控え（先回りと再検索。ユーザ判断）。書くのは先回り（裏の作業）と命令（再検索・片付いた物を外す）だけ
             CandidateSearches = new CandidateSearchCache(Store.UnresolvedSearches);
             Edit = new EditService(Store);
             Notifications = new NotificationService(Store, () => Settings);
@@ -190,13 +190,13 @@ public sealed class AppServiceContainer : IDisposable
                 ShopLinker = new LocalShopLinker(Store.Items, Store.ShopNotes, Store.Extensions),
             };
 
-            // 商品ページの動画の欄のタイトル。控えを読み、無いか30日を過ぎていれば YouTube に聞いて控える（ユーザ判断 2026-09-14）
+            // 商品ページの動画の欄のタイトル。控えを読み、無いか30日を過ぎていれば YouTube に聞いて控える（ユーザ判断）
             YouTube = new Services.YouTubeInfo(Store.VideoTitles, Commands);
 
-            // ドラッグで変えた画面の幅（ユーザ判断 2026-09-14）。書くのは UiCommand.ChangeUiState
+            // ドラッグで変えた画面の幅（ユーザ判断）。書くのは UiCommand.ChangeUiState
             PaneWidths = new Services.PaneWidths(SettingsStore, Commands);
 
-            // 統計の欄を開いているか（ユーザ判断 2026-11-19・open.md 110）。書くのは UiCommand.ChangeUiState
+            // 統計の欄を開いているか（ユーザ判断）。書くのは UiCommand.ChangeUiState
             StatsPanels = new Services.StatsPanels(SettingsStore, Commands);
         }
         catch
@@ -215,7 +215,7 @@ public sealed class AppServiceContainer : IDisposable
     internal Func<Services.UnityTools> DetectUnityTools { get; set; } = Services.UnityTools.Detect;
 
     /// <summary>
-    /// 開いている間に監視フォルダを見張る部品を作る（plan 49）。本物は Windows の見張りと実時間の待ち・時計。
+    /// 開いている間に監視フォルダを見張る部品を作る。本物は Windows の見張りと実時間の待ち・時計。
     /// 試験は作り物の出来事と、待つと進む作り物の時計に差し替える（実際のファイルの出来事・時計に結果を左右させない）
     /// </summary>
     internal Func<FolderWatch, LiveFolderWatch> CreateLiveFolderWatch { get; set; } = watch => new LiveFolderWatch(
@@ -240,7 +240,7 @@ public sealed class AppServiceContainer : IDisposable
 
     /// <summary>
     /// 文字をクリップボードへ写す。書けたら true。試験で本物のクリップボードを書き換えると、使う人が写していた物が消えるので、
-    /// 試験は写した文字を控えるだけの物に差し替える（アバターの ID のコピー。2026-10-02）
+    /// 試験は写した文字を控えるだけの物に差し替える
     /// </summary>
     internal Func<string, bool> CopyText { get; set; } = Services.ClipboardText.TrySet;
 
@@ -290,7 +290,7 @@ public sealed class AppServiceContainer : IDisposable
 
     /// <summary>
     /// フォルダをごみ箱へ送る。完全削除にしないのは、判定を誤ったときに取り返しがつくようにするため。
-    /// **ごみ箱へ送れないときは消さない**（2026-10-07）。前はネットワークのドライブなどで黙って完全に消していた。
+    /// **ごみ箱へ送れないときは消さない**。前はネットワークのドライブなどで黙って完全に消していた。
     /// ネットワーク・取り外せるドライブはごみ箱が無いので先に断る。ごみ箱に入りきらない大きさは、
     /// Windows に「完全に削除しますか」を聞かせる（聞かずに完全に消す設定で呼んでいた）。
     /// </summary>
@@ -309,7 +309,7 @@ public sealed class AppServiceContainer : IDisposable
 
     /// <summary>外から使う API を、設定に合わせて同じプロセスで始める・止める。取り込みの始まりと終わりもここから伝える。</summary>
     public Services.ApiRunner Api => _api ??= new(Store, new Chmonos.Api.ApiWriteHooks(
-        // 書き込みは命令の口だけを通る。起点を API にして、「人が押した」優先度を掛けない（ユーザ判断 2026-10-13）
+        // 書き込みは命令の口だけを通る。起点を API にして、「人が押した」優先度を掛けない（ユーザ判断）
         (command, cancellationToken) => Commands.ExecuteAsync(command, cancellationToken: cancellationToken, origin: CommandOrigin.Api),
         NoteApiWrite,
         EditGate.TryBeginApiWrite,
@@ -336,10 +336,10 @@ public sealed class AppServiceContainer : IDisposable
     /// <summary>外から使う API が書いた（主画面が受けて、検索の写しと開いている画面に知らせる。画面が無ければ誰も受けない）。</summary>
     public event Action<Chmonos.Api.ApiWrite>? ApiWritten;
 
-    /// <summary>API が書いたことを画面へ知らせる（書き込みの URL のほか、Unity へ送った後の足跡・印も。点検37）。</summary>
+    /// <summary>API が書いたことを画面へ知らせる（書き込みの URL のほか、Unity へ送った後の足跡・印も）。</summary>
     internal void NoteApiWrite(Chmonos.Api.ApiWrite write) => ApiWritten?.Invoke(write);
 
-    /// <summary>編集画面で開いている商品と API の書き込みの順序を決める札（開いていれば API は 409 で断る。点検37）。</summary>
+    /// <summary>編集画面で開いている商品と API の書き込みの順序を決める札（開いていれば API は 409 で断る）。</summary>
     public Services.ItemEditGate EditGate { get; } = new();
 
     /// <summary>API の「画面で開く」で、窓を開いて商品のページを表示する（App が差し込む。表示できなければ false）。</summary>
@@ -347,11 +347,11 @@ public sealed class AppServiceContainer : IDisposable
 
     private Services.ApiRunner? _api;
 
-    /// <summary>複数選択の変化をまとめてソフトへ知らせる係（plan 44。誰も購読していなければ何もしない）。</summary>
+    /// <summary>複数選択の変化をまとめてソフトへ知らせる係（誰も購読していなければ何もしない）。</summary>
     internal Services.PluginSelectionBatcher PluginSelection => _pluginSelection ??= new(PluginEvents);
 
     /// <summary>
-    /// ソフトへの出来事の列（plan 44）。API の係（<see cref="Api"/>）とは別に持つ：画面が出来事を出すたびに API の係を作ると、
+    /// ソフトへの出来事の列。API の係（<see cref="Api"/>）とは別に持つ：画面が出来事を出すたびに API の係を作ると、
     /// 試験が API を初めて使う前に差し替える部品（<see cref="ApiUnity"/>）より先に本物で組んでしまう
     /// </summary>
     public Chmonos.Api.PluginEventHub PluginEvents { get; } = new();
@@ -365,7 +365,7 @@ public sealed class AppServiceContainer : IDisposable
     internal TimeProvider PluginScreenTime { get; set; } = TimeProvider.System;
 
     /// <summary>
-    /// プラグインが足した項目と、押した後の下の帯（plan 44 の②）。ソフトの結果と項目の変化は裏のスレッドから来るので、
+    /// プラグインが足した項目と、押した後の下の帯。ソフトの結果と項目の変化は裏のスレッドから来るので、
     /// 画面のスレッドへ渡す（画面の無い試験では、その場で動かす）
     /// </summary>
     public Services.PluginMenuService PluginMenus => _pluginMenus ??= new(PluginEvents, action =>
@@ -421,7 +421,7 @@ public sealed class AppServiceContainer : IDisposable
     }
 
     /// <summary>
-    /// 書き込みの途中で落ちて残った <c>*.tmp</c> を片付ける。**窓を出した後に裏で呼ぶ**（2026-09-24）。
+    /// 書き込みの途中で落ちて残った <c>*.tmp</c> を片付ける。**窓を出した後に裏で呼ぶ**。
     ///
     /// 本体を残したまま置き換えだけ失敗した物なので、消して困る物は無い。
     /// 直下と items/ だけを見ていた頃は、images/&lt;商品&gt;/ や modifications/ に残った分が永久に消えなかったので、保存先の全体を見る。
@@ -508,7 +508,7 @@ public sealed class AppServiceContainer : IDisposable
         }).Forget();
 
     /// <summary>
-    /// 前のバックアップの書き出しが残した書きかけを、ごみ箱へ送る（点検29・ユーザ判断 2026-11-20）。
+    /// 前のバックアップの書き出しが残した書きかけを、ごみ箱へ送る（ユーザ判断）。
     /// 書きかけの場所は保存先の中の手で直せる記録から読むので、名前の形が合うだけの使う人のファイルを指され得る。
     /// ごみ箱の無いドライブ（取り外せる・ネットワーク・UNC）では **Windows を呼ばずに**残す。呼ぶと「完全に削除しますか」の窓が出て、
     /// 起動の片付けは書き込みの門を持ったまま答えを待ち、使う人には何の窓かも分からない（完全に消すと取り戻せないので、消す側にも倒さない）
@@ -532,7 +532,7 @@ public sealed class AppServiceContainer : IDisposable
 
     /// <summary>
     /// 起動の片付けが、ごみ箱へ送れず残したバックアップの書きかけの場所（無ければ null）。起動後の帯で使う人へ知らせる
-    /// （ユーザ判断 2026-11-20。残すだけでログにしか書かず、書きかけが何GBも残ったままになっていた）。
+    /// （ユーザ判断。残すだけでログにしか書かず、書きかけが何GBも残ったままになっていた）。
     /// 片付けは窓を出した後の裏で走るので、帯の側は <see cref="BackupWritingLeftFound"/> でも受ける
     /// </summary>
     public string? LeftBackupWriting { get; private set; }
@@ -606,7 +606,7 @@ public sealed class AppServiceContainer : IDisposable
     /// <summary>前の取り込みで残った画像を、次の起動で取り直す（梯子の⑤の再開）。</summary>
     public ImageBacklog Backlog { get; }
 
-    /// <summary>持っていないアバターの1枚目を取って置く（U18）。起動時の裏の取得で、⑤の後に回す。</summary>
+    /// <summary>持っていないアバターの1枚目を取って置く。起動時の裏の取得で、⑤の後に回す。</summary>
     public AvatarImageSync AvatarImages { get; }
 
     /// <summary>監視フォルダに新しいファイルが無いかを見る。起動時に走らせてよい唯一の走査。</summary>

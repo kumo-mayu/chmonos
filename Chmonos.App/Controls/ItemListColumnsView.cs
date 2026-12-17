@@ -10,7 +10,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 商品のリストの列を、画面の <see cref="ItemListColumns"/> から組む（ユーザ判断 2026-11-20：出す列と順を自分で選ぶ）。
+/// 商品のリストの列を、画面の <see cref="ItemListColumns"/> から組む（ユーザ判断：出す列と順を自分で選ぶ）。
 ///
 /// 一覧に <c>controls:ItemListColumnsView.Columns="{Binding ListColumns}"</c> と付けると、その一覧の GridView をここで作る。
 /// - **出さない列は列ごと外す**（幅0で残すと、選ぶ列でチェックがはみ出して絵に重なった前例がある）。
@@ -152,7 +152,7 @@ public static class ItemListColumnsView
         }
 
         /// <summary>
-        /// 見える範囲（＋<see cref="RealizeMargin"/>）に掛かる列だけ本当の中身を作り、外の列は空の型にする（ユーザ判断 2026-11-27「B」）。
+        /// 見える範囲（＋<see cref="RealizeMargin"/>）に掛かる列だけ本当の中身を作り、外の列は空の型にする（ユーザ判断「B」）。
         /// 全部の列（38列）を出すと、縦に流して行が入るたびに見えない列の分まで結び付けと配置が走り、
         /// 40歩で固まりの合計が約5.7秒（既定の列は約2.4秒）になっていた。
         /// 列そのものは残すので、幅・並べ替え・見出しのメニューは変わらない。
@@ -324,11 +324,11 @@ public static class ItemListColumnsView
                 return;
             }
 
-            // キーボードだけでも並べ替えられるように（ドラッグの代わり。ユーザ判断 2026-11-20）。端の列では押せない
+            // キーボードだけでも並べ替えられるように（ドラッグの代わり。ユーザ判断）。端の列では押せない
             AddMoveItem(menu, "この列を左へ", MoveLeftId, -1);
             AddMoveItem(menu, "この列を右へ", MoveRightId, 1);
 
-            // 押した見出しの列をその場で外す（ユーザのメモ 2026-11-20：下のサブメニューから同じ列を探すより早い）。
+            // 押した見出しの列をその場で外す（ユーザのメモ：下のサブメニューから同じ列を探すより早い）。
             // 戻すのは同じメニューの下のサブメニューから
             _hide = new MenuItem { Header = "この列を非表示" };
             AutomationProperties.SetAutomationId(_hide, HideId);

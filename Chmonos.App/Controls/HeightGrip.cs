@@ -8,7 +8,7 @@ using System.Windows.Threading;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 欄の下の縁に置いて、ドラッグで欄の高さを変えるつまみ（ユーザ指摘 2026-10-02 メモ4：編集画面の商品説明）。
+/// 欄の下の縁に置いて、ドラッグで欄の高さを変えるつまみ（ユーザ指摘：編集画面の商品説明）。
 /// **ダブルクリックで既定の高さに戻す**のと、乗ったときだけ色を付けるのは、画面の幅の境目（<see cref="PaneSplitter"/>）と同じ作法。
 ///
 /// PaneSplitter（GridSplitter）を縦に使わないのは、欄が縦に流れる列（StackPanel）の中にあり、
@@ -104,7 +104,7 @@ public sealed class HeightGrip : Thumb
     }
 
     /// <summary>
-    /// 伸ばしてつまみが外側の流れる入れ物の見える範囲の下へ出たら、出た分だけ外側を流す（メモ18）。
+    /// 伸ばしてつまみが外側の流れる入れ物の見える範囲の下へ出たら、出た分だけ外側を流す。
     /// 流さないと、つまみが見えなくなって引き続けられない。縮めるときは呼ばない（欄が縮むと外側の範囲の方が縮み、位置が勝手に戻る）
     /// </summary>
     internal void FollowIntoView()

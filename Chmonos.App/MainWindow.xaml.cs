@@ -11,7 +11,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// 読み上げソフト・自動操作（UI Automation）に、窓の中身を伝えるか（設定の <c>ExposeScreenToAutomation</c>。起動のときに決める）。
     /// 伝えない間は、窓が「中身は無い」と答える。WPF は読み取る側から聞かれた部品の木を、配置のたびに組み直して知らせる。
-    /// 読み取るソフトが常駐しているだけで乗り、商品ページを開くのに約45ms（約25%）かかっていた（2026-11-08。実入力だけで操作して測った）
+    /// 読み取るソフトが常駐しているだけで乗り、商品ページを開くのに約45ms（約25%）かかっていた（実入力だけで操作して測った）
     /// </summary>
     internal static bool ExposesContent { get; set; } = true;
 
@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         // Unityを開いてこちらへ戻る、が実際の流れなのでここで足りる
         Activated += (_, _) => (DataContext as MainViewModel)?.NoteWindowActivated();
 
-        // マウスの「戻る」ボタン（U23）。ブラウザと同じ操作で画面の履歴を遡る。
+        // マウスの「戻る」ボタン。ブラウザと同じ操作で画面の履歴を遡る。
         // 割り当てのショートカットと同じ道を通す（編集画面では前の1件へ）
         PreviewMouseDown += (_, e) =>
         {
@@ -44,7 +44,7 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // 進むボタン（XButton2）も同じ道を通す（ユーザ指示 2026-09-20・M7）
+            // 進むボタン（XButton2）も同じ道を通す（ユーザ指示）
             var action = e.ChangedButton switch
             {
                 System.Windows.Input.MouseButton.XButton1 => Services.ShortcutAction.Back,
@@ -64,7 +64,7 @@ public partial class MainWindow : Window
     /// <summary>
     /// 窓の最小の幅（DIP）。**検索画面が横に送らずに並ぶ幅**で決めた：
     /// ナビ（既定 208）＋絞り込み欄（既定 286）＋結果の列の最小（360。`PaneGrid` が反対側に付ける最小）＋境目と窓の枠。
-    /// 点検（2026-09-23）で幅 900 では編集画面だけが横に送れ、ほかの12画面は崩れずに並んだ（760 では7画面が送る）。
+    /// 点検で幅 900 では編集画面だけが横に送れ、ほかの12画面は崩れずに並んだ（760 では7画面が送る）。
     /// 1366×768・125% のノートPC（幅 1093 DIP）でも、最大化せずに左右が少し余る。
     /// </summary>
     public const double MinimumWidth = 900;
@@ -372,7 +372,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        // 入力欄・スライダー・並びの中では、その部品の左右（カーソル・値・並びの中を移る）。リンクの上では何もしない（メモ27-③）。
+        // 入力欄・スライダー・並びの中では、その部品の左右（カーソル・値・並びの中を移る）。リンクの上では何もしない。
         // 窓がここで先に受けるので、決め事は1か所（GalleryArrows）に置き、試験で確かめる
         switch (Services.GalleryArrows.For(System.Windows.Input.Keyboard.FocusedElement))
         {
@@ -433,15 +433,15 @@ public partial class MainWindow : Window
                 return false;
             }
 
-            // スライダーに止まっている間の素の矢印・Home・End・PageUp・PageDown は値を動かすキー（点検 2026-09-23）
+            // スライダーに止まっている間の素の矢印・Home・End・PageUp・PageDown は値を動かすキー
             if (focused is System.Windows.Controls.Slider or Controls.RangeSliderThumb && modifiers == System.Windows.Input.ModifierKeys.None
                 && Services.Shortcuts.IsTextEditingKey(key))
             {
                 return false;
             }
 
-            // Ctrl+F は、今の画面に主の検索欄が見えていればそこへ移り、無ければ画面の中を探す（U6・ユーザ判断 2026-12-01。
-            // 2026-09-20・B2 の「どの画面でも画面内検索」を変えた。検索欄のある画面では、まず欄で絞るのが普通の動き）。
+            // Ctrl+F は、今の画面に主の検索欄が見えていればそこへ移り、無ければ画面の中を探す（ユーザ判断。
+            // 「どの画面でも画面内検索」の判断を変えた。検索欄のある画面では、まず欄で絞るのが普通の動き）。
             // すでにその欄にいる時に押し直したら画面内検索を開く（同日「Aで良いかな」。欄のある画面で画面内検索を呼ぶ手が無かった）。
             // 前の「検索画面へ移す」とは違い、画面は移らない（B2 で嫌った「見ていた画面を失う」は起きない）
             if (action == Services.ShortcutAction.FindInPage)
@@ -471,7 +471,7 @@ public partial class MainWindow : Window
     /// 横取りすると打てなくなる。
     /// </summary>
     /// <summary>
-    /// Esc で、まとめて操作するための選択を解除する（ユーザ指示 2026-09-20・M6）。
+    /// Esc で、まとめて操作するための選択を解除する（ユーザ指示）。
     /// 前は解除がボタンだけで、置き場所も画面ごとに違った（検索は下の帯・未確定は一覧の上）。
     ///
     /// **文字を打っている間と、選んでいないときは横取りしない**——入力欄の Esc（候補を閉じる・打ち消す）と
@@ -492,7 +492,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// 検索・フォルダの右側・ショップの Ctrl+A（全選択）・Ctrl+Shift+A（全解除）・Ctrl+Shift+I（反転）（ユーザ判断 2026-11-12）。
+    /// 検索・フォルダの右側・ショップの Ctrl+A（全選択）・Ctrl+Shift+A（全解除）・Ctrl+Shift+I（反転）（ユーザ判断）。
     /// 割り当て（TryShortcut）の後に見るので、使う人が同じキーを設定で割り当てたらそちらが勝つ。入力欄・選べる文の中では文字の操作に譲る
     /// </summary>
     private static bool TrySelectionKey(MainViewModel main, System.Windows.Input.KeyEventArgs e)

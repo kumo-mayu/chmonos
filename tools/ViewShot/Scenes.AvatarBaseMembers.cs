@@ -7,7 +7,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// メモ46（2026-10-05）の確かめ：共通素体の詳細のアバターを足す欄・移した知らせ・行の右クリック「この素体から外す」と、
+/// 確かめ：共通素体の詳細のアバターを足す欄・移した知らせ・行の右クリック「この素体から外す」と、
 /// アバターの詳細で名前から推した素体を薄い字で出す所。
 /// </summary>
 internal static partial class Scenes
@@ -47,7 +47,7 @@ internal static partial class Scenes
                 throw new InvalidOperationException($"素体の詳細の行の右クリック：{string.Join("、", items.Select(item => item.Header))}");
             }
 
-            // 行の「外す」ボタン（メモ73-②。基本の操作は右クリックと画面の両方）：右クリックと同じ命令・同じ行を持つ
+            // 行の「外す」ボタン（基本の操作は右クリックと画面の両方）：右クリックと同じ命令・同じ行を持つ
             var buttons = Look.All<Button>(root).Where(button => button.DataContext is AvatarRowViewModel
                 && System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "AvatarBaseMemberRemove").ToList();
             if (buttons.Count == 0 || buttons.Any(button => !ReferenceEquals(button.Command, avatars.RemoveMemberCommand)
@@ -59,7 +59,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 素体の中の並べ替え（ユーザ指示 2026-11-04）。本物の道（ドラッグの落とし先で呼ぶ関数）で末尾の行を先頭へ動かし、「既定の順に戻す」が出た所
+        // 素体の中の並べ替え（ユーザ指示）。本物の道（ドラッグの落とし先で呼ぶ関数）で末尾の行を先頭へ動かし、「既定の順に戻す」が出た所
         new Scene("avatars-base-members-ordered", "アバターの管理：素体の詳細で仲間を並べ替えた所（行の頭のつまみ・一覧の上の「既定の順に戻す」）", async context =>
         {
             var (avatars, root) = await OpenBaseMembersAsync(context);
@@ -122,7 +122,7 @@ internal static partial class Scenes
             await context.Fake.ItemAsync("9900602", "作り物のアバター「アオイ」", images: 1);
             var (avatars, root) = await OpenBaseMembersAsync(context);
             avatars.ShowConversionModeCommand.Execute(null);
-            // 組は左の上の「変換の組」のタブ、足す欄は「＋ 組を追加」で開く（A2）
+            // 組は左の上の「変換の組」のタブ、足す欄は「＋ 組を追加」で開く
             avatars.ConversionTab = AvatarsViewModel.PairsTab;
             avatars.IsPairAddOpen = true;
             await context.SettleAsync();

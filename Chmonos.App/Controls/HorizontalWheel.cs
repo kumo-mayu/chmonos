@@ -8,7 +8,7 @@ using System.Windows.Media.Media3D;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// Shift＋ホイールと横ホイール（チルト）を、マウスの下で横に送れる入れ物の横送りにする（ユーザ指摘 2026-10-02 メモ1・メモ4）。
+/// Shift＋ホイールと横ホイール（チルト）を、マウスの下で横に送れる入れ物の横送りにする（ユーザ指摘）。
 ///
 /// WPF の ScrollViewer は Shift を見ずに縦に送り、横ホイールの知らせ（WM_MOUSEHWHEEL）は受け口が無い。
 /// 横に送れる所は、組み込んだ商品ページ・改変の詳細・画面全体（ViewportFitHost）・リストの列と散っていて、

@@ -9,7 +9,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 152（ユーザ判断 2026-11-20・案A）の確かめ：共通素体に付けた画像を、一覧の行の頭と素体の詳細の左に出し、
+/// 152（ユーザ判断・案A）の確かめ：共通素体に付けた画像を、一覧の行の頭と素体の詳細の左に出し、
 /// 詳細の絵の下に「画像を変更…」「画像を外す」を置いた所。画像の無い素体は頭の字。
 /// </summary>
 internal static partial class Scenes
@@ -55,7 +55,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // open.md 73 行の続き（ユーザ指示 2026-11-18）：素体を選ぶ・探す欄の候補にも素体の絵を出す。
+        // ユーザ指示）：素体を選ぶ・探す欄の候補にも素体の絵を出す。
         // 候補の入れ物はポップアップで撮れないので、本物の画面の候補・群・絵の引き方で中身だけを並べる（SuggestPanel）
         new Scene("suggest-base-icons", "素体の候補の絵：商品ページの対応アバターを追加／変換のつなぎ先を選ぶ欄／検索の対応アバター／アバターの詳細の共通素体（画像を付けた素体は絵、無い素体は頭の字）", async context =>
         {

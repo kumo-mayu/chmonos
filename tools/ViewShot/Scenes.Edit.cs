@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 編集画面。2026-10-01 の点検で、小分類の ✕ と、バリエーションに付けたファイルの ✕ に Tab で止まらず、キーボードからは外せないと分かった。
+/// 編集画面。小分類の ✕ と、バリエーションに付けたファイルの ✕ に Tab で止まらず、キーボードからは外せないと分かった。
 /// 札の並び（✕ の並び）の Tab の通しと、止まったときの枠を見るために足した
 /// </summary>
 internal static partial class Scenes
@@ -57,7 +57,7 @@ internal static partial class Scenes
         }),
 
         // ローカルファイルの欄の見出し（三角・題・件数と容量・「追加…」）。左の列は最小 300 まで狭まる（窓の最小の幅 900 でナビを開いた形）ので、
-        // 狭い幅で題と右側が重ならないかを見る（Gemini のレビュー E3・2026-12-11）。重複のある商品でも出す（下の注釈の出し分けも見える）
+        // 狭い幅で題と右側が重ならないかを見る。重複のある商品でも出す（下の注釈の出し分けも見える）
         new Scene("edit-files-header", "編集画面：左の列のローカルファイルの欄の見出し（題と、件数・容量・「追加…」が狭い幅で重ならないか）", async context =>
         {
             var item = await context.Fake.ItemAsync(
@@ -89,7 +89,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ItemFilesPanel>(root), FocusMargin = 0 };
         }),
 
-        // 設定の「ファイルの表示順」をバージョンを考えた名前順にした形（2026-11-11）。記録の順は v10・v2・Base
+        // 設定の「ファイルの表示順」をバージョンを考えた名前順にした形。記録の順は v10・v2・Base
         new Scene("edit-file-sort-by-version", "編集画面：バリエーション分けの「ファイルごと」を、表示順「バージョンを考えた名前順」で開いた所", async context =>
         {
             var item = await context.Fake.ItemAsync(
@@ -170,7 +170,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<EditView>(root), FocusMargin = 0 };
         }),
 
-        // 左の商品名の段が流れ去ったら、左の列の上に1行の見出しを重ねる（ユーザ指示 2026-11-11。商品ページと同じ）
+        // 左の商品名の段が流れ去ったら、左の列の上に1行の見出しを重ねる（ユーザ指示。商品ページと同じ）
         new Scene("edit-scrolled", "編集画面：左の列を流して、商品名の段が隠れた所（左の上に1行の見出しが重なる。星はお気に入り）", async context =>
         {
             var item = await context.Fake.ItemAsync(
@@ -195,7 +195,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<EditView>(root), FocusMargin = 0 };
         }),
 
-        // 編集画面で入れた購入の日付が、商品ページの購入の札にどう出るか（メモ45）。場面の置き場を増やさないよう編集画面の並びに置く
+        // 編集画面で入れた購入の日付が、商品ページの購入の札にどう出るか。場面の置き場を増やさないよう編集画面の並びに置く
         new Scene("item-page-purchase-dates", "商品ページ：バリエーションの欄だけ（購入の日付を入れた札は頭に日付・空の札はそのまま）", async context =>
         {
             var item = await context.Fake.ItemAsync(

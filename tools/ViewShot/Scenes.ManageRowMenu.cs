@@ -6,7 +6,7 @@ using Chmonos.App.ViewModels;
 namespace ViewShot;
 
 /// <summary>
-/// メモ35（2026-10-05）の確かめ：タグの管理・属性の管理の左の一覧の行の右クリックのメニュー。
+/// 確かめ：タグの管理・属性の管理の左の一覧の行の右クリックのメニュー。
 /// 台ではメニューを開けない（ポップアップは描けない）ので、開く前の出来事（ContextMenuOpening）を手で起こし、
 /// 行が選ばれることと、項目の並び・押せるか・吹き出しを調べる。
 /// </summary>
@@ -97,7 +97,7 @@ internal static partial class Scenes
     private static MenuItem RowMenuItem(ContextMenu menu, string header)
         => menu.Items.OfType<MenuItem>().First(entry => (string)entry.Header == header);
 
-    /// <summary>取り返しのつかない項目は右の欄の削除ボタンと同じ赤の文字（DangerText）で、ほかの項目は普通の色（メモ56）。</summary>
+    /// <summary>取り返しのつかない項目は右の欄の削除ボタンと同じ赤の文字（DangerText）で、ほかの項目は普通の色。</summary>
     private static void ExpectDanger(ContextMenu menu, string dangerHeader, string[] plainHeaders)
     {
         var danger = (System.Windows.Media.SolidColorBrush)Application.Current.FindResource("DangerText");

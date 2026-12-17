@@ -50,7 +50,7 @@ internal static partial class Scenes
             Height = TallHeight,
         },
 
-        // 操作の結果の知らせを欄の下へ移した（2026-10-04）。出る前と出た後の2枚を diff で比べ、下の物が動かないことを見る
+        // 操作の結果の知らせを欄の下へ移した。出る前と出た後の2枚を diff で比べ、下の物が動かないことを見る
         // （1行ぶんの場所は出ていない間も取ってある）
         new Scene("item-page-notices-none", "商品ページ：欄の下の知らせが出ていない所（出た後の見本）", async context =>
         {
@@ -232,7 +232,7 @@ internal static partial class Scenes
             return BodyShot(root);
         }),
 
-        // 商品名の段が流れ去ったら、上に1行の見出し（小さな絵・星・商品名・ショップ名）を重ねる（ユーザ指示 2026-11-11）
+        // 商品名の段が流れ去ったら、上に1行の見出し（小さな絵・星・商品名・ショップ名）を重ねる（ユーザ指示）
         new Scene("item-page-compact-header", "商品ページ：長い商品を流して、商品名の段が隠れた所（上に1行の見出しが重なる）", async context =>
         {
             var (item, _) = await SeedLongItemAsync(context);
@@ -342,7 +342,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ItemView>(root), FocusMargin = 0 };
         }),
 
-        // 「IDを変える」をボタンからIDの右クリックのメニューへ移した（2026-11-19）。ボタンが無い事を絵で、メニューの項目の
+        // 「IDを変える」をボタンからIDの右クリックのメニューへ移した。ボタンが無い事を絵で、メニューの項目の
         // 命令が付く事（右クリック・メニューキーで開いた時に押せる事）を、開いて読んだ値で確かめる
         new Scene("item-page-id-menu", "商品ページ：IDの行（「IDを変える」のボタンが無い）と、IDの右クリックのメニューの項目の命令", async context =>
         {

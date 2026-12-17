@@ -7,7 +7,7 @@ namespace ViewShot;
 
 /// <summary>
 /// カードを段に切って並べる画面（検索のほか）。段の部品（CardRowsListBox・CardRowItems）を替えたときに、
-/// 検索以外の画面の並びが変わっていないことを前後で比べるために足した（2026-09-30）。
+/// 検索以外の画面の並びが変わっていないことを前後で比べるために足した。
 /// </summary>
 internal static partial class Scenes
 {
@@ -23,7 +23,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 幅 130 の狭い欄に字を入れたとき、右端の × が字に重ならず収まるか（§4 で全部の検索欄に × を付けた。2026-12-12）
+        // 幅 130 の狭い欄に字を入れたとき、右端の × が字に重ならず収まるか（全部の検索欄に × を付けた）
         new Scene("shops-filter-typed", "ショップ一覧：絞る欄に字を入れた所（右端の ×）", async context =>
         {
             var (main, root) = await OpenLibraryAsync(context);
@@ -56,7 +56,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 操作の結果の知らせは、押した所の近くへ（2026-10-04）。tag-manage-list（知らせの無い所）と見比べ、下の物が動いていないことを見る
+        // 操作の結果の知らせは、押した所の近くへ。tag-manage-list（知らせの無い所）と見比べ、下の物が動いていないことを見る
         new Scene("tag-manage-notices", "タグの管理：名前の近く・小分類の見出しの近く・一覧の見出しの近くの知らせを出した所（tag-manage-list と見比べる）", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
@@ -86,7 +86,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 長い属性名で、右上の「削除」と名前の段・「名前を変更」が重ならないか（UI/UX 改善 2026-12-11 §1-2）。狭い幅は --width で撮る
+        // 長い属性名で、右上の「削除」と名前の段・「名前を変更」が重ならないか。狭い幅は --width で撮る
         new Scene("attribute-manage-long-name", "属性の管理：長い属性名を選んだ所。名前の段は右上の「削除」を避けて折り返す", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: false, name: "とても長い属性の名前で右上のボタンと重ならないかを確かめる");
@@ -105,7 +105,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 値を円グラフで見せる（open.md 164）。形の分かれ目の 0・100・半分の前後を並べる
+        // 値を円グラフで見せる。形の分かれ目の 0・100・半分の前後を並べる
         new Scene("attribute-manage-pie-list", "属性の管理：値をグラフ（小さな円グラフ）で出したリスト。0・25・50・75・90・100 %", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: false, PieValue);
@@ -114,7 +114,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 縦横と数値／グラフは見出しの「…」の中（ユーザ判断 2026-12-11・§8）。メニューは画面に出さず、項目の印と押せるかだけ確かめる
+        // 縦横と数値／グラフは見出しの「…」の中（ユーザ判断）。メニューは画面に出さず、項目の印と押せるかだけ確かめる
         new Scene("attribute-manage-pie-cards", "属性の管理：値をグラフで出したカード。見出しの「…」の中の縦横は押せず、グラフに印", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: true, PieValue);
@@ -148,7 +148,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 左の欄は検索と追加を1本にした形（2026-10-02）。右に「追加」ボタン。同じ名前なら一覧で強調し、「追加」を押すと欄の下に「既にあります」（2026-10-03）
+        // 左の欄は検索と追加を1本にした形。右に「追加」ボタン。同じ名前なら一覧で強調し、「追加」を押すと欄の下に「既にあります」
         new Scene("tag-manage-typed-new", "タグの管理：左の欄に、まだ無い名前（既存の名前の一部）を打った所。欄の右に「追加」", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
@@ -157,7 +157,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 並べ替えのつかみ（六点）は「手動順」のときだけ出す（2026-10-02）。名前順の絵（tag-manage-typed-new など）と見比べる
+        // 並べ替えのつかみ（六点）は「手動順」のときだけ出す。名前順の絵（tag-manage-typed-new など）と見比べる
         new Scene("tag-manage-manual", "タグの管理：表示順を「手動順」にした所。左の一覧の行に並べ替えのつかみが出る", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
@@ -175,7 +175,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 小分類を足す欄はふつうの欄と「追加」（候補なし。メモ25 C）。同じ名前なら欄の下に「既にあります」
+        // 小分類を足す欄はふつうの欄と「追加」（候補なし）。同じ名前なら欄の下に「既にあります」
         new Scene("tag-manage-sub-existing", "タグの管理：小分類を探す・足す欄に今ある小分類の名前を打ち「追加」を押した所。欄の下に「既にあります」", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
@@ -186,7 +186,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 小分類の名前で当たった大分類は、名前の下に「小分類「冬」」が出る。開いた右の小分類は、当たった物が強調される（メモ21-②）
+        // 小分類の名前で当たった大分類は、名前の下に「小分類「冬」」が出る。開いた右の小分類は、当たった物が強調される
         new Scene("tag-manage-match-reason", "タグの管理：左の欄に小分類の名前を打った所。当たった大分類の名前の下に理由・開いた右の小分類が強調", async context =>
         {
             var root = await OpenTagManageAsync(context, cards: false);
@@ -212,7 +212,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // メモ57：商品の名前に当たる語。名前に当たらない属性が、評価した商品の数で残り、何で当たったかが出る
+        // 商品の名前に当たる語。名前に当たらない属性が、評価した商品の数で残り、何で当たったかが出る
         new Scene("attribute-manage-search-items", "属性の管理：左の欄に商品の名前の語（「衣装」）を打った所。当たった属性の下に「商品 n 件」が出る", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: false);

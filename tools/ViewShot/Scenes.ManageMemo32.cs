@@ -10,7 +10,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// メモ32（2026-10-04）の確かめ：改変の画面の三角の押せる範囲・アバターの候補の区切り・リストの見方の小分類の縦1列。
+/// 確かめ：改変の画面の三角の押せる範囲・アバターの候補の区切り・リストの見方の小分類の縦1列。
 /// </summary>
 internal static partial class Scenes
 {

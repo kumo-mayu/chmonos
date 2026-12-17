@@ -22,11 +22,11 @@ public enum ApiRunState
 
 /// <summary>
 /// 外から使う API を、設定（<c>api-settings.json</c> の <c>enabled</c>・<c>port</c>）に合わせて、アプリと同じプロセスで始める・止める
-/// （docs/history/headless-core-2026-10-13.md 段2。ユーザ判断 2026-10-13：オンにしたらすぐ動かし、オフですぐ止める。ポートを変えたらその場で待ち受け直す）。
+/// （docs/history/headless-core-2026-10-13.md 段2。ユーザ判断：オンにしたらすぐ動かし、オフですぐ止める。ポートを変えたらその場で待ち受け直す）。
 /// 取り込みの始まりと終わりも、ここから直に API へ伝える（前は別のプロセスへ HTTP で送っていた）。
 /// </summary>
 /// <param name="writes">書き込みの口（アプリの命令の口・画面への知らせ）。API を始めるたびに渡す。</param>
-/// <param name="plugins">ソフトへの出来事の列（plan 44。アプリが1つ持つ。無ければこの係だけの列）。</param>
+/// <param name="plugins">ソフトへの出来事の列（アプリが1つ持つ。無ければこの係だけの列）。</param>
 public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, PluginEventHub? plugins = null)
 {
     /// <summary>始める・止めるを1つずつ（続けて押されても、待ち受けが2つ立たないように）。</summary>
@@ -37,7 +37,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
     public ApiRunState State { get; private set; } = ApiRunState.Stopped;
 
     /// <summary>
-    /// ソフトへの出来事の列（plan 44）。アプリの起動の間1つだけ持つ：API を始め直しても（ポートの変更・トークンの作り直し）購読と通番を保つ。
+    /// ソフトへの出来事の列。アプリの起動の間1つだけ持つ：API を始め直しても（ポートの変更・トークンの作り直し）購読と通番を保つ。
     /// 画面は <see cref="PluginEventHub.Watches"/> を見てから出来事を作る（API が止まっている・誰も購読していなければ何もしない）
     /// </summary>
     public PluginEventHub Plugins { get; } = plugins ?? new();
@@ -62,7 +62,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
     public void ReloadClients() => _server?.ReloadClients();
 
     /// <summary>
-    /// このソフトの項目の宣言を人に聞いているか（plan 44 の②。設定の「つないでいるソフト」）。
+    /// このソフトの項目の宣言を人に聞いているか（設定の「つないでいるソフト」）。
     /// 聞いている列は動いている API だけが持つので、止まっていれば聞いていない（止めると列も捨てる）
     /// </summary>
     public bool IsMenuPending(string clientId) => _server?.IsMenuPending(clientId) == true;
@@ -78,7 +78,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
         await _order.WaitAsync();
         try
         {
-            // 保存先を運んでいる間は始めない（止めた後に設定の変更などで始め直すと、元の保存先を見張って読み直す。点検36）
+            // 保存先を運んでいる間は始めない（止めた後に設定の変更などで始め直すと、元の保存先を見張って読み直す）
             if (_suspended)
             {
                 return;
@@ -111,9 +111,9 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
             {
                 var started = await ApiServer.StartAsync(store, writes, Plugins);
 
-                // 取り込みの途中に立て直したら、新しい待ち受けにも「取り込み中」を伝える（前は伝わらず、途中の記録を読み直した。点検36・37）。
+                // 取り込みの途中に立て直したら、新しい待ち受けにも「取り込み中」を伝える（前は伝わらず、途中の記録を読み直した）。
                 // 待ち受けを差し込むのと今の印を伝えるのを、印を覚える錠の中で1度に行う。分けると、読んだ「取り込み中」を
-                // 終わりの知らせの後に伝えてしまい、30分の上限まで外れなかった（点検38）
+                // 終わりの知らせの後に伝えてしまい、30分の上限まで外れなかった
                 lock (_busy)
                 {
                     _server = started;
@@ -201,7 +201,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
 
     /// <summary>
     /// まとめて書いている作業を、知らせ手ごとに覚える（取り込みの係・主画面〔展開先の削除など〕）。どれかが書いていれば「書いている」。
-    /// 覚えておくのは、取り込みの途中に API を立て直したときにも伝えるため（点検36・37）
+    /// 覚えておくのは、取り込みの途中に API を立て直したときにも伝えるため
     /// </summary>
     public void NoteBusy(string source, string? kind)
     {
@@ -221,7 +221,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
 
             after = BusyKindLocked();
 
-            // 伝えるのも錠の中で（錠の外だと、続けて来た2つの知らせが逆の順で届き、古い印が残った。点検38）
+            // 伝えるのも錠の中で（錠の外だと、続けて来た2つの知らせが逆の順で届き、古い印が残った）
             if (before != after)
             {
                 _server?.SetBusy(after);
@@ -248,7 +248,7 @@ public sealed class ApiRunner(DataStore store, ApiWriteHooks? writes = null, Plu
     private volatile bool _suspended;
 
     /// <summary>
-    /// 保存先を運ぶ前に止め、運び終えるまで始めない（設定の変更やトークンの作り直しが重なっても、元の保存先で始め直さない。点検36）。
+    /// 保存先を運ぶ前に止め、運び終えるまで始めない（設定の変更やトークンの作り直しが重なっても、元の保存先で始め直さない）。
     /// 運べたらアプリが開き直すので戻さない。運べなかったら <see cref="ResumeAsync"/>
     /// </summary>
     public async Task SuspendAsync()

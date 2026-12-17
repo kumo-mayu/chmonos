@@ -7,7 +7,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// カードの名前の下の札と1行（ユーザ判断 2026-10-04・案A）：ユーザータグの札＋残りの数・属性の札（どちらもカードの幅に入るだけ）・払った額と対応の数。
+/// カードの名前の下の札と1行（ユーザ判断・案A）：ユーザータグの札＋残りの数・属性の札（どちらもカードの幅に入るだけ）・払った額と対応の数。
 ///
 /// **部品を並べずに、この1つが自分で描く。**札を枠と文字の部品で組むと、カード1枚につき部品が十数個・結び付けが二十ほど増え、
 /// 作り物の2000件を同じ歩みで流す時間が 1.37秒 → 2.12秒（33ms を超えた歩みが 60 歩中 2 → 44）になった。
@@ -101,9 +101,9 @@ public sealed class CardInfoStrip : FrameworkElement
         drawing.PushClip(new RectangleGeometry(new Rect(0, 0, width, StripHeightNow)));
 
         // 1段目：ユーザータグ（丸い札）と残りの数
-        // 札の数はここで、カードの幅に入るだけ決める（メモ37-③。前は2枚・幅200未満は1枚の決め打ちだった）。高さは変えない
+        // 札の数はここで、カードの幅に入るだけ決める（前は2枚・幅200未満は1枚の決め打ちだった）。高さは変えない
         // 枚数は字の上限 TagTextMax で切った幅で決め（狭いカードは今までと同じ「+n」へ回る）、決めた後で段に余った幅を
-        // 切れていた札へ分ける（Grow）。上限だけの決め打ちだと、小分類までの長い札が、カードを大きくしても「…」で切れたまま（メモ166）
+        // 切れていた札へ分ける（Grow）。上限だけの決め打ちだと、小分類までの長い札が、カードを大きくしても「…」で切れたまま
         var tagNatural = info.Tags.Select(tag => Text(tag, 10, Get(TagTextProperty), double.PositiveInfinity, dpi)).ToList();
         var tagTexts = tagNatural.Select((natural, index) => natural.Width <= TagTextMax
             ? natural
@@ -172,7 +172,7 @@ public sealed class CardInfoStrip : FrameworkElement
             x = DrawChip(drawing, x, ChipHeight + RowGap, attributeTexts[i], 5, 4, null, Get(AttributeBorderProperty));
         }
 
-        // 札の段の、札のある幅だけを「乗せている」と数える（メモ37-②：重ねは札に乗せて少し待ってから出す）。
+        // 札の段の、札のある幅だけを「乗せている」と数える（重ねは札に乗せて少し待ってから出す）。
         // 何も描いていない所は当たらないので、透明で塗っておく。札の間の隙間で離れた扱いにならないよう、段ごと1枚で覆う
         var chipsRight = Math.Max(tagsRight, x) - ChipGap;
         if (chipsRight > 0 && (tagCount > 0 || attributeCount > 0))

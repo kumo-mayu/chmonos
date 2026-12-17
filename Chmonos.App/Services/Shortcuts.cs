@@ -28,7 +28,7 @@ public static class Shortcuts
 {
     public static string ActionLabel(ShortcutAction action) => action switch
     {
-        // 未確定の画面の確定も同じキー（ユーザ判断 2026-10-01。どちらも「この1件を決めて次へ」）。設定の行で両方が分かるように書く
+        // 未確定の画面の確定も同じキー（ユーザ判断。どちらも「この1件を決めて次へ」）。設定の行で両方が分かるように書く
         ShortcutAction.SaveAndNext => "編集画面で保存して次へ・未確定で登録",
         ShortcutAction.Skip => "編集画面でスキップ",
         ShortcutAction.Previous => "編集画面で1つ戻る",
@@ -179,8 +179,8 @@ public static class Shortcuts
     ///
     /// 譲るのは文字を打つキー（Ctrl も Alt も無い）と、カーソルを動かすキーの素・Shift（選ぶ）・Ctrl（1語ずつ）付き。
     /// **Alt＋矢印（戻る・進む）と Ctrl+Shift＋矢印は欄の中でも横取りする**——譲ると、入力欄だらけの編集画面では一度も効かない
-    /// （Alt＋← は 2026-09-12、Ctrl+Shift＋→ は B11）。代償は欄の「1語ずつ選ぶ」で、Shift＋矢印とマウスで足りる。
-    /// 操作によって譲る・譲らないを分けない（2026-10-02 まで前へだけは欄に譲っていたが、既定を Ctrl+P に移して分ける理由が無くなった）。
+    /// （Alt＋← と Ctrl+Shift＋→ で確かめた）。代償は欄の「1語ずつ選ぶ」で、Shift＋矢印とマウスで足りる。
+    /// 操作によって譲る・譲らないを分けない（既定を Ctrl+P に移したので、前へだけ欄に譲る理由が無い）。
     /// Ctrl＋文字（スキップの Ctrl+N・前への Ctrl+P）は欄で使う操作が無いので、譲らない
     /// </summary>
     public static bool YieldsToText(Key key, ModifierKeys modifiers)

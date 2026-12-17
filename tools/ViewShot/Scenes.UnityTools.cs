@@ -8,7 +8,7 @@ using Chmonos.Core.Services;
 namespace ViewShot;
 
 /// <summary>
-/// Unity Hub・VCC・ALCOM の入り方の組み合わせごとの見た目（公開前の点検 2026-10-01）。
+/// Unity Hub・VCC・ALCOM の入り方の組み合わせごとの見た目。
 ///
 /// 改変の画面と設定の画面は、この PC に何が入っているかで出る物が変わる。作り手の PC には3つとも入っていて、
 /// 入っていない PC の見た目は撮れなかった。「入っているか」と「プロジェクトの一覧」を作り物に差し替えて描く

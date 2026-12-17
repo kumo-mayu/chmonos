@@ -10,7 +10,7 @@ using Chmonos.Core.Services;
 namespace ViewShot;
 
 /// <summary>
-/// 網羅のために足した場面（2026-10-05。表は <c>docs/dev/ui-shots.md</c>）。
+/// 網羅のために足した場面（表は <c>docs/dev/ui-shots.md</c>）。
 /// 今までの場面は「直す所を見る」ために足してきたので、直したことの無い部品と状態が抜けていた：
 /// 検索の条件の種類の大半・小窓の大半・BOOTHに無い商品などの商品ページ・何も当たらない検索。
 /// まとめて撮る口（<c>ViewShot catalog</c>）が全部を撮るので、ここに足した物も、足した後は毎回撮られる。
@@ -267,7 +267,7 @@ internal static partial class Scenes
     }
 
     /// <summary>
-    /// 送る前に VPM との重なりを言う窓（plan 40）。中身は画面と同じ <see cref="Chmonos.App.Services.UnityVpmGuard.Question"/> から作る。
+    /// 送る前に VPM との重なりを言う窓。中身は画面と同じ <see cref="Chmonos.App.Services.UnityVpmGuard.Question"/> から作る。
     /// キャンセルを並べない形（最後の選択肢がやめる側）は、AskTwo・AskThree と同じくキャンセルのボタンを畳む
     /// </summary>
     private static Window NewVpmOverlap(int count, bool many, params VpmOverlap[] overlaps)
@@ -315,7 +315,7 @@ internal static partial class Scenes
             return Task.FromResult(NewChoice(request.Title, request.Question, request.Detail, request.First, request.Second, request.Third));
         }),
 
-        // ほかの商品が持つファイルを付けるときの窓（plan 27・2026-11-11 に「両方に付ける」を足した）。中身は画面と同じ ChoiceQuestion から作る
+        // ほかの商品が持つファイルを付けるときの窓（「両方に付ける」を足した）。中身は画面と同じ ChoiceQuestion から作る
         DialogScene("catalog-dialog-owned-elsewhere", "ほかの商品が持つファイルの窓：持ち主1件・付け直すと向こうに残らない", _ => Task.FromResult(NewOwnedElsewhere(
             [new ArchiveHolder("9900001", "作り物のセット（衣装3点）", LosesLastFile: true)]))),
 
@@ -430,7 +430,7 @@ internal static partial class Scenes
             return Task.FromResult<Window>(new LocalItemNameDialog(model));
         }),
 
-        // ファイル2件とフォルダ1件を添えた所（2026-12-07）。行は場所を持つだけでディスクを読まないので、作り物の場所で足りる
+        // ファイル2件とフォルダ1件を添えた所。行は場所を持つだけでディスクを読まないので、作り物の場所で足りる
         DialogScene("catalog-dialog-local-item-name-files", "BOOTHに無い商品を登録する窓：画像1枚・ファイル2件・フォルダ1件を添えた所", _ =>
         {
             var model = new LocalItemNameDialogViewModel { Name = "作り物の手作りアクセサリー" };
@@ -570,7 +570,7 @@ internal static partial class Scenes
                 Local = record.Local with { LocalFiles = [Fake.FileRecord(Fake.Zip(@"ライブラリ\local_only.zip"))] },
             })),
 
-        // 検索の件数の帯の「BOOTHに無い商品を登録…」で作った直後の姿（2026-11-20 のメモ）。ファイルの欄の「追加…」が見えるか
+        // 検索の件数の帯の「BOOTHに無い商品を登録…」で作った直後の姿。ファイルの欄の「追加…」が見えるか
         CatalogItemScene("catalog-item-local-no-files", "商品ページ：名前だけで作ったBOOTHに無い商品（ファイル・絵が無い）", async context =>
             await context.Fake.ItemAsync(LocalItemId.NewUnique(), "作り物の手作りアクセサリー", record => record with
             {

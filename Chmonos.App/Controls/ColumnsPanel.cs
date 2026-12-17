@@ -4,7 +4,7 @@ using System.Windows.Controls;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 幅に応じて列を増やす並べ方（ユーザ指示 2026-09-18：タグの管理の小分類が縦に全部並び、
+/// 幅に応じて列を増やす並べ方（ユーザ指示：タグの管理の小分類が縦に全部並び、
 /// 数が増えると大分類の情報が画面の外へ出る）。
 ///
 /// <see cref="WrapPanel"/> との違いは**列の幅が揃う**こと。小分類の行は名前もメモ欄も
@@ -29,7 +29,7 @@ public sealed class ColumnsPanel : Panel
     }
 
     /// <summary>
-    /// 1列に固定する（リストの見方のとき。メモ32-④ 2026-10-04）。並べ替えのドラッグは「この行の前／後ろ」で落とし先を決めるので、
+    /// 1列に固定する（リストの見方のとき）。並べ替えのドラッグは「この行の前／後ろ」で落とし先を決めるので、
     /// 横に連なっていると、右の行の前が左の行の後ろでもあり、どちらへ落ちるのか見て分からない。
     /// </summary>
     public static readonly DependencyProperty SingleColumnProperty = DependencyProperty.Register(
@@ -61,7 +61,7 @@ public sealed class ColumnsPanel : Panel
     public static bool GetFullWidth(UIElement element) => (bool)element.GetValue(FullWidthProperty);
 
     /// <summary>
-    /// 左から右へ、はみ出したら次の段へ置く（**読む順を素直にする**。ユーザ指摘 2026-09-18：
+    /// 左から右へ、はみ出したら次の段へ置く（**読む順を素直にする**。ユーザ指摘：
     /// いちばん低い列へ積む形だと、開いた行の高さで並びが飛んで順番が読めなかった）。
     /// 段の高さは、その段でいちばん高い項目に合わせる。
     /// </summary>

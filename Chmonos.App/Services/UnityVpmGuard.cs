@@ -11,7 +11,7 @@ internal sealed record VpmScreen(bool Cancelled, IReadOnlySet<int> Skipped)
 }
 
 /// <summary>
-/// 「Unityへ送る」の前に、送る unitypackage と送り先のプロジェクトの VPM の重なりを言う（plan 40・ユーザ判断 2026-11-11）。
+/// 「Unityへ送る」の前に、送る unitypackage と送り先のプロジェクトの VPM の重なりを言う（ユーザ判断）。
 ///
 /// 同じ GUID・違う中身の物を取り込むと、Unity は VPM のファイルを黙って上書きする（<c>docs/research/vpm-duplicate-guid.md</c>）。
 /// 取り込み画面で重なるフォルダのチェックを外せば避けられるので、送るのを止めはせず、外す場所を言って選ばせる。

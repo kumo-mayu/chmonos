@@ -8,7 +8,7 @@ using Chmonos.Core.Resolution;
 namespace ViewShot;
 
 /// <summary>
-/// 「IDを変える」の自動検索（2026-10-06）。窓の候補あり・0件と、商品ページの「BOOTHで見つかりません」の知らせ。
+/// 「IDを変える」の自動検索。窓の候補あり・0件と、商品ページの「BOOTHで見つかりません」の知らせ。
 /// **BOOTH へは行かない**：窓には作り物の結果を渡して並べる（<see cref="ChangeItemIdDialogViewModel.ShowSearchResult"/>）。
 /// </summary>
 internal static partial class Scenes

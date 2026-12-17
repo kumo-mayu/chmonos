@@ -8,7 +8,7 @@ namespace Chmonos.App.Services;
 /// <summary>
 /// Windows に残っている、入れたアプリの記録を読む（アンインストール情報・関連付け・Unity の登録）。
 ///
-/// **Unity や VCC の場所を、利用者の PC の置き場所に頼らずに探すため**（ユーザ指示 2026-09-13）。
+/// **Unity や VCC の場所を、利用者の PC の置き場所に頼らずに探すため**（ユーザ指示）。
 /// 読むだけで書かない。読めない所（権限・壊れた登録）は黙って飛ばす——ほかの記録から探せる。
 /// 記録の中身の読み解きは <see cref="Core.Services.UnityEditorLocator"/>（試験付き）。
 /// </summary>

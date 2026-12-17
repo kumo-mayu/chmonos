@@ -11,7 +11,7 @@ using System.Windows.Shapes;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// つまみ2つの1本のスライダー（下限と上限。ユーザ判断 2026-12-11・Q3。WPF に無いので作った）。
+/// つまみ2つの1本のスライダー（下限と上限。ユーザ判断。WPF に無いので作った）。
 ///
 /// 値は位置（<see cref="Minimum"/>〜<see cref="Maximum"/>）で持ち、数への割り戻しは ViewModel がする（対数の配り方などは VM の物を使う）。
 /// つまみはそれぞれ Tab で止まり、←→・Home・End・PageUp・PageDown で動く。**追い越さない**：下は上を、上は下を越えない（同じ値は許す。ちょうどその数を指せる）。

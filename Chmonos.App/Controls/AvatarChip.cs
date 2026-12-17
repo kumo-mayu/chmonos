@@ -14,7 +14,7 @@ namespace Chmonos.App.Controls;
 /// 商品ページ・編集画面の対応アバターの札1枚（<see cref="AvatarRow"/>）。**普段は枠と名前を自分で描き、乗せたとき・キーボードで止まったときに中身を作る。**
 ///
 /// 札は部品で組むと1枚に枠・印・文字・✓・×・右クリックのメニュー・吹き出しと結び付けが二十ほど付き、
-/// 対応40体の商品では、開くたびに札を組んで並べる処理が約25ms、読み上げ用の木の更新が約25ms乗っていた（2026-11-08・dotnet-trace）。
+/// 対応40体の商品では、開くたびに札を組んで並べる処理が約25ms、読み上げ用の木の更新が約25ms乗っていた（dotnet-trace）。
 /// 欄を畳むと約70ms速く開いた。✓ と × は乗せたとき・止まったときにしか見えないので、それまで作らなくても見た目は変わらない。
 /// 検索のカードの札（<see cref="CardInfoStrip"/>：自分で描く）と、カードの中身を後から作る入れ物（<see cref="DeferredCardHost"/>）と同じ考え方。
 ///
@@ -137,7 +137,7 @@ public sealed class AvatarChip : PressableBorder
         base.OnGotKeyboardFocus(e);
     }
 
-    /// <summary>札を押すとそのアバターを開く（U13）。中の ✓・× はボタンが受けるので、ここまで来ない。</summary>
+    /// <summary>札を押すとそのアバターを開く。中の ✓・× はボタンが受けるので、ここまで来ない。</summary>
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);

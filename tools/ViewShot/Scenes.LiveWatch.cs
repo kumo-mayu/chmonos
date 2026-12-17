@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 
 namespace ViewShot;
 
-/// <summary>開いている間の監視フォルダの見張り（plan 49・2026-11-13）：下の帯と設定の2行。</summary>
+/// <summary>開いている間の監視フォルダの見張り：下の帯と設定の2行。</summary>
 internal static partial class Scenes
 {
     private static IEnumerable<Scene> LiveWatchScenes =>

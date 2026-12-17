@@ -7,14 +7,14 @@ using Chmonos.Query;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// 外から使う API の「Unity へ送る」（docs/history/headless-core-2026-10-13.md 段3。ユーザ判断 2026-10-13：最初の一束に入れる）。
+/// 外から使う API の「Unity へ送る」（docs/history/headless-core-2026-10-13.md 段3。ユーザ判断：最初の一束に入れる）。
 /// 画面の「Unity へ送る」と同じ部品（<see cref="UnityImportQueue"/>）で送り、送れたら「使った」の足跡、送れなかったら「見つからない」の印を確かめ直す。
 ///
 /// 画面と違う所：
 /// - 送り先は、エディタが1つだけ開いていればそれ、複数ならプロジェクトを指定してもらう（画面は選ぶ窓を出すが、API は窓を出せない）
 /// - 「送りますか」の確認は出さない。Unity の取り込み画面で中身を確かめてから取り込む作りなので、そこが確認になる
 /// - 送り終えるまで待たずに返る（取り込み画面で人が考える間、最大30分待つ）。終わりは送りの ID で引く状態と変化の知らせで伝える
-/// - 送り先の VPM と同じ GUID の物は、画面は窓で聞くが、API は聞けないので **送らずに 409 <c>vpmOverlap</c>** で返す（plan 40）。
+/// - 送り先の VPM と同じ GUID の物は、画面は窓で聞くが、API は聞けないので **送らずに 409 <c>vpmOverlap</c>** で返す。
 ///   承知で送るときは要求に <c>allowVpmOverlap: true</c>。答えに重なりを添えて送る案は採らなかった：202 を返した時点で取り込み画面が出ており、
 ///   頼んだ側が読んで止める前に、人が Import を押せば VPM が上書きされる
 /// </summary>
@@ -52,7 +52,7 @@ internal sealed class ApiUnitySender(
 
     /// <summary>
     /// 送っている途中か（後始末まで含む）。確かめと予約を同じ錠の中で行う。前は確かめと予約が分かれていて、同時の頼みが両方 202 を受け、
-    /// 前の送りの後始末の間に次が始まると、前の結果が新しい「最後の送り」を上書きした（点検37）
+    /// 前の送りの後始末の間に次が始まると、前の結果が新しい「最後の送り」を上書きした
     /// </summary>
     private bool _sending;
 
@@ -399,7 +399,7 @@ internal sealed class ApiUnitySender(
                 }
             }
 
-            // 送る前に改変を読み直し、決めた後に外された行の商品は送らない（点検40：外す操作と重なると、外した物まで送った）
+            // 送る前に改変を読み直し、決めた後に外された行の商品は送らない（外す操作と重なると、外した物まで送った）
             queue = await WithoutDetachedAsync(send, queue);
             var outcomes = queue.Count == 0
                 ? []
@@ -421,7 +421,7 @@ internal sealed class ApiUnitySender(
             }
 
             // 「使った」の足跡。Unity へ送ったことが一番強い証拠（ユーザ判断）。取り込み画面で取り消した物・閉じた物は入っていないので付けない
-            // 命令の口を API の起点で通す（人の操作として扱わない・ログに API と残す。点検37）
+            // 命令の口を API の起点で通す（人の操作として扱わない・ログに API と残す）
             foreach (var itemId in queue.Where(entry => UnitySendStates.IsTaken(finished.Steps[entry.Step].State)).Select(entry => entry.ItemId).Distinct())
             {
                 if (await services.Commands.ExecuteAsync(
