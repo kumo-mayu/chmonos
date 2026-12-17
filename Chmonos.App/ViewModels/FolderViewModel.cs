@@ -1768,7 +1768,10 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         return node;
     }
 
-    /// <summary>その下の未確定を全部（子のフォルダも含む）管理対象から除外する（ユーザ判断）。数を出して確かめる。</summary>
+    /// <summary>
+    /// その下の未確定を全部（子のフォルダも含む）管理対象から除外する（ユーザ判断）。
+    /// 戻せるので窓で聞かず、下の帯に何件外したかと［戻す］を出す（点検 S6。戻すと外す前の記録のまま未確定に戻る）
+    /// </summary>
     private async Task ExcludeUnresolvedAsync(FolderViewDetail? detail)
     {
         if (detail is not { Unresolved.Count: > 0 })
@@ -1776,28 +1779,27 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             return;
         }
 
-        var answer = Notice.Show(
-            $"「{detail.Title}」の下の未確定 {detail.Unresolved.Count} 件を管理対象から除外します。\n\n"
-            + "ファイル自体は消しません。次回以降のスキャンで未確定に表示されなくなります。",
-            "管理対象から除外する",
-            MessageBoxButton.OKCancel,
-            MessageBoxImage.Question,
-            MessageBoxResult.Cancel, labels: new(Yes: "除外する"));
-
-        if (answer != MessageBoxResult.OK)
-        {
-            return;
-        }
-
         // 1回の命令で外す。1個ずつ呼ぶと記録を個数ぶん丸ごと読み書きし、5,000 個で2分半、その間この画面は何も出さなかった。
         // まとめれば 5,000 個で 0.06〜0.07 秒（未確定がほかに 8万件あっても 0.7 秒弱）で、読み書きは裏で走り画面は止まらない。
         // 押せない間の印や進み具合を出しても目に留まらないので付けない
-        await _services.Commands.ExecuteAsync(new UiCommand.ExcludeFiles(detail.Unresolved, ExcludeSources.FolderViewText));
+        var files = detail.Unresolved;
+        var excluded = await _services.Commands.ExecuteAsync(new UiCommand.ExcludeFiles(files, ExcludeSources.FolderViewText));
+        // 戻すときは今回足した除外だけを消す（前から除外していた物の日時・理由は残す。未確定の画面と同じ）
+        var added = excluded is CommandResult.FilesExcluded { AddedHashes: var hashes } ? hashes : [];
 
-        StatusNotice.Show($"{detail.Unresolved.Count} 件を管理対象から除外しました。");
         _main.RefreshBadges();
         await LoadAsync();
         ShowDetail(_selected);
+        _main.NoteUndoable(
+            $"「{detail.Title}」の下の {files.Count} 件を管理対象から除外しました。",
+            $"外した {files.Count} 件を戻す",
+            async () =>
+            {
+                await _services.Commands.ExecuteAsync(new UiCommand.UndoExclude(files, added));
+                _main.RefreshBadges();
+                await LoadAsync();
+                ShowDetail(_selected);
+            });
     }
 
     // ---- 小道具 ----

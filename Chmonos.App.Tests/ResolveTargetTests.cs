@@ -369,7 +369,7 @@ public class ResolveTargetTests
         resolve.ExcludeCommand.Execute(null);
         await app.SettleAsync();
 
-        Assert.Equal("管理対象から除外する", Assert.Single(app.Notices).Caption);
+        Assert.Empty(app.Notices);
         Assert.Equal(2, app.Store.Excluded.Load().Count);
         Assert.Equal(["costume.unitypackage", "readme.txt"], Names(app.Store.Unresolved.Load()));
         Assert.Equal("2 件を管理対象から除外しました。", app.Main.UndoNoticeText);

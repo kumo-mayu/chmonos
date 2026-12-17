@@ -113,7 +113,7 @@ public class ResolveExcludeKeyTests
     });
 
     [Fact]
-    public Task ボタンでは今までどおり窓で聞き_やめれば除外しない() => TestApp.Run(async app =>
+    public Task ボタンでもキーと同じく窓で聞かずに除外する() => TestApp.Run(async app =>
     {
         var resolve = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip");
         resolve.Selected = resolve.Files.Single(row => row.FileName == "first.zip");
@@ -127,8 +127,9 @@ public class ResolveExcludeKeyTests
         resolve.ExcludeCommand.Execute(null);
         await app.SettleAsync();
 
-        Assert.Equal(1, asked);
-        Assert.Empty(app.Store.Excluded.Load());
-        Assert.Equal(2, resolve.Files.Count);
+        // 戻せる操作は窓で止めない（点検 S6）
+        Assert.Equal(0, asked);
+        Assert.Single(app.Store.Excluded.Load());
+        Assert.Single(resolve.Files);
     });
 }

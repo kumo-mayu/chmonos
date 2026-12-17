@@ -50,23 +50,21 @@ public class ResolveActionTests
     // ---- 管理対象から除外する ----
 
     [Fact]
-    public Task 除外は_取り返しを書いた確認を出し_やめれば何も変えない() => TestApp.Run(async app =>
+    public Task 除外は_窓で聞かずに外し_下の帯の戻すで元に戻る() => TestApp.Run(async app =>
     {
-        var (_, resolve) = await OpenResolveAsync(app, @"a\first.zip");
+        var (main, resolve) = await OpenResolveAsync(app, @"a\first.zip");
 
-        // 答えを決めていない確認は、やめる側で答える（TestApp の既定）
+        // 戻せる操作は窓で止めない（点検 S6）。答えを決めていない窓はやめる側で答えるので、窓が出れば外れない
         resolve.ExcludeCommand.Execute(null);
         await app.SettleAsync();
 
-        var asked = Assert.Single(app.Notices);
-        Assert.Equal("管理対象から除外する", asked.Caption);
-        Assert.Equal(
-            "first.zip を管理対象から除外します。\n\nファイル自体は消しません。この画面の「除外の解除…」からも戻せます。",
-            asked.Text);
-        Assert.Equal(MessageBoxButton.OKCancel, asked.Button);
+        Assert.Empty(app.Notices);
+        Assert.Empty(resolve.Files);
+        Assert.Single(app.Store.Excluded.Load());
+        Assert.Equal("外した 1 件を戻す", main.UndoButtonText);
 
-        // Enter で進まないよう、既定はやめる側
-        Assert.Equal(MessageBoxResult.Cancel, asked.DefaultResult);
+        main.UndoCommand.Execute(null);
+        await app.SettleAsync();
 
         Assert.Single(resolve.Files);
         Assert.Empty(app.Store.Excluded.Load());
@@ -156,13 +154,9 @@ public class ResolveActionTests
         var (_, resolve) = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip", @"c\third.zip");
         resolve.Selected = resolve.Files.Single(row => row.FileName == "first.zip");
 
-        // 対象は押した時に決まる。答える間（命令が終わるまで）に別の行を見に行った形を、答えの中で選び直して作る
-        app.Answer = _ =>
-        {
-            resolve.Selected = resolve.Files.Single(row => row.FileName == "third.zip");
-            return MessageBoxResult.OK;
-        };
+        // 対象は押した時に決まる。命令が終わるまでに別の行を見に行った形を、押した直後に選び直して作る
         resolve.ExcludeRowCommand.Execute(null);
+        resolve.Selected = resolve.Files.Single(row => row.FileName == "third.zip");
         await app.SettleAsync();
 
         Assert.Equal(["second.zip", "third.zip"], resolve.Files.Select(row => row.FileName).Order());

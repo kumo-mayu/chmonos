@@ -1341,39 +1341,23 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     }
 
     /// <summary>
-    /// 今の対象を管理対象から除外する。選んだ物は、名前を並べて聞き、選んだ物だけを外す（zipの単位へ広げない。ResolveViewModel.Target.cs）。
-    /// キーで除外したときは窓で聞かない（ユーザ判断）。続けて片付ける流れを止めず、上のバーの「外した n 件を戻す」で取り消せる。
-    /// ボタンで押したときは今までどおり窓で聞く。
+    /// 今の対象を管理対象から除外する。選んだ物は選んだ物だけを外す（zipの単位へ広げない。ResolveViewModel.Target.cs）。
+    /// キーでもボタンでも窓で聞かない。戻せる操作は窓で止めず、下の帯の「外した n 件を戻す」で取り消す（ユーザ判断 2026-12-11・2026-12-17 点検 S6）。
     /// </summary>
     private async Task ExcludeAsync(bool useChecked = true)
     {
         if (useChecked && HasChecked)
         {
-            // キーは窓を出さないが、絞り込みで見えなくなったチェックの行が混ざる時は聞く。
-            // フォーカスのある行ではなく見えない行が外れるので、黙って進めると何が外れたか分からない
+            // 窓は出さないが、絞り込みで見えなくなったチェックの行が混ざる時は聞く。
+            // 見ている行ではなく見えない行が外れるので、黙って進めると何が外れたか分からない
             var checkedRows = CheckedRows;
             var hidden = checkedRows.Any(row => !MatchesFilter(row));
-            await ExcludeRowsAsync(checkedRows, "管理対象から除外する", confirm: !_excludingByKey || hidden);
+            await ExcludeRowsAsync(checkedRows, "管理対象から除外する", confirm: hidden);
             return;
         }
 
         var targets = ActiveRows;
         if (targets.Count == 0)
-        {
-            return;
-        }
-
-        var what = targets.Count == 1 ? targets[0].FileName : GroupSubject;
-        var askedByKey = _excludingByKey;
-        var answer = askedByKey ? System.Windows.MessageBoxResult.OK : Services.Notice.Show(
-            $"{what} を管理対象から除外します。\n\n"
-            + "ファイル自体は消しません。この画面の「除外の解除…」からも戻せます。",
-            "管理対象から除外する",
-            System.Windows.MessageBoxButton.OKCancel,
-            System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "除外する"));
-
-        if (answer != System.Windows.MessageBoxResult.OK)
         {
             return;
         }

@@ -190,9 +190,12 @@ public sealed partial class ResolveViewModel
         }
     });
 
-    /// <summary>決めた行をまとめて管理対象から除外する。外す前に件数と名前を見せて聞く。外したら true。</summary>
+    /// <summary>
+    /// 決めた行をまとめて管理対象から除外する。外したら true。
+    /// 戻せるので普段は聞かない（下の帯の［戻す］。点検 S6）。<paramref name="confirm"/> の時だけ件数と名前を見せて聞く
+    /// </summary>
     /// <param name="lead">確認の窓の頭に置く、なぜ外すのかの一文（無ければ出さない）。</param>
-    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null, bool confirm = true)
+    private async Task<bool> ExcludeRowsAsync(List<UnresolvedRow> targets, string title, string? lead = null, bool confirm = false)
     {
         if (targets.Count == 0)
         {

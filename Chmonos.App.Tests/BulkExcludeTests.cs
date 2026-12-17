@@ -58,7 +58,7 @@ public class BulkExcludeTests
         => [.. paths.Select(path => System.IO.Path.GetFileName(path)).Order(StringComparer.Ordinal)];
 
     [Fact]
-    public Task フォルダごと除外は_1回で書き_全部が除外に入って未確定から消える() => TestApp.Run(async app =>
+    public Task フォルダごと除外は_窓で聞かず1回で書き_全部が除外に入って未確定から消え_下の帯で戻せる() => TestApp.Run(async app =>
     {
         var names = Enumerable.Range(0, 6).Select(index => $@"materials\sub{index % 2}\part{index}.png").ToArray();
         List<UnresolvedFile> files = [.. names.Select(name => Unresolved(app.NewFile(name)))];
@@ -82,7 +82,6 @@ public class BulkExcludeTests
 
         Assert.NotNull(detail);
         await app.SettleAsync();
-        app.Answer = _ => MessageBoxResult.OK;
         var excludedWrites = app.Store.Excluded.WriteCount;
         var unresolvedWrites = app.Store.Unresolved.WriteCount;
 
@@ -95,7 +94,17 @@ public class BulkExcludeTests
         Assert.Equal(files.Select(file => file.Hash).Order(), excluded.Select(entry => entry.Hash).Order());
         Assert.All(excluded, entry => Assert.Equal("フォルダビューからフォルダごと除外", entry.Reason));
         Assert.Empty(app.Store.Unresolved.Load());
-        Assert.Equal("6 件を管理対象から除外しました。", folders.Status);
+        // 戻せる操作は窓で止めず、下の帯で何を外したかを言って［戻す］を出す（点検 S6）
+        Assert.Empty(app.Notices);
+        Assert.EndsWith("の下の 6 件を管理対象から除外しました。", main.UndoNoticeText);
+        Assert.Equal("外した 6 件を戻す", main.UndoButtonText);
+
+        main.UndoCommand.Execute(null);
+        await app.SettleAsync();
+
+        Assert.Empty(app.Store.Excluded.Load());
+        Assert.Equal(files.Select(file => file.Hash).Order(), app.Store.Unresolved.Load().Select(file => file.Hash).Order());
+        Assert.False(main.HasUndoNotice);
     });
 
     [Fact]
