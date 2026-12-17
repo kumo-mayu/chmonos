@@ -113,6 +113,22 @@ internal static partial class Scenes
             await context.SettleAsync();
             return new Shot(root);
         }),
+        // 「所持の指定を外す」は「外す」なので赤（点検 S10）
+        new Scene("avatars-owned-manually", "アバターの管理：取り込んでいないアバターを所持として扱った後の「所持の指定を外す」（赤）", async context =>
+        {
+            var (avatars, root) = await OpenAvatarsAsync(context);
+            avatars.ShowListCommand.Execute(null);
+            // 名前が挙がっただけのアバター（取り込んだファイルが無い）
+            avatars.Selected = avatars.Rows.First(row => row.ItemId is not (null or OwnedAvatarId or "9900302" or "9900303"));
+            avatars.AvatarTab = AvatarsViewModel.OverviewTab;
+            await SceneContext.UntilAsync(() => avatars.ShowsOwnedToggle, "所持の切り替えが出る");
+            avatars.ToggleOwnedCommand.Execute(null);
+            await SceneContext.UntilAsync(() => avatars.OwnedButtonRemoves, "所持の指定が付く");
+
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
+
         // 押せないボタンにはフォーカスが止まらないので、理由を吹き出しでなく1行で出す（点検 S13）
         new Scene("avatars-detect-blocked", "アバターの管理：ほかの長い作業の間、検出が押せない理由を上の段の下に出した所", async context =>
         {

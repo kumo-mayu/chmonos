@@ -1228,10 +1228,22 @@
                                         所有の切り替えは、取り込んだファイルで持っていないときだけ（ユーザ判断：持っていれば「所有している」で固定）。
                                         本体を取り込んでいないアバターや、BOOTH外で入手したものを所有として扱うための逃げ道
                                     -->
-                                    <Button Content="{Binding OwnedButtonText}" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                    <!-- 「所持の指定を外す」の側だけ赤（「外す」は戻せても赤の決まり。点検 S10） -->
+                                    <Button Content="{Binding OwnedButtonText}" Margin="10,0,0,0"
                                             Command="{Binding ToggleOwnedCommand}"
                                             Visibility="{Binding ShowsOwnedToggle, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                                            ToolTip="取り込んでいないアバターも、所持として扱えます。" />
+                                            ToolTip="取り込んでいないアバターも、所持として扱えます。">
+                                        <Button.Style>
+                                            <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding OwnedButtonRemoves}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBorder}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
                                     <TextBlock DataContext="{Binding OwnedNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
                                                Margin="10,0,0,0" VerticalAlignment="Center" MaxWidth="320" />
                                 </WrapPanel>

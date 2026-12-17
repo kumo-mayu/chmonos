@@ -59,6 +59,21 @@ public class DeleteIsRedTests
         Assert.Empty(wrong);
     }
 
+    /// <summary>
+    /// 押すたびに「付ける／外す」の名前が替わる物は、名前を結び付けているので上の確かめに掛からない。
+    /// 「外す」の側だけ赤にする（点検 S10）
+    /// </summary>
+    [Theory]
+    [InlineData("AvatarsView.xaml", "Button", "Content", "{Binding OwnedButtonText}")]
+    [InlineData("ShopsView.xaml", "MenuItem", "Header", "{Binding FavoriteTip}")]
+    public void 名前が替わる付け外しは_外す側だけ赤(string view, string element, string labelAttribute, string label)
+    {
+        var document = XDocument.Load(Path.Combine(ViewsFolder(), view));
+        var target = Assert.Single(document.Descendants(), e => e.Name.LocalName == element && (string?)e.Attribute(labelAttribute) == label);
+        Assert.Contains(target.Descendants(), e => e.Name.LocalName == "DataTrigger"
+            && e.Elements().Any(setter => ((string?)setter.Attribute("Value") ?? "").Contains("DangerText")));
+    }
+
     [Theory]
     [InlineData("AvatarsView.xaml", "AvatarAliasRemove")]
     public void 赤い字の小さな削除ボタン(string view, string automationId)

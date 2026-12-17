@@ -1832,7 +1832,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                     nameof(HasSelection), nameof(SelectedName), nameof(SelectedIdText),
                     nameof(HasManualName), nameof(ResetNameTip),
                     nameof(SelectedCategoryText), nameof(SelectedCountText), nameof(Aliases),
-                    nameof(OwnedButtonText), nameof(SelectedOwnedText), nameof(SelectedSeenAsText), nameof(CanOpenItem),
+                    nameof(OwnedButtonText), nameof(OwnedButtonRemoves), nameof(SelectedOwnedText), nameof(SelectedSeenAsText), nameof(CanOpenItem),
                     nameof(SelectedCheckedText),
                     nameof(SelectedInferredBaseText), nameof(HasSelectedInferredBase),
                     nameof(SelectedBoothName), nameof(HasSelectedBoothName),
@@ -1997,6 +1997,9 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         // 検索が商品を読み終えるまでは、ファイルで持っているかが分からない。分からないうちに言い切らない
         : ItemsPending ? "所持しているか確認しています…"
         : "所持していない";
+
+    /// <summary>所持のボタンが「外す」側か。外す側だけ赤にする（「外す」は戻せても赤の決まり。点検 S10）。</summary>
+    public bool OwnedButtonRemoves => Selected?.Summary.Entry.IsOwnedManually == true;
 
     public string OwnedButtonText => Selected?.Summary.Entry.IsOwnedManually == true
         ? "所持の指定を外す"

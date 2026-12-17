@@ -166,7 +166,18 @@
                                               ToolTip="BOOTHのショップページをブラウザで開きます。アプリの外へ出ます。"
                                               ToolTipService.ShowOnDisabled="True" />
                                     <!-- カードの右上の星と同じ。星はキーボードでは止まらないので、Shift+F10 からはここで付け外しする -->
-                                    <MenuItem AutomationProperties.AutomationId="ShopCardMenu.Favorite" Header="{Binding FavoriteTip}" Command="{Binding ToggleFavoriteCommand}" />
+                                    <!-- 「外す」の側だけ赤（「外す」は戻せても赤の決まり。点検 S10） -->
+                                    <MenuItem AutomationProperties.AutomationId="ShopCardMenu.Favorite" Header="{Binding FavoriteTip}" Command="{Binding ToggleFavoriteCommand}">
+                                        <MenuItem.Style>
+                                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerText}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </MenuItem.Style>
+                                    </MenuItem>
                                 </ContextMenu>
                             </Button.ContextMenu>
                             <Button.Template>
