@@ -106,10 +106,17 @@ internal static partial class Scenes
         new Scene("avatars-notice-on-overview", "アバターの管理：欄の下の知らせが出た右の欄の「概要・改変」（見出しの名前・所有、素体・改変・メモ）", context => AvatarNoticeAsync(context, show: true, AvatarsViewModel.OverviewTab)),
         new Scene("avatars-base-notice-off", "アバターの管理：素体を見ているときの欄の下の知らせが出ていない所", context => AvatarBaseNoticeAsync(context, show: false)),
         new Scene("avatars-base-notice-on", "アバターの管理：素体を見ているときの欄の下の知らせが出た所（追加の欄・名前・商品）", context => AvatarBaseNoticeAsync(context, show: true)),
+        new Scene("avatars-status-warn", "アバターの管理：検出が途中で止まった時の文を、注意の色で上の段の下に出した所", async context =>
+        {
+            var (avatars, root) = await OpenAvatarsAsync(context);
+            avatars.StatusNotice.Warn("検出の途中で止まりました。BOOTHにつながりませんでした。　もう一度押すと続きから試します。");
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
         new Scene("avatars-status", "アバターの管理：検出の結果の長い文を、上の段の下に折り返して全部出した所", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
-            typeof(AvatarsViewModel).GetProperty(nameof(AvatarsViewModel.Status))!.SetValue(avatars,
+            avatars.StatusNotice.Show(
                 "40 件を調べ、12 件の対応アバターを更新しました / アバター43体 / 共通素体2グループ / BOOTHへの問い合わせ7回"
                 + " / 通信できなかった 3 件は次回もう一度試します / 少し待ってからもう一度押すと、残りを確かめます");
             await context.SettleAsync();

@@ -88,10 +88,10 @@
                                        VerticalAlignment="Center" Margin="12,0,0,0"
                                        Foreground="{DynamicResource TextMuted}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" VerticalAlignment="Center"
-                                   MaxWidth="420" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"
-                                   ToolTip="{Binding Status}"
-                                   Visibility="{Binding HasStatus, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
+                        <!-- 見出しの右の1行なので切る（切った文は吹き出しで全部読める：AreaNoticeText の型） -->
+                        <TextBlock DataContext="{Binding StatusNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
+                                   Height="NaN" VerticalAlignment="Center" MaxWidth="420" Margin="0,0,12,0"
+                                   Visibility="{Binding HasText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     </DockPanel>
                     <!-- 改変の画面の右側では、ここで消す（ユーザ判断：作るのはアバターの行、消すのは右のビュー） -->
                     <StackPanel Orientation="Horizontal"

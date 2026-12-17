@@ -646,7 +646,6 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private AvatarRowViewModel? _selected;
     private bool _isLoading = true;
     private bool _isDetecting;
-    private string _status = string.Empty;
     private string _query = string.Empty;
     private string _baseInput = string.Empty;
     private string _aliasInput = string.Empty;
@@ -997,19 +996,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         ? _main.LongJobBlockedNote
         : "ふつうは押さなくてかまいません。取り込むたびに自動で読み取ります。";
 
-    public string Status
-    {
-        get => _status;
-        private set
-        {
-            if (SetField(ref _status, value))
-            {
-                OnPropertyChanged(nameof(HasStatus));
-            }
-        }
-    }
+    /// <summary>画面の状態の1行。失敗は注意の色で出す（知らせの型は AreaNotice の1つ。docs/spec/ui-empty-and-errors.md）。</summary>
+    public AreaNotice StatusNotice { get; } = new();
 
-    public bool HasStatus => Status.Length > 0;
+    public string Status => StatusNotice.Text;
+
+    public bool HasStatus => StatusNotice.HasText;
 
     /// <summary>1体も見つかっていないとき。数字ではなく次にやることを出す。</summary>
     public bool IsEmpty => !IsLoading && Rows.Count == 0;
@@ -1338,7 +1330,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     }
 
     /// <summary>上の段へ出す。書き込みの共通口（WriteAsync）に出し先として渡す。画面全体の状態と、押した所ごと消える操作の結果だけが使う</summary>
-    private void ShowInHeader(string text) => Status = text;
+    private void ShowInHeader(string text) => StatusNotice.Warn(text);
 
     private AvatarBaseRowViewModel? BaseRow(string name) => Bases.FirstOrDefault(row => row.Name == name);
 
@@ -1362,7 +1354,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             return;
         }
 
-        Status = text;
+        StatusNotice.Set(text, warn);
     }
 
     /// <summary>
@@ -2290,13 +2282,13 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         }
 
         IsDetecting = true;
-        Status = "手元の説明文とタグを読んでいます…";
+        StatusNotice.Show("手元の説明文とタグを読んでいます…");
 
         try
         {
             var progress = new Progress<AvatarDetectProgress>(report =>
             {
-                Status = $"{report.Phase}　{report.Done} / {report.Total}";
+                StatusNotice.Show($"{report.Phase}　{report.Done} / {report.Total}");
                 _main.ReportLongJob($"対応アバターを検出中　{report.Phase}　{report.Done} / {report.Total}", report.Done, report.Total);
             });
 
@@ -2308,7 +2300,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 new UiCommand.DetectAvatars(progress), cancellationToken: stop.Token);
             if (outcome is CommandResult.Failed detectFailed)
             {
-                Status = detectFailed.Message;
+                StatusNotice.Warn(detectFailed.Message);
                 return;
             }
 
@@ -2350,20 +2342,20 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 parts.Add($"通信できなかった {result.Unresolved} 件は次回もう一度試します");
             }
 
-            Status = string.Join(" / ", parts);
+            StatusNotice.Show(string.Join(" / ", parts));
             await LoadAsync();
         }
         catch (OperationCanceledException)
         {
             // 中止。そこまでに書き込んだ分はそのまま残る（1件ずつ書いている）
-            Status = "検出を中止しました。そこまでに分かった分は書き込んであります。もう一度押すと続きから試します。";
+            StatusNotice.Show("検出を中止しました。そこまでに分かった分は書き込んであります。もう一度押すと続きから試します。");
             await LoadAsync();
         }
         catch (Exception exception)
         {
             // 検出は途中まで進んでいることがあり、もう一度押せば続きから走る
             Core.Diagnostics.AppLog.Error("アバターの画面：対応アバターの検出", exception);
-            Status = $"検出の途中で止まりました。{Core.Services.FailureText.Cause(exception)}　もう一度押すと続きから試します。";
+            StatusNotice.Warn($"検出の途中で止まりました。{Core.Services.FailureText.Cause(exception)}　もう一度押すと続きから試します。");
         }
         finally
         {
@@ -2662,7 +2654,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         if (await WriteAsync(new UiCommand.DeleteBase(name), "素体を削除できませんでした。", ShowInHeader) is { } result)
         {
             var updated = result is CommandResult.Counted deleted ? deleted.Count : 0;
-            Status = $"「{name}」を削除し、商品 {updated} 件を書き換えました。";
+            StatusNotice.Show($"「{name}」を削除し、商品 {updated} 件を書き換えました。");
         }
 
         // 書けなかったときも読み直す（改名と同じ）
@@ -2790,7 +2782,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 }
                 else
                 {
-                    Status = text;
+                    StatusNotice.Warn(text);
                 }
             });
     }

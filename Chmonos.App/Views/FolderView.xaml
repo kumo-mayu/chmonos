@@ -325,8 +325,9 @@
                 <!-- 状態の1行は下に置く（改変の画面と同じ理由：文が出ても一覧が動かない） -->
                 <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
                         Background="{DynamicResource Bg}" Padding="16,8"
-                        Visibility="{Binding HasStatus, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                        Visibility="{Binding StatusNotice.HasText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                    <TextBlock DataContext="{Binding StatusNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
+                               Height="NaN" Margin="0" TextTrimming="None" TextWrapping="Wrap" />
                 </Border>
 
                 <TextBlock DockPanel.Dock="Top" Text="{Binding EmptyText}" Style="{StaticResource Caption}"

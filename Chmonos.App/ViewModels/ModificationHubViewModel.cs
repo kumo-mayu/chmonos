@@ -34,7 +34,6 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private ModificationHubLevel _level;
     private string _query = string.Empty;
     private object? _detail;
-    private string _status = string.Empty;
     private bool _isLoading = true;
     private ModificationHubSelection? _pendingSelection;
     private bool _isRefreshing;
@@ -496,19 +495,12 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         _ => null,
     }) is { } selection ? selection with { RightItemId = RightItem.Page?.Item.Id } : null;
 
-    public string Status
-    {
-        get => _status;
-        private set
-        {
-            if (SetField(ref _status, value))
-            {
-                OnPropertyChanged(nameof(HasStatus));
-            }
-        }
-    }
+    /// <summary>画面の状態の1行。失敗は注意の色で出す（知らせの型は AreaNotice の1つ。docs/spec/ui-empty-and-errors.md）。</summary>
+    public AreaNotice StatusNotice { get; } = new();
 
-    public bool HasStatus => Status.Length > 0;
+    public string Status => StatusNotice.Text;
+
+    public bool HasStatus => StatusNotice.HasText;
 
     // ---- Unity Hub・VCC・ALCOM ----
 
@@ -661,8 +653,8 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
         if (modifications.Result.FailedIds.Count > 0)
         {
-            Status = $"読めなかった改変の記録が {modifications.Result.FailedIds.Count} 件あります"
-                + "。保存先のmodificationsフォルダのJSONが壊れている可能性があります。";
+            StatusNotice.Warn($"読めなかった改変の記録が {modifications.Result.FailedIds.Count} 件あります"
+                + "。保存先のmodificationsフォルダのJSONが壊れている可能性があります。");
         }
 
         _isLoading = false;
@@ -792,7 +784,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
                 }
                 else
                 {
-                    Status = "開いていた改変は、もうありません。左の一覧から選び直してください。";
+                    StatusNotice.Warn("開いていた改変は、もうありません。左の一覧から選び直してください。");
                 }
 
                 break;
@@ -803,7 +795,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
                 }
                 else
                 {
-                    Status = "開いていた「使ったもの」は、もうありません。左の一覧から選び直してください。";
+                    StatusNotice.Warn("開いていた「使ったもの」は、もうありません。左の一覧から選び直してください。");
                 }
 
                 break;
@@ -862,7 +854,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         modification.Deleted += () =>
         {
             Detail = null;
-            Status = $"改変「{modification.Record.Name}」を消しました。";
+            StatusNotice.Show($"改変「{modification.Record.Name}」を消しました。");
             RefreshRecordsAsync().Forget();
         };
 
@@ -1067,7 +1059,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         // 窓に入れる名前は今の記録から（行が持つ記録は一覧を組んだ時の物で、名前を変えた後のことがある）
         if (await _services.Modifications.LoadAsync(id) is not { } source)
         {
-            Status = "対象の改変が見つかりませんでした。";
+            StatusNotice.Warn("対象の改変が見つかりませんでした。");
             await RefreshRecordsAsync();
             return;
         }
@@ -1081,7 +1073,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
         if (result is CommandResult.Failed failed)
         {
-            Status = failed.Message;
+            StatusNotice.Warn(failed.Message);
             return;
         }
 
@@ -1118,7 +1110,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
             if (await _services.Modifications.LoadAsync(id) is not { } record)
             {
-                Status = "対象の改変が見つかりませんでした。";
+                StatusNotice.Warn("対象の改変が見つかりませんでした。");
                 await RefreshRecordsAsync();
                 return;
             }
@@ -1136,7 +1128,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             var result = await _services.Commands.ExecuteAsync(new UiCommand.ChangeModificationAvatar(id, target, model.ClearBlueprint));
             if (result is not CommandResult.ModificationAvatarChanged { Result: var changed })
             {
-                Status = (result as CommandResult.Failed)?.Message ?? "アバターを変更できませんでした。";
+                StatusNotice.Warn((result as CommandResult.Failed)?.Message ?? "アバターを変更できませんでした。");
                 return;
             }
 
@@ -1158,7 +1150,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             // 保存した検索だけ書けなかったときは、改変は変わっていることと一緒に言う
             if (changed.SavedSearchesFailed)
             {
-                Status = SavedSearchesNotMovedText;
+                StatusNotice.Warn(SavedSearchesNotMovedText);
             }
         }
         finally
@@ -1174,7 +1166,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         // 行が持つ記録は一覧を組んだ時の物なので、確認に書く写真の枚数は今の記録から数える
         if (await _services.Modifications.LoadAsync(id) is not { } record)
         {
-            Status = "対象の改変が見つかりませんでした。";
+            StatusNotice.Warn("対象の改変が見つかりませんでした。");
             await RefreshRecordsAsync();
             return;
         }
@@ -1187,7 +1179,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         var result = await _services.Commands.ExecuteAsync(new UiCommand.DeleteModification(id));
         if (result is CommandResult.Failed failed)
         {
-            Status = failed.Message;
+            StatusNotice.Warn(failed.Message);
             return;
         }
 
@@ -1197,7 +1189,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             Detail = null;
         }
 
-        Status = $"改変「{record.Name}」を消しました。";
+        StatusNotice.Show($"改変「{record.Name}」を消しました。");
         await RefreshRecordsAsync();
     }
 

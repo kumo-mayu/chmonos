@@ -399,7 +399,6 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     private FolderViewRow? _selected;
     private object? _detail;
     private string _filter = string.Empty;
-    private string _status = string.Empty;
     private bool _isLoading = true;
     private FolderRowRef? _pendingSelect;
     private int _lastResolveCount = -1;
@@ -707,19 +706,12 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     /// </summary>
     private bool IsFiltering => Filter.Trim().Length > 0 || (ShowsEntries && !(ShowManaged && ShowUnresolved));
 
-    public string Status
-    {
-        get => _status;
-        private set
-        {
-            if (SetField(ref _status, value))
-            {
-                OnPropertyChanged(nameof(HasStatus));
-            }
-        }
-    }
+    /// <summary>画面の状態の1行。失敗は注意の色で出す（知らせの型は AreaNotice の1つ。docs/spec/ui-empty-and-errors.md）。</summary>
+    public AreaNotice StatusNotice { get; } = new();
 
-    public bool HasStatus => Status.Length > 0;
+    public string Status => StatusNotice.Text;
+
+    public bool HasStatus => StatusNotice.HasText;
 
     public bool IsEmpty => Rows.Count == 0;
 
@@ -845,7 +837,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             _loadFailure = failure;
             if (!IsEmpty)
             {
-                Status = failure;
+                StatusNotice.Warn(failure);
             }
 
             OnPropertyChanged(nameof(EmptyText));
@@ -902,7 +894,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         _isLoading = false;
         if (_loadFailure is not null && Status == _loadFailure)
         {
-            Status = string.Empty;
+            StatusNotice.Clear();
         }
 
         _loadFailure = null;
@@ -1685,7 +1677,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         else if (!watch)
         {
             // 右に出ていないフォルダを右クリックでやめた。ボタンの下が無いので、左の下の1行で同じ事を言う
-            Status = $"「{LeafName(target.Path)}」の監視をやめました。取り込んだものはそのまま残ります。";
+            StatusNotice.Show($"「{LeafName(target.Path)}」の監視をやめました。取り込んだものはそのまま残ります。");
         }
     }
 
@@ -1802,7 +1794,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         // 押せない間の印や進み具合を出しても目に留まらないので付けない
         await _services.Commands.ExecuteAsync(new UiCommand.ExcludeFiles(detail.Unresolved, ExcludeSources.FolderViewText));
 
-        Status = $"{detail.Unresolved.Count} 件を管理対象から除外しました。";
+        StatusNotice.Show($"{detail.Unresolved.Count} 件を管理対象から除外しました。");
         _main.RefreshBadges();
         await LoadAsync();
         ShowDetail(_selected);

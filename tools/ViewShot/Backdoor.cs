@@ -86,7 +86,7 @@ internal static class Backdoor
 
     /// <summary>改変の詳細の上の帯の知らせの文（写真を貼った・使ったものを足した、の後に出る文）。</summary>
     public static void ShowModificationStatus(ModificationViewModel modification, string text)
-        => SetProperty(modification, nameof(ModificationViewModel.Status), text);
+        => modification.StatusNotice.Show(text);
 
     /// <summary>「プロジェクトの中を調べる」の結果の1行（調べる処理は zip の中身が要るので走らせない）。</summary>
     public static void ShowProjectFindText(ModificationViewModel modification, string text)

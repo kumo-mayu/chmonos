@@ -103,6 +103,7 @@ public class ModificationDuplicateTests
         Assert.Empty(app.ModificationNameDialogs);
         Assert.Null(hub.Detail);
         Assert.Equal("対象の改変が見つかりませんでした。", hub.Status);
+        Assert.True(hub.StatusNotice.IsWarning); // 失敗は注意の色（済んだ事と同じ灰色だと見落とす）
     });
 
     /// <summary>

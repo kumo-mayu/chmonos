@@ -287,7 +287,6 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>試験用：離れた（読み込みを取り消した）か。</summary>
     internal bool HasLeft => _leaving.IsCancellationRequested;
 
-    private string _status = string.Empty;
 
     public ModificationViewModel(
         ModificationRecord record,
@@ -1612,19 +1611,12 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     // ---- 状態表示 ----
 
-    public string Status
-    {
-        get => _status;
-        private set
-        {
-            if (SetField(ref _status, value))
-            {
-                OnPropertyChanged(nameof(HasStatus));
-            }
-        }
-    }
+    /// <summary>画面の状態の1行。失敗は注意の色で出す（知らせの型は AreaNotice の1つ。docs/spec/ui-empty-and-errors.md）。</summary>
+    public AreaNotice StatusNotice { get; } = new();
 
-    public bool HasStatus => Status.Length > 0;
+    public string Status => StatusNotice.Text;
+
+    public bool HasStatus => StatusNotice.HasText;
 
     // ---- 押した欄・ボタンの下の知らせ（上の帯の Status に全部出していて、幅420で切れていた） ----
     // 出す場所の決まりは docs/feedback/notice-placement-2026-10-03.md。行の外す・戻す・削除と写真の削除は
@@ -2053,7 +2045,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         var result = await _services.Commands.ExecuteAsync(new UiCommand.DeleteModification(Record.Id));
         if (result is CommandResult.Failed failed)
         {
-            Status = failed.Message;
+            StatusNotice.Warn(failed.Message);
             return;
         }
 

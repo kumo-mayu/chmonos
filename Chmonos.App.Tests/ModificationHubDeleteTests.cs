@@ -74,6 +74,7 @@ public class ModificationHubDeleteTests
         Assert.Contains("改変「消す改変」を削除します。", Assert.Single(asked));
         Assert.Null(hub.Detail);
         Assert.Equal("改変「消す改変」を消しました。", hub.Status);
+        Assert.False(hub.StatusNotice.IsWarning);
         Assert.Null(await app.Services.Modifications.LoadAsync(doomed.Id));
     });
 
