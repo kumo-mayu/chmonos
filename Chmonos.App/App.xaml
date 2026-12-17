@@ -469,6 +469,26 @@
         </Style>
 
         <!--
+            窓の確定ボタン。押せない間だけ、DataContext の CommitHint（押せるようになる手）を吹き出しに出す。
+            ToolTip に直接 CommitHint を束ねると押せる間も空文字の吹き出しが残りうるので、押せないときの Trigger で足す
+        -->
+        <Style x:Key="CommitButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="ToolTip" Value="{Binding CommitHint}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="PrimaryCommitButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Style.Triggers>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="ToolTip" Value="{Binding CommitHint}" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!--
             状態の札（丸い角の細長い枠。所持・未編集・取り込み中・見つからないなど）。色は意味ごとの 3 色の組（地・枠・文字）で、
             文字の色は中の TextBlock に付ける。余白は 7,1（カードの札が最も多く、ほかの画面は 6〜7,0 と割れていたので寄せた）。
             外の余白・縦の置き方は置き場ごとに要素へ書く

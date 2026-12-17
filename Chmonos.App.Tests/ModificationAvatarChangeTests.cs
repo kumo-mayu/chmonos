@@ -105,14 +105,17 @@ public class ModificationAvatarChangeTests
             Assert.True(model.KeepBlueprint);
             Assert.True(model.DropsOwnAvatarRow);
             Assert.False(model.CanCommit);
+            Assert.Equal("変更先のアバターを候補から選ぶと押せます。", model.CommitHint);
 
             model.PickAvatar("作り物のアバター");
             Assert.True(model.IsSameAvatar);
+            Assert.Equal("今のアバターと同じです。別のアバターを選ぶと押せます。", model.CommitHint);
             Assert.False(model.CanCommit);
 
             model.AvatarQuery = string.Empty;
             model.PickAvatar("作り物の別アバター");
             Assert.True(model.CanCommit);
+            Assert.Equal(string.Empty, model.CommitHint);
             model.KeepBlueprint = false;
             Assert.True(model.ClearBlueprint);
             Assert.False(model.IsReversible);

@@ -85,6 +85,7 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
             {
                 OnPropertyChanged(nameof(IsTaken));
                 OnPropertyChanged(nameof(CanCommit));
+                OnPropertyChanged(nameof(CommitHint));
             }
         }
     }
@@ -99,6 +100,11 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
 
     /// <summary>押せるか。複製先のアバターの欄を打ち直して選んでいない間は、どのアバターへ作るか決まらないので押せない。</summary>
     public bool CanCommit => _name.Trim().Length > 0 && HasAvatar;
+
+    /// <summary>押せないときの理由（確定ボタンの吹き出し）。名前を先に言い、次に複製先のアバター。押せるときは空。</summary>
+    public string CommitHint => CanCommit
+        ? string.Empty
+        : _name.Trim().Length == 0 ? "改変の名前を入れると押せます。" : "複製先のアバターを候補から選ぶと押せます。";
 
     /// <summary>複製先のアバターの候補。複製の窓だけが持つ（作る窓はアバターを押した所から開くので選ばせない）。</summary>
     public AvatarChoices? Avatars { get; }
@@ -179,6 +185,7 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
         OnPropertyChanged(nameof(ChangedAvatarItemId));
         OnPropertyChanged(nameof(IsTaken));
         OnPropertyChanged(nameof(CanCommit));
+        OnPropertyChanged(nameof(CommitHint));
     }
 
     /// <summary>

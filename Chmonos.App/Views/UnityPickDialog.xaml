@@ -90,7 +90,7 @@
         </ListBox>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="{x:Static vm:UnityPickDialogViewModel.OkText}" IsDefault="True" Padding="12,3,12,3"
+            <Button Content="{x:Static vm:UnityPickDialogViewModel.OkText}" IsDefault="True" Style="{StaticResource CommitButton}" Padding="12,3,12,3"
                     IsEnabled="{Binding CanPick}" AutomationProperties.AutomationId="UnityPickOk" Click="OnOk" />
             <Button Content="キャンセル" IsCancel="True" Margin="8,0,0,0" Padding="12,3,12,3" />
         </StackPanel>

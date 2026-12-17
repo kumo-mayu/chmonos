@@ -55,7 +55,7 @@
                    TextAlignment="Right" Margin="0,14,0,0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-            <Button Content="探す" Style="{StaticResource PrimaryButton}" IsDefault="True"
+            <Button Content="探す" Style="{StaticResource PrimaryCommitButton}" IsDefault="True"
                     AutomationProperties.AutomationId="MissingSearchStart"
                     IsEnabled="{Binding CanSearch}" Click="OnSearch" />
             <Button Content="キャンセル" Margin="8,0,0,0" IsCancel="True" Click="OnCancel" />
