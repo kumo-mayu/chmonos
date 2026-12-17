@@ -1,164 +1,163 @@
 ---
 name: ui-check
-description: Chmonos の画面を確かめる（写しの保存先で起動し、UI Automation で操作し、PrintWindow で撮って見て、本番が変わっていないかを照らす）。画面・レイアウト・文言を直したあと、ユーザに「確かめて」「起動して」「〇〇のデータで見れますか」と言われたとき、画面の不具合を調べるときに使う。
+description: Chmonos の UI を検証する（サンドボックスで起動し、UI Automation で操作し、PrintWindow でスクリーンショットを撮って確認し、本番データが変更されていないことを検証する）。画面・レイアウト・文言を修正したあと、ユーザから「確かめて」「起動して」「〇〇のデータで見れますか」と依頼されたとき、UI 不具合を調査するときに使う。
 ---
 
-# 画面の確かめ
+# UI 検証
 
-**UI Automation は「要素があるか」しか答えない。「どこにあるか」は答えない。**レイアウトを壊しても気付けないので、**必ず画像で見る**。
+**UI Automation は「要素が存在するか」しか返さない。「どこに描画されているか」は分からない。**レイアウト崩れを見落とさないよう、**必ずスクリーンショット画像で確認する**。
 
-## 窓を出さずに描く（見た目だけを確かめるときは、まずこちら）
+## ヘッドレス描画ツール（見た目のみの検証はまず ViewShot を使う）
 
-`tools/ViewShot` は、アプリを起動せずに、画面や部品を作り物のデータで組んで PNG に描く。窓を出さないので画面を占有せず、何本でも並べて走らせられる。
-アプリと同じ XAML・色の表・ViewModel で描く（保存先は回ごとの作業用フォルダ、通信は止めてある。本番にも BOOTH にも触れない）。
+`tools/ViewShot` はアプリを起動せず、画面やコントロールをフィクスチャデータで構築して PNG にレンダリングする。ウィンドウを出さないため画面を占有せず、並列実行できる。
+アプリ本体と同一の XAML・リソースディクショナリ・ViewModel で描画する（保存先は実行ごとの一時フォルダ、外部通信は無効。本番データにも BOOTH にも触れない）。
 
-| 確かめたいこと | 使う物 |
+| 検証したい内容 | 使うツール |
 |---|---|
-| 並び・折り返し・色・札・文言の入り方・明るい色と暗い色・幅や倍率を変えたとき | **この台**（1場面 2〜4秒。18場面×明暗で約15秒） |
-| 見た目を変えない直し（名前を足す・作りを替える）で、本当に変わっていないこと | **この台の `diff`**（直す前と後に描いて比べる） |
-| 押したときの動き・画面の移り方・入力・速さ・実際のデータでの見え方 | アプリを起動（下の「流れ」） |
+| 配置・折り返し・配色・バッジ・文言の収まり・ライト/ダークテーマ・幅や拡大率の変化 | **ViewShot**（1 シーン 2〜4 秒。18 シーン×明暗で約 15 秒） |
+| 見た目を変えない変更（AutomationId 追加・リファクタリング）でリグレッションが無いこと | **ViewShot の `diff`**（変更前後を描画してピクセル比較） |
+| クリック時の挙動・画面遷移・入力・パフォーマンス・実データでの表示 | アプリを起動（下の「基本フロー」） |
 
 ```powershell
-dotnet run --project tools/ViewShot -- list                                   # 場面の一覧
-dotnet run --project tools/ViewShot -- shot resolve-broken-zip --theme both    # 1場面を明るい色と暗い色で
-dotnet run --project tools/ViewShot -- shot item-files-states --width 1280,1440,1600   # 幅を変えて
-dotnet run --project tools/ViewShot -- shot search-cards --scale 1,1.5 --zoom 125      # Windows の拡大率と、設定の「表示の大きさ」
-dotnet run --project tools/ViewShot -- shot --all --theme both --out $env:TEMP\chmonos-shots\before   # 全部
+dotnet run --project tools/ViewShot -- list                                   # シーン一覧
+dotnet run --project tools/ViewShot -- shot resolve-broken-zip --theme both    # 1 シーンをライト/ダーク両方で撮影
+dotnet run --project tools/ViewShot -- shot item-files-states --width 1280,1440,1600   # 幅を変えて撮影
+dotnet run --project tools/ViewShot -- shot search-cards --scale 1,1.5 --zoom 125      # Windows DPI スケールと設定の「表示の大きさ」
+dotnet run --project tools/ViewShot -- shot --all --theme both --out $env:TEMP\chmonos-shots\before   # 全シーン
 dotnet run --project tools/ViewShot -- diff $env:TEMP\chmonos-shots\before $env:TEMP\chmonos-shots\after --out $env:TEMP\chmonos-shots\diff
 ```
 
-- **全部をまとめて見て回る・人に渡す**：`dotnet run --project tools/ViewShot -- catalog [--out <空のフォルダ>] [--only 名前の頭,…]`。
-  全場面を明・暗（一部は幅 900 も）で撮り、画面ごとのフォルダ・`index.html`（縮小・押すと原寸・明暗の切り替え・名前で絞る）・`summary.txt` を作って zip にする。
-  失敗しても止めずに索引へ印を付け、最後に枚数・時間の内訳・失敗・zip の大きさを出す（2026-10-05 夜：329場面・718枚・12本ずつで約3分・zip 約89MB）。どの画面のどの状態をどの場面が撮るかは `docs/dev/ui-shots.md`
-- **実際に使う姿で全体を見る（配る前など）**：`dotnet run --project tools/ViewShot -- tour`。窓の大きさ5つ×明暗×データの量（空・24件・277件）×流した位置で窓全体を撮り、
-  画面ごとに横に並べた索引を作る（写し `showcase`・`tour-dense` が要る。[sandboxes.md](sandboxes.md)）。場面と軸は `docs/dev/ui-shots.md`「通しで見る」。
-  台で描けない吹き出し・メニュー・プルダウンを画面ごとに通しで撮るのは `scripts/popups-tour.ps1`（起動したアプリで。マウスが動く）
-- **画面を1つ直したら、全部を撮り直さない**：`catalog --changed --from <前の回の置き場>`。触ったファイルに関わる画面の場面だけ撮り、残りは前の回の画像を写して索引を作り直す。
-  選ばれる場面は `--changed --dry` で出る。前の回と比べるのは `diff <前の回の置き場> <今回の置き場>`（画面ごとのフォルダごと比べる）
-- 画像は既定で `%TEMP%\chmonos-shots\view\<場面>-<light|dark>[-w幅][-s倍率][-z大きさ].png`。結果の行にパスが出るので Read で見る
-- 場面は「見たい所」で切り出して出す（窓全体は重い）。全体は `--full`、範囲を決めるなら `--crop x,y,幅,高さ`（DIP）
-- `diff` は違う画素の数・違う所の範囲・色の差の最大を言い、`--out` に前・後・違う所（赤）を並べた画像を書く。同じなら終了コード 0。
-  台の描画は同じ入力なら画素まで同じになる（2回描いて34枚とも一致）ので、1画素でも違えば見た目が変わっている
-- **名前・型・押せるかの直し（見た目が変わらない物）は `peers <場面>`**：読み上げ・自動操作の窓口の木を文字で書き出す。直す前と後で書き出して、文字の差で比べる
-  （行は「型（部品の型）「名前」 #ID [押す・切り替え…]」。画面の外・隠している部品には印が付く。メニューや吹き出しは出ない）
-- 名前に `first-frame` の付く場面は、最初の配置だけで描いた1コマ（後から足す物を待たない。絵は灰色のまま）。色・幅の組み合わせは回せない
-- アプリを開いたままのとき（実行ファイルが掴まれてビルドが落ちる）は、脇へビルドして使う：
+- **全シーンを一覧確認・共有する**：`dotnet run --project tools/ViewShot -- catalog [--out <空フォルダ>] [--only プレフィックス,…]`。
+  全シーンをライト/ダーク（一部は幅 900 も）でレンダリングし、画面別フォルダ・`index.html`（サムネイル・クリック原寸・テーマ切替・名前フィルタ）・`summary.txt` を生成して zip 化する。
+  失敗しても中断せずインデックスに記録し、最後に枚数・所要時間内訳・失敗数・zip サイズを出力する（2026-10-05 時点：329 シーン・718 枚・12 並列で約 3 分・zip 約 89MB）。画面・状態とシーンの対応は `docs/dev/ui-shots.md`
+- **実運用に近い全体確認（リリース前など）**：`dotnet run --project tools/ViewShot -- tour`。ウィンドウサイズ 5 種×明暗×データ量（空・24 件・277 件）×スクロール位置でウィンドウ全体を撮影し、
+  画面ごとに横並びのインデックスを生成する（サンドボックス `showcase`・`tour-dense` が必要。[sandboxes.md](sandboxes.md)）。シーンと軸は `docs/dev/ui-shots.md`「通しで見る」。
+  ViewShot で描画できないツールチップ・メニュー・プルダウンを画面別に通し撮影するのは `scripts/popups-tour.ps1`（実アプリ起動・マウス操作あり）
+- **1 画面のみ修正したときは全撮り直ししない**：`catalog --changed --from <前回出力先>`。変更ファイルに関係する画面のシーンだけ再撮影し、残りは前回画像をコピーしてインデックスを再構築する。
+  対象シーン確認は `--changed --dry`。前回比較は `diff <前回出力先> <今回出力先>`（画面別フォルダごと比較）
+- 出力先はデフォルトで `%TEMP%\chmonos-shots\view\<シーン>-<light|dark>[-w幅][-s倍率][-z大きさ].png`。出力行のパスを `Read` で確認する
+- 各シーンは対象領域でクロップ出力される（ウィンドウ全体は重い）。全体撮影は `--full`、任意範囲は `--crop x,y,幅,高さ`（DIP）
+- `diff` は差分ピクセル数・差分領域・最大色差を出力し、`--out` に前・後・差分（赤）を並べた画像を出力する。完全一致なら終了コード 0。
+  ViewShot は同一入力で決定論的に同一ピクセルを出力するため（2 回実行で 34 枚すべて一致）、1 ピクセルでも違えば見た目が変わっている
+- **AutomationId・ControlType・有効状態の修正（見た目不変）は `peers <シーン>`**：UI Automation ツリーをテキスト出力する。変更前後で出力してテキスト diff で検証する
+  （形式：「ControlType（コントロール型）「Name」 #AutomationId [パターン…]」。画面外・非表示要素にはフラグが付く。メニューやツールチップは出力されない）
+- 名前に `first-frame` を含むシーンは、初回レイアウトのみで描画した 1 フレーム（非同期・遅延ロードを待たない。画像はプレースホルダのグレーのまま）。テーマ・幅の組み合わせ指定は不可
+- アプリ起動中で実行ファイルがロックされてビルドできない場合は、別ディレクトリへビルドして実行する：
   `dotnet build tools/ViewShot -o <作業用フォルダ>\viewshot` → `<作業用フォルダ>\viewshot\ViewShot.exe shot …`
-- 結果に「知らせの窓が出ようとした」「アプリのログに n 行」「落ち着かなかった」「見たい所が見つからなかった」が出たら、場面が思った状態になっていない
+- 結果に「知らせの窓が出ようとした」「アプリのログに n 行」「落ち着かなかった」「見たい所が見つからなかった」が出た場合、シーンが期待状態になっていない
 
-**場面を足す**：`tools/ViewShot/Scenes.*.cs` に書いて登録する（書き方は `Scenes.cs` の冒頭）。作り物のデータ（`Fake`）を保存先に書き、
-`context.StartAsync()` で ViewModel を組み、目当ての画面へ移って、ViewModel の値で状態を作る。外から作れない状態（取り込みの結果・一時展開の進み具合）は
-`Backdoor.cs` に入れ方を足す。直す画面に場面が無ければ、直す前に場面を足す（次に同じ所を直す人も使える）。
-候補付きの欄（`SuggestBox`）にフォーカスが入ったまま候補の小窓が開いていると、撮り終えた後に道具が終わらない（窓を閉じるときにマウスの掴みを放す所で WPF の後始末が固まる。2026-11-09 の `search-profile`）。撮る前に `Keyboard.ClearFocus()` で閉じる
+**シーンの追加**：`tools/ViewShot/Scenes.*.cs` に記述して登録する（書き方は `Scenes.cs` 冒頭）。フィクスチャデータ（`Fake`）を保存先に書き込み、
+`context.StartAsync()` で ViewModel を構築して対象画面へ遷移し、ViewModel プロパティで状態を作る。外部から作れない状態（取り込み結果・一時展開の進捗など）は
+`Backdoor.cs` に注入メソッドを追加する。修正対象画面にシーンが無い場合は、修正前にシーンを追加しておく（次回以降の修正でも再利用できる）。
+`SuggestBox` にフォーカスが残ったまま候補ポップアップが開いていると、撮影完了後にプロセスが終了しない（ウィンドウクローズ時のマウスキャプチャ解放で WPF がハングする。2026-11-09 `search-profile`）。撮影前に `Keyboard.ClearFocus()` で閉じること。
 
-**この台で確かめられない物**（アプリを起動して確かめる）：
+**ViewShot で検証できない項目**（実アプリを起動して検証する）：
 
-- 動く物・押して出る物：乗せたときの色と吹き出し・右クリックやプルダウンのメニュー（別の窓に出る）・アニメーション・長さの無い進み具合の棒・フォーカスの枠と Tab の動き・ドラッグ
-- Windows が描く物：窓の題の帯と枠・ファイルやフォルダを選ぶ窓。起動の瞬間（白い地）も対象外
-- 一覧を流している最中の様子（ちらつき・遅れて出る絵）。流した先の並びは、場面で送る位置を決めれば描ける
-- 文字の縁：台はグレースケールで縁をぼかす。実際の画面は ClearType なので、字の太さの印象が少し違う
-- この PC の物を読む所：改変の画面の「Unityプロジェクト」の段（Unity Hub の一覧）・Unity／VCC／ALCOM のボタン（入っているかで変わる）。
-  日付から決まる所（カレンダーの「今日」）は、日が変わると `diff` に出る
-- 主の窓を祖先に探す結び付きと `Window.GetWindow` に頼る所は効かない（中身を窓から外して描くため）。
-  今は1か所：ナビを畳んだときの項目の見た目（名前は幅で切れて見えないが、件数の点が出ない）
-- 絵は裏で読む。台は「描いた画像が0.4秒変わらなくなるまで」待つので、待ちきれない物は無いはずだが、絵が灰色のままなら「落ち着かなかった」が出ていないかを見る
+- インタラクション・別ウィンドウ要素：ホバー色とツールチップ・コンテキストメニューやプルダウン（別ポップアップウィンドウ）・アニメーション・不確定プログレスバー・フォーカス枠と Tab 移動・ドラッグ
+- OS 描画要素：ウィンドウタイトルバーと枠・OS のファイル／フォルダ選択ダイアログ・起動直後の白いフレーム
+- スクロール中の挙動（ちらつき・サムネイル遅延描画）。スクロール後の静的レイアウトはシーンでスクロール位置を指定すれば描画可能
+- フォントレンダリング：ViewShot はグレースケールアンチエイリアス。実画面は ClearType のため字の太さの印象が若干異なる
+- ローカル環境依存箇所：改変画面の「Unityプロジェクト」セクション（Unity Hub 一覧）・Unity／VCC／ALCOM ボタン（インストール状況に依存）。
+  現在日付依存箇所（カレンダーの「今日」）は日付が変わると `diff` に出る
+- メインウィンドウを祖先に辿るバインディング（`RelativeSource FindAncestor`）や `Window.GetWindow` 依存箇所（コンテンツをウィンドウから切り離して描画するため無効）。
+  現状 1 箇所：ナビ折りたたみ時の項目表示（名前は幅で切れるが件数バッジが出ない）
+- 画像はバックグラウンドでデコードされる。ViewShot は「描画画像が 0.4 秒変化しなくなるまで」待つため通常は完了するが、画像がグレーのままなら「落ち着かなかった」警告が出ていないか確認する
 
-## 始める前に読むのはここまで
+## 基本フロー（実アプリ起動）
 
-確かめの時間の多くは、確かめそのものではなく準備と手探りに消えていた（2026-09-30 は1日で4〜5時間）。
-**台本を作業用フォルダに書き直す前に、下の部品を探す。**無ければ `scripts/` に足す（作業用フォルダに置くと、次の人がまた書く）。
+検証時間の多くは準備や手探りに費やされていた（2026-09-30 は 1 日で 4〜5 時間）。
+**scratchpad にスクリプトを書き直す前に、既存のヘルパー関数を探す。**不足があれば `scripts/` に追加する（scratchpad に置くと再利用されない）。
 
 ```powershell
-. "D:\work\ClaudeCode\chmonos\.claude\skills\ui-check\scripts\ui-kit.ps1"   # 起動・探す・押す・待つ・撮る・足跡・写し
-. "D:\work\ClaudeCode\chmonos\.claude\skills\ui-check\scripts\ui-ops.ps1"   # 商品を開く・取り込む・結果を読む・色・連続で撮る
-Use-ChmonosStore tagcheck        # このシェルの相手（シェルは呼び出しごとに新しくなるので、毎回）
+. "D:\work\ClaudeCode\chmonos\.claude\skills\ui-check\scripts\ui-kit.ps1"   # 起動・検索・操作・待機・撮影・トレース・サンドボックス
+. "D:\work\ClaudeCode\chmonos\.claude\skills\ui-check\scripts\ui-ops.ps1"   # 商品を開く・取り込み・結果読取・テーマ・連続撮影
+Use-ChmonosStore tagcheck        # 操作対象のサンドボックスを指定（シェルは毎回新規のため都度実行）
 ```
 
-1. ビルド（`dotnet build`）。自分のアプリが実行ファイルを掴んでいたら、先に `Stop-ChmonosApp`。
-   ユーザが「画面はまだ使わないで」と言っていたら、閉じずに脇へビルドして `Start-ChmonosApp -Exe` で起動する
+1. ビルド（`dotnet build`）。確認用アプリが実行ファイルをロックしていれば先に `Stop-ChmonosApp`。
+   ユーザが「画面はまだ使わないで」と言っている場合は、閉じずに別ディレクトリへビルドして `Start-ChmonosApp -Exe` で起動する
    （`dotnet build Chmonos.App -o <作業用フォルダ>\buildcheck`）。
 2. `Save-ProductionBaseline`
-3. 写しを選ぶ（[sandboxes.md](sandboxes.md)）。書き込む確かめなら、先に `Backup-ChmonosSandbox -Store <写し>`。
-4. `Start-ChmonosApp -Store <写し>`（本番・`D:\storage\chmonos`・friendtest は断る）
-5. 操作は **AutomationId で**（`Invoke-ChmonosById`・`Set-ChmonosToggleById`・`Invoke-ChmonosMenuById`。画面に出ている ID は `Get-ChmonosIds`）。
-   ID の無い物だけ名前で（`Invoke-ChmonosByName`）。まとまった操作は `Open-ChmonosItem`・`Invoke-ChmonosImport`。待つのは `Wait-*`（固定の `Start-Sleep` を並べない）。
-   文言が出たかは足跡（`Get-ChmonosTrace`）で確かめる。撮るのは並び・色・大きさを見るときだけ。
-6. `Save-ChmonosShot`（`-Region` か `Save-ChmonosShotAround` で見たい所だけ）→ Read で見る。同じ状態を撮り直さない。
-7. `Stop-ChmonosApp` → `Restore-ChmonosSandbox -Store <写し> -Done` → `Test-ProductionUntouched`。結果を報告に書く（「本番は変わっていない」まで）。
-8. 画面を直したときは、その画面の写しでもう一度起動し、開いたまま渡す。見て決めてほしいことを聞くときも、開いた状態で聞く。
+3. サンドボックスを選ぶ（[sandboxes.md](sandboxes.md)）。書き込みを伴う検証なら先に `Backup-ChmonosSandbox -Store <サンドボックス>`。
+4. `Start-ChmonosApp -Store <サンドボックス>`（本番・`D:\storage\chmonos`・`friendtest` は拒否される）
+5. 操作は **AutomationId 優先**（`Invoke-ChmonosById`・`Set-ChmonosToggleById`・`Invoke-ChmonosMenuById`。画面内の ID 一覧は `Get-ChmonosIds`）。
+   ID が無い要素のみ Name で操作（`Invoke-ChmonosByName`）。複合操作は `Open-ChmonosItem`・`Invoke-ChmonosImport`。待機は `Wait-*`（固定の `Start-Sleep` を並べない）。
+   文言表示の確認はトレースログ（`Get-ChmonosTrace`）で行う。スクリーンショットは配置・配色・サイズ確認のみ。
+6. `Save-ChmonosShot`（`-Region` または `Save-ChmonosShotAround` で対象領域のみ）→ `Read` で目視確認。同一状態を再撮影しない。
+7. `Stop-ChmonosApp` → `Restore-ChmonosSandbox -Store <サンドボックス> -Done` → `Test-ProductionUntouched`。結果を報告に記載する（「本番データは変更されていない」まで）。
+8. UI を修正した場合は、該当画面用のサンドボックスで再起動し、開いたまま引き渡す。画面を見て判断を仰ぐ質問の際も開いた状態で聞く。
 
-続けて何枚も撮るときは、手順を1本のスクリプト（作業用フォルダの自分の名前のフォルダ）にして1回で流す。
-書く前に `docs/dev/powershell.md`（黙って別の物が動く落とし穴）。
+複数枚を連続撮影する場合は、手順を 1 本のスクリプト（scratchpad の自分専用フォルダ）にまとめて 1 回で実行する。
+書く前に `docs/dev/powershell.md` を確認する（サイレントに別挙動になる落とし穴対策）。
 
-## 部品の置き場
+## リファレンス一覧
 
-| 何をしたいか | どこ |
+| 目的 | 参照先 |
 |---|---|
-| 関数の一覧と引数・並行で使えるか | [tools.md](tools.md) |
-| どの写しを使うか・写しを台本から作る・作り物のファイル | [sandboxes.md](sandboxes.md) |
-| UI Automation で見つからない・押せない・実入力を使う・Unity | [pitfalls.md](pitfalls.md) |
-| 速さ・固まり・メモリ | `perf-measure` スキル（`perf-kit.ps1`） |
+| ヘルパー関数一覧・引数・並列可否 | [tools.md](tools.md) |
+| サンドボックス選定・レシピ生成・フィクスチャファイル | [sandboxes.md](sandboxes.md) |
+| UIA で見つからない／押せない・実入力・Unity 連携 | [pitfalls.md](pitfalls.md) |
+| 速度・UI フリーズ・メモリ計測 | `perf-measure` スキル（`perf-kit.ps1`） |
 
-よく使う物だけ：
+よく使う関数：
 
-| したいこと | 関数 |
+| やりたいこと | 関数 |
 |---|---|
-| この画面で何を ID で探せるか | `Get-ChmonosIds`（ID・型・名前・個数） |
-| ID の部品を押す／開閉を決まった状態にする／文を読む | `Invoke-ChmonosById -Id ItemCardFavorite -Like '商品名*'` ／ `Set-ChmonosToggleById -Id ItemFilesToggle` ／ `Get-ChmonosTextById SearchResultSummary` |
-| メニューの項目を押す | `Invoke-ChmonosMenuById -Menu ItemFileOpenMenu -MenuLike 'a.zip*' -Item ItemFileOpenMenu.Unpack` |
-| 商品ページを開く | `Open-ChmonosItem -Id 90000003`（検索に `id:` を入れてカードを押す） |
-| フォルダを取り込んで、終わるまで待ち、結果を読む | `Invoke-ChmonosImport -Path <フォルダ>`（戻りの `Lines`・`Trace`） |
-| 小窓のボタンを押す | `Close-ChmonosDialog -Button 'いいえ' -Like '監視*'`（戻りが「閉じた:」で始まるかを見る） |
-| 表示の色を変えて起動する／戻す | `Set-ChmonosTheme -Store x -Theme dark` ／ `Restore-ChmonosTheme -Store x` |
-| 検索の条件を足す | `Add-ChmonosSearchCondition -Kind BrokenZip`（足した条件の部品は `SearchModule.BrokenZip.*`） |
-| 起動の瞬間の白いコマを数える | `Measure-ChmonosLaunch -Store x -Theme dark` |
-| 大きな zip・件数の多い zip・壊れた zip・読めないフォルダを作る | `fixtures.ps1`（`New-ChmonosFixtureZip` ほか） |
-| 写しを控えて、終わったら戻す | `Backup-ChmonosSandbox` ／ `Restore-ChmonosSandbox` |
-| 写しを作り物のデータで作る | `New-ChmonosSandbox -Name x -Recipe movecheck` |
-| 前の起動の足跡を読む | `Get-ChmonosTrace -Saved <写しの名前>`（起動のたびに控えへ移る） |
+| 現在の画面の AutomationId 一覧 | `Get-ChmonosIds`（ID・ControlType・Name・件数） |
+| ID でクリック／トグルを明示状態に／テキスト取得 | `Invoke-ChmonosById -Id ItemCardFavorite -Like '商品名*'` ／ `Set-ChmonosToggleById -Id ItemFilesToggle` ／ `Get-ChmonosTextById SearchResultSummary` |
+| メニュー項目をクリック | `Invoke-ChmonosMenuById -Menu ItemFileOpenMenu -MenuLike 'a.zip*' -Item ItemFileOpenMenu.Unpack` |
+| 商品ページを開く | `Open-ChmonosItem -Id 90000003`（検索欄に `id:` を入力してカードを押下） |
+| フォルダを取り込み完了まで待機し結果取得 | `Invoke-ChmonosImport -Path <フォルダ>`（戻り値の `Lines`・`Trace`） |
+| ダイアログのボタンを押す | `Close-ChmonosDialog -Button 'いいえ' -Like '監視*'`（戻り値が「閉じた:」で始まるか確認） |
+| テーマを変更して起動／元に戻す | `Set-ChmonosTheme -Store x -Theme dark` ／ `Restore-ChmonosTheme -Store x` |
+| 検索フィルタ条件を追加 | `Add-ChmonosSearchCondition -Kind BrokenZip`（追加された要素は `SearchModule.BrokenZip.*`） |
+| 起動直後の白いフレーム数を計測 | `Measure-ChmonosLaunch -Store x -Theme dark` |
+| 大容量／多ファイル／破損 zip・読取不可フォルダ生成 | `fixtures.ps1`（`New-ChmonosFixtureZip` 等） |
+| サンドボックスのバックアップ・復元 | `Backup-ChmonosSandbox` ／ `Restore-ChmonosSandbox` |
+| レシピからサンドボックス生成 | `New-ChmonosSandbox -Name x -Recipe movecheck` |
+| 前回起動のトレースログを読む | `Get-ChmonosTrace -Saved <サンドボックス名>`（起動のたびに履歴へ退避される） |
 
-## 守ること
+## 禁止事項・制約
 
-- **本番・`D:\storage\chmonos`（ユーザが普段開く保存先）・friendtest を開かない・書かない。**ユーザが自分で開いたアプリ（環境変数なしの起動＝`location.json` が指す `D:\storage\chmonos`）はユーザの物。この道具では閉じない・操作しない。
-- **実入力（`mouse_event`）は、使う前にユーザへ告げる。**UI Automation で届かない所だけ（[pitfalls.md](pitfalls.md)）。
-- **写しに残した変更は、戻すか報告に書く。**`Backup-ChmonosSandbox` → `Restore-ChmonosSandbox` を使えば、戻したことと一致が確かめられる。
-- **友人のデータの写しの画像・名前・ID を、どこへも送らない・文書やコミットに書かない。**数と傾向だけ書く（CLAUDE.md「友人のデータは第三者のもの」）。
-  撮った物は `%TEMP%\chmonos-shots` に置き、リポジトリに入れない。
-- **Unity を実際に動かすのは、ユーザが「試して」と言ったときだけ。**報告には「Unity での確かめは未（言われたら行う）」と書く。
-- **写しで起動しても BOOTH へ問い合わせる**（起動時の裏の作業：期限の来た商品・残りの画像）。何度も起動し直す確かめでは、
-  裏の取得を切った写しを使う（[sandboxes.md](sandboxes.md) の「裏の取得」の列。台本から作った写しは切ってある）。
-  新しいバージョンの確認も1日1回 GitHub へ聞く。設定の「APIを使う」がオンの写しでは、外から使う API が `127.0.0.1` で待ち受ける（受けるだけで BOOTH へは問い合わせない。`docs/spec/local-api.md`）。
+- **本番・`D:\storage\chmonos`（ユーザ普段使いの保存先）・`friendtest` を開かない・書き換えない。**ユーザ自身が起動したアプリ（環境変数なし＝`location.json` が指す `D:\storage\chmonos`）はユーザのもの。スクリプトで終了・操作しない。
+- **実入力（`mouse_event`）は実行前にユーザへ通知する。**UI Automation で操作できない箇所のみ（[pitfalls.md](pitfalls.md)）。
+- **サンドボックスへの変更は復元するか報告に記載する。**`Backup-ChmonosSandbox` → `Restore-ChmonosSandbox` を使えば復元と一致検証ができる。
+- **友人データサンドボックスのスクリーンショット・商品名・ID を外部送信しない・ドキュメントやコミットに書かない。**件数と傾向のみ記載する（`CLAUDE.md`「友人のデータは第三者のもの」）。
+  スクリーンショットは `%TEMP%\chmonos-shots` に保存し、リポジトリに入れない。
+- **Unity を実際に動かす検証は、ユーザが「試して」と明示したときのみ。**報告には「Unity 実機検証は未実施（指示があれば実施）」と記載する。
+- **サンドボックス起動でも BOOTH へ通信し得る**（起動時バックグラウンド処理：期限切れ商品・残り画像）。繰り返し再起動する検証では、
+  バックグラウンド取得をオフにしたサンドボックスを使う（[sandboxes.md](sandboxes.md) の「バックグラウンド取得」列。レシピ生成サンドボックスはオフ）。
+  新バージョン確認も 1 日 1 回 GitHub へ通信する。設定の「APIを使う」がオンのサンドボックスでは、ローカル API が `127.0.0.1` で待ち受ける（受信のみで BOOTH へは通信しない。`docs/spec/local-api.md`）。
 
-## 並行で確かめるとき
+## 並列で検証するとき
 
-アプリの二重起動の止め方は**保存先ごと**（`<保存先>\app.lock`）なので、**写しが違えば同時に何本でも起動できる**。
-道具も、起動したアプリを写しごとに控える（`%TEMP%\chmonos-ui-check\<写し>.json`）。決まりは4つ。
+二重起動排他は**保存先ごと**（`<保存先>\app.lock`）のため、**サンドボックスが異なれば同時に複数インスタンスを起動できる**。
+スクリプト側も起動インスタンスをサンドボックスごとに管理する（`%TEMP%\chmonos-ui-check\<サンドボックス>.json`）。ルールは 4 つ：
 
-1. **道具を読み込んだら `Use-ChmonosStore <自分の写し>`。**複数開いていて相手を決めていないと、部品は断る
-   （黙って最後の物を相手にすると、別の担当のアプリを操作する・閉じる）。1本しか開いていなければ、決めなくても前と同じに動く。
-2. **同じ写しを2人で使わない。**写しが足りなければ、台本か `-From` で自分の写しを作る。
-3. **BOOTH への問い合わせは、アプリを何本開いても合わせて1本ずつ・1.5秒以上**（門の入っていない古いビルドが1本でも混ざると破る。道具が見ているのは、この道具で起動したアプリだけ）。
-   - 並行で起動できるのは、裏の取得を切った写し（`resumeFetchInBackground: false`・`startImportOnLaunch` が入っていない）だけ。`Start-ChmonosApp` が見て、切れていなければ断る。
-   - 並行の間は、BOOTH へ問い合わせる操作をしない：手掛かり（ダウンロード元の記録・zip の中の URL）の付いたファイルの取り込み・商品の取り直し・
-     未確定の自動検索・ショップの画像・「足りない情報を取得」・対応アバターの検出。**要る確かめは、ほかのアプリが閉じているときに1本だけで行う。**
-   - 道具が見ているのは、この道具で起動したアプリだけ。ユーザが自分で開いているアプリの通信は数えていない。
-   - **アプリの側の門は PC で1つ**（`BoothMachineGate`・`docs/spec/background-and-network.md`）。門の入ったビルドどうしなら、
-     何本開いても合わせて1本ずつ・1.5秒以上で出る（ユーザが自分で開いているアプリ・評価台も同じ門）。それでも道具は上の2つの守りを掛けたまま（並行の起動を断る）。
-     **緩めるかは統合の側が決める。**緩めるまでは上のとおりに使う。緩めるときに見ること：
-     - 並べるアプリが全部、門の入ったビルドか。古いビルド（2026-09-30 より前に作った別の作業フォルダの exe）は門に入らないので、1本でも混ざると破る。
-     - 問い合わせの数は減らない。裏の取得を切っていない写しを並べると、起動のたびに写しの数だけ⑦（期限の取り直し）が BOOTH へ行く。間は守るが、量は増える。
-     - 2本が問い合わせていると、1本あたりは倍の時間がかかる（1本ずつ交互）。取り込みの速さ・「残り時間」の確かめは、今までどおり1本だけで行う。
-   - **一時展開の置き場所は保存先ごと。**写しのアプリを起動・終了しても、別の写しのアプリが「一時的に展開して開く」で開いた物は消えない。
-4. **実入力と、画面から直に撮る部品は1人ずつ。**マウス・前面の窓・画面の絵は PC に1つしか無い。
-   ほかのアプリが開いている間は、`Lock-ChmonosScreen`（既定 10 分）で画面を取った人だけが使える。終わったら `Unlock-ChmonosScreen`。
+1. **スクリプト読み込み後に `Use-ChmonosStore <自分のサンドボックス>` を実行する。**複数インスタンス起動中に未指定だと関数はエラーを返す
+   （暗黙に最後のインスタンスを対象にすると、別エージェントのアプリを誤操作・終了してしまう）。1 本のみ起動中なら省略可能。
+2. **同一サンドボックスを複数エージェントで共有しない。**足りなければレシピまたは `-From` で自分用サンドボックスを作成する。
+3. **BOOTH への通信は全インスタンス合算で直列・1.5 秒以上空ける**（`BoothMachineGate` 未実装の古いビルドが 1 本でも混ざると違反する。スクリプトが監視しているのは本スクリプト起動分のみ）。
+   - 並列起動できるのは、バックグラウンド取得オフ（`resumeFetchInBackground: false` かつ `startImportOnLaunch` 未設定）のサンドボックスのみ。`Start-ChmonosApp` がチェックして拒否する。
+   - 並列実行中は BOOTH 通信を発生させる操作を行わない：Zone.Identifier や zip 内 URL 付きファイルの取り込み・商品情報再取得・
+     未確定の自動検索・ショップ画像取得・「足りない情報を取得」・対応アバター検出。**これらが必要な検証は他インスタンスを閉じて単独で行う。**
+   - スクリプトは本スクリプト起動分のみ把握しており、ユーザ自身が起動しているアプリの通信はカウントしていない。
+   - **アプリ側のゲートは PC 全体で 1 つ**（`BoothMachineGate`・`docs/spec/background-and-network.md`）。ゲート実装済みビルド同士なら複数インスタンスでも合算で直列・1.5 秒以上が保証される（ユーザ起動アプリ・評価ツールも同じゲート）。ただしスクリプト側の上記制限は現状維持。
+     **制限緩和は親エージェント側が判断する。**緩和時の確認点：
+     - 起動する全インスタンスがゲート実装済みビルドか（2026-09-30 以前の別フォルダ exe が混ざると違反する）。
+     - 通信総量は減らない。バックグラウンド取得オンのサンドボックスを複数起動すると、その数だけ⑦（期限再取得）が BOOTH へ飛ぶ。間隔は守られるが総量が増える。
+     - 2 本が同時通信すると 1 本あたりの所要時間は倍になる（交互実行）。取り込み速度・「残り時間」の検証は従来どおり単独で行う。
+   - **一時展開ディレクトリは保存先ごとに分離されている。**あるサンドボックスのアプリを起動・終了しても、別サンドボックスの「一時的に展開して開く」の展開物は削除されない。
+4. **実入力と画面直接キャプチャは排他（1 エージェントずつ）。**マウス・前面ウィンドウ・デスクトップ画面は PC 全体で共有リソース。
+   他インスタンス起動中は、`Lock-ChmonosScreen`（デフォルト 10 分）で画面ロックを取得したエージェントのみ使用可能。完了後は `Unlock-ChmonosScreen`。
 
-| 並行で使える（UI Automation・窓へのメッセージ・PrintWindow） | 並行で使えない（画面を取ってから） |
+| 並列実行可（UI Automation・ウィンドウメッセージ・PrintWindow） | 並列実行不可（画面ロック取得が必要） |
 |---|---|
-| 探す・押す（`Invoke-ChmonosById`・`Invoke-ChmonosMenuById`・`Invoke-ChmonosByName`・`ByText`・`Invoke-ChmonosElement`・`Set-ChmonosText`・`Step-ChmonosScroll`） | `Invoke-ChmonosRealClick`・`Invoke-ChmonosClick` |
-| 待つ（`Wait-*`）・小窓（`Get-ChmonosDialog`・`Close-ChmonosDialog`） | `Invoke-ChmonosMenuItem`（押す方。`-Expand` は使える）・`Close-ChmonosDialog -RealClick`・`Select-ChmonosSuggestion` |
-| 撮る（`Save-ChmonosShot`・`Save-ChmonosShotAround`）・足跡 | `Show-ChmonosFront`・キー送り（`SendKeys`） |
-| `ui-ops.ps1` の操作（商品を開く・取り込む・色・条件・フォルダを選ぶ窓） | `Measure-ChmonosLaunch`・`Measure-ChmonosFrames`（画面から直に撮る） |
-| 作り物のファイル・写しの控えと戻し（自分の写し） | デスクトップごと撮る（ポップアップ・ツールチップ）・Unity を動かす確かめ |
+| 要素検索・操作（`Invoke-ChmonosById`・`Invoke-ChmonosMenuById`・`Invoke-ChmonosByName`・`ByText`・`Invoke-ChmonosElement`・`Set-ChmonosText`・`Step-ChmonosScroll`） | `Invoke-ChmonosRealClick`・`Invoke-ChmonosClick` |
+| 待機（`Wait-*`）・ダイアログ操作（`Get-ChmonosDialog`・`Close-ChmonosDialog`） | `Invoke-ChmonosMenuItem`（クリック側。`-Expand` は可）・`Close-ChmonosDialog -RealClick`・`Select-ChmonosSuggestion` |
+| スクリーンショット（`Save-ChmonosShot`・`Save-ChmonosShotAround`）・トレースログ | `Show-ChmonosFront`・キー送信（`SendKeys`） |
+| `ui-ops.ps1` の操作（商品を開く・取り込み・テーマ・条件・フォルダ選択ダイアログ） | `Measure-ChmonosLaunch`・`Measure-ChmonosFrames`（画面直接キャプチャ） |
+| フィクスチャ生成・サンドボックスのバックアップ／復元（自分のサンドボックス） | デスクトップ全体キャプチャ（ポップアップ・ツールチップ）・Unity 実機検証 |
 
-並行で使える部品でも、**メニューとポップアップ**は、ほかのアプリが前に出ると閉じる。開けなかったら、もう一度開く。
-ホバー・キーボードの焦点・ドラッグの見た目は、並行では確かめられない。**速さとメモリの数字は、ほかのアプリが動いていると動く**ので、1本だけで測る。
+並列実行可能な関数でも、**メニューとポップアップ**は他アプリが前面に出ると閉じる。開けなかった場合はリトライする。
+ホバー・キーボードフォーカス・ドラッグの視覚確認は並列検証できない。**速度・メモリ計測も他アプリ稼働中はぶれる**ため単独実行する。
