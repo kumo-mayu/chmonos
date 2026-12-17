@@ -133,6 +133,21 @@ public sealed partial class SettingsViewModel
     /// <summary>画面を開いたときに読む（読むだけなので UiCommand を通さない）。</summary>
     internal void LoadApiSettings()
     {
+        ShowStoredApiSettings();
+
+        // 状態は API の係が知らせる（裏のスレッドから来る）。画面を離れたら外す（OnLeaving）
+        _services.Api.StateChanged += OnApiStateChanged;
+
+        LoadApiClients();
+        _services.Api.ClientsChanged += OnApiClientsChanged;
+
+        // 情報の量を数える（ファイルを見るので画面のスレッドの外。許したソフトが無くても、残った情報の行が要る）
+        RefreshApiExtensionsAsync().Forget();
+    }
+
+    /// <summary>保存してある API の設定を欄へ写す（書かない・知らせの購読もしない。保存に失敗した時に戻すのにも使う）。</summary>
+    private void ShowStoredApiSettings()
+    {
         var settings = _services.Store.ApiSettings.Load();
         _apiEnabled = settings.Enabled;
         _apiAllowWrites = settings.AllowWrites;
@@ -148,15 +163,6 @@ public sealed partial class SettingsViewModel
         OnPropertyChanged(nameof(ApiAllowWrites));
         OnPropertyChanged(nameof(ApiPort));
         OnPropertyChanged(nameof(ApiImportOnHeadlessLaunch));
-
-        // 状態は API の係が知らせる（裏のスレッドから来る）。画面を離れたら外す（OnLeaving）
-        _services.Api.StateChanged += OnApiStateChanged;
-
-        LoadApiClients();
-        _services.Api.ClientsChanged += OnApiClientsChanged;
-
-        // 情報の量を数える（ファイルを見るので画面のスレッドの外。許したソフトが無くても、残った情報の行が要る）
-        RefreshApiExtensionsAsync().Forget();
     }
 
     /// <summary>許しを求めて許したソフト（plan 31）。設定の「つないでいるソフト」。</summary>
@@ -653,7 +659,7 @@ public sealed partial class SettingsViewModel
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             Core.Diagnostics.AppLog.Error("設定画面：APIの設定の保存", exception);
-            LoadApiSettings();
+            ShowStoredApiSettings();
             ShowApiFailure("APIの設定を保存できませんでした", "APIの設定を保存できなかったので、変える前のままです。", exception);
             return false;
         }

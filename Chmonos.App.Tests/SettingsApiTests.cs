@@ -787,4 +787,35 @@ public sealed class SettingsApiTests
     public void 許しの窓は_次の拒否で止まるときだけ知らせる(int? left, bool shown)
         => Assert.Equal(shown, new ApiClientApprovalViewModel(
             new Chmonos.Api.ApiClientRequestInfo("作り物の道具", null, null, [], Replaces: false, RefusalsLeft: left)).LastRefusal);
+
+    [Fact]
+    public Task APIの設定を保存できなかったら_窓で知らせ_欄を保存してある値へ戻す() => TestApp.Run(async app =>
+    {
+        var main = await app.StartAsync();
+        var settings = new SettingsViewModel(app.Services, main);
+        settings.ApiAllowWrites = true;
+        await app.SettleAsync();
+        settings.ApiAllowWrites = false;
+        await app.SettleAsync();
+
+        // 設定のファイルを読むだけにして、保存を失敗させる（失敗はログにも残るのが正しいので、ログの失敗は許す）
+        app.AllowLoggedFailures = true;
+        var file = app.Services.Paths.ApiSettingsFile;
+        File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly);
+        try
+        {
+            settings.ApiAllowWrites = true;
+            await app.SettleAsync();
+
+            var notice = Assert.Single(app.Notices, request => request.Caption == "APIの設定を保存できませんでした");
+            Assert.StartsWith("APIの設定を保存できなかったので、変える前のままです。", notice.Text);
+            Assert.Equal(System.Windows.MessageBoxImage.Warning, notice.Icon);
+            Assert.False(settings.ApiAllowWrites);
+            Assert.False(Saved(app).AllowWrites);
+        }
+        finally
+        {
+            File.SetAttributes(file, File.GetAttributes(file) & ~FileAttributes.ReadOnly);
+        }
+    });
 }
