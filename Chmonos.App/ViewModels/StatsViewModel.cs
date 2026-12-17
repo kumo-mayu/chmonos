@@ -1171,6 +1171,8 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         {
             if (SetField(ref _ownedAvatarsOnly, value))
             {
+                _showAllAvatars = false;
+                OnPropertyChanged(nameof(ShowAllAvatars));
                 RebuildAvatars();
                 OnPropertyChanged(nameof(HasAvatars));
                 OnPropertyChanged(nameof(AvatarsEmptyText));
@@ -1179,6 +1181,29 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     }
 
     private bool _ownedAvatarsOnly;
+
+    /// <summary>
+    /// アバター別の所持数に先に出す行数。登録簿の全アバター（数百）の行を仮想化なしで作ると、統計を開くたびに約1.4秒固まった
+    /// （2,000件・登録簿 812件）。上位だけなら行を作る時間は行数に比例して減る
+    /// </summary>
+    internal const int AvatarCollapsedRows = 20;
+
+    /// <summary>畳んでいる行があるか。</summary>
+    public bool HasMoreAvatars { get; private set; }
+
+    public bool ShowAllAvatars
+    {
+        get => _showAllAvatars;
+        set
+        {
+            if (SetField(ref _showAllAvatars, value))
+            {
+                RebuildAvatars();
+            }
+        }
+    }
+
+    private bool _showAllAvatars;
 
     /// <summary>
     /// アバター別の所持数の行を組む。数は「直接 + 素体経由」で、持っているアバターには印を付ける。
@@ -1198,10 +1223,20 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
             .Where(entry => Core.Services.AvatarService.IsAvatar(entry) || entry.AvatarOverride == false)
             .Select(entry => entry.ItemId)
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var row in AvatarRows(
-            _snapshot, _ownedAvatarsOnly, ShowAvatar, ShowUnspecifiedAvatar, id => _main.ShowAvatarAt(id, null), inManager.Contains))
+        var rows = AvatarRows(
+            _snapshot, _ownedAvatarsOnly, ShowAvatar, ShowUnspecifiedAvatar, id => _main.ShowAvatarAt(id, null), inManager.Contains);
+        var limit = _showAllAvatars ? int.MaxValue : AvatarCollapsedRows;
+        // 「未設定」の行は最後に残す（畳んでも、指定の無い商品の数は見える）
+        foreach (var row in rows.Where(row => !row.IsResidual).Take(limit).Concat(rows.Where(row => row.IsResidual)))
         {
             Avatars.Add(row);
+        }
+
+        var hasMore = rows.Count(row => !row.IsResidual) > AvatarCollapsedRows;
+        if (hasMore != HasMoreAvatars)
+        {
+            HasMoreAvatars = hasMore;
+            OnPropertyChanged(nameof(HasMoreAvatars));
         }
     }
 
