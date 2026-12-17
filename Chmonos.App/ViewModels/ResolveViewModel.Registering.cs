@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面：登録している間の進み具合（ユーザ指示 2026-09-29）。
+/// 未確定画面：登録している間の進み具合（ユーザ指示）。
 ///
 /// 「このIDで確定する」は、手元に無い商品ならBOOTHから取ってくる（1本ずつ1.5秒の順番待ちで、取り込み中は更に後ろに並ぶ）。
 /// 押してから一覧が動くまで何も出ていなかったので、どうなっているのか分からなかった。
@@ -34,7 +34,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 「商品IDで登録」の欄の帯。その場で済ませる登録（持っている商品へ足す・見つからないIDのまま）と、
-    /// 列で走っている「このIDで登録」（選んだ行の分だけ。メモ60）の両方をここに出す。
+    /// 列で走っている「このIDで登録」（選んだ行の分だけ）の両方をここに出す。
     /// </summary>
     public bool IsRegisteringInDecision => _registeringArea == RegisteringArea.Decision || IsQueueRunningShown;
 
@@ -63,7 +63,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 手元に無い商品をBOOTHから取るときの、問い合わせの残りの数。まだ分からない・問い合わせが要らないときは null。
-    /// 商品JSON・商品ページ・画像・ショップのアイコンの数で、1つずつ間隔を空けて問い合わせる（メモ34）。
+    /// 商品JSON・商品ページ・画像・ショップのアイコンの数で、1つずつ間隔を空けて問い合わせる。
     /// 同じIDで束ねた2件目からは手元の商品に足すだけなので、1件ごとに null へ戻す。
     /// </summary>
     private int? _registeringRequestsLeft;

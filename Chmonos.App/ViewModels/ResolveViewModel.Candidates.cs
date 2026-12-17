@@ -12,7 +12,7 @@ namespace Chmonos.App.ViewModels;
 public sealed partial class ResolveViewModel
 {
     /// <summary>
-    /// 同じ場所に前にあったファイルを持っていた商品を、候補の先頭に出す（ユーザ判断 2026-09-30「2A」）。**通信は増えない。**
+    /// 同じ場所に前にあったファイルを持っていた商品を、候補の先頭に出す（ユーザ判断「2A」）。**通信は増えない。**
     ///
     /// 手で商品に結んだファイルを同じ名前で上書きすると（壊れた zip を落とし直した・更新版を上書きした）、新しい中身は
     /// 手掛かりが無いので未確定に出る。どの商品の物だったかは取り込みが記録に残している（<see cref="UnresolvedFile.SamePathItemIds"/>）。
@@ -58,7 +58,7 @@ public sealed partial class ResolveViewModel
     /// 名前から辿り着けることがある。別名（「くうた対応」など）は
     /// **まさにファイル名に現れる形**で溜まっている。
     ///
-    /// **欄は分けない。**（Q7）候補が2箇所に出ると、ユーザは
+    /// **欄は分けない。**候補が2箇所に出ると、ユーザは
     /// 「どちらを先に見るべきか」を判断させられる。押した先で真実を出せばよい——
     /// 「BOOTHでは見つかりません。手元の記録では『くうた』です」。
     /// </summary>
@@ -120,7 +120,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 検索の対象が展開物の根のフォルダか（<see cref="SearchTargetPath"/> の決め方と同じ条件）。ディスクを見て決めない：
-    /// フォルダが消えた・ドライブを外した後に「ファイル」と見て、置き方の段がずれた（点検34）
+    /// フォルダが消えた・ドライブを外した後に「ファイル」と見て、置き方の段がずれた
     /// </summary>
     public bool SearchTargetIsFolder => Selected is not null && SearchTargetIsFolderFor(Selected);
 
@@ -150,7 +150,7 @@ public sealed partial class ResolveViewModel
 
     private bool _hasSearched;
 
-    /// <summary>選んだファイルで自動検索をしたか。するまでは「候補がありません」を出さない（ユーザ指示 2026-09-17：探す前から無いと言っていた）。</summary>
+    /// <summary>選んだファイルで自動検索をしたか。するまでは「候補がありません」を出さない（ユーザ指示：探す前から無いと言っていた）。</summary>
     public bool HasSearched
     {
         get => _hasSearched;
@@ -160,7 +160,7 @@ public sealed partial class ResolveViewModel
     private bool _boothUnreachable;
 
     /// <summary>
-    /// 直前の検索が BOOTH に届かなかったか（E3）。**0件と言い分ける**——
+    /// 直前の検索が BOOTH に届かなかったか。**0件と言い分ける**——
     /// 届かなかったのに「候補がありません。商品IDを直接入れてください」と出すと、
     /// 待ってもう一度押せば出るものを、手で入れさせることになる。
     /// </summary>
@@ -178,7 +178,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 候補が0件のときに出す文。届かなかったときは次の一手が違う。
-    /// ボタンの名前は控えがあれば「再検索」なので、文の中の名前もそれに合わせる（ユーザ判断 2026-11-11）。
+    /// ボタンの名前は控えがあれば「再検索」なので、文の中の名前もそれに合わせる（ユーザ判断）。
     /// </summary>
     public string CandidatesEmptyText => BoothUnreachable
         ? $"BOOTHに問い合わせできませんでした。通信を確認して、少し待ってからもう一度「{ProposeButtonText}」を押してください。商品IDが分かっていれば、上の欄に直接入れられます。"
@@ -201,7 +201,7 @@ public sealed partial class ResolveViewModel
     /// <summary>
     /// 検索の写しは起動の直後だとまだ空のことがある（取り込みの知らせから未確定を開いたとき）。空ならサブドメインが引けず、
     /// ショップの一覧を黙って飛ばすので、そのときは保存先の記録から読む（<paramref name="loadItems"/>）。
-    /// 対象がフォルダ（zip の無い展開物の根）なら、フォルダそのものを「1つ上」と数える（点検33）
+    /// 対象がフォルダ（zip の無い展開物の根）なら、フォルダそのものを「1つ上」と数える
     /// </summary>
     internal static async Task<FolderLayoutHint?> LayoutHintForAsync(
         string targetPath,
@@ -228,7 +228,7 @@ public sealed partial class ResolveViewModel
 
         var searchTargetIsFolder = SearchTargetIsFolder;
 
-        // **どの画面からでも止められるようにする**（ユーザ判断 2026-09-21・C2）。
+        // **どの画面からでも止められるようにする**（ユーザ判断）。
         // BOOTH内検索＋候補3件のJSON＋（当たらなければ）別語での引き直しで分単位かかるのに、
         // 押した後まったく止められなかった（配管は通っていて、入口だけ抜けていた）
         using var stop = new CancellationTokenSource();
@@ -242,12 +242,11 @@ public sealed partial class ResolveViewModel
         CandidatesFocusRequested?.Invoke();
 
         // 検索は分単位かかり、その間も左の一覧は選び直せる。結果は始めた対象の分として覚え、
-        // 今も同じ対象を選んでいるときだけ並べる（前は今のファイルに前のファイルの候補が並び、
-        // それを止めた後は結果を捨てていたので、戻っても検索し直すしかなかった・ユーザ判断 2026-09-28）。
+        // 今も同じ対象を選んでいるときだけ並べる（今のファイルに前のファイルの候補を並べず、止めた後も結果は捨てない・ユーザ判断）。
         // 行ではなく対象で比べる：一覧を読み直すと行は作り直されるが、同じファイルなら対象は同じ
         bool StillShowing() => string.Equals(SearchTargetPath, searchTarget, StringComparison.OrdinalIgnoreCase);
 
-        // 検索は画面全体を止めない（登録・除外は押せる。メモ60）。進みは主画面に置き、検索している対象を選んだときだけ出す
+        // 検索は画面全体を止めない（登録・除外は押せる）。進みは主画面に置き、検索している対象を選んだときだけ出す
         var search = _main.ResolveSearch;
         StatusText = string.Empty;
         _proposing = true;
@@ -318,7 +317,7 @@ public sealed partial class ResolveViewModel
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-    // --- 自動検索の進み具合（主画面の ResolveSearchState を、選んだ行が検索の対象のときだけ映す。メモ60） ---
+    // --- 自動検索の進み具合（主画面の ResolveSearchState を、選んだ行が検索の対象のときだけ映す） ---
 
     /// <summary>選んだ行が、今走っている検索の対象か。違う行を選んでいる間は進みを出さない（行ごとの進み）。</summary>
     public bool IsSearching => _main.ResolveSearch.IsSearching(SearchTargetPath);
@@ -444,7 +443,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 候補の行の「登録」（2026-12-11・ユーザ判断 F）。「情報を確認」→「このIDで登録」の2回と問い合わせを省き、控えの情報のまま登録の列へ積む。
+    /// 候補の行の「登録」（ユーザ判断）。「情報を確認」→「このIDで登録」の2回と問い合わせを省き、控えの情報のまま登録の列へ積む。
     /// 押し間違えても、登録を待っている間は「登録をやめる」で取り消せる。止める条件・窓は「このIDで登録」と同じ（<see cref="AssignPreviewAsync"/>）
     /// </summary>
     private async Task RegisterCandidateAsync(object? parameter)
@@ -476,14 +475,14 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 「商品IDで登録」の欄を見せてほしいとき（候補の「情報を確認」・商品ページを落としたとき）。
-    /// 候補は決める欄より下にあるので、押した結果が画面の外に出て、何も起きなかったように見える（ユーザ判断 2026-09-17）。
+    /// 候補は決める欄より下にあるので、押した結果が画面の外に出て、何も起きなかったように見える（ユーザ判断）。
     /// </summary>
     public event Action? DecisionFocusRequested;
 
     /// <summary>
     /// 「候補」の欄を見せてほしいとき（自動検索を押したとき）。進み具合と結果は候補の欄に出るので、
-    /// 欄の頭が画面の外だと押しても何も起きないように見える（ユーザ指示 2026-09-29）。
-    /// 候補の欄は畳まない（2026-12-11・設計 E。畳めたのは下の「その他」が遠くなるためで、その他はタブへ移った）
+    /// 欄の頭が画面の外だと押しても何も起きないように見える（ユーザ指示）。
+    /// 候補の欄は畳まない（畳めたのは下の「その他」が遠くなるためで、その他はタブへ移った）
     /// </summary>
     public event Action? CandidatesFocusRequested;
 

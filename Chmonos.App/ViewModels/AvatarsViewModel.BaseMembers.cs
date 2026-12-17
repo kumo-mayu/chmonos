@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 共通素体の側からアバターを足す・外す（メモ46・ユーザ判断 2026-10-05）と、アバターの詳細に推した素体を薄く出すところ。
+/// 共通素体の側からアバターを足す・外す（ユーザ判断）と、アバターの詳細に推した素体を薄く出すところ。
 /// </summary>
 public sealed partial class AvatarsViewModel
 {
@@ -60,7 +60,7 @@ public sealed partial class AvatarsViewModel
         return MemberLabels().IdOf(text);
     }
 
-    /// <summary>候補の群（所持アバター／未所持アバター）と、名前以外で当たる語（呼び方・正式名・商品ID）。ほかのアバターの候補と同じ作り（メモ48・メモ58）</summary>
+    /// <summary>候補の群（所持アバター／未所持アバター）と、名前以外で当たる語（呼び方・正式名・商品ID）。ほかのアバターの候補と同じ作り</summary>
     public Func<string, Controls.SuggestInfo?> MemberInfoSelector => text =>
         MemberIdOf(text) is { } id && RowOf(id) is { } row
             ? AvatarSuggestionText.InfoOf(row.Summary.Entry, row.Name, row.IsOwned ? AvatarSuggestionText.OwnedGroup : AvatarSuggestionText.OtherGroup)
@@ -72,7 +72,7 @@ public sealed partial class AvatarsViewModel
     public Func<string, System.Windows.Media.ImageSource?> MemberIconSelector => text =>
         MemberIconPath(text) is { } path ? _main.Thumbnails.LoadForTile(path) : null;
 
-    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①）。乗せた時に初めて読む</summary>
+    /// <summary>その候補の頭の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> MemberHoverIconSelector => (text, onLoaded) =>
         MemberIconPath(text) is { } path ? _main.Thumbnails.PeekForCard(path, onLoaded) : null;
 
@@ -101,7 +101,7 @@ public sealed partial class AvatarsViewModel
     });
 
     /// <summary>
-    /// アバターをこの素体に入れる。**ほかの素体に入っていた物は聞かずに移し、欄の下で知らせる**（メモ46 決定2）。
+    /// アバターをこの素体に入れる。**ほかの素体に入っていた物は聞かずに移し、欄の下で知らせる**。
     /// 1体に素体は1つで、アバターの側で一覧から選ぶと聞かずに入るのと揃える。新しく入っただけなら知らせない
     /// （欄が空き、下の一覧に並ぶので見て分かる。素体を足す欄と同じ）
     /// </summary>
@@ -157,7 +157,7 @@ public sealed partial class AvatarsViewModel
         await LoadAsync();
     }
 
-    // ── 素体の中の並べ替え（ユーザ指示 2026-11-04）──
+    // ── 素体の中の並べ替え（ユーザ指示）──
 
     /// <summary>この素体の中を人が並べたか。並べたときだけ「既定の順に戻す」を出す。</summary>
     public bool HasSelectedBaseMemberOrder => SelectedBase?.Summary.Group.MemberOrder is { Count: > 0 };
@@ -216,7 +216,7 @@ public sealed partial class AvatarsViewModel
         RelayCommand.RaiseCanExecuteChanged();
     }
 
-    // ── アバターの詳細：推した素体（メモ46 決定3）──
+    // ── アバターの詳細：推した素体──
 
     /// <summary>
     /// 選んだアバターの今の素体。手で決めた素体か、無ければ名前から推した素体。

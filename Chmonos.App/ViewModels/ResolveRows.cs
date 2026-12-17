@@ -36,7 +36,7 @@ public sealed class UnresolvedRow : ViewModelBase
     private string _queueFailure = string.Empty;
     private bool _isSearching;
 
-    /// <summary>登録の列での様子の札（「登録待ち 2番目」「登録中」「登録に失敗」）。列にいなければ空（メモ60）。</summary>
+    /// <summary>登録の列での様子の札（「登録待ち 2番目」「登録中」「登録に失敗」）。列にいなければ空。</summary>
     public string QueueBadge => _queueBadge;
 
     public bool HasQueueBadge => _queueBadge.Length > 0;
@@ -49,7 +49,7 @@ public sealed class UnresolvedRow : ViewModelBase
     private string _registeringTip = string.Empty;
 
     /// <summary>
-    /// 札に乗せたときの吹き出し。失敗した行は理由、待っている・走っている行は、どの商品として登録するか（ユーザ判断 2026-10-05）。
+    /// 札に乗せたときの吹き出し。失敗した行は理由、待っている・走っている行は、どの商品として登録するか（ユーザ判断）。
     /// 札だけでは何の商品として登録されるのか分からず、登録を押した後に取り違えに気づけなかった
     /// </summary>
     public string QueueTip => _queueFailure.Length > 0 ? _queueFailure : _registeringTip;
@@ -112,7 +112,7 @@ public sealed class UnresolvedRow : ViewModelBase
 
     /// <summary>
     /// zipが無い展開物の根。左の束・まとめて扱う単位・フォルダのまま登録する先を、このフォルダ1つに揃える
-    /// （ユーザ判断 2026-09-17 案A：束はファイルが直接入っているフォルダ、登録先は目印から遡ったフォルダで食い違い、1つの展開物がサブフォルダごとに割れていた）。
+    /// （ユーザ判断：束はファイルが直接入っているフォルダ、登録先は目印から遡ったフォルダで食い違い、1つの展開物がサブフォルダごとに割れていた）。
     /// zipが無い展開物でなければ null。
     /// </summary>
     public string? UnpackRoot { get; init; }
@@ -163,7 +163,7 @@ public sealed class UnresolvedRow : ViewModelBase
 
     /// <summary>
     /// このファイルが元のzipそのものか。**zip自身は束に入れない**——元zipの束の中にそのzipが入っていると、
-    /// 束が何をまとめているのか分かりにくかった（ユーザ指摘 2026-09-17）。zip自身は1件の束（畳まずに1行で出る）にし、
+    /// 束が何をまとめているのか分かりにくかった（ユーザ指摘）。zip自身は1件の束（畳まずに1行で出る）にし、
     /// 並びでその直後に「そのzipを展開した中身」の束を置く。
     /// 鍵の頭の「zip|」はパスに入らない文字で、中身の束の鍵（zipの名前）やフォルダの鍵とぶつからない。
     /// </summary>
@@ -172,7 +172,7 @@ public sealed class UnresolvedRow : ViewModelBase
         && string.Equals(origin.ArchivePath, File.Paths[0], StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// 登録の単位の鍵。未確定の件数はこれで数える（ユーザ指示 2026-09-29：登録する回数を想像できるように）。
+    /// 登録の単位の鍵。未確定の件数はこれで数える（ユーザ指示：登録する回数を想像できるように）。
     /// まとめて扱う単位（<see cref="ResolveViewModel"/> の ZipUnit）と同じく、zipの中身はzipの名前、zipが無い展開物は束の鍵、ほかは1件ずつ。
     /// </summary>
     public string UnitKey => UnresolvedUnits.KeyOf(File.Hash, Origin, IsArchiveContent ? UnpackRoot ?? DirectoryText : null);
@@ -192,8 +192,8 @@ public sealed class UnresolvedRow : ViewModelBase
 
     /// <summary>
     /// 一覧の札。取り込んだときに手掛かりから見つかった商品IDの数で、右の「自動検索」の候補は数えない。
-    /// 0件も同じ形で出す（前は「手掛かりなし」「候補 n 件（曖昧）」と言い方が分かれていて、何の数か読めなかった・ユーザ指示 2026-09-17）。
-    /// ファイル名と同じ行に置くので短くし、何の数かは吹き出しで言う（ユーザ判断 2026-11-18。前は「自動候補:n 件」）
+    /// 0件も同じ形で出す（ユーザ指示）。
+    /// ファイル名と同じ行に置くので短くし、何の数かは吹き出しで言う（ユーザ判断）
     /// </summary>
     public string CandidateText => $"候補 {CandidateCount} 件";
 
@@ -289,7 +289,7 @@ public sealed class CandidateRow
     public bool IsOwned { get; init; }
 
     /// <summary>
-    /// 行の「登録」で使う、控えから組んだ下見。**商品名が分かっている候補だけ**持つ（2026-12-11・ユーザ判断 F）。
+    /// 行の「登録」で使う、控えから組んだ下見。**商品名が分かっている候補だけ**持つ（ユーザ判断）。
     /// IDしか分からない候補・BOOTHから一度も取れていない候補・「無い」と言われたIDは null にして、従来どおり「情報を確認」で何の商品か見てから登録させる
     /// （見ずに結ぶ事故と、非公開の名前・画像の欄を飛ばす事を防ぐ）
     /// </summary>

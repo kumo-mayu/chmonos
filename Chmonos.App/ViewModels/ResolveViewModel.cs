@@ -22,8 +22,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     private readonly MainViewModel _main;
 
     /// <summary>
-    /// 離れたら一覧の読み直しを取り消す（既知 P8）。この画面は開くたびに作り直すので、離れた後の一覧は誰も見ない。
-    /// **候補の検索は止めない**——人が押した長い作業で、どの画面からでも止められるようにしてある（C2）。
+    /// 離れたら一覧の読み直しを取り消す。この画面は開くたびに作り直すので、離れた後の一覧は誰も見ない。
+    /// **候補の検索は止めない**——人が押した長い作業で、どの画面からでも止められるようにしてある。
     /// 未確定の突き合わせ（書き込み）も止めない
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
@@ -48,7 +48,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>
     /// 「自動検索」の吹き出し。長い作業が走っていて押せない間は、その理由に差し替える（黙って押せなくしない）。
-    /// ほかのファイルの自動検索が走っているときは、そう言う（メモ60：検索は1本ずつで、ほかの行の検索を妨げる）。
+    /// ほかのファイルの自動検索が走っているときは、そう言う（検索は1本ずつで、ほかの行の検索を妨げる）。
     /// </summary>
     public string ProposeHint => _main.ResolveSearch.IsRunning && !_main.ResolveSearch.IsSearching(SearchTargetPath)
         ? OtherSearchHint
@@ -62,7 +62,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     internal const string OtherSearchHint = "ほかのファイルの候補を検索中です。終わるか、下のバーで中止してからお試しください。";
 
     /// <summary>
-    /// 候補の欄の「設定」のリンクの後ろに続ける文（ユーザのメモ 2026-11-18：裏で先に自動検索しておく設定があることが画面から分からなかった）。
+    /// 候補の欄の「設定」のリンクの後ろに続ける文（ユーザのメモ：裏で先に自動検索しておく設定があることが画面から分からなかった）。
     /// 設定の項目の名前をそのまま出し、設定の画面で探せるようにする
     /// </summary>
     public const string PrefetchSettingNote = "の「未確定の候補を先に検索しておく」を入れると、自動検索を裏で先に済ませておけます。";
@@ -86,7 +86,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>
     /// 登録の後で1件だけ読んで検索の写しに足せなかった商品（読み直しの途中に足した分が上書きされたなど）の保険。
-    /// 画面を離れるとき・編集へ送るときに、写しに無い商品があるときだけ1回読み直す（ユーザ判断 2026-09-28）。
+    /// 画面を離れるとき・編集へ送るときに、写しに無い商品があるときだけ1回読み直す（ユーザ判断）。
     /// 編集へ送ると溜めたIDは空になるので、離れる時点では見えない。送る前にここを通す
     /// </summary>
     private void ReflectSettledInSearch()
@@ -100,7 +100,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     /// <summary>
     /// 確定・登録した商品を溜め、その商品だけを読んで検索の写しに足す（既にあれば差し替える）。
     ///
-    /// 前は画面を離れるまで検索に出なかった（ユーザ判断 2026-09-29）。全件の読み直しは2000件で数秒かかり、
+    /// 画面を離れるまで検索に出ないままにしない（ユーザ判断）。全件の読み直しは2000件で数秒かかり、
     /// 確定のたびに重ねると固まるので1件だけ読む。写しの件数が変わるのでナビの「商品 n 件」も合う。
     /// 一覧から外す（<see cref="AfterSettled"/>）より前に呼ぶ：フォルダビューに組み込んだときは残りの数が減ったのを見て、
     /// 検索の写しから木を組み直すので、その前に写しへ入っている必要がある
@@ -120,7 +120,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     private bool _isBusy;
 
     /// <param name="scope">
-    /// 扱う未確定を絞る。フォルダビューの右側に組み込むとき、選んだファイル（またはフォルダの下）だけにする（ユーザ判断 2026-09-13）。
+    /// 扱う未確定を絞る。フォルダビューの右側に組み込むとき、選んだファイル（またはフォルダの下）だけにする（ユーザ判断）。
     /// </param>
     public ResolveViewModel(AppServiceContainer services, MainViewModel main, Func<UnresolvedFile, bool>? scope = null)
     {
@@ -140,7 +140,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         // 確定を待っている間も次のファイルを調べられる
         // （確定処理は開始時に対象を控えるので、途中でプレビューが変わっても安全）
         // ほかの長い作業（検出・書き出し・移動・別のファイルの検索）が走っている間は押せない。帯は1本しか持てず、
-        // 重ねると後から始めた方が帯と「中止」の宛先を奪い、先に終わった方が帯ごと消していた（ユーザ判断 2026-10-01）
+        // 重ねると後から始めた方が帯と「中止」の宛先を奪い、先に終わった方が帯ごと消していた（ユーザ判断）
         ProposeCommand = new RelayCommand(() => ProposeAsync().Forget(), () => HasSelection && !_main.IsLongJobRunning);
         _main.PropertyChanged += OnMainChanged;
         SubscribeQueue();
@@ -151,7 +151,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             parameter => RegisterCandidateAsync(parameter).Forget(),
             parameter => parameter is CandidateRow { CanRegisterDirectly: true } && (HasChecked || (HasSelection && !IsBlockedByListedZip)) && !IsBusy && !IsTargetQueued);
         // どれも今の対象に効く（ResolveViewModel.Target.cs）。チェックした物は、元のzipが未確定にある中身が混ざっていれば押したときに理由を言って止める。
-        // 登録の列にいる物は押せない（2回積まない・登録の途中で外さない。ほかの行は押せる。メモ60）
+        // 登録の列にいる物は押せない（2回積まない・登録の途中で外さない。ほかの行は押せる）
         // BOOTHで見つからなかったIDのまま登録する形のときも、同じボタンで登録する（名前が要る。ResolveViewModel.Unpublished.cs）
         AssignCommand = new RelayCommand(() => AssignAsync().Forget(),
             () => (HasPreview || (IsUnpublishedForm && !string.IsNullOrWhiteSpace(LocalNameInput))) && (HasChecked || (HasSelection && !IsBlockedByListedZip)) && !IsBusy && !IsTargetQueued);
@@ -210,7 +210,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     public RelayCommand OpenImportCommand { get; }
 
-    // ---- 左の一覧を探す（ユーザ指示 2026-09-17：件数が多く、どこを見ればよいか分からなかった） ----
+    // ---- 左の一覧を探す（ユーザ指示：件数が多く、どこを見ればよいか分からなかった） ----
 
     private static readonly System.Globalization.CompareInfo Compare = System.Globalization.CultureInfo.CurrentCulture.CompareInfo;
 
@@ -257,7 +257,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <param name="keepSelection">
     /// 選んでいる行が外す物に入っていなければ、その行を選んだままにする。1件の登録の間に別の行を選び直していたときに使う
-    /// （終わった時に一覧の先頭へ飛ぶと、見ていた行が消えたように見える。外部の点検20）
+    /// （終わった時に一覧の先頭へ飛ぶと、見ていた行が消えたように見える）
     /// </param>
     private void RemoveRows(IReadOnlyList<UnresolvedRow> rows, bool keepSelection = false)
     {
@@ -328,7 +328,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public RelayCommand RegisterLocalCommand { get; }
 
     /// <summary>
-    /// 名前の候補。**自動では入れず、押したら入る。**（Q6）
+    /// 名前の候補。**自動では入れず、押したら入る。**
     ///
     /// 登録簿の名前は他商品の記述から拾った推定を含むので、自動で入れると
     /// それが観測なのか推定なのかが後から分からなくなる。
@@ -344,7 +344,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public RelayCommand SendSettledToEditCommand { get; }
 
     /// <summary>
-    /// 最後に登録した商品を開く（動線の点検 D3）。以前は編集へ送るしかなく、正しく結び付いたかを
+    /// 最後に登録した商品を開く。以前は編集へ送るしかなく、正しく結び付いたかを
     /// 商品ページでその場で確かめられなかった
     /// </summary>
     public RelayCommand OpenLastSettledCommand { get; }
@@ -394,7 +394,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             {
                 OnPropertyChanged(nameof(CanPreview));
 
-                // 下に出ている商品と違うIDに書き換えたら、その商品の確かめは引っ込める（外部の点検 2026-10-07）。
+                // 下に出ている商品と違うIDに書き換えたら、その商品の確かめは引っ込める（確かめ違いを残さない）。
                 // 残すと、欄は別のIDなのに「このIDで登録」が下の商品へ登録した。同じ商品のURLを貼っただけなら残す
                 if (Preview is { } shown && ParseItemIdInput(value) != shown.Id)
                 {
@@ -517,7 +517,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     private readonly Func<UnresolvedFile, bool>? _scope;
 
     /// <summary>
-    /// フォルダビューの右側に組み込んだとき（ユーザ判断 2026-09-13：未確定の画面の右側をそのまま組み込む）。
+    /// フォルダビューの右側に組み込んだとき（ユーザ判断：未確定の画面の右側をそのまま組み込む）。
     /// 上の帯と左の一覧を隠し、絞った分（<c>scope</c>）だけを扱う。
     /// </summary>
     public bool IsEmbedded { get; init; }
@@ -526,14 +526,14 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     private PaneColumn? _listPane;
 
-    /// <summary>左の一覧の列。単独の画面ではドラッグで幅を変えられる（ユーザ判断 2026-09-14）。組み込んだときは一覧を出さない（幅0）。</summary>
+    /// <summary>左の一覧の列。単独の画面ではドラッグで幅を変えられる（ユーザ判断）。組み込んだときは一覧を出さない（幅0）。</summary>
     public PaneColumn ListPane => _listPane ??= new PaneColumn(_services.PaneWidths, "resolve.list", remembersCollapse: true)
     {
         Fixed = IsEmbedded ? new System.Windows.GridLength(0) : null,
     };
 
     /// <summary>
-    /// 見出しの件数は登録する回数（zipの中身・展開したフォルダは1件）で数える（ユーザ指示 2026-09-29）。
+    /// 見出しの件数は登録する回数（zipの中身・展開したフォルダは1件）で数える（ユーザ指示）。
     /// ナビの札も同じ数え方（<see cref="MainViewModel"/> の件数の読み直し）。ファイルの数は吹き出しに出す
     /// </summary>
     public string RemainingText => $"未確定 {UnresolvedUnits.Count(Files.Select(row => row.UnitKey))} 件";
@@ -557,7 +557,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public string ContentsSummary => $"zipの中身 {SelectedContents.Count} 件";
 
     /// <summary>
-    /// 「ファイル情報」の zip の中身を開いているか（2026-12-11・ユーザ判断 D：既定は畳む）。
+    /// 「ファイル情報」の zip の中身を開いているか（ユーザ判断：既定は畳む）。
     /// 仕分けの大半は中身を見ずに決まり、開いたままだと出口のタブが下へ押される。
     /// 開いたら次のファイルでも開いたままにしたいので、アプリを閉じるまで static で覚える（設定には書かない）
     /// </summary>
@@ -589,7 +589,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     public bool HasSelectedOrigin => SelectedOriginText is not null;
 
     /// <summary>
-    /// 選んだファイルが展開した中身で、元のzipが今もディスクにあるか。あれば「元zipで登録」を出す（ユーザ指示 2026-09-17）。
+    /// 選んだファイルが展開した中身で、元のzipが今もディスクにあるか。あれば「元zipで登録」を出す（ユーザ指示）。
     /// zipで登録するのが一番きれい——配布された単位と一致し、展開したフォルダは自動で対象から外れる。
     /// zipがあるかは一覧を読むときにzipごとに1回だけ見てある（<see cref="UnresolvedRow.HasOriginZip"/>）。
     /// </summary>
@@ -614,7 +614,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             return;
         }
 
-        // 押した帯の中で答える（前は「商品IDで登録」の欄へ画面を送っていた。押した所から離れた所へ飛ぶ作りはやめた。メモ22）
+        // 押した帯の中で答える（押した所から離れた所へ画面を送らない）
         OriginZipNote = OriginZipUnlistedText(origin.ArchiveName);
     }
 
@@ -623,7 +623,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>
     /// 一覧を一度でも読み終えたか。読み終えるまでは一覧が0件なので、「未確定のファイルはありません」と
-    /// 区別するために要る（E1：読み込み中・探して0件・1つも無いを言い分ける）。
+    /// 区別するために要る（読み込み中・探して0件・1つも無いを言い分ける）。
     /// </summary>
     public bool IsLoaded
     {
@@ -695,8 +695,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             }
             else if (loadError is not null)
             {
-                // 読めなかったのを「未確定のファイルはありません」と見せない（E4：失敗を黙って捨てない）。
-                // 前はここで落ちると読み込み中の0件のまま残り、無いように見えた
+                // 読めなかったのを「未確定のファイルはありません」と見せない（失敗を黙って捨てない）。
+                // 落ちても読み込み中の0件のままにしない（無いように見える）
                 Core.Diagnostics.AppLog.Error("未確定の画面：一覧の読み込み", loadError);
                 failure = "未確定の一覧を読めませんでした。" + Core.Services.FailureText.Cause(loadError)
                     + "　少し待ってから画面を開き直してください。";
@@ -742,9 +742,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         Dictionary<string, bool> OriginExists);
 
     /// <summary>
-    /// 一覧を読み直す。**ディスクを見る所は全部裏で行い、一覧は1回で差し替える**（2026-09-24）。
-    /// 前は画面のスレッドで、未確定の記録を同期で読み、フォルダごとに中を列挙し（展開物の見分け）、zip ごとに在るかを見て、
-    /// 一覧を空にしてから1件ずつ足していた（束でまとめた一覧は1件ごとに振り分け直す）。取り込み元が外付けだと1回に数秒止まり得た
+    /// 一覧を読み直す。**ディスクを見る所は全部裏で行い、一覧は1回で差し替える**。
+    /// 画面のスレッドで読むと、取り込み元が外付けだと1回に数秒止まり得る
     /// </summary>
     private async Task ReloadRowsAsync() => ApplyReload(await BuildReloadAsync());
 
@@ -871,7 +870,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             var judgement = path.Length > 0 ? JudgeCached(path, judgements, contentPass) : ArchiveContentJudgement.NotContent;
 
             // 元のzipが今もあるか（zipごとに1回だけ見る）。あれば「zipが無い展開物」ではない——
-            // フォルダの目印（.unitypackage・.url）だけで決めると、zipが残っていても「zipが無い」と出た（画面で確かめて見つけた 2026-09-17）
+            // フォルダの目印（.unitypackage・.url）だけで決めると、zipが残っていても「zipが無い」と出る
             var originRemains = origin is not null && OriginExists(origin.ArchivePath, originExists);
 
             var row = new UnresolvedRow
@@ -913,7 +912,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         ActiveGroup = null;
 
         // 取り込みが BOOTH に聞いて「無い」と答えられた行は、初めからそのIDを欄に入れ、そのIDのまま登録する形を出す
-        // （ユーザ判断 2026-10-06。前は「情報を確認」でもう一度聞くまで出せなかった）。BOOTHへは聞かない（答えは残してある）
+        // （ユーザ判断）。BOOTHへは聞かない（答えは残してある）
         var notOnBooth = Selected?.NotOnBoothItemId;
         ItemIdInput = notOnBooth ?? string.Empty;
         Preview = null;
@@ -976,7 +975,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         OnPropertyChanged(nameof(CanUseOriginZip));
 
         // 「このファイルだけ」は束ごとに覚え、同じ束の中で選び直しても保つ。別の束や束でない行へ移ったら切る
-        // （ユーザ判断 2026-11-18：前は選び直すたびに束へ戻り、同じzipの中身を1件ずつ別の商品にするたびに押し直していた）
+        // （ユーザ判断：選び直しても束へ戻さない）
         _singleFileOnly = KeepsSingleFile(Selected);
         if (!_singleFileOnly)
         {
@@ -1027,7 +1026,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
         IsBusy = true;
 
-        // BOOTHで非公開と分かっている同じIDを聞き直す間は、名前と画像の枠を消さずに答えを待つ（ユーザ 2026-11-18：
+        // BOOTHで非公開と分かっている同じIDを聞き直す間は、名前と画像の枠を消さずに答えを待つ（ユーザ判断：
         // 候補の「これで確認」で背の高い枠が一度消えてまた出るので、下の候補の欄が上がって下がり、画面が縦に揺れた）。
         // 答えが来たら下で決め直す。別のIDなら今までどおりすぐ消す（欄の文字と違う枠を残さない）
         if (NotOnBoothItemId != trimmed)
@@ -1052,7 +1051,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
                 NotOnBoothItemId = null;
                 StatusText = string.Empty;
 
-                // 取り込みのときは「無い」と答えられたIDが、聞き直すと公開されていた（ユーザ判断 2026-10-06）。
+                // 取り込みのときは「無い」と答えられたIDが、聞き直すと公開されていた（ユーザ判断）。
                 // ふつうの「このIDで登録」に戻し、添えてあった画像は登録と一緒に自分で足した画像として入れる（人が選んだ画像を捨てない）。
                 // 記録の印は Core が外した。手元から読んだ（ライブラリにあり）ときは BOOTH に聞いていないので、印は変わらない
                 if (!loaded.Preview.IsAlreadyOwned && startedWith?.NotOnBoothItemId == loaded.Preview.Id)
@@ -1151,7 +1150,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             }
         }
 
-        // 手元に無い商品は BOOTH から取るので、列に積んで1件ずつ流す（メモ60）。画面は止めず、ほかの行はそのまま扱える。
+        // 手元に無い商品は BOOTH から取るので、列に積んで1件ずつ流す。画面は止めず、ほかの行はそのまま扱える。
         // 持っている商品へ足すだけなら問い合わせが無く数十msで終わるので、今までどおりその場で済ませる
         if (!preview.IsAlreadyOwned)
         {
@@ -1277,8 +1276,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         StartRegistering(RegisteringArea.Local, 1);
         try
         {
-            // 全部を1回の命令で渡す。前は1件目で商品を作り、残りを1件ずつ確定の命令で足していたので、
-            // 途中で失敗すると半分だけ登録された商品が残り、件数ぶん未確定の記録を読み書きしていた
+            // 全部を1回の命令で渡す。1件ずつ足すと、途中で失敗した時に半分だけ登録された商品が残り、件数ぶん未確定の記録を読み書きする
             var result = await _services.Commands.ExecuteAsync(
                 new UiCommand.RegisterLocalItem([.. targets.Select(row => row.File.Hash)], name));
             StepRegistering(1);
@@ -1306,7 +1304,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
             // 選んでいる行1件だけなら、1件ずつ片付けるときと同じく次の行へ移る（AfterSettled は選んでいる行を外す）。
             // 移るのは終わったときにまだその行を見ていたときだけ。画像を入れる間に別の行を選んでいると、
-            // AfterSettled はその（登録していない）行を外してしまう（外部の点検20・ユーザ判断 2026-11-20）
+            // AfterSettled はその（登録していない）行を外してしまう（ユーザ判断）
             if (!fromChecked && targets.Count == 1 && IsStillViewing(targets[0]))
             {
                 AfterSettled();
@@ -1335,7 +1333,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
     /// <summary>
     /// 今の対象を管理対象から除外する。選んだ物は、名前を並べて聞き、選んだ物だけを外す（zipの単位へ広げない。ResolveViewModel.Target.cs）。
-    /// キーで除外したときは窓で聞かない（ユーザ判断 2026-12-11 案A）。続けて片付ける流れを止めず、上のバーの「外した n 件を戻す」で取り消せる。
+    /// キーで除外したときは窓で聞かない（ユーザ判断）。続けて片付ける流れを止めず、上のバーの「外した n 件を戻す」で取り消せる。
     /// ボタンで押したときは今までどおり窓で聞く。
     /// </summary>
     private async Task ExcludeAsync(bool useChecked = true)
@@ -1379,7 +1377,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
             RefreshExcludedCountAsync().Forget();
             // 1件なら次の行へ移る。ただし移るのは、終わったときにまだその行を見ていたときだけ。除外の間に別の行を選んでいると、
-            // AfterSettled はその（除外していない）行を外してしまう（登録の道と同じ。外部の点検20・ユーザ指示 2026-11-20）
+            // AfterSettled はその（除外していない）行を外してしまう（登録の道と同じ。ユーザ指示）
             if (targets.Count == 1 && IsStillViewing(targets[0]))
             {
                 AfterSettled(registered: false);
@@ -1418,7 +1416,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         var visible = FilesView.Cast<UnresolvedRow>().ToList();
         var index = Selected is null ? -1 : visible.IndexOf(Selected);
         // 外す前に控えた行を使う。選んでいる行を一覧から外すと、一覧の側が選択を空にして Selected が null になる
-        // （最後の1件を登録したときに落ち、見出しの件数と0件の表示が古いまま残っていた。2026-09-29 に画面で確かめて見つけた）
+        // （最後の1件を登録したときに落ち、見出しの件数と0件の表示が古いまま残る）
         var settledRow = Selected;
         if (settledRow is not null)
         {

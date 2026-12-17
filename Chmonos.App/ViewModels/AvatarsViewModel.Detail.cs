@@ -2,7 +2,7 @@ using Chmonos.Core.Services;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>アバターの管理：右の詳細の見直し（ユーザ指示 2026-09-17）。所有・共通素体・呼び方・アバターかどうか。</summary>
+/// <summary>アバターの管理：右の詳細の見直し（ユーザ指示）。所有・共通素体・呼び方・アバターかどうか。</summary>
 public sealed partial class AvatarsViewModel
 {
     // ---- 所有 ----
@@ -54,7 +54,7 @@ public sealed partial class AvatarsViewModel
     }
 
     /// <summary>
-    /// 消した表記。商品の対応アバターと同じく、戻せるように出す（ユーザ指示 2026-09-17：消したものを自分で戻せなかった）。
+    /// 消した表記。商品の対応アバターと同じく、戻せるように出す（ユーザ指示：消したものを自分で戻せなかった）。
     /// 手で足した表記は消すと行ごと無くなるので、ここに出るのは検出が見つけた表記だけ。
     /// </summary>
     public IReadOnlyList<string> RejectedAliases => Selected?.Summary.Entry.Aliases
@@ -83,7 +83,7 @@ public sealed partial class AvatarsViewModel
     // ---- アバターかどうか ----
 
     /// <summary>
-    /// 今の扱い。以前は「自動（今の判定：…）」のボタンが状態の表示も兼ねていて、押す物か読む物かが分からなかった（ユーザ指示 2026-09-17）。
+    /// 今の扱い。状態の表示と押すボタンは分ける（ユーザ指示）。
     /// </summary>
     public string JudgementText
     {

@@ -3,16 +3,16 @@ using System.IO;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面：zipを展開した中身を、元のzipを単位に扱う（ユーザ判断 2026-09-17）。
+/// 未確定画面：zipを展開した中身を、元のzipを単位に扱う（ユーザ判断）。
 ///
 /// **基本は 1zip＝1商品。**中身を1件ずつ登録できると、同じ配布物が何件もの別々の登録に割れる。
 /// - 元のzipが商品に登録済みで、今もディスクにある：中身は未確定に出さない（件数だけ上に出す）。
 ///   zipを消せば、中身は「zipが無い中身」として戻ってくるので、後から紐付け直せる。記録には何も書かず、開くたびに決める
 /// - 元のzipが未確定にある：中身の確定・BOOTHに無い商品としての登録は押せず、「元zipで登録」へ案内する（フォルダのまま登録はできる）
 /// - 元のzipが一覧に無い（消した・取り込んでいない）：同じzipの中身全件を1つの単位にする
-/// - 例外（1つのzipに複数の商品が入っているなど）のために「このファイルだけを扱う」。同じ束の中で選び直しても保ち、別の束へ移ると切れる（ユーザ判断 2026-11-18）
+/// - 例外（1つのzipに複数の商品が入っているなど）のために「このファイルだけを扱う」。同じ束の中で選び直しても保ち、別の束へ移ると切れる（ユーザ判断）
 /// - zipが無いフォルダのファイルも同じく、同じフォルダのファイル全件を単位にする
-/// 単位は確定・BOOTHに無い商品としての登録・管理対象から除外するのどれにも効く（ユーザ判断 2026-09-17）。
+/// 単位は確定・BOOTHに無い商品としての登録・管理対象から除外するのどれにも効く（ユーザ判断）。
 /// </summary>
 public sealed partial class ResolveViewModel
 {
@@ -29,7 +29,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 商品が持っているファイルのパスを集める。主画面が読み込み済みの一覧を使い、まだ読み込んでいなければファイルから読む
-    /// （2000件で全商品を読むと約0.6秒。開くたびに整理の処理と合わせて2回読んでいた・2026-09-17 に測った）。
+    /// （2000件で全商品を読むと約0.6秒。開くたびに整理の処理と合わせて2回読むと無駄）。
     /// </summary>
     private async Task LoadOwnedPathsAsync(CancellationToken token = default)
     {
@@ -77,7 +77,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// zipを確定・登録した直後に、そのzipの中身を一覧から外す。開いたときにしか見ていなかったので、zipの行が消えた後に
-    /// 残った中身が「zipが一覧に無い中身」として別の商品にも登録できてしまった（ユーザ判断 2026-09-17）。
+    /// 残った中身が「zipが一覧に無い中身」として別の商品にも登録できてしまった（ユーザ判断）。
     /// </summary>
     /// <param name="registered">今登録した行。そのファイルの場所を登録済みに足すだけで、全商品は読み直さない（2000件で約0.6秒かかっていた）。</param>
     private void HideCoveredContents(IEnumerable<UnresolvedRow> registered)
@@ -106,9 +106,9 @@ public sealed partial class ResolveViewModel
         }
     }
 
-    // ---- 除外の解除（open.md 132・ユーザ判断 2026-11-19） ----
-    // 前は外した直後だけ「外した n 件を戻す」を出していた（ユーザ判断 2026-09-17）。直前の物しか戻せず、前に外した物は設定の奥まで
-    // 行かないと戻せなかったので、除外が1件でもあれば「除外の解除…」を出し、設定と同じ除外の一覧（新しい順・探す・選んでまとめて解除）を窓に出す
+    // ---- 除外の解除（open.md 132・ユーザ判断） ----
+    // （ユーザ判断）直前の物しか戻せないと、前に外した物は設定の奥まで
+    // 行かないと戻せないので、除外が1件でもあれば「除外の解除…」を出し、設定と同じ除外の一覧（新しい順・探す・選んでまとめて解除）を窓に出す
 
     private int _excludedCount;
     private int _excludedCountTicket;
@@ -118,18 +118,18 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// フォルダビューに組み込んだときは上の帯が隠れるので、「除外の解除…」を右側の上に出す
-    /// （ユーザ判断 2026-09-17：組み込んだ側では外した直後に戻せず、減った理由も見えなかった）。
+    /// （ユーザ判断：組み込んだ側では外した直後に戻せず、減った理由も見えなかった）。
     /// </summary>
     public bool ShowsInlineExclusions => IsEmbedded && HasExcluded;
 
     public bool ShowsInlineHidden => IsEmbedded && HasHiddenByRegisteredZip;
 
-    // 外した直後だけ、元の記録のまま戻すボタンを残す（open.md 132・ユーザ判断 2026-11-20）。
+    // 外した直後だけ、元の記録のまま戻すボタンを残す（open.md 132・ユーザ判断）。
     // 「除外の解除…」は今のファイルから記録を組み直すので、初めて見た日時・同じパスの商品ID・「BOOTH に無い」の印が消える。
     // 外した直後は UndoExclude で外す前の記録をそのまま戻せる。別の操作（登録・次の除外・解除の窓・一覧の読み直し）と画面を離れた時に消す
     private List<Core.Models.UnresolvedFile> _lastExcluded = [];
 
-    /// <summary>今回除外の記録に足したハッシュ。戻すときはこれだけを除外から消す（前から除外していた物の記録を残す。2026-10-05）。</summary>
+    /// <summary>今回除外の記録に足したハッシュ。戻すときはこれだけを除外から消す（前から除外していた物の記録を残す）。</summary>
     private IReadOnlyCollection<string> _lastExcludedHashes = [];
 
     public bool HasUndoExclude => _lastExcluded.Count > 0;
@@ -258,7 +258,7 @@ public sealed partial class ResolveViewModel
     public bool HasCopyNote => CopyNote.Length > 0;
 
     /// <summary>
-    /// ファイル名をクリップボードへ（ユーザ指示 2026-09-29：BOOTHやブラウザで探すときに貼りたい）。
+    /// ファイル名をクリップボードへ（ユーザ指示：BOOTHやブラウザで探すときに貼りたい）。
     /// **名前だけを写す**（フォルダまで写すと、検索欄に貼ったときに消す手間が要る）。ほかの画面の「リンクをコピー」と同じく、
     /// 他のアプリがクリップボードを掴んでいて入らなければ、もう一度押してもらう
     /// </summary>
@@ -315,7 +315,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// トグルを出すか。zipを展開した中身か、zipが無いフォルダのファイルを選んでいるときだけ意味がある
-    /// （どちらもまとまりが単位で、登録にも「管理対象から除外する」にも効く・ユーザ判断 2026-09-17）。
+    /// （どちらもまとまりが単位で、登録にも「管理対象から除外する」にも効く・ユーザ判断）。
     /// </summary>
     public bool CanChooseSingleFile => Selected is { IsExpandedContent: true } or { IsArchiveContent: true };
 

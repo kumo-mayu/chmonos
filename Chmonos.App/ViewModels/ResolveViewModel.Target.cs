@@ -3,15 +3,13 @@ using System.IO;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面：**今の対象**（メモ22・ユーザ判断 2026-10-03「案1」）。
+/// 未確定画面：**今の対象**（ユーザ判断「案1」）。
 ///
-/// 前は対象の種類（1件・元zipの束・zipが無いフォルダ・一覧でチェックした物）ごとに別のボタンが並び、
-/// 確定と除外は「選んだ行（束）」に、まとめ操作の枠は「チェックした物」に、BOOTHに無い商品の登録は「チェックがあればチェックした物」にと、
-/// どのボタンが何に効くかがばらばらだった。対象の切り替えも分かっていること・確定の欄・一覧の見出しに散らばっていた。
+/// 対象の種類（1件・元zipの束・zipが無いフォルダ・一覧でチェックした物）ごとに別のボタンを並べると、どのボタンが何に効くかがばらばらになる。
 /// 対象を決めるのはここ1か所にし、右の欄の上の帯で見せて切り替える。このIDで登録・BOOTHに無い商品として登録・除外は、どれもこの対象に効く。
 ///
 /// 決め方：一覧でチェックした物があればその全部、無ければ選んだ行の単位（元zipの中身・zipが無いフォルダの束、「このファイルだけ」ならその1件）。
-/// 商品に結ぶ操作（このIDで登録・BOOTHに無い商品）は、チェックした zip の中身を zip の単位まで広げる（1zip＝1商品。ユーザ判断 2026-09-17）。
+/// 商品に結ぶ操作（このIDで登録・BOOTHに無い商品）は、チェックした zip の中身を zip の単位まで広げる（1zip＝1商品。ユーザ判断）。
 /// 除外は広げない（外すのはチェックした物だけで足りる。広げると、選んでいない物まで黙って外れる）。
 /// </summary>
 public sealed partial class ResolveViewModel
@@ -85,7 +83,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 元のzipが今もディスクにあり、未確定の一覧にも載っている中身を選んでいる。帯の右端の「元zipで登録」を出す。
-    /// 一覧に無いと押しても選ぶ先が無いので、ボタンは出さず帯の文で言う（<see cref="IsOriginZipUnlisted"/>。ユーザ 2026-10-04 メモ30）。
+    /// 一覧に無いと押しても選ぶ先が無いので、ボタンは出さず帯の文で言う（<see cref="IsOriginZipUnlisted"/>。ユーザ判断）。
     /// </summary>
     public bool HasOriginZipChoice => !HasChecked && Selected is { HasOriginZip: true, IsExpandedContent: true } row && IsZipListed(row);
 
@@ -104,7 +102,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 商品に結ぶ操作（このIDで登録・BOOTHに無い商品として登録）の対象。止めるなら理由を返す。
-    /// 1か所で決める（前は確定・まとめて確定・BOOTHに無い商品でそれぞれ決めていた）。
+    /// 1か所で決める。
     /// </summary>
     private (IReadOnlyList<UnresolvedRow> Rows, string? Blocked) RegisterTargets()
     {

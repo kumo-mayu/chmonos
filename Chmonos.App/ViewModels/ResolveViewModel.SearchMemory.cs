@@ -6,8 +6,8 @@ namespace Chmonos.App.ViewModels;
 public sealed partial class ResolveViewModel
 {
     /// <summary>
-    /// 自動検索の結果を、アプリを閉じるまで覚えておく（ユーザ判断 2026-09-28）。
-    /// 前は選び直すたびに候補を空にしていたので、別のファイルを見てから戻ると、分単位かかった検索をやり直すしかなかった。
+    /// 自動検索の結果を、アプリを閉じるまで覚えておく（ユーザ判断）。
+    /// 選び直しても候補を空にしない（分単位かかった検索をやり直さずに済む）。
     ///
     /// **この画面は開くたびに作り直す**（フォルダビューの右側にも別に作られる）ので、画面の中ではなく
     /// 静的に持つ。アプリを閉じるまで、という決めにそのまま合う。触るのは画面のスレッドだけ（検索の続きも await で戻ってくる）。
@@ -94,7 +94,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 片付いたファイルの検索の結果を忘れる。開いている間の覚えと、保存先の控え（ユーザ判断 2026-11-11：決まったら控えも消す）の両方から。
+    /// 片付いたファイルの検索の結果を忘れる。開いている間の覚えと、保存先の控え（ユーザ判断：決まったら控えも消す）の両方から。
     /// 控えは書き込みなので命令を通す。待たない（一覧の差し替えを止めない）
     /// </summary>
     private void ForgetSearches(IEnumerable<string> fileHashes)
@@ -165,7 +165,7 @@ public sealed partial class ResolveViewModel
         BoothUnreachable = false;
     }
 
-    /// <summary>控えを候補の欄に出す。**待たずに出す**（ユーザ判断 2026-11-11）。古くなっても引き直さず、押したときだけ引き直す。</summary>
+    /// <summary>控えを候補の欄に出す。**待たずに出す**（ユーザ判断）。古くなっても引き直さず、押したときだけ引き直す。</summary>
     private void ShowCachedSearch(Core.Resolution.CandidateSearchEntry cached)
     {
         ShowSearchResult(new CommandResult.CandidatesProposed(cached.Candidates));
@@ -179,7 +179,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 選んだ物に控えがあるか。あれば「自動検索」を「再検索」にする（ユーザ判断 2026-11-11）。
+    /// 選んだ物に控えがあるか。あれば「自動検索」を「再検索」にする（ユーザ判断）。
     /// 開いている間に押して引いた結果だけのときは「自動検索」のまま（控えに書かないので、次に開いたときは無い）
     /// </summary>
     public bool HasCachedSearch => SearchTargetPath is { } target && _services.CandidateSearches.Find(target) is not null;
@@ -229,7 +229,7 @@ public sealed partial class ResolveViewModel
 
         HasSearched = true;
         BoothUnreachable = proposed.BoothUnreachable;
-        // 0件のときは候補の欄の「候補がありません…」が同じことを言うので、状態の1行には出さない（ユーザ指示 2026-09-17）
+        // 0件のときは候補の欄の「候補がありません…」が同じことを言うので、状態の1行には出さない（ユーザ指示）
         StatusText = proposed.Candidates.Count == 0
             ? string.Empty
             : $"候補を {proposed.Candidates.Count} 件見つけました。";

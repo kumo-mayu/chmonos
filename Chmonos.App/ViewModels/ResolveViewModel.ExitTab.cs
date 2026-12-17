@@ -1,6 +1,6 @@
 namespace Chmonos.App.ViewModels;
 
-/// <summary>未確定の右の欄の出口のタブ（2026-12-11・設計 E）。</summary>
+/// <summary>未確定の右の欄の出口のタブ。</summary>
 public enum ResolveExitTab
 {
     /// <summary>商品IDで登録（入力・下見・候補）。既定</summary>
@@ -14,8 +14,7 @@ public enum ResolveExitTab
 }
 
 /// <summary>
-/// 出口のタブ（2026-12-11・設計 E）。前は「その他」の欄が「BOOTHに無い商品」と「フォルダのまま登録」の入力を常に開いていて、
-/// 大半のファイルでは使わない枠が右の下半分を占め、登録のボタンも流さないと見えなかった。
+/// 出口のタブ。「BOOTHに無い商品」と「フォルダのまま登録」の入力を常に開くと、大半のファイルでは使わない枠が右の下半分を占める。
 /// 主のボタンは下の固定のバーに置き、タブで出し分ける。
 /// </summary>
 public sealed partial class ResolveViewModel

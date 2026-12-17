@@ -3,14 +3,13 @@ using Chmonos.Core.Commands;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 未確定画面：BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断 2026-09-29）。
+/// 未確定画面：BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断）。
 ///
 /// 商品IDは分かっている（zipの名前・購入履歴・ショップのページから）のにBOOTHで見つからない商品は、今までは仮ID（BOOTHに無い商品）で
 /// 登録するしかなく、再び公開されても情報を取れなかった。確かめた結果が「BOOTHに無い」だったときだけ（一時的に届かないときは出さない）、
 /// そのIDのまま「BOOTHで公開されていない」商品として登録する道を出す。
 /// ⑦（期限の来た商品の取り直し）で確かめ直し、公開されたら情報を取って通知に出す（Core の <c>AssignUnpublishedItemIdAsync</c>）。
 ///
-/// 2026-10-06（ユーザ）：前は確定の欄の下に「ID … のまま登録する」のボタンが出るだけで、何の道なのか分かりにくかった。
 /// BOOTH から何も取れない商品なので、名前と画像を決めるのはここしかない。「商品IDで登録」の欄の中に、説明・名前・画像の枠を出し、
 /// 登録は同じ「このIDで登録」（キーも同じ）で行う。名前と画像は「BOOTHに無い商品」と同じ欄の値を使う（どちらの出口でも、
 /// 決めるのは同じファイルの名前と画像。2つ持つと、片方で書いた名前がもう片方の登録に乗らない）。
@@ -49,14 +48,14 @@ public sealed partial class ResolveViewModel
         && (Selected?.NotOnBoothItemId == id || Selected?.File.CandidateItemIds.Contains(id, StringComparer.Ordinal) == true);
 
     /// <summary>
-    /// 取り込みのときは「無い」と答えられたが、聞き直すと公開されていたID（ユーザ判断 2026-10-06）。
+    /// 取り込みのときは「無い」と答えられたが、聞き直すと公開されていたID（ユーザ判断）。
     /// このIDのふつうの登録にだけ、非公開のつもりで添えた画像を持っていく。選び直すと消える
     /// </summary>
     private string? _overturnedItemId;
 
     /// <summary>
-    /// 聞き直して公開されていたIDの「このIDで登録」に、添えた画像の枠を出し続けるか（ユーザ判断 2026-10-06）。
-    /// 前は枠が消え、画像は一緒に入るのに外せなかった。はじめからふつうの登録の行（印が無い）には出さない。
+    /// 聞き直して公開されていたIDの「このIDで登録」に、添えた画像の枠を出し続けるか（ユーザ判断）。
+    /// はじめからふつうの登録の行（印が無い）には出さない。
     /// 全部外しても枠（＋）は残す：未確定の他の枠と同じく、足し直せると分かるように
     /// </summary>
     public bool ShowsOverturnedImages
@@ -92,7 +91,7 @@ public sealed partial class ResolveViewModel
         }
 
         // 対象は「このIDで登録」「BOOTHに無い商品として登録」と同じ（チェックがあればその全部＝zipの単位まで広げた物、
-        // 無ければ束か1件）。前はここだけ一覧のチェックを見ず、チェックしていても今の行（束）だけを登録していた。
+        // 無ければ束か1件）。ここも一覧のチェックを見る。
         // 1件目で商品を作り、残りはその商品へ加える（BOOTHへは行かない）
         var fromChecked = HasChecked;
         var (targets, blocked) = RegisterTargets();
@@ -111,7 +110,7 @@ public sealed partial class ResolveViewModel
         // 名前は欄の値（下書きは元zipの名前かファイル名。人が書き換えた名前はそのまま）。添えた画像は押した時点の分を控える
         var name = LocalNameInput.Trim();
         var images = LocalImages.ToList();
-        // 確かめの窓はふつうの「このIDで登録」と同じく、一覧でチェックした物をまとめて登録するときだけ出す（ユーザ判断 2026-10-06）。
+        // 確かめの窓はふつうの「このIDで登録」と同じく、一覧でチェックした物をまとめて登録するときだけ出す（ユーザ判断）。
         // 1件と束は、枠と「登録すると：」の行で何が起きるかを見て押している。窓を挟むと、キーで1件ずつ片付ける流れが止まる
         if (fromChecked)
         {
@@ -159,7 +158,7 @@ public sealed partial class ResolveViewModel
                 await NoteSettledAsync(itemId);
 
                 // 次の行へ移るのは、終わったときにまだその行を見ていたときだけ。画像を入れる間に別の行を選んでいると、
-                // AfterSettled はその（登録していない）行を外してしまう（外部の点検20・ユーザ判断 2026-11-20）
+                // AfterSettled はその（登録していない）行を外してしまう（ユーザ判断）
                 if (IsStillViewing(targets[0]))
                 {
                     AfterSettled();

@@ -20,7 +20,7 @@ public sealed partial class ResolveViewModel
     private bool _batchingChecks;
 
     /// <summary>
-    /// まとめて選ぶ・外す間は1行ごとに知らせず、最後に1回だけ知らせる（外部の点検 2026-10-07。検索などと同じ）。
+    /// まとめて選ぶ・外す間は1行ごとに知らせず、最後に1回だけ知らせる（検索などと同じ）。
     /// 1行ごとに知らせると、そのたびに名前の下書きのために全行をたどり、選んだ一覧も作り直すので、
     /// 2万行を全部選ぶと約4億回になり、その間ずっと画面が止まっていた
     /// </summary>
@@ -149,9 +149,9 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 束の見出し（三角の右の文字の所）を押したとき：束を対象にする（2026-12-11・設計 B）。
+    /// 束の見出し（三角の右の文字の所）を押したとき：束を対象にする。
     /// zipの中身の束は束を立て、フォルダの束は見えている先頭の行を選ぶ（どちらも右の帯が「zipの中身 n 件」「フォルダの n 件」になる）。
-    /// 前（ユーザ判断 2026-11-18）は、元のzipが一覧にあればzipの行へ選び替えていた。「元zipで登録」は右の帯に1本化したので、ここでは選び替えない。
+    /// 「元zipで登録」は右の帯に1本化したので、ここでは選び替えない（ユーザ判断）。
     /// 束を開くのは画面の側
     /// </summary>
     /// <param name="parameter">束の鍵（<see cref="UnresolvedRow.GroupKey"/>）。</param>
@@ -238,7 +238,7 @@ public sealed partial class ResolveViewModel
         }
     }
 
-    // ---- Esc で選択を解除（ユーザ指示 2026-09-20・M6。解除はボタンだけで、位置も画面ごとに違った） ----
+    // ---- Esc で選択を解除（ユーザ指示。解除はボタンだけで、位置も画面ごとに違った） ----
 
     bool ISelectionScreen.HasSelection => HasChecked;
 
