@@ -146,13 +146,14 @@
                 <StackPanel Grid.Column="0" Margin="0,0,20,0">
                     <!--
                         写真の欄を大きな絵ごと畳む（ユーザ判断。商品ページの「小さな絵を折りたたむ」と同じ形）。
-                        大きな絵が右の欄の上を取り、使ったものが下へ押されるため。畳んだかは次に起動した時まで覚える
+                        大きな絵が右の欄の上を取り、使ったものが下へ押されるため。畳んだかは次に起動した時まで覚える。
+                        その場の出し入れなのでリンク風にせずボタン（docs/spec/ui-terms.md）
                     -->
-                    <Button HorizontalAlignment="Left" FontSize="11.5" Margin="2,0,0,6"
+                    <Button HorizontalAlignment="Left" Margin="2,0,0,6"
                             Command="{Binding ToggleGalleryCommand}"
                             AutomationProperties.AutomationId="ModificationGalleryToggle">
                         <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource HyperlinkButton}">
+                            <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
                                 <Setter Property="Content" Value="写真を折りたたむ" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding GalleryFolded}" Value="True">

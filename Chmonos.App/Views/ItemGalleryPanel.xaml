@@ -207,10 +207,10 @@
                                 画像が無い時は畳む意味が無いので出さない。畳んでも、大きな絵の左右の矢印と右クリックで送り・追加はできる
                             -->
                             <Button x:Name="TilesToggle" Click="OnToggleTiles"
-                                    HorizontalAlignment="Left" FontSize="11.5" Margin="12,6,12,0"
+                                    HorizontalAlignment="Left" Margin="12,6,12,0"
                                     AutomationProperties.AutomationId="GalleryTilesToggle">
                                 <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource HyperlinkButton}">
+                                    <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
                                         <Setter Property="Content" Value="小さな絵を折りたたむ" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding GalleryTilesFolded}" Value="True">

@@ -535,6 +535,28 @@
         </Style>
 
         <!--
+            ID そのものを押すとコピーするボタン（商品ページ・編集画面・アバターの管理）。見た目は ID の薄い等幅の文字のまま、
+            乗せると地が出る。コピーはその場の操作なので Hyperlink（移動の部品。読み上げも「リンク」）にしない（docs/spec/ui-terms.md）
+        -->
+        <Style x:Key="IdCopyButton" TargetType="Button" BasedOn="{StaticResource BorderlessButton}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="Padding" Value="3,1" />
+            <Setter Property="Margin" Value="-4,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <!-- ボタンの中の文字には暗黙の TextBlock の字体と大きさが当たるので、ID の等幅はここで直に決める -->
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" FontFamily="Consolas, Cascadia Mono"
+                                   FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=Button}}" />
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!--
             **消す・初期に戻す・外す操作のボタン**（ユーザ判断。改変の「削除」から始め、
             「戻せるかに関わらず赤」へ広げた。対象と例外は docs/spec/ui-rules.md）。同じ強さの操作が普通の顔で並ぶと見分けられなかった。
             色は「見つからない」と同じ異常の色（`Bad`）に揃える

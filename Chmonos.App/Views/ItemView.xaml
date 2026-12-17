@@ -635,22 +635,19 @@
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                                 <!-- IDそのものを押せるようにする。統合先の指定に要るので、
                                      手で書き写させない。UI要素は増やさない -->
-                                <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="0,0,14,0" ToolTip="{Binding IdCopyTip}">
-                                    <!-- 名前は中の文字（「ID 1234567」）のまま。確かめの道具が「今どの商品のページか」を読む場所なので、ID を付ける -->
-                                    <Hyperlink Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}" TextDecorations="{x:Null}"
-                                               AutomationProperties.AutomationId="ItemIdCopy"
-                                               Foreground="{DynamicResource TextMuted}">
-                                        <!-- 「IDを変える」はほとんどしない操作なのでボタンにせず、IDの右クリックに置く（ユーザ指示）。
-                                             Hyperlink は Tab で止まり、メニューキー・Shift+F10 でも開く -->
-                                        <Hyperlink.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="IDを変える…" AutomationProperties.AutomationId="ItemChangeId"
-                                                          Command="{Binding ChangeIdCommand}" />
-                                            </ContextMenu>
-                                        </Hyperlink.ContextMenu>
-                                        <Run Text="{Binding IdText, Mode=OneWay}" />
-                                    </Hyperlink>
-                                </TextBlock>
+                                <!-- 名前は中の文字（「ID 1234567」）のまま。確かめの道具が「今どの商品のページか」を読む場所なので、ID を付ける -->
+                                <Button Content="{Binding IdText}" Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}"
+                                        Style="{StaticResource IdCopyButton}" ToolTip="{Binding IdCopyTip}"
+                                        AutomationProperties.AutomationId="ItemIdCopy">
+                                    <!-- 「IDを変える」はほとんどしない操作なのでボタンにせず、IDの右クリックに置く（ユーザ指示）。
+                                         Tab で止まり、メニューキー・Shift+F10 でも開く -->
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="IDを変える…" AutomationProperties.AutomationId="ItemChangeId"
+                                                      Command="{Binding ChangeIdCommand}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
 
                                 <TextBlock Text="{Binding PublishedText}" Style="{StaticResource Mono}" FontSize="11" Margin="0,0,14,0" />
                                 <TextBlock Text="{Binding WishText}" Style="{StaticResource Mono}" FontSize="11" />

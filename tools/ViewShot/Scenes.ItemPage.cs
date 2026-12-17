@@ -349,23 +349,21 @@ internal static partial class Scenes
             var (item, _) = await SeedLongItemAsync(context);
             var root = await OpenItemAsync(context, item);
             var view = Look.View<ItemView>(root)!;
-            var idText = Look.All<TextBlock>(view)
-                .First(block => block.Inlines.OfType<System.Windows.Documents.Hyperlink>()
-                    .Any(link => System.Windows.Automation.AutomationProperties.GetAutomationId(link) == "ItemIdCopy"));
-            var hyperlink = idText.Inlines.OfType<System.Windows.Documents.Hyperlink>().First();
-            var menu = hyperlink.ContextMenu!;
-            menu.PlacementTarget = idText;
+            var idButton = Look.All<Button>(view)
+                .First(button => System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "ItemIdCopy");
+            var menu = idButton.ContextMenu!;
+            menu.PlacementTarget = idButton;
             menu.IsOpen = true;
             await context.SettleAsync();
             var entry = menu.Items.OfType<MenuItem>().Single();
-            context.Notices.Add($"メニュー［{entry.Header}］命令あり={entry.Command is not null}・押せる={entry.IsEnabled}・Tab で止まる={hyperlink.Focusable}");
+            context.Notices.Add($"メニュー［{entry.Header}］命令あり={entry.Command is not null}・押せる={entry.IsEnabled}・Tab で止まる={idButton.Focusable}");
             menu.IsOpen = false;
             if (Look.All<Button>(view).Any(button => Equals(button.Content, "IDを変える")))
             {
                 throw new InvalidOperationException("「IDを変える」のボタンが残っている");
             }
 
-            return new Shot(root) { Focus = () => idText, FocusMargin = 60 };
+            return new Shot(root) { Focus = () => idButton, FocusMargin = 60 };
         }),
     ];
 

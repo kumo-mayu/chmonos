@@ -474,17 +474,14 @@
 
                             <!-- IDと「IDを変える」（ユーザ指示：商品ページの欄に倣う）。IDそのものを押すと写せる -->
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0" DataContext="{Binding ItemPage}">
-                                <TextBlock Style="{StaticResource Mono}" FontSize="11" Margin="0,0,14,0" VerticalAlignment="Center" ToolTip="{Binding IdCopyTip}">
-                                    <Hyperlink Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}" TextDecorations="{x:Null}"
-                                               Foreground="{DynamicResource TextMuted}">
-                                        <Hyperlink.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="IDを変える…" Command="{Binding ChangeIdCommand}" />
-                                            </ContextMenu>
-                                        </Hyperlink.ContextMenu>
-                                        <Run Text="{Binding IdText, Mode=OneWay}" />
-                                    </Hyperlink>
-                                </TextBlock>
+                                <Button Content="{Binding IdText}" Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}"
+                                        Style="{StaticResource IdCopyButton}" ToolTip="{Binding IdCopyTip}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="IDを変える…" Command="{Binding ChangeIdCommand}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
                             </StackPanel>
 
                             <!--
