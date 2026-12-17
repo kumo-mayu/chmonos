@@ -16,7 +16,7 @@
         </ResourceDictionary.MergedDictionaries>
 
         <!--
-            「開く ▾」の中身。ファイル名・フォルダ名の右クリックにも同じ物を出す（ユーザ判断 2026-11-18：操作は重なってよい）。
+            「開く ▾」の中身。ファイル名・フォルダ名の右クリックにも同じ物を出す（ユーザ判断：操作は重なってよい）。
             1つの ContextMenu を2つのボタンへ付けられないので x:Shared="False"（付けるたびに作る）。
             押したボタンの Tag に商品の ViewModel を置く事が条件（メニューは別の木なので、命令は PlacementTarget.Tag 経由）。
             名前のボタンは開く先が無い行で押せなくなり、押せない物には右クリックのメニューも出ない（「開く ▾」と同じ）
@@ -34,14 +34,14 @@
                       AutomationProperties.AutomationId="ItemFileOpenMenu.Explorer"
                       ToolTip="このファイルのある場所を開きます。zipは展開せずに中を開きます。"
                       Command="{Binding PlacementTarget.Tag.OpenInExplorerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-            <!-- 場所は吹き出しにしか出ず、名前は押すと開くので、写す道をここに置く（ユーザ判断 2026-11-01） -->
+            <!-- 場所は吹き出しにしか出ず、名前は押すと開くので、写す道をここに置く（ユーザ判断） -->
             <MenuItem Header="パスをコピー" CommandParameter="{Binding FirstPath}"
                       AutomationProperties.AutomationId="ItemFileOpenMenu.CopyPath"
                       Command="{Binding PlacementTarget.Tag.CopyPathCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
             <!--
                 unitypackage になっていない配布物（テクスチャ等）は展開しないと Unity に入れにくい（#56）。
                 一時フォルダに展開して開き、アプリを閉じると消す。「一時的に」は、元の zip の横に広げると読まれないように
-                （ユーザ指示 2026-09-19）
+                （ユーザ指示）
             -->
             <MenuItem Header="一時的に展開して開く" CommandParameter="{Binding}"
                       AutomationProperties.AutomationId="ItemFileOpenMenu.Unpack"
@@ -52,7 +52,7 @@
         </ContextMenu>
 
         <!--
-            ファイル・フォルダの名前。押すとエクスプローラで開く（ユーザ指示 2026-09-19）。
+            ファイル・フォルダの名前。押すとエクスプローラで開く（ユーザ指示）。
             押せることが分かるよう、乗せると色と下線が付く。場所は乗せたときに出す
         -->
         <Style x:Key="FileNameLink" TargetType="Button">
@@ -78,7 +78,7 @@
         </Style>
 
         <!--
-            この商品から外したファイルは、行を消さずに薄くして残す（ユーザ判断 2026-09-12）。
+            この商品から外したファイルは、行を消さずに薄くして残す（ユーザ判断）。
             薄くするのは名前と保存場所だけ。「この商品に戻す」まで薄いと押せないように見える
         -->
         <Style x:Key="DetachedDim" TargetType="FrameworkElement">
@@ -111,7 +111,7 @@
         <!--
             ファイル・フォルダの行の左の並び（名前・札・容量・リンク・「開く ▾」）。
             横に並べるだけ（StackPanel）だと、狭い幅で右の「この商品から外す」の下へ潜って、「見つかりません」の札が丸ごと見えなかった
-            （中身の幅 1280 の窓。ユーザ判断 2026-09-30）。入り切らない物は次の段へ送る。名前は1つで幅を超えるときだけ「…」で切れる。
+            （中身の幅 1280 の窓。ユーザ判断）。入り切らない物は次の段へ送る。名前は1つで幅を超えるときだけ「…」で切れる。
             1段の高さは小さいボタン（27）に上下 2 の間を足した 31 に揃え、外で上下 2 を引く——1段のときの行の高さは前と同じ 27 のまま、
             右のボタンと同じ高さで並ぶ。段ごとの高さを中身任せにすると、名前だけの段が低くなり、右のボタンと中心がずれる。
             部品どうしの間は、それぞれの右に持たせる（左に持たせると、送った段の頭が間の分だけ字下げされる）
@@ -135,7 +135,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <!-- Unityへ送れるもの。zip の行とフォルダの行が同じ部品を使う（ユーザ判断 2026-10-05） -->
+        <!-- Unityへ送れるもの。zip の行とフォルダの行が同じ部品を使う（ユーザ判断） -->
         <DataTemplate x:Key="UnityPackagesBlock">
                                                 <StackPanel Margin="10,4,0,0"
                                                             Visibility="{Binding HasUnityPackages, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -148,7 +148,7 @@
                                                                 <Border BorderBrush="{DynamicResource AccentBorder}" BorderThickness="2,0,0,0"
                                                                         Padding="10,3" Margin="0,0,0,4">
                                                                     <!--
-                                                                        名前のすぐ横に「Unity ▾」（ユーザ判断 2026-09-19：右端に並ぶと視線が往復した。「Unityへ送る」は選択も入るので「Unity」に改めた）。
+                                                                        名前のすぐ横に「Unity ▾」（ユーザ判断：右端に並ぶと視線が往復した。「Unityへ送る」は選択も入るので「Unity」に改めた）。
                                                                         **送り方は2つに分けたまま選ばせる。**送る前に「記録しますか」と聞くと、記録を使っていない人の邪魔になる。
                                                                         分ければ選んだ人だけが記録の話に入る
                                                                     -->
@@ -172,7 +172,7 @@
                                                                                                   AutomationProperties.AutomationId="ItemPackageUnityMenu.SendWithRecord"
                                                                                                   ToolTip="送ったうえで、どの改変に使ったかを残します。どの改変かはこのあと選べます。"
                                                                                                   Command="{Binding PlacementTarget.Tag.SendToUnityWithRecordCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                                                                        <!-- 改変の画面の「選択」と同じ（ユーザ指示 2026-09-19）。入っていなければ言うだけで、取り込みには進まない -->
+                                                                                        <!-- 改変の画面の「選択」と同じ（ユーザ指示）。入っていなければ言うだけで、取り込みには進まない -->
                                                                                         <MenuItem Header="Unityで選択" CommandParameter="{Binding Entry}"
                                                                                                   AutomationProperties.AutomationId="ItemPackageUnityMenu.Select"
                                                                                                   ToolTip="開いているUnityのプロジェクトタブで、入った場所を示します。"
@@ -197,22 +197,22 @@
     </UserControl.Resources>
     <!--
         手元のファイル（フォルダ・ファイル・保存場所・Unityへ送れるもの）の欄。
-        商品ページと編集画面で同じ部品を使う（ユーザ判断 2026-09-12：画像の追加などの編集は両方で同等にする）。
+        商品ページと編集画面で同じ部品を使う（ユーザ判断：画像の追加などの編集は両方で同等にする）。
         DataContext は ItemViewModel（編集画面では、今開いている商品の分）
     -->
                     <!-- ローカルファイル -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                         <StackPanel>
-                            <!-- 畳める（ユーザ指示 2026-09-19）。件数と容量は畳んでも見出しに出す。見出しの帯のどこを押しても開閉し、中のボタンでは開閉しない（ユーザ判断 2026-12-11・P4） -->
+                            <!-- 畳める（ユーザ指示）。件数と容量は畳んでも見出しに出す。見出しの帯のどこを押しても開閉し、中のボタンでは開閉しない（ユーザ判断） -->
                             <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11"
                                     Background="Transparent" controls:HeaderClickToggle.IsEnabled="True">
                                 <!--
                                     左（三角・題）と右（件数と容量・ボタン）は SplitRowPanel。前は列の無い Grid に重ねていて、
-                                    編集画面の左の列（最小 300）で題が件数の上に乗った（Gemini のレビュー E3・確かめ 2026-12-11）。入り切らなければ右を次の行の右端へ送る
+                                    編集画面の左の列（最小 300）で題が件数の上に乗った。入り切らなければ右を次の行の右端へ送る
                                 -->
                                 <controls:SplitRowPanel Gap="12">
                                     <StackPanel Orientation="Horizontal">
-                                        <!-- 丸い三角の型（TagToggle）は止まらない物なので、ここで止まるようにする（バリエーションの三角と同じ。点検 2026-10-01） -->
+                                        <!-- 丸い三角の型（TagToggle）は止まらない物なので、ここで止まるようにする -->
                                         <controls:ExpandToggle Style="{StaticResource TagToggle}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                       Focusable="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
                                                       IsChecked="{Binding IsFilesExpanded, Mode=TwoWay}"
@@ -225,9 +225,9 @@
                                         <TextBlock Text="{Binding FileSummary}" Style="{StaticResource Mono}" FontSize="11"
                                                    VerticalAlignment="Center" />
                                         <!--
-                                            選んだファイルをこの商品に紐付ける（ユーザ指示 2026-10-06：作者が同じ物を新しいIDで出し直すと、取り込みでは古い商品へ行く）。
+                                            選んだファイルをこの商品に紐付ける（ユーザ指示：作者が同じ物を新しいIDで出し直すと、取り込みでは古い商品へ行く）。
                                             見出しの隣なので動詞だけで足りる（ui-writing.md「文脈が薄くないボタンは、動詞だけで言う」）。何に足すかは吹き出しと読み上げの名前で言う。
-                                            編集画面にも出す（ユーザ判断 2026-10-06：ローカルファイルの欄の近くなら取り違えにくい。
+                                            編集画面にも出す（ユーザ判断：ローカルファイルの欄の近くなら取り違えにくい。
                                             前は種類の欄の選ぶ欄の空欄が同じ「ファイルを追加…」で、出していなかった。そちらは「ファイルを選択…」に改めた）
                                         -->
                                         <!-- 上下を余白へはみ出させ、見出しの帯の高さを変えない（足す前と同じ高さで、下の行が動かない） -->
@@ -269,7 +269,7 @@
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Margin="0,0,7,0">
                                                             <TextBlock Text="フォルダ" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource AccentText}" />
                                                         </Border>
-                                                        <!-- 名前を押すとエクスプローラで開く。場所は乗せたときに出す（ユーザ指示 2026-09-19） -->
+                                                        <!-- 名前を押すとエクスプローラで開く。場所は乗せたときに出す（ユーザ指示） -->
                                                         <Button Content="{Binding Name}" Style="{StaticResource FileNameLink}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                                 ToolTip="{Binding PathToolTip}"
                                                                 Command="{Binding DataContext.OpenInExplorerCommand,
@@ -280,7 +280,7 @@
                                                                 CommandParameter="{Binding OpenPath}" />
                                                         <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Mono}" FontSize="11"
                                                                    Margin="0,0,8,0" VerticalAlignment="Center" />
-                                                        <!-- 開く操作は名前のすぐ横に（ファイルの行と同じ形。ユーザ判断 2026-09-19） -->
+                                                        <!-- 開く操作は名前のすぐ横に（ファイルの行と同じ形。ユーザ判断） -->
                                                         <Button Content="開く ▾" Style="{StaticResource SmallButton}" Margin="2,0,8,0"
                                                                 VerticalAlignment="Center" Click="OnMenuButtonClick"
                                                                 Visibility="{Binding IsMissing, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}"
@@ -293,7 +293,7 @@
                                                             </Button.ContextMenu>
                                                         </Button>
                                                         <!--
-                                                            見つからないフォルダは開く先が無いので、「開く ▾」の代わりに「探す…」を出す（ユーザ判断 2026-11-20）。
+                                                            見つからないフォルダは開く先が無いので、「開く ▾」の代わりに「探す…」を出す（ユーザ判断）。
                                                             前は「取り込みを開く」で取り込み画面へ移るだけだった。範囲を選ぶ窓（取り込み画面と同じ）を開き、
                                                             この商品の分だけを探して、合うフォルダを欄の下に候補で出す
                                                         -->
@@ -303,7 +303,7 @@
                                                                 AutomationProperties.Name="{Binding Name, StringFormat={}{0}を探す}"
                                                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                 ToolTip="移した先のフォルダを選んで探します。" />
-                                                        <!-- 見つからないフォルダ（動線の点検 D7）。直し方は横の「探す…」が言う -->
+                                                        <!-- 見つからないフォルダ。直し方は横の「探す…」が言う -->
                                                         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                                                 BorderThickness="1" CornerRadius="4" Padding="6,1" VerticalAlignment="Center" Margin="0,0,8,0"
                                                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -315,7 +315,7 @@
                                                     <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                                             BorderThickness="1" CornerRadius="6" Padding="10,7" Margin="0,7,0,0"
                                                             Visibility="{Binding HasArchive, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                        <!-- 枠の中で登録し直せるようにする。通知の行と同じ流れ・同じ窓（ユーザ判断 2026-11-19・open 150） -->
+                                                        <!-- 枠の中で登録し直せるようにする。通知の行と同じ流れ・同じ窓（ユーザ判断・open 150） -->
                                                         <DockPanel>
                                                             <Button DockPanel.Dock="Right" Content="zipで登録し直す" Style="{StaticResource SmallButton}"
                                                                     Margin="10,0,0,0" VerticalAlignment="Center"
@@ -329,7 +329,7 @@
                                                                        Foreground="{DynamicResource Warn}" TextWrapping="Wrap" />
                                                         </DockPanel>
                                                     </Border>
-                                                    <!-- フォルダの中の unitypackage。zip の行と同じ部品・同じ命令（ユーザ判断 2026-10-05） -->
+                                                    <!-- フォルダの中の unitypackage。zip の行と同じ部品・同じ命令（ユーザ判断） -->
                                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UnityPackagesBlock}" IsTabStop="False" Margin="0,4,0,0" />
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
@@ -348,7 +348,7 @@
                             </controls:ContentItemsControl>
 
                             <!--
-                                「探す…」で見つけた、見つからない登録フォルダの移った先の候補（ユーザ判断 2026-11-20。取り込み画面の結果の欄と同じ形）。
+                                「探す…」で見つけた、見つからない登録フォルダの移った先の候補（ユーザ判断。取り込み画面の結果の欄と同じ形）。
                                 フォルダはハッシュを持たないので同じ物と言い切れない。候補として並べ、押した物だけ差し替える（1つの登録フォルダに5つまで）
                             -->
                             <ItemsControl ItemsSource="{Binding MissingFolderCandidates}" Focusable="False"
@@ -408,7 +408,7 @@
                                                 <WrapPanel Grid.Column="0" Style="{StaticResource FileRowFlow}">
                                                     <!--
                                                         名前を押すとエクスプローラで開く（1つめの場所）。場所は乗せたときに出す
-                                                        （ユーザ指示 2026-09-19：名前の下に場所の行が続き、同じ名前が2回並んで読みにくかった）。
+                                                        （ユーザ指示：名前の下に場所の行が続き、同じ名前が2回並んで読みにくかった）。
                                                         見つからないファイルは開く先が無いので押せない（理由はツールチップ）
                                                     -->
                                                     <Button Content="{Binding FileName}" Style="{StaticResource FileNameLinkDim}" VerticalAlignment="Center" Margin="0,0,8,0"
@@ -421,7 +421,7 @@
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding FirstPath}" />
                                                     <!--
-                                                        取り込みで zip として開けなかった物（ユーザ判断 2026-09-30）。ダウンロード元の記録から商品が決まると未確定を通らないので、
+                                                        取り込みで zip として開けなかった物（ユーザ判断）。ダウンロード元の記録から商品が決まると未確定を通らないので、
                                                         前は中身の一覧が空なだけで、「一時的に展開して開く」を押して初めて分かった。未確定の行と同じ札・同じ色・同じ吹き出し。
                                                         直さないと使えない物なので、名前のすぐ横に置く。無い物には出さない（「見つかりません」だけを言う）
                                                     -->
@@ -449,7 +449,7 @@
                                                         <TextBlock Text="{Binding DuplicateNote}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
-                                                        見つからないファイル（取り込みで読み直したら、記録の場所がどれも無かった）。直し方を言う（動線の点検 D7）。
+                                                        見つからないファイル（取り込みで読み直したら、記録の場所がどれも無かった）。直し方を言う。
                                                         以前はファイルの行には札が無く、置き場所の欄が空になるだけだった
                                                     -->
                                                     <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -469,7 +469,7 @@
                                                         <TextBlock Text="取り外しているドライブ" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
-                                                        権限が無い・ドライブが答えないで、在るとも無いとも言えないファイル（2026-10-05・MB-B）。記録には「無い」と書かないので
+                                                        権限が無い・ドライブが答えないで、在るとも無いとも言えないファイル。記録には「無い」と書かないので
                                                         カードの印も出ない。「見つかりません」と出すと食い違い、取り込み直しを勧めることにもなる。次の手は権限を見ること
                                                     -->
                                                     <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -480,7 +480,7 @@
                                                         <TextBlock Text="確認できません" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                                     </Border>
                                                     <!--
-                                                        同じ場所で新しい版に置き換わった古い版（2026-10-05・点検の8）。探して見つかる物ではないので「見つかりません」と分け、
+                                                        同じ場所で新しい版に置き換わった古い版。探して見つかる物ではないので「見つかりません」と分け、
                                                         警告の色にしない（困った状態ではない）。外した行と同じ灰色の札
                                                     -->
                                                     <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
@@ -491,13 +491,13 @@
                                                         <TextBlock Text="古い版" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                     </Border>
                                                     <!--
-                                                        開く操作は名前のすぐ横に、1つのボタンにまとめる（ユーザ判断 2026-09-19：右端に並ぶと、名前を読んでから
+                                                        開く操作は名前のすぐ横に、1つのボタンにまとめる（ユーザ判断：右端に並ぶと、名前を読んでから
                                                         押すまでに視線が画面の幅ぶん往復した）。外したファイルでも開けるので、薄くしない（薄いと押せないように見えた・ユーザ指摘）。
                                                         見つからないファイル・取り外しているドライブの上のファイルは開く先が無いので押せなくし、吹き出しで理由を言う
-                                                        （ユーザ判断 2026-10-04。右クリックのメニューと同じ形。前は出さず、その行だけ形が変わっていた）
+                                                        （ユーザ判断。右クリックのメニューと同じ形。前は出さず、その行だけ形が変わっていた）
                                                     -->
                                                     <!--
-                                                        見つからないファイルは「開く ▾」の代わりに「探す…」（ユーザ判断 2026-11-20）。前は横の「取り込みを開く」で
+                                                        見つからないファイルは「開く ▾」の代わりに「探す…」（ユーザ判断）。前は横の「取り込みを開く」で
                                                         取り込み画面へ移るだけだった。範囲を選ぶ窓（取り込み画面と同じ）を開き、この商品の分だけを中身で探す。
                                                         外した行は探す相手に入らないので、今までどおり押せない「開く ▾」のまま
                                                     -->
@@ -618,7 +618,7 @@
                                                 <controls:ContentItemsControl ItemsSource="{Binding OtherPaths}" Margin="10,0,0,0">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <!-- ボタンは場所のすぐ横に（右端に寄せない。ユーザ判断 2026-09-19） -->
+                                                            <!-- ボタンは場所のすぐ横に（右端に寄せない。ユーザ判断） -->
                                                             <Border BorderBrush="{DynamicResource Divider}" BorderThickness="2,0,0,0" Padding="10,3" Margin="0,0,0,4">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="{Binding}" Style="{StaticResource DetachedDimPath}" FontSize="11" MaxWidth="640"
@@ -670,7 +670,7 @@
 
                             <!--
                                 積んだことはUnity側の反応では分からないので、ここで言う。
-                                送っている最中の進み具合も同じ行に出し、その間だけ「中止」を添える（E7・E10）
+                                送っている最中の進み具合も同じ行に出し、その間だけ「中止」を添える
                             -->
                             <DockPanel Margin="18,0,18,14"
                                        Visibility="{Binding HasUnityRecordNotice, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">

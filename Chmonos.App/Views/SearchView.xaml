@@ -86,7 +86,7 @@
         </Style>
 
         <!-- つまみの型（PanelToggle・PanelToggleFocusVisual）は App.xaml。左の一覧を畳むつまみ（PaneCollapseToggle）と共用する -->
-        <!-- 条件を畳む・開く山形（ユーザ指示 2026-09-16。条件が増えるとパネルが縦に伸びる） -->
+        <!-- 条件を畳む・開く山形（ユーザ指示。条件が増えるとパネルが縦に伸びる） -->
         <PathGeometry x:Key="IconChevronUp" Figures="M7,15 L12,10 L17,15" />
         <PathGeometry x:Key="IconChevronDown" Figures="M7,10 L12,15 L17,10" />
 
@@ -106,7 +106,7 @@
         </Style>
 
         <!--
-            条件の見出しの「…」（2026-10-01）。押すと条件のメニュー（右クリックと同じ物）を開く。
+            条件の見出しの「…」。押すと条件のメニュー（右クリックと同じ物）を開く。
             乗せた・枠の中に止まったときだけ出す（RevealOnHoverOrFocusButton。隠している間も場所は取る＝出たときに見出しが動かない）
         -->
         <Style x:Key="ModuleMenuButton" TargetType="Button" BasedOn="{StaticResource RevealOnHoverOrFocusButton}">
@@ -133,7 +133,7 @@
         </Style>
 
         <!--
-            パネルの見出しの「…」（メモ2-③ 2026-10-02）。**いつも見せる**：条件の「…」と同じ隠す型にしていたので、
+            パネルの見出しの「…」。**いつも見せる**：条件の「…」と同じ隠す型にしていたので、
             見出しの行に乗せるか止まるまで出ず、メニューがあることが分からなかった。
             条件の「…」（薄い字・枠なし・隠れる）と見分けられるよう、本文の濃さの字と枠を付ける
         -->
@@ -160,7 +160,7 @@
             </Setter>
         </Style>
 
-        <!-- 条件の枠に止まったときの印（メモ1-③ 2026-10-02）。枠の角に合わせ、内側に描く（外へはみ出すと隣の枠との間の線に見える） -->
+        <!-- 条件の枠に止まったときの印。枠の角に合わせ、内側に描く（外へはみ出すと隣の枠との間の線に見える） -->
         <Style x:Key="ModuleFrameFocusVisual">
             <Setter Property="Control.Template">
                 <Setter.Value>
@@ -171,7 +171,7 @@
             </Setter>
         </Style>
 
-        <!-- 除いている条件の札「除く」（2026-10-01）。字と枠は Danger、地は Surface（新しい色を足さない・D11） -->
+        <!-- 除いている条件の札「除く」。字と枠は Danger、地は Surface（新しい色を足さない・D11） -->
         <Style x:Key="ExcludedTag" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource ChipFocusVisual}" />
             <Setter Property="Template">
@@ -194,7 +194,7 @@
 
         <!--
             条件の AND／OR（チェック1つの形とラジオボタン2つの形）。意味を成さない間（1つしか無い）も隠さず、薄く押せなくする
-            （ユーザ判断 2026-10-06「消えたりついたりすると縦に揺れるので意味を成さない時はグレーアウト」）。
+            （ユーザ判断「消えたりついたりすると縦に揺れるので意味を成さない時はグレーアウト」）。
             押せない理由は吹き出しで言う（押せない間も出す）。薄さは編集状況の「両方」と同じ 0.45 で、外の欄ごと薄い間は重ねない（MatchModeDimmed）
         -->
         <Style x:Key="MatchModeCheck" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
@@ -222,7 +222,7 @@
     </UserControl.Resources>
 
     <!--
-        Tab の区切り（Local）にして、つまみに番号 0 を振る（ユーザ指摘 2026-10-06「絞り込みの折り畳みの矢印に tab が止まらない」）。
+        Tab の区切り（Local）にして、つまみに番号 0 を振る（ユーザ指摘「絞り込みの折り畳みの矢印に tab が止まらない」）。
         つまみは結果の上に重ねる（ZIndex 2）ので、WPF の Tab（描く順に通る）では結果のカードの後ろ、画面の最後に回っていた。
         番号の無いほかの部品は今までどおり木の順に通る
     -->
@@ -234,16 +234,16 @@
         </Grid.ColumnDefinitions>
 
         <!--
-            絞り込み欄の幅を変える境目（ユーザ判断 2026-09-14）。畳んでいる間は出さない。
+            絞り込み欄の幅を変える境目（ユーザ判断）。畳んでいる間は出さない。
             欄の地（下の Border・ZIndex 0）より上、開け閉めのつまみ（ZIndex 2）より下に置く。
-            ZIndex 0 で欄より前に書いていたため、後ろの欄の地が境目に重なって掴めなかった（メモ1-① 2026-10-02）
+            ZIndex 0 で欄より前に書いていたため、後ろの欄の地が境目に重なって掴めなかった
         -->
         <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="1"
                                ResetCommand="{Binding FilterPane.ResetCommand}"
                                Visibility="{Binding FilterPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
         <!--
-            絞り込みを畳む／開くつまみ。パネルと結果の境の線に半分はみ出させて置く（U3・ユーザ判断）。
+            絞り込みを畳む／開くつまみ。パネルと結果の境の線に半分はみ出させて置く（ユーザ判断）。
             見出しの行で「条件をクリア」の右隣にあった頃は押し間違えやすかった。
             開いても畳んでも同じ高さに残るので、開け閉めでつまみの場所が変わらない
         -->
@@ -251,7 +251,7 @@
                 Width="26" Height="26" CornerRadius="13" Panel.ZIndex="2"
                 Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
             <!--
-                Tab では見た目どおり「条件をクリア」の次・「条件を追加」の前に止まる（ユーザ指示 2026-10-06）。つまみは絞り込みの外の部品なので、
+                Tab では見た目どおり「条件をクリア」の次・「条件を追加」の前に止まる（ユーザ指示）。つまみは絞り込みの外の部品なので、
                 書いた順のままでは間に挟めない。開いている間は Tab の流れから外し、前後の部品から手でつなぐ（SearchView.xaml.cs の FilterToggleTabTarget）。
                 畳んだ間は前後の部品が見えないので、画面の最初（ナビの次）に止まる。止まったことは丸い枠で見せる
             -->
@@ -287,7 +287,7 @@
             -->
             <DockPanel Visibility="{Binding IsFilterPanelCollapsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <!--
-                    保存した検索を呼ぶボタン（ユーザ判断 2026-12-01・U2）。開くつまみの下に置く。開く物は欄の中の「保存した検索」と同じ一覧（SavedSearchPopup）で、
+                    保存した検索を呼ぶボタン（ユーザ判断）。開くつまみの下に置く。開く物は欄の中の「保存した検索」と同じ一覧（SavedSearchPopup）で、
                     畳んでいる間はこのボタンの右に出す。今の検索が保存した検索と同じときは、欄の中のボタンと同じ決まりで右上に点を出す。
                     開いている間にもう一度押すと閉じてすぐ開き直すので、開いている間は押しを素通りさせる（欄の中のボタンと同じ）
                 -->
@@ -344,7 +344,7 @@
 
             <DockPanel Visibility="{Binding IsFilterPanelCollapsed, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
                 <!--
-                    パネルの見出しの行。右クリック（と「絞り込み」の右の「…」・Shift+F10）でパネルのメニューを開く（2026-10-01）。
+                    パネルの見出しの行。右クリック（と「絞り込み」の右の「…」・Shift+F10）でパネルのメニューを開く。
                     「…」は「条件をクリア」から離して「絞り込み」の文字の右隣に置く（見出しの行は押し間違えを避けて空けてある・U3・D13）
                 -->
                 <Border DockPanel.Dock="Top" Height="52" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
@@ -367,7 +367,7 @@
                                 </MenuItem.Style>
                             </MenuItem>
                             <!--
-                                見出しの行のボタンと同じ操作を置く（メモ2-③ 2026-10-02）。「条件をクリア」のボタンは今の場所にも残す。
+                                見出しの行のボタンと同じ操作を置く。「条件をクリア」のボタンは今の場所にも残す。
                                 畳むと「…」が消えるので、畳んだ後は開け閉めのつまみに止まる（OnCollapsePanelMenuClick）
                             -->
                             <MenuItem Header="条件をクリア" AutomationProperties.Name="条件をクリア"
@@ -392,7 +392,7 @@
                                 ToolTip="絞り込みの操作"
                                 AutomationProperties.AutomationId="SearchFilterMenu"
                                 AutomationProperties.Name="絞り込みの操作" />
-                        <!-- 押す前の条件は検索の履歴に積むので、押し間違えても履歴から戻せる（U3・ユーザ判断） -->
+                        <!-- 押す前の条件は検索の履歴に積むので、押し間違えても履歴から戻せる（ユーザ判断） -->
                         <!--
                             文字に押す動きを付けただけでは、キーボードと読み上げ・自動操作から押せない
                             （実際に押せていなかった）。見た目は同じまま、ボタンにする
@@ -409,7 +409,7 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="16,12">
                         <!--
-                            条件はモジュールで足していく（ユーザ案 2026-09-15）。見出しはメニューの分け方で、同じ条件が
+                            条件はモジュールで足していく（ユーザ案）。見出しはメニューの分け方で、同じ条件が
                             2つの見出しに出ることがある。1つまでの種類（三項・範囲・日付・ショップ・最近）は、足してあればどの見出しの下でもグレーになる
                         -->
                         <StackPanel x:Name="SavedAnchorRow" Orientation="Horizontal">
@@ -444,7 +444,7 @@
                                             <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
                                         </Trigger>
                                         <!--
-                                            意味のまとまりの間の区切り線（ユーザ判断 2026-09-16・案1）。項目の見た目を線に差し替え、
+                                            意味のまとまりの間の区切り線（ユーザ判断）。項目の見た目を線に差し替え、
                                             押せず・キーボードでも止まらないようにする。
                                             （項目の種類で部品を作り分ける仕組み〔UsesItemContainerTemplate〕は、ここでは作り方が見つからず中身が空になった）
                                         -->
@@ -464,7 +464,7 @@
                                     </Style.Triggers>
                                 </Style>
                                 <!--
-                                    見出しの直下の行。もう1段開く行（見出し「プラグイン」の下のソフト。ユーザ判断 2026-12-05）は、下の段に欄の行の型を当てる。
+                                    見出しの直下の行。もう1段開く行（見出し「プラグイン」の下のソフト。ユーザ判断）は、下の段に欄の行の型を当てる。
                                     押して足す行と区切り線の Entries は null なので、下の段は出ない
                                 -->
                                 <Style x:Key="AddModuleLineStyle" TargetType="MenuItem" BasedOn="{StaticResource AddModuleLeafStyle}">
@@ -489,7 +489,7 @@
                             </MenuItem>
                         </Menu>
                         <!--
-                            保存した検索（ユーザ判断 2026-10-05・メモ36。案A3の節をやめ、「条件を追加」の隣のボタンから開く一覧にした）。
+                            保存した検索（ユーザ判断。案A3の節をやめ、「条件を追加」の隣のボタンから開く一覧にした）。
                             行を押すと今の検索を置き換えて閉じる。今の検索と同じ行は地の色と ✓、ボタンの末尾にも点を出す（閉じていても分かる）。
                             行の「…」と右クリックに条件を上書き・名前の変更・移動・削除。6件目からは探す欄を出し、5件ぶんの高さで中だけを流す。
                             キーボード：ボタンは Tab で止まり Enter・Space・↓ で開く。開くと先頭の行（無ければ「今の検索を保存」）に止まり、
@@ -545,7 +545,7 @@
                                     <Setter Property="PlacementTarget" Value="{Binding ElementName=SavedAnchorRow}" />
                                     <Setter Property="Placement" Value="Bottom" />
                                     <Style.Triggers>
-                                        <!-- 絞り込み欄を畳んでいる間は、欄の中の行が見えないので、畳んだ帯のボタンの右に出す（U2） -->
+                                        <!-- 絞り込み欄を畳んでいる間は、欄の中の行が見えないので、畳んだ帯のボタンの右に出す -->
                                         <DataTrigger Binding="{Binding IsFilterPanelCollapsed}" Value="True">
                                             <Setter Property="PlacementTarget" Value="{Binding ElementName=SavedRailButton}" />
                                             <Setter Property="Placement" Value="Right" />
@@ -596,7 +596,7 @@
                                                             <DataTemplate DataType="{x:Type vm:SavedSearchRow}">
                                                                 <StackPanel>
                                                                 <!--
-                                                                    フォルダの見出し（ユーザ判断 2026-11-27）。フォルダの先頭の行の上にだけ出す。行と別の項目にしないのは、
+                                                                    フォルダの見出し（ユーザ判断）。フォルダの先頭の行の上にだけ出す。行と別の項目にしないのは、
                                                                     ↑↓・Home・End と止まり直しが行（FocusFrame）だけを数える作りのまま使えるように。
                                                                     「…」は Tab で止まる（フォルダの操作は行のメニューに無いので、キーボードで届くように）
                                                                 -->
@@ -680,7 +680,7 @@
                                                                     </controls:FocusFrame.ContextMenu>
                                                                     <DockPanel>
                                                                         <!--
-                                                                            どの行にもいつも出す（ユーザ判断 2026-11-20）。前は条件の「…」と同じく乗せた・止まった時だけ出したが、
+                                                                            どの行にもいつも出す（ユーザ判断）。前は条件の「…」と同じく乗せた・止まった時だけ出したが、
                                                                             2〜3件の時に1行目だけ出たままに見え、ほかの行に操作があると気付きにくかった。
                                                                             Tab では止まらない：行の操作は Shift+F10 で同じ物が開く
                                                                         -->
@@ -738,8 +738,8 @@
                                    Visibility="{Binding HasModules, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                         <!--
-                            順番はドラッグで変えられる（ユーザ指示 2026-09-16）。掴む所は見出しの左のつまみだけ。
-                            キーボードでは並び全体が1つの止まり（FrameList・メモ1-③ 2026-10-02）：Tab で前にいた条件の枠に止まり、
+                            順番はドラッグで変えられる（ユーザ指示）。掴む所は見出しの左のつまみだけ。
+                            キーボードでは並び全体が1つの止まり：Tab で前にいた条件の枠に止まり、
                             ↑↓ で枠の間を移り、Enter で枠の中へ入る（枠の上の Tab は並びの後ろへ抜ける）。中から出るのは Esc（枠へ）か、最後の部品からの Tab（並びの後ろへ）
                         -->
                         <controls:ContentItemsControl x:Name="ModulesList" ItemsSource="{Binding Modules}" Margin="0,10,0,0" Focusable="False"
@@ -748,7 +748,7 @@
                                                       DragLeave="OnModulesDragLeave" Drop="OnModulesDrop">
                             <ItemsControl.Resources>
                                 <!--
-                                    札の右クリック：札の指す物の画面へ移る（ユーザ判断 2026-11-25）。対応アバター・プロファイルの札はアバターの管理、改変の札は改変の画面。
+                                    札の右クリック：札の指す物の画面へ移る（ユーザ判断）。対応アバター・プロファイルの札はアバターの管理、改変の札は改変の画面。
                                     移る先の無い札（OpenCommand が null）には付けない（項目を隠すだけだと空のメニューが出る）。1つを全部の札で共用する
                                 -->
                                 <ContextMenu x:Key="SearchChipMenu">
@@ -760,7 +760,7 @@
                                 <!-- 積んだ値1つ（チップ）。候補から積む条件と、ユーザータグの小分類で同じ形を使う -->
                                 <DataTemplate x:Key="SearchChipTemplate" DataType="{x:Type vm:ListChip}">
                                     <!--
-                                        矛盾していて必ず0件になるチップ（ユーザータグの AND の中の「小分類なし」・ユーザ判断 2026-10-06）は警告の色。
+                                        矛盾していて必ず0件になるチップ（ユーザータグの AND の中の「小分類なし」・ユーザ判断）は警告の色。
                                         選べなくはせず、見て分かるようにするだけ
                                     -->
                                     <Border x:Name="ChipFrame" BorderThickness="1" CornerRadius="9" Padding="8,1" Margin="0,0,5,4">
@@ -782,7 +782,7 @@
                                             </Style>
                                         </Border.Style>
                                         <!--
-                                            名前の列だけが縮み、件数と × は残す（メモ70）。横に並べる StackPanel は幅を無限に測るので、
+                                            名前の列だけが縮み、件数と × は残す。横に並べる StackPanel は幅を無限に測るので、
                                             長い名前を2つ積むと2つ目の × が欄の外へ出て切れた。星の列は、名前が短いときは中身の幅のまま（引き伸ばさない）
                                         -->
                                         <Grid>
@@ -793,8 +793,8 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <!--
-                                                改変の札と、対応アバター・プロファイルの欄の札は、頭に小さな絵（改変の写真 → アバターの絵 → 頭文字。ユーザ指摘 2026-10-06。
-                                                アバターの札はユーザ判断 2026-11-27「アバターのチップにはアイコンを表示する」・共通素体の札は素体の絵）。
+                                                改変の札と、対応アバター・プロファイルの欄の札は、頭に小さな絵（改変の写真 → アバターの絵 → 頭文字。ユーザ指摘。
+                                                アバターの札はユーザ判断「アバターのチップにはアイコンを表示する」・共通素体の札は素体の絵）。
                                                 札の高さを変えないよう、字の高さに収まる14pxにする。
                                                 絵は並びに置かれた札だけが読む（ChipWrapPanel.IsPlaced）。隠した札も部品は作られ、直に結ぶと「ほか n 件」の中まで読む
                                             -->
@@ -821,7 +821,7 @@
                                                     </Image>
                                                 </Grid>
                                             </Border>
-                                            <!-- 吹き出しは名前と、対応アバターならそのアバターのサムネイル（メモ82。絵は開いたときに読む） -->
+                                            <!-- 吹き出しは名前と、対応アバターならそのアバターのサムネイル（絵は開いたときに読む） -->
                                             <!-- パスの札（ファイルの場所・Unityプロジェクト）は間を省いて末尾を残す（DisplayText。メモ83・メモ84）。吹き出しは全文 -->
                                             <TextBlock Grid.Column="1" Text="{Binding DisplayText}" FontSize="11" Foreground="{Binding (TextElement.Foreground), ElementName=ChipFrame}"
                                                        MaxWidth="200" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
@@ -850,7 +850,7 @@
 
                                 <!--
                                     積んだ札の並び（DataContext は ChipFold）。札が2行を超えたら2行で切り、2行目の右に「ほか n 件」、広げた後は「折りたたむ」
-                                    （ユーザ判断 2026-11-20「チップのままで、折り畳めるようにしよう。一覧できることも大切だ。」）。札の並ぶ所はすべてこれを使う。
+                                    （ユーザ判断「チップのままで、折り畳めるようにしよう。一覧できることも大切だ。」）。札の並ぶ所はすべてこれを使う。
                                     ボタンはパネルが右に空けた所へ重ねる（パネルの外に置くと、出る・消えるで並べる幅が変わり、隠す数が回る）
                                 -->
                                 <Style x:Key="FoldingChipList" TargetType="controls:ContentItemsControl">
@@ -899,7 +899,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    保存した検索（2026-11-27）。どれを使うかはメニューで選んで決まるので、欄は名前を言うだけ。
+                                    保存した検索。どれを使うかはメニューで選んで決まるので、欄は名前を言うだけ。
                                     元が無い・輪のときは、0件の理由が読めるように欄に書く。チェックは元に文字があるときだけ
                                 -->
                                 <DataTemplate DataType="{x:Type vm:SavedSearchModule}">
@@ -950,7 +950,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </controls:ContentItemsControl>
                                             <!--
-                                                つまみ2つの1本のスライダー（価格と同じ。ユーザ判断 2026-12-11）。空欄の側は制限しない。
+                                                つまみ2つの1本のスライダー（価格と同じ。ユーザ判断）。空欄の側は制限しない。
                                                 つまみを自分の端（下は左端・上は右端）へ寄せると、その側は空欄（制限なし）になる
                                             -->
                                             <controls:RangeSlider LowerValue="{Binding LowPosition, Mode=TwoWay}" UpperValue="{Binding HighPosition, Mode=TwoWay}"
@@ -994,7 +994,7 @@
                                             </StackPanel>
                                             <!--
                                                 外れ値を無視（宣言の ignoreOutliers の欄だけ。境と言い方は価格と同じ）。目盛の幅と帯に加え、外れ値の商品を結果からも外す
-                                                （スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断 2026-12-02）。商品の値は1つなので、価格と違い商品ごと外れる。
+                                                （スライダに出ない商品が結果に出る食い違いを無くす・ユーザ判断）。商品の値は1つなので、価格と違い商品ごと外れる。
                                                 宣言に max がある欄は端が決まっているので押せなくする
                                             -->
                                             <CheckBox IsChecked="{Binding IgnoreOutliers, Mode=TwoWay}" Margin="0,6,0,0"
@@ -1023,7 +1023,7 @@
                                                         Visibility="{Binding IsDate, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <!--
                                             文字・URL：含む字の欄を縦に並べる（検索欄と同じく全角半角・大文字小文字を気にしない）。
-                                            チップにせず欄を足す（ユーザ判断 2026-12-05）。AND／OR は欄が2つ以上の時だけ出す（縦にずれるのはユーザが許した）。
+                                            チップにせず欄を足す（ユーザ判断）。AND／OR は欄が2つ以上の時だけ出す（縦にずれるのはユーザが許した）。
                                             欄の並びは部品が持ち、打つたびには作り直さない（打っている欄のフォーカスが外れない）
                                         -->
                                         <StackPanel Visibility="{Binding IsText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1039,7 +1039,7 @@
                                                                     AutomationProperties.AutomationId="{Binding AutomationId, StringFormat={}{0}.Remove}"
                                                                     Visibility="{Binding ShowsRemove, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                             <!--
-                                                                URL の欄は編集画面の URL の欄と同じ候補付き（ユーザ判断 2026-12-05 案A）。文字の欄は今のまま。
+                                                                URL の欄は編集画面の URL の欄と同じ候補付き（ユーザ判断）。文字の欄は今のまま。
                                                                 型で片方だけ作る（両方を置いて隠すと、同じ AutomationId が2つ並ぶ）。
                                                                 先頭を選んでおかないので、Enter で打った字は候補に置き換わらない。候補を選んでも条件は「を含む」のまま
                                                             -->
@@ -1096,7 +1096,7 @@
                                                     AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.AddContains'}" />
                                         </StackPanel>
                                         <!--
-                                            表示するもの：記録のある商品のみ・記録の無い商品のみ・両方の三択（お気に入りと同じプルダウン。ユーザ指摘 2026-12-05。
+                                            表示するもの：記録のある商品のみ・記録の無い商品のみ・両方の三択（お気に入りと同じプルダウン。ユーザ指摘。
                                             前のチェック2つは両方外せない作りだったので、残る3つの組がそのまま三択になる）。足したときは先頭、「条件をクリア」で両方
                                         -->
                                         <StackPanel Margin="0,8,0,0" Visibility="{Binding ShowsRecordToggles, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1150,7 +1150,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    編集状況（2026-10-01。前の「未編集」）。三項に、どの項目を見るかのトグルを足した形。
+                                    編集状況。三項に、どの項目を見るかのトグルを足した形。
                                     項目の件数は他の条件のもとでその項目が未入力の商品の数。最後の1つは外せない（全部切ると何も選ばない）
                                 -->
                                 <DataTemplate DataType="{x:Type vm:UneditedModule}">
@@ -1160,7 +1160,7 @@
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Choice'}"
                                                   AutomationProperties.Name="{Binding SpokenLabel}" />
                                         <!--
-                                            「両方」の間は項目とつなぎ方を押せず薄くする（メモ2-④ 2026-10-02。値は残す）。
+                                            「両方」の間は項目とつなぎ方を押せず薄くする。
                                             薄さは対応アバターの「指定が無い商品だけ」のときと同じ 0.45
                                         -->
                                         <StackPanel IsEnabled="{Binding CanEditFields}">
@@ -1209,7 +1209,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </controls:ContentItemsControl>
                                         <!--
-                                            つなぎ方は2つの選択肢で、選んだときに何が出るかを文で言い切る（ユーザ判断 2026-10-01：案A）。
+                                            つなぎ方は2つの選択肢で、選んだときに何が出るかを文で言い切る（ユーザ判断：案A）。
                                             前の1つのチェックは、未入力のみでは絞る向き・入力済みのみでは広げる向きと、意味が入れ替わっていた。
                                             GroupName は条件ごとに分ける（同じ名前だと、ほかの編集状況の条件のラジオボタンと1組になる）
                                         -->
@@ -1231,7 +1231,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    更新通知あり（ユーザ判断 2026-10-06）。編集状況と同じ形で、三択と見る種類のトグル（チップにしない）。
+                                    更新通知あり（ユーザ判断）。編集状況と同じ形で、三択と見る種類のトグル（チップにしない）。
                                     件数は他の条件のもとでその種類の未読の通知がある商品の数。最後の1つは外せない
                                 -->
                                 <DataTemplate DataType="{x:Type vm:UpdateNoticeModule}">
@@ -1263,7 +1263,7 @@
                                                 </ItemsControl.ItemTemplate>
                                             </controls:ContentItemsControl>
                                             <!--
-                                                種類どうしのつなぎ方（ユーザ判断 2026-10-06「未編集と同様の操作感」）。編集状況と同じ2つのラジオボタンで、言い方は MatchModeText。
+                                                種類どうしのつなぎ方（ユーザ判断「未編集と同様の操作感」）。編集状況と同じ2つのラジオボタンで、言い方は MatchModeText。
                                                 更新通知ありは1つまでの条件だが、GroupName は編集状況と同じく条件の鍵で分ける
                                             -->
                                             <WrapPanel Margin="0,3,0,0"
@@ -1291,7 +1291,7 @@
                                     <StackPanel>
                                       <!--
                                           選んだ値に照らす部分。対応アバターで「指定が無い商品だけ」を出すときは、選んだアバターが意味を持たないので薄くする
-                                          （ユーザ判断 2026-09-16・案C）。ほかの条件では常に触れる（ShowMatched は既定で入）
+                                          （ユーザ判断）。ほかの条件では常に触れる（ShowMatched は既定で入）
                                       -->
                                       <StackPanel IsEnabled="{Binding ShowMatched}">
                                         <StackPanel.Style>
@@ -1315,7 +1315,7 @@
                                                    Visibility="{Binding HasSuggestions, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                                         <controls:ContentItemsControl DataContext="{Binding Fold}" Style="{StaticResource FoldingChipList}" Margin="0,6,0,0" />
                                         <!--
-                                            選んだ値に加えて当てるかたまり（ショップの「お気に入りのショップの商品」・ユーザ指示 2026-09-16）。
+                                            選んだ値に加えて当てるかたまり（ショップの「お気に入りのショップの商品」・ユーザ指示）。
                                             入れると、お気に入りのショップを全部選んだのと同じに働く。件数は他の条件を当てたうえでの数
                                         -->
                                         <CheckBox IsChecked="{Binding IncludeOn, Mode=TwoWay}" Margin="0,4,0,0"
@@ -1328,7 +1328,7 @@
                                             </TextBlock>
                                         </CheckBox>
                                         <!--
-                                            検索欄の右のスイッチ「開いているUnity」の写し（ユーザ判断 2026-11-25・案A「ON/OFFトグルにして、右上のトグルと同期。グレーアウトも同期」）。
+                                            検索欄の右のスイッチ「開いているUnity」の写し（ユーザ判断「ON/OFFトグルにして、右上のトグルと同期。グレーアウトも同期」）。
                                             同じ物だと分かるよう、形もスイッチにする。押せない時と理由もスイッチと同じ
                                         -->
                                         <CheckBox IsChecked="{Binding OpenProjectOn, Mode=TwoWay}" IsEnabled="{Binding CanUseOpenProject}" Margin="0,4,0,0"
@@ -1349,7 +1349,7 @@
                                             </CheckBox.Style>
                                             <TextBlock Text="{x:Static vm:SearchViewModel.OpenProjectIncludeLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
-                                        <!-- 開いているプロジェクトを押して札に入れる（ユーザ指示 2026-11-01）。無いときは下の状況の文が「Unityが開いていません。」と言う -->
+                                        <!-- 開いているプロジェクトを押して札に入れる（ユーザ指示）。無いときは下の状況の文が「Unityが開いていません。」と言う -->
                                         <controls:ContentItemsControl ItemsSource="{Binding OpenProjectRows}" controls:ArrowGroup.IsEnabled="True" Margin="0,4,0,0" Focusable="False"
                                                                       Visibility="{Binding HasOpenProjectRows, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                             <ItemsControl.ItemsPanel>
@@ -1383,8 +1383,8 @@
                                             <TextBlock Text="{Binding FlagLabel}" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
                                         <!--
-                                            対応アバターだけ。アバターごとにバリエーションで売っている衣装で、持っていない分を当てない（ユーザ判断 2026-11-06・既定は切）。
-                                            AND／OR と並べていつも開いておく（ユーザ判断 2026-11-27）
+                                            対応アバターだけ。アバターごとにバリエーションで売っている衣装で、持っていない分を当てない（ユーザ判断・既定は切）。
+                                            AND／OR と並べていつも開いておく（ユーザ判断）
                                         -->
                                         <CheckBox IsChecked="{Binding OwnedVariationsOnly, Mode=TwoWay}" Margin="0,4,0,0"
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.OwnedVariations'}"
@@ -1394,7 +1394,7 @@
                                             <TextBlock Text="持っているバリエーションの分だけ" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
                                         <!--
-                                            対応アバターの「範囲」（ユーザ判断 2026-11-27）。初めは畳み、見出しに今の値を書く（畳んだままでも効いている範囲が読める）。
+                                            対応アバターの「範囲」（ユーザ判断）。初めは畳み、見出しに今の値を書く（畳んだままでも効いている範囲が読める）。
                                             変換経由は、持っているプロファイルで変換できる見込みの商品も当てる（docs/spec/conversion.md「検索」・既定は切。
                                             入にすると、更新しただけで今の絞り込みの結果が増える）
                                         -->
@@ -1420,7 +1420,7 @@
                                                 </CheckBox>
                                             </StackPanel>
                                         </Expander>
-                                        <!-- 結果はアプリを閉じるまで覚えるので、入れ直した後に押す。文字だけではボタンに見えなかった（ユーザ指摘 2026-11-01） -->
+                                        <!-- 結果はアプリを閉じるまで覚えるので、入れ直した後に押す。文字だけではボタンに見えなかった（ユーザ指摘） -->
                                         <Button Content="プロジェクトを読み直す" Command="{Binding ReloadCommand}" HorizontalAlignment="Left"
                                                 Style="{StaticResource SmallButton}" Margin="0,8,0,0"
                                                 AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Reload'}"
@@ -1430,9 +1430,9 @@
                                       </StackPanel>
 
                                       <!--
-                                          出すもの（対応アバターだけ・ユーザ判断 2026-09-16・案C）。商品を「対応が書いてある」と「対応の指定が無い」に分け、
+                                          出すもの（対応アバターだけ・ユーザ判断）。商品を「対応が書いてある」と「対応の指定が無い」に分け、
                                           どちらを出すかを選ぶ。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品がある。件数は他の条件を当てたうえでの数。
-                                          全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、畳んで見出しに今の値を書いていた）。
+                                          全部の条件で三択のプルダウンにそろえた（ユーザ判断。前はチェック2つで、畳んで見出しに今の値を書いていた）。
                                           プルダウン1つなら今の値がそのまま読めるので畳まない
                                       -->
                                       <StackPanel Margin="0,8,0,0" Visibility="{Binding HasGroups, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1447,7 +1447,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    条件「プロファイル」（ユーザ判断 2026-11-09・docs/spec/conversion.md「検索」の案B）。
+                                    条件「プロファイル」（ユーザ判断・docs/spec/conversion.md「検索」の案B）。
                                     「変換元」は逆方向、「変換先」は順方向で当てる。欄の候補と札は対応アバターと同じ部品（中の ListModule）。
                                     両方に入れたら、どちらの向きが手元に無いかを1行で言う
                                 -->
@@ -1488,7 +1488,7 @@
                                                   ToolTip="自動で見つけた、まだ確認していないつなぎ先も含めます。">
                                             <TextBlock Text="確認待ちも含める" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
-                                        <!-- 片方の欄だけ入れたときに効く（ユーザ判断 2026-11-09・既定は切）。効かない間は押せなくし、場所は残す -->
+                                        <!-- 片方の欄だけ入れたときに効く（ユーザ判断・既定は切）。効かない間は押せなくし、場所は残す -->
                                         <CheckBox IsChecked="{Binding ShowCounterpart, Mode=TwoWay}" Margin="0,4,0,0"
                                                   IsEnabled="{Binding CounterpartApplies}" ToolTipService.ShowOnDisabled="True"
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Counterpart'}"
@@ -1506,7 +1506,7 @@
                                             </CheckBox.Style>
                                             <TextBlock Text="組み合わせられるプロファイルも含める" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
-                                        <!-- 両方の欄に入れたときに効く（ユーザ判断 2026-11-09・既定は切）。1つの商品で両方をまかなえる物（素体用・まとめ売り）だけ -->
+                                        <!-- 両方の欄に入れたときに効く（ユーザ判断・既定は切）。1つの商品で両方をまかなえる物（素体用・まとめ売り）だけ -->
                                         <CheckBox IsChecked="{Binding RequireBoth, Mode=TwoWay}" Margin="0,4,0,0"
                                                   IsEnabled="{Binding BothApplies}" ToolTipService.ShowOnDisabled="True"
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.RequireBoth'}"
@@ -1536,11 +1536,11 @@
                                                   AutomationProperties.Name="何の数で絞るか"
                                                   Visibility="{Binding HasSources, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <!--
-                                            外れ値を無視（価格だけ・ユーザ判断 2026-09-16）。支援用のバリエーションや販売を止めるための高値は値段ではなく目印なので、
+                                            外れ値を無視（価格だけ・ユーザ判断）。支援用のバリエーションや販売を止めるための高値は値段ではなく目印なので、
                                             目盛と照合から外す。何円以上を何個外しているかを数で出す
                                         -->
                                         <!--
-                                            払った額を見ているときは押せなくして薄くする（メモ16-③）。払った額は自分で入れた数で、外れ値は無い。
+                                            払った額を見ているときは押せなくして薄くする。払った額は自分で入れた数で、外れ値は無い。
                                             値は残す（BOOTHの価格に切り替えれば、また効く）。文字の色は自分で決めず、チェックの色に従わせて薄くなるようにする
                                         -->
                                         <CheckBox IsChecked="{Binding IgnoreOutliers, Mode=TwoWay}" Margin="0,0,0,6"
@@ -1552,7 +1552,7 @@
                                             <TextBlock Text="{Binding OutlierLabel}" FontSize="12" TextWrapping="Wrap" />
                                         </CheckBox>
                                         <!--
-                                            切のときは種類ごとの価格のどれか1つが範囲に入れば当たる（メモ82-6）。
+                                            切のときは種類ごとの価格のどれか1つが範囲に入れば当たる。
                                             入れると、全部の価格が範囲に入る商品だけ（無料版と支援版のある商品を「500円以下」から外せる）
                                         -->
                                         <CheckBox IsChecked="{Binding MatchAll, Mode=TwoWay}" Margin="0,0,0,6"
@@ -1562,20 +1562,20 @@
                                                   Visibility="{Binding SupportsMatchAll, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                             <TextBlock Text="すべての価格が範囲内の商品のみ" FontSize="12" TextWrapping="Wrap" />
                                         </CheckBox>
-                                        <!-- 価格の分からない商品を足す（ユーザ判断 2026-10-06。既定は切・有料・無料の同じチェックとは同期しない） -->
+                                        <!-- 価格の分からない商品を足す（ユーザ判断。既定は切・有料・無料の同じチェックとは同期しない） -->
                                         <CheckBox IsChecked="{Binding IncludeUnpriced, Mode=TwoWay}" Margin="0,0,0,6"
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.IncludeUnpriced'}"
                                                   AutomationProperties.Name="{Binding UnpricedLabel}"
                                                   Visibility="{Binding SupportsUnpriced, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                            <!-- 文は元（購入額・BOOTHの価格）で出し分ける（ユーザ判断 2026-10-06） -->
+                                            <!-- 文は元（購入額・BOOTHの価格）で出し分ける（ユーザ判断） -->
                                             <TextBlock Text="{Binding UnpricedLabel}" FontSize="12" TextWrapping="Wrap" />
                                         </CheckBox>
                                         <!--
-                                            目盛を出す（ユーザ指示 2026-09-16：目盛が無いと指定しづらい）。
+                                            目盛を出す（ユーザ指示：目盛が無いと指定しづらい）。
                                             つまみは割合（0〜100）で動かし、目盛の刻みだけでは数が読めないので両端の数を下に出す
                                         -->
                                         <!--
-                                            分布の帯（ユーザ判断 2026-09-16・案5）。商品がどこに集まっているかが見えると範囲を決められる。
+                                            分布の帯（ユーザ判断）。商品がどこに集まっているかが見えると範囲を決められる。
                                             つまみと同じ対数の配り方で数えているので、帯の位置とつまみの位置が合う。
                                             左右の余白はつまみの幅ぶん（つまみ2つのスライダーの値の通る幅に揃える）
                                         -->
@@ -1595,7 +1595,7 @@
                                         </controls:ContentItemsControl>
 
                                         <!--
-                                            つまみ2つの1本のスライダー（ユーザ判断 2026-12-11・Q3）。空欄の側は制限しない。
+                                            つまみ2つの1本のスライダー（ユーザ判断）。空欄の側は制限しない。
                                             つまみを自分の端（下は左端・上は右端）へ寄せると、その側は空欄（制限なし）になる。0 ちょうどを下限にしたいときは欄に打つ
                                         -->
                                         <controls:RangeSlider LowerValue="{Binding LowPosition, Mode=TwoWay}" UpperValue="{Binding HighPosition, Mode=TwoWay}"
@@ -1645,7 +1645,7 @@
                                 <DataTemplate DataType="{x:Type vm:DateModule}">
                                     <StackPanel>
                                         <!--
-                                            入手日だけ：最初の購入（既定）か、購入ごとの日付の全部か（メモ82・83・判断8）。
+                                            入手日だけ：最初の購入（既定）か、購入ごとの日付の全部か（83・判断8）。
                                             価格の「購入額／BOOTHの価格」と同じく、何の日付で見るかを上で選ぶ
                                         -->
                                         <ComboBox ItemsSource="{Binding PurchaseScopes}" SelectedItem="{Binding PurchaseScope, Mode=TwoWay}"
@@ -1655,7 +1655,7 @@
                                                   ToolTip="「すべての購入」は、2回目以降に買った日が範囲に入る商品も表示します。"
                                                   Visibility="{Binding HasPurchaseScopes, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <!--
-                                            「から」は欄の後ろに置く（ユーザ指示 2026-09-16。日本語では値のあとに付く）。
+                                            「から」は欄の後ろに置く（ユーザ指示。日本語では値のあとに付く）。
                                             左のトグルで片側を切れる（同。空欄を「制限なし」と読ませるより、切ってあることが見える方が分かる）
                                         -->
                                         <DockPanel>
@@ -1731,7 +1731,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    ユーザータグ（ユーザ指示 2026-09-28）。欄の候補は大分類だけで、選ぶと大分類の枠が1つ立つ。
+                                    ユーザータグ（ユーザ指示）。欄の候補は大分類だけで、選ぶと大分類の枠が1つ立つ。
                                     枠の中の欄から小分類と「小分類なし」を1件ずつ足す（全部並べると小分類の数だけ縦に伸びる）。
                                     小分類どうしの AND／OR は枠ごと、大分類どうしは下のチェック
                                 -->
@@ -1782,14 +1782,14 @@
                                                   AutomationProperties.Name="{Binding NameSuffix, StringFormat={}すべての大分類を満たす商品のみ{0}}"
                                                   Style="{StaticResource MatchModeCheck}"
                                                   Visibility="{Binding ShowsMatchMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                            <!-- 大分類どうしは0〜1件の間は出さない（ユーザ判断 2026-10-06。ずれは受け入れる）。枠の中の小分類どうしは薄く出したまま -->
+                                            <!-- 大分類どうしは0〜1件の間は出さない（ユーザ判断。ずれは受け入れる）。枠の中の小分類どうしは薄く出したまま -->
                                             <TextBlock Text="{Binding TopMatchAllText}" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
                                     </StackPanel>
                                 </DataTemplate>
 
                                 <!--
-                                    改変（ユーザ判断 2026-10-06）。ユーザータグと同じ2段：欄の候補はアバターと改変（改変に追加の窓と同じ探し方）。
+                                    改変（ユーザ判断）。ユーザータグと同じ2段：欄の候補はアバターと改変（改変に追加の窓と同じ探し方）。
                                     アバターを選ぶとアバターの枠が立ち、改変を選ぶとそのアバターの枠にその改変が入る。
                                     改変どうしの AND／OR は枠ごと、アバターどうしは下のチェック。画面に「大分類」「小分類」とは書かない
                                 -->
@@ -1814,7 +1814,7 @@
                                                         <StackPanel>
                                                             <DockPanel LastChildFill="True" Background="Transparent">
                                                                 <DockPanel.Style>
-                                                                    <!-- 見出しの右クリック：アバターの管理でそのアバターを開く（ユーザ判断 2026-11-25）。移り先が無い組み立てには付けない -->
+                                                                    <!-- 見出しの右クリック：アバターの管理でそのアバターを開く（ユーザ判断）。移り先が無い組み立てには付けない -->
                                                                     <Style TargetType="DockPanel">
                                                                         <Style.Triggers>
                                                                             <DataTrigger Binding="{Binding HasOpenAvatar}" Value="True">
@@ -1874,7 +1874,7 @@
                                                   AutomationProperties.Name="{Binding NameSuffix, StringFormat={}すべてのアバターを満たす商品のみ{0}}"
                                                   Style="{StaticResource MatchModeCheck}"
                                                   Visibility="{Binding ShowsMatchMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                            <!-- アバターどうしもユーザータグの大分類と同じく0〜1件の間は出さない（ユーザ判断 2026-10-06） -->
+                                            <!-- アバターどうしもユーザータグの大分類と同じく0〜1件の間は出さない（ユーザ判断） -->
                                             <TextBlock Text="{Binding AvatarMatchAllText}" FontSize="12" Foreground="{DynamicResource Text}" />
                                         </CheckBox>
                                     </StackPanel>
@@ -1907,7 +1907,7 @@
                                                                        Margin="0,0,6,0" />
                                                         </DockPanel>
                                                         <!--
-                                                            分布の帯（メモ82：価格と同じくヒストグラムを出す）。目盛は直線なので、帯も等しい幅で数える
+                                                            分布の帯（価格と同じくヒストグラムを出す）。目盛は直線なので、帯も等しい幅で数える
                                                         -->
                                                         <controls:ContentItemsControl ItemsSource="{Binding Histogram}" Height="22" Margin="11,3,11,1"
                                                                                       Focusable="False" ToolTip="評価した商品の数の分布"
@@ -1924,10 +1924,10 @@
                                                             </ItemsControl.ItemTemplate>
                                                         </controls:ContentItemsControl>
                                                         <!--
-                                                            1%刻み（メモ82・判断9）。目盛（10%）は読む手掛かりにだけ使い、吸い付けない。
-                                                            キーの刻みは1。上下を外すチェックは付けない（メモ82）
+                                                            1%刻み（判断9）。目盛（10%）は読む手掛かりにだけ使い、吸い付けない。
+                                                            キーの刻みは1。上下を外すチェックは付けない
                                                         -->
-                                                        <!-- つまみ2つの1本（ユーザ判断 2026-12-11・Q3）。属性は端も値（0%・100%）で、空欄は無い -->
+                                                        <!-- つまみ2つの1本（ユーザ判断）。属性は端も値（0%・100%）で、空欄は無い -->
                                                         <controls:RangeSlider LowerValue="{Binding LowPosition, Mode=TwoWay}" UpperValue="{Binding HighPosition, Mode=TwoWay}"
                                                                               TickFrequency="10" SmallChange="1" LargeChange="10"
                                                                               LowerAutomationId="SearchAttributeMinSlider" UpperAutomationId="SearchAttributeMaxSlider"
@@ -1951,7 +1951,7 @@
                                 </DataTemplate>
 
                                 <!--
-                                    最近（ユーザ判断 2026-10-06・案A）。記録の種類ごとに「最後にそれをしてからの日数」を軸に、価格・属性と同じ分布の帯とつまみ2つのスライダー。
+                                    最近（ユーザ判断）。記録の種類ごとに「最後にそれをしてからの日数」を軸に、価格・属性と同じ分布の帯とつまみ2つのスライダー。
                                     帯の範囲は一週間・一か月・一年・全期間から選ぶ（いちばん古い記録がとても昔だと、全期間の帯は最近の数日が潰れる）。
                                     範囲を区切ると右端の1本が「それより前」で、色を分ける
                                 -->
@@ -1962,7 +1962,7 @@
                                                   AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Choice'}"
                                                   AutomationProperties.Name="何の記録で絞るか" />
                                         <!--
-                                            帯と期間は記録のある商品だけに効く（ユーザ判断 2026-11-10・案X）。「記録の無い商品だけ」を出すときは意味を持たないので、
+                                            帯と期間は記録のある商品だけに効く（ユーザ判断）。「記録の無い商品だけ」を出すときは意味を持たないので、
                                             対応アバターの欄と同じく薄くして触れなくする。記録の種類の欄は生かす（「記録が無い」がどの記録の話かを決める）
                                         -->
                                         <StackPanel IsEnabled="{Binding ShowRecorded}">
@@ -2030,9 +2030,9 @@
                                         </DockPanel>
                                         </StackPanel>
                                         <!--
-                                            表示するもの（ユーザ判断 2026-11-10・案X。対応アバターと同じ作り）。足したときは上だけ、「条件をクリア」で両方（何も絞らない）。
+                                            表示するもの（ユーザ判断。対応アバターと同じ作り）。足したときは上だけ、「条件をクリア」で両方（何も絞らない）。
                                             件数は他の条件を当てたうえでの数（上は日数の範囲に入る物）。
-                                            全部の条件で三択のプルダウンにそろえた（ユーザ判断 2026-12-11・Q4。前はチェック2つで、最後の1つは外せなかった）
+                                            全部の条件で三択のプルダウンにそろえた（ユーザ判断。前はチェック2つで、最後の1つは外せなかった）
                                         -->
                                         <StackPanel Margin="0,8,0,0">
                                             <TextBlock Text="表示するもの" Style="{StaticResource Caption}" Margin="0,0,0,3" />
@@ -2062,7 +2062,7 @@
                                         <Border Height="2" Margin="0,0,0,2" Background="{DynamicResource Accent}"
                                                 Visibility="{Binding DropBefore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                         <!--
-                                            条件の枠。右クリック（と見出しの「…」・Shift+F10）で条件のメニューを開く（2026-10-01）。
+                                            条件の枠。右クリック（と見出しの「…」・Shift+F10）で条件のメニューを開く。
                                             入力欄・候補の欄の上では、その欄のメニュー（切り取り・貼り付け）が先に出る。
                                             「…」は乗せた・枠の中に止まったときだけ出る（RevealOnHoverOrFocusButton。いちばん近い Border＝この枠で見る・D8）
                                         -->
@@ -2074,7 +2074,7 @@
                                             <controls:FocusFrame.ContextMenu>
                                                 <ContextMenu AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.MenuList'}"
                                                              AutomationProperties.Name="{Binding SpokenLabel, StringFormat={}{0}の操作}">
-                                                    <!-- 除くを持つ種類だけ押せる（三項・最近・編集状況は押せない・D10）。項目は出したまま理由を言う（右クリックの決まり・2026-10-04） -->
+                                                    <!-- 除くを持つ種類だけ押せる（三項・最近・編集状況は押せない・D10）。項目は出したまま理由を言う（右クリックの決まり） -->
                                                     <MenuItem Header="当てはまる商品を除く" AutomationProperties.Name="当てはまる商品を除く" IsCheckable="True" IsChecked="{Binding IsExcluded, Mode=TwoWay}"
                                                               AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Menu.Exclude'}"
                                                               IsEnabled="{Binding SupportsExclude}"
@@ -2087,7 +2087,7 @@
                                                               AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Menu.MoveUp'}" />
                                                     <MenuItem Header="下へ移動" AutomationProperties.Name="下へ移動" Command="{Binding MoveDownCommand}"
                                                               AutomationProperties.AutomationId="{Binding IdKey, StringFormat='SearchModule.{0}.Menu.MoveDown'}" />
-                                                    <!-- 1つずつの移動とは区切って置く（ユーザ判断 2026-11-17）。押したときに並べ替える範囲が条件の全部だから -->
+                                                    <!-- 1つずつの移動とは区切って置く（ユーザ判断）。押したときに並べ替える範囲が条件の全部だから -->
                                                     <Separator />
                                                     <MenuItem Header="同じ種類の条件を隣に並べる" AutomationProperties.Name="同じ種類の条件を隣に並べる"
                                                               Command="{Binding GroupKindsCommand}"
@@ -2116,7 +2116,7 @@
                                                         つまんで動かす所。カードのどこでも掴めるようにすると、
                                                         スライダを動かすたびに並べ替えが始まってしまう
                                                     -->
-                                                    <!-- 文字は小さいので、透明な地と余白で当たる範囲を広げる（ユーザ判断 2026-11-20：設定は足さない。全画面で押し損ねた）。
+                                                    <!-- 文字は小さいので、透明な地と余白で当たる範囲を広げる（ユーザ判断：設定は足さない。全画面で押し損ねた）。
                                                          左の余白は負の Margin で打ち消し、見た目の位置は変えない -->
                                                     <TextBlock Grid.Column="0" Text="⋮⋮" FontSize="11" Padding="6,6,6,6" Margin="-6,0,0,0"
                                                                Background="Transparent"
@@ -2129,7 +2129,7 @@
                                                     <DockPanel Grid.Column="1" HorizontalAlignment="Left" LastChildFill="True"
                                                                KeyboardNavigation.TabNavigation="Local">
                                                         <!--
-                                                            除いているときの札（2026-10-01）。押すと除くのをやめる。色は字と枠を Danger、地は Surface（D11。
+                                                            除いているときの札。押すと除くのをやめる。色は字と枠を Danger、地は Surface（
                                                             結果を大きく減らす向きの印で、未選択の Warn・選んだ値の Accent と見分けられる）
                                                         -->
                                                         <Button DockPanel.Dock="Right" Content="除く" Margin="6,0,0,0" VerticalAlignment="Center"
@@ -2216,14 +2216,14 @@
                     Visibility="{Binding HasHistory, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
               <DockPanel>
                 <!--
-                    帯の左端に見出し（ユーザ指示 2026-09-16：上に履歴が溜まっていることが分かりにくい）。
+                    帯の左端に見出し（ユーザ指示：上に履歴が溜まっていることが分かりにくい）。
                     帯そのものが履歴のあるときだけ出るので、見出しも履歴のあるときだけ見える
                 -->
                 <TextBlock DockPanel.Dock="Left" Text="検索履歴" Style="{StaticResource SectionLabel}"
                            VerticalAlignment="Center" Margin="0,0,12,0" />
                 <!--
-                    横に送れるが、バーは出さない（ユーザ指示 2026-09-16）。バーが無いとつまめないので、ホイールで横に送る。
-                    バーが無いと右端のチップが切れても続きがあると分からなかった（点検 2026-09-23）ので、
+                    横に送れるが、バーは出さない（ユーザ指示）。バーが無いとつまめないので、ホイールで横に送る。
+                    バーが無いと右端のチップが切れても続きがあると分からなかったので、
                     続きがある側の端にだけ「‹」「›」を出す（押すと1画面ぶん送る）。切れたチップの上に薄い地を重ねて、端だと分かるようにする
                 -->
                 <Grid>
@@ -2255,7 +2255,7 @@
                                         </Button>
                                         <!-- 要らない条件は個別に消せる。全部消すのは設定から -->
                                         <!--
-                                            赤にしない（消す操作の例外。ユーザ判断 2026-10-05「重要度が高くない割に大量に並んでしまうからだ」）。
+                                            赤にしない（消す操作の例外。ユーザ判断「重要度が高くない割に大量に並んでしまうからだ」）。
                                             色は中の文字に直に付ける。この型は ContentPresenter に文字を任せるので、ボタンの Foreground は
                                             アプリ全体の TextBlock の暗黙の型に負ける
                                         -->
@@ -2286,7 +2286,7 @@
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                 <StackPanel Margin="18,9,18,9">
                   <!--
-                      検索欄の右に「対象」と「オプション」（ユーザ案 2026-09-15）。どちらもトグルなので、開いたまま続けて切り替えられる。
+                      検索欄の右に「対象」と「オプション」（ユーザ案）。どちらもトグルなので、開いたまま続けて切り替えられる。
                       スイッチ「開いているUnity」は、入り切らなければ次の行の右端へ送る（同じ行に詰めると、幅 900px で検索欄が数文字の幅まで縮んだ）
                   -->
                   <controls:SplitRowPanel MinLeftWidth="380">
@@ -2297,7 +2297,7 @@
                     </Grid.ColumnDefinitions>
                     <!--
                         書いた記法が効かない理由があるとき（設定で R-18 を隠しているのに is:r18）、枠を赤くして吹き出しで言う
-                        （ユーザ判断 2026-10-08。絞り込みの条件がグレーで理由を出すのと同じ扱い）
+                        （ユーザ判断。絞り込みの条件がグレーで理由を出すのと同じ扱い）
                     -->
                     <Border BorderThickness="1" CornerRadius="6"
                             Height="34" HorizontalAlignment="Stretch" Background="{DynamicResource InputBack}"
@@ -2318,14 +2318,14 @@
                                      BorderThickness="0" VerticalContentAlignment="Center" Padding="10,0,60,0"
                                      FontSize="13" Background="Transparent"
                                      AutomationProperties.Name="検索欄" />
-                            <!-- 打った文字を消す（ユーザ指示 2026-09-16）。絞り込みの条件は消さない -->
+                            <!-- 打った文字を消す（ユーザ指示）。絞り込みの条件は消さない -->
                             <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,34,0" FontSize="13"
                                     Style="{StaticResource ClearFieldButton}" Command="{Binding ClearQueryCommand}"
                                     ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
                                     AutomationProperties.AutomationId="SearchClearQuery"
                                     Visibility="{Binding HasQueryText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <!--
-                                書き方の早見表を開く「?」（ユーザ判断 2026-12-11・Q1）。前は欄の下に見本の行を常設し、詳しくは大きな吹き出しで出していた。
+                                書き方の早見表を開く「?」（ユーザ判断）。前は欄の下に見本の行を常設し、詳しくは大きな吹き出しで出していた。
                                 欄の右端に置き、× はその左（欄の文字は両方の幅だけ右を空ける）
                             -->
                             <controls:SearchSyntaxHint x:Name="QuerySyntaxHint" IsButton="True" AllFields="True"
@@ -2384,7 +2384,7 @@
                   </Grid>
 
                     <!--
-                        開いている Unity のプロジェクトに入っている商品だけにする（ユーザ判断 2026-11-03）。パネルを畳んでも見えるよう検索欄の行に置く。
+                        開いている Unity のプロジェクトに入っている商品だけにする（ユーザ判断）。パネルを畳んでも見えるよう検索欄の行に置く。
                         Unity が開いていなければ押せない（オンを覚えたまま絞らない）。吹き出しは押せない理由だけ
                     -->
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -2405,8 +2405,8 @@
                         </CheckBox.Style>
                     </CheckBox>
                     <!--
-                        ファイルを持たない「BOOTHに無い商品」を名前だけで作る入口（2026-11-20 のメモ「ファイルの無いlocalItemが作成できない気がする」）。
-                        前は件数の帯に置いたが帯が過密になったので、右上（検索欄の行の右端）へ移した（ユーザ判断 2026-12-11・Q2）。作った商品はこの一覧にも足す
+                        ファイルを持たない「BOOTHに無い商品」を名前だけで作る入口（のメモ「ファイルの無いlocalItemが作成できない気がする」）。
+                        前は件数の帯に置いたが帯が過密になったので、右上（検索欄の行の右端）へ移した（ユーザ判断）。作った商品はこの一覧にも足す
                     -->
                     <Button Content="BOOTHに無い商品を登録…" Style="{StaticResource SmallButton}" Height="26" Margin="8,0,0,0"
                             VerticalAlignment="Center" Command="{Binding Main.CreateLocalItemCommand}"
@@ -2418,7 +2418,7 @@
             </Border>
 
             <!--
-                件数（左）と表示順・カード／リスト（右）の帯。**入り切らなければ右を次の行へ送る**（点検 2026-09-23）。
+                件数（左）と表示順・カード／リスト（右）の帯。**入り切らなければ右を次の行へ送る**。
                 前は右の塊を右寄せで重ね、左に決め打ちの余白を取っていたので、幅 900px の窓で件数の上に表示順が乗って読めなかった。
                 カード／リストの切り替えも、一覧の右下に浮かせるのをやめてここに置く（狭い窓でカードの上に重なった）
             -->
@@ -2460,7 +2460,7 @@
                     </DockPanel>
 
                     <!--
-                        表示順は絞り込みと別の場所に置く。**使う項目と向きを分ける**（ユーザ指示 2026-09-20・M5）。
+                        表示順は絞り込みと別の場所に置く。**使う項目と向きを分ける**（ユーザ指示）。
                         項目は多いのでプルダウン、向きは2つなので繋がったボタン（ui-rules.md の並べ替えの決め事）。
                         向きの言い方は項目で変わる（日付は「新しい順／古い順」、数は「多い順／少ない順」、額は「高い順／安い順」、
                         名前とショップは「昇順／降順」、カテゴリは「BOOTHの並び／逆順」）
@@ -2470,7 +2470,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,6,2">
                         <TextBlock Text="表示順" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,5,0" />
                         <!--
-                            押すとメニューが開くボタン（ユーザ判断 2026-10-06：「属性」の中に大量の属性が入っている形）。
+                            押すとメニューが開くボタン（ユーザ判断：「属性」の中に大量の属性が入っている形）。
                             プルダウンは子の一覧を持てないので、「属性 ▸」の子に属性を入れるためにメニューにした。閉じた姿はプルダウンと同じ顔（DropDownButton）。
                             メニューの並びと区切りは SearchViewModel.SortMenu。属性が多くても、下の段は画面の高さで止まって中が流れる（メニューの型の MenuScrollViewer）
                         -->
@@ -2545,7 +2545,7 @@
                 </controls:SplitRowPanel>
             </Border>
 
-            <!-- 右下の大きさのスライダー（ユーザ判断 2026-09-29）。下から積むので、選択中の帯より先に書いて一番下に置く -->
+            <!-- 右下の大きさのスライダー（ユーザ判断）。下から積むので、選択中の帯より先に書いて一番下に置く -->
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
 
             <!--
@@ -2574,7 +2574,7 @@
                     画面外の行のカードは実体化されないので、サムネイルの復号も走らない。
                 -->
                 <!--
-                    リスト（ユーザ指示 2026-09-14）。1行ずつ、絵・星・名前・ショップ・札を並べる。
+                    リスト（ユーザ指示）。1行ずつ、絵・星・名前・ショップ・札を並べる。
                     列の幅は見出しの境目をドラッグで変え、全部の行で共通（ListColumns）。行の操作はカードと同じ
                 -->
                 <controls:ItemListView ItemsSource="{Binding ListViewItems}" controls:ItemListColumnsView.Columns="{Binding ListColumns}"
@@ -2584,7 +2584,7 @@
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                           VirtualizingPanel.ScrollUnit="Pixel"
                           Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <!-- 一覧の余白の右クリック（ユーザ指示 2026-11-06）：区切りの札を出すか。設定と同じ値。行の上は行のメニュー、札の上は札のメニューが先に出る -->
+                    <!-- 一覧の余白の右クリック（ユーザ指示）：区切りの札を出すか。設定と同じ値。行の上は行のメニュー、札の上は札のメニューが先に出る -->
                     <controls:ItemListView.ContextMenu>
                         <ContextMenu AutomationProperties.AutomationId="SearchListMenu" AutomationProperties.Name="一覧の操作">
                             <MenuItem Header="{x:Static controls:SortDividerBorder.SortDividerMenuHeader}" IsCheckable="True"
@@ -2594,8 +2594,8 @@
                     </controls:ItemListView.ContextMenu>
                 </controls:ItemListView>
 
-                <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断 2026-10-01） -->
-                <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断 2026-09-30） -->
+                <!-- カードの行の一覧。Tab で1回だけ入り、中は矢印でカードからカードへ移る（CardRowsListBox が並び ArrowGroup になる。ユーザ判断） -->
+                <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断） -->
                 <controls:CardRowsListBox ItemsSource="{Binding Rows}"
                          Visibility="{Binding IsCardMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                          ScrollViewer.ScrollChanged="OnResultsScrollChanged" Loaded="OnResultsLoaded">
@@ -2634,7 +2634,7 @@
                     <TextBlock Text="{Binding EmptyHint}" Style="{StaticResource EmptyNote}" Margin="0,6,0,0"
                                Visibility="{Binding ShowsEmptyClear, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
                     <!--
-                        文の頭の「条件をクリア」をボタンにする（ユーザ判断 2026-11-17）。左の欄を畳んでいても押せる。
+                        文の頭の「条件をクリア」をボタンにする（ユーザ判断）。左の欄を畳んでいても押せる。
                         続きの文は EmptyNote と同じ見た目で、ボタンの右に1行で並べる
                     -->
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0"
@@ -2647,7 +2647,7 @@
                                 ToolTip="入力と条件の値をクリアします。前の条件は検索の履歴から戻せます。" />
                         <TextBlock Text="{Binding EmptyClearTail}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <!-- 0件でも自動では広げない（ユーザ判断 2026-09-16）。広げるかはここで選ばせる -->
+                    <!-- 0件でも自動では広げない（ユーザ判断）。広げるかはここで選ばせる -->
                     <Button Content="別表記でも検索する" Style="{StaticResource SmallButton}" HorizontalAlignment="Center"
                             Margin="0,10,0,0" Command="{Binding WidenCommand}"
                             AutomationProperties.AutomationId="SearchWiden"

@@ -13,7 +13,7 @@
         Background="{DynamicResource Surface}"
         AllowDrop="True" PreviewDragOver="OnPreviewDragOver" PreviewDrop="OnPreviewDrop">
     <Window.Resources>
-        <!-- 添える画像の枠。未確定の画面（ResolveView の LocalImageGallery）と同じ部品・同じ文言（ユーザ 2026-11-20）。窓は UserControl の外なので、祖先だけ Window にしている -->
+        <!-- 添える画像の枠。未確定の画面（ResolveView の LocalImageGallery）と同じ部品・同じ文言（ユーザ）。窓は UserControl の外なので、祖先だけ Window にしている -->
         <DataTemplate x:Key="LocalImageGallery" DataType="{x:Type vm:LocalItemNameDialogViewModel}">
             <WrapPanel>
                 <controls:ContentItemsControl ItemsSource="{Binding LocalImages}">
@@ -87,7 +87,7 @@
         <TextBlock Text="{Binding LocalImagesText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,4"
                    Visibility="{Binding HasLocalImages, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-        <!-- ファイル・フォルダ（ユーザ 2026-12-07）。並びは画像の欄と同じ：足した物・× で外す・足す口・件数の文。
+        <!-- ファイル・フォルダ（ユーザ）。並びは画像の欄と同じ：足した物・× で外す・足す口・件数の文。
              行は名前だけを出す（場所は長いのでツールチップ） -->
         <TextBlock Text="ファイル" Style="{StaticResource SectionLabel}" Margin="0,10,0,5" />
         <controls:ContentItemsControl ItemsSource="{Binding LocalFiles}">

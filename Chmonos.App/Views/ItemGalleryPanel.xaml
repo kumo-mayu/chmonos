@@ -9,13 +9,13 @@
              d:DataContext="{d:DesignInstance Type=vm:ItemViewModel}">
     <!--
         商品の画像の欄（大きい絵・矢印・右クリックの操作・一覧・足す枠・取得の案内）。
-        商品ページと編集画面で同じ部品を使う（ユーザ判断 2026-09-12：画像の追加などの編集は両方で同等にする）。
-        DataContext は ItemViewModel（編集画面では、今開いている商品の分）か ModificationViewModel（改変の写真・ユーザ指示 2026-09-13）。
+        商品ページと編集画面で同じ部品を使う（ユーザ判断：画像の追加などの編集は両方で同等にする）。
+        DataContext は ItemViewModel（編集画面では、今開いている商品の分）か ModificationViewModel（改変の写真・ユーザ指示）。
         どちらも IGalleryHost と、同じ名前の値・コマンドを持つ。商品にしか無い物（サムネイルの指名・役割・取得の案内）は、改変では false の値で隠す
     -->
                     <Border Style="{StaticResource Card}" ClipToBounds="True" SizeChanged="OnCardSizeChanged">
                         <StackPanel>
-                            <!-- 高さは欄の幅に合わせて決める（OnCardSizeChanged・BigImageHeight。ユーザ判断 2026-11-20）。420 は狭い時の値で、前はいつもこの高さだった -->
+                            <!-- 高さは欄の幅に合わせて決める（OnCardSizeChanged・BigImageHeight。ユーザ判断）。420 は狭い時の値で、前はいつもこの高さだった -->
                             <Grid x:Name="BigImage" Height="420" Background="{DynamicResource ImageBack}">
                                 <!--
                                     絵を送る矢印。**普段は出さない。**
@@ -89,7 +89,7 @@
                                 <Grid.ContextMenu>
                                     <ContextMenu>
                                         <!-- 並べ替えは自分で足した画像だけ。BOOTHの並びは観測した事実 -->
-                                        <!-- 項目は出したまま、押せないときだけ理由を言う（右クリックの決まり・ユーザ判断 2026-10-04） -->
+                                        <!-- 項目は出したまま、押せないときだけ理由を言う（右クリックの決まり・ユーザ判断） -->
                                         <MenuItem Header="前へ移動" Command="{Binding MoveImageBackCommand}"
                                                   controls:MenuTips.Disabled="自分で足した画像の並びの中でだけ動かせます" />
                                         <MenuItem Header="後ろへ移動" Command="{Binding MoveImageForwardCommand}"
@@ -98,7 +98,7 @@
 
                                         <!--
                                             サムネイルの指名と役割は商品の画像だけ（改変の写真には無い・ShowsImageRoles）。
-                                            役割の項目は改変では隠す（見出しが空の灰色の行になっていた。ユーザ指摘 2026-11-18）。
+                                            役割の項目は改変では隠す（見出しが空の灰色の行になっていた。ユーザ指摘）。
                                             指名する／外すは、今の画像の指名の有無でどちらか一方だけ押せる
                                         -->
                                         <MenuItem Header="この画像をサムネイルにする" Command="{Binding PinThumbnailCommand}"
@@ -135,7 +135,7 @@
                                         </MenuItem>
 
                                         <!-- 消せるのは自分で足した分だけ。BOOTHの画像は取り直せば戻る -->
-                                        <!-- 取り返しがつかないので、そうと分かる顔にする（V4）。取り返しの話もここに書く -->
+                                        <!-- 取り返しがつかないので、そうと分かる顔にする。取り返しの話もここに書く -->
                                         <MenuItem Header="この画像を削除" Command="{Binding RemoveImageCommand}"
                                                   Style="{StaticResource DangerMenuItem}"
                                                   controls:MenuTips.Enabled="ファイルごと消します。元に戻せません（押すと確認します）。"
@@ -148,7 +148,7 @@
                                 <Image Source="{Binding SelectedImage}" Stretch="Uniform" />
 
                                 <!--
-                                    1枚も無いとき、大きい絵の所で無いと分かるようにする（ユーザ指示 2026-09-14：何なのか分からない黒い丸はストレス）。
+                                    1枚も無いとき、大きい絵の所で無いと分かるようにする（ユーザ指示：何なのか分からない黒い丸はストレス）。
                                     文言は持ち主（商品・改変）が決める。画像があれば空で、何も描かない
                                 -->
                                 <TextBlock Text="{Binding GalleryEmptyText}" Style="{StaticResource EmptyTitle}" FontSize="13"
@@ -202,7 +202,7 @@
 
                             <!-- 小さな絵の並びは Tab で1回だけ入り、中は矢印で移る（ArrowGroup。末尾の「足す」枠は別に止まる） -->
                             <!--
-                                小さな絵の並びを畳む（ユーザ指示 2026-11-18：数十枚の商品では並びが縦に伸びて画面を取る）。
+                                小さな絵の並びを畳む（ユーザ指示：数十枚の商品では並びが縦に伸びて画面を取る）。
                                 畳んだかは部品が覚える（商品を替えても、開いている間は畳んだまま。起動をまたいでは覚えない）。
                                 画像が無い時は畳む意味が無いので出さない。畳んでも、大きな絵の左右の矢印と右クリックで送り・追加はできる
                             -->
@@ -229,11 +229,11 @@
                             </Button>
                             <!--
                                 小さな絵は、見えている段（と1段先）だけを最初の配置で作り、残りは絵を描いた後に1枚ずつ足す
-                                （ProgressiveItems。ユーザ判断 2026-11-20：最初の数段だけ作り、残りは手の空いた時に作る）。
-                                78枚の商品で、開く時の1回の止まりが3枚より約120〜130ms 長く、その多くが小さな絵の配置と読み上げの木の作り直しだった（2026-11-18 に測った）。
+                                （ProgressiveItems。ユーザ判断：最初の数段だけ作り、残りは手の空いた時に作る）。
+                                78枚の商品で、開く時の1回の止まりが3枚より約120〜130ms 長く、その多くが小さな絵の配置と読み上げの木の作り直しだった。
                                 先読みの 62 は1段（枠 54＋間 8）：少し流した所に空きが見えないだけの分。既定の 300 では十段近くを最初に作ってしまう。
-                                畳んだ間は並びごと隠す（末尾の「足す」枠も。ユーザ判断 2026-11-20：「＋」と「削除」だけ残ると中途半端に見える。
-                                前は「＋」を残していた・2026-11-19）。足すのは大きな絵の右クリックでできる。隠れた並びは ProgressiveItems が全部まとめて足す
+                                畳んだ間は並びごと隠す（末尾の「足す」枠も。ユーザ判断：「＋」と「削除」だけ残ると中途半端に見える。
+                                前は「＋」を残していた）。足すのは大きな絵の右クリックでできる。隠れた並びは ProgressiveItems が全部まとめて足す
                             -->
                             <controls:ContentItemsControl x:Name="Tiles" controls:ProgressiveItems.Source="{Binding GalleryTiles}" controls:ProgressiveItems.LookAheadOverride="62"
                                                           Margin="10" controls:ArrowGroup.IsEnabled="True"
@@ -336,10 +336,10 @@
                             </controls:ContentItemsControl>
 
                             <!--
-                                右クリックの「この画像を削除」と同じ命令（基本の操作は右クリックと画面の両方に置く・ユーザ判断 2026-10-06）。
+                                右クリックの「この画像を削除」と同じ命令（基本の操作は右クリックと画面の両方に置く・ユーザ判断）。
                                 押せないときも出したまま、理由を吹き出しで言う（右クリックと同じ文）。
                                 画像が1枚も無いときは消す相手がいないので出さない。
-                                小さな絵を畳んだ間も出さない（ユーザ判断 2026-11-20：並びと一緒に畳む。消すのは大きな絵の右クリックでできる）
+                                小さな絵を畳んだ間も出さない（ユーザ判断：並びと一緒に畳む。消すのは大きな絵の右クリックでできる）
                             -->
                             <Button Content="削除" AutomationProperties.Name="この画像を削除" HorizontalAlignment="Left" Margin="12,0,12,10"
                                     AutomationProperties.AutomationId="GalleryRemoveImage"

@@ -24,14 +24,14 @@
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="26,14">
             <DockPanel LastChildFill="False">
                 <!--
-                    理由の文は折り返して全文を出す（点検 2026-09-23：「…ここからは変えられません。」が途中で切れ、
+                    理由の文は折り返して全文を出す（「…ここからは変えられません。」が途中で切れ、
                     なぜ選び直せないのかが読めなかった）。行が増えた分は窓の高さを中身に合わせて伸ばす（SizeToContent）。
-                    幅は「はじめる」の手前まで使う。380 では環境変数の理由の文の最後の「ん。」だけが2行目に落ちていた（公開前の点検 2026-10-01）
+                    幅は「はじめる」の手前まで使う。380 では環境変数の理由の文の最後の「ん。」だけが2行目に落ちていた
                 -->
                 <TextBlock DockPanel.Dock="Left" x:Name="Notice" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" />
-                <!-- Enter で始められる（D2）。Esc は code-behind で受けて、×と同じに閉じる（D1） -->
-                <!-- 主のボタンはアプリ共通の顔にする（V5）。ここだけ既定のボタンに太字を足した別物だった -->
+                <!-- Enter で始められる。Esc は code-behind で受けて、×と同じに閉じる -->
+                <!-- 主のボタンはアプリ共通の顔にする。ここだけ既定のボタンに太字を足した別物だった -->
                 <Button DockPanel.Dock="Right" Content="はじめる" Click="OnStart" IsDefault="True"
                         Style="{StaticResource PrimaryButton}" Padding="22,6" />
             </DockPanel>
@@ -49,7 +49,7 @@
                     BorderThickness="1" CornerRadius="6" Padding="12,9">
                 <DockPanel>
                     <Button x:Name="PickButton" DockPanel.Dock="Right" Content="選び直す" Click="OnPickFolder" Margin="10,0,0,0" />
-                    <!-- 長いパスは間を省き、最後のフォルダ名（中に作る「Chmonos」）を残す。省いたら吹き出しで全文（公開前の点検 2026-10-01） -->
+                    <!-- 長いパスは間を省き、最後のフォルダ名（中に作る「Chmonos」）を残す。省いたら吹き出しで全文 -->
                     <controls:PathLine x:Name="RootText" Style="{StaticResource Mono}" FontSize="11.5"
                                        VerticalAlignment="Center" />
                 </DockPanel>

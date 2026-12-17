@@ -8,26 +8,26 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:TagManageViewModel}">
-    <!-- 商品の行・畳む印・文字だけのボタンは属性の管理と共用（ユーザ指示 2026-09-19：操作感を揃える） -->
+    <!-- 商品の行・畳む印・文字だけのボタンは属性の管理と共用（ユーザ指示：操作感を揃える） -->
     <UserControl.Resources>
       <ResourceDictionary>
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
             <ResourceDictionary Source="RightPaneItemResources.xaml" />
-            <!-- カード表示は検索と同じカード（ユーザ指示 2026-09-20・M4） -->
+            <!-- カード表示は検索と同じカード（ユーザ指示） -->
             <views:ItemCardResources />
         </ResourceDictionary.MergedDictionaries>
 
         <!--
             小分類1行。畳んだ小分類のまとまり（TagSubRunLine）と、開いた小分類の見出し（右の一覧に TagSubRow そのものを置く）の
-            両方から使う。開いた小分類の中身は、右の一覧の段（ManageListLine・ManageCardLine）として続く（2026-09-24：中身を
+            両方から使う。開いた小分類の中身は、右の一覧の段（ManageListLine・ManageCardLine）として続く（中身を
             この中に並べていた頃は、すべて開くと見えていないカードまで全部作っていた）。開いた行では、下の余白を中身の上の間 10 にし、
             「この後ろ」の線は中身の下（TagSubFootLine）に出す
         -->
         <DataTemplate x:Key="TagSubTemplate" DataType="{x:Type vm:TagSubRow}">
         <!--
             Backgroundが無いとヒットテストに乗らず、行の余白でドラッグが途切れる。
-            開いた行は幅いっぱいを使う（ユーザ指摘 2026-09-18：列の中で開くと並びが飛んで順番が読めない）
+            開いた行は幅いっぱいを使う（ユーザ指摘：列の中で開くと並びが飛んで順番が読めない）
         -->
         <Border x:Name="Row" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="20,13"
                 Background="Transparent">
@@ -53,9 +53,9 @@
                 <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
                         <!--
-                            中の商品を見られるように畳む（ユーザ指示 2026-09-18：
+                            中の商品を見られるように畳む（ユーザ指示：
                             改変とitemの関係と同じ形）。商品の無い小分類でも印は消さずに押せない形で置く
-                            （ユーザ指示 2026-09-19：消すと名前の頭が行ごとにずれた）
+                            （ユーザ指示：消すと名前の頭が行ごとにずれた）
                         -->
                         <!-- 行の左の余白（20）の中に出すので、名前とメモの位置は変わらない -->
                         <TextBlock Style="{StaticResource ReorderGrip}" Margin="-16,0,4,0"
@@ -67,7 +67,7 @@
                                       AutomationProperties.AutomationId="TagSubToggle"
                                       Subject="{Binding Name, StringFormat={}{0}の商品}"
                                       ToolTip="{Binding ExpandToolTip}" />
-                        <!-- 左の欄の語に当たった小分類は、名前を強調する（メモ21-②：何で当たったかが分かるように） -->
+                        <!-- 左の欄の語に当たった小分類は、名前を強調する（何で当たったかが分かるように） -->
                         <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
@@ -86,7 +86,7 @@
 
                 </StackPanel>
 
-                <!-- メモは書く場所が無かったので、欄そのものを置く（ユーザ指示 2026-09-18）。打ち終えると残る -->
+                <!-- メモは書く場所が無かったので、欄そのものを置く（ユーザ指示）。打ち終えると残る -->
                 <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="23,7,0,0">
                         <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.AutomationId="TagSubMemo"
@@ -100,7 +100,7 @@
                 <StackPanel Grid.Column="1">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <!--
-                            並びは「見る → 名前を変える → 移す → 消す」（ユーザ指示 2026-09-18）。
+                            並びは「見る → 名前を変える → 移す → 消す」（ユーザ指示）。
                             よく使う物から並べ、取り返しのつかない物を右端に置く
                         -->
                         <Button AutomationProperties.AutomationId="TagSubShowItems" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を検索で開く}" Content="検索で開く" Style="{StaticResource SmallButton}"
@@ -111,7 +111,7 @@
                         <Button AutomationProperties.AutomationId="TagSubRename" AutomationProperties.Name="{Binding Name, StringFormat={}{0}の名前を変更}" Content="名前を変更" Style="{StaticResource SmallButton}"
                                 Margin="0,0,6,0" Command="{Binding RenameCommand}"
                                 ToolTip="名前を変えます。既にある名前を選ぶと、2つを1つに統合します。" />
-                        <!-- 「移す」だけでは何が起きるか分からない（ユーザ指摘 2026-09-18） -->
+                        <!-- 「移す」だけでは何が起きるか分からない（ユーザ指摘） -->
                         <Button AutomationProperties.AutomationId="TagSubMove" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を別の大分類へ移す}" Content="別の大分類へ移す" Style="{StaticResource SmallButton}"
                                 Margin="0,0,10,0" Command="{Binding MoveCommand}"
                                 ToolTipService.ShowOnDisabled="True"
@@ -139,7 +139,7 @@
         <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
             <Grid Margin="20,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- 戻る（V3）。要確認などから飛んで来られるのに、戻る道が無かった -->
+                    <!-- 戻る。要確認などから飛んで来られるのに、戻る道が無かった -->
                     <StackPanel Orientation="Horizontal"
                                 Visibility="{Binding Main.CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
@@ -165,11 +165,11 @@
                 <ColumnDefinition Width="*" MinWidth="360" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左の一覧の幅を変える境目（ユーザ判断 2026-09-14） -->
+            <!-- 左の一覧の幅を変える境目（ユーザ判断） -->
             <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                    ResetCommand="{Binding ListPane.ResetCommand}"
                                    Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-            <!-- 左の一覧を畳む・広げるつまみ（open.md 51。検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
+            <!-- 左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。畳んでいる間は境目を出さない -->
             <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="大分類" AutomationKey="TagsToggleList" />
 
             <!-- 左：トップレベルの一覧。件数を並べるのは、消す前に影響が見えるように -->
@@ -180,9 +180,9 @@
                     <StackPanel DockPanel.Dock="Top" Margin="16,14" >
                         <TextBlock Text="大分類を検索・追加" Style="{StaticResource Caption}" Margin="2,0,0,4" />
                         <!--
-                            検索と追加は1本の欄（ユーザ指示 2026-10-02。「入力欄には候補を付ける」の例外・ui-input.md）。
+                            検索と追加は1本の欄（ユーザ指示。「入力欄には候補を付ける」の例外・ui-input.md）。
                             打つと一覧が絞られ、欄の右に「追加」。同じ名前なら欄の下に「既にあります」。候補は並べない。
-                            Enter は同じ名前の行を選ぶだけで足さない。足すのは「追加」か Ctrl+Enter（ユーザ判断 2026-12-11・A1）
+                            Enter は同じ名前の行を選ぶだけで足さない。足すのは「追加」か Ctrl+Enter（ユーザ判断）
                         -->
                         <controls:SearchAddBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" controls:ScreenSearchBox.IsTarget="True"
                                                Placeholder="検索、または追加（例：衣装）"
@@ -196,10 +196,10 @@
                                    Visibility="{Binding HasFilter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                         <!--
-                            並べ方は並べる一覧のすぐ上に、つながったボタンで置く（ユーザ指示 2026-09-19：頭の右端では
-                            どの一覧の並びか分かりにくかった）。選ぶとファイルの並びも同じ順に書き換える（2026-09-18）
+                            並べ方は並べる一覧のすぐ上に、つながったボタンで置く（ユーザ指示：頭の右端では
+                            どの一覧の並びか分かりにくかった）。選ぶとファイルの並びも同じ順に書き換える
                         -->
-                        <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示 2026-09-20・M5） -->
+                        <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示） -->
                         <TextBlock Text="表示順" Style="{StaticResource Caption}" Margin="2,12,0,4" />
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
@@ -211,7 +211,7 @@
                                          IsChecked="{Binding SortsByName, Mode=TwoWay}" />
                             <RadioButton Grid.Column="1" Content="件数順" GroupName="TagSort" Style="{StaticResource SegmentMiddle}"
                                          IsChecked="{Binding SortsByCount, Mode=TwoWay}" />
-                            <!-- 3つ目は「手動順」（ユーザ判断 2026-12-11・§8。前の「候補の並べ替え」（2026-09-29）は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
+                            <!-- 3つ目は「手動順」（ユーザ判断。前の「候補の並べ替え」は長く、ほかの2つと形がそろわなかった）。何の順か・ドラッグで決める事は吹き出しで言う -->
                             <RadioButton Grid.Column="2" Content="手動順" GroupName="TagSort" Style="{StaticResource SegmentLast}"
                                          IsChecked="{Binding SortsManually, Mode=TwoWay}"
                                          ToolTip="ドラッグで決める順です。検索と編集の候補もこの順です。" />
@@ -228,7 +228,7 @@
 
                     <!-- 並びは検索の絞り込みにも編集の候補にも出るので、ドラッグで変えられる -->
                     <Grid>
-                    <!-- 0件のときに真っ白にしない（E1）。一覧の上に重ねて出す -->
+                    <!-- 0件のときに真っ白にしない。一覧の上に重ねて出す -->
                     <TextBlock Text="{Binding EmptyText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                Margin="18,26,18,0" VerticalAlignment="Top"
                                Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -250,8 +250,8 @@
                                 <Setter Property="AutomationProperties.AutomationId" Value="TagTopRow" />
                                 <Setter Property="Padding" Value="0" />
                                 <!--
-                                    右クリックのメニュー（メモ35）。右の欄の見出しと同じ命令を使うので、開く前にこの行を選ぶ（SelectOnContextMenu）。
-                                    項目は全部出し、できない物は押せなくして理由を言う（2026-10-04）。ページの ViewModel は Tag で渡す
+                                    右クリックのメニュー。右の欄の見出しと同じ命令を使うので、開く前にこの行を選ぶ（SelectOnContextMenu）。
+                                    項目は全部出し、できない物は押せなくして理由を言う。ページの ViewModel は Tag で渡す
                                 -->
                                 <Setter Property="controls:SelectOnContextMenu.IsEnabled" Value="True" />
                                 <Setter Property="Tag" Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}" />
@@ -299,7 +299,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                         <!--
-                                            小分類の件数に続けて、名前以外で当たった理由を出す（メモ21-②）。行を足さず同じ1行の中で変えるので、
+                                            小分類の件数に続けて、名前以外で当たった理由を出す。行を足さず同じ1行の中で変えるので、
                                             打つたびに行の高さは変わらない。長ければ「…」で切る（折り返すと行が伸びる）
                                         -->
                                         <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
@@ -318,13 +318,13 @@
             </Border>
 
             <!--
-                右：選んだトップレベルの中身。平らな1本の一覧にして仮想化する（2026-09-24：小分類の中の商品を WrapPanel に
+                右：選んだトップレベルの中身。平らな1本の一覧にして仮想化する（小分類の中の商品を WrapPanel に
                 全部並べていた頃は、すべて開くと見えていないカードまで全部作り、メモリが約300MB増えた）。並べる物は、
                 頭（大分類の札・小分類の見出し）→ 畳んだ小分類のまとまり・開いた小分類と中の商品の段 → 下の枠。
                 小分類を囲む札は行ごとに描き分け、見た目は前と同じ1枚の札のまま
             -->
             <!--
-                商品の段（カード・リストの行）は並び（ArrowGroup。ユーザ判断 2026-10-01）：Tab で1回だけ入り、中は矢印で商品から商品へ移る。
+                商品の段（カード・リストの行）は並び（ArrowGroup。ユーザ判断）：Tab で1回だけ入り、中は矢印で商品から商品へ移る。
                 前は商品の数だけ Tab が止まり、下の「編集画面に最初から並べる」へ行くのに商品の数だけ押した。
                 頭・見出し・下の枠は入力欄とボタンのある所なので、並びの外（ArrowGroup.IsOutside）にして今までどおり1つずつ止まる
             -->
@@ -342,7 +342,7 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <!-- 右下の大きさのスライダー（検索と同じ。メモ10-④ 2026-10-02）。商品のカードを並べる所には全部置く -->
+            <!-- 右下の大きさのスライダー。商品のカードを並べる所には全部置く -->
             <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False" />
             <controls:ContentItemsControl x:Name="DetailList" ItemsSource="{Binding Lines}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
                                           VirtualizingPanel.IsVirtualizing="True"
@@ -374,7 +374,7 @@
                     <DataTemplate DataType="{x:Type vm:TagManageViewModel}">
                 <!-- Leftにすると、状況表示の文の長さでカードの幅が動いてしまう -->
                 <!--
-                    右は使える幅いっぱいを使う（ユーザ指示 2026-09-19）。上限を付けると広い画面で中央に寄り、
+                    右は使える幅いっぱいを使う（ユーザ指示）。上限を付けると広い画面で中央に寄り、
                     左の一覧との間に大きな空白ができていた。小分類はその分だけ列が増える
                 -->
                 <StackPanel HorizontalAlignment="Stretch" controls:ArrowGroup.IsOutside="True">
@@ -452,7 +452,7 @@
                                     <StackPanel>
                                         <TextBlock Text="大分類" Style="{StaticResource SectionLabel}" Margin="0,0,120,0" />
                                         <!--
-                                            名前の変更は名前の横に置く（ユーザ指示 2026-09-19）。専用の段を設けると、
+                                            名前の変更は名前の横に置く（ユーザ指示）。専用の段を設けると、
                                             ボタン1つのために説明と区切り線が1段ずつ増えていた。何件が書き換わるかは窓が言う
                                         -->
                                         <WrapPanel Margin="0,6,120,0">
@@ -462,13 +462,13 @@
                                                     Command="{Binding RenameTopCommand}"
                                                     ToolTip="名前を変えます。既にある名前を選ぶと統合します。" />
                                         </WrapPanel>
-                                        <!-- 幅が足りないときは「検索で開く」を次の行へ送る（小さい窓で右が切れていた。メモ 2026-11-14） -->
+                                        <!-- 幅が足りないときは「検索で開く」を次の行へ送る -->
                                         <WrapPanel Margin="0,5,0,0">
                                             <TextBlock Text="{Binding SelectedUsageText}" Style="{StaticResource Caption}"
                                                        VerticalAlignment="Center" />
                                             <!--
                                                 件数だけでは消していいか統合していいか判断できないので、中身へ行けるようにする。
-                                                使っていないときも消さずに押せない形で残す（ユーザ指示 2026-09-19：行ごとにボタンの有無が変わると揃わない）
+                                                使っていないときも消さずに押せない形で残す（ユーザ指示：行ごとにボタンの有無が変わると揃わない）
                                             -->
                                             <Button Content="検索で開く" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                                                     Command="{Binding ShowItemsCommand}"
@@ -476,7 +476,7 @@
                                                     ToolTipService.ShowOnDisabled="True"
                                                     ToolTip="{Binding ShowItemsToolTip}" />
                                             <!--
-                                                大分類を別の大分類の小分類にする（ユーザ要望 2026-09-29）。小分類を持つ大分類ではできないが、
+                                                大分類を別の大分類の小分類にする（ユーザ要望）。小分類を持つ大分類ではできないが、
                                                 ボタンは消さずに押せない形で置き、理由を吹き出しで言う（タグの管理の決め事）
                                             -->
                                             <Button Content="別の大分類の小分類にする" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
@@ -490,7 +490,7 @@
                                                    Style="{StaticResource AreaNoticeText}" Margin="0,4,0,0"
                                                    AutomationProperties.AutomationId="TagNameNotice" />
                                     </StackPanel>
-                                    <!-- 大分類の削除は小分類も商品の付け替えも伴うので、色で重さを出す（ユーザ指摘 2026-09-18） -->
+                                    <!-- 大分類の削除は小分類も商品の付け替えも伴うので、色で重さを出す（ユーザ指摘） -->
                                     <Button Content="削除" AutomationProperties.Name="この大分類を削除" Style="{StaticResource DangerButton}"
                                             HorizontalAlignment="Right" VerticalAlignment="Top"
                                             Command="{Binding DeleteTopCommand}" />
@@ -498,7 +498,7 @@
 
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,16" />
 
-                                <!-- 保存の案内は欄の吹き出しへ（ユーザ判断 2026-12-11・§8：常設の文を減らす。改変の画面のメモの欄と同じ出し方） -->
+                                <!-- 保存の案内は欄の吹き出しへ（ユーザ判断：常設の文を減らす。改変の画面のメモの欄と同じ出し方） -->
                                 <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" />
                                 <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="メモ" Margin="0,7,0,0" ToolTip="打ち終えると保存されます。"
@@ -513,11 +513,11 @@
                                 BorderThickness="1,1,1,0" CornerRadius="8,8,0,0">
                             <StackPanel Margin="20,16,20,14">
                                 <DockPanel>
-                                    <!-- 中の商品をカードで見るかリストで見るか（ユーザ指示 2026-09-20・M4）。ほかの画面と同じ部品。リストに列の見出しは無い -->
+                                    <!-- 中の商品をカードで見るかリストで見るか（ユーザ指示）。ほかの画面と同じ部品。リストに列の見出しは無い -->
                                     <ContentControl DockPanel.Dock="Right" VerticalAlignment="Center"
                                                     Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False"
                                                     Tag="1行ずつ並べます" />
-                                    <!-- 小分類の決まりは見出しの吹き出しへ（ユーザ判断 2026-12-11・§8：右の欄の常設の文を減らす） -->
+                                    <!-- 小分類の決まりは見出しの吹き出しへ（ユーザ判断：右の欄の常設の文を減らす） -->
                                     <TextBlock Text="小分類" FontWeight="Bold" FontSize="13" VerticalAlignment="Center"
                                                ToolTip="商品から大分類を外すと、その下の小分類も一緒に外れます。" />
                                 </DockPanel>
@@ -534,9 +534,9 @@
                                 -->
                                 <controls:SplitRowPanel Margin="0,10,0,0" Gap="12" MinLeftWidth="200">
                                     <!--
-                                        小分類の探す欄と足す口は1本（ユーザ指示 2026-11-18：左の大分類と同じ「検索欄＋追加」）。
+                                        小分類の探す欄と足す口は1本（ユーザ指示：左の大分類と同じ「検索欄＋追加」）。
                                         打つと小分類・商品が絞られ、欄の右の「追加」か Ctrl+Enter で、打った名前の小分類を足す。同じ名前なら欄の下に「既にあります」。
-                                        Enter は絞るだけで足さない（ユーザ判断 2026-12-11・A1。探すつもりの Enter で足されていた）。
+                                        Enter は絞るだけで足さない（ユーザ判断。探すつもりの Enter で足されていた）。
                                         欄の下の1行は部品が常に取る（出入りで下が跳ねない）
                                     -->
                                     <!-- 欄の幅は右に残った幅いっぱいで、420 までにする（MaxWidth だけだと Stretch の欄が中央に寄る） -->
@@ -555,7 +555,7 @@
                                     </Grid>
 
                                     <!--
-                                        小分類をまとめて開く・畳む（ユーザ指示 2026-09-19）。全部開いている間は「すべて畳む」になる。
+                                        小分類をまとめて開く・畳む（ユーザ指示）。全部開いている間は「すべて畳む」になる。
                                         開くのは中身のある小分類だけ（中身の無い物は三角も押せない）
                                     -->
                                     <Button Content="{Binding ToggleAllText}" Style="{StaticResource SmallButton}"
@@ -575,7 +575,7 @@
                     <DataTemplate DataType="{x:Type vm:TagSubRunLine}">
                         <Border controls:ArrowGroup.IsOutside="True" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="1,0,1,0">
                             <!--
-                                幅が広いときは2列に流す（ユーザ指示 2026-09-18：縦に全部並ぶと、
+                                幅が広いときは2列に流す（ユーザ指示：縦に全部並ぶと、
                                 小分類の多い大分類で上の情報が画面の外へ出る）。1件の幅を決めて折り返す
                             -->
                             <controls:ContentItemsControl ItemsSource="{Binding Subs}" ItemTemplate="{StaticResource TagSubTemplate}" Focusable="False">
@@ -585,7 +585,7 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <!--
-                                    開いた行は幅いっぱい（ユーザ指摘 2026-09-18：列の中で開くと並びが飛んで順番が読めない）。
+                                    開いた行は幅いっぱい（ユーザ指摘：列の中で開くと並びが飛んで順番が読めない）。
                                     ItemsControl は項目を ContentPresenter で包むので、指定は容れ物側に付ける
                                 -->
                                 <ItemsControl.ItemContainerStyle>
@@ -610,7 +610,7 @@
                     </DataTemplate>
 
                     <!--
-                        開いた小分類の中の商品の段。左の線は「開いている」印（ユーザ指示 2026-09-18）。
+                        開いた小分類の中の商品の段。左の線は「開いている」印（ユーザ指示）。
                         位置は前と同じ：小分類の行の余白 20 ＋ 字下げ 23 の所に線、線から 16 右に中身
                     -->
                     <DataTemplate DataType="{x:Type vm:ManageListLine}">

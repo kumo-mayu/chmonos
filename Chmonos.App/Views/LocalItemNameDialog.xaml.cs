@@ -18,7 +18,7 @@ public partial class LocalItemNameDialog : Window
     }
 
     // ドロップは窓のどこでも受ける（未確定の登録の欄が、枠の中のどこでも受けるのと揃える）。
-    // 画像は画像の欄、ほかのファイルとフォルダはファイルの欄へ振り分ける（ViewModel の AddDroppedPaths。2026-12-07）
+    // 画像は画像の欄、ほかのファイルとフォルダはファイルの欄へ振り分ける（ViewModel の AddDroppedPaths）
     private void OnPreviewDragOver(object sender, DragEventArgs e)
     {
         if (DroppedPaths(e) is not null)

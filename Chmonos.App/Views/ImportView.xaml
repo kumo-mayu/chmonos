@@ -37,7 +37,7 @@
         <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}">
             <!-- 狭いときは説明を「…」で切る（題と戻るは切らない） -->
             <DockPanel VerticalAlignment="Center" Margin="20,0">
-                <!-- 戻る（V3）。未確定・フォルダから飛んで来られるのに、戻る道が無かった -->
+                <!-- 戻る。未確定・フォルダから飛んで来られるのに、戻る道が無かった -->
                 <StackPanel Orientation="Horizontal"
                             Visibility="{Binding Main.CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
@@ -51,7 +51,7 @@
         </Border>
 
         <ScrollViewer x:Name="ImportScroll" VerticalScrollBarVisibility="Auto">
-            <!-- 幅は窓いっぱいに使う（ユーザ判断 2026-11-20。2560px で左右が空いた。他の文章の画面は ReadingMaxWidth のまま） -->
+            <!-- 幅は窓いっぱいに使う（ユーザ判断。2560px で左右が空いた。他の文章の画面は ReadingMaxWidth のまま） -->
             <StackPanel Margin="20,20">
 
                 <!-- 取り込み元 -->
@@ -98,7 +98,7 @@
 
                 <!--
                     ドライブは在るのに見つからない監視フォルダ（名前を変えた・移した）。外付けを外しているのと違い待っても戻らないので言う
-                    （見つからない・移動の点検 9・2026-10-05。前は外付けと同じに黙っていた）。外すのは下の監視の一覧から
+                    （見つからない・移動の点検 9。前は外付けと同じに黙っていた）。外すのは下の監視の一覧から
                 -->
                 <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                         BorderThickness="1" CornerRadius="6" Padding="18,12" Margin="0,16,0,0"
@@ -119,7 +119,7 @@
                         </Border>
 
                         <!--
-                            積んだまま始めていない対象（open 122・ユーザ判断 2026-11-19）。ほかの画面で対象に入れて移ってくると、
+                            積んだまま始めていない対象（open 122・ユーザ判断）。ほかの画面で対象に入れて移ってくると、
                             始まっていないことに気付けなかった。窓は出さず、対象の欄の上に数と［開始］を出す
                         -->
                         <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1"
@@ -146,7 +146,7 @@
                                 <DataTemplate>
                                     <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="18,11"
                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
-                                        <!-- 右クリック（ユーザ指示 2026-09-20・M2）。行のボタンと同じ操作に、場所を開くを足す -->
+                                        <!-- 右クリック（ユーザ指示）。行のボタンと同じ操作に、場所を開くを足す -->
                                         <Border.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem Header="エクスプローラで開く" Command="{Binding PlacementTarget.Tag.RevealFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="ImportRowMenu.Reveal" ToolTipService.ShowOnDisabled="True">
@@ -162,7 +162,7 @@
                                             </ContextMenu>
                                         </Border.ContextMenu>
                                         <DockPanel>
-                                            <!-- 消すのは一覧からの登録だけで、ファイルには触らない。語も「外す」に揃える（V4・W の語彙） -->
+                                            <!-- 消すのは一覧からの登録だけで、ファイルには触らない。語も「外す」に揃える（W の語彙） -->
                                             <!-- 行の数だけ並ぶので、どのフォルダのボタンかを名前に入れる -->
                                             <Button DockPanel.Dock="Right" Content="外す" Style="{StaticResource DangerButton}" Width="60" Height="27" Margin="8,0,0,0"
                                                     AutomationProperties.AutomationId="ImportFolderRemove"
@@ -172,7 +172,7 @@
                                                     Command="{Binding DataContext.RemoveFolderCommand,
                                                               RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}" />
-                                            <!-- 右クリックの「エクスプローラで開く」と同じ命令（基本の操作は右クリックと画面の両方に置く・ユーザ判断 2026-10-06） -->
+                                            <!-- 右クリックの「エクスプローラで開く」と同じ命令（基本の操作は右クリックと画面の両方に置く・ユーザ判断） -->
                                             <Button DockPanel.Dock="Right" Content="エクスプローラで開く" MinWidth="112" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
                                                     AutomationProperties.AutomationId="ImportRowReveal"
                                                     AutomationProperties.Name="{Binding StringFormat={}{0}をエクスプローラで開く}"
@@ -202,7 +202,7 @@
                                         AutomationProperties.AutomationId="ImportStart"
                                         Command="{Binding StartCommand}" />
                                 <!--
-                                    中断はここに置かず、すぐ下の進み具合の欄の1つにする（Gemini レビュー I3・ユーザ判断 2026-12-11）。
+                                    中断はここに置かず、すぐ下の進み具合の欄の1つにする。
                                     2か所あるとどちらを押すか迷わせ、ここのは取り込んでいない間も薄く並んでいた
                                 -->
                             </StackPanel>
@@ -213,7 +213,7 @@
 
                             <!--
                                 中断は黙って起きる。閉じた時に何件残っていたかは覚えていない。
-                                **押せるボタンを横に置く**（2026-09-22）。前は「もう一度押すと続きから進みます」と
+                                **押せるボタンを横に置く**。前は「もう一度押すと続きから進みます」と
                                 書いてあるだけで、指していた「開始」は対象が空なので押せなかった
                             -->
                             <Border Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
@@ -236,14 +236,14 @@
                 </Border>
 
                 <!--
-                    進捗・エラー・結果は取り込み対象の欄（「開始」）のすぐ下に置く（Gemini レビュー I1・I3・ユーザ判断 2026-12-11）。
+                    進捗・エラー・結果は取り込み対象の欄（「開始」）のすぐ下に置く（ユーザ判断）。
                     監視フォルダ・探した結果・履歴の下に置いていた頃は、「開始」を押しても画面の外で、始まったか分からなかった
                 -->
                 <!-- 進捗 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,16"
                         Visibility="{Binding IsRunning, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <StackPanel>
-                        <!-- 中断はこの1つだけ。進み具合を見ている目の先に置く（ユーザ指摘 2026-09-28・I3） -->
+                        <!-- 中断はこの1つだけ。進み具合を見ている目の先に置く（ユーザ指摘） -->
                         <DockPanel>
                         <Button DockPanel.Dock="Right" Content="中断" Command="{Binding CancelCommand}" VerticalAlignment="Center"
                                 AutomationProperties.AutomationId="ImportProgressCancel" />
@@ -262,17 +262,17 @@
                                      Foreground="{DynamicResource Accent}" Background="{DynamicResource BarTrack}" BorderThickness="0"
                                      Visibility="{Binding HasTotal, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                         <!--
-                            閉じても大丈夫だと先に書く（U9・ユーザ判断）。中断を知らせるのは閉じた後だけだった。
+                            閉じても大丈夫だと先に書く（ユーザ判断）。中断を知らせるのは閉じた後だけだった。
                             ②③の途中で閉じると説明が埋まらない穴を塞いでから入れた（嘘にならないように）。
 
-                            2026-09-21：取り込み対象のカードの中（ボタンの下）に置いていたが気付かない人がいる、
+                            取り込み対象のカードの中（ボタンの下）に置いていたが気付かない人がいる、
                             というユーザの指摘で**バーの真下**へ移した。進み具合を見ている目の先にある。
                             走っている間はどの画面からでも見えるよう、常設の1行の横にも短い形で出している（MainWindow.xaml）
                         -->
                         <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" TextWrapping="Wrap"
                                    Text="アプリを閉じても、取得した分は残ります。次に「開始」を押すと続きから進みます。" />
                         <!--
-                            残り時間の見込み（U1）。取り込みの時間のほとんどは問い合わせの間隔を待つ時間なので、
+                            残り時間の見込み。取り込みの時間のほとんどは問い合わせの間隔を待つ時間なので、
                             残りの問い合わせの数から出す。今の段／編集できるまで／画像を取り終わるまで、に分ける
                         -->
                         <WrapPanel Margin="0,8,0,0"
@@ -329,7 +329,7 @@
                                        Foreground="{DynamicResource Warn}" />
                         </Border>
 
-                        <!-- 読めずに飛ばしたもの（E4）。同じく1行で、0のときは出さない -->
+                        <!-- 読めずに飛ばしたもの。同じく1行で、0のときは出さない -->
                         <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
                                 BorderThickness="1" CornerRadius="6" Padding="11,8" Margin="0,10,0,0"
                                 Visibility="{Binding HasUnreadable, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -352,7 +352,7 @@
                         </Border>
 
                         <!--
-                            取り込みの次の一手（動線の点検 D1・ユーザ判断 2026-09-12）。以前は「未確定で確かめて」と
+                            取り込みの次の一手。以前は「未確定で確かめて」と
                             文で言うだけで、そこへ飛ぶボタンが無く、ナビから探し直していた
                         -->
                         <!-- 下の余白はボタンの側に持たせる。どちらも出ないときに空の帯が残らないように -->
@@ -363,7 +363,7 @@
                                     Command="{Binding OpenResolveCommand}"
                                     Visibility="{Binding HasUnresolvedResult, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                     ToolTip="商品が決まらなかったファイルを、1件ずつ確認して決めます。" />
-                            <!-- 商品に結び付いた壊れた zip。上の文が言う商品を、検索の条件「壊れたzip」で並べる（ユーザ判断 2026-09-30） -->
+                            <!-- 商品に結び付いた壊れた zip。上の文が言う商品を、検索の条件「壊れたzip」で並べる（ユーザ判断） -->
                             <Button Content="壊れたzipがある商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,14"
                                     AutomationProperties.AutomationId="ImportShowBrokenZip"
                                     Command="{Binding ShowBrokenZipCommand}"
@@ -378,7 +378,7 @@
 
 
                         <!--
-                            いつも出すのは、取り込んで何が増えたかの4つ（Gemini レビュー I2・ユーザ判断 2026-12-11）。
+                            いつも出すのは、取り込んで何が増えたかの4つ。
                             走査の内訳の5つは確かめたい人だけが見るので「詳細」に畳む（既定は畳む。三角は他の画面と同じ TriangleExpander）
                         -->
                         <UniformGrid Columns="4">
@@ -444,7 +444,7 @@
                 <!--
                     監視フォルダ。取り込み対象（今回積んだもの）とは別物なので、別の枠に出す。
                     こちらは起動をまたいで残り、次に開いたときに見に行く範囲になる。
-                    **空でも枠は出す**（2026-09-21）——隠していたので、中に置いたボタン（当時は「見つからないファイルを探す」。
+                    **空でも枠は出す**——隠していたので、中に置いたボタン（当時は「見つからないファイルを探す」。
                     今は「フォルダを追加…」「新しいファイルを取り込む」）ごと見えなくなっていた。空表示には次の一手を書く
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
@@ -452,7 +452,7 @@
                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,13">
                             <StackPanel>
                                 <!--
-                                    取り込み対象を通さずに監視フォルダに足す口（ユーザ判断 2026-11-20）。前は上の枠でフォルダを取り込み対象に入れた後に
+                                    取り込み対象を通さずに監視フォルダに足す口（ユーザ判断）。前は上の枠でフォルダを取り込み対象に入れた後に
                                     「監視フォルダにしますか」と聞く道しか無く、取り込まずに監視だけしたいときに足せなかった。押すと窓でフォルダを選ぶので「…」を付ける
                                 -->
                                 <DockPanel>
@@ -463,7 +463,7 @@
                                     <TextBlock Text="監視フォルダ" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
                                 </DockPanel>
                                 <!--
-                                    起動時に自動で取り込む設定で出し分ける（U7）。以前の「次に開いたとき」は
+                                    起動時に自動で取り込む設定で出し分ける。以前の「次に開いたとき」は
                                     取り込み画面を開くことにも読め、設定を入にした人には「勝手には取り込みません」が嘘になっていた
                                 -->
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
@@ -472,7 +472,7 @@
                                            Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
                                            Visibility="{Binding ImportsOnLaunch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 <!--
-                                    監視フォルダの新しいファイルを今すぐ取り込む（ユーザ指示 2026-11-03）。前は起動のときに見つけた分しか取り込めなかった。
+                                    監視フォルダの新しいファイルを今すぐ取り込む（ユーザ指示）。前は起動のときに見つけた分しか取り込めなかった。
                                     対象は起動時の自動の取り込みと同じ「まだ取り込んでいないファイル」だけ。結果はボタンの下の1行で言い、文があるときだけ出す
                                 -->
                                 <Button Content="新しいファイルを取り込む" Margin="0,10,0,0" HorizontalAlignment="Left"
@@ -504,7 +504,7 @@
                                 <DataTemplate>
                                     <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" Padding="18,11"
                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
-                                        <!-- 右クリック（M2）。行のボタンと同じ操作に、場所を開くを足す -->
+                                        <!-- 右クリック。行のボタンと同じ操作に、場所を開くを足す -->
                                         <Border.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem Header="エクスプローラで開く" Command="{Binding PlacementTarget.Tag.RevealFolderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding}" AutomationProperties.AutomationId="ImportRowMenu.Reveal" ToolTipService.ShowOnDisabled="True">
@@ -554,7 +554,7 @@
                 </Border>
 
                 <!--
-                    取り込みとは別の作業（足りない情報の取得・見つからないファイルを探す）は1つの欄にまとめる（Gemini レビュー I3・ユーザ判断 2026-12-11）。
+                    取り込みとは別の作業（足りない情報の取得・見つからないファイルを探す）は1つの欄にまとめる。
                     前は「開始」の横と監視の欄に分かれていて、取り込みの操作と見分けにくかった。探した結果の欄はこのすぐ下
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,13"
@@ -562,16 +562,16 @@
                     <StackPanel>
                         <TextBlock Text="メンテナンス" FontWeight="Bold" FontSize="13" />
                         <WrapPanel Margin="0,10,0,0">
-                            <!-- 起動時の裏の作業を今始める（ユーザ判断 2026-09-28） -->
+                            <!-- 起動時の裏の作業を今始める（ユーザ判断） -->
                             <Button Content="足りない情報を取得" Margin="0,0,8,0" Style="{StaticResource SmallButton}"
                                     Command="{Binding FetchMissingCommand}"
                                     AutomationProperties.AutomationId="ImportFetchMissing"
                                     ToolTip="取り切れなかった画像と、期限の来た商品の情報を取得します。" />
                             <!--
-                                動かしたファイルを結び直す（ユーザ判断 2026-09-21・G17）。
+                                動かしたファイルを結び直す（ユーザ判断）。
                                 ファイルの同一性はハッシュで持っているので、移した・名前を変えただけなら
                                 同じ中身を探して場所を書き換えれば戻る。手で1件ずつ結び直すのは現実的ではない。
-                                押すと探す場所を選ぶ窓が開くので「…」を付ける（D10・点検 11-A）
+                                押すと探す場所を選ぶ窓が開くので「…」を付ける（点検 11-A）
                             -->
                             <Button Content="見つからないファイルを探す…"
                                     AutomationProperties.AutomationId="ImportFindMissingFiles"
@@ -684,7 +684,7 @@
                                             <!--
                                                 絵（3行の高さの四角）の右に、商品名・ファイル名・場所をいつも3行で出す。折り返さない：
                                                 商品名とファイル名は末尾を「…」、場所は奥のフォルダが残るように頭を「…」で切る（幅が変われば切り直す）。
-                                                全部の場所は、行に乗せると吹き出しで出す（メモ76・判断B）。高さを絵の高さに固定して、どの行も同じ高さにそろえる
+                                                全部の場所は、行に乗せると吹き出しで出す（判断B）。高さを絵の高さに固定して、どの行も同じ高さにそろえる
                                             -->
                                             <Grid Height="56" ToolTip="{Binding PathTip}">
                                                 <Grid.ColumnDefinitions>
@@ -700,7 +700,7 @@
                                                     <RichTextBox Style="{StaticResource SelectableBody}" FontFamily="Consolas, Cascadia Mono" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="-2,3,0,0" MaxHeight="17" controls:SelectableText.LineHeight="17" AutomationProperties.Name="{Binding FileName}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding FileName}" />
                                                     <DockPanel Margin="0,2,0,0" MinHeight="16">
                                                         <TextBlock DockPanel.Dock="Left" Text="{Binding PlaceLabel}" Style="{StaticResource Caption}" TextWrapping="NoWrap" />
-                                                        <!-- 場所はコードの書体（区切りが「」に見え、エクスプローラやほかの画面の場所と同じ見え方。ユーザ判断 2026-10-06） -->
+                                                        <!-- 場所はコードの書体（区切りが「」に見え、エクスプローラやほかの画面の場所と同じ見え方。ユーザ判断） -->
                                                         <controls:PathLine Path="{Binding PlaceText}" TrimHead="True" Style="{StaticResource Mono}" FontSize="11" />
                                                     </DockPanel>
                                                 </StackPanel>
@@ -726,7 +726,7 @@
                                     <Border BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="0,9,0,4" Margin="30,0,0,0">
                                         <!-- 見つからない登録フォルダは失敗の側（ファイルの行と同じ赤の左の線） -->
                                         <Border BorderThickness="3,0,0,0" Padding="8,0,0,0" BorderBrush="{DynamicResource Bad}">
-                                        <!-- 絵は上にそろえて固定し、文と候補は下へ伸びる（メモ76・判断A。候補の数で行の高さが変わる） -->
+                                        <!-- 絵は上にそろえて固定し、文と候補は下へ伸びる（判断A。候補の数で行の高さが変わる） -->
                                         <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
@@ -797,12 +797,12 @@
                 </Border>
 
                 <!--
-                    取り込み元の履歴（ユーザ判断 2026-09-21・G3/G4）。
+                    取り込み元の履歴（ユーザ判断/G4）。
                     **何を読んだかを確かめるための一覧で、対象ではない。**
                     前は履歴がそのまま「取り込み対象」に積まれていたので、1本落としたつもりでも
                     過去に指したフォルダ全部が走っていた。ここから1件ずつ対象に積む。
                     ファイルも残す（何を読んだかは確かめたい）が、監視の対象にはしない。
-                    三角で畳める（ユーザ判断 2026-11-18。既定は閉じる。開閉は設定の画面の同じ一覧と共有する・ImportFolderHistoryFold）。
+                    三角で畳める（ユーザ判断。既定は閉じる。開閉は設定の画面の同じ一覧と共有する・ImportFolderHistoryFold）。
                     履歴が長いと下の欄が画面の外になる。畳んでも件数は見出しに残す
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0">
@@ -849,7 +849,7 @@
                                             </ContextMenu>
                                         </Border.ContextMenu>
                                         <DockPanel>
-                                            <!-- 3つの一覧の赤いボタンは1語（外す・消す）にして同じ幅にそろえる（ユーザ判断 2026-10-06・メモ75）。何を外す・消すかは吹き出しと読み上げの名前で言う -->
+                                            <!-- 3つの一覧の赤いボタンは1語（外す・消す）にして同じ幅にそろえる（ユーザ判断）。何を外す・消すかは吹き出しと読み上げの名前で言う -->
                                             <Button DockPanel.Dock="Right" Content="消す" Style="{StaticResource DangerButton}" Width="60" Height="27"
                                                     AutomationProperties.AutomationId="ImportHistoryForget"
                                                     AutomationProperties.Name="{Binding StringFormat={}{0}を履歴から消す}"
@@ -895,7 +895,7 @@
 
                 <!--
                     使っていない間の取得（⑤の残り・アバターの1枚目・⑦の期限）。取り込みではないが、
-                    ユーザからは取り込みの続きに見える（ユーザ判断 2026-09-12）。下の1行を押すとこの画面へ来るので、
+                    ユーザからは取り込みの続きに見える（ユーザ判断）。下の1行を押すとこの画面へ来るので、
                     来た先に何も無いと食い違う
                 -->
                 <Border Style="{StaticResource Card}" Margin="0,16,0,0" Padding="18,14"

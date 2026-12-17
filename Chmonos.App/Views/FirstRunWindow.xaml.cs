@@ -41,7 +41,7 @@ public partial class FirstRunWindow : Window
     /// <summary>
     /// 保存先が環境変数から来たか。**そのときは location.json を書かない。**
     /// 書くと、環境変数は確かめのための一時の逃げ道なのに、環境変数を外した普段の起動までその場所へ向いてしまう
-    /// （撮影用の空の保存先で「はじめる」を押し、普段の起動が消した撮影用フォルダを開こうとした・2026-09-17）。
+    /// （撮影用の空の保存先で「はじめる」を押し、普段の起動が消した撮影用フォルダを開こうとした）。
     /// </summary>
     private readonly bool _fromEnvironment;
 
@@ -68,7 +68,7 @@ public partial class FirstRunWindow : Window
     }
 
     /// <summary>
-    /// Esc でも閉じられるようにする（D1：窓はどれも Esc で抜けられる）。
+    /// Esc でも閉じられるようにする（窓はどれも Esc で抜けられる）。
     /// ×と同じ扱いで、まだ何も書いていないので失う物は無い（押し間違えても、次の起動でまたこの窓が出る）。
     /// </summary>
     protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
@@ -98,7 +98,7 @@ public partial class FirstRunWindow : Window
         // 選んだ場所の中に「Chmonos」を作って使う（ライブラリがある場所ならそのまま）
         var picked = StoreLocation.RootFor(dialog.FolderName);
 
-        // 前の引越し・戻すの途中で止まった写しかけは、ライブラリとして開かせない（実機の確かめ 2026-10-07）。片付けたら続けて使える
+        // 前の引越し・戻すの途中で止まった写しかけは、ライブラリとして開かせない。片付けたら続けて使える
         if (UnfinishedCopy.IsAt(picked) && !await ViewModels.UnfinishedCopyPrompt.ResolveAsync(picked))
         {
             return;
@@ -155,7 +155,7 @@ public partial class FirstRunWindow : Window
             // 既定値の上に、聞いた1つだけを乗せて書く。
             // ここでファイルができるので、次からこの画面は出ない。
             // **既にあるライブラリを選んだときは書かない。**丸ごと書き直すと、そのライブラリの取り込み元・監視・
-            // 間隔などの設定が既定値に戻っていた（点検 2026-09-28）。そのライブラリの設定をそのまま使う
+            // 間隔などの設定が既定値に戻っていた。そのライブラリの設定をそのまま使う
             var settingsFile = Path.Combine(_root, "settings.json");
             if (!File.Exists(settingsFile))
             {

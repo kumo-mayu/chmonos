@@ -11,16 +11,16 @@
              d:DataContext="{d:DesignInstance Type=vm:ModificationViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
-            <!-- 使ったものは検索と同じカード・リストで出す（Views/ItemCardResources.xaml・ユーザ指示 2026-09-14） -->
+            <!-- 使ったものは検索と同じカード・リストで出す（Views/ItemCardResources.xaml・ユーザ指示） -->
             <ResourceDictionary.MergedDictionaries>
                 <views:ItemCardResources />
                 <!-- 「前の記録」の三角（TriangleExpander）。ほかの画面の畳む欄と同じ見た目にする -->
                 <ResourceDictionary Source="ManageResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 使ったもののリストの名前。押すと商品ページ（「開く」ボタンの代わり・ユーザ指示 2026-09-14）。乗せると青い下線 -->
+            <!-- 使ったもののリストの名前。押すと商品ページ（「開く」ボタンの代わり・ユーザ指示）。乗せると青い下線 -->
             <!--
-                外した使ったもの（ユーザ指示 2026-09-19：商品の手元のファイルと同じく、消さずに薄く残して戻せるように）。
+                外した使ったもの（ユーザ指示：商品の手元のファイルと同じく、消さずに薄く残して戻せるように）。
                 薄くするのは絵と名前だけ。「戻す」「削除」まで薄いと押せないように見える
             -->
             <Style x:Key="DetachedMemberDim" TargetType="FrameworkElement">
@@ -45,7 +45,7 @@
 
             <!-- 使ったもののリストの行。見た目は検索のリストと同じ（境目の線・乗せると薄い灰）。押す操作は名前と右端のボタンに置く -->
             <!--
-                余白・高さ・右クリック（カード表示と同じ・ユーザ指示 2026-09-20・M1）・線・乗せたときは土台 ListRowBase（ItemCardResources）から継ぐ
+                余白・高さ・右クリック（カード表示と同じ・ユーザ指示）・線・乗せたときは土台 ListRowBase（ItemCardResources）から継ぐ
             -->
             <Style x:Key="MemberListRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource ListRowBase}">
                 <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作）。使ったものの名前を読ませる -->
@@ -60,7 +60,7 @@
         <!--
             高さは決め打ちにしない。組み込んだときの右の欄は 360 まで狭くなり、日付2つ（約190）と「この改変を削除」（約100）が
             間と余白を入れてちょうど入る幅しかない。表示の大きさを上げたとき・知らせの文が出たときは入り切らず、右端のボタンが切れていた。
-            入り切らないときは日付と知らせを下の段へ送り、帯を2段ぶんに伸ばす（ユーザ判断 2026-09-30：隠さない）。
+            入り切らないときは日付と知らせを下の段へ送り、帯を2段ぶんに伸ばす（ユーザ判断：隠さない）。
             上下の余白 9 は、1段のとき（ボタンの高さ 32）に帯の高さが前と同じ 52 のままになる値（32＋9×2＋線1＝51 で、下限 52 が効く）
         -->
         <Border DockPanel.Dock="Top" MinHeight="52" Background="{DynamicResource Surface}"
@@ -70,7 +70,7 @@
                     <!-- 改変の画面の右側に組み込んだときは出さない。左の一覧が行き来の役をする -->
                     <Button Style="{StaticResource BorderlessButton}" Content="{Binding BackText}" Command="{Binding BackCommand}"
                             Visibility="{Binding ShowsBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- アバターは右の列の「改変の名前」の上へ移した（ユーザ指示 2026-09-14） -->
+                    <!-- アバターは右の列の「改変の名前」の上へ移した（ユーザ指示） -->
                 </StackPanel>
 
                 <!--
@@ -93,10 +93,10 @@
                                    ToolTip="{Binding Status}"
                                    Visibility="{Binding HasStatus, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     </DockPanel>
-                    <!-- 改変の画面の右側では、ここで消す（ユーザ判断 2026-09-13：作るのはアバターの行、消すのは右のビュー） -->
+                    <!-- 改変の画面の右側では、ここで消す（ユーザ判断：作るのはアバターの行、消すのは右のビュー） -->
                     <StackPanel Orientation="Horizontal"
                                 Visibility="{Binding IsEmbedded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                        <!-- 複製（メモ44 2026-10-05）。左の一覧の右クリックと同じ道。削除の左 -->
+                        <!-- 複製。左の一覧の右クリックと同じ道。削除の左 -->
                         <Button Content="複製…" AutomationProperties.AutomationId="ModificationDuplicate"
                                 Command="{Binding DuplicateCommand}" Margin="0,0,8,0"
                                 ToolTip="使ったものとメモが同じ、新しい改変を作ります。" />
@@ -109,7 +109,7 @@
         </Border>
 
         <!--
-            大きさのスライダーは検索と同じ部品で、検索などと同じく画面の右下に固定する（ユーザ判断 2026-09-29・2026-10-02）。
+            大きさのスライダーは検索と同じ部品で、検索などと同じく画面の右下に固定する（ユーザ判断）。
             流れる入れ物の中に置くと、使ったものの一覧の大きさが変わるたびに一緒に動いて、手を置いた所から逃げていた。
             下から積むので、流れる入れ物より先に書く
         -->
@@ -133,19 +133,19 @@
                     <ColumnDefinition Width="*" MinWidth="320" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 左の列の幅を変える境目（ユーザ判断 2026-09-14）。改変の画面に組み込んだときも出す（ユーザ指示 2026-09-14） -->
+                <!-- 左の列の幅を変える境目（ユーザ判断）。改変の画面に組み込んだときも出す（ユーザ指示） -->
                 <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Margin="0,0,7,0" Panel.ZIndex="2"
                                        ResetCommand="{Binding LeftPane.ResetCommand}"
                                        Visibility="{Binding LeftPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                 <!--
-                    左：ギャラリー。商品のギャラリーと同じ部品（ユーザ指示 2026-09-13：「改変後の姿」という文言ではなく、
+                    左：ギャラリー。商品のギャラリーと同じ部品（ユーザ指示：「改変後の姿」という文言ではなく、
                     ほかの箇所のギャラリーUIと同じにする）。並べ替え・消す・足すは右クリックと末尾の「＋」。
                     落とす・Ctrl+V で貼るのはこの画面全体（ModificationView.xaml.cs）で受けるので、そのまま使える
                 -->
                 <StackPanel Grid.Column="0" Margin="0,0,20,0">
                     <!--
-                        写真の欄を大きな絵ごと畳む（ユーザ判断 2026-11-20。商品ページの「小さな絵を折りたたむ」と同じ形）。
+                        写真の欄を大きな絵ごと畳む（ユーザ判断。商品ページの「小さな絵を折りたたむ」と同じ形）。
                         大きな絵が右の欄の上を取り、使ったものが下へ押されるため。畳んだかは次に起動した時まで覚える
                     -->
                     <Button HorizontalAlignment="Left" FontSize="11.5" Margin="2,0,0,6"
@@ -163,7 +163,7 @@
                         </Button.Style>
                     </Button>
                     <!--
-                        写真が無いときの案内は、大きい絵の所に出す（GalleryEmptyText・ユーザ指示 2026-09-14）。
+                        写真が無いときの案内は、大きい絵の所に出す（GalleryEmptyText・ユーザ指示）。
                         畳んだら部品ごと外す（中身を null にする）。隠すだけだと、一度並べた一覧は写真が変わるたびに小さな絵の枠を全部作り直す（docs/dev/wpf.md）。
                         中身は値で入れる（結び付けを直に書くと、畳んだ時の null が勝てない）
                     -->
@@ -191,7 +191,7 @@
                     <!-- 写真の追加・貼り付け・削除の結果。ギャラリーの下 -->
                     <TextBlock DataContext="{Binding GalleryNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
                     <!--
-                        使ったものの追加（feedback 2026-11-18・ユーザ指示：使ったものと追加を分け、追加はギャラリーの下、使ったものの上へ）。
+                        使ったものの追加（使ったものと追加を分け、追加はギャラリーの下、使ったものの上へ）。
                         前は使ったものの一覧の下にあり、使ったものが多いと流した先になった
                     -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,18">
@@ -211,7 +211,7 @@
                             -->
                             <StackPanel Margin="0,16,0,0"
                                         Visibility="{Binding HasProject, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                <!-- 入り切らなければボタンを次の段へ送る（見出しがボタンに押されて末尾が切れていた。2026-10-03） -->
+                                <!-- 入り切らなければボタンを次の段へ送る（見出しがボタンに押されて末尾が切れていた） -->
                                 <controls:SplitRowPanel Gap="12">
                                     <TextBlock Text="紐付けたプロジェクトの中から探す" FontSize="12.5" FontWeight="SemiBold"
                                                VerticalAlignment="Center" />
@@ -224,7 +224,7 @@
                                            TextWrapping="Wrap" Margin="0,6,0,0"
                                            Visibility="{Binding HasProjectFindText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                 <!--
-                                    見つかった商品は件数が多くなり得るので畳める（feedback 2026-11-18）。畳んでも件数は見出しに残す。
+                                    見つかった商品は件数が多くなり得るので畳める。畳んでも件数は見出しに残す。
                                     見出しの押す所の名前は「見つかった商品 n 件を開く／折りたたむ」（ExpandToggle）
                                 -->
                                 <controls:ExpandToggle AutomationProperties.AutomationId="ModificationFoundToggle" Style="{StaticResource ExpanderHeaderToggle}"
@@ -299,11 +299,11 @@
                             <!--
                                 見出し（左）と切り替え・送るボタン（右）。**入り切らなければ右を次の段へ送る**（検索の結果の帯と同じ部品）。
                                 前は右寄せで重ねて置いていたので、左の列が狭いと切り替えが見出しの上に乗り、送るボタンが右で切れた
-                                （改変の画面に組み込んだ幅 900 の窓。ユーザ判断 2026-09-30）。右の塊は、それでも入らない幅では中で折り返す
+                                （改変の画面に組み込んだ幅 900 の窓。ユーザ判断）。右の塊は、それでも入らない幅では中で折り返す
                             -->
                             <controls:SplitRowPanel Margin="0,0,0,4" Gap="12">
                                 <!--
-                                    見出しで畳める（feedback 2026-11-18：使ったものは件数が多くなり得る）。切り替え・送るボタンと、送っている間の行・結果の知らせは畳んでも残す
+                                    見出しで畳める（使ったものは件数が多くなり得る）。切り替え・送るボタンと、送っている間の行・結果の知らせは畳んでも残す
                                 -->
                                 <controls:ExpandToggle AutomationProperties.AutomationId="ModificationMembersToggle" Style="{StaticResource ExpanderHeaderToggle}"
                                                        Padding="0,2" Cursor="Hand" VerticalAlignment="Center" HorizontalAlignment="Left"
@@ -317,7 +317,7 @@
                                                     Margin="0,0,10,0" VerticalAlignment="Center"
                                                     Visibility="{Binding HasMembers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                     <!--
-                                        見せる順（メモ26-①）。依存される物が上に来て、使ったと思っている衣装が下に沈むので逆にも見せる。
+                                        見せる順。依存される物が上に来て、使ったと思っている衣装が下に沈むので逆にも見せる。
                                         見せる順だけで、記録と送る順（番号）は変えない。カード／リストと同じ形で、点いているかは読むだけ（OneWay）
                                     -->
                                     <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6"
@@ -351,7 +351,7 @@
                                             ToolTip="番号の順に1件ずつ、Unityの取り込み画面を表示します。" />
                                 </WrapPanel>
                             </controls:SplitRowPanel>
-                            <!-- 送っている間だけ「中止」を添える（E7）。いちばん長い待ちは取り込み画面を見ている時間 -->
+                            <!-- 送っている間だけ「中止」を添える。いちばん長い待ちは取り込み画面を見ている時間 -->
                             <DockPanel Margin="0,2,0,6"
                                        Visibility="{Binding HasUnityQueueText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <Button DockPanel.Dock="Right" Content="中止" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
@@ -375,7 +375,7 @@
                                        Visibility="{Binding HasMembers, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                             <!--
-                                使ったものは検索と同じカード・リストで出す（ユーザ指示 2026-09-14：リストだけなのは違和感。検索と同等の機能に、
+                                使ったものは検索と同じカード・リストで出す（ユーザ指示：リストだけなのは違和感。検索と同等の機能に、
                                 ここ独自の物を足して成り立たせる）。押す・星・右クリック・中クリックは検索のカードと同じ（この画面が IItemCardHost）。
                                 この画面独自の物：導入の順の番号・使ったファイル・移動 ▾（並べ替え）・外す。
                                 **並びが導入の順。**依存物を先に入れないと本体が通らないことがあるので、番号を出して並べ替えられるようにする。
@@ -383,12 +383,12 @@
                             -->
                             <Grid Tag="{Binding}" Visibility="{Binding HasMembers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
-                                    1商品1欄（ユーザ判断 2026-11-20）：同じ商品の行（ファイル）を1つの欄にまとめ、欄の中にファイルを並べる。記録の形は変えない。
+                                    1商品1欄（ユーザ判断）：同じ商品の行（ファイル）を1つの欄にまとめ、欄の中にファイルを並べる。記録の形は変えない。
                                     欄の「移動 ▾」は欄ごと（中のファイルも一緒に）動かす。送る順が商品ごとのときだけ出す（記録の順なら、行ごとの「移動 ▾」で記録の上を動かす）
                                 -->
                                 <!-- カード -->
                                 <!--
-                                    使ったもののカードと、その下のボタン（移動 ▾・Unity ▾・更新 ▾・外す）は並び（ArrowGroup。点検 2026-10-01）：Tab で1回だけ入り、
+                                    使ったもののカードと、その下のボタン（移動 ▾・Unity ▾・更新 ▾・外す）は並び：Tab で1回だけ入り、
                                     ←→ でカード → ボタン → 次のカード、↑↓ で上下の近い物へ移る。前は1件ごとにカードとボタンの数だけ Tab が止まった
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding MemberGroups}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
@@ -446,14 +446,14 @@
                                                                         <TextBlock Text="{Binding OrderText}" FontSize="11" Foreground="{DynamicResource AccentSoftText}"
                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                                     </Border>
-                                                                    <!-- 外した行の印（ユーザ指示 2026-09-19：消していない物と外した物を見分けられるように） -->
+                                                                    <!-- 外した行の印（ユーザ指示：消していない物と外した物を見分けられるように） -->
                                                                     <Border DockPanel.Dock="Left" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                                             BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center"
                                                                             ToolTip="この改変から外したものです。「戻す」で元に戻せます。"
                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                                         <TextBlock Text="外した" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                                     </Border>
-                                                                    <!-- 使ったファイルより新しい版が出ている行（docs/spec/used-updates.md・行ごと・ユーザ判断 2026-11-09） -->
+                                                                    <!-- 使ったファイルより新しい版が出ている行（docs/spec/used-updates.md・行ごと・ユーザ判断） -->
                                                                     <Border DockPanel.Dock="Left" BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="6,1"
                                                                             Margin="0,0,8,0" VerticalAlignment="Center"
                                                                             AutomationProperties.AutomationId="ModificationMemberBehind"
@@ -470,7 +470,7 @@
                                                                            Visibility="{Binding HasVariation, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                                                                 <!--
-                                                                    操作は1行に収める（feedback 2026-11-18）：並べ替えは「移動 ▾」の1つにし、押すと前へ・後ろへを聞く（端では押せない方が灰色）。
+                                                                    操作は1行に収める：並べ替えは「移動 ▾」の1つにし、押すと前へ・後ろへを聞く（端では押せない方が灰色）。
                                                                     商品ごとに送るときの「移動 ▾」は欄の中のファイルの順で、同じ商品のファイルが2つ以上あるときだけ出す。
                                                                     それでも入らない幅（カードを小さくした時・外した行）では次の段へ折り返す
                                                                 -->
@@ -493,8 +493,8 @@
                                                                         </Button.ContextMenu>
                                                                     </Button>
                                                                     <!--
-                                                                        Unity へのインポートと選択（ユーザ指示 2026-09-14。「開く」はやめ、商品ページはカードを押すと開く）。
-                                                                        使ったファイルの選び直しは行の終わりの「…」（ユーザ判断 2026-12-11・H2。前はこの中）。外した行では送れないので出さない
+                                                                        Unity へのインポートと選択（ユーザ指示。「開く」はやめ、商品ページはカードを押すと開く）。
+                                                                        使ったファイルの選び直しは行の終わりの「…」（ユーザ判断。前はこの中）。外した行では送れないので出さない
                                                                     -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberUnityMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のUnityのメニュー}" Content="Unity ▾" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
                                                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -511,7 +511,7 @@
                                                                     </Button>
                                                                     <!--
                                                                         新しい版のある行だけ：「更新 ▾」に、新しい版を送る（送って入った時だけ記録を替える）と、今の版のまま使う（この改変では札を消す）を置く
-                                                                        （feedback 2026-11-18・ユーザ判断。前は2つのボタンを別の段に並べ、「新しい版を選ぶ…」は送らずに記録だけ替えたので Unity の中身とずれ得た）
+                                                                        （ユーザ判断。前は2つのボタンを別の段に並べ、「新しい版を選ぶ…」は送らずに記録だけ替えたので Unity の中身とずれ得た）
                                                                     -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberUpdateMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}の更新のメニュー}" Content="更新 ▾" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
                                                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -533,7 +533,7 @@
                                                                             Visibility="{Binding IsUsed, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                             Command="{Binding DataContext.RemoveMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                             CommandParameter="{Binding}" />
-                                                                    <!-- 外した行だけ：戻す／完全に消す（ユーザ指示 2026-09-19：改変ではもう一段、紐付けを完全に解く削除を置く） -->
+                                                                    <!-- 外した行だけ：戻す／完全に消す（ユーザ指示：改変ではもう一段、紐付けを完全に解く削除を置く） -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberRestore" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を戻す}" Content="戻す" Style="{StaticResource SmallButton}" Margin="0,0,5,4"
                                                                             ToolTip="この改変の使ったものに戻します。"
                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -545,7 +545,7 @@
                                                                             Command="{Binding DataContext.DeleteMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                             CommandParameter="{Binding}" />
                                                                     <!--
-                                                                        使ったファイルの選び直し（ユーザ判断 2026-12-11・H2。前は「Unity ▾」の中（ユーザ指示 2026-11-12）で、送る操作と混ざっていた）。
+                                                                        使ったファイルの選び直し（ユーザ判断。前は「Unity ▾」の中（ユーザ指示）で、送る操作と混ざっていた）。
                                                                         外した行も選び直せるので、どの行にも出す
                                                                     -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberMoreMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のその他の操作}" Content="…" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
@@ -583,7 +583,7 @@
                                             <GridViewColumn Width="{Binding ListColumns.IconWidth, Mode=TwoWay}">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate>
-                                                        <!-- 絵を押しても商品ページ（ユーザ指摘 2026-09-14：カードでは飛べるのにリストでは飛べない。名前と同じ） -->
+                                                        <!-- 絵を押しても商品ページ（ユーザ指摘：カードでは飛べるのにリストでは飛べない。名前と同じ） -->
                                                         <Button Style="{StaticResource MemberNameLink}" HorizontalAlignment="Stretch" VerticalAlignment="Top"
                                                                 AutomationProperties.Name="{Binding Name}"
                                                                 Command="{Binding DataContext.OpenItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -604,7 +604,7 @@
                                                 </GridViewColumn.CellTemplate>
                                             </GridViewColumn>
                                             <!--
-                                                名前は残りの幅を全部使う（点検 2026-09-23：固定の幅だと窓を広げても商品名・使ったファイルが見切れたままだった）。
+                                                名前は残りの幅を全部使う（固定の幅だと窓を広げても商品名・使ったファイルが見切れたままだった）。
                                                 幅は裏のコードが「一覧の幅 − ほかの列」で決めるので覚えない。切れた分はツールチップで全文
                                             -->
                                             <GridViewColumn x:Name="MemberNameColumn" Header="名前" Width="160">
@@ -649,7 +649,7 @@
                                                                                                     Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                                                                 <TextBlock Text="外した" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource TextMuted}" />
                                                                                             </Border>
-                                                                                            <!-- 新しい版の札（カードと同じ。リストに無く、どの行に新しい版があるか分からなかった・feedback 2026-11-18） -->
+                                                                                            <!-- 新しい版の札（カードと同じ。リストに無く、どの行に新しい版があるか分からなかった・feedback） -->
                                                                                             <Border BorderBrush="{DynamicResource Warn}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,6,0"
                                                                                                     AutomationProperties.AutomationId="ModificationMemberBehind"
                                                                                                     ToolTip="使ったファイルより新しい版があります。"
@@ -727,7 +727,7 @@
                                                                                             Command="{Binding DataContext.DeleteMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                                             CommandParameter="{Binding}" />
                                                                                     <!--
-                                                                                        使ったファイルの選び直し（ユーザ判断 2026-12-11・H2。前は「Unity ▾」の中（ユーザ指示 2026-11-12）で、送る操作と混ざっていた）。
+                                                                                        使ったファイルの選び直し（ユーザ判断。前は「Unity ▾」の中（ユーザ指示）で、送る操作と混ざっていた）。
                                                                                         外した行も選び直せるので、どの行にも出す
                                                                                     -->
                                                                                     <Button AutomationProperties.AutomationId="ModificationMemberMoreMenu" AutomationProperties.Name="{Binding Name, StringFormat={}{0}のその他の操作}" Content="…" Style="{StaticResource SmallButton}" Margin="0,0,5,4" Click="OnUnityMenuClick"
@@ -788,7 +788,7 @@
                 <!-- 右：名前とメモ -->
                 <StackPanel Grid.Column="1">
                     <!--
-                        この改変のアバター（ユーザ指示 2026-09-14：左上に置いていたのを、「改変の名前」の上にアバターとして置く）。
+                        この改変のアバター（ユーザ指示：左上に置いていたのを、「改変の名前」の上にアバターとして置く）。
                         押すとアバターの管理でこのアバターを開く（動線の点検 D6。同じアバターのほかの改変も見られる）
                     -->
                     <Border Style="{StaticResource Card}" Padding="20,18">
@@ -796,7 +796,7 @@
                             <TextBlock Text="アバター" Style="{StaticResource SectionLabel}" Margin="0,0,0,8" />
                             <DockPanel>
                             <!--
-                                今ある改変のアバターを変える（U9・ユーザ判断 2026-12-01「右側ビューのアバターの箇所に変更ボタン」）。
+                                今ある改変のアバターを変える（ユーザ判断「右側ビューのアバターの箇所に変更ボタン」）。
                                 変えると左の一覧と保存した検索が動くので、改変の画面に組み込んだときだけ出す（複製・削除と同じ）
                             -->
                             <Button DockPanel.Dock="Right" Content="変更…" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
@@ -836,7 +836,7 @@
 
                     <Border Style="{StaticResource Card}" Padding="20,18" Margin="0,14,0,0">
                         <StackPanel>
-                            <!-- 押さずに残す（ユーザ指示 2026-09-19：タグ・属性・アバターのメモと揃える） -->
+                            <!-- 押さずに残す（ユーザ指示：タグ・属性・アバターのメモと揃える） -->
                             <TextBlock Text="改変の名前" Style="{StaticResource SectionLabel}" Margin="0,0,0,8" />
                             <TextBox x:Name="NameBox" Height="28" Padding="8,0" VerticalContentAlignment="Center"
                                      AutomationProperties.Name="改変の名前"
@@ -845,7 +845,7 @@
                             <TextBlock DataContext="{Binding NameNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
 
                             <!--
-                                VRChat の blueprint ID（ユーザ指示 2026-09-19：改変の名前の下に）。
+                                VRChat の blueprint ID（ユーザ指示：改変の名前の下に）。
                                 VRChat の OSC に /avatar/change で送ると、このアバターに着替えられる
                             -->
                             <TextBlock Text="VRChatのblueprint ID" Style="{StaticResource SectionLabel}" Margin="0,16,0,8" />
@@ -905,7 +905,7 @@
                                             ToolTip="既に開いていれば、そのUnityを手前に出します。" />
                                     <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}"
                                             Margin="6,0,0,0" Command="{Binding OpenProjectFolderCommand}" />
-                                    <!-- 紐付け済みの間は「紐付ける先」の一覧を畳み、ここから開く（Gemini のレビュー H3・ユーザ判断 2026-12-11。開いたままだと下の VPM・メモが押し下げられる） -->
+                                    <!-- 紐付け済みの間は「紐付ける先」の一覧を畳み、ここから開く（開いたままだと下の VPM・メモが押し下げられる） -->
                                     <Button Content="{Binding ProjectPickerButtonText}" Style="{StaticResource SmallButton}"
                                             Margin="6,0,0,0" Command="{Binding ToggleProjectPickerCommand}"
                                             AutomationProperties.AutomationId="ModificationProjectPickerToggle"
@@ -938,7 +938,7 @@
                                        Visibility="{Binding HasProjectCandidates, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                             <!-- 開いているものが先に来る。紐付けたいのは大抵いま作業しているもの -->
-                            <!-- 行ごとに「紐付ける」のある一覧なので並び（ArrowGroup）：Tab で1回だけ入り、↑↓ で行を移る（点検 2026-10-01：プロジェクトの数だけ Tab が止まっていた） -->
+                            <!-- 行ごとに「紐付ける」のある一覧なので並び（ArrowGroup）：Tab で1回だけ入り、↑↓ で行を移る（プロジェクトの数だけ Tab が止まっていた） -->
                             <controls:ContentItemsControl ItemsSource="{Binding ProjectCandidates}" MaxHeight="260" controls:ArrowGroup.IsEnabled="True"
                                           Visibility="{Binding HasProjectCandidates, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <ItemsControl.Template>
@@ -1028,7 +1028,7 @@
                     </Border>
 
                     <!--
-                        記録した時のVPM（ユーザ判断 2026-11-12）。使ったものを記録した時に読んだ VPM と、今の違い。
+                        記録した時のVPM（ユーザ判断）。使ったものを記録した時に読んだ VPM と、今の違い。
                         壊れた原因を探すときに、記録の後に版が変わった物を目立たせる（docs/spec/unity-vpm.md「改変に控える」）
                     -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,18"
@@ -1062,7 +1062,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-                            <!-- 前の写し（ユーザ判断 2026-12-02「畳んで出す」）。版を入れ替えながら作った改変で、どの間にどの版だったかを見る。既定は畳む -->
+                            <!-- 前の写し（ユーザ判断「畳んで出す」）。版を入れ替えながら作った改変で、どの間にどの版だったかを見る。既定は畳む -->
                             <Expander Style="{StaticResource TriangleExpander}" Margin="0,10,0,0"
                                       AutomationProperties.Name="前の記録" AutomationProperties.AutomationId="ModificationEarlierVpm"
                                       Visibility="{Binding HasEarlier, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1102,7 +1102,7 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- プラグインの情報（読むだけ。値が無ければ節ごと出さない。後から読むので一番下に置く。ユーザ判断 2026-11-29） -->
+                    <!-- プラグインの情報（読むだけ。値が無ければ節ごと出さない。後から読むので一番下に置く。ユーザ判断） -->
                     <Grid Margin="0,14,0,0" Visibility="{Binding Extensions.HasSections, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <views:ExtensionSectionsPanel DataContext="{Binding Extensions.Sections}" />
                     </Grid>

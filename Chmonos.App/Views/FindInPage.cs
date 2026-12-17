@@ -10,12 +10,12 @@ namespace Chmonos.App.Views;
 public sealed record FindMatch(FrameworkElement Owner, TextPointer Start, int Length);
 
 /// <summary>
-/// 画面の中の文字を探して印を付ける（U20・Ctrl+F）。
+/// 画面の中の文字を探して印を付ける（Ctrl+F）。
 ///
 /// 探すのは**見えている文字**（TextBlock と、説明文の RichTextBox）だけ。入力欄は探さない
 /// （打っている最中の文字が一致に数えられると、どこを探しているのか分からなくなる）。
 /// 一覧のうち画面の外の行は作られていない（仮想化）ので探せない——**見えている分だけが相手**。
-/// 自前の絞り込み欄を持つ画面（検索・ショップ・アバターなど）でも同じに働く（ユーザ判断 2026-09-20・B2）。
+/// 自前の絞り込み欄を持つ画面（検索・ショップ・アバターなど）でも同じに働く（ユーザ判断）。
 /// 畳んだ見出しの中は、画面の側が開いてから探す（<see cref="ViewModels.ItemViewModel.RevealMatches"/>）。
 /// </summary>
 public static class FindInPage
@@ -25,7 +25,7 @@ public static class FindInPage
 
     /// <summary>
     /// 探さない部品の印。流して名前が隠れたら上に重ねる1行の見出し（ショップ・商品ページ・編集の画面）は、
-    /// 下の中身にある名前の写しなので、探すと同じ名前が2回当たり、写しの方へ印が飛ぶ（2026-11-11）
+    /// 下の中身にある名前の写しなので、探すと同じ名前が2回当たり、写しの方へ印が飛ぶ
     /// </summary>
     public static readonly DependencyProperty IsSkippedProperty = DependencyProperty.RegisterAttached(
         "IsSkipped", typeof(bool), typeof(FindInPage), new PropertyMetadata(false));

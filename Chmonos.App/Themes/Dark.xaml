@@ -18,7 +18,7 @@
     <SolidColorBrush x:Key="Border" Color="#343943" />
     <SolidColorBrush x:Key="BorderStrong" Color="#4b515d" />
     <SolidColorBrush x:Key="Divider" Color="#2a2e36" />
-    <!-- 通知の商品の行どうしの線。Border では地とほぼ同じで見えなかった（メモ67）。通常の地と強調の地（TargetBand）の両方で 3:1 -->
+    <!-- 通知の商品の行どうしの線。Border では地とほぼ同じで見えなかった。通常の地と強調の地（TargetBand）の両方で 3:1 -->
     <SolidColorBrush x:Key="RowDivider" Color="#7c7f89" />
     <SolidColorBrush x:Key="BarTrack" Color="#30353e" />
     <!-- 入力欄はカードより一段沈める（明るい表では白で、カードと同じ） -->
@@ -28,7 +28,7 @@
     <SolidColorBrush x:Key="Text" Color="#e6e8ec" />
     <SolidColorBrush x:Key="TextBody" Color="#c9cdd4" />
     <SolidColorBrush x:Key="TextMuted" Color="#a3aab6" />
-    <!-- 面だけでなく、一覧の乗せた行・選んだ行・札・一段上げた箱の上でも AA（4.5:1）に届く所まで上げた（2026-11-12）。
+    <!-- 面だけでなく、一覧の乗せた行・選んだ行・札・一段上げた箱の上でも AA（4.5:1）に届く所まで上げた。
          前の #868e9b は面で 4.9:1 だったが、アバターの一覧で選んだ行の「推した素体」が 3.5:1 だった -->
     <SolidColorBrush x:Key="TextFaint" Color="#949ca9" />
 
@@ -64,7 +64,7 @@
     <SolidColorBrush x:Key="BadFill" Color="#a33c3c" />
     <!-- 取り外し中（手元の物が全部、今つながっていないドライブの上。カードの帯）。無くなったのではないので、赤（Bad）でも橙（Warn）でもない灰色の地。白い文字が載る濃さ -->
     <SolidColorBrush x:Key="DetachedFill" Color="#5f6672" />
-    <!-- 商品ページの変わった行の帯の地（メモ17。理由は Light.xaml の同じ鍵）。札の地と面の色（Surface）の間 -->
+    <!-- 商品ページの変わった行の帯の地（理由は Light.xaml の同じ鍵）。札の地と面の色（Surface）の間 -->
     <SolidColorBrush x:Key="AddedBand" Color="#1a2d29" />
     <!-- 購入の札（灰色。理由は Light.xaml の同じ鍵） -->
     <SolidColorBrush x:Key="PurchasedText" Color="#c9cdd4" />
@@ -74,7 +74,7 @@
     <SolidColorBrush x:Key="ChangedBand" Color="#2f281d" />
     <SolidColorBrush x:Key="DangerText" Color="#f29a9a" />
     <SolidColorBrush x:Key="DangerBorder" Color="#6b363a" />
-    <!-- 未読は紫寄りにする（ユーザ指示 2026-10-06）：カードの札を丸にすると、前の赤みのピンクは「見つからない」の赤と R-18 のピンクに近く、見分けにくかった -->
+    <!-- 未読は紫寄りにする（ユーザ指示）：カードの札を丸にすると、前の赤みのピンクは「見つからない」の赤と R-18 のピンクに近く、見分けにくかった -->
     <SolidColorBrush x:Key="Unread" Color="#b4a2f2" />
     <SolidColorBrush x:Key="UnreadSoft" Color="#2a2640" />
     <SolidColorBrush x:Key="UnreadBorder" Color="#4a426e" />
@@ -204,6 +204,6 @@
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#1b1e23" />
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#e6e8ec" />
     <SolidColorBrush x:Key="{x:Static SystemColors.GrayTextBrushKey}" Color="#949ca9" />
-    <!-- 既定の Hyperlink の色。Windows の #0066cc は暗い面で 2.9:1 しかない（説明文のリンクがこれで出ていた。2026-11-12） -->
+    <!-- 既定の Hyperlink の色。Windows の #0066cc は暗い面で 2.9:1 しかない（説明文のリンクがこれで出ていた） -->
     <SolidColorBrush x:Key="{x:Static SystemColors.HotTrackBrushKey}" Color="#82b6f7" />
 </ResourceDictionary>

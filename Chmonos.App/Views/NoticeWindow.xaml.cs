@@ -12,7 +12,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Views;
 
 /// <summary>
-/// 知らせと確認の窓。<see cref="Services.Notice"/> だけが作る（MessageBox の代わり。ユーザ指示 2026-09-29）。
+/// 知らせと確認の窓。<see cref="Services.Notice"/> だけが作る（MessageBox の代わり。ユーザ指示）。
 /// ボタンの並び・既定・Esc の答えは <see cref="NoticeLayout"/>（MessageBox と同じに決める）。
 /// </summary>
 public partial class NoticeWindow : Window

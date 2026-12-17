@@ -10,7 +10,7 @@
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
-        <!-- 畳む三角（TriangleExpander）は商品ページ・編集画面と同じ物を引く（ユーザ判断 2026-09-27：畳む印を三角に揃える） -->
+        <!-- 畳む三角（TriangleExpander）は商品ページ・編集画面と同じ物を引く（ユーザ判断：畳む印を三角に揃える） -->
         <ResourceDictionary.MergedDictionaries>
             <ResourceDictionary Source="ManageResources.xaml" />
         </ResourceDictionary.MergedDictionaries>
@@ -78,8 +78,8 @@
         </Border>
 
         <!--
-            設定の中を探す欄（ユーザ判断 2026-12-01・点検 U1）。上に固定する。打つと、当たった項目だけを出し（Views/SettingsSearchFilter）、
-            左の一覧は当たったカテゴリだけにして、今のカテゴリに当たりが無ければ当たった最初のカテゴリへ移る（ユーザ判断 2026-12-11）。候補は付けない（探す欄）
+            設定の中を探す欄（ユーザ判断）。上に固定する。打つと、当たった項目だけを出し（Views/SettingsSearchFilter）、
+            左の一覧は当たったカテゴリだけにして、今のカテゴリに当たりが無ければ当たった最初のカテゴリへ移る（ユーザ判断）。候補は付けない（探す欄）
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
                 BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="20,10">
@@ -92,7 +92,7 @@
                          PreviewKeyDown="OnSearchKeyDown" />
                 <TextBlock Text="設定を探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                            Visibility="{Binding Text.IsEmpty, ElementName=SettingsSearchBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                <!-- 打った文字を消す ×（どの検索欄にも付ける。§4） -->
                 <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
                         controls:ClearTextButton.Target="{Binding ElementName=SettingsSearchBox}"
                         ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
@@ -101,8 +101,8 @@
         </Border>
 
         <!--
-            左に縦のカテゴリ一覧、右に選んだ1つだけ（ユーザ判断 2026-12-11：Windows の設定と同じ形。Gemini の画面のレビュー S1）。
-            前は1本の縦長の画面を三角で畳める節に分けていた（2026-10-02 の案A）。選んだカテゴリはアプリを閉じるまで覚える（SettingsViewModel.Categories）。
+            左に縦のカテゴリ一覧、右に選んだ1つだけ（ユーザ判断：Windows の設定と同じ形。S1）。
+            前は1本の縦長の画面を三角で畳める節に分けていた。選んだカテゴリはアプリを閉じるまで覚える（SettingsViewModel.Categories）。
             一覧は Tab で1回止まり、↑↓ でカテゴリを移る。もう1回の Tab・Enter・→ で右の中身へ移る。
             画面が狭いと（幅 900 の窓など）左に一覧を置くと右の行（ショートカットの欄と「既定に戻す」・API の長いチェック）が切れるので、
             一覧を上に横並びで置く（SettingsView.ApplyCategoryLayout）
@@ -155,7 +155,7 @@
                            Visibility="{Binding ShowsNoSearchMatch, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                 <!--
-                    並びは「効く場所ごと」（ユーザ判断 2026-09-16）。前は「表示」に一覧・商品ページ・編集が混ざり、
+                    並びは「効く場所ごと」（ユーザ判断）。前は「表示」に一覧・商品ページ・編集が混ざり、
                     「更新」に検索の履歴の件数が入り、アプリの説明と辞書の出典が途中に挟まっていた。
                     カテゴリの中は「共通」と画面の名前の小見出しで分ける。枠の Tag はカテゴリの鍵（SettingsViewModel.Categories）
                 -->
@@ -165,7 +165,7 @@
                     <StackPanel>
                         <TextBlock Text="共通" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
-                                表示の色（ユーザ指示 2026-09-29）。値はアプリに1つ（AppTheme）。変えるとすぐ全体の色が変わり、すぐ保存する。
+                                表示の色（ユーザ指示）。値はアプリに1つ（AppTheme）。変えるとすぐ全体の色が変わり、すぐ保存する。
                                 既定の「Windows に合わせる」は、Windows の色の設定を変えたときも追う
                             -->
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
@@ -178,7 +178,7 @@
                             </StackPanel>
 
                             <!--
-                                表示の大きさ（ユーザ指示 2026-09-29：違うモニターの大きさ・解像度でも使えるように）。
+                                表示の大きさ（ユーザ指示：違うモニターの大きさ・解像度でも使えるように）。
                                 値はアプリに1つ（AppZoom）。ショートカットで変えたときもこの欄が追う。変えるとすぐ全体に効き、止まってから保存する
                             -->
                             <StackPanel Orientation="Horizontal">
@@ -192,7 +192,7 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
                                        Text="アプリ全体の文字と絵をまとめて大きくします。下のショートカットでも変えられます。" />
 
-                            <!-- 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集）の大きさ（ユーザ判断 2026-11-20） -->
+                            <!-- 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集）の大きさ（ユーザ判断） -->
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="上に出る見出しの大きさ" Style="{StaticResource RowLabel}" Width="220" />
                                 <ComboBox controls:SettingDefault.Key="CompactHeaderPercent" Width="120" ItemsSource="{x:Static vm:SettingsViewModel.CompactHeaderOptions}"
@@ -204,7 +204,7 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
                                        Text="下へスクロールしたとき、画面の上に出る1行の見出しを大きくします。" />
 
-                            <!-- ドラッグで変えた画面の幅を全部戻す（ユーザ判断 2026-09-14：1か所は境目のダブルクリック、全部はここ） -->
+                            <!-- ドラッグで変えた画面の幅を全部戻す（ユーザ判断：1か所は境目のダブルクリック、全部はここ） -->
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="画面の幅" Style="{StaticResource RowLabel}" Width="220" />
                                 <Button Content="すべて元の幅に戻す" Style="{StaticResource DangerButton}"
@@ -221,14 +221,14 @@
                             <CheckBox controls:SettingDefault.Key="ShowAdult" Content="R-18 の商品を表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAdult, Mode=TwoWay}"
                                       ToolTip="オフにすると検索とショップの件数から外れます。統計の金額には含まれたままです。" />
-                            <!-- 作者が見せたくなくて外した画像のことがあるので、既定は見せない（ユーザ判断 2026-10-07）。ファイルは消さない -->
+                            <!-- 作者が見せたくなくて外した画像のことがあるので、既定は見せない（ユーザ判断）。ファイルは消さない -->
                             <CheckBox controls:SettingDefault.Key="ShowRemovedBoothImages" Content="BOOTHから消えた画像も表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowRemovedBoothImages, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowRemovedBoothImages"
                                       ToolTip="作者が商品ページから外した画像です。手元には残っています。" />
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
                         <TextBlock Text="対応アバター" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
-                            <!-- 共通素体経由の対応アバター（ユーザ指示 2026-11-04・既定はオン）。点線の札で、記録した対応と分けて見せる -->
+                            <!-- 共通素体経由の対応アバター（ユーザ指示・既定はオン）。点線の札で、記録した対応と分けて見せる -->
                             <CheckBox controls:SettingDefault.Key="ShowAvatarsViaBase" Content="共通素体経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAvatarsViaBase, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowAvatarsViaBase"
@@ -237,12 +237,12 @@
                                       IsChecked="{Binding GroupAvatarsByBase, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.GroupAvatarsByBase"
                                       ToolTip="商品ページのバッジと、検索の対応アバターの候補を、共通素体ごとに並べます。" />
-                            <!-- アバターの商品IDは基本的に重要では無いので、既定は出さない（ユーザ判断 2026-11-27）。切でもIDで引けることを吹き出しで言う -->
+                            <!-- アバターの商品IDは基本的に重要では無いので、既定は出さない（ユーザ判断）。切でもIDで引けることを吹き出しで言う -->
                             <CheckBox controls:SettingDefault.Key="ShowAvatarItemIds" Content="アバターの商品IDを表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAvatarItemIds, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowAvatarItemIds"
                                       ToolTip="オフでも、候補の欄に商品IDを入れると見つかります。" />
-                            <!-- 変換経由（docs/spec/conversion.md「設定」・ユーザ判断 2026-11-06：表示は既定で入、確認していない変換は既定で切）。素体経由と同じ作り -->
+                            <!-- 変換経由（docs/spec/conversion.md「設定」・ユーザ判断：表示は既定で入、確認していない変換は既定で切）。素体経由と同じ作り -->
                             <CheckBox controls:SettingDefault.Key="ShowAvatarsViaConversion" Content="変換経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAvatarsViaConversion, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowAvatarsViaConversion"
@@ -251,12 +251,12 @@
                                       IsChecked="{Binding IncludeUnconfirmedConversion, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.IncludeUnconfirmedConversion"
                                       ToolTip="自動で見つけたプロファイルのつなぎ先も、変換経由に使います。" />
-                            <!-- 持っていないバリエーションの分の見分け（ユーザ判断 2026-11-07・既定はオン）。切ると編集の画面で決めた対応だけで見分ける -->
+                            <!-- 持っていないバリエーションの分の見分け（ユーザ判断・既定はオン）。切ると編集の画面で決めた対応だけで見分ける -->
                             <CheckBox controls:SettingDefault.Key="UseDetectedVariationTargets" Content="持っていないバリエーションの分を、名前からも見分ける" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding UseDetectedVariationTargets, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.UseDetectedVariationTargets"
                                       ToolTip="切ると、編集の画面で決めたバリエーションの対応だけで見分けます。" />
-                            <!-- 既定はオフ（ユーザ指示 2026-11-07「画面がうるさいので購入品以外は出さなくても良い」） -->
+                            <!-- 既定はオフ（ユーザ指示「画面がうるさいので購入品以外は出さなくても良い」） -->
                             <CheckBox controls:SettingDefault.Key="ShowVariationTargetsForUnpurchased" Content="買っていないバリエーションにも対応の欄を表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowVariationTargetsForUnpurchased, Mode=TwoWay}"
                                       AutomationProperties.AutomationId="Settings.ShowVariationTargetsForUnpurchased"
@@ -264,7 +264,7 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
                         <TextBlock Text="一覧と検索" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
-                                「サムネイルの大きさ（小・中・大）」は、一覧の右下のスライダーへ移した（ユーザ判断 2026-09-29）。
+                                「サムネイルの大きさ（小・中・大）」は、一覧の右下のスライダーへ移した（ユーザ判断）。
                                 一覧を見ながら大きさを決められる。
                             -->
                             <!--
@@ -287,13 +287,13 @@
 
                             <CheckBox controls:SettingDefault.Key="ShowSubTagsInList" Content="一覧のカードに小分類のタグも表示" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowSubTagsInList, Mode=TwoWay}" />
-                            <!-- 画面ごとに覚えるか（ユーザ指示 2026-11-18。既定は入）。値と書き込みは ItemViewSize が持つので、この画面の ViewModel は通さない -->
+                            <!-- 画面ごとに覚えるか（ユーザ指示。既定は入）。値と書き込みは ItemViewSize が持つので、この画面の ViewModel は通さない -->
                             <CheckBox Content="カードの大きさと行の高さを画面ごとに変える" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ItemViewSizePerScreen"
                                       ToolTip="切ると、どの画面で変えても、すべての画面が同じ大きさになります。"
                                       IsChecked="{Binding PerScreen, Source={x:Static vm:ItemViewSize.Current}, Mode=TwoWay}" />
                             <!--
-                                カードに属性の札の段を出すか（ユーザ判断 2026-10-06）。既定は出さず、切るとカードの縦幅も縮む。
+                                カードに属性の札の段を出すか（ユーザ判断）。既定は出さず、切るとカードの縦幅も縮む。
                                 リストの「属性」の列と、乗せたときの重ねは消さない。下の「カードに表示する属性」は、出すときだけ押せる
                             -->
                             <CheckBox controls:SettingDefault.Key="ShowCardAttributes" Content="一覧のカードに属性のバッジを表示" Style="{StaticResource SettingCheck}"
@@ -301,7 +301,7 @@
                                       ToolTip="切ると、カードの高さがバッジの1段ぶん低くなります。"
                                       IsChecked="{Binding ShowCardAttributes, Mode=TwoWay}" />
                             <!--
-                                カードの札とリストの「属性」の列に出す属性（ユーザ判断 2026-10-04：設定で選ぶ。既定は属性の管理の並びの上から）。
+                                カードの札とリストの「属性」の列に出す属性（ユーザ判断：設定で選ぶ。既定は属性の管理の並びの上から）。
                                 候補を全部並べてチェックさせる形にはしない（属性の数だけ縦に伸びる）。候補付きの欄から1つずつ足し、札の × で外す
                             -->
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0" IsEnabled="{Binding CardAttributesEnabled}">
@@ -350,27 +350,27 @@
                                        Text="{Binding CardAttributesNote}" />
                             <CheckBox controls:SettingDefault.Key="ShowHiddenCountInSearch" Content="非表示にしている件数を検索結果に表示" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowHiddenCountInSearch, Mode=TwoWay}" />
-                            <!-- 検索の並べ替えの区切りの札（ユーザ判断 2026-10-01：図書館やビデオショップの分類の札）。既定は入れる -->
+                            <!-- 検索の並べ替えの区切りの札（ユーザ判断：図書館やビデオショップの分類の札）。既定は入れる -->
                             <CheckBox controls:SettingDefault.Key="ShowSortDividers" Content="並べ替えたとき、まとまりごとに区切りを表示" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ShowSortDividers"
                                       ToolTip="カテゴリ・ショップ・日付で並べたとき、境目に名前と件数を入れます。"
                                       IsChecked="{Binding ShowSortDividers, Mode=TwoWay}" />
-                            <!-- 統計のグラフの軸などの金額の短い表記（ユーザ判断 2026-11-20）。既定は k・M・B -->
+                            <!-- 統計のグラフの軸などの金額の短い表記（ユーザ判断）。既定は k・M・B -->
                             <CheckBox controls:SettingDefault.Key="ShortYenInKanji" Content="統計の金額の短い表記を千・万・億にする" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ShortYenInKanji"
                                       ToolTip="グラフの軸などで、12kを1.2万のように出します。"
                                       IsChecked="{Binding ShortYenInKanji, Mode=TwoWay}" />
-                            <!-- 検索の絞り込みで条件を足す位置（ユーザ判断 2026-10-01）。並べる操作は検索の画面のメニューにあるので、ここでは言わない -->
+                            <!-- 検索の絞り込みで条件を足す位置（ユーザ判断）。並べる操作は検索の画面のメニューにあるので、ここでは言わない -->
                             <CheckBox controls:SettingDefault.Key="PlaceNewConditionNearSameKind" Content="追加する条件を同じ種類の条件のすぐ下に置く" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.PlaceNewConditionNearSameKind"
                                       ToolTip="オフのときは、いちばん下に追加します。"
                                       IsChecked="{Binding PlaceNewConditionNearSameKind, Mode=TwoWay}" />
-                            <!-- 条件を追加のプラグインの欄の並べ方（ユーザ判断 2026-12-05）。既定はソフトごとの段、入れると前の1段の形 -->
+                            <!-- 条件を追加のプラグインの欄の並べ方（ユーザ判断）。既定はソフトごとの段、入れると前の1段の形 -->
                             <CheckBox controls:SettingDefault.Key="FlatPluginConditionMenu" Content="プラグインの条件をソフトごとに分けない" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.FlatPluginConditionMenu"
                                       ToolTip="オフのときは、ソフトの名前から欄を選びます。"
                                       IsChecked="{Binding FlatPluginConditionMenu, Mode=TwoWay}" />
-                            <!-- 検索の一覧をホイールで滑らかに流す（ユーザ判断 2026-11-20：設定の項目にし、試しに入れる） -->
+                            <!-- 検索の一覧をホイールで滑らかに流す（ユーザ判断：設定の項目にし、試しに入れる） -->
                             <CheckBox controls:SettingDefault.Key="SmoothScrolling" Content="検索の一覧を滑らかにスクロールする" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.SmoothScrolling"
                                       ToolTip="マウスのホイールで、一覧を少しずつスクロールします。オフのときは、決まった量ずつ動きます。"
@@ -386,7 +386,7 @@
                                          AutomationProperties.AutomationId="Settings.SearchHistoryCount" AutomationProperties.Name="検索の履歴に残す件数"
                                          Text="{Binding SearchHistoryCount, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock Text="件" Style="{StaticResource RowLabel}" Margin="8,0,0,0" />
-                                <!-- 入れられる範囲を出す（I11）。前は範囲外を黙って丸めていた -->
+                                <!-- 入れられる範囲を出す。前は範囲外を黙って丸めていた -->
                                 <TextBlock Text="（1〜20）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
                                 <Button Content="履歴を削除" Style="{StaticResource DangerButton}"
                                         AutomationProperties.AutomationId="Settings.ClearSearchHistory"
@@ -401,8 +401,8 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
                         <TextBlock Text="商品ページと編集" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
-                                「手元のファイル」の表示順（ユーザ指示 2026-11-11）。並べ方は Core の LocalFileOrder。
-                                並べる物と向きを分ける（ユーザ判断 2026-11-11。検索の表示順と同じ分け方・ui-rules.md「並べ替えの出し方」）：
+                                「手元のファイル」の表示順（ユーザ指示）。並べ方は Core の LocalFileOrder。
+                                並べる物と向きを分ける（ユーザ判断。検索の表示順と同じ分け方・ui-rules.md「並べ替えの出し方」）：
                                 並べる物は4つなのでプルダウン、向きは2つなので繋がったボタン。向きの語は並べる物で変わる
                             -->
                             <StackPanel Orientation="Horizontal">
@@ -472,7 +472,7 @@
                                                     AutomationProperties.Name="{Binding Label, StringFormat={}{0}を既定に戻す}"
                                                     VerticalAlignment="Center" Command="{Binding ResetCommand}" />
                                             <!--
-                                                同じキーの行から割り当てを外したことを、割り当てた行の下に出す（ユーザ判断 2026-10-04：幅900で行の横だと切れる）。
+                                                同じキーの行から割り当てを外したことを、割り当てた行の下に出す（ユーザ判断：幅900で行の横だと切れる）。
                                                 行の多い一覧なので、出ていない間は場所を取らず、出た行だけ広がる
                                             -->
                                             <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Style="{StaticResource FieldWarning}" Margin="222,0,0,0"
@@ -485,7 +485,7 @@
                             </controls:ContentItemsControl>
 
                             <!--
-                                読み上げソフト・自動操作に画面の中身を伝えるか（ユーザ判断 2026-11-08・既定はオン）。読み取るソフトが常駐しているだけで、
+                                読み上げソフト・自動操作に画面の中身を伝えるか（ユーザ判断・既定はオン）。読み取るソフトが常駐しているだけで、
                                 画面を組むたびに読み上げ用の木の組み直しが乗る（商品ページを開くのに約25%）。効くのは起動し直してから（MainWindow.ExposesContent）。
                                 ここに「今すぐ再起動」を置かないのは、編集途中の入力が黙って消えるため（保存先の移動は先に保存を頼んでいる）
                             -->
@@ -505,8 +505,8 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
                         <TextBlock Text="Unity" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
-                                何度も送る人には、毎回の確認と、Unity の手前へ戻ってくる結果の窓が邪魔になる（ユーザ判断 2026-11-03）。
-                                前は1つのチェックが確認と知らせ方を一緒に決めていたので、確認・知らせるか（親）・知らせ方（子）に分けた（ユーザ判断 2026-11-19・open.md 167）。
+                                何度も送る人には、毎回の確認と、Unity の手前へ戻ってくる結果の窓が邪魔になる（ユーザ判断）。
+                                前は1つのチェックが確認と知らせ方を一緒に決めていたので、確認・知らせるか（親）・知らせ方（子）に分けた（ユーザ判断）。
                                 子は親の文字の頭に揃えて下げ、親が切れている間は押せず薄くする（値は残す）。
                                 送れなかったとき・別のプロジェクトへ送るとき・飛ばす物があるときは、どれを切っても窓で出す
                             -->
@@ -514,7 +514,7 @@
                                       AutomationProperties.AutomationId="Settings.ConfirmUnitySend"
                                       IsChecked="{Binding ConfirmUnitySend, Mode=TwoWay}" />
                             <!--
-                                1件だけ送った後、入った物（中身が枝分かれする最初のフォルダ）をプロジェクトタブで選ぶ（ユーザ判断 2026-11-25）。
+                                1件だけ送った後、入った物（中身が枝分かれする最初のフォルダ）をプロジェクトタブで選ぶ（ユーザ判断）。
                                 既定は切：Unity の検索欄と選択をこちらが書き換えるので、望む人だけが入れる
                             -->
                             <CheckBox controls:SettingDefault.Key="SelectAfterUnitySend" Content="1件だけ送ったら、入ったフォルダをUnityで選択する" Style="{StaticResource SettingCheck}"
@@ -557,7 +557,7 @@
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
                         <TextBlock Text="改変" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
-                                改変の画面の「VCCを開く」「ALCOMを開く」のどちらを出すか（ユーザ指示 2026-09-29）。
+                                改変の画面の「VCCを開く」「ALCOMを開く」のどちらを出すか（ユーザ指示）。
                                 選べるのは見つかった方だけ（IsAvailable）。既定は vcc:// を引き受けている方
                             -->
                             <StackPanel Orientation="Horizontal">
@@ -576,7 +576,7 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
                                        Text="{Binding ProjectManagerNote}" />
-                            <!-- 着替えで VRChat の OSC へ送るポート（ユーザ指示 2026-10-06。既定は 9000） -->
+                            <!-- 着替えで VRChat の OSC へ送るポート（ユーザ指示。既定は 9000） -->
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <TextBlock Text="OSCの送信先のポート" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBox controls:SettingDefault.Key="OscPort" Style="{StaticResource NumberBox}"
@@ -589,7 +589,7 @@
                                        AutomationProperties.AutomationId="Settings.Note.OscPort"
                                        Text="{Binding Notes[OscPort]}" />
                             <!--
-                                「使ったものを順にUnityへ送る」の順（ユーザ判断 2026-11-20）。既定は商品ごと（商品は記録に初めて出る順、同じ商品の中は記録の順）。
+                                「使ったものを順にUnityへ送る」の順（ユーザ判断）。既定は商品ごと（商品は記録に初めて出る順、同じ商品の中は記録の順）。
                                 外から使う API の送り方も同じ値で決まる
                             -->
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
@@ -618,13 +618,13 @@
                 <Border Style="{StaticResource Card}" Padding="22,18" Tag="import" Visibility="{Binding ShowsImport, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                         AutomationProperties.AutomationId="Settings.SectionImportFetch" AutomationProperties.Name="取り込み">
                     <StackPanel>
-                            <!-- 監視フォルダの新着に加え、前回の取り込みの続きも対象（ユーザ判断 2026-09-29）。両方が対象だと名前で分かるようにする -->
+                            <!-- 監視フォルダの新着に加え、前回の取り込みの続きも対象（ユーザ判断）。両方が対象だと名前で分かるようにする -->
                             <CheckBox controls:SettingDefault.Key="StartImportOnLaunch" Content="起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding StartImportOnLaunch, Mode=TwoWay}"
                                       ToolTip="前回の続きは、下のバーの「続きから進む」と同じものです。" />
 
                             <!--
-                                開いている間も監視フォルダを見張る（plan 49・ユーザ判断 2026-11-13「常時監視自体にオンオフをつけて、そのうえでオンの時は既定で帯を出し、
+                                開いている間も監視フォルダを見張る（ユーザ判断「常時監視自体にオンオフをつけて、そのうえでオンの時は既定で帯を出し、
                                 設定から自動取り込みを許可できるようにしよう」）。既定は切。子の「そのまま取り込む」は親に従うので下げ、親が切れている間は押せない（値は残す）
                             -->
                             <CheckBox controls:SettingDefault.Key="WatchFoldersWhileOpen" Content="開いている間も、監視フォルダに置かれたファイルを探す" Style="{StaticResource SettingCheck}"
@@ -643,7 +643,7 @@
                                       ToolTip="取り込みの最中にドロップした分は、今の取り込みに追加します。" />
 
                             <!--
-                                取り込み元の履歴は取り込むたびに増え、全部を縦に並べると膨大になる（ユーザ判断 2026-09-28：畳めるようにする）。
+                                取り込み元の履歴は取り込むたびに増え、全部を縦に並べると膨大になる（ユーザ判断：畳めるようにする）。
                                 畳む印は商品ページ・編集画面と同じ三角。畳んでも件数は見出しに残す。
                                 「フォルダを追加」は見出しの上に重ねる——見出しは押すと開閉するボタンなので、その中にボタンを入れられない
                             -->
@@ -687,7 +687,7 @@
                             </StackPanel>
                             </Expander>
                                 <!--
-                                    ボタンは見出しの字と件数のすぐ右に置く（ユーザ判断 2026-11-18）。見出しと同じ字を見えない形（Hidden）で前に置いて場所だけ取るので、
+                                    ボタンは見出しの字と件数のすぐ右に置く（ユーザ判断）。見出しと同じ字を見えない形（Hidden）で前に置いて場所だけ取るので、
                                     件数の桁が変わってもずれない。左の 30 は三角の丸（22）とその右の余白（8）（ManageResources.xaml の TriangleExpander）。
                                     隠した字は押せないので、見出しの開閉は妨げない（上に重なるのはボタンの所だけ）
                                 -->
@@ -704,7 +704,7 @@
                     <!--
                         監視フォルダ。取り込み元（履歴）とは意味が違うので小見出しで分ける。
                         足すのは取り込み画面でフォルダを選んだ／落としたときと、取り込み画面の監視の欄・この欄の「フォルダを追加…」
-                        （ユーザ判断 2026-11-20。同じ命令）。まだ1件も無い時にも足せるよう、欄は常に出す。
+                        （ユーザ判断。同じ命令）。まだ1件も無い時にも足せるよう、欄は常に出す。
                     -->
                     <StackPanel Margin="0,14,0,0">
                         <DockPanel Margin="0,0,0,6">
@@ -804,7 +804,7 @@
                     </StackPanel>
                 </Border>
 
-                <!-- 取得と通信（ユーザ判断 2026-12-11：前は「取り込みと取得」の1つの節。取り込みと通信は探す所が違う） -->
+                <!-- 取得と通信（ユーザ判断：前は「取り込みと取得」の1つの節。取り込みと通信は探す所が違う） -->
                 <Border Style="{StaticResource Card}" Padding="22,18" Tag="fetch" Visibility="{Binding ShowsFetch, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                         AutomationProperties.AutomationId="Settings.SectionFetch" AutomationProperties.Name="取得と通信">
                     <StackPanel>
@@ -812,7 +812,7 @@
                             <!--
                                 通信の様子は常設の1行に出るので、勝手に何かしていると見えるものには
                                 止める手段が要る。従量制の回線や、静かにしておきたい場面がある。
-                                名前は中身に合わせる（ユーザ指示 2026-09-17）。前は「使っていない間も取得を続ける（前回取り切れなかった画像）」で、
+                                名前は中身に合わせる（ユーザ指示）。前は「使っていない間も取得を続ける（前回取り切れなかった画像）」で、
                                 商品の取り直しと対応アバターの検出し直しも止まることが読めなかった。読むのは起動したときだけなので、それも書く
                             -->
                             <CheckBox controls:SettingDefault.Key="ResumeFetchInBackground" Style="{StaticResource SettingCheck}"
@@ -824,7 +824,7 @@
                                        Text="残りの画像・持っていないアバターの画像・商品の更新の確認・対応アバターの検出し直しを、押さなくても進めます。オフでも、押して始めた取得と取り込みは止まりません。" />
 
                             <!--
-                                未確定の自動検索の先回り（ユーザ判断 2026-11-10：既定はオフ・設定でオンオフ）。未確定が数百件あると数十分ほど BOOTH へ問い合わせ続けるので、
+                                未確定の自動検索の先回り（ユーザ判断：既定はオフ・設定でオンオフ）。未確定が数百件あると数十分ほど BOOTH へ問い合わせ続けるので、
                                 使う人が選んで入れる。入れるとその場で始まり、切るとその場で止まる。ほかの取得を待たせないことと、取り込みの間は止まることを書く
                             -->
                             <CheckBox controls:SettingDefault.Key="PrefetchCandidateSearch" Style="{StaticResource SettingCheck}"
@@ -835,7 +835,7 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="26,0,0,12"
                                        Text="ほかの取得が無いときに、未確定のファイルの自動検索を新しい順に進めます。未確定の画面では、待たずに候補が表示されます。" />
 
-                            <!-- BOOTH 以外への通信なので、勝手に通信していると見えるものには止める手段を付ける（ユーザ判断 2026-10-08） -->
+                            <!-- BOOTH 以外への通信なので、勝手に通信していると見えるものには止める手段を付ける（ユーザ判断） -->
                             <CheckBox controls:SettingDefault.Key="CheckForUpdates" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.CheckForUpdates"
                                       IsChecked="{Binding CheckForUpdates, Mode=TwoWay}">
@@ -896,7 +896,7 @@
                                        Text="{Binding Notes[NotificationRetentionCount]}" />
 
                             <!--
-                                件数を超えた古い既読・解消済みは、捨てずに保管庫へ移す（ユーザ判断 2026-11-10）。
+                                件数を超えた古い既読・解消済みは、捨てずに保管庫へ移す（ユーザ判断）。
                                 消すのは閉じるときだけなので、そのことは欄の下の1文で言う（小さくしただけでは消えない）
                             -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
@@ -1009,7 +1009,7 @@
                     <StackPanel>
 
                             <Grid Margin="0,0,0,12">
-                                <!-- 長いパスは間を省き、最後のフォルダ名を残す（初回の窓と同じ部品。公開前の点検 2026-10-01） -->
+                                <!-- 長いパスは間を省き、最後のフォルダ名を残す -->
                                 <controls:PathLine Path="{Binding RootPath}" Style="{StaticResource Mono}" FontSize="11.5"
                                                    VerticalAlignment="Center" Margin="0,0,220,0" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -1023,7 +1023,7 @@
 
                             <!--
                                 押せない理由を書く。押せる顔をして効かないより分かる。
-                                ほかの長い作業が走っている間は、場所を変える・書き出し・戻すがまとめて押せないので、その理由もこの1行で言う（2026-10-01）
+                                ほかの長い作業が走っている間は、場所を変える・書き出し・戻すがまとめて押せないので、その理由もこの1行で言う
                             -->
                             <TextBlock Text="{Binding RootLockedNote}" Style="{StaticResource Caption}"
                                        TextWrapping="Wrap" Margin="0,0,0,12"
@@ -1064,9 +1064,9 @@
 
                             <!--
                                 書き出す・戻す・引っ越す・エクスプローラで開くの途中経過と結果は、ボタンのすぐ下に出す
-                                （ユーザ方針 2026-10-03：画面の右上にぽつんと出る文は知らせに向かない）。
+                                （ユーザ方針：画面の右上にぽつんと出る文は知らせに向かない）。
                                 出ていない間も1行ぶんの場所を取る（ボタンが出入りしても下が動かない）。
-                                「エクスプローラで開く」は書き出せた知らせの横（前は上の段にあった。ユーザ判断 2026-10-01：案B）
+                                「エクスプローラで開く」は書き出せた知らせの横（前は上の段にあった。ユーザ判断：案B）
                             -->
                             <Grid Height="26" Margin="0,2,0,12">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
@@ -1094,7 +1094,7 @@
                             </StackPanel>
 
                             <!--
-                                形式を上げる前に取ったデータの控え（ユーザ判断 2026-10-08・docs/spec/data-format.md）。自動では消さないので、量を見て消せるようにする。
+                                形式を上げる前に取ったデータの控え（ユーザ判断・docs/spec/data-format.md）。自動では消さないので、量を見て消せるようにする。
                                 他の行と同じく容量とファイル数を最初から出す。消すと戻せないので赤、確かめの窓を出すので「…」
                             -->
                             <Grid Margin="0,6,0,0">
@@ -1112,7 +1112,7 @@
                             </Grid>
 
                             <!--
-                                見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断 2026-10-07）。
+                                見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断）。
                                 監視フォルダとは関係の無い、ライブラリ全体の片付けなので、取り込み画面ではなくデータの節に置く。
                                 記録を消すので赤。押すと件数を見せて確かめるので「…」を付ける
                             -->
@@ -1129,7 +1129,7 @@
                                        Text="{Binding ForgetMissingNote}" />
 
                             <!--
-                                すべての設定を既定に戻す（メモ29・ユーザ判断 2026-10-04）。設定の節ではなくデータの節に置く：
+                                すべての設定を既定に戻す（ユーザ判断）。設定の節ではなくデータの節に置く：
                                 節はどれも「その節の項目」で、全体を戻すボタンはどの節の中にも収まらない。
                                 保存先・バックアップの行と同じ「名前と右のボタン」の形にして、押し間違えにくい末尾に置く。
                                 取り込み元・監視するフォルダ・非表示・保存先は戻さない（押す前の確かめの窓で言う）
@@ -1152,8 +1152,8 @@
                 </Border>
 
                 <!--
-                    API（外から使う。docs/spec/local-api.md・2026-10-12）。ポートなどの考えが要る開発者向けの機能なので、
-                    1行目でそう言う（ユーザ判断 2026-10-12「少し難しい話だと見てわかるようにした方が良い」）。2026-12-11 から、カテゴリごと畳むのはやめ、
+                    API（外から使う。docs/spec/local-api.md）。ポートなどの考えが要る開発者向けの機能なので、
+                    1行目でそう言う（ユーザ判断「少し難しい話だと見てわかるようにした方が良い」） から、カテゴリごと畳むのはやめ、
                     つなぐだけの人が触る項目を上に、ポート・トークンなどを下の「開発者向け」に畳む
                 -->
                 <Border Style="{StaticResource Card}" Padding="22,18" Tag="api" Visibility="{Binding ShowsApi, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -1161,7 +1161,7 @@
                     <StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
                                        Text="ほかのアプリや自作のツールから、このアプリのデータを読めるようにします。" />
-                            <!-- 使い方の章へ（ユーザ判断 2026-11-18）。先は配った版の印のマニュアル（UpdateCheck.ManualPage）。押して開け、なぞって選べる -->
+                            <!-- 使い方の章へ（ユーザ判断）。先は配った版の印のマニュアル（UpdateCheck.ManualPage）。押して開け、なぞって選べる -->
                             <StackPanel Orientation="Horizontal" Margin="0,-6,0,12">
                                 <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="使い方は" />
                                 <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="11" Foreground="{DynamicResource Accent}"
@@ -1174,7 +1174,7 @@
                                 <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Text="にあります。" />
                             </StackPanel>
 
-                            <!-- アプリと同じプロセスで動く。オンにしたらすぐ待ち受け、オフですぐ止める（ユーザ判断 2026-10-13） -->
+                            <!-- アプリと同じプロセスで動く。オンにしたらすぐ待ち受け、オフですぐ止める（ユーザ判断） -->
                             <CheckBox controls:SettingDefault.Key="ApiEnabled" Content="APIを使う" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ApiEnabled"
                                       IsChecked="{Binding ApiEnabled, Mode=TwoWay}" />
@@ -1185,8 +1185,8 @@
                             </StackPanel>
 
                             <!--
-                                つないでいるソフト（plan 31）。許しを求めて人が許したソフトの一覧。ソフトごとに書き込みの種類を変える・取り消す・最後に使った日時を見る。
-                                読み取りはどのソフトもできるので、チェックは書き込みと知らせる操作（plan 44）の種類だけ
+                                つないでいるソフト。許しを求めて人が許したソフトの一覧。ソフトごとに書き込みの種類を変える・取り消す・最後に使った日時を見る。
+                                読み取りはどのソフトもできるので、チェックは書き込みと知らせる操作の種類だけ
                             -->
                             <TextBlock Text="つないでいるソフト" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -1207,7 +1207,7 @@
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"
                                                                Foreground="{DynamicResource Text}" />
-                                                    <!-- 版と場所は同じ名前の行を見分ける手掛かり（2026-12-16）。場所は長ければ間を省いて1行（吹き出しで全文。ui-rules.md の PathLine） -->
+                                                    <!-- 版と場所は同じ名前の行を見分ける手掛かり。場所は長ければ間を省いて1行（吹き出しで全文。ui-rules.md の PathLine） -->
                                                     <TextBlock Text="{Binding VersionText}" Style="{StaticResource Caption}" Margin="0,3,0,0"
                                                                AutomationProperties.AutomationId="Settings.ApiClientVersion"
                                                                Visibility="{Binding HasVersion, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -1219,7 +1219,7 @@
                                                     <TextBlock Text="{Binding Origin}" Style="{StaticResource Mono}" FontSize="11.5" TextWrapping="Wrap" Margin="0,3,0,0"
                                                                Visibility="{Binding HasOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                                     <TextBlock Text="{Binding LastUsedText}" Style="{StaticResource Caption}" Margin="0,3,0,6" />
-                                                    <!-- 設定の画面だけに置く（ユーザ判断 2026-11-18。許しの窓には置かない）。変更と知らせる操作は別の組 -->
+                                                    <!-- 設定の画面だけに置く（ユーザ判断。許しの窓には置かない）。変更と知らせる操作は別の組 -->
                                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,3">
                                                         <TextBlock Text="変更する操作" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                                         <Button Content="すべて許可" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
@@ -1246,7 +1246,7 @@
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
-                                                    <!-- 知らせる操作（plan 44）。データを変えないので、変更のチェックとは行を分ける。
+                                                    <!-- 知らせる操作。データを変えないので、変更のチェックとは行を分ける。
                                                          許可は1つ（watch）なので「すべて許可・すべて外す」は置かない -->
                                                     <TextBlock Text="知らせる操作" Style="{StaticResource Caption}" Margin="0,2,0,3" />
                                                     <ItemsControl Focusable="False" ItemsSource="{Binding Watches}">
@@ -1265,7 +1265,7 @@
                                                         </ItemsControl.ItemTemplate>
                                                     </ItemsControl>
                                                     <!--
-                                                        許したメニューの項目（plan 44 の②・ユーザ判断 2026-11-12「入れる」）。32個まであるので既定は畳む。
+                                                        許したメニューの項目（plan 44 のユーザ判断「入れる」）。32個まであるので既定は畳む。
                                                         行の形は許し直しの窓と同じ。ソフトが付けた名前は TextBlock に置く（見出しやボタンの中身にすると「_」がアクセスキーになる）
                                                     -->
                                                     <StackPanel DataContext="{Binding Menu}" Margin="0,4,0,0"
@@ -1321,7 +1321,7 @@
                                                                 Command="{Binding ForgetTrustCommand}" />
                                                     </StackPanel>
                                                     <!--
-                                                        MCP の通訳にだけ「AI に見せる」の許し（docs/spec/mcp.md「表示の設定」・ユーザ判断 2026-12-04）。
+                                                        MCP の通訳にだけ「AI に見せる」の許し（docs/spec/mcp.md「表示の設定」・ユーザ判断）。
                                                         ほかのソフトは API から元々全部読めるので出さない。非表示と R-18 は性質が違うので分ける
                                                     -->
                                                     <StackPanel Margin="0,6,0,0"
@@ -1401,7 +1401,7 @@
 
 
                             <!--
-                                開発者向け（ユーザ判断 2026-12-11：一般向けを上に、開発者向けを畳んで下に）。ポート・トークン・画面無しの起動・
+                                開発者向け（ユーザ判断：一般向けを上に、開発者向けを畳んで下に）。ポート・トークン・画面無しの起動・
                                 止めているソフト・許可するオリジンは、自作のツールやブラウザからつなぐ人だけが触る。既定は畳み、開閉はアプリを閉じるまで覚える
                             -->
                             <Expander Style="{StaticResource TriangleExpander}" Margin="0,18,0,0" IsExpanded="{Binding ApiDeveloperOpen, Mode=TwoWay}"
@@ -1413,7 +1413,7 @@
                                 <StackPanel Margin="0,12,0,0">
                                     <!--
                                         書き込み（タグ・お気に入り・Unity へ送る など）は別に許す。既定はオフ（docs/history/headless-core-2026-10-13.md 段3）。
-                                        2026-11-11 からは api.json のトークン（古い1本）にだけ効く。ソフトごとのトークンは下の「つないでいるソフト」で許す（plan 31）
+                                        今は api.json のトークン（古い1本）にだけ効く。ソフトごとのトークンは下の「つないでいるソフト」で許す
                                     -->
                                     <CheckBox controls:SettingDefault.Key="ApiAllowWrites" Content="api.jsonのトークンからの変更を許す" Style="{StaticResource SettingCheck}" Margin="0,0,0,10"
                                               AutomationProperties.AutomationId="Settings.ApiAllowWrites"
@@ -1431,7 +1431,7 @@
                                                AutomationProperties.AutomationId="Settings.Note.ApiPort"
                                                Text="{Binding Notes[ApiPort]}" />
 
-                                    <!-- トークンの作り直し（前の Chmonos.Api.exe の new-token の代わり。ユーザ判断 2026-10-13） -->
+                                    <!-- トークンの作り直し（前の Chmonos.Api.exe の new-token の代わり。ユーザ判断） -->
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                         <TextBlock Text="トークン" Style="{StaticResource RowLabel}" Width="220" VerticalAlignment="Center" />
                                         <Button Content="作り直す" Style="{StaticResource SmallButton}"
@@ -1446,7 +1446,7 @@
 
                                     <!--
                                         画面を出さない起動（Chmonos.exe headless）の自動の取り込み。画面ありの「起動したとき…取り込む」とは別の設定
-                                        （ユーザ判断 2026-10-13：経路は1本、設定は画面無し用を別に立てる。画面無しの起動は API を使う人の物なので、この節に置く）
+                                        （ユーザ判断：経路は1本、設定は画面無し用を別に立てる。画面無しの起動は API を使う人の物なので、この節に置く）
                                     -->
                                     <CheckBox controls:SettingDefault.Key="ApiImportOnHeadlessLaunch" Content="ウィンドウを表示せずに起動したとき、監視フォルダの新しいファイルと前回の続きを取り込む" Style="{StaticResource SettingCheck}"
                                               Margin="0,6,0,0"
@@ -1454,7 +1454,7 @@
                                               IsChecked="{Binding ApiImportOnHeadlessLaunch, Mode=TwoWay}" />
 
                                     <!--
-                                        止めているソフト（2026-11-11・docs/spec/api-clients.md）。人が［拒否］を続けて押したソフトは、窓を出さずに断る。
+                                        止めているソフト（docs/spec/api-clients.md）。人が［拒否］を続けて押したソフトは、窓を出さずに断る。
                                         ここで止めを外すと回数も0に戻り、次の求めでまた窓が出る。上限に届いていない（1〜2回拒否した）ソフトは出さない
                                     -->
                                     <TextBlock Text="止めているソフト" Style="{StaticResource SubTitle}" Margin="0,10,0,4" />
@@ -1543,7 +1543,7 @@
                 <Border Style="{StaticResource Card}" Padding="22,18" Tag="about" Visibility="{Binding ShowsAbout, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                         AutomationProperties.AutomationId="Settings.SectionAbout" AutomationProperties.Name="このアプリについて">
                     <StackPanel>
-                            <!-- アイコンと名前・バージョン（2026-10-08）。不具合を知らせてもらうときに、どの版かを読んでもらう（ユーザ判断 2026-10-07） -->
+                            <!-- アイコンと名前・バージョン。不具合を知らせてもらうときに、どの版かを読んでもらう（ユーザ判断） -->
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                 <Image Source="pack://application:,,,/Chmonos;component/Assets/Chmonos-64.png" Width="48" Height="48" RenderOptions.BitmapScalingMode="HighQuality"
                                        AutomationProperties.Name="Chmonosのアイコン" />
@@ -1555,7 +1555,7 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                                        Text="BOOTHで買ったアセットを手元で管理するために、pixivプラットフォーム（BOOTH）を利用して個人が開発した、非公式のアプリケーションです。pixivが作成、配布しているアプリケーションではありません。「BOOTH」「pixiv」はピクシブ株式会社（pixiv Inc.）の登録商標です。" />
 
-                            <!-- GitHub のリポジトリとマニュアルへ（ユーザ判断 2026-11-18）。先は ManualPage（配った版の印のマニュアル） -->
+                            <!-- GitHub のリポジトリとマニュアルへ（ユーザ判断）。先は ManualPage（配った版の印のマニュアル） -->
                             <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="12" Foreground="{DynamicResource Accent}" Margin="-2,0,0,0"
                                                          controls:SelectableText.FitWidth="True" controls:SelectableText.PlainText="True"
@@ -1581,7 +1581,7 @@
                                                      AutomationProperties.AutomationId="Settings.DictionaryLicenseLink"
                                                      AutomationProperties.Name="辞書の許諾のページを開く" />
 
-                            <!-- 第三者のライブラリの許諾文（THIRD-PARTY-NOTICES.txt）へ、アプリから辿れるようにする（外部の点検 2026-10-07） -->
+                            <!-- 第三者のライブラリの許諾文（THIRD-PARTY-NOTICES.txt）へ、アプリから辿れるようにする -->
                             <TextBlock Text="使っているライブラリ" Style="{StaticResource SubTitle}" Margin="0,16,0,6" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
                                        Text="AngleSharp（MIT）・SixLabors.ImageSharp（Apache-2.0）" />

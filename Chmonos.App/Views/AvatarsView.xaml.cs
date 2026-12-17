@@ -14,10 +14,10 @@ public partial class AvatarsView : UserControl
     {
         InitializeComponent();
 
-        // 戻る・進むで来たら、右の詳細を離れたときの位置へ（U4）
+        // 戻る・進むで来たら、右の詳細を離れたときの位置へ
         _ = new DetailScrollKeeper(this, DetailScroll);
 
-        // 左の一覧も、離れたときに先頭に見えていた行へ戻す（U4 の残り・ユーザ判断 2026-12-01「Aにしましょう」）。
+        // 左の一覧も、離れたときに先頭に見えていた行へ戻す（U4 の残り・ユーザ判断「Aにしましょう」）。
         // 見方ごとに一覧も預かりも別。組み直しの知らせは一覧の Items から取る：変換の一覧は並べ直すたびに別の物へ差し替わるので、
         // ViewModel の集まりに結ぶと最初の空の物にしか結ばれない（Items は ItemsSource を差し替えても同じ物で、Reset を出す）。
         // 戻す先の行が、読み終えても無い・畳んだ見出しの中で見えない時は、見出しを開かずに預かりを捨て、今までどおり選んだ行の所へ流す
@@ -34,11 +34,11 @@ public partial class AvatarsView : UserControl
             row => ConversionKeysOf(row).FirstOrDefault(), ConversionKeysOf,
             loadMore: context => GiveUp(context, vm => vm.ConversionListPosition, vm => vm.IsConversionListLoaded, () => { }));
 
-        // 共通素体の欄は候補付きの欄（`SuggestBox`）に替えた（I6）。
+        // 共通素体の欄は候補付きの欄（`SuggestBox`）に替えた。
         // 編集できる ComboBox の癖（開いている間の Enter を自分で処理済みにする・項目の押下が親まで上がる）を
         // ここで受け直していたが、その手当てごと要らなくなった
 
-        // 素体の中の並べ替え（ユーザ指示 2026-11-04）。中身はタグ・属性の管理と共通（RowReorder）
+        // 素体の中の並べ替え（ユーザ指示）。中身はタグ・属性の管理と共通（RowReorder）
         _memberReorder = new Controls.RowReorder(this, () => Model?.SelectedBaseMembers ?? Enumerable.Empty<ReorderableRow>());
         _memberReorder.Dropped += (moved, target, after) =>
         {
@@ -175,7 +175,7 @@ public partial class AvatarsView : UserControl
     {
         var narrow = AvatarHeadGrid.ActualWidth < 84 + 16 + AvatarHeadTextMinWidth;
         // 狭い時も置き場は行1のまま、絵が行0〜1をまたぐのをやめる。前は行2へ移して絵が行0〜1をまたいだままで、
-        // 空の行1が約44の高さで残り、「商品情報を取り直す」と下のボタンの間が約60空いた（2026-11-25 の調べ）
+        // 空の行1が約44の高さで残り、「商品情報を取り直す」と下のボタンの間が約60空いた
         Grid.SetRow(AvatarHeadActions, 1);
         Grid.SetColumn(AvatarHeadActions, narrow ? 0 : 1);
         Grid.SetColumnSpan(AvatarHeadActions, narrow ? 2 : 1);
@@ -224,7 +224,7 @@ public partial class AvatarsView : UserControl
     /// 選んだアバターを一覧の見える所まで流す。
     ///
     /// 共通素体の中のアバターや商品ページの札から来たとき、選択は変わっても一覧は動かないので、
-    /// 400体の中のどれが選ばれているのかが見えなかった（U16）。
+    /// 400体の中のどれが選ばれているのかが見えなかった。
     /// **畳んだ見出しの中を選んだなら開く。**畳んだままだと選んだ物が見えない。
     /// 見た目だけの話なので、ViewModel には持たせない。
     /// ただし戻る・進むで来て位置を預かっている間は、選んだ行の所へは流さず、離れたときに先頭に見えていた行に合わせ直す
@@ -262,7 +262,7 @@ public partial class AvatarsView : UserControl
     }
 
     /// <summary>
-    /// 「変換」の左の流れの先頭の追加した組の節（ユーザ判断 2026-11-20・①）は選ぶ行ではない。節の中の空きを押しても、入れ物が行として選ばれないよう止める
+    /// 「変換」の左の流れの先頭の追加した組の節（ユーザ判断）は選ぶ行ではない。節の中の空きを押しても、入れ物が行として選ばれないよう止める
     /// （中のボタン・欄・組の行は、ここへ来る前に自分で受けている）
     /// </summary>
     private void ConversionPairsSection_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => e.Handled = true;
@@ -294,7 +294,7 @@ public partial class AvatarsView : UserControl
     }
 
     /// <summary>
-    /// 「変換」の左の一覧のキー（ユーザ判断 2026-11-20・④）。組のまとまりの見出しは選ぶ行ではないので、ListBox の既定の ↑↓（止まれない入れ物を飛ばす）
+    /// 「変換」の左の一覧のキー（ユーザ判断）。組のまとまりの見出しは選ぶ行ではないので、ListBox の既定の ↑↓（止まれない入れ物を飛ばす）
     /// では見出しへ届かず、キーボードから畳めなかった。組の見出し・組の行に止まっている間は、↑↓・Home・End・PageUp・PageDown で
     /// 組の見出し・組の行・商品の行を1つの並びとして渡り（行なら選ぶ）、見出しの上では ← で畳み → で開く（Enter・Space の開閉は三角が自分で受ける）。
     /// 商品の行の間は ListBox の既定に任せ（群の畳みも既定が飛ばす）、商品の行から組の物へ移る時だけ受ける。
@@ -403,7 +403,7 @@ public partial class AvatarsView : UserControl
 
     /// <summary>
     /// 素の Enter は欄（SuggestBox）に任せる（探す・候補を決める）。Ctrl+Enter は「追加」と同じく打った語を素体として足す
-    /// （ユーザ判断 2026-12-11・A1）。候補が開いていても足し、画面の Ctrl+Enter（変換の「確認済みにして次へ」）へは抜けさせない。
+    /// （ユーザ判断）。候補が開いていても足し、画面の Ctrl+Enter（変換の「確認済みにして次へ」）へは抜けさせない。
     /// 修飾キーは引数で受ける（実キーボードの状態を読むと試験が左右される）。受けたら true
     /// </summary>
     internal bool HandleBaseSearchEnter(System.Windows.Input.ModifierKeys modifiers)

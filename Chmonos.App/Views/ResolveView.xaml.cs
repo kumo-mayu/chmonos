@@ -35,7 +35,7 @@ public partial class ResolveView : UserControl
     }
 
     /// <summary>
-    /// 商品IDの欄の上に落とされた物も、ウィンドウと同じ振り分けに回す（ユーザ指示 2026-09-17：画面のどこに落としても同じ）。
+    /// 商品IDの欄の上に落とされた物も、ウィンドウと同じ振り分けに回す（ユーザ指示：画面のどこに落としても同じ）。
     /// 欄は文字のドロップを自分で受けて止めるので、ウィンドウまで届かない。欄のドロップを切ると、今度はその場所が受け先から外れて何も起きない
     /// （実際にドラッグして確かめた）。先に受けて、欄には渡さない。
     /// </summary>
@@ -58,7 +58,7 @@ public partial class ResolveView : UserControl
     }
 
     /// <summary>
-    /// 「BOOTHに無い商品として登録する」の枠に落とした画像は、登録と一緒に入れる画像として添える（ユーザ判断 2026-09-29）。
+    /// 「BOOTHに無い商品として登録する」の枠に落とした画像は、登録と一緒に入れる画像として添える（ユーザ判断）。
     /// **画像だけのときに限って受ける。**zip や商品ページはいつも通りウィンドウの振り分け（取り込み・商品IDとして入れる）に任せる。
     /// 画像も普段は振り分けで「取り込み」に積まれてしまうので、この枠の上だけは先に受けて止める。
     /// </summary>
@@ -87,7 +87,7 @@ public partial class ResolveView : UserControl
                 : null;
 
     /// <summary>
-    /// 選んだ行まで一覧を送る。「元zipで登録」や確定の後に選ぶ行が画面の外だと、左で何を選んでいるか分からなかった（ユーザ判断 2026-09-17）。
+    /// 選んだ行まで一覧を送る。「元zipで登録」や確定の後に選ぶ行が画面の外だと、左で何を選んでいるか分からなかった（ユーザ判断）。
     /// 選択が変わった直後は検索を消した後の並べ直しが済んでいないことがあるので、描画の後に送る。
     /// </summary>
     private void OnModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -115,7 +115,7 @@ public partial class ResolveView : UserControl
     private static bool IsFocusLost() => System.Windows.Input.Keyboard.FocusedElement is null or Window or ScrollViewer;
 
     /// <summary>
-    /// 右クリックした行を先に選ぶ（ユーザ指示 2026-09-20・M2）。
+    /// 右クリックした行を先に選ぶ（ユーザ指示）。
     /// 未確定の操作は「選んでいる物」に効くので、選ばずにメニューを出すと、別の行に効いてしまう。
     /// </summary>
     private void OnFileRowRightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -128,7 +128,7 @@ public partial class ResolveView : UserControl
     }
 
     /// <summary>
-    /// 束の見出しの文字の所を押したとき。束を開き、束を対象にする（2026-12-11・設計 B。前はzipの中身の束だけで、元zipが一覧にあればzipの行へ選び替えていた）。
+    /// 束の見出しの文字の所を押したとき。束を開き、束を対象にする（設計 B。前はzipの中身の束だけで、元zipが一覧にあればzipの行へ選び替えていた）。
     /// 三角の所は見出しの型の外（この入れ物に入らない）なので、今までどおり開け閉めだけ。見出しのチェックはチェックに任せる。
     /// 押し下げで受けて止めるのは、止めないと見出しの開け閉めのボタンが押し上げで束を閉じてしまうため
     /// </summary>
@@ -169,17 +169,17 @@ public partial class ResolveView : UserControl
             : LogicalTreeHelper.GetParent(node);
 
     /// <summary>
-    /// 「商品IDで登録」の欄を画面に入れる。候補は欄より下にあり、押した結果が見えなかった（ユーザ判断 2026-09-17）。
+    /// 「商品IDで登録」の欄を画面に入れる。候補は欄より下にあり、押した結果が見えなかった（ユーザ判断）。
     /// 別のタブから商品IDのタブへ切り替えた直後は欄がまだ並んでいないので、並べ終えてから送る
     /// </summary>
     private void OnDecisionFocusRequested()
         => Dispatcher.BeginInvoke(() => DecisionCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
 
-    /// <summary>「候補」の欄を画面に入れる。自動検索のボタンは上にあり、進み具合と結果は下の候補の欄に出る（ユーザ指示 2026-09-29）。</summary>
+    /// <summary>「候補」の欄を画面に入れる。自動検索のボタンは上にあり、進み具合と結果は下の候補の欄に出る（ユーザ指示）。</summary>
     private void OnCandidatesFocusRequested() => CandidatesCard.BringIntoView();
 
     /// <summary>
-    /// 商品IDの欄へフォーカスを戻す（キーボードだけで1件ずつ片付ける。ユーザ判断 2026-10-01）。
+    /// 商品IDの欄へフォーカスを戻す（キーボードだけで1件ずつ片付ける。ユーザ判断）。
     /// 片付けた直後は次の行を選び直して右側を描き直している最中なので、描き終えてから移す。
     /// 片付けて移るときは、左の一覧・検索欄（一覧の右クリックで除外したなど）と、この画面の外（フォルダビューの木）にいる人は動かさない。
     /// </summary>
@@ -196,7 +196,7 @@ public partial class ResolveView : UserControl
         }, System.Windows.Threading.DispatcherPriority.Loaded);
 
     /// <summary>
-    /// 一覧で Delete：選んだ行（チェックがあればチェックした物）を除外する（2026-12-11・ユーザ判断 G）。一覧にいるときだけ——入力欄の Delete は文字を消すキー。
+    /// 一覧で Delete：選んだ行（チェックがあればチェックした物）を除外する（ユーザ判断 G）。一覧にいるときだけ——入力欄の Delete は文字を消すキー。
     /// 修飾キー付きは見ない（Ctrl+Delete は設定のショートカットとして窓で受ける）
     /// </summary>
     private void OnFilesListPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -209,7 +209,7 @@ public partial class ResolveView : UserControl
     }
 
     /// <summary>
-    /// 入力欄で Esc：一覧の選んだ行へ戻る（2026-12-11・ユーザ判断 §5「Escで外には出られるよね？」。除外の Ctrl+Delete は欄の外でだけ効くため）。
+    /// 入力欄で Esc：一覧の選んだ行へ戻る（ユーザ判断「Escで外には出られるよね？」。除外の Ctrl+Delete は欄の外でだけ効くため）。
     /// 上へ浮かぶ方で受ける：候補の吹き出しなど、欄の中で Esc を使う物が先に受けて止めたときは動かない
     /// </summary>
     private void OnViewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

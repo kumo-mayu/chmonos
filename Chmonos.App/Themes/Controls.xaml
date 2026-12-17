@@ -1,7 +1,7 @@
 <!--
     標準の部品の見た目。WPF の既定（Windows の Aero2）は色を型の中に直に持っていて、色の表を差し替えても白いまま残るので、
     色の表の鍵で描き直す（docs/spec/ui-colors.md）。形と大きさは Aero2 に合わせ、明るい表では今までとほぼ同じに見える。
-    .NET 9 から入った Fluent（ThemeMode）には乗らない：部品の形も余白も全部変わるため（ユーザ判断 2026-09-29）。
+    .NET 9 から入った Fluent（ThemeMode）には乗らない：部品の形も余白も全部変わるため（ユーザ判断）。
 
     **ここの既定の見た目を土台にするスタイルは BasedOn で継ぐ。**x:Key を付けたスタイルを部品に当てると既定の見た目は外れ、
     Windows の白い型に戻ってしまう（SettingCheck・NumberBox・メニューの項目のスタイルなど）。
@@ -24,7 +24,7 @@
 
     <!--
         Label。WPF の既定の型は、中身が文字のとき最初の「_」をアクセスキーの印として食べる（「tag_name_01」が「tagname_01」と描かれる）。
-        今は画面で使っていないが、名前を載せる部品に使うと消えるので、先に外しておく（NameUnderscoreTests。2026-10-02 メモ1-④）
+        今は画面で使っていないが、名前を載せる部品に使うと消えるので、先に外しておく（NameUnderscoreTests メモ1-④）
     -->
     <Style TargetType="Label">
         <Setter Property="Foreground" Value="{DynamicResource Text}" />
@@ -246,7 +246,7 @@
                 </Grid.ColumnDefinitions>
                 <ContentPresenter x:Name="Icon" ContentSource="Icon" Width="16" Height="16" Margin="3"
                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                <!-- 下の段の中の1つを選んでいる印（検索の表示順の「属性 ▸」。子の選んだ項目と両方に付ける。ユーザ判断 2026-10-06） -->
+                <!-- 下の段の中の1つを選んでいる印（検索の表示順の「属性 ▸」。子の選んだ項目と両方に付ける。ユーザ判断） -->
                 <Path x:Name="Check" Visibility="Collapsed" Margin="3" HorizontalAlignment="Center" VerticalAlignment="Center"
                       Data="F1 M 10.0,1.2 L 4.7,9.1 L 4.5,9.1 L 0,5.2 L 1.3,3.5 L 4.3,6.1 L 8.3,0 L 10.0,1.2 Z"
                       Fill="{DynamicResource MenuGlyph}" />
@@ -302,7 +302,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="6,2,6,2" />
         <Setter Property="Template" Value="{StaticResource MenuSubmenuItem}" />
-        <!-- 右クリックのメニューは、できない操作も出したまま押せなくして理由を吹き出しで言う（ユーザ判断 2026-10-04）。押せない項目にも吹き出しを出す -->
+        <!-- 右クリックのメニューは、できない操作も出したまま押せなくして理由を吹き出しで言う（ユーザ判断）。押せない項目にも吹き出しを出す -->
         <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
         <!-- 押せるときと押せないときで吹き出しを分けたい項目は、ToolTip でなく controls:MenuTips.Enabled / Disabled に書く（直に ToolTip を書いた項目はそちらが勝つ） -->
         <Setter Property="ToolTip" Value="{Binding (controls:MenuTips.Enabled), RelativeSource={RelativeSource Self}}" />
@@ -369,7 +369,7 @@
     <Style TargetType="CheckBox">
         <!--
             中身に TextBlock を直に置いた形（<CheckBox><TextBlock .../></CheckBox>）は、型の中の ContentPresenter.Resources を通らず（論理の親は CheckBox）、
-            App.xaml の TextBlock の既定の型が Foreground を固定してしまい、押せないときの薄い色が文字に届かない（メモ27-①）。
+            App.xaml の TextBlock の既定の型が Foreground を固定してしまい、押せないときの薄い色が文字に届かない。
             型の Resources に置けば論理の子にも届くので、文字の色はチェックの色に従わせる
         -->
         <Style.Resources>
@@ -601,7 +601,7 @@
     </Style>
 
     <!--
-        プルダウンと同じ顔で、押すとメニューを開くボタン（検索の表示順。ユーザ判断 2026-10-06）。
+        プルダウンと同じ顔で、押すとメニューを開くボタン（検索の表示順。ユーザ判断）。
         プルダウンの一覧は子の一覧を持てないので、「属性 ▸」の下に属性を入れるためにメニューへ替えた。
         閉じた姿はプルダウンと同じ枠・矢印・文字の位置にする（帯の中で前と同じ所に同じ大きさで出す）。
         選択肢はボタンの ContextMenu に置き、Click で Controls/MenuButton.OpenBelow を呼ぶ
@@ -1112,12 +1112,12 @@
     </Style>
 
     <!--
-        ===== 開閉の三角の絵（Controls/ExpandMark）。全画面の畳む印はこの型1つで描く（Gemini の画面のレビュー §4・2026-12-12） =====
+        ===== 開閉の三角の絵（Controls/ExpandMark）。全画面の畳む印はこの型1つで描く =====
         三角は文字ではなく図形で描く（文字の ▸▾ は字を大きくしても小さい字形のままだった）。閉じて右、開いて下を向く。
-        丸付き（22）は欄・束の見出し。小さくて押しにくかったので丸で囲んだ（ユーザ指摘 2026-09-18）。
+        丸付き（22）は欄・束の見出し。小さくて押しにくかったので丸で囲んだ（ユーザ指摘）。
         小（IsSmall。丸無し 6×9）は木の行：改変の木は幅 18 の真ん中に三角を置き、縦の線を真下へ下ろしているので丸が入らない。
         小は 9×9 の枠に置き、開閉で三角の真ん中が動かないようにする。
-        押せない物は消さずに薄くして、押せないことを見せる（ユーザ指示 2026-09-19）
+        押せない物は消さずに薄くして、押せないことを見せる（ユーザ指示）
     -->
     <Style TargetType="controls:ExpandMark">
         <Setter Property="Width" Value="22" />
@@ -1172,7 +1172,7 @@
     <!--
         ===== 畳める欄の見出し（三角＋見出しの文字。見出し全体が押せる所） =====
         三角の Expander（TriangleExpander）・暗黙の Expander の型の中と、Expander を使わずに畳む見出し（改変の詳細の「見つかった商品」「使ったもの」）で共用する。
-        前は Expander を使わない見出しだけ山形の線（閉じて下・開いて上）で、三角と向きの意味が逆だった（§4・2026-12-12）。
+        前は Expander を使わない見出しだけ山形の線（閉じて下・開いて上）で、三角と向きの意味が逆だった。
         暗黙の ToggleButton の見た目を継ぐのは文字の色のため（型は差し替えるので地と枠は描かない）
     -->
     <Style x:Key="ExpanderHeaderToggle" TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
@@ -1210,7 +1210,7 @@
                             BorderThickness="{TemplateBinding BorderThickness}" SnapsToDevicePixels="True">
                         <DockPanel>
                             <!-- 見出しの押す所は、Expander に付けた名前を継ぐ（見出しが文字の並びのとき、継がないと名前の無いボタンになる）。
-                                 名前は状態から作る（ExpandToggle：「（欄）を開く」⇄「（欄）を折りたたむ」。三角の Expander と同じ。2026-09-30） -->
+                                 名前は状態から作る（ExpandToggle：「（欄）を開く」⇄「（欄）を折りたたむ」。三角の Expander と同じ） -->
                             <controls:ExpandToggle x:Name="HeaderSite" DockPanel.Dock="Top" Style="{StaticResource ExpanderHeaderToggle}"
                                           Cursor="Hand" Focusable="False" Padding="0,1"
                                           Subject="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}"
@@ -1239,7 +1239,7 @@
     <!-- ===== カレンダー ===== -->
     <!--
         検索の日付の絞り込みのポップアップ。Windows の既定の型は日付・曜日・矢印の色を型の中に直に持っていて、
-        暗い表でも白いまま残っていた（ユーザ指示 2026-09-29 で描き直した）。
+        暗い表でも白いまま残っていた（ユーザ指示）。
         部品の名前（PART_〜）と、月・年・10年の切り替え、日付のボタンの状態（今日・選んだ日・前後の月・選べない日）は
         Windows の型と同じに持つ。大きさ（文字 10・日付の余白 5,1）も同じで、明るい表では今までとほぼ同じに見える。
 

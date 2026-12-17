@@ -47,13 +47,13 @@ public partial class ApiClientApprovalDialog : Window
     }
 
     /// <summary>
-    /// ［拒否］の上でのマウスの押し下げを覚える（クリックの拒否だけを止めるまでの回数に数える。ユーザ判断 2026-11-11）。
+    /// ［拒否］の上でのマウスの押し下げを覚える（クリックの拒否だけを止めるまでの回数に数える。ユーザ判断）。
     /// タッチとペンもマウスの押し下げとして来る
     /// </summary>
     private void OnDenyPointerDown(object sender, MouseButtonEventArgs e) => _model.NotePointerDown();
 
     /// <summary>
-    /// Esc は許さずに閉じるが、拒否には数えない（2026-11-11）。［拒否］の IsCancel にすると Esc でも Click が走り、
+    /// Esc は許さずに閉じるが、拒否には数えない。［拒否］の IsCancel にすると Esc でも Click が走り、
     /// 押した拒否と見分けられない。後で決めようと閉じただけで止める回数が進まないように、ここで分ける。
     /// どのキーでも、マウスの押し下げの印を下ろす（Enter・Space の［拒否］は数えない。押すより先にここを通る）
     /// </summary>

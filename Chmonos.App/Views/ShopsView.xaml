@@ -11,7 +11,7 @@
 
         <!--
             左の説明と右の操作。入り切らなければ右の操作を次の段へ送り、右の中も「絞り」と「並べ替え」の2つの塊で折り返す
-            （2026-10-02：「更新があるものだけ」を足したら、幅900の窓で表示順の欄まで切れた。前から画面の名前と「読み直す」は隠れていた）。
+            （「更新があるものだけ」を足したら、幅900の窓で表示順の欄まで切れた。前から画面の名前と「読み直す」は隠れていた）。
             高さは1段のときに前と同じ52
         -->
         <Border DockPanel.Dock="Top" Style="{StaticResource ScreenHeaderBar}">
@@ -29,7 +29,7 @@
 
                 <WrapPanel VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="35">
-                    <!-- ★だけ（ユーザ指示 2026-09-16）。星はカードの右上でも付けられる -->
+                    <!-- ★だけ（ユーザ指示）。星はカードの右上でも付けられる -->
                     <CheckBox IsChecked="{Binding FavoritesOnly, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
                               AutomationProperties.Name="星を付けたショップだけ" ToolTip="星を付けたショップだけを表示します。">
                         <TextBlock FontSize="12.5" Foreground="{DynamicResource Text}">
@@ -37,7 +37,7 @@
                         </TextBlock>
                     </CheckBox>
                     <!--
-                        カードに「更新のあった商品が n 件」の札が出ているショップだけ（2026-10-02 のメモ7）。言い方はショップの中のチェックと同じ。
+                        カードに「更新のあった商品が n 件」の札が出ているショップだけ。言い方はショップの中のチェックと同じ。
                         札が1枚も無いときは出さない（押しても必ず0件になる）
                     -->
                     <CheckBox Content="更新があるものだけ" IsChecked="{Binding UpdatedOnly, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,10,0"
@@ -45,7 +45,7 @@
                               Visibility="{Binding HasUpdatedShops, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <!--
                         透かしにも今の対象を出す（打つ前にも、何で探すかが読める）。
-                        書き方は検索画面と同じ（ユーザ判断 2026-09-28）。欄が狭く見本の行を置けないので、吹き出しで示す。
+                        書き方は検索画面と同じ（ユーザ判断）。欄が狭く見本の行を置けないので、吹き出しで示す。
                         言い方は検索画面の見本の行に揃える
                     -->
                     <Grid VerticalAlignment="Center">
@@ -66,16 +66,16 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                        <!-- 打った文字を消す ×（どの検索欄にも付ける。§4） -->
                         <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
                                 controls:ClearTextButton.Target="{Binding ElementName=ShopFilterBox}"
                                 ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
                                 AutomationProperties.AutomationId="ShopsClearFilter" />
                     </Grid>
                     <!--
-                        探す対象（ユーザ指示 2026-09-16：ショップ名とメモ）。最後の1つは外せない。
+                        探す対象（ユーザ指示：ショップ名とメモ）。最後の1つは外せない。
                         **今の対象は常に見せる**（ユーザ指示「対象がどちらかが常にわかるようにする必要がある」）。ボタンは検索画面と同じ「対象 ▾」にし、
-                        今の対象は右の小さな字で添える（ユーザ判断 2026-11-19・案C）
+                        今の対象は右の小さな字で添える（ユーザ判断）
                     -->
                     <Menu Background="Transparent" VerticalAlignment="Center" Margin="4,0,0,0">
                         <MenuItem Header="対象 ▾" Height="30" Padding="8,0"
@@ -92,7 +92,7 @@
                     <TextBlock Text="{Binding TargetsNote}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0,0,0" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Height="35">
-                    <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示 2026-09-20・M5） -->
+                    <!-- 見出しは検索画面と同じ「表示順」に揃える（ユーザ指示） -->
                     <TextBlock Text="表示順" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,7,0" />
                     <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding Sort, Mode=TwoWay}"
                               AutomationProperties.Name="表示順"
@@ -125,7 +125,7 @@
                 列数をViewModel側で幅から決めて行に切り、その行をListBoxに並べる。
                 画面外の行のカードは作られないので、アイコンの読み込みも走らない
             -->
-            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断 2026-09-30） -->
+            <!-- 段は読み上げ・自動操作の木に出さず、カードを一覧の直下に出す（CardRowsListBox と CardRowItems。ユーザ判断） -->
             <controls:CardRowsListBox x:Name="ShopList" ItemsSource="{Binding Rows}"
                      Padding="18">
                 <controls:CardRowsListBox.ItemTemplate>
@@ -141,23 +141,23 @@
                         <DataTemplate>
                           <!--
                               カードのどこを押しても開く。前は枠をクリックしたときだけ開く作りで、キーボード・読み上げ・自動操作からは開けなかった
-                              （2026-09-16 の確かめで見つけた）。見た目は同じまま、ボタンにする。
+                              。見た目は同じまま、ボタンにする。
                               **アプリ全体のボタンの既定の見た目（高さ32・余白・文字の大きさ・背景）を当てない**——
-                              当てると高さ32でカードが切られ、中身が1つも見えなくなった（ユーザ指摘 2026-09-16「ショップ一覧の構築に失敗していそう」）
+                              当てると高さ32でカードが切られ、中身が1つも見えなくなった（ユーザ指摘「ショップ一覧の構築に失敗していそう」）
                           -->
                           <Grid Margin="0,0,14,14">
                           <Button AutomationProperties.AutomationId="ShopCard" Style="{x:Null}" Command="{Binding OpenCommand}" Cursor="Hand"
                                   FocusVisualStyle="{StaticResource CardFocusVisual}"
                                   AutomationProperties.Name="{Binding Name}"
                                   ToolTipService.IsEnabled="{Binding HasMemoTip}">
-                            <!-- メモに字がある時だけ、乗せるとメモを出す（ユーザ指示 2026-11-18）。ショップの画面の1行の見出しの吹き出しと同じ折り返し・幅 -->
+                            <!-- メモに字がある時だけ、乗せるとメモを出す（ユーザ指示）。ショップの画面の1行の見出しの吹き出しと同じ折り返し・幅 -->
                             <Button.ToolTip>
                                 <ToolTip>
                                     <TextBlock Text="{Binding MemoTip}" TextWrapping="Wrap" MaxWidth="420"
                                                AutomationProperties.AutomationId="ShopCardMemoTip" />
                                 </ToolTip>
                             </Button.ToolTip>
-                            <!-- 右クリック（ユーザ指示 2026-09-20・M2）。押したときと同じ2つの行き先を出す -->
+                            <!-- 右クリック（ユーザ指示）。押したときと同じ2つの行き先を出す -->
                             <Button.ContextMenu>
                                 <ContextMenu Opened="OnShopMenuOpened">
                                     <MenuItem AutomationProperties.AutomationId="ShopCardMenu.Open" Header="ショップを開く" Command="{Binding OpenCommand}"
@@ -191,7 +191,7 @@
                                         </Border>
                                         <!--
                                             幅はカードの内側に収め、右上に重ねた星のぶんを空ける（304 − 余白16×2 − アイコン56 − 間11 = 205、星に約20）。
-                                            前は220で右端が約15px切れていた（2026-09-16）
+                                            前は220で右端が約15px切れていた
                                         -->
                                         <StackPanel Margin="11,0,0,0" VerticalAlignment="Center" Width="184">
                                             <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium"
@@ -244,12 +244,12 @@
                             </Border>
                           </Button>
                           <!--
-                              星（ユーザ指示 2026-09-16：一覧でも付けられるように）。カードを開くボタンの中に入れず、上に重ねる
+                              星（ユーザ指示：一覧でも付けられるように）。カードを開くボタンの中に入れず、上に重ねる
                               （ボタンの中にボタンを入れると、押したときにどちらが動くかが部品の作りに左右される）。
                               既定のボタンの見た目は当てない（高さ32などが当たると形が崩れる）
                           -->
                           <!--
-                              キーボードでは止まらない（点検 2026-10-01）。ショップのカードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る。
+                              キーボードでは止まらない。ショップのカードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る。
                               星も止まりにすると、隣のカードへ移るのに2回ずつ押すことになる。付け外しは右クリックのメニュー（Shift+F10）にもある（商品のカードと同じ）
                           -->
                           <Button Style="{x:Null}" Command="{Binding ToggleFavoriteCommand}" Cursor="Hand" Focusable="False"

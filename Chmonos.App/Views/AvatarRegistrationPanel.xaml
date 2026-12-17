@@ -8,8 +8,8 @@
              d:DataContext="{d:DesignInstance Type=vm:ItemAvatarRegistration}">
     <!--
         「アバターとして登録」の欄の中身（見出しは置き場ごとの形があるので、使う側が上に置く）。
-        アバターとして登録する（ユーザ判断 2026-10-07）。作者がカテゴリを3Dキャラクターにしていないアバターは、
-        登録簿に載らず扱いを変える場所が無かった。押した時にすぐ登録簿へ書く。商品ページと編集画面で同じ部品（2026-11-10 に1つにした）。
+        アバターとして登録する（ユーザ判断）。作者がカテゴリを3Dキャラクターにしていないアバターは、
+        登録簿に載らず扱いを変える場所が無かった。押した時にすぐ登録簿へ書く。商品ページと編集画面で同じ部品。
         DataContext は ItemAvatarRegistration。
         ・IdPrefix：自動操作の名前（AutomationId）の頭。商品ページは Item、編集画面は Edit（「ItemRegisterAvatar」「EditRegisterAvatar」）
         ・ShowsProfilesButton：「プロファイルを検索で開く」を出すか。商品ページだけに出すのは意図した違い（docs/spec/conversion.md）
@@ -40,7 +40,7 @@
                     AutomationProperties.AutomationId="{Binding IdPrefix, RelativeSource={RelativeSource AncestorType=UserControl}, StringFormat={}{0}OpenInAvatars}"
                     Command="{Binding OpenInAvatarsCommand}"
                     Visibility="{Binding IsAvatar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-            <!-- このアバターに関連するプロファイル（ユーザ判断 2026-11-09）。検索の条件「プロファイル」に入れて開く -->
+            <!-- このアバターに関連するプロファイル（ユーザ判断）。検索の条件「プロファイル」に入れて開く -->
             <Button Content="プロファイルを検索で開く" Style="{StaticResource ProfilesButton}" Margin="7,0,0,0"
                     AutomationProperties.AutomationId="{Binding IdPrefix, RelativeSource={RelativeSource AncestorType=UserControl}, StringFormat={}{0}ShowProfiles}"
                     Command="{Binding ShowProfilesCommand}"
@@ -50,7 +50,7 @@
                     Command="{Binding UnregisterCommand}"
                     Visibility="{Binding IsManual, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                     ToolTip="自動の判定に戻します。" />
-            <!-- 押しても欄の高さが変わらないよう、ボタンと同じ行の右に出す（ユーザ指摘 2026-10-07。前はボタンの上に出入りして並びがずれた） -->
+            <!-- 押しても欄の高さが変わらないよう、ボタンと同じ行の右に出す（ユーザ指摘。前はボタンの上に出入りして並びがずれた） -->
             <TextBlock Text="{Binding StateText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
                        Visibility="{Binding StateText, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
         </StackPanel>

@@ -40,7 +40,7 @@
         </Style>
 
         <!--
-            BOOTH の商品ページで変わった欄の印（メモ7-①）。色は種類で分ける：変わった＝橙・足された＝緑・消えた＝赤。価格の変更は「変わった」と同じ橙（ユーザ判断 2026-10-04）。
+            BOOTH の商品ページで変わった欄の印。色は種類で分ける：変わった＝橙・足された＝緑・消えた＝赤。価格の変更は「変わった」と同じ橙（ユーザ判断）。
             線は欄の左の余白（カードの内側の余白）に置き、印が付いても外れても中身の位置は動かさない（-12 = 線3 + 間9）
         -->
         <Style x:Key="ChangeEdge" TargetType="Border">
@@ -64,7 +64,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 札。文字も種類で変える（色だけに頼らない）。前の値は乗せると出す（ユーザ判断 2026-10-02） -->
+        <!-- 札。文字も種類で変える（色だけに頼らない）。前の値は乗せると出す（ユーザ判断） -->
         <DataTemplate DataType="{x:Type vm:ChangeMark}">
             <Border x:Name="Face" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
                     Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -86,7 +86,7 @@
         </DataTemplate>
 
         <!--
-            商品ページのメニュー（上の帯の「…」と、上の帯の右クリックで同じ物。ユーザ判断 2026-11-20）。
+            商品ページのメニュー（上の帯の「…」と、上の帯の右クリックで同じ物。ユーザ判断）。
             商品ページには全体の右クリックが無かった（名前・説明文は字の右クリック）ので、上の帯に置く。
             押せないときも項目は出し、吹き出しで理由を言う（右クリックのメニューの決まり）
         -->
@@ -100,7 +100,7 @@
         <ItemsPanelTemplate x:Key="ChangeMarksPanel">
             <StackPanel Orientation="Horizontal" />
         </ItemsPanelTemplate>
-        <!-- 上の2本の帯の中身。本文の頭の帯と、流した時の1行の見出しの印から開く小窓の、両方で使う（ユーザ判断 2026-11-20） -->
+        <!-- 上の2本の帯の中身。本文の頭の帯と、流した時の1行の見出しの印から開く小窓の、両方で使う（ユーザ判断） -->
         <DataTemplate x:Key="UsedUpdateBarContent">
             <Border BorderThickness="3,0,0,0" BorderBrush="{DynamicResource Warn}" Margin="20,8" Padding="10,0,0,0" Height="28">
                 <Grid>
@@ -208,7 +208,7 @@
                         </Button.ContextMenu>
                     </Button>
                     <!-- 帯がある間にいちばんやってほしいことなので主のボタン（メモ17④）。押した後も同じ幅で残し、押せなくする -->
-                    <!-- 既読にする前に、通知の画面で前と後を見比べる道（ユーザ指示 2026-10-06）。既読にする操作より軽いので左に置く -->
+                    <!-- 既読にする前に、通知の画面で前と後を見比べる道（ユーザ指示）。既読にする操作より軽いので左に置く -->
                     <Button Grid.Column="3" Content="通知で確認する" Style="{StaticResource SmallButton}" VerticalAlignment="Center" Margin="12,0,0,0"
                             Height="27" Padding="9,0" FontSize="11.5"
                             AutomationProperties.AutomationId="ItemShowChangesInInbox"
@@ -225,7 +225,7 @@
             </Border>
             <!--
                 「既読にする」の失敗（ui-empty-and-errors.md「知らせの置き場」。前は窓だった）。
-                帯は1行の高さに決めてある（ユーザ指示 2026-10-03）ので、出ていない間は場所を取らない。
+                帯は1行の高さに決めてある（ユーザ指示）ので、出ていない間は場所を取らない。
                 書けなかったときだけの知らせで、出るのは押した直後（本文が動いても、押した人が何が起きたか分かる）
             -->
             <controls:AreaNoticeLine DataContext="{Binding ChangesNotice}" Margin="33,-6,20,6"
@@ -239,7 +239,7 @@
 
         <!-- 上部バー -->
         <!--
-            左（戻る・カテゴリ）と右（状態の文・ボタン3つ）を1行に並べ、入り切らなければ右の塊を次の段へ送る（メモ6-③）。
+            左（戻る・カテゴリ）と右（状態の文・ボタン3つ）を1行に並べ、入り切らなければ右の塊を次の段へ送る。
             前は Grid に右寄せで重ねて置いていて、フォルダビューに組み込んだ狭い欄（右の欄が約360px以下）では
             ボタンの列が左へはみ出してカテゴリの文字の上に重なり、幅900では「商品情報を取り直す」の左も欠けていた。
             右の塊だけでも幅を超える欄では、右の塊の中でボタンを折り返す。高さは中身に合わせ、1行のときは前と同じ52
@@ -262,7 +262,7 @@
                     <TextBlock Text="{Binding RefreshStatus}" Style="{StaticResource Caption}" VerticalAlignment="Center"
                                Margin="0,2,10,2" MaxWidth="320" TextTrimming="CharacterEllipsis"
                                Visibility="{Binding HasRefreshStatus, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 取り込みの③がまだで、直す操作を塞いでいる理由（U8・U10）。塞いだことを黙らない -->
+                    <!-- 取り込みの③がまだで、直す操作を塞いでいる理由。塞いだことを黙らない -->
                     <TextBlock Text="{Binding EditLockText}" FontSize="11.5" Foreground="{DynamicResource Warn}"
                                VerticalAlignment="Center" Margin="0,2,12,2" MaxWidth="520" TextWrapping="Wrap"
                                Visibility="{Binding IsEditLocked, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -304,7 +304,7 @@
             Tag は「結び付けが届いたか」の目印（ItemView.xaml.cs の ApplyRestore）。作りたての画面では、
             最初の配置の時点で結び付けがまだ届いていないので、流した位置を戻すのをそこまで待つ
 
-            商品名の段が流れ去ったら、1行の見出し（CompactBar）を上に重ねる（ユーザ指示 2026-11-11。ショップの中と同じ考え）。
+            商品名の段が流れ去ったら、1行の見出し（CompactBar）を上に重ねる（ユーザ指示。ショップの中と同じ考え）。
             重ねた帯の下へも Tab・画面内検索で流せるように、帯の高さを教えられる ScrollViewer にしてある（InsetScrollViewer）
         -->
         <Grid>
@@ -323,21 +323,21 @@
             -->
             <!-- フォルダビューに組み込んだときは、最小の幅と左の列の幅を窓に合わせる（BodyMinWidth） -->
             <!--
-                上の2本の帯（使っている商品の新しい版・BOOTHで変わったところ）は本文と一緒に流す（ユーザ判断 2026-11-20）。
+                上の2本の帯（使っている商品の新しい版・BOOTHで変わったところ）は本文と一緒に流す（ユーザ判断）。
                 流していない時は今までどおり一番上に見え、流すと本文と一緒に上へ去るので、出し入れで本文が跳ねない。
                 流した後は1行の見出し（CompactBar）の右端の「更新」「変更」の印から、同じ中身（UsedUpdateBarContent・ChangesBarContent）を開く。
                 帯の外枠は Surface の地で幅いっぱい（前と同じ見た目）。画面内検索では探さない（中身は本文ではない）
             -->
             <StackPanel MinWidth="{Binding BodyMinWidth}" Width="{Binding ViewportWidth, ElementName=Body}">
-            <!-- 使っている商品に新しい版が出たら促す帯（docs/spec/used-updates.md・ユーザ判断 2026-11-06）。高さは下の帯と同じ1行 -->
+            <!-- 使っている商品に新しい版が出たら促す帯（docs/spec/used-updates.md・ユーザ判断）。高さは下の帯と同じ1行 -->
             <Border x:Name="UsedUpdateBar" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
                     views:FindInPage.IsSkipped="True"
                     Visibility="{Binding ShowsUsedUpdateBar, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <ContentControl Content="{Binding}" ContentTemplate="{StaticResource UsedUpdateBarContent}" Focusable="False" />
             </Border>
             <!--
-                BOOTH で変わった所がある間だけ出す帯（メモ7-①）。印は「既読にする」を押すまで残す（ユーザ判断 2026-10-02）。
-                既読にした後も、このページを開いている間は同じ高さで残す（帯が伸び縮み・消えると、その分だけ本文が一気に動く。ユーザ指示 2026-10-03）
+                BOOTH で変わった所がある間だけ出す帯。印は「既読にする」を押すまで残す（ユーザ判断）。
+                既読にした後も、このページを開いている間は同じ高さで残す（帯が伸び縮み・消えると、その分だけ本文が一気に動く。ユーザ指示）
             -->
             <Border x:Name="ChangesBar" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1"
                     views:FindInPage.IsSkipped="True"
@@ -353,7 +353,7 @@
                     <ColumnDefinition Width="*" MinWidth="320" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 左の列の幅を変える境目（ユーザ判断 2026-09-14）。列の間の余白（右20）の中に置く。フォルダビューに組み込んだときも出す（ユーザ指示 2026-09-14） -->
+                <!-- 左の列の幅を変える境目（ユーザ判断）。列の間の余白（右20）の中に置く。フォルダビューに組み込んだときも出す（ユーザ指示） -->
                 <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Margin="0,0,7,0" Panel.ZIndex="2"
                                        ResetCommand="{Binding LeftPane.ResetCommand}"
                                        Visibility="{Binding LeftPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -361,7 +361,7 @@
                 <!-- 左：ギャラリーと説明 -->
                 <StackPanel x:Name="LeftColumn" Grid.Column="0" Margin="0,0,20,0">
                     <!--
-                        画像の欄の印（メモ7-①）。画像の欄は改変の画面と共有の部品なので、印は外から重ねる。
+                        画像の欄の印。画像の欄は改変の画面と共有の部品なので、印は外から重ねる。
                         札は大きい絵の左上（枚数の札の下）、線は欄の左の縁
                     -->
                     <Grid x:Name="GalleryAnchor">
@@ -372,7 +372,7 @@
                                                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,38,0,0" />
                     </Grid>
 
-                    <!-- 説明文。欄ごと畳める（ユーザ指示 2026-09-14）。畳んだかどうかは商品を移っても保つ -->
+                    <!-- 説明文。欄ごと畳める（ユーザ指示）。畳んだかどうかは商品を移っても保つ -->
                     <!-- 欄の中の Tab は見た目の上から下の順に手でつなぐ（計画 37。DescriptionTabs） -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,18" PreviewKeyDown="OnDescriptionPreviewKeyDown">
                         <Grid>
@@ -381,7 +381,7 @@
                             <Expander.Header>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="商品説明" FontWeight="Bold" VerticalAlignment="Center" />
-                                    <!-- 見出しごとの印は欄を畳むと隠れるので、欄の見出しにも出す（メモ7-①） -->
+                                    <!-- 見出しごとの印は欄を畳むと隠れるので、欄の見出しにも出す -->
                                     <controls:ContentItemsControl ItemsSource="{Binding DescriptionChange.Marks}" ItemsPanel="{StaticResource ChangeMarksPanel}"
                                                                   VerticalAlignment="Center" Focusable="False" />
                                 </StackPanel>
@@ -393,7 +393,7 @@
                                 対応アバターのURLがh2に並ぶことがあり、そこから直接飛べると早い。
                             -->
                             <!--
-                                見出しの無い商品の説明文。足した行と消えた行を本文の上の帯で示す（メモ13-②・メモ17。消えた行は元の位置に差し込む）。
+                                見出しの無い商品の説明文。足した行と消えた行を本文の上の帯で示す（メモ17。消えた行は元の位置に差し込む）。
                                 見出しのある商品は見出しごとに出す
                             -->
                             <StackPanel x:Name="DescriptionAnchor">
@@ -448,7 +448,7 @@
                                                     </ContextMenu>
                                                 </Button.ContextMenu>
                                                 <!--
-                                                    変わった見出しは、左の線を変化の種類の色にし、札を添える（メモ7-①）。
+                                                    変わった見出しは、左の線を変化の種類の色にし、札を添える。
                                                     見出しごと足された・消えた物は、見出しの行から本文の行と同じ帯（地と左の線）を付ける（メモ17②）
                                                 -->
                                                 <Border BorderThickness="3,0,0,0" Padding="9,0">
@@ -495,7 +495,7 @@
                                                     </Grid>
                                                 </Border>
                                             </Button>
-                                            <!-- 足した行と消えた行は本文の上の帯で示す（メモ13-②・メモ17①。消えた行は元の位置に差し込む） -->
+                                            <!-- 足した行と消えた行は本文の上の帯で示す（メモ17①。消えた行は元の位置に差し込む） -->
                                             <RichTextBox Style="{StaticResource SelectableBody}" Margin="-2,7,0,0"
                                                          controls:SelectableText.MarkedLines="{Binding Lines}"
                                                          controls:SelectableText.Text="{Binding Text}"
@@ -566,15 +566,15 @@
                     <Border Style="{StaticResource Card}" Padding="20,18">
                         <StackPanel>
                             <!--
-                                並びは「商品名（星と一緒）→ ユーザータグ → BOOTHのタグ」（メモ3-③・ユーザ判断 2026-10-02「タグは商品名の下にあるべき」）。
+                                並びは「商品名（星と一緒）→ ユーザータグ → BOOTHのタグ」（ユーザ判断「タグは商品名の下にあるべき」）。
                                 前はタグが枠の先頭で、商品名はその下だった。ショップ・IDは商品名の続きとして名前の直下に残す
                             -->
                             <!--
-                                お気に入りの星は商品名の先頭（ユーザ指示 2026-09-12。以前は右＝U21）。編集画面も同じ位置。
+                                お気に入りの星は商品名の先頭（ユーザ指示。以前は右＝U21）。編集画面も同じ位置。
                                 見た目と説明は検索のカードの星に合わせる
                             -->
                             <!--
-                                商品名が変わったときの印（メモ7-①）。前の名前を赤の帯、今の名前を緑の帯で上下に並べる（メモ17⑥。
+                                商品名が変わったときの印。前の名前を赤の帯、今の名前を緑の帯で上下に並べる（メモ17⑥。
                                 本文の行の帯と同じ「消えた → 足した」の順）。札と、乗せると前の値が出る吹き出しは残す
                             -->
                             <StackPanel x:Name="NameAnchor">
@@ -602,7 +602,7 @@
                                         Command="{Binding ToggleFavoriteCommand}"
                                         AutomationProperties.AutomationId="ItemFavorite"
                                         AutomationProperties.Name="{Binding FavoriteTip}" />
-                                <!-- 商品名を写せるように選べる字にする（ユーザ判断 2026-11-01）。ページ内検索は RichTextBox の字も探す -->
+                                <!-- 商品名を写せるように選べる字にする（ユーザ判断）。ページ内検索は RichTextBox の字も探す -->
                                 <RichTextBox Style="{StaticResource SelectableBody}" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource Text}"
                                              Margin="-2,0,0,0" AutomationProperties.AutomationId="ItemName" AutomationProperties.Name="{Binding Name}"
                                              controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding Name}" />
@@ -618,7 +618,7 @@
                                        TextWrapping="Wrap" Margin="0,6,0,0"
                                        Visibility="{Binding HasUserName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <!-- 作者名からはアプリ内のショップ画面へ。外部BOOTHには飛ばさない -->
-                            <!-- 押して開け、なぞって選べる（ユーザ判断 2026-11-01）。Hyperlink ではなぞれない。前のリンクと同じく Tab で止まる -->
+                            <!-- 押して開け、なぞって選べる（ユーザ判断）。Hyperlink ではなぞれない。前のリンクと同じく Tab で止まる -->
                             <controls:SelectableLink Style="{StaticResource SelectableBody}" Cursor="Hand" FontSize="13" Margin="-2,8,0,0"
                                                      IsTabStop="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
                                                      Foreground="{DynamicResource Accent}"
@@ -640,7 +640,7 @@
                                     <Hyperlink Command="{Binding CopyIdCommand}" controls:MiddleClick.Command="{Binding OpenBoothCommand}" TextDecorations="{x:Null}"
                                                AutomationProperties.AutomationId="ItemIdCopy"
                                                Foreground="{DynamicResource TextMuted}">
-                                        <!-- 「IDを変える」はほとんどしない操作なのでボタンにせず、IDの右クリックに置く（ユーザ指示 2026-11-14）。
+                                        <!-- 「IDを変える」はほとんどしない操作なのでボタンにせず、IDの右クリックに置く（ユーザ指示）。
                                              Hyperlink は Tab で止まり、メニューキー・Shift+F10 でも開く -->
                                         <Hyperlink.ContextMenu>
                                             <ContextMenu>
@@ -671,7 +671,7 @@
                             </Border>
 
                             <!--
-                                BOOTHで見つからなくなった商品（ユーザ判断 2026-10-06）。作者が消して新しいIDで出し直したことがあるので、
+                                BOOTHで見つからなくなった商品（ユーザ判断）。作者が消して新しいIDで出し直したことがあるので、
                                 探す道を添える。押すと「IDを変える」の窓を開き、自動検索を始める。仮IDの商品には出さない
                             -->
                             <Border Background="{DynamicResource WarnSoft}" BorderBrush="{DynamicResource WarnBorder}"
@@ -692,7 +692,7 @@
 
                             <!--
                                 ユーザータグ。自分で付けたタグを先に置き、BOOTHのタグをすぐ下に続ける（同じ「タグ」なのに離れていると見比べられない）。
-                                小分類まで全部出し、BOOTHのタグと同じ三角で畳める（メモ3-③・ユーザ判断 2026-10-02。既定は開く）。
+                                小分類まで全部出し、BOOTHのタグと同じ三角で畳める（ユーザ判断。既定は開く）。
                                 開け閉めは BOOTH のタグと同じく、商品を移っても保つ
                             -->
                             <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsUserTagsExpanded, Mode=TwoWay}"
@@ -726,7 +726,7 @@
                             </Expander>
 
                             <!--
-                                BOOTHのタグは畳める（ユーザ指示 2026-09-12：数百ある商品がある）。
+                                BOOTHのタグは畳める（ユーザ指示：数百ある商品がある）。
                                 畳んだかどうかは編集画面と共通で、商品を移っても保つ。件数は見出しに出す
                             -->
                             <Expander Style="{StaticResource TriangleExpander}" Margin="0,14,0,0" IsExpanded="{Binding IsBoothTagsExpanded, Mode=TwoWay}"
@@ -735,7 +735,7 @@
                                     <TextBlock Style="{StaticResource SectionLabel}"><Run Text="BOOTHのタグ" /><Run Text="{Binding BoothTagsCountText, Mode=OneWay}" /></TextBlock>
                                 </Expander.Header>
                                 <!--
-                                    畳んでいる間は作らず、多い商品は最初の一部と「残り n 件を表示」だけ（ユーザ判断 2026-09-12・開くのが遅かった）。
+                                    畳んでいる間は作らず、多い商品は最初の一部と「残り n 件を表示」だけ（ユーザ判断・開くのが遅かった）。
                                     札と切り替えの見た目は App.xaml（型で選ぶ）。作った札は隠すだけで捨てない
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding TagTiles}" Margin="0,8,0,0">
@@ -751,14 +751,14 @@
                     <controls:DeferredSection>
                         <Border x:Name="VariationsAnchor" Style="{StaticResource Card}" Margin="0,14,0,0">
                             <StackPanel>
-                                <!-- 畳める（ユーザ判断 2026-09-27）。件数は畳んでも見出しに出す。見出しの帯のどこを押しても開閉する（ユーザ判断 2026-12-11・P4。地が無いと空いた所が押せない） -->
+                                <!-- 畳める（ユーザ判断）。件数は畳んでも見出しに出す。見出しの帯のどこを押しても開閉する（ユーザ判断。地が無いと空いた所が押せない） -->
                                 <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="18,11"
                                         Background="Transparent" controls:HeaderClickToggle.IsEnabled="True">
-                                    <!-- 価格・バリエーションの数が変わったときの印（メモ7-①）。値段が出ているのはこの欄の行だけなので、価格もここ -->
+                                    <!-- 価格・バリエーションの数が変わったときの印。値段が出ているのはこの欄の行だけなので、価格もここ -->
                                     <Border Style="{StaticResource ChangeEdge}" Tag="{Binding VariationsChange}">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <!-- 丸い三角の型（TagToggle）は管理の画面の行の中では止まらない物なので、ここで止まるようにする（点検 2026-10-01） -->
+                                            <!-- 丸い三角の型（TagToggle）は管理の画面の行の中では止まらない物なので、ここで止まるようにする -->
                                             <ToggleButton Style="{StaticResource TagToggle}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                           Focusable="True" FocusVisualStyle="{StaticResource ChipFocusVisual}"
                                                           IsChecked="{Binding IsVariationsExpanded, Mode=TwoWay}"
@@ -774,13 +774,13 @@
                                     </Grid>
                                     </Border>
                                 </Border>
-                                <!-- 行は見えている分だけ先に作り、残りは後から足す（ProgressiveItems。1行に選べる文字の箱があり、多い商品で重い・ユーザ指示 2026-11-07） -->
+                                <!-- 行は見えている分だけ先に作り、残りは後から足す（ProgressiveItems。1行に選べる文字の箱があり、多い商品で重い・ユーザ指示） -->
                                 <controls:ContentItemsControl controls:ProgressiveItems.Source="{Binding Variations}"
                                               Visibility="{Binding IsVariationsExpanded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                     <ItemsControl.ItemTemplate>
                                         <!--
                                             BOOTH の更新で足された・消えたバリエーションは、行に本文の行と同じ帯（地と左の線）を付ける（メモ17⑥）。
-                                            消えたバリエーションは元の位置に行として残す（ユーザ判断 2026-10-03）
+                                            消えたバリエーションは元の位置に行として残す（ユーザ判断）
                                         -->
                                         <DataTemplate DataType="{x:Type vm:VariationRow}">
                                             <Border x:Name="Row" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1" ToolTip="{Binding BandTip}"
@@ -840,7 +840,7 @@
                                                     <Setter TargetName="Row" Property="ToolTipService.IsEnabled" Value="True" />
                                                     <Setter TargetName="Edge" Property="Fill" Value="{DynamicResource Bad}" />
                                                 </DataTrigger>
-                                                <!-- 値段の変わった行（メモ27-⑤）。色は見出しの札「価格変更」・変わった欄と同じ橙（ユーザ判断 2026-10-04。前は青） -->
+                                                <!-- 値段の変わった行。色は見出しの札「価格変更」・変わった欄と同じ橙（ユーザ判断。前は青） -->
                                                 <DataTrigger Binding="{Binding Band}" Value="{x:Static vm:ChangeTone.Price}">
                                                     <Setter TargetName="Row" Property="Background" Value="{DynamicResource ChangedBand}" />
                                                     <Setter TargetName="Row" Property="ToolTipService.IsEnabled" Value="True" />
@@ -921,14 +921,14 @@
                         <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18,16">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,8">
-                                    <!-- 押さずに残る欄なので、保存できたかを出す（I10） -->
+                                    <!-- 押さずに残る欄なので、保存できたかを出す -->
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding MemoSaveText}" Style="{StaticResource Caption}"
                                                VerticalAlignment="Center"
                                                Visibility="{Binding HasMemoSaveText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                     <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" />
                                 </DockPanel>
     
-                                <!-- ここで書ける。押さなくても残る（I9。ほかのメモと同じ作法） -->
+                                <!-- ここで書ける。押さなくても残る（ほかのメモと同じ作法） -->
                                 <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.AutomationId="ItemMemo" AutomationProperties.Name="メモ"
                                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="240"
@@ -1059,7 +1059,7 @@
                                         <TextBlock Text="アバター検出" Style="{StaticResource SectionLabel}" />
                                         <TextBlock Text="{Binding AvatarsDetectedText}" Style="{StaticResource Mono}" Margin="0,3,0,0" />
                                     </StackPanel>
-                                    <!-- 販売終了・販売再開の印（メモ7-①）。線は左の余白に置くので、印が付いても並びは動かない -->
+                                    <!-- 販売終了・販売再開の印。線は左の余白に置くので、印が付いても並びは動かない -->
                                     <Border x:Name="SaleAnchor" Style="{StaticResource ChangeEdge}" Tag="{Binding SaleChange}" Margin="-12,0,28,10">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
@@ -1073,8 +1073,8 @@
                                     <StackPanel Margin="0,0,28,10">
                                         <TextBlock Text="非表示" Style="{StaticResource SectionLabel}" />
                                         <!--
-                                            状態の横で切り替える（ユーザ判断 2026-09-27・動線の洗い出し C5）。前は戻すのに設定の一覧まで行く必要があった。
-                                            状態の文字と2つのボタンは分かりにくかったので、隣の「更新通知」と同じチェック1つにした（ユーザ判断 2026-09-28）。
+                                            状態の横で切り替える（ユーザ判断・動線の洗い出し C5）。前は戻すのに設定の一覧まで行く必要があった。
+                                            状態の文字と2つのボタンは分かりにくかったので、隣の「更新通知」と同じチェック1つにした（ユーザ判断）。
                                             一方向に結ぶのは、書き込みを持ち主を宣言する道（ToggleHiddenCommand）だけに通すため。
                                             押した瞬間はチェックだけが先に動き、保存し終えたら IsHidden の知らせで今の値に合わせ直す
                                         -->
@@ -1087,7 +1087,7 @@
                                     <StackPanel Margin="0,0,28,10">
                                         <TextBlock Text="更新通知" Style="{StaticResource SectionLabel}" />
                                         <!--
-                                            押して切り替える（ユーザ判断 2026-10-04・メモ27-④）。前は見せるだけで押せなかった。
+                                            押して切り替える（ユーザ判断）。前は見せるだけで押せなかった。
                                             結び方は隣の「非表示」と同じ（一方向に結び、書き込みは命令を通し、保存し終えたら今の値に合わせ直す）
                                         -->
                                         <CheckBox IsChecked="{Binding NotifyOnUpdate, Mode=OneWay}" Command="{Binding ToggleNotifyCommand}" Margin="0,4,0,0"
@@ -1095,7 +1095,7 @@
                                                   AutomationProperties.AutomationId="ItemNotifyOnUpdate" AutomationProperties.Name="更新通知" />
                                     </StackPanel>
                                     <!--
-                                        アバターとして登録する（ユーザ判断 2026-10-07）。作者がカテゴリを3Dキャラクターにしていないアバターは、
+                                        アバターとして登録する（ユーザ判断）。作者がカテゴリを3Dキャラクターにしていないアバターは、
                                         登録簿に載らず扱いを変える場所が無かった。押した時にすぐ登録簿へ書く（商品ページと編集ページで同じ部品）
                                     -->
                                     <StackPanel Margin="0,0,0,10">
@@ -1105,7 +1105,7 @@
                                 </WrapPanel>
 
                                 <!--
-                                    変換扱い（docs/spec/conversion.md「画面」・ユーザ判断 2026-11-09）。プロファイルのファイルを持つ商品だけに出す。
+                                    変換扱い（docs/spec/conversion.md「画面」・ユーザ判断）。プロファイルのファイルを持つ商品だけに出す。
                                     3択とつなぎ先の行が「アバター」の欄の横幅に入らないので、並びの下に置く（仕様は「隣か下」）。
                                     中身はアバターの管理の「変換」と同じ部品
                                 -->
@@ -1133,7 +1133,7 @@
         <views:ItemCompactBar x:Name="CompactBar" Page="{Binding}" ItemName="{Binding Name}" ShopName="{Binding ShopName}"
                               ShopCommand="{Binding OpenShopCommand}" ShopBoothCommand="{Binding OpenShopInBoothCommand}" IdPrefix="Item">
             <!--
-                流した後も上の2本の帯に届く印（ユーザ判断 2026-11-20）。帯は本文と一緒に流れ去るので、帯がある間だけ印を出し、
+                流した後も上の2本の帯に届く印（ユーザ判断）。帯は本文と一緒に流れ去るので、帯がある間だけ印を出し、
                 押すと見出しのすぐ下に帯と同じ中身を開く。開け閉めは ItemView.xaml.cs（OnBarMarkChecked）で、印と小窓は Tag で組にする（見出しの部品の中なので x:Name を付けられない）。並びは帯と同じ上から順
             -->
             <views:ItemCompactBar.Trailing>

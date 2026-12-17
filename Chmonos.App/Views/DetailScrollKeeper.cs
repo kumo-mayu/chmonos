@@ -6,7 +6,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Views;
 
 /// <summary>
-/// アバターの管理の右の詳細（1枚の ScrollViewer）を、戻る・進むで来たときに離れたときの位置へ戻す（U4・ユーザ判断 2026-12-01）。
+/// アバターの管理の右の詳細（1枚の ScrollViewer）を、戻る・進むで来たときに離れたときの位置へ戻す（ユーザ判断）。
 /// 一覧ではないので <see cref="ListAnchorKeeper"/> は使えない（行の鍵が無い）。商品ページと同じく px の位置を預かる。
 /// </summary>
 /// <remarks>

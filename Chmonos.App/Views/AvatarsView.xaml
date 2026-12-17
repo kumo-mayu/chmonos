@@ -14,7 +14,7 @@
     </UserControl.InputBindings>
     <UserControl.Resources>
       <ResourceDictionary>
-        <!-- 一覧の行の右クリックは、カードと同じメニュー（ユーザ指示 2026-09-20・M2） -->
+        <!-- 一覧の行の右クリックは、カードと同じメニュー（ユーザ指示） -->
         <ResourceDictionary.MergedDictionaries>
             <views:ItemCardResources />
             <!-- 繋がったボタン（タグ・属性の管理と同じ部品・M4） -->
@@ -46,7 +46,7 @@
             </Style.Triggers>
         </Style>
         <!--
-            共通素体の一覧の行の右クリック（メモ9-⑦ 2026-10-02）。右の欄の「削除」と同じ道で、同じ確認の窓
+            共通素体の一覧の行の右クリック。右の欄の「削除」と同じ道で、同じ確認の窓
             （何件が書き換わるかと、元に戻せないこと）を出してから消す。開くのは一度に1つなので、1つを全行で使い回す
         -->
         <ContextMenu x:Key="AvatarBaseRowMenu">
@@ -54,7 +54,7 @@
                       ToolTip="この共通素体を削除します。元に戻せません。" />
         </ContextMenu>
         <!--
-            素体の詳細の「この素体を使っているアバター」の行の右クリック（メモ46）。名前から推した仲間も外せる（印を立てる）ので、
+            素体の詳細の「この素体を使っているアバター」の行の右クリック。名前から推した仲間も外せる（印を立てる）ので、
             どの行でも押せる。メニューは画面の木の外にあるので、画面の命令は行の Tag（画面の DataContext）から引く
         -->
         <ContextMenu x:Key="AvatarBaseMemberMenu">
@@ -70,7 +70,7 @@
             <Setter Property="AutomationProperties.AutomationId" Value="AvatarBaseRow" />
         </Style>
         <!--
-            「変換」の追加した組の行と、元のまとまりの見出しの右クリック：元・先のアバター・共通素体へ移る（ユーザ判断 2026-11-20
+            「変換」の追加した組の行と、元のまとまりの見出しの右クリック：元・先のアバター・共通素体へ移る（ユーザ判断
             「共通素体から共通素体のページに飛べた方が良い」）。行を押すと組を選び、見出しを押すと畳むので、移る口は右クリックに置く。
             右の組の欄の元・先の名前と同じ移り方で、登録簿・素体の一覧に無い物は押せない
         -->
@@ -91,7 +91,7 @@
             <Setter Property="AutomationProperties.AutomationId" Value="AvatarsConversionPairRow" />
             <Style.Triggers>
                 <!--
-                    元のまとまりの見出し（ユーザ判断 2026-11-20・④）。選ぶ行にしないので、行の入れ物は止まらず、地も選んだ色も持たない。
+                    元のまとまりの見出し（ユーザ判断）。選ぶ行にしないので、行の入れ物は止まらず、地も選んだ色も持たない。
                     押す・止まるのは中の三角（見出し全体）だけ。名前と ID は三角が持つ
                 -->
                 <DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
@@ -112,8 +112,8 @@
         <!-- 組の右の欄の元・先。押せる（移れる）時はリンクの色、登録簿から消えた物は普通の字で押せない -->
         <!--
             変換の組の端の頭の絵。アバターの行・共通素体の行と同じ升（絵が無ければ頭の字）で、一辺は一覧の右下のスライダーに結ぶ。
-            左の組の一覧と右の組の欄で同じ物を出す（2026-11-20・ユーザ「変換画面の右側ビューにもアイコンを出しましょう。」）
-            乗せると大きな絵を出す（ユーザ判断 2026-11-20・①。吹き出しの形は App.xaml の HoverImageTip）
+            左の組の一覧と右の組の欄で同じ物を出す（ユーザ「変換画面の右側ビューにもアイコンを出しましょう。」）
+            乗せると大きな絵を出す（ユーザ判断。吹き出しの形は App.xaml の HoverImageTip）
         -->
         <DataTemplate DataType="{x:Type vm:ConversionEndIcon}">
             <Border CornerRadius="8" VerticalAlignment="Center"
@@ -148,9 +148,9 @@
                 </Grid.ColumnDefinitions>
 
                 <!--
-                    頭に絵を出す（U18）。まだ取れていないアバターは頭文字のまま。
-                    一辺は一覧の右下のスライダー（全画面で共有）に結ぶ。決め打ちの 30 だと、つまみを動かしてもこの一覧だけ変わらなかった（2026-11-18 のメモ）
-                    乗せると大きな絵を出す（ユーザ判断 2026-11-20・①）
+                    頭に絵を出す。まだ取れていないアバターは頭文字のまま。
+                    一辺は一覧の右下のスライダー（全画面で共有）に結ぶ。決め打ちの 30 だと、つまみを動かしてもこの一覧だけ変わらなかった
+                    乗せると大きな絵を出す（ユーザ判断）
                 -->
                 <Border Grid.Column="0" CornerRadius="8" Margin="0,0,10,0" VerticalAlignment="Center"
                         ToolTip="{DynamicResource HoverImageTip}" ToolTipService.IsEnabled="{Binding HasHoverImage, FallbackValue=False}" ToolTipService.InitialShowDelay="300"
@@ -187,18 +187,18 @@
         </DataTemplate>
 
         <!--
-            一覧の1件のカードの見た目。リスト（詰まった行・AvatarRow）とカード（検索と同じ）を選べる（ユーザ指示 2026-09-20・M4）。
-            **見せ分けは一覧に渡す型そのものを替える**（下の一覧の Style。メモ9-① 2026-10-02）。前は1つの型にリストとカードの両方を持ち、
+            一覧の1件のカードの見た目。リスト（詰まった行・AvatarRow）とカード（検索と同じ）を選べる（ユーザ指示）。
+            **見せ分けは一覧に渡す型そのものを替える**。前は1つの型にリストとカードの両方を持ち、
             先祖の画面をたどって片方を隠していた。使い回した行や、まだ画面の木に付いていない行では先祖をたどれず、
             リストにしてもカードの出たままの行が混ざった。型を替えると一覧は行を全部作り直すので、前の見せ方の行は残らない。
 
-            カードでも、リストに出ている情報を落とさない（ユーザ指摘 2026-09-20）。
+            カードでも、リストに出ている情報を落とさない（ユーザ指摘）。
             対応数は右上の札に、素体名はその札のツールチップに（素体名は長く、カードの幅に収まらない）。
             「アバターとして扱わない」印は、リストと同じ薄さで示す
         -->
         <DataTemplate x:Key="AvatarCard" DataType="{x:Type vm:AvatarRowViewModel}">
             <Grid HorizontalAlignment="Left" Opacity="{Binding IsExcluded, Converter={x:Static vm:ExcludedOpacityConverter.Instance}}">
-                <!-- 持っていない物の札（下）は左に付くので、ContentControl も左に付ける。そのままだと伸びてカードが中央に寄った（メモ69） -->
+                <!-- 持っていない物の札（下）は左に付くので、ContentControl も左に付ける。そのままだと伸びてカードが中央に寄った -->
                 <ContentControl Content="{Binding Card}" ContentTemplate="{StaticResource ItemCardTemplate}" Focusable="False"
                                 HorizontalAlignment="Left" VerticalAlignment="Top"
                                 Visibility="{Binding HasCard, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -220,7 +220,7 @@
                             <TextBlock Text="{Binding InferredBaseText}" Style="{StaticResource Caption}" Margin="0,4,0,0"
                                        Foreground="{DynamicResource TextFaint}" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasInferredBase, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            <!-- 検索が商品を読み終えるまでは添えない。持っているアバターまで手元に無いと言っていた（2026-10-02） -->
+                            <!-- 検索が商品を読み終えるまでは添えない。持っているアバターまで手元に無いと言っていた -->
                             <TextBlock Text="この名前の商品は手元にありません" Style="{StaticResource Caption}" Margin="0,6,0,0"
                                        Foreground="{DynamicResource TextFaint}" TextWrapping="Wrap"
                                        Visibility="{Binding ShowsMissingNote, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -242,7 +242,7 @@
             </Grid>
         </DataTemplate>
 
-        <!-- 改変の行の見た目は改変の画面と同じ（ユーザ指示 2026-09-17：アバターの管理の改変を改変の画面のアバターの項目に揃える） -->
+        <!-- 改変の行の見た目は改変の画面と同じ（ユーザ指示：アバターの管理の改変を改変の画面のアバターの項目に揃える） -->
 
         <!-- 名前の欄の確定。窓の確定と同じ色で、横の「キャンセル」と同じ高さにする -->
         <Style x:Key="InlinePrimaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
@@ -257,7 +257,7 @@
                 <Grid>
                     <DockPanel SizeChanged="BaseCardBody_SizeChanged">
                     <!--
-                        素体の画像（ユーザ判断 2026-11-20・152 の案A）。付けた画像 → 素体の商品の1枚目 → 頭の字。
+                        素体の画像（ユーザ判断）。付けた画像 → 素体の商品の1枚目 → 頭の字。
                         付ける・外すは絵のすぐ下に置く（ほかの欄と同じく、触る物のそばに操作を置く）。「外す」は付けた画像があるときだけ。
                         絵の分（132）だけ右が狭くなり、窓の幅 900 では名前が「削除」の下に潜り、欄が切れた。狭いときは絵を上に置き（BaseCardBody_SizeChanged）、右の行も折り返す（WrapPanel）。
                         名前の行の右の 56 は「削除」の幅
@@ -285,7 +285,7 @@
                     </StackPanel>
                     <StackPanel>
                         <!--
-                            名前は普段は文字で出し、「名前を変更」で欄にする（ユーザ判断 2026-09-29。アバターの名前と同じ形）。
+                            名前は普段は文字で出し、「名前を変更」で欄にする（ユーザ判断。アバターの名前と同じ形）。
                             枠の無い欄を常に出していたら、名前を変えられることが分からなかった。
                             言い方と作法はタグの管理の「名前を変更」の窓に揃える：Enter で確定・Esc で取り消し
                         -->
@@ -322,7 +322,7 @@
                             <TextBlock Text="{Binding ItemText}" Style="{StaticResource Caption}" Margin="0,0,14,0" />
                             <TextBlock Text="{Binding ItemIdText}" Style="{StaticResource Caption}" Margin="0,0,14,0" />
                         </WrapPanel>
-                        <!-- 素体そのものの商品の候補。自動では結ばず、押したら結ぶ（ユーザ指摘 2026-09-17：素体単体の配布を検知できていなかった） -->
+                        <!-- 素体そのものの商品の候補。自動では結ばず、押したら結ぶ（ユーザ指摘：素体単体の配布を検知できていなかった） -->
                         <StackPanel Margin="0,10,0,0"
                                     Visibility="{Binding ShowsItemCandidates, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <TextBlock Text="素体の名前を含む商品" Style="{StaticResource Caption}" Margin="0,0,0,4" />
@@ -343,12 +343,12 @@
                             結ぶと素体のページへ行けるようになり、所有の判定にも使える。
                         -->
                         <WrapPanel Margin="0,12,0,0">
-                            <!-- 空のままだと何を入れる欄か分からないので、内側に案内を出す（ユーザ指示 2026-09-17） -->
+                            <!-- 空のままだと何を入れる欄か分からないので、内側に案内を出す（ユーザ指示） -->
                             <Grid Width="230" VerticalAlignment="Center" Margin="0,0,8,4">
                                 <TextBox AutomationProperties.AutomationId="AvatarBaseItemId" AutomationProperties.Name="素体の商品のIDかURL" Padding="7,4"
                                          Text="{Binding ItemIdInput, UpdateSourceTrigger=PropertyChanged}"
                                          ToolTip="商品IDかURLを入れます。空にすると紐付けが外れます。">
-                                    <!-- Enter で決められるように揃える（I12） -->
+                                    <!-- Enter で決められるように揃える -->
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Enter" Command="{Binding SetItemIdCommand}" />
                                     </TextBox.InputBindings>
@@ -360,7 +360,7 @@
                                     VerticalAlignment="Center" Command="{Binding SetItemIdCommand}" />
                         </WrapPanel>
                         <TextBlock DataContext="{Binding ItemIdNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0" />
-                        <!-- 説明が無く何のことか分からず、実例も無いので隠す（ユーザ判断 2026-09-17）。仕組み（inferClothing）は残す -->
+                        <!-- 説明が無く何のことか分からず、実例も無いので隠す（ユーザ判断）。仕組み（inferClothing）は残す -->
                         <CheckBox Content="衣装の互換を広げる" IsChecked="{Binding InferClothing, Mode=OneWay}" Visibility="Collapsed"
                                   Command="{Binding ToggleInferCommand}" Margin="0,12,0,0"
                                   Foreground="{DynamicResource Text}"
@@ -369,7 +369,7 @@
                     </DockPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                        <!-- 取り返しがつかないので、そうと分かる顔にする（V4） -->
+                        <!-- 取り返しがつかないので、そうと分かる顔にする -->
                         <Button AutomationProperties.AutomationId="AvatarBaseDelete" AutomationProperties.Name="この共通素体を削除" Content="削除" Style="{StaticResource DangerButton}"
                                 ToolTip="この共通素体を削除します。元に戻せません。"
                                 Command="{Binding DeleteCommand}" />
@@ -385,7 +385,7 @@
         <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
             <!--
                 左は残りの幅だけを使い、説明は入り切らなければ「…」で切る。横の StackPanel だと幅を測らずに伸び、
-                幅900で説明が右の「対応アバターを検出する」の下に潜っていた（2026-11-20。統計の見出しと同じ省き方）
+                幅900で説明が右の「対応アバターを検出する」の下に潜っていた
             -->
             <Grid Margin="20,0">
                 <Grid.ColumnDefinitions>
@@ -393,7 +393,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <DockPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                    <!-- 戻る（U23）。商品ページの札から来たときに、元の商品へ戻れるように -->
+                    <!-- 戻る。商品ページの札から来たときに、元の商品へ戻れるように -->
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left"
                                 Visibility="{Binding CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Style="{StaticResource BorderlessButton}" Content="{Binding BackText}" Command="{Binding BackCommand}" />
@@ -407,7 +407,7 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <!--
-                        普通のボタンの見た目にする（2026-11-18 のメモ・ユーザ判断）。検出は取り込み・未確定の登録・起動時の間隔で自動で走るので、
+                        普通のボタンの見た目にする（のメモ・ユーザ判断）。検出は取り込み・未確定の登録・起動時の間隔で自動で走るので、
                         この画面の主の操作ではない。青にすると押すべき物に見える
                     -->
                     <Button Content="{Binding DetectButtonText}"
@@ -419,7 +419,7 @@
 
         <!--
             検出の途中経過と結果、素体を削除した結果（画面全体の状態と、押した所ごと消える操作の結果）。上の段の右に出していたときは
-            幅520で「…」に切れ、検出の結果の長い文が読めなかった（2026-10-03 のユーザ判断：切らずに折り返して全部見せる）。
+            幅520で「…」に切れ、検出の結果の長い文が読めなかった（切らずに折り返して全部見せる）。
             出ていない間は場所を取らない。出るのは検出を押したときなど、人が押した直後の1回だけ
         -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
@@ -443,13 +443,13 @@
                     <ColumnDefinition Width="*" MinWidth="360" />
                 </Grid.ColumnDefinitions>
 
-                <!-- 左の一覧の幅を変える境目（ユーザ判断 2026-09-14） -->
+                <!-- 左の一覧の幅を変える境目（ユーザ判断） -->
                 <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                        ResetCommand="{Binding ListPane.ResetCommand}"
                                        Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 <!--
-                    左の一覧を畳む・広げるつまみ（open.md 51。検索の絞り込みと同じ）。畳んでいる間は境目を出さない。
-                    帯の名前は今の見方の名前（アバター・共通素体・変換。2026-11-20：決め打ちの「アバター」だと、共通素体・変換を見ていても「アバター」と出ていた）
+                    左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。畳んでいる間は境目を出さない。
+                    帯の名前は今の見方の名前（アバター・共通素体・変換。決め打ちの「アバター」だと、共通素体・変換を見ていても「アバター」と出ていた）
                 -->
                 <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="{Binding ListPaneLabel}" AutomationKey="AvatarsToggleList" />
 
@@ -459,9 +459,9 @@
                         Visibility="{Binding ListPane.IsCollapsed, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
                     <DockPanel>
                         <!--
-                            見る物の切り替え（U16）。以前は共通素体の管理がどのアバターの詳細の下にも付いて回り、
+                            見る物の切り替え。以前は共通素体の管理がどのアバターの詳細の下にも付いて回り、
                             今どちらの話をしているのかが分からなかった。
-                            ほかの画面と同じつながったボタンにする（ユーザ判断 2026-12-11・A2。前は独立したボタン3つで、幅900では折り返していた）。
+                            ほかの画面と同じつながったボタンにする（ユーザ判断。前は独立したボタン3つで、幅900では折り返していた）。
                             折り返すと3つが1つの切り替えに見えないので、狭い時は最後の列を縮めて字を「…」で切る。
                             右の余白はつまみ（列の内へ 13 はみ出す）の分と間
                         -->
@@ -483,7 +483,7 @@
                                                          ToolTip="複数のアバターが使っている共通の体（素体）を見て、名前や配布商品を設定します。">
                                 <TextBlock Text="{Binding BaseModeText}" TextTrimming="CharacterEllipsis" />
                             </controls:CommandRadioButton>
-                            <!-- 変換ツールのプロファイルの変換扱いを、未確定のように順に決める（docs/spec/conversion.md・ユーザ判断 2026-11-06）。数は決めていない商品（A2） -->
+                            <!-- 変換ツールのプロファイルの変換扱いを、未確定のように順に決める（docs/spec/conversion.md・ユーザ判断）。数は決めていない商品 -->
                             <controls:CommandRadioButton Grid.Column="2" GroupName="AvatarsMode" Style="{StaticResource SegmentLast}" HorizontalAlignment="Left"
                                                          Command="{Binding ShowConversionModeCommand}" IsChecked="{Binding IsConversionMode, Mode=OneWay}"
                                                          AutomationProperties.AutomationId="AvatarsConversionMode" AutomationProperties.Name="{Binding ConversionModeText}"
@@ -493,9 +493,9 @@
                         </Grid>
 
                         <!--
-                            追加した組を探す欄（2026-11-20・ユーザ「元と先、両方を指定できる形の文字列(他のアバター検索UIと同じ形)検索」）。
+                            追加した組を探す欄（ユーザ「元と先、両方を指定できる形の文字列(他のアバター検索UIと同じ形)検索」）。
                             欄の見た目・案内の文・当てる語は「アバター」の見方の探す欄と同じ（共通素体は名前）。探す所は、つながったボタンで両方・元・先（既定は両方）。
-                            追加した組と、下のプロファイルの商品の一覧の両方を絞る（ユーザ判断 2026-11-20・②）。商品は、つなぎ先を向きで元（逆方向）と先（順方向）に分けて当て、
+                            追加した組と、下のプロファイルの商品の一覧の両方を絞る（ユーザ判断）。商品は、つなぎ先を向きで元（逆方向）と先（順方向）に分けて当て、
                             商品名は「両方」の時だけ当てる（ConversionItemSearch）
                         -->
                         <StackPanel DockPanel.Dock="Top" Margin="14,12,14,0" DataContext="{Binding ConversionPairs}"
@@ -504,10 +504,10 @@
                                 <TextBox x:Name="ConversionPairSearchBox" controls:ScreenSearchBox.IsTarget="True" Padding="8,6,30,6" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged, Delay=200}"
                                          AutomationProperties.Name="名前・ID・呼び方で探す" AutomationProperties.AutomationId="AvatarsConversionPairSearch"
                                          ToolTip="追加した組とプロファイルの商品を、名前・ID・呼び方で絞り込みます。" />
-                                <!-- 案内は欄そのものの字で出し分ける。Query は打ってから 200ms 遅れて入るので、それで決めると打った字と重なった（ユーザ判断 2026-11-20・①） -->
+                                <!-- 案内は欄そのものの字で出し分ける。Query は打ってから 200ms 遅れて入るので、それで決めると打った字と重なった（ユーザ判断） -->
                                 <TextBlock Text="名前・ID・呼び方で探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                            Visibility="{Binding Text.IsEmpty, ElementName=ConversionPairSearchBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                                <!-- 打った文字を消す ×（どの検索欄にも付ける。§4） -->
                                 <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
                                         controls:ClearTextButton.Target="{Binding ElementName=ConversionPairSearchBox}"
                                         ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
@@ -534,8 +534,8 @@
                         </StackPanel>
 
                         <!--
-                            変換の左の切り替え（ユーザ判断 2026-12-11・A2）：プロファイルの商品と追加した組を分けて見る。作法は設定のカテゴリ一覧・統計のタブと同じ横並びの一覧で、
-                            選んだタブはアプリを閉じるまで覚える。プロファイルの中は 2026-11-09 の群分け（決めていない→途中→決めた→扱わない）のまま。探す欄は両方に効く
+                            変換の左の切り替え（ユーザ判断）：プロファイルの商品と追加した組を分けて見る。作法は設定のカテゴリ一覧・統計のタブと同じ横並びの一覧で、
+                            選んだタブはアプリを閉じるまで覚える。プロファイルの中は群分け（決めていない→途中→決めた→扱わない）のまま。探す欄は両方に効く
                         -->
                         <StackPanel DockPanel.Dock="Top" Margin="14,10,14,0"
                                     Visibility="{Binding IsConversionMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -586,7 +586,7 @@
                                     </Button.Content>
                                 </Button>
                             <!--
-                                組を追加：一覧の中には埋め込まず、上の「＋ 組を追加」で開く（ユーザ判断 2026-12-11・A2）。元と先を候補付きの欄で選び（左の欄は狭いので縦に積む）、「追加」を押した時だけ足す（ユーザ判断 2026-11-20）。
+                                組を追加：一覧の中には埋め込まず、上の「＋ 組を追加」で開く（ユーザ判断）。元と先を候補付きの欄で選び（左の欄は狭いので縦に積む）、「追加」を押した時だけ足す（ユーザ判断）。
                                 候補を決めても足さないので、欄に CommitCommand を付けない。Enter は「追加」と同じ（候補が出ている間の Enter は候補を決めるだけ）
                             -->
                             <StackPanel Margin="0,8,0,0" AutomationProperties.AutomationId="AvatarsConversionPairAddArea"
@@ -616,7 +616,7 @@
                         </StackPanel>
 
                         <!--
-                            まとめて確認済みにして書けなかった時の1行。ボタンはプロファイルの商品の群の見出しにある（ユーザ判断 2026-11-20・④）。
+                            まとめて確認済みにして書けなかった時の1行。ボタンはプロファイルの商品の群の見出しにある（ユーザ判断）。
                             見出しは書いた後に作り直されるので、知らせは一覧の上に残す
                         -->
                         <StackPanel DockPanel.Dock="Top" Margin="14,4,14,0"
@@ -625,7 +625,7 @@
                         </StackPanel>
 
 
-                        <!-- 一覧をカードで見るかリストで見るか（ユーザ指示 2026-09-20・M4） -->
+                        <!-- 一覧をカードで見るかリストで見るか（ユーザ指示） -->
                         <!-- 商品の一覧と同じ部品。リストに列の見出しは無い -->
                         <ContentControl DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="14,4,14,0"
                                         Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False"
@@ -639,11 +639,11 @@
                                      ToolTip="アバター名・商品ID・BOOTHでの正式名・呼び方で絞り込みます。" />
                             <!--
                                 空欄のままだと何を入れる欄か分からないので、内側に案内を出す。
-                                出し分けは欄そのものの字で（Query は 200ms 遅れて入るので、それで決めると打った字と重なった。ユーザ判断 2026-11-20・①）
+                                出し分けは欄そのものの字で（Query は 200ms 遅れて入るので、それで決めると打った字と重なった。ユーザ判断）
                             -->
                             <TextBlock Text="名前・ID・呼び方で探す" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                        Visibility="{Binding Text.IsEmpty, ElementName=AvatarSearchBox, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                            <!-- 打った文字を消す ×（どの検索欄にも付ける。Gemini の画面のレビュー §4） -->
+                            <!-- 打った文字を消す ×（どの検索欄にも付ける。§4） -->
                             <Button HorizontalAlignment="Right" Margin="0,0,5,0" Style="{StaticResource ClearFieldButton}"
                                     controls:ClearTextButton.Target="{Binding ElementName=AvatarSearchBox}"
                                     ToolTip="打った文字を消す" AutomationProperties.Name="打った文字を消す"
@@ -651,11 +651,11 @@
                         </Grid>
 
                         <!--
-                            共通素体を探して足す欄（ユーザ判断 2026-11-20・⑤。前は探す欄と足す欄が縦に2本あった）。タグの管理の小分類の欄と同じく1本にし、右に「追加」。
+                            共通素体を探して足す欄（ユーザ判断。前は探す欄と足す欄が縦に2本あった）。タグの管理の小分類の欄と同じく1本にし、右に「追加」。
                             打つと一覧を絞る（素体の名前か、素体に入ったアバターの名前・ID・正式名・呼び方。アバターで当たった行には何で当たったかを添える）。
                             候補は素体に入ったアバターの名前で、探すための物（素体の名前は候補にしない。新しく名付ける欄に今ある名前を並べると重複を誘う・ui-input.md）。
                             Enter：アバターの候補ならその名前で絞り、ほかの語は足さない（同じ名前の素体があれば選んで「既にあります」）。
-                            足すのは「追加」か Ctrl+Enter で、候補が開いていても打った語を足す（ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた）。
+                            足すのは「追加」か Ctrl+Enter で、候補が開いていても打った語を足す（ユーザ判断：探すつもりの Enter で足されていた）。
                             打ってすぐの Enter・Ctrl+Enter・「追加」は、結び付けの待ち（Delay=200）を先に流し込む（AvatarsView.xaml.cs。SearchAddBox と同じ）
                         -->
                         <DockPanel DockPanel.Dock="Top" Margin="14,12,14,0"
@@ -679,7 +679,7 @@
                                    AutomationProperties.AutomationId="AvatarBaseAddNote"
                                    Visibility="{Binding DataContext.IsBaseMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                        <!-- アバターの一覧の右下の大きさのスライダー（検索と同じ。メモ10-④ 2026-10-02）。素体を見ているときは出さない -->
+                        <!-- アバターの一覧の右下の大きさのスライダー。素体を見ているときは出さない -->
                         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False"
                                         Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
@@ -690,7 +690,7 @@
                         <Grid>
                             <!--
                                 見出しでまとめると、WPFは既定で見える行だけ作るのをやめ、全行（約400）を作る。
-                                行に絵を足したら（U18）、画面を開いてから一覧が出るまでが3.7〜4.6秒から4.9〜6.2秒に延びた。
+                                行に絵を足したら、画面を開いてから一覧が出るまでが3.7〜4.6秒から4.9〜6.2秒に延びた。
                                 まとめていても見える行だけ作らせると1.1〜1.8秒になった
                             -->
                             <ListBox ItemsSource="{Binding Rows}" x:Name="AvatarList" SelectedItem="{Binding Selected, Mode=TwoWay}"
@@ -702,7 +702,7 @@
                                      HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      Visibility="{Binding IsAvatarMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                <!-- リストかカードかは、渡す型そのものを替える（メモ9-①。AvatarCard の上の説明） -->
+                                <!-- リストかカードかは、渡す型そのものを替える（AvatarCard の上の説明） -->
                                 <ListBox.Style>
                                     <Style TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
                                         <Setter Property="ItemTemplate" Value="{StaticResource AvatarCard}" />
@@ -773,7 +773,7 @@
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Name}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding MemberText}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
-                                                <!-- 名前でなく入ったアバターで当たった行だけ、何で当たったかを添える（「アバター」の見方の行と同じ色・ユーザ判断 2026-11-20・⑤） -->
+                                                <!-- 名前でなく入ったアバターで当たった行だけ、何で当たったかを添える（「アバター」の見方の行と同じ色・ユーザ判断） -->
                                                 <TextBlock Text="{Binding MatchNote}" Style="{StaticResource Caption}" Margin="0,2,0,0"
                                                            Foreground="{DynamicResource AccentSoftText}" TextTrimming="CharacterEllipsis"
                                                            AutomationProperties.AutomationId="AvatarBaseRowMatchNote"
@@ -785,12 +785,12 @@
                             </ListBox>
 
                             <!--
-                                変換ツールのプロファイルを持つ商品（ユーザ判断 2026-11-09：決めていない物を上に群で分ける）。
-                                行の頭に商品の絵（ユーザ判断 2026-11-20・③。取り込みの探した結果・通知と同じ ResultThumbnail で、見えた行だけが縮めて読む）。
+                                変換ツールのプロファイルを持つ商品（ユーザ判断：決めていない物を上に群で分ける）。
+                                行の頭に商品の絵（ユーザ判断。取り込みの探した結果・通知と同じ ResultThumbnail で、見えた行だけが縮めて読む）。
                                 群で分けると WPF は既定で全行を作るので、上の「アバター」の一覧と同じく見える行だけ作らせる（作った行の分だけ絵を読むため）。
                                 決めていない・途中の行には「確認待ち 3・未設定 2」の数を添える。
-                                探す欄より下を1つの流れにする（ユーザ判断 2026-11-20・①）。追加した組の節は、この一覧の先頭の1行（群）にして同じ流れで流す。
-                                組のまとまりの見出しと組の行も、節の後ろにこの一覧の行として平らに並べる（見える分だけ作る。ユーザ判断 2026-11-20「組は大きくなる箇所なので b で」）。
+                                探す欄より下を1つの流れにする（ユーザ判断）。追加した組の節は、この一覧の先頭の1行（群）にして同じ流れで流す。
+                                組のまとまりの見出しと組の行も、節の後ろにこの一覧の行として平らに並べる（見える分だけ作る。ユーザ判断「組は大きくなる箇所なので b で」）。
                                 選びは組の行か商品の行のどちらか1つ（SelectedConversionEntry）。
                                 外に流れを置いて節と一覧を積むと、一覧の高さが無限になって全行を作る。節は高いので、行ごとでなく画素で流す（行ごとだと節が1目盛りで飛ぶ）
                             -->
@@ -872,10 +872,10 @@
                                                                 <Expander.Header>
                                                                     <!--
                                                                         群は見出しの物（ConversionItemGroupHeader：名前と数。絞っている間は「当たった数/全部」）で分けてある。
-                                                                        「決めていない」「途中」の見出しの右に、その群の分だけをまとめて確認済みにするボタン（ユーザ判断 2026-11-20・④。
+                                                                        「決めていない」「途中」の見出しの右に、その群の分だけをまとめて確認済みにするボタン（ユーザ判断。
                                                                         効く相手のそばに置く。確認待ちが無い群には出さない）。押すと対象を並べた窓を出し、外したい物はチェックを外せる。
                                                                         左の最小の幅では、ボタンは見出しの下へ折り返す。
-                                                                        色は主の青（ユーザ判断 2026-11-20・②「認識しにくいので青色でも良いかも」：白いボタンは見出しに紛れた）。
+                                                                        色は主の青（ユーザ判断「認識しにくいので青色でも良いかも」：白いボタンは見出しに紛れた）。
                                                                         大きさは見出しに収まる小さいボタンのまま（名前の欄の確定と同じ InlinePrimaryButton）
                                                                     -->
                                                                     <WrapPanel>
@@ -903,7 +903,7 @@
                                     <DataTemplate DataType="{x:Type vm:ConversionItemRowViewModel}">
                                         <DockPanel Margin="0,3,0,3">
                                             <!-- 枠は名前と札の2行の高さの 36（ファイルの割り振りの左の行と同じ）。絵が届くまで・絵の無い商品は頭文字 -->
-                                            <!-- 乗せると大きな絵（ユーザ判断 2026-11-20・①）。吹き出しは Picture の HoverImage を引くので、枠の DataContext を Picture にする -->
+                                            <!-- 乗せると大きな絵（ユーザ判断）。吹き出しは Picture の HoverImage を引くので、枠の DataContext を Picture にする -->
                                             <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="4" Margin="0,0,10,0" VerticalAlignment="Center"
                                                     DataContext="{Binding Picture}"
                                                     ToolTip="{DynamicResource HoverImageTip}" ToolTipService.IsEnabled="{Binding HasHoverImage, FallbackValue=False}" ToolTipService.InitialShowDelay="300"
@@ -923,16 +923,16 @@
                                     </DataTemplate>
 
                         <!--
-                            人が足す変換の組（ユーザ判断 2026-11-20・avatar2avatar）。プロファイルの無いツールでも、元と先の両方にアバターか共通素体を選んで足す。
-                            行はプロファイルの商品と同じ形（字だけ・同じ選び方）で、選ぶと右に組の中身（元・先・メモ・外す）を出す（ユーザ判断 2026-11-20）。
-                            畳める。節は下のプロファイルの商品と同じ1つの流れの先頭の1行で、自分では流さない（ユーザ判断 2026-11-20・①「左側の検索より下で一個で良い」。
+                            人が足す変換の組（ユーザ判断・avatar2avatar）。プロファイルの無いツールでも、元と先の両方にアバターか共通素体を選んで足す。
+                            行はプロファイルの商品と同じ形（字だけ・同じ選び方）で、選ぶと右に組の中身（元・先・メモ・外す）を出す（ユーザ判断）。
+                            畳める。節は下のプロファイルの商品と同じ1つの流れの先頭の1行で、自分では流さない（ユーザ判断「左側の検索より下で一個で良い」。
                             前は組の一覧が高さ260で中で流れ、ホイールが中で止まった）。「逆も」は置かない（逆はもう1つの組で足す）。
-                            「組を追加」は一覧の上（ユーザ判断 2026-11-20・②：下だと組が増えるたびに押し下げられた）。行は元と先の絵付きで、いつも元でまとめ、
-                            元の見出しで畳める（同じ判断の①④）。並びは元の名前と追加した順（③）
+                            「組を追加」は一覧の上（ユーザ判断：下だと組が増えるたびに押し下げられた）。行は元と先の絵付きで、いつも元でまとめ、
+                            元の見出しで畳める（同じ判断の①④）。並びは元の名前と追加した順
                         -->
                         <DataTemplate DataType="{x:Type vm:ConversionPairsSection}">
                         <StackPanel>
-                        <!-- 組の側のタブの頭（A2）。組だけの一覧になったので畳まない -->
+                        <!-- 組の側のタブの頭。組だけの一覧になったので畳まない -->
                         <StackPanel DataContext="{Binding Pairs}" AutomationProperties.Name="追加した組" AutomationProperties.AutomationId="AvatarsConversionPairs">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="2,0,0,6"
@@ -942,7 +942,7 @@
                                 <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                            AutomationProperties.AutomationId="AvatarsConversionPairNotice" />
 
-                                <!-- 並び（ユーザ判断 2026-11-20・③）。選んだ並びは覚える（ui-state） -->
+                                <!-- 並び（ユーザ判断）。選んだ並びは覚える（ui-state） -->
                                 <DockPanel Margin="0,8,0,2" Visibility="{Binding HasRows, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                     <TextBlock DockPanel.Dock="Left" Text="並び" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="2,0,8,0" />
                                     <ComboBox ItemsSource="{Binding SortChoices}" SelectedItem="{Binding SelectedSortChoice, Mode=TwoWay}"
@@ -951,7 +951,7 @@
                                               AutomationProperties.Name="追加した組の並び" AutomationProperties.AutomationId="AvatarsConversionPairSort" />
                                 </DockPanel>
 
-                                <!-- 探して0件と、組がまだ無いのを言い分ける（E2。「アバター」の見方と同じ） -->
+                                <!-- 探して0件と、組がまだ無いのを言い分ける（「アバター」の見方と同じ） -->
                                 <StackPanel Margin="2,6,0,0" HorizontalAlignment="Left"
                                             Visibility="{Binding ShowsNoMatches, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="打ち込んだ言葉に当てはまる組がありません。"
@@ -965,7 +965,7 @@
                         </StackPanel>
                         </DataTemplate>
                         <!--
-                            組のまとまりの見出しと組の行（ユーザ判断 2026-11-20・④）。節の後ろに、この一覧の行として平らに並べる（ユーザ判断 2026-11-20「組は大きくなる箇所なので b で」）。
+                            組のまとまりの見出しと組の行（ユーザ判断）。節の後ろに、この一覧の行として平らに並べる（ユーザ判断「組は大きくなる箇所なので b で」）。
                             節の中の入れ子の一覧に置くと、組の数だけ行を全部作った（組40個で開く 0.05→0.24秒）。外の一覧の行なら見える分だけ作る。
                             見出しは選ぶ行ではなく畳むだけ（右に出す物は商品か組のどちらか1つで、まとまりには出す中身が無い）。見出しの行は止まらない入れ物にし、中の三角（見出し全体）が止まる。
                             ↑↓・Home・End は組の見出し・組の行・商品の行を1つの並びとして渡り（行なら選ぶ）、見出しで Enter・Space は開閉、← で畳み → で開く（AvatarsView.xaml.cs。通知の束の見出しと同じ）
@@ -1001,7 +1001,7 @@
                         </DataTemplate>
 
                         <DataTemplate DataType="{x:Type vm:ConversionPairRow}">
-                            <!-- 元と先の絵（①）、プロファイルの商品の行と同じ字の大きさの「元 → 先」と、メモの1行目。見出しの中なので少し下げる -->
+                            <!-- 元と先の絵、プロファイルの商品の行と同じ字の大きさの「元 → 先」と、メモの1行目。見出しの中なので少し下げる -->
                             <DockPanel Margin="14,3,0,5">
                                 <ContentPresenter DockPanel.Dock="Left" Content="{Binding FromIcon}" Margin="0,0,4,0" />
                                 <ContentPresenter DockPanel.Dock="Left" Content="{Binding ToIcon}" Margin="0,0,10,0" />
@@ -1039,7 +1039,7 @@
                                        Visibility="{Binding ShowsNoBases, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                        Text="共通素体はまだありません。上の欄に素体の名前を入れると追加できます。" />
 
-                            <!-- 探して0件と、そもそも1つも無いのを言い分ける（E2。「アバター」の見方と同じ） -->
+                            <!-- 探して0件と、そもそも1つも無いのを言い分ける（「アバター」の見方と同じ） -->
                             <StackPanel Margin="18,16,18,0" HorizontalAlignment="Left"
                                         Visibility="{Binding ShowsNoMatchingBases, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
@@ -1066,7 +1066,7 @@
                         </Style>
                     </DockPanel.Style>
                     <!--
-                        アバターの右の欄の上の固定の見出し（ユーザ判断 2026-12-11・A2）：絵・表示名（変更）・正式名・所持・開くボタン。流しても見出しとタブは残る。
+                        アバターの右の欄の上の固定の見出し（ユーザ判断）：絵・表示名（変更）・正式名・所持・開くボタン。流しても見出しとタブは残る。
                         下に2つのタブ（設定のカテゴリ一覧・統計のタブと同じ作法。選んだタブはアプリを閉じるまで覚える）
                     -->
                     <Border DockPanel.Dock="Top" Padding="24,20,24,0" Visibility="{Binding ShowsAvatarDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1089,7 +1089,7 @@
                                         高さは名前・正式名・IDの3行ぶん。保存している絵は長辺384px（読み込みは96相当）
                                         なので、この大きさなら拡大でぼやけない
                                     -->
-                                    <!-- 乗せると大きな絵（ユーザ判断 2026-11-20・①）。吹き出しが行の HoverImage を引くので、枠の DataContext を選んだ行にする -->
+                                    <!-- 乗せると大きな絵（ユーザ判断）。吹き出しが行の HoverImage を引くので、枠の DataContext を選んだ行にする -->
                                     <Border x:Name="AvatarHeadImage" Grid.Column="0" Grid.RowSpan="2" Width="84" Height="84" CornerRadius="10" Margin="0,2,16,0"
                                             DataContext="{Binding Selected}"
                                             ToolTip="{DynamicResource HoverImageTip}" ToolTipService.IsEnabled="{Binding HasHoverImage, FallbackValue=False}" ToolTipService.InitialShowDelay="300"
@@ -1105,7 +1105,7 @@
                                     <StackPanel Grid.Column="1">
                                         <!-- 表示名は短くしてある。編集できるようにし、正式名は下に添える -->
                                         <!--
-                                            普段は名前を文字で出し、「名前を変更」で欄にする（ユーザ判断 2026-09-29）。
+                                            普段は名前を文字で出し、「名前を変更」で欄にする（ユーザ判断）。
                                             枠の無い欄を常に出していたら、名前を変えられることが分からなかった。
                                             言い方と作法はタグの管理の「名前を変更」の窓に揃える：Enter で確定・Esc で取り消し
                                         -->
@@ -1177,24 +1177,24 @@
 
                                     <!--
                                         名前の欄と同じ列に右寄せで重ねると「名前を保存」の上に乗った。列を分けても名前の側が狭くなって切れたので、
-                                        見出しの下の行に並べる（ユーザ指摘 2026-09-17）
-                                        窓の幅 900 では名前の列が約150で、ボタンが右で切れた（2026-11-20 の調べ）。
+                                        見出しの下の行に並べる（ユーザ指摘）
+                                        窓の幅 900 では名前の列が約150で、ボタンが右で切れた。
                                         列が狭い時は絵の下に全幅で出して折り返す（AvatarHeadGrid_SizeChanged）
                                     -->
                                     <!--
-                                        字は短く、読み上げの名前と吹き出しは長い言い方のまま（ユーザ判断 2026-12-11・A2）。
+                                        字は短く、読み上げの名前と吹き出しは長い言い方のまま（ユーザ判断）。
                                         見出しは流しても残るので、幅 900 で 3 行に折り返すと下のタブの中身が狭くなった
                                     -->
                                     <WrapPanel x:Name="AvatarHeadActions" Grid.Row="1" Grid.Column="1" Margin="6,10,0,0">
                                         <Button Content="対応商品を検索" AutomationProperties.Name="対応商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                                                 Command="{Binding ShowItemsCommand}"
                                                 ToolTip="このアバターに対応している商品を、素体経由も含めて検索で開きます。" />
-                                        <!-- このアバターに関連するプロファイル（ユーザ判断 2026-11-09）。検索の条件「プロファイル」に入れて開く -->
+                                        <!-- このアバターに関連するプロファイル（ユーザ判断）。検索の条件「プロファイル」に入れて開く -->
                                         <Button Content="プロファイルを検索" AutomationProperties.Name="プロファイルを検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                                                 Command="{Binding ShowProfilesCommand}"
                                                 AutomationProperties.AutomationId="AvatarShowProfiles"
                                                 ToolTip="このアバターと、その素体のプロファイルを検索で開きます。" />
-                                        <!-- 取り込んであるアバターは、ファイルや改変を見に商品ページへ（動線の点検 D2） -->
+                                        <!-- 取り込んであるアバターは、ファイルや改変を見に商品ページへ -->
                                         <Button Content="商品ページ" AutomationProperties.Name="商品ページを開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
                                                 Command="{Binding OpenItemCommand}"
                                                 Visibility="{Binding CanOpenItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
@@ -1212,7 +1212,7 @@
                                     <TextBlock Text="{Binding SelectedOwnedText}" Style="{StaticResource Caption}" Margin="18,0,0,0"
                                                VerticalAlignment="Center" />
                                     <!--
-                                        所有の切り替えは、取り込んだファイルで持っていないときだけ（ユーザ判断 2026-09-17：持っていれば「所有している」で固定）。
+                                        所有の切り替えは、取り込んだファイルで持っていないときだけ（ユーザ判断：持っていれば「所有している」で固定）。
                                         本体を取り込んでいないアバターや、BOOTH外で入手したものを所有として扱うための逃げ道
                                     -->
                                     <Button Content="{Binding OwnedButtonText}" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
@@ -1253,14 +1253,14 @@
                         </StackPanel>
                     </Border>
                     <!--
-                        変換の決めるボタンは右の欄の下端に固定する（ユーザ判断 2026-12-11・A2：スクロールせず続けて片付けられるように）。
+                        変換の決めるボタンは右の欄の下端に固定する（ユーザ判断：スクロールせず続けて片付けられるように）。
                         前はカードの最後にあり、プロファイルの多い商品や幅900では流さないと見えなかった。幅はカードと同じ読む幅で中央に寄せる
                     -->
                     <Border DockPanel.Dock="Bottom" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
                             Padding="24,10,24,4" AutomationProperties.AutomationId="AvatarsConversionActions"
                             Visibility="{Binding ShowsConversionDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
     <WrapPanel MaxWidth="{StaticResource ReadingMaxWidth}" HorizontalAlignment="Stretch">
-                            <!-- 確認待ちが無いと押せない（ユーザ判断 2026-11-09）。押せない理由を吹き出しで言う -->
+                            <!-- 確認待ちが無いと押せない（ユーザ判断）。押せない理由を吹き出しで言う -->
                             <Button Content="確認済みにして次へ" Margin="0,0,8,6"
                                     Command="{Binding DecideSuggestedCommand}"
                                     AutomationProperties.AutomationId="AvatarsConversionDecide"
@@ -1287,7 +1287,7 @@
                         </WrapPanel>
                     </Border>
                 <ScrollViewer x:Name="DetailScroll" VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
-                    <!-- 文章と入力が主なので最大幅で止め、中央に寄せる（ユーザ判断 2026-09-23。広い窓で枠だけ横に伸び、中身は左に寄っていた） -->
+                    <!-- 文章と入力が主なので最大幅で止め、中央に寄せる（ユーザ判断。広い窓で枠だけ横に伸び、中身は左に寄っていた） -->
                     <StackPanel MaxWidth="{StaticResource ReadingMaxWidth}">
 
                         <Border Style="{StaticResource Card}" Padding="22,18"
@@ -1296,13 +1296,13 @@
 
 
                                 <!--
-                                    2つのタブ（ユーザ判断 2026-12-11・A2）：「概要・改変」は普段使う物（共通素体・改変・メモ）、「詳細・判定」は辞書の手入れ（判定の根拠・呼び方・変換の組・アバターかどうか）。
-                                    前は1枚のカードに全部を線で区切って並べていた（2026-11-27・案A）。選んでいない側は隠すだけ
+                                    2つのタブ（ユーザ判断）：「概要・改変」は普段使う物（共通素体・改変・メモ）、「詳細・判定」は辞書の手入れ（判定の根拠・呼び方・変換の組・アバターかどうか）。
+                                    前は1枚のカードに全部を線で区切って並べていた。選んでいない側は隠すだけ
                                 -->
                                 <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" AutomationProperties.AutomationId="AvatarJudgePanel">
                                         <WrapPanel>
                                             <!--
-                                                ID そのものを押すとコピー（メモ9-②）。商品ページの ID と同じ作り（Hyperlink・下線なし・同じ吹き出し）。
+                                                ID そのものを押すとコピー。商品ページの ID と同じ作り（Hyperlink・下線なし・同じ吹き出し）。
                                                 色も商品ページに揃える（前の TextFaint より1段濃い TextMuted。押せる物を薄すぎる色で出さない）
                                             -->
                                             <TextBlock Style="{StaticResource Mono}" FontSize="11.5" ToolTip="{Binding IdCopyTip}">
@@ -1316,7 +1316,7 @@
                                                        Margin="14,0,0,0" />
                                             <TextBlock Text="{Binding SelectedCheckedText}" Style="{StaticResource Caption}"
                                                        Margin="14,0,0,0" VerticalAlignment="Center" />
-                                            <!-- 判定の根拠（カテゴリ・最終確認）を疑うときの逃げ道なので、その横に置く（U17） -->
+                                            <!-- 判定の根拠（カテゴリ・最終確認）を疑うときの逃げ道なので、その横に置く -->
                                             <Button Content="商品情報を取り直す" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
                                                     Command="{Binding RecheckCommand}"
                                                     ToolTip="BOOTHから取り直します。商品のファイルはダウンロードしません。" />
@@ -1329,17 +1329,17 @@
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding ShowsAvatarOverview, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" AutomationProperties.AutomationId="AvatarOverviewPanel">
                                 <!--
-                                    共通素体（U19）。説明は置かない（ユーザ判断 2026-09-17：使う人は分かっている）。
+                                    共通素体。説明は置かない（ユーザ判断：使う人は分かっている）。
                                     基本は1つの素体にしか入らないので、候補を押せばそのまま入る。矢印キーで候補を見ているだけでは入れず、Enter で入れる
-                                    （ユーザ指示 2026-09-17：勝手に入らないように）。まだ無い名前も Enter で作る。外すボタンだけ残す。
+                                    （ユーザ指示：勝手に入らないように）。まだ無い名前も Enter で作る。外すボタンだけ残す。
 
-                                    **欄はほかの画面と同じ候補付きの欄**（ユーザ判断 2026-09-20・I6）。
+                                    **欄はほかの画面と同じ候補付きの欄**（ユーザ判断）。
                                     ここだけ編集できるプルダウンで、同じ「名前を選ぶ」操作の作法が3つに割れていた
                                 -->
                                 <!--
-                                    節の区切りが余白だけで、大きさもそろっておらず、どこからが次の節か見分けにくかった（ユーザ指摘 2026-11-20）。
+                                    節の区切りが余白だけで、大きさもそろっておらず、どこからが次の節か見分けにくかった（ユーザ指摘）。
                                     節の頭に線を引き、見出しの上の余白を 14 にそろえる。節ごとにカードを分ける案は縦が伸び、幅 900 の変換で
-                                    決めるボタンが下へ落ちたので、カードは1枚のまま（ユーザ判断 2026-11-27・案A。変換・共通素体の見方も同じ線）
+                                    決めるボタンが下へ落ちたので、カードは1枚のまま（ユーザ判断。変換・共通素体の見方も同じ線）
                                 -->
                                 <TextBlock Text="共通素体" Style="{StaticResource SectionLabel}" Margin="0,14,0,6" />
                                 <!-- 欄は 240 まで（広い窓の見た目は変えない）。狭い窓では「外す」の分を残して縮む -->
@@ -1361,7 +1361,7 @@
                                             Command="{Binding ClearBaseCommand}" />
                                 </Grid>
                                 <!--
-                                    名前から推した素体（メモ46-3）。欄は手で決めた素体だけを映すので、推した素体は欄に入れず、
+                                    名前から推した素体。欄は手で決めた素体だけを映すので、推した素体は欄に入れず、
                                     下に薄い字で出して見分ける（欄に入れると、手で決めた素体と区別が付かない）
                                 -->
                                 <TextBlock Text="{Binding SelectedInferredBaseText}" Style="{StaticResource Caption}" Margin="2,6,0,0" TextWrapping="Wrap"
@@ -1375,7 +1375,7 @@
                                 </StackPanel>
                                 <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
-                                    人が足す変換の組のうち、このアバターが元か先にある物（読むだけ・ユーザ判断 2026-11-20）。
+                                    人が足す変換の組のうち、このアバターが元か先にある物（読むだけ・ユーザ判断）。
                                     編集は「変換」の一覧の上の「追加した組」で行う（元と先の両方に共通素体も選べる）。向きが分かるよう「元 → 先」で書く
                                 -->
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
@@ -1417,7 +1417,7 @@
 
 
                                 <!--
-                                    呼び方の履歴。普段は畳む（ユーザ指示 2026-09-17）。検出に使うので、明らかに間違っている物以外は消さなくてよいと書く。
+                                    呼び方の履歴。普段は畳む（ユーザ指示）。検出に使うので、明らかに間違っている物以外は消さなくてよいと書く。
                                     消した表記は、商品の対応アバターと同じく末尾に出して1件ずつ戻せるようにする
                                 -->
                                 <Expander Style="{StaticResource TriangleExpander}" Margin="0,20,0,0" IsExpanded="{Binding IsAliasesExpanded, Mode=TwoWay}"
@@ -1463,7 +1463,7 @@
                                                  MaxLength="60" Text="{Binding AliasInput, UpdateSourceTrigger=PropertyChanged}"
                                              AutomationProperties.Name="追加する呼び方"
                                                  ToolTip="検出できなかった呼び方を追加できます。">
-                                            <!-- Enter で決められるように揃える（I12） -->
+                                            <!-- Enter で決められるように揃える -->
                                             <TextBox.InputBindings>
                                                 <KeyBinding Key="Enter" Command="{Binding AddAliasCommand}" />
                                             </TextBox.InputBindings>
@@ -1516,7 +1516,7 @@
                                 -->
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
                                 <!--
-                                    「新しい改変…」は見出しの右に置き、名前は窓で聞く（ユーザ判断 2026-12-11・A2。改変の画面と同じ道。feedback 2026-11-18）。
+                                    「新しい改変…」は見出しの右に置き、名前は窓で聞く（ユーザ判断。改変の画面と同じ道。feedback）。
                                     前はここに名前の欄と「作る」があり、改変の画面と作り方が違った
                                 -->
                                 <DockPanel Margin="0,14,0,8">
@@ -1533,7 +1533,7 @@
                                            Visibility="{Binding HasModifications, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                                 <!--
-                                    改変の画面のアバターの項目と同じ行（ユーザ指示 2026-09-17）：絵・名前・Unityプロジェクト、畳んだ中身に使ったもの。
+                                    改変の画面のアバターの項目と同じ行（ユーザ指示）：絵・名前・Unityプロジェクト、畳んだ中身に使ったもの。
                                     絵と名前にはホバーで大きめの絵。ここには右のビューが無いので、どれを押しても改変に入る
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding Modifications}" Margin="0,7,0,0" MaxWidth="620" HorizontalAlignment="Left"
@@ -1638,7 +1638,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </controls:ContentItemsControl>
 
-                                <!-- 検出では拾えない事情を残す場所。打ち終えて少し待つと残る（ユーザ指示 2026-09-17：保存ボタンを押さなくてよい） -->
+                                <!-- 検出では拾えない事情を残す場所。打ち終えて少し待つと残る（ユーザ指示：保存ボタンを押さなくてよい） -->
                                 <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
                                 <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" Margin="0,14,0,8" />
                                 <Grid>
@@ -1660,9 +1660,9 @@
                                 <StackPanel Visibility="{Binding ShowsAvatarJudge, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <!--
                                     アバターかどうか（判定の上書き）。今の扱いは文で出し、ボタンは変える操作だけにする
-                                    （ユーザ指示 2026-09-17：「自動」のボタンが状態の表示も兼ねていて、押す物か読む物か分からなかった）。
+                                    （ユーザ指示：「自動」のボタンが状態の表示も兼ねていて、押す物か読む物か分からなかった）。
                                     今の扱いと同じボタンは押せなくする。
-                                    ボタンを押せなくするだけでは、どれが今効いているのか見た目で分からなかった（点検 2026-09-23）。
+                                    ボタンを押せなくするだけでは、どれが今効いているのか見た目で分からなかった。
                                     3つのうち1つを選ぶ形なので、並べ替えや表示の切り替えと同じ繋がったボタンにし、今の扱いを塗って見せる。
                                     点いているかは読むだけ（OneWay）で、押したときだけコマンドで変える（カード／リストの切り替えと同じ作り）
                                 -->
@@ -1693,7 +1693,7 @@
                         </Border>
 
                         <!--
-                            共通素体を見ているときだけ出す（U16）。選んだ1つの管理と、それを使っているアバター。
+                            共通素体を見ているときだけ出す。選んだ1つの管理と、それを使っているアバター。
                             アバターを見ているときに全素体の管理が付いて回ると、どちらの話か分からなくなる
                         -->
                         <StackPanel Visibility="{Binding ShowsBaseDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1706,10 +1706,10 @@
                                     <TextBlock Style="{StaticResource Caption}" Margin="0,5,0,0" TextWrapping="Wrap"
                                                Text="同じ素体のアバター向けに作られた衣装は「素体経由」として一緒に表示されます。押すとそのアバターを開きます。" />
                                     <!--
-                                        素体の側からアバターを足す欄（メモ46）。候補はほかのアバターの候補と同じ作り（群・呼び方・絵）。
+                                        素体の側からアバターを足す欄。候補はほかのアバターの候補と同じ作り（群・呼び方・絵）。
                                         ほかの素体に入っている物は聞かずに移し、欄の下で知らせる（アバターの側で選ぶと聞かずに入るのと揃える）
                                     -->
-                                    <!-- 幅は280まで。右の欄が狭い（幅900）と欄の方が広く、右が切れていたので、残りの幅に縮める（2026-11-20） -->
+                                    <!-- 幅は280まで。右の欄が狭い（幅900）と欄の方が広く、右が切れていたので、残りの幅に縮める -->
                                     <Grid Margin="0,12,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" MaxWidth="280" />
@@ -1724,11 +1724,11 @@
                                     <TextBlock DataContext="{Binding SelectedBase.MemberNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0"
                                                AutomationProperties.AutomationId="AvatarBaseMemberNote" />
                                     <!--
-                                        行は押せる枠（PressableBorder）にし、一覧は並び（ArrowGroup）にする（点検 2026-10-01）。
+                                        行は押せる枠（PressableBorder）にし、一覧は並び（ArrowGroup）にする。
                                         前は素の枠にマウスの押し方だけを付けていて、キーボードと読み上げからは開けなかった
                                     -->
                                     <!--
-                                        並びはドラッグで変える（ユーザ指示 2026-11-04）。商品ページの対応アバターの札と、検索の対応アバターの候補がこの順を使う。
+                                        並びはドラッグで変える（ユーザ指示）。商品ページの対応アバターの札と、検索の対応アバターの候補がこの順を使う。
                                         つまみと落とし先の線はタグ・属性の管理と同じ（RowReorder）。並べたときだけ「既定の順に戻す」を出す
                                     -->
                                     <Border Height="1" Background="{DynamicResource Border}" Margin="0,18,0,0" />
@@ -1763,7 +1763,7 @@
                                                                       Command="{Binding DataContext.OpenMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                       CommandParameter="{Binding}" />
                                                     </Border.InputBindings>
-                                                    <!-- 基本の操作は右クリックと画面の両方に置く（メモ73-②）。右クリックの「この素体から外す」と同じ命令 -->
+                                                    <!-- 基本の操作は右クリックと画面の両方に置く。右クリックの「この素体から外す」と同じ命令 -->
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="Auto" />
@@ -1792,14 +1792,14 @@
                         </StackPanel>
 
                         <!--
-                            変換を見ているときの右の欄（ユーザ判断 2026-11-09：商品ページの「変換扱い」の欄を使い回し、下に決めて次へ進むボタン）。
+                            変換を見ているときの右の欄（ユーザ判断：商品ページの「変換扱い」の欄を使い回し、下に決めて次へ進むボタン）。
                             Ctrl+Enter は「確認済みにして次へ」（未確定の「この内容で決める」と同じキー）
                         -->
                         <Border Style="{StaticResource Card}" Padding="22,18"
                                 Visibility="{Binding ShowsConversionDetail, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <StackPanel>
                                 <!--
-                                    商品の1枚目の絵を大きめに出す（ユーザ指示 2026-11-09：プロファイルの多くは、想定するアバターが商品の絵に写っている）。
+                                    商品の1枚目の絵を大きめに出す（ユーザ指示：プロファイルの多くは、想定するアバターが商品の絵に写っている）。
                                     つなぎ先を決める材料なので、名前の横ではなく見て分かる大きさにする
                                 -->
                                 <Grid x:Name="ConversionHeadGrid" Margin="0,0,0,14" SizeChanged="ConversionHeadGrid_SizeChanged">
@@ -1822,7 +1822,7 @@
                                             <Button Content="商品ページを開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
                                                     Command="{Binding OpenConversionItemCommand}"
                                                     AutomationProperties.AutomationId="AvatarsConversionOpenItem" />
-                                            <!-- 想定するアバターは、商品の説明や他の絵で分かることが多い（ユーザ指示 2026-11-09）。手元だけの商品は押せない -->
+                                            <!-- 想定するアバターは、商品の説明や他の絵で分かることが多い（ユーザ指示）。手元だけの商品は押せない -->
                                             <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}"
                                                     Command="{Binding OpenConversionBoothCommand}"
                                                     AutomationProperties.AutomationId="AvatarsConversionOpenBooth"
@@ -1836,7 +1836,7 @@
                         </Border>
 
                         <!--
-                            「追加した組」を選んだときの右の欄（ユーザ判断 2026-11-20：組もプロファイルの商品と同じに右で見る）。
+                            「追加した組」を選んだときの右の欄（ユーザ判断：組もプロファイルの商品と同じに右で見る）。
                             元と先は押すとそのアバター・共通素体へ移る（登録簿から消えた物は押せない）。メモはここで直し、押さずに残る
                         -->
                         <Border Style="{StaticResource Card}" Padding="22,18" DataContext="{Binding ConversionPairs.SelectedRow}"
@@ -1857,7 +1857,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <!-- 名前の前に、左の行と同じ絵（2026-11-20・ユーザ「右側ビューにもアイコンを出しましょう」）。絵は押す所に入れない（押すのは名前） -->
+                                    <!-- 名前の前に、左の行と同じ絵（ユーザ「右側ビューにもアイコンを出しましょう」）。絵は押す所に入れない（押すのは名前） -->
                                     <TextBlock Grid.Row="0" Text="元" Style="{StaticResource SectionLabel}" Margin="0,0,14,6" VerticalAlignment="Center" />
                                     <DockPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,6">
                                         <ContentPresenter DockPanel.Dock="Left" Content="{Binding FromIcon}" Margin="0,0,8,0"
@@ -1890,7 +1890,7 @@
                                 <!-- 打ち終えて少し待つと残る（アバターのメモと同じ）。選び直す・外す・離れる前に書き切る -->
                                 <TextBlock Text="メモ" Style="{StaticResource SectionLabel}" Margin="0,14,0,8" />
                                 <!--
-                                    幅は上限 420 で、狭い時は欄に合わせて縮む（2026-11-20・ユーザ判断④：決め打ちの 420 だと幅900の窓で右が切れた）。
+                                    幅は上限 420 で、狭い時は欄に合わせて縮む（決め打ちの 420 だと幅900の窓で右が切れた）。
                                     TextBox に MaxWidth と Stretch を付けると、上限に当たった時に真ん中へ寄るので、列の上限で左に寄せる
                                 -->
                                 <Grid>
@@ -1916,12 +1916,12 @@
                     </StackPanel>
                 </ScrollViewer>
                 </DockPanel>
-                <!-- 右の欄の中に出す（ユーザ指摘 2026-11-14：画面全体の中央に出ると、左の一覧に切られて読めなかった）。右の欄を出さない間は、右の欄ごと隠れる -->
+                <!-- 右の欄の中に出す（ユーザ指摘：画面全体の中央に出ると、左の一覧に切られて読めなかった）。右の欄を出さない間は、右の欄ごと隠れる -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520"
                             Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="{Binding EmptyTitle}" Style="{StaticResource EmptyTitle}" />
 
-                    <!-- 探して0件と、そもそも1体も無いのを言い分ける（E2） -->
+                    <!-- 探して0件と、そもそも1体も無いのを言い分ける -->
                     <StackPanel HorizontalAlignment="Center"
                                 Visibility="{Binding IsFilteredEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <TextBlock Style="{StaticResource EmptyNote}" Margin="0,8,0,0"
@@ -1932,7 +1932,7 @@
                     <TextBlock Style="{StaticResource EmptyNote}" Margin="0,8,0,0"
                                Text="「対応アバターを検出する」を押すと、取り込んだ商品の説明文などから読み取ります。"
                                Visibility="{Binding CanDetectFromItems, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 商品が0件だと検出しても何も見つからないので、先に取り込みへ（ユーザ判断 2026-09-17） -->
+                    <!-- 商品が0件だと検出しても何も見つからないので、先に取り込みへ（ユーザ判断） -->
                     <StackPanel HorizontalAlignment="Center"
                                 Visibility="{Binding HasNoItems, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <TextBlock Style="{StaticResource EmptyNote}" Margin="0,8,0,0"
@@ -1942,7 +1942,7 @@
                     </StackPanel>
                 </StackPanel>
                 <!--
-                    左の一覧を畳んでいる間、左にしか出ない空の文を右に出す（2026-11-20・調べの B。「共通素体」「変換」の見方。
+                    左の一覧を畳んでいる間、左にしか出ない空の文を右に出す（調べの B。「共通素体」「変換」の見方。
                     文は左の一覧の物と同じ。「アバター」の見方は上の IsEmpty の文が出る）。右に商品ページを重ねている間は、その商品ページが上に乗る
                 -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="520"

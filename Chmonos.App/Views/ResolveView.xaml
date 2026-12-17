@@ -26,7 +26,7 @@
             </Setter>
         </Style>
         <!--
-            登録している間の帯（ユーザ指示 2026-09-29：押した後に何も出ず、どうなっているのか分からなかった）。
+            登録している間の帯（ユーザ指示：押した後に何も出ず、どうなっているのか分からなかった）。
             押したボタンのすぐ下に出すので、置く所ごとに Visibility だけを変えて使い回す。中身は画面の ViewModel に結ぶ
         -->
         <DataTemplate x:Key="RegisteringStrip" DataType="{x:Type vm:ResolveViewModel}">
@@ -41,7 +41,7 @@
             </StackPanel>
         </DataTemplate>
         <!--
-            添える画像の枠（メモ22：画像を足せると分かるよう、空でも「＋」の枠を並べたギャラリーの形にする）。
+            添える画像の枠（画像を足せると分かるよう、空でも「＋」の枠を並べたギャラリーの形にする）。
             「BOOTHに無い商品として登録する」と「BOOTHで見つからなかったIDのまま登録する」の2か所で、同じ画像の一覧を出す
         -->
         <DataTemplate x:Key="LocalImageGallery" DataType="{x:Type vm:ResolveViewModel}">
@@ -111,7 +111,7 @@
                 Visibility="{Binding ShowsChrome, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <!--
                 左（題・件数・画面の説明）と右（行ごと消える操作の結果・確定した物）を列に分ける。前は同じ枠に重ねていて、
-                右の知らせが出ると左の説明の上に重なった（2026-10-06 の手触りの確認）。狭いときは説明の方を「…」で切る
+                右の知らせが出ると左の説明の上に重なった。狭いときは説明の方を「…」で切る
             -->
             <Grid Margin="20,0">
                 <Grid.ColumnDefinitions>
@@ -119,7 +119,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <DockPanel Grid.Column="0" VerticalAlignment="Center" LastChildFill="True">
-                    <!-- 戻る（V3）。統計・取り込み・フォルダから飛んで来られるのに、戻る道が無かった -->
+                    <!-- 戻る。統計・取り込み・フォルダから飛んで来られるのに、戻る道が無かった -->
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Left"
                                 Visibility="{Binding Main.CanGoBack, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
@@ -128,11 +128,11 @@
                     <TextBlock Text="未確定" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" DockPanel.Dock="Left" />
                     <TextBlock Text="{Binding RemainingText}" ToolTip="{Binding RemainingToolTip}" Style="{StaticResource Mono}" VerticalAlignment="Center" DockPanel.Dock="Left" />
-                    <!-- 元のzipが登録済みなので出していない中身。黙って減らさない（ユーザ判断 2026-09-17） -->
+                    <!-- 元のzipが登録済みなので出していない中身。黙って減らさない（ユーザ判断） -->
                     <TextBlock Text="{Binding HiddenByRegisteredZipText}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="14,0,0,0"
                                ToolTip="元のzipを消すと、中身として一覧に戻ります。" DockPanel.Dock="Right"
                                Visibility="{Binding HasHiddenByRegisteredZip, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                    <!-- 常に出していた画面の説明（「商品IDが決まらなかったファイルです…」）は消した（2026-12-11・設計 A）。毎回読む物ではなく、右の知らせと1行を取り合っていた。空のときの文が同じことを言う -->
+                    <!-- 常に出していた画面の説明（「商品IDが決まらなかったファイルです…」）は消した。毎回読む物ではなく、右の知らせと1行を取り合っていた。空のときの文が同じことを言う -->
                     <Border />
                 </DockPanel>
 
@@ -144,11 +144,11 @@
                 <TextBlock Text="{Binding ListNoticeText}" ToolTip="{Binding ListNoticeText}" Style="{StaticResource Caption}"
                            VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="320" TextTrimming="CharacterEllipsis"
                            AutomationProperties.AutomationId="ResolveListNotice" />
-                <!-- 除外の解除（open.md 132・ユーザ判断 2026-11-19）。前は外した直後の物だけを戻せた。除外が1件でもあれば出し、設定と同じ一覧を窓で開く -->
+                <!-- 除外の解除（ユーザ判断）。前は外した直後の物だけを戻せた。除外が1件でもあれば出し、設定と同じ一覧を窓で開く -->
                 <Button Content="除外の解除…" Style="{StaticResource SmallButton}" Margin="0,0,12,0" VerticalAlignment="Center"
                         Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未確定に戻します。"
                         Visibility="{Binding HasExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                <!-- 外した直後だけ、元の記録のまま戻す（open.md 132・ユーザ判断 2026-11-20。「除外の解除…」は記録を組み直すため） -->
+                <!-- 外した直後だけ、元の記録のまま戻す（ユーザ判断。「除外の解除…」は記録を組み直すため） -->
                 <Button Content="{Binding UndoExcludeText}" Style="{StaticResource SmallButton}" Margin="0,0,12,0" VerticalAlignment="Center"
                         Command="{Binding UndoExcludeCommand}" ToolTip="元の記録（初めて見た日時など）のまま、直前に除外した分を未確定に戻します。"
                         Visibility="{Binding HasUndoExclude, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -157,7 +157,7 @@
                             Visibility="{Binding HasSettled, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                     <TextBlock Text="{Binding SettledText}" Style="{StaticResource Caption}"
                                VerticalAlignment="Center" Margin="0,0,10,0" />
-                    <!-- 正しく結び付いたかを、その場で商品ページで確かめる（動線の点検 D3）。主役は「登録したものを編集する」なので、字だけの控えめなボタンにする（2026-12-11・設計 A） -->
+                    <!-- 正しく結び付いたかを、その場で商品ページで確かめる。主役は「登録したものを編集する」なので、字だけの控えめなボタンにする -->
                     <Button Style="{StaticResource BorderlessButton}" Content="最後に登録した商品を開く" Margin="0,0,8,0" FontSize="12"
                             Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Command="{Binding OpenLastSettledCommand}"
                             AutomationProperties.AutomationId="ResolveOpenLastSettled"
@@ -183,9 +183,9 @@
         <Grid>
 
         <!--
-            読み込んでいる間（E1：読み込み中と「1つも無い」を言い分ける）。一覧は読み終えるまで0件なので、
+            読み込んでいる間（読み込み中と「1つも無い」を言い分ける）。一覧は読み終えるまで0件なので、
             前は読み込みの間も下の「未確定のファイルはありません」が出ていた。フォルダビューを開いた直後に未確定の zip を選ぶと、
-            フォルダの読み込みと重なって読み終わるのが遅れ、選んだファイルが無いように見えた（点検 2026-09-23）
+            フォルダの読み込みと重なって読み終わるのが遅れ、選んだファイルが無いように見えた
         -->
         <TextBlock Text="読み込んでいます…" Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Center"
                    Visibility="{Binding IsLoaded, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
@@ -210,7 +210,7 @@
             <TextBlock Text="未確定のファイルはありません" Style="{StaticResource EmptyTitle}" />
             <TextBlock Text="取り込みで情報を読み取れなかったファイルがここに並びます。"
                        Style="{StaticResource EmptyNote}" Margin="0,6,0,0" />
-            <!-- 次の一手（ユーザ判断 2026-09-17：空になったときに何をすればよいかが弱かった） -->
+            <!-- 次の一手（ユーザ判断：空になったときに何をすればよいかが弱かった） -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
                 <!-- 外して空になった後にも除外を解除できるように（組み込んだ画面で1件だけを外すと、ここしか見えない） -->
                 <Button Content="除外の解除…" Style="{StaticResource SmallButton}" Margin="0,0,8,0" VerticalAlignment="Center"
@@ -229,7 +229,7 @@
 
         <!--
             右の欄には最小の幅を付け、覚えた一覧の幅は窓が狭いと頭打ちにする（PaneGrid。ほかの画面と同じ・ui-rules）。
-            前は右の欄に最小が無く、表示を大きくした狭い窓で右の欄が約130pxまで潰れ、見出しとボタンが重なって切れた（ユーザ 2026-10-02 メモ12）
+            前は右の欄に最小が無く、表示を大きくした狭い窓で右の欄が約130pxまで潰れ、見出しとボタンが重なって切れた（ユーザ）
         -->
         <controls:PaneGrid Pane="{Binding ListPane}">
             <Grid.Style>
@@ -248,11 +248,11 @@
                 <ColumnDefinition Width="*" MinWidth="360" />
             </Grid.ColumnDefinitions>
 
-            <!-- 左の一覧の幅を変える境目（ユーザ判断 2026-09-14）。組み込んだときは一覧が無いので出さない -->
+            <!-- 左の一覧の幅を変える境目（ユーザ判断）。組み込んだときは一覧が無いので出さない -->
             <controls:PaneSplitter Grid.Column="0" HorizontalAlignment="Right" Panel.ZIndex="2"
                                    ResetCommand="{Binding ListPane.ResetCommand}"
                                    Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-            <!-- 左の一覧を畳む・広げるつまみ（open.md 51。検索の絞り込みと同じ）。組み込んだとき（一覧を出さない）は出ない -->
+            <!-- 左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。組み込んだとき（一覧を出さない）は出ない -->
             <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="未確定" AutomationKey="ResolveToggleList" />
 
             <!-- 左：未確定の一覧（フォルダごとにまとめる）。畳んだかは中の DockPanel で隠す（外の Border は組み込んだときに隠す） -->
@@ -260,10 +260,10 @@
                     BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0"
                     Visibility="{Binding ShowsChrome, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                 <DockPanel Visibility="{Binding ListPane.IsCollapsed, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
-                    <!-- 右の余白は 20（ユーザ判断 2026-11-19・open.md 51）。境の線に半分はみ出す畳むつまみ（幅 26）が探す欄に付いて見えないように空ける -->
+                    <!-- 右の余白は 20（ユーザ判断）。境の線に半分はみ出す畳むつまみ（幅 26）が探す欄に付いて見えないように空ける -->
                     <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="12,8,20,8">
                       <StackPanel>
-                        <!-- 一覧を探す（ユーザ指示 2026-09-17）。「全て選択」は見えている行だけに効く -->
+                        <!-- 一覧を探す（ユーザ指示）。「全て選択」は見えている行だけに効く -->
                         <Grid Margin="0,0,0,8">
                             <TextBox x:Name="FilterBox" controls:ScreenSearchBox.IsTarget="True" AutomationProperties.AutomationId="ResolveFilter" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="9,5,26,5"
                                      BorderBrush="{DynamicResource BorderStrong}" AutomationProperties.Name="未確定を探す" />
@@ -287,7 +287,7 @@
                                     Visibility="{Binding HasFilterText, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                         </Grid>
                         <!--
-                            状態で絞る（2026-12-11・設計 B）。0件の物は出さず、「候補あり」は先回りの自動検索の設定が入のときだけ（ユーザ判断 §5）。
+                            状態で絞る。0件の物は出さず、「候補あり」は先回りの自動検索の設定が入のときだけ（ユーザ判断）。
                             どれも出ないときは「すべて」だけ並べても選べないので、並びごと出さない
                         -->
                         <WrapPanel Margin="0,0,0,3" AutomationProperties.AutomationId="ResolveStatusFilters"
@@ -330,7 +330,7 @@
                             </Style>
                         </ListBox.ItemContainerStyle>
                         <!--
-                            行の右クリック（ユーザ指示 2026-09-20・M2）。押した行を選んでから出すので（下の OnFileRowRightClick）、
+                            行の右クリック（ユーザ指示）。押した行を選んでから出すので（下の OnFileRowRightClick）、
                             右の詳細と同じ物に効く。中身は右の操作と同じ命令
                         -->
                         <ListBox.ContextMenu>
@@ -351,7 +351,7 @@
                                           ToolTipService.ShowOnDisabled="True"
                                           Command="{Binding PlacementTarget.DataContext.ExcludeRowCommand,
                                                     RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                <!-- 登録を待っている行だけ、列から外せる（走っている登録は止めない。ユーザ判断 2026-10-05 メモ60「2-A」） -->
+                                <!-- 登録を待っている行だけ、列から外せる（走っている登録は止めない。ユーザ判断「2-A」） -->
                                 <MenuItem Header="登録をやめる"
                                           AutomationProperties.AutomationId="ResolveRowMenu.CancelQueued"
                                           ToolTip="登録の順番待ちから外します。ファイルは未確定に残ります。"
@@ -382,12 +382,12 @@
                                                               AutomationProperties.AutomationId="ResolveGroup"
                                                               AutomationProperties.Name="{Binding Name}">
                                                         <Expander.Header>
-                                                            <!-- 見出しは中身に合わせて縮まないので、束の幅（左の列の幅）から開け閉めの印の分を引いた幅にする。前は270で固定で、列を広げても長いパスが切れたままだった（ユーザ指示 2026-09-17） -->
-                                                            <!-- 上下の 7 は、三角の型にする前（既定の型は見出しの押す所に 1px の外の余白を持っていた）と同じ高さにするため（点検 2026-09-30 の D） -->
+                                                            <!-- 見出しは中身に合わせて縮まないので、束の幅（左の列の幅）から開け閉めの印の分を引いた幅にする。前は270で固定で、列を広げても長いパスが切れたままだった（ユーザ指示） -->
+                                                            <!-- 上下の 7 は、三角の型にする前（既定の型は見出しの押す所に 1px の外の余白を持っていた）と同じ高さにするため -->
                                                             <!--
                                                                 文字の所を押すと開いて束を対象にする（右の帯が「zipの中身 n 件」）。三角は開け閉めだけ（OnGroupHeaderPreviewMouseDown）。
                                                                 見出しのボタン（まとめて扱う・元zipで登録・このフォルダを選択）は撤去し、チェック1つで束の見えている行を入れる・外す。
-                                                                一部だけ入っていれば中間の印（2026-12-11・設計 B。2026-11-18 の「元zipが一覧にあればzipの行へ選び替える」は、元zipで登録を右の帯に1本化したのでやめた）
+                                                                一部だけ入っていれば中間の印（設計 B の「元zipが一覧にあればzipの行へ選び替える」は、元zipで登録を右の帯に1本化したのでやめた）
                                                             -->
                                                             <DockPanel PreviewMouseLeftButtonDown="OnGroupHeaderPreviewMouseDown"
                                                                         Background="Transparent"
@@ -434,7 +434,7 @@
                                                                 </StackPanel>
                                                             </DockPanel>
                                                         </Expander.Header>
-                                                        <!-- 開いた中身は深く字下げし、左に線を引く。束と中身が同じ密度で並ぶと、どこを見ればよいか分からなかった（ユーザ指摘 2026-09-17） -->
+                                                        <!-- 開いた中身は深く字下げし、左に線を引く。束と中身が同じ密度で並ぶと、どこを見ればよいか分からなかった（ユーザ指摘） -->
                                                         <Border Background="{DynamicResource Surface}">
                                                             <Border Margin="22,0,0,0" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="2,0,0,0">
                                                                 <ItemsPresenter />
@@ -446,7 +446,7 @@
                                         </Setter>
                                         <!--
                                             1件だけの束は畳まずに1行で出す。まとめる物が無いのに畳むと、全部が同じ見出しの並びになり、
-                                            何がまとまりなのか分からなかった（ユーザ指摘 2026-09-17）。まとめるのはフォルダ・zipを展開した中身で2件以上のときだけ
+                                            何がまとまりなのか分からなかった（ユーザ指摘）。まとめるのはフォルダ・zipを展開した中身で2件以上のときだけ
                                         -->
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ItemCount}" Value="1">
@@ -478,9 +478,9 @@
                                               VerticalAlignment="Top" Margin="0,2,8,0" />
                                     <StackPanel Grid.Column="1">
                                         <!--
-                                            上に確かな情報（ファイル名と大きさ・展開元）、その下に候補と操作（札・ボタン）（ユーザ指示 2026-09-17）。
+                                            上に確かな情報（ファイル名と大きさ・展開元）、その下に候補と操作（札・ボタン）（ユーザ指示）。
                                             大きさは最長でも「1023.9 MB」で幅が小さいので名前の右に置く。
-                                            候補の数と非公開の札は短くして名前と大きさの間に置き、名前は「…」で切って吹き出しで全部を読ませる（ユーザ判断 2026-11-18。
+                                            候補の数と非公開の札は短くして名前と大きさの間に置き、名前は「…」で切って吹き出しで全部を読ませる（ユーザ判断。
                                             前は長い札で名前が切れるので2行目に置いていた）。登録の列・検索中・壊れたzip・展開の札は2行目のまま
                                         -->
                                         <Grid>
@@ -492,14 +492,14 @@
                                             <TextBlock Text="{Binding FileName}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding FileName}"
                                                        VerticalAlignment="Center" />
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <!-- 取り込んだときに手掛かりから見つかった商品IDの数（自動検索の候補は数えない）。0件は出さない（ユーザ指示 2026-09-17：ほぼ全部の行に並んで目が滑る） -->
+                                                <!-- 取り込んだときに手掛かりから見つかった商品IDの数（自動検索の候補は数えない）。0件は出さない（ユーザ指示：ほぼ全部の行に並んで目が滑る） -->
                                                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" ToolTip="{Binding CandidateTip}"
                                                         Visibility="{Binding ShowsCandidateCount, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                                     <TextBlock Text="{Binding CandidateText}" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}"
                                                                AutomationProperties.AutomationId="ResolveRowCandidateCount" />
                                                 </Border>
                                                 <!--
-                                                    取り込みが BOOTH に聞いて「無い」と答えられた行（ユーザ判断 2026-10-06）。候補の数の代わりに出す
+                                                    取り込みが BOOTH に聞いて「無い」と答えられた行（ユーザ判断）。候補の数の代わりに出す
                                                     （候補は読み取れたIDの1件で、それが非公開。選ぶと、そのIDのまま登録する形が初めから出ている）
                                                 -->
                                                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0"
@@ -514,7 +514,7 @@
                                         </Grid>
                                         <!--
                                             zipを展開した中身が束にならず1行で出るとき（そのzipの中身が1件だけ）、どのzipの中身かが一覧で分からない。
-                                            束の中では見出しに出ているので出さない（ユーザ判断 2026-09-17）
+                                            束の中では見出しに出ているので出さない（ユーザ判断）
                                         -->
                                         <TextBlock Text="{Binding Origin.ArchiveName, StringFormat='展開元：{0}'}" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding Origin.ArchivePath}" Margin="0,2,0,0">
@@ -535,7 +535,7 @@
                                         </TextBlock>
                                         <WrapPanel Margin="0,4,0,0">
                                             <!--
-                                                登録の列での様子（メモ60）。待っている・走っている行は青、失敗した行は赤で、理由は吹き出し。
+                                                登録の列での様子。待っている・走っている行は青、失敗した行は赤で、理由は吹き出し。
                                                 先頭に置く：この行をいま触れない（登録・除外が押せない）理由がここにある
                                             -->
                                             <Border CornerRadius="9" Padding="7,0" Margin="0,0,5,0" BorderThickness="1"
@@ -567,7 +567,7 @@
                                                     </TextBlock.Style>
                                                 </TextBlock>
                                             </Border>
-                                            <!-- 自動検索が今この行の分を探している（メモ60：検索は1本ずつなので、どの行かを一覧で分かるように） -->
+                                            <!-- 自動検索が今この行の分を探している（検索は1本ずつなので、どの行かを一覧で分かるように） -->
                                             <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}"
                                                     BorderThickness="1" CornerRadius="9" Padding="7,0" Margin="0,0,5,0"
                                                     Visibility="{Binding IsSearching, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -576,7 +576,7 @@
                                             </Border>
                                             <!--
                                                 取り込みで zip として開けなかった物（途中で切れたダウンロードなど）。前は普通の未確定と見分けられなかった
-                                                （大容量の確かめ 問題4・ユーザ判断 2026-09-30）。ほかの札は「確かめてほしい」の黄、これは直さないと使えないので赤
+                                                （大容量の確かめ 問題4・ユーザ判断）。ほかの札は「確かめてほしい」の黄、これは直さないと使えないので赤
                                             -->
                                             <Border Style="{StaticResource BadgeBad}" Margin="0,0,5,0"
                                                     ToolTip="zipを開けませんでした。ダウンロードし直してください。"
@@ -604,9 +604,9 @@
             <DockPanel Grid.Column="1"
                        Visibility="{Binding HasSelection, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
             <!--
-                今の対象（メモ22・ユーザ判断 2026-10-03「案1」）。送っても動かない上の帯の1か所で見せて切り替える。
+                今の対象（ユーザ判断「案1」）。送っても動かない上の帯の1か所で見せて切り替える。
                 下の「このIDで登録」「この名前で登録する」「除外する」はどれもこの対象に効くので、ボタンの名前に対象を入れない。
-                帯の高さは変えない（ユーザ 2026-10-03：上で物が出入りして下が一瞬で大きくずれる動きは避ける）。3行とも1行に切って吹き出しで全部を読ませ、
+                帯の高さは変えない（ユーザ：上で物が出入りして下が一瞬で大きくずれる動きは避ける）。3行とも1行に切って吹き出しで全部を読ませ、
                 3行目は出す物が無くても1行分を取っておく
             -->
             <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
@@ -619,7 +619,7 @@
                     </Grid.RowDefinitions>
                     <DockPanel Grid.Row="0">
                         <!--
-                            除外は仕分けでいちばん多い逃げ道なので、流しても動かないこのバーの右上に置く（2026-12-11・設計 C）。
+                            除外は仕分けでいちばん多い逃げ道なので、流しても動かないこのバーの右上に置く。
                             前は右の欄のいちばん下の「その他」の奥にあった。押すと今までどおり窓で聞く
                         -->
                         <Button DockPanel.Dock="Right" Content="除外する" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
@@ -647,7 +647,7 @@
                                        Foreground="{DynamicResource AccentText}" />
                         </DockPanel>
                     </DockPanel>
-                    <!-- 元zipで登録は、押すと一覧の zip の行へ選び替わる。対象の切り替え（この行の中の対）と性質が違うので右端に離す（ユーザ判断 2026-10-03） -->
+                    <!-- 元zipで登録は、押すと一覧の zip の行へ選び替わる。対象の切り替え（この行の中の対）と性質が違うので右端に離す（ユーザ判断） -->
                     <DockPanel Grid.Row="1" VerticalAlignment="Center" LastChildFill="True">
                         <Button DockPanel.Dock="Right" Content="元zipで登録" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                                 AutomationProperties.AutomationId="ResolveTargetOriginZip"
@@ -690,7 +690,7 @@
                 </Grid>
             </Border>
             <!--
-                下の固定のバー（2026-12-11・設計 E）。主のボタンを流さずに押せるよう、右の欄の下端に置き、今のタブの物だけを出す。
+                下の固定のバー。主のボタンを流さずに押せるよう、右の欄の下端に置き、今のタブの物だけを出す。
                 登録の進み具合と順番待ちは、タブを替えても見えるようタブの出し分けの外に置く。
                 DockPanel の最後の子（流す欄）が残りを埋めるので、流す欄より前に書く
             -->
@@ -707,7 +707,7 @@
                                    AutomationProperties.AutomationId="ResolveAssignOutcomeText"
                                    Visibility="{Binding HasAssignOutcome, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     </DockPanel>
-                    <!-- 誤りはボタンの横に出す。下に出すと、出る・消えるで跳ねる（ユーザ 2026-10-03） -->
+                    <!-- 誤りはボタンの横に出す。下に出すと、出る・消えるで跳ねる（ユーザ） -->
                     <DockPanel Visibility="{Binding IsLocalTab, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button DockPanel.Dock="Right" Content="この名前で登録する" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0"
                                 VerticalAlignment="Center"
@@ -739,8 +739,8 @@
                     <ContentControl ContentTemplate="{StaticResource RegisteringStrip}" Content="{Binding}" Focusable="False"
                                     Visibility="{Binding IsRegisteringFolder, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                     <!--
-                        この行の登録が順番を待っている間（メモ60）。押した所のすぐ近くに、いつ始まり何分かかるかと、やめる手立て。
-                        走っている物は止めない（ユーザ判断 2026-10-05「2-A」）ので、ボタンは待っている間だけ
+                        この行の登録が順番を待っている間。押した所のすぐ近くに、いつ始まり何分かかるかと、やめる手立て。
+                        走っている物は止めない（ユーザ判断「2-A」）ので、ボタンは待っている間だけ
                     -->
                     <DockPanel Margin="0,10,0,0"
                                Visibility="{Binding IsTargetWaiting, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -775,10 +775,10 @@
                     <Border Style="{StaticResource Card}" Padding="18,16">
                         <StackPanel>
                             <!--
-                                自動検索はここには置かない（ユーザ判断 2026-10-02「わかっていることからは消してよいでしょう」）。
+                                自動検索はここには置かない（ユーザ判断「わかっていることからは消してよいでしょう」）。
                                 「候補」の見出しに置いてある。
-                                ファイル名のコピーと場所を開くは見出しの行に収める（2026-12-11・設計 D）。狭いときはボタンを次の行へ送る。
-                                ファイル名は BOOTH やブラウザの検索に貼りたい（ユーザ指示 2026-09-29）。一覧の右クリックにも同じ物がある
+                                ファイル名のコピーと場所を開くは見出しの行に収める。狭いときはボタンを次の行へ送る。
+                                ファイル名は BOOTH やブラウザの検索に貼りたい（ユーザ指示）。一覧の右クリックにも同じ物がある
                             -->
                             <controls:SplitRowPanel Gap="10" MinLeftWidth="100" Margin="0,0,0,10">
                                 <TextBlock Text="ファイル情報" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
@@ -795,7 +795,7 @@
                             </controls:SplitRowPanel>
 
                             <!--
-                                壊れていて開けない zip。中身の一覧が出ないだけでは壊れていると分からないので、欄の先頭で言う（ユーザ判断 2026-09-30）。
+                                壊れていて開けない zip。中身の一覧が出ないだけでは壊れていると分からないので、欄の先頭で言う（ユーザ判断）。
                                 商品IDを決めて登録することは止めない（落とし直せない物を、壊れたままでも記録しておきたいことがある）
                             -->
                             <Border Background="{DynamicResource BadSoft}" BorderBrush="{DynamicResource BadBorder}"
@@ -815,7 +815,7 @@
                                 </ItemsControl.ItemTemplate>
                             </controls:ContentItemsControl>
                             <!--
-                                フォルダの木の札と同じ事を、ここにも1行ずつ（open.md 97・ユーザ判断 2026-11-19 案A）。
+                                フォルダの木の札と同じ事を、ここにも1行ずつ（ユーザ判断）。
                                 見つからない方は札と同じ注意の色。ほかの場所は事実を言うだけなので普通の小さな字
                             -->
                             <TextBlock Text="{Binding SelectedPresenceText}" FontSize="12" Foreground="{DynamicResource Warn}" Margin="0,3,0,0"
@@ -836,11 +836,11 @@
                             <RichTextBox Style="{StaticResource SelectableBody}" FontFamily="Consolas, Cascadia Mono" FontSize="11" Foreground="{DynamicResource TextMuted}" controls:SelectableText.LineHeight="16" AutomationProperties.Name="{Binding SelectedOriginText}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding SelectedOriginText}" Visibility="{Binding HasSelectedOrigin, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                             <!--
                                 展開した中身で、元のzipが今も残っているとき。zipで登録するのが一番きれい（配布された単位と一致し、
-                                展開したフォルダは自動で対象から外れる）なので、zipへ移って普通に登録を進められるようにする（ユーザ指示 2026-09-17）
+                                展開したフォルダは自動で対象から外れる）なので、zipへ移って普通に登録を進められるようにする（ユーザ指示）
                             -->
 
                             <!--
-                                zipの中身は既定で畳む（2026-12-11・ユーザ判断 D）。見出しに件数を出すので、畳んでいても量は分かる。
+                                zipの中身は既定で畳む（ユーザ判断 D）。見出しに件数を出すので、畳んでいても量は分かる。
                                 壊れたzipの赤い枠は畳まず先頭に出したまま（中身が出ないだけでは壊れていると分からない）
                             -->
                             <Expander Style="{StaticResource TriangleExpander}" Margin="0,12,0,0"
@@ -853,7 +853,7 @@
                             <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Divider}" BorderThickness="1"
                                     CornerRadius="6" Padding="11,9" MaxHeight="150" Margin="0,5,0,0">
                                 <!--
-                                    見える行だけ作る（大容量の確かめ 2026-09-30：仮想化していない一覧を ScrollViewer で包んでいたので、
+                                    見える行だけ作る（仮想化していない一覧を ScrollViewer で包んでいたので、
                                     中身7万件の zip の行を選ぶと7万行を作って約49秒止まり、メモリが約1GBまで上がっていた）
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding SelectedContents}" Focusable="False"
@@ -886,7 +886,7 @@
                     </Border>
 
                     <!--
-                        出口のタブ（2026-12-11・設計 E）。前は「ファイル情報 → 商品IDで登録 → 候補 → その他」の縦の並び（ユーザ指示 2026-09-17）で、
+                        出口のタブ。前は「ファイル情報 → 商品IDで登録 → 候補 → その他」の縦の並び（ユーザ指示）で、
                         その他の「BOOTHに無い商品」「フォルダのまま登録」の入力が常に開き、右の下半分を占めていた。
                         商品IDのタブの中は今までどおり「商品IDで登録 → 候補」。フォルダのタブは CanChooseSingleFile のときだけ出し、
                         出さないときは真ん中のタブの右の角を丸める
@@ -925,7 +925,7 @@
                     <Border Style="{StaticResource Card}" x:Name="DecisionCard" Margin="0,10,0,0" Padding="18,16">
                         <StackPanel>
                             <!--
-                                自動検索のボタンは候補の欄の見出しだけに置く（ユーザ判断 2026-11-18。2026-10-02 の「商品IDで登録と候補に重なってあってよい」を改めた。
+                                自動検索のボタンは候補の欄の見出しだけに置く（ユーザ判断。「商品IDで登録と候補に重なってあってよい」としていたのを改めた。
                                 すぐ下の候補の欄にあるので押す口は無くならない）。見出しの「商品IDで登録」はタブの名前と同じなので置かない
                             -->
                             <TextBlock Text="商品IDかURLを入れるか、BOOTHの商品ページをドロップしてください。表示された商品を確認してから登録します。"
@@ -940,14 +940,14 @@
                                          AutomationProperties.AutomationId="ResolveItemId" AutomationProperties.Name="商品IDかURL"
                                          Height="32" VerticalContentAlignment="Center" Padding="8,0" Margin="0,0,7,0">
                                     <!--
-                                        Enter で「情報を確認」まで進む（I12）。登録は Enter では走らせない（取り返しがつかない）。
+                                        Enter で「情報を確認」まで進む。登録は Enter では走らせない（取り返しがつかない）。
                                         登録のキーは編集画面の「保存して次へ」と同じ割り当て（既定 Ctrl+Enter。MainViewModel.RunShortcut → AssignByShortcut）
                                     -->
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Enter" Command="{Binding PreviewCommand}" />
                                     </TextBox.InputBindings>
                                 </TextBox>
-                                <!-- 「このIDで確認」は「このIDで確定」と近すぎた（ユーザ 2026-10-03）。確かめるのは商品の情報 -->
+                                <!-- 「このIDで確認」は「このIDで確定」と近すぎた（ユーザ）。確かめるのは商品の情報 -->
                                 <Button Grid.Column="1" Content="情報を確認" Command="{Binding PreviewCommand}"
                                         AutomationProperties.AutomationId="ResolvePreview" />
                             </Grid>
@@ -984,16 +984,16 @@
 
                             <!--
                                 欄とボタン（情報を確認・このIDで登録）の誤りと途中経過。出ていない間も1行分を取っておき、出る・消えるで下が跳ねないようにする
-                                （ユーザ 2026-10-03。docs/feedback/notice-placement-2026-10-03.md）
+                                （ユーザ。docs/feedback/notice-placement-2026-10-03.md）
                             -->
                             <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,10,0,0" MinHeight="16"
                                        AutomationProperties.AutomationId="ResolveStatusText" />
 
                             <!--
-                                BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断 2026-09-29）。仮IDで登録すると再び公開されても情報を取れない。
+                                BOOTHで見つからなかった商品IDのまま登録する（ユーザ判断）。仮IDで登録すると再び公開されても情報を取れない。
                                 BOOTHが「無い」と答えたときだけ出す（一時的に届かないときに出すと、実はある商品を空のまま登録してしまう）。
                                 欄の文字がそのIDのときだけ出し、書き換えたら引っ込める。BOOTHから何も取れないので、名前と画像はここで決める
-                                （ユーザ 2026-10-06：前はボタンだけで、何の道か分からなかった）。名前と画像は「BOOTHに無い商品」と同じ欄の値。
+                                （ユーザ：前はボタンだけで、何の道か分からなかった）。名前と画像は「BOOTHに無い商品」と同じ欄の値。
                                 登録は下のバーの「このIDで登録」（キーも同じ）
                             -->
                             <Border x:Name="UnpublishedCard" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
@@ -1022,9 +1022,9 @@
                     <!-- 候補 -->
                     <Border Style="{StaticResource Card}" x:Name="CandidatesCard" Margin="0,14,0,0" Padding="18,16">
                         <!--
-                            候補の欄は畳まない（2026-12-11・設計 E）。前（ユーザ判断 2026-11-18）は候補の数だけ縦に伸びて下の「その他」が遠くなるので三角で畳めたが、
+                            候補の欄は畳まない。前（ユーザ判断）は候補の数だけ縦に伸びて下の「その他」が遠くなるので三角で畳めたが、
                             その他はタブへ移り、候補の下には何も無くなった。
-                            ボタンは見出しの行の右に置き、狭いと次の行へ送る（見出しの上に重ねると狭い窓でボタンが見出しに乗る。ユーザ 2026-10-02 メモ12）
+                            ボタンは見出しの行の右に置き、狭いと次の行へ送る（見出しの上に重ねると狭い窓でボタンが見出しに乗る。ユーザ）
                         -->
                         <StackPanel>
                         <controls:SplitRowPanel Gap="10" MinLeftWidth="1000">
@@ -1044,7 +1044,7 @@
                             </TextBlock>
                         </StackPanel>
                         <WrapPanel>
-                            <!-- 控え（先回り・前の再検索）があれば名前は「再検索」（ユーザ判断 2026-11-11。押すと引き直して控えを置き換える） -->
+                            <!-- 控え（先回り・前の再検索）があれば名前は「再検索」（ユーザ判断。押すと引き直して控えを置き換える） -->
                             <Button Content="{Binding ProposeButtonText}" Style="{StaticResource SmallButton}" Margin="0,0,7,0"
                                     AutomationProperties.AutomationId="ResolveProposeInCandidates"
                                     ToolTip="{Binding ProposeHint}" ToolTipService.ShowOnDisabled="True"
@@ -1059,7 +1059,7 @@
                             <TextBlock Text="{Binding SearchTargetText}" Style="{StaticResource Caption}"
                                        TextWrapping="Wrap" Margin="0,0,0,10" />
                             <!--
-                                裏で先に自動検索しておく設定があることを、切のときだけ候補の欄で知らせる（ユーザのメモ 2026-11-18）。
+                                裏で先に自動検索しておく設定があることを、切のときだけ候補の欄で知らせる（ユーザのメモ）。
                                 入のときは出さない（ボタンが「再検索」になる）。リンクの書き方は取り込み画面の監視の欄と同じ
                             -->
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
@@ -1086,7 +1086,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <!--
-                                            行の中クリックで BOOTH の商品ページを開く（open.md 136・ユーザ判断 2026-11-19）。カードの中クリックと同じ「外へ」の近道。
+                                            行の中クリックで BOOTH の商品ページを開く（ユーザ判断）。カードの中クリックと同じ「外へ」の近道。
                                             BOOTHに無い商品（仮のID）は命令が無いので、何もせず親へ流す。地を塗らないと字の間の空きで受けない
                                         -->
                                         <Border BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="6"
@@ -1098,7 +1098,7 @@
                                             -->
                                             <controls:SplitRowPanel Gap="10" MinLeftWidth="300" AlignsTop="True">
                                                 <StackPanel>
-                                                    <!-- 手元にある商品は登録しても BOOTH へ行かず、ファイルを足すだけ。下見と同じチップで先に言う（2026-12-11・ユーザ判断 F） -->
+                                                    <!-- 手元にある商品は登録しても BOOTH へ行かず、ファイルを足すだけ。下見と同じチップで先に言う（ユーザ判断 F） -->
                                                     <WrapPanel>
                                                         <TextBlock Text="{Binding Title}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,8,0"
                                                                    AutomationProperties.AutomationId="ResolveCandidateTitle" />
@@ -1126,7 +1126,7 @@
                                                             Visibility="{Binding HasBoothPage, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding OpenBoothCommand}" />
                                                     <!--
-                                                        商品名が分かっている候補は、行から1回で登録の列へ積む（2026-12-11・ユーザ判断 F。前の「これで確認」→「このIDで登録」の2回と問い合わせを省く）。
+                                                        商品名が分かっている候補は、行から1回で登録の列へ積む（ユーザ判断 F。前の「これで確認」→「このIDで登録」の2回と問い合わせを省く）。
                                                         IDしか分からない候補は、何の商品か見ずに結ばないよう「情報を確認」で下見してから下の「このIDで登録」
                                                     -->
                                                     <Button Content="{Binding DataContext.CandidateRegisterText, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -1157,7 +1157,7 @@
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                         <Style.Triggers>
-                                            <!-- 探す前から「無い」と言わない（ユーザ指示 2026-09-17） -->
+                                            <!-- 探す前から「無い」と言わない（ユーザ指示） -->
                                             <MultiDataTrigger>
                                                 <MultiDataTrigger.Conditions>
                                                     <Condition Binding="{Binding Candidates.Count}" Value="0" />

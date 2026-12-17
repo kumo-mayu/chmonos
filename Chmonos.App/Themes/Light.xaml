@@ -57,7 +57,7 @@
     <!-- 絵の上に置く青の札（サムネイル） -->
     <SolidColorBrush x:Key="AccentOverlay" Color="#cc3767a6" />
     <!--
-        通知の画面で、商品を指して開いたときのその商品の行の地（メモ51）。左の縦線は Accent。
+        通知の画面で、商品を指して開いたときのその商品の行の地。左の縦線は Accent。
         札の地（AccentSoft）より一段濃くして、同じ束の見出しの「この商品 n」の札と並んでも行が地として読める
     -->
     <SolidColorBrush x:Key="TargetBand" Color="#e2ecf8" />
@@ -80,7 +80,7 @@
     <!-- 取り外し中（手元の物が全部、今つながっていないドライブの上。カードの帯）。無くなったのではないので、赤（Bad）でも橙（Warn）でもない灰色の地。白い文字が載る濃さ -->
     <SolidColorBrush x:Key="DetachedFill" Color="#5f6672" />
     <!--
-        商品ページの変わった行の帯の地（メモ17）。札の地（GoodSoft・BadSoft）より薄くする：
+        商品ページの変わった行の帯の地。札の地（GoodSoft・BadSoft）より薄くする：
         帯は本文の行ごと・見出しごとに付くので、札の地のままだと帯が多い商品で色が強すぎた。
         何の帯かは左の線（Good・Bad）の色で見せ、地は面の色に寄せる（札の地と面の色の間の6割ほど）
     -->
@@ -93,19 +93,19 @@
     <SolidColorBrush x:Key="PurchasedSoft" Color="#f1f2f5" />
     <SolidColorBrush x:Key="PurchasedBorder" Color="#cdd0d8" />
     <SolidColorBrush x:Key="RemovedBand" Color="#fdf2f2" />
-    <!-- 値段の変わったバリエーションの行（メモ27-⑤）。橙（変わった・Warn）。札の地（WarnSoft）から同じだけ面の色へ寄せる。前は青 -->
+    <!-- 値段の変わったバリエーションの行。橙（変わった・Warn）。札の地（WarnSoft）から同じだけ面の色へ寄せる。前は青 -->
     <SolidColorBrush x:Key="ChangedBand" Color="#fcf6ea" />
-    <!-- 取り返しのつかない操作のボタンと右クリックの項目（V4） -->
+    <!-- 取り返しのつかない操作のボタンと右クリックの項目 -->
     <SolidColorBrush x:Key="DangerText" Color="#9a3232" />
     <SolidColorBrush x:Key="DangerBorder" Color="#e2bcbc" />
-    <!-- 未読の件数。ナビのバッジと要確認の束の件数（ユーザ指示 2026-09-18） -->
-    <!-- 未読は紫寄りにする（ユーザ指示 2026-10-06）：カードの札を丸にすると、前の赤みのピンクは「見つからない」の赤と R-18 のピンクに近く、見分けにくかった -->
+    <!-- 未読の件数。ナビのバッジと要確認の束の件数（ユーザ指示） -->
+    <!-- 未読は紫寄りにする（ユーザ指示）：カードの札を丸にすると、前の赤みのピンクは「見つからない」の赤と R-18 のピンクに近く、見分けにくかった -->
     <SolidColorBrush x:Key="Unread" Color="#5b44a8" />
     <SolidColorBrush x:Key="UnreadSoft" Color="#f0edfa" />
     <SolidColorBrush x:Key="UnreadBorder" Color="#d6cff0" />
     <SolidColorBrush x:Key="UnreadFill" Color="#5b44a8" />
     <!--
-        R-18 の商品の名前の頭の印（メモ82・ユーザ判断 2026-10-06：ピンク）。赤は消す・初期化の色（DangerText）なので使わない。
+        R-18 の商品の名前の頭の印（ユーザ判断：ピンク）。赤は消す・初期化の色（DangerText）なので使わない。
         未読（Unread・紫寄り）と見分けられるよう、赤みの強いピンクにする。カード（Surface）とリストの選んだ行の上で 4.5:1
     -->
     <SolidColorBrush x:Key="AdultText" Color="#b81657" />
@@ -142,7 +142,7 @@
     <SolidColorBrush x:Key="RailButtonDimBorder" Color="#2a2f3c" />
     <!--
         ナビの中の知らせ（BOOTHの形式の変化）。明るいクリーム色（WarnSoft）を置くと暗い帯から浮いたので、
-        背景はナビと同系の暗い色のまま少し持ち上げ、注意の色は文字と左の縁だけに使う（ユーザ指摘 2026-09-18）
+        背景はナビと同系の暗い色のまま少し持ち上げ、注意の色は文字と左の縁だけに使う（ユーザ指摘）
     -->
     <SolidColorBrush x:Key="RailNoticeBack" Color="#2a2f3c" />
     <SolidColorBrush x:Key="RailNoticeFrame" Color="#3b4354" />
