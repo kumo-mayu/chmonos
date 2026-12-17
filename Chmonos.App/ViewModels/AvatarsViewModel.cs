@@ -523,6 +523,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         if (args.PropertyName == nameof(MainViewModel.LongJobBlockedNote))
         {
             OnPropertyChanged(nameof(DetectHint));
+            OnPropertyChanged(nameof(DetectBlockedNote));
         }
     }
     private PaneColumn? _listPane;
@@ -978,6 +979,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                 RelayCommand.RaiseCanExecuteChanged();
                 OnPropertyChanged(nameof(DetectButtonText));
                 OnPropertyChanged(nameof(DetectHint));
+                OnPropertyChanged(nameof(DetectBlockedNote));
             }
         }
     }
@@ -991,6 +993,12 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     public string DetectHint => !IsDetecting && _main.IsLongJobRunning
         ? _main.LongJobBlockedNote
         : "ふつうは押さなくてかまいません。取り込むたびに自動で読み取ります。";
+
+    /// <summary>
+    /// 「対応アバターを検出する」が、ほかの長い作業で押せない理由を上の段の下に出す1行（押せる間は空）。
+    /// 押せないボタンにはフォーカスが止まらず、吹き出しだけではキーボードで読めない（点検 S13）
+    /// </summary>
+    public string DetectBlockedNote => !IsDetecting && _main.IsLongJobRunning ? _main.LongJobBlockedNote : string.Empty;
 
     /// <summary>画面の状態の1行。失敗は注意の色で出す（知らせの型は AreaNotice の1つ。docs/spec/ui-empty-and-errors.md）。</summary>
     public AreaNotice StatusNotice { get; } = new();

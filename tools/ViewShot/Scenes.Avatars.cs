@@ -113,6 +113,14 @@ internal static partial class Scenes
             await context.SettleAsync();
             return new Shot(root);
         }),
+        // 押せないボタンにはフォーカスが止まらないので、理由を吹き出しでなく1行で出す（点検 S13）
+        new Scene("avatars-detect-blocked", "アバターの管理：ほかの長い作業の間、検出が押せない理由を上の段の下に出した所", async context =>
+        {
+            var (avatars, root) = await OpenAvatarsAsync(context);
+            context.Main.BeginLongJob("バックアップを書き出しています", "書き出しが終わるまで、保存は待たされます。見ることはできます。", new CancellationTokenSource());
+            await context.SettleAsync();
+            return new Shot(root);
+        }),
         new Scene("avatars-status", "アバターの管理：検出の結果の長い文を、上の段の下に折り返して全部出した所", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);

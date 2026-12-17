@@ -557,6 +557,7 @@ public class RegistrationQueueTests
             Assert.False(resolve.IsSearching);
             Assert.False(resolve.ProposeCommand.CanExecute(null));
             Assert.Equal(ResolveViewModel.OtherSearchHint, resolve.ProposeHint);
+            Assert.Equal(ResolveViewModel.OtherSearchHint, resolve.ProposeBlockedNote);
             Assert.True(resolve.ExcludeCommand.CanExecute(null));
 
             // 画面を開き直しても、検索している行に進みが出る

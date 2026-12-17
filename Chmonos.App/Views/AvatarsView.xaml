@@ -412,6 +412,14 @@
             </Grid>
         </Border>
 
+        <!-- 検出が押せない理由（点検 S13）。押せないボタンにはフォーカスが止まらず、吹き出しだけではキーボードで読めない -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Surface}"
+                BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="20,7"
+                Visibility="{Binding DetectBlockedNote, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}">
+            <TextBlock Text="{Binding DetectBlockedNote}" Style="{StaticResource Caption}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="AvatarsDetectBlockedNote" />
+        </Border>
+
         <!--
             検出の途中経過と結果、素体を削除した結果（画面全体の状態と、押した所ごと消える操作の結果）。上の段の右に出していたときは
             幅520で「…」に切れ、検出の結果の長い文が読めなかった（切らずに折り返して全部見せる）。

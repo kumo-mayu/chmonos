@@ -43,6 +43,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         if (args.PropertyName == nameof(MainViewModel.LongJobBlockedNote))
         {
             OnPropertyChanged(nameof(ProposeHint));
+            OnPropertyChanged(nameof(ProposeBlockedNote));
         }
     }
 
@@ -57,6 +58,14 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             : HasCachedSearch
                 ? "BOOTHで検索し直し、候補を新しい結果に置き換えます。"
                 : "このファイル名でBOOTHを検索し、下の「候補」に表示します。";
+
+    /// <summary>
+    /// 「自動検索」が押せない理由を候補の欄に出す1行（押せる間は空）。押せないボタンにはフォーカスが止まらず、
+    /// 吹き出しだけではキーボードで読めない（点検 S13）。文は吹き出しと同じ
+    /// </summary>
+    public string ProposeBlockedNote => _main.ResolveSearch.IsRunning && !_main.ResolveSearch.IsSearching(SearchTargetPath)
+        ? OtherSearchHint
+        : _main.IsLongJobRunning ? _main.LongJobBlockedNote : string.Empty;
 
     /// <summary>ユーザの例「ほかの商品の検索を進めています。」を ui-wording で整えた（行はまだ商品ではないのでファイルと言う）。</summary>
     internal const string OtherSearchHint = "ほかのファイルの候補を検索中です。終わるか、下のバーで中止してからお試しください。";

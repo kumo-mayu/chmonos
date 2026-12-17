@@ -97,6 +97,7 @@ public class LongJobTests
         var avatars = Assert.IsType<AvatarsViewModel>(main.CurrentViewModel);
         Assert.True(avatars.DetectCommand.CanExecute(null));
         Assert.Equal("ふつうは押さなくてかまいません。取り込むたびに自動で読み取ります。", avatars.DetectHint);
+        Assert.Empty(avatars.DetectBlockedNote);
 
         Task export;
         using (await StoreWriteGate.HoldAsync())
@@ -105,10 +106,13 @@ public class LongJobTests
 
             Assert.False(avatars.DetectCommand.CanExecute(null));
             Assert.Equal(ExportingNote, avatars.DetectHint);
+            // 押せない理由は吹き出しだけでなく、キーボードでも読める1行にも出す（点検 S13）
+            Assert.Equal(ExportingNote, avatars.DetectBlockedNote);
 
             main.ShowResolveCommand.Execute(null);
             var resolve = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
             Assert.Equal(ExportingNote, resolve.ProposeHint);
+            Assert.Equal(ExportingNote, resolve.ProposeBlockedNote);
             Assert.False(resolve.ProposeCommand.CanExecute(null));
         }
 
@@ -116,6 +120,7 @@ public class LongJobTests
 
         var reopened = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
         Assert.Equal("このファイル名でBOOTHを検索し、下の「候補」に表示します。", reopened.ProposeHint);
+        Assert.Empty(reopened.ProposeBlockedNote);
     });
 
     /// <summary>

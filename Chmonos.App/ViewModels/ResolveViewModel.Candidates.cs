@@ -339,7 +339,7 @@ public sealed partial class ResolveViewModel
     private static readonly string[] SearchProperties =
     [
         nameof(IsSearching), nameof(SearchPhase), nameof(SearchCurrent), nameof(SearchTotal), nameof(HasSearchTotal),
-        nameof(SearchProgressText), nameof(ProposeHint),
+        nameof(SearchProgressText), nameof(ProposeHint), nameof(ProposeBlockedNote),
     ];
 
     private void RaiseSearchProperties()

@@ -36,6 +36,29 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
+        // 押せないボタンにはフォーカスが止まらないので、理由を吹き出しでなく候補の欄の1行で出す（点検 S13）
+        new Scene("resolve-propose-blocked", "未確定：ほかの長い作業の間、自動検索が押せない理由を候補の欄に出した所", async context =>
+        {
+            await context.Seed.Unresolved.SaveAsync(
+            [
+                Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage", "readme.txt"),
+                    contents: ["hair_ribbon.unitypackage", "readme.txt"]),
+            ]);
+
+            var main = await context.StartAsync();
+            main.ShowResolveCommand.Execute(null);
+            var root = context.MainWindow();
+            await context.PresentAsync(root);
+
+            var screen = context.Screen<ResolveViewModel>();
+            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未確定の一覧が並ぶ");
+            screen.Selected = screen.Files[0];
+            main.BeginLongJob("バックアップを書き出しています", "書き出しが終わるまで、保存は待たされます。見ることはできます。", new CancellationTokenSource());
+            await context.SettleAsync();
+
+            return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
+        }),
+
         new Scene("resolve-known-presence", "未確定：ファイル情報の「見つかりません」「同じ中身がほかに n か所」の行", async context =>
         {
             // 書いた場所にファイルを置かない（移した・消した物）

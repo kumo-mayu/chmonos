@@ -1056,6 +1056,10 @@
                         </WrapPanel>
                         </controls:SplitRowPanel>
                         <StackPanel Margin="0,10,0,0" AutomationProperties.AutomationId="ResolveCandidatesBody">
+                            <!-- 自動検索が押せない理由（点検 S13）。押せないボタンにはフォーカスが止まらず、吹き出しだけではキーボードで読めない -->
+                            <TextBlock Text="{Binding ProposeBlockedNote}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,10"
+                                       AutomationProperties.AutomationId="ResolveProposeBlockedNote"
+                                       Visibility="{Binding ProposeBlockedNote, Converter={x:Static vm:EmptyToCollapsedConverter.Instance}}" />
                             <TextBlock Text="{Binding SearchTargetText}" Style="{StaticResource Caption}"
                                        TextWrapping="Wrap" Margin="0,0,0,10" />
                             <!--
