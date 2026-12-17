@@ -6,17 +6,17 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 検索画面：保存した検索（ユーザ判断 2026-10-03）。画面の呼び名も「保存した検索」（2026-11-17 のユーザ判断。前は「保存した条件」）。
+/// 検索画面：保存した検索（ユーザ判断）。画面の呼び名も「保存した検索」（ユーザ判断）。
 ///
 /// 今の検索の打った文字・条件・表示順・カードかリストかを名前を付けて残し、呼び出すと今の検索を**置き換える**。
-/// 置き場は「条件を追加」の隣のボタンから開く一覧（2026-10-04 の畳める節から変えた）。並びは人が決め、履歴のように古い物から押し出さない。
+/// 置き場は「条件を追加」の隣のボタンから開く一覧。並びは人が決め、履歴のように古い物から押し出さない。
 /// 書き込みは全部 <see cref="Core.Commands.UiCommand.ChangeSavedSearches"/>（変え方を関数で渡し、錠の中で今の並びに当てる）
 /// </summary>
 public sealed partial class SearchViewModel
 {
     /// <summary>
     /// 探す欄を出し、一覧の中だけを流し始める件数。5件までは全部が見え、6件目から一覧の高さを5件ぶんで止める
-    /// （ユーザ判断 2026-10-04「多いときは探す欄を出し、5件ほどの高さで節の中だけを流す」）
+    /// （ユーザ判断「多いときは探す欄を出し、5件ほどの高さで節の中だけを流す」）
     /// </summary>
     public const int SavedSearchVisibleRows = 5;
 
@@ -69,7 +69,7 @@ public sealed partial class SearchViewModel
     public void RestoreSavedSearches() => LoadSaved(_services.Store.SavedSearches.Load().Entries);
 
     /// <summary>
-    /// 外から使う API が保存した検索を書いた（2026-12-04）。一覧・保存の小窓の「既にあります」・条件「保存した検索」の選べる名前を読み直す
+    /// 外から使う API が保存した検索を書いた。一覧・保存の小窓の「既にあります」・条件「保存した検索」の選べる名前を読み直す
     /// （読み直さないと、API が足した名前で画面から保存した時に「既にあります」が出ず、黙って置き換わる）。
     /// 名前の変更なら、画面の名前の変更（<see cref="RenameSavedAsync"/>）と同じく今の条件の欄も付いていかせる。
     /// 付いていかせるのは、書いた後の並びに新しい名前があり、前の名前が（大文字と小文字だけの変更でなければ）無い時だけ（錠の中で断られた変更を映さない）
@@ -160,7 +160,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 保存・上書きで、条件「保存した検索」をたどると自分に戻るなら書かずに断る（ユーザ判断 2026-11-27）。
+    /// 保存・上書きで、条件「保存した検索」をたどると自分に戻るなら書かずに断る（ユーザ判断）。
     /// 判定は錠の中の今の並びに当てる（ほかの所から同時に変わっても、輪を書かない）
     /// </summary>
     private async Task ChangeSavedRefusingCycleAsync(
@@ -187,8 +187,8 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 保存した検索を今の検索で上書きする。前の条件は残らないので、押す前に確かめる（取り返しがつかない操作は既定をキャンセル側に倒す・D4）。
-    /// 同じ窓で含める物を選ぶ（初めの状態は元の行に合わせる・ユーザ判断 2026-11-27・案1）
+    /// 保存した検索を今の検索で上書きする。前の条件は残らないので、押す前に確かめる（取り返しがつかない操作は既定をキャンセル側に倒す）。
+    /// 同じ窓で含める物を選ぶ（初めの状態は元の行に合わせる・ユーザ判断・案1）
     /// </summary>
     public async Task OverwriteSavedAsync(string name)
     {
@@ -287,7 +287,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 保存した検索を呼び出す。今の検索を**置き換える**（ユーザ判断 2026-10-03「条件は置き換えます」）。
+    /// 保存した検索を呼び出す。今の検索を**置き換える**（ユーザ判断「条件は置き換えます」）。
     ///
     /// 条件の当て方は履歴を押したときと同じ（値を全部戻してから、同じ種類の n 番目へ当てる）。
     /// 今は無い値（消したタグ・属性・カテゴリ）も、履歴と同じく**そのまま条件に入れる**——黙って落とすと、
@@ -298,7 +298,7 @@ public sealed partial class SearchViewModel
     {
         // 一覧は呼び出したら閉じる（メニューから選んだのと同じ）。知らせの窓が出る前に閉じる
         SavedApplied?.Invoke();
-        // 表示順・カードかリストかを含めずに保存した物は、今のままにする（ユーザ判断 2026-11-27・案1）
+        // 表示順・カードかリストかを含めずに保存した物は、今のままにする（ユーザ判断・案1）
         var sortFound = ApplySearch(entry, replaceSort: !entry.KeepSort, view: entry.KeepView ? null : entry.View ?? ResultView.Card);
         if (!sortFound)
         {

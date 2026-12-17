@@ -20,7 +20,7 @@ public sealed partial class SearchViewModel
     /// <summary>商品ページのURLをコピーする。人に教えるときに要る。</summary>
     public RelayCommand CopyLinkCommand { get; }
 
-    /// <summary>右クリックの「IDをコピー」（ユーザ指示 2026-11-15）。商品ページの CopyId と同じく、IDそのものだけを写す。</summary>
+    /// <summary>右クリックの「IDをコピー」（ユーザ指示）。商品ページの CopyId と同じく、IDそのものだけを写す。</summary>
     public RelayCommand CopyIdCommand { get; }
 
     public RelayCommand EditItemCommand { get; }
@@ -41,12 +41,12 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 検索のカードと同じ中身のカードを作る（フォルダビューの右側で使う・ユーザ指示 2026-09-14「検索画面同等の UI」）。
+    /// 検索のカードと同じ中身のカードを作る（フォルダビューの右側で使う・ユーザ指示「検索画面同等の UI」）。
     /// 札（所持・未編集・取り込み中・見つからない）の決め方を1か所に保つ
     /// </summary>
     /// <remarks>
     /// 渡された記録ではなく、この画面の最新の写しから作る。フォルダビューは開いたときの写しを持っているので、
-    /// そのまま作るとその後に付けた星などが古いまま出る（ユーザ指摘 2026-09-14）
+    /// そのまま作るとその後に付けた星などが古いまま出る（ユーザ指摘）
     /// </remarks>
     public ItemCardViewModel CreateCard(ItemRecord item)
         => ToCard(_allItems.Find(current => current.Id == item.Id) ?? item, _plainCardInfo);
@@ -123,7 +123,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 手元のファイルをエクスプローラで開く。**2つ以上あれば選ばせる**（ユーザ指示 2026-09-19：
+    /// 手元のファイルをエクスプローラで開く。**2つ以上あれば選ばせる**（ユーザ指示：
     /// 前は最初の1件を黙って開いていて、別のファイルが開いても気付けなかった）
     /// </summary>
     private void Reveal(ItemCardViewModel? card)
@@ -134,7 +134,7 @@ public sealed partial class SearchViewModel
         }
     }
 
-    // ---- 右クリックの「開く」「Unity」（ユーザ指示 2026-09-19：Unity が無く、一時展開も見えなかった） ----
+    // ---- 右クリックの「開く」「Unity」（ユーザ指示：Unity が無く、一時展開も見えなかった） ----
     // 中身は商品ページの「開く ▾」「Unity ▾」と同じ道（ItemFileActions・ItemUnityActions）。
     // ファイルや unitypackage が2つ以上あれば、どれにするかを先に選ばせる
 
@@ -152,7 +152,7 @@ public sealed partial class SearchViewModel
 
     private CardMenuCommands? _menuCommands;
 
-    /// <summary>送る unitypackage を選ばせてから送る。2つ以上あればいくつでも選べる（ユーザ指示 2026-11-03）。</summary>
+    /// <summary>送る unitypackage を選ばせてから送る。2つ以上あればいくつでも選べる（ユーザ指示）。</summary>
     private async Task CardUnityAsync(ItemCardViewModel? card, string title, string headingText, string commitText,
         Func<ItemCardViewModel, IReadOnlyList<Core.Services.UnityPackageEntry>, Task> run)
     {
@@ -169,7 +169,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// カードには結果を出す行が無いので、選択・改変に足した結果は窓で言う。
-    /// **できなかったことは ⚠ で出す**（D8：既定のまま ℹ で出していて、失敗が情報の顔をしていた）。
+    /// **できなかったことは ⚠ で出す**（既定のまま ℹ で出していて、失敗が情報の顔をしていた）。
     /// </summary>
     private static void Tell(string title, string text, bool failed)
     {
@@ -243,7 +243,7 @@ public sealed partial class SearchViewModel
         }
 
         // 写し・この画面のカード・「お気に入り」の絞り込みをまとめて直す（商品ページの星と同じ道）。
-        // 押されたカードがフォルダビューの物だと、この画面のカードは別の物なので、前は検索に戻っても古い星が出ていた（ユーザ指摘 2026-09-14）
+        // 押されたカードがフォルダビューの物だと、この画面のカードは別の物なので、前は検索に戻っても古い星が出ていた（ユーザ指摘）
         NoteFavoriteChanged(card.Item.Id, next);
         return null;
     }
@@ -266,7 +266,7 @@ public sealed partial class SearchViewModel
             card.Item.Local with { IsHidden = true },
             LocalOwners.Visibility));
 
-        // 確かめずに消すかわりに、下の帯で戻し方と「非表示を解除」を出す（動線の点検 B2）。
+        // 確かめずに消すかわりに、下の帯で戻し方と「非表示を解除」を出す。
         // 書けなかったときは出さない（していないことを「しました」と言わない）
         if (result is not Core.Commands.CommandResult.Failed)
         {

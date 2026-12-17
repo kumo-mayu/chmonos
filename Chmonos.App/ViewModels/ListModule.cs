@@ -66,7 +66,7 @@ public sealed class ListChip : ViewModelBase
     public RelayCommand? RemoveCommand { get; set; }
 
     /// <summary>
-    /// 札の右クリックの「開く」（ユーザ判断 2026-11-25「まとめて作りましょう」）。札の指す物の画面へ移る（対応アバター・プロファイルの札はアバターの管理、
+    /// 札の右クリックの「開く」（ユーザ判断「まとめて作りましょう」）。札の指す物の画面へ移る（対応アバター・プロファイルの札はアバターの管理、
     /// 改変の札は改変の画面）。札の型は1つを共用するので、移る先の無い種類（ユーザータグ・ショップなど）は null にして右クリックを出さない
     /// </summary>
     public RelayCommand? OpenCommand { get; internal set; }
@@ -101,7 +101,7 @@ public sealed class ListChip : ViewModelBase
     internal string? FullText { get; init; }
 
     /// <summary>
-    /// 吹き出しに添える絵（対応アバターのサムネイル。ユーザ判断 2026-10-06・メモ82）。乗せたときに初めて読む——
+    /// 吹き出しに添える絵（対応アバターのサムネイル。ユーザ判断）。乗せたときに初めて読む——
     /// 吹き出しの中身は開くまで結ばれないので、チップを積んだだけでは絵を読まない。
     /// </summary>
     internal Func<ImageSource?>? IconSource { get; set; }
@@ -127,7 +127,7 @@ public sealed class ListChip : ViewModelBase
 
     /// <summary>
     /// 札の頭に小さな絵を出すか（改変・対応アバター・プロファイルの欄の札。絵が無ければ頭文字）。
-    /// アバターの札は前は吹き出しにだけ絵を出していた（ユーザ判断 2026-10-06）が、2026-11-27 に「アバターのチップにはアイコンを表示する」（ユーザ判断）。
+    /// アバターの札にもアイコンを表示する（ユーザ判断「アバターのチップにはアイコンを表示する」）。
     /// 絵は見えている札だけが読む（<see cref="Controls.ChipWrapPanel.IsPlacedProperty"/>）
     /// </summary>
     public bool ShowsIcon { get; internal set; }
@@ -196,7 +196,7 @@ public sealed class ListModule : SearchModule
     private int _matchedCount = -1;
     private int _unspecifiedCount = -1;
 
-    // 「表示するもの」の三択（ユーザ判断 2026-12-11・Q4）。正本は2つの真偽のまま（保存した検索・状態の形を変えない）
+    // 「表示するもの」の三択（ユーザ判断）。正本は2つの真偽のまま（保存した検索・状態の形を変えない）
     private readonly ExtensionRecordChoice _shown = new("対応している商品のみ", "対応の指定が無い商品のみ");
     private readonly Func<ItemRecord, SearchModuleContext, bool, bool>? _includeMatches;
     private readonly string? _includeLabel;
@@ -266,7 +266,7 @@ public sealed class ListModule : SearchModule
 
     /// <summary>
     /// 2つ以上積んだときだけ AND／OR を押せる（1つなら結果が変わらない）。出すかは <see cref="AllowsAnd"/> だけで決め、
-    /// 1つの間も隠さずに薄くする（ユーザ判断 2026-10-06：出たり消えたりすると下の欄が縦に揺れる）。
+    /// 1つの間も隠さずに薄くする（ユーザ判断：出たり消えたりすると下の欄が縦に揺れる）。
     /// </summary>
     public bool CanChooseMatchMode => AllowsAnd && Chips.Count > 1;
 
@@ -278,7 +278,7 @@ public sealed class ListModule : SearchModule
     public string Placeholder { get; }
 
     /// <summary>
-    /// 入力欄の読み上げの名前。2つ目からは番号を入れる（「カテゴリ（2つ目）で絞り込む」・D7）。
+    /// 入力欄の読み上げの名前。2つ目からは番号を入れる（「カテゴリ（2つ目）で絞り込む」）。
     /// 案内の文が条件名で始まらない物（対応アバター・改変など）は、後ろに番号を付ける。
     /// </summary>
     public string InputName => Ordinal <= 1
@@ -315,7 +315,7 @@ public sealed class ListModule : SearchModule
     public string? FlagHint { get; init; }
 
     /// <remarks>
-    /// プロジェクトの条件はいつも出す（ユーザ指示 2026-11-01：札やチェックしだいで出たり消えたりすると、下の欄が縦に揺れる）。
+    /// プロジェクトの条件はいつも出す（ユーザ指示：札やチェックしだいで出たり消えたりすると、下の欄が縦に揺れる）。
     /// 対応アバターは今までどおり、選んでから出す
     /// </remarks>
     public bool HasFlag => FlagLabel is not null && (IsOpenProjectInclude || Chips.Count > 0);
@@ -326,7 +326,7 @@ public sealed class ListModule : SearchModule
     public bool IsFavoriteShopInclude => HasInclude && !IsOpenProjectInclude;
 
     /// <summary>
-    /// 「今開いているプロジェクト」が写す、検索欄の右のスイッチ「開いているUnity」（ユーザ判断 2026-11-25・案A）。
+    /// 「今開いているプロジェクト」が写す、検索欄の右のスイッチ「開いているUnity」（ユーザ判断）。
     /// **値はスイッチだけが持ち、ここは読み書きを渡すだけ**：条件の中にも値を持つと、2つを揃える往復で
     /// 絞り込みと ui-state の書き込みが2回走る。前はチェックが「札 OR 開いている全部」を足すかたまりで、
     /// スイッチ（開いている物と AND）と同じ値にすると札・「除く」が効かなくなったので、かたまりの働きはやめた
@@ -376,7 +376,7 @@ public sealed class ListModule : SearchModule
     private bool _ownedVariationsOnly;
 
     /// <summary>
-    /// 対応アバターの「持っているバリエーションの分だけ」（ユーザ判断 2026-11-06・既定は切）。アバターごとにバリエーションで売っている衣装で、
+    /// 対応アバターの「持っているバリエーションの分だけ」（ユーザ判断・既定は切）。アバターごとにバリエーションで売っている衣装で、
     /// 持っていない分のアバターでは当てない。使い回しの Flag は「素体経由を含める」が持つので、名前で持つ（<see cref="SearchModuleConditions.OwnedVariationsToggle"/>）
     /// </summary>
     public bool HasOwnedVariations => Kind == SearchModuleKind.Avatar && Chips.Count > 0;
@@ -396,7 +396,7 @@ public sealed class ListModule : SearchModule
     private bool _viaConversion;
 
     /// <summary>
-    /// 対応アバターの「変換経由を含める」（docs/spec/conversion.md「検索」・既定は切・ユーザ判断 2026-11-06）。
+    /// 対応アバターの「変換経由を含める」（docs/spec/conversion.md「検索」・既定は切・ユーザ判断）。
     /// 持っているプロファイルで変換できる見込みの商品も当てる。名前で持つ（<see cref="SearchModuleConditions.ViaConversionToggle"/>）
     /// </summary>
     public bool ViaConversion
@@ -420,18 +420,18 @@ public sealed class ListModule : SearchModule
     /// 「出すもの」の2つのチェックを出すか（対応アバターだけ）。
     ///
     /// 商品を「対応が書いてある」と「対応の指定が無い」の2つのかたまりに分け、どちらを出すかを選ぶ
-    /// （ユーザ判断 2026-09-16・案C）。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品があり、
+    /// （ユーザ判断）。BOOTH には対応アバターを書かずに「どのアバターでも使える」商品があり、
     /// 「含める」も「指定が無いものだけ見る」も要る。3つの意味がそのまま印の付け方になり、言い換えが要らない。
     /// </summary>
     public bool HasGroups => _isUnspecified is not null;
 
-    /// <summary>対応アバターの「範囲」の段の中の名前（ユーザ判断 2026-11-27。前は「素体経由の対応も含める」「変換で使える物も含める」）。</summary>
+    /// <summary>対応アバターの「範囲」の段の中の名前（ユーザ判断。前は「素体経由の対応も含める」「変換で使える物も含める」）。</summary>
     public const string ViaBaseLabel = "素体経由を含める";
 
     public const string ViaConversionLabel = "変換経由を含める";
 
     /// <summary>
-    /// 対応アバターの選択肢を3つに分けて出すか（ユーザ判断 2026-11-27）。いつも開いている段＝AND／OR と「持っているバリエーションの分だけ」、
+    /// 対応アバターの選択肢を3つに分けて出すか（ユーザ判断）。いつも開いている段＝AND／OR と「持っているバリエーションの分だけ」、
     /// 畳める「範囲」＝素体経由・変換経由、畳める「表示するもの」＝今の分類。使い回しの Flag をほかの条件（Unityプロジェクトの中身）が持つので、
     /// 対応アバターの間だけ Flag を「範囲」の中に移す
     /// </summary>
@@ -446,7 +446,7 @@ public sealed class ListModule : SearchModule
     private bool _isRangeExpanded;
 
     /// <summary>
-    /// 「範囲」を開いているか。初めは畳み、見出しに今の値を書く（ユーザ判断 2026-11-27）。
+    /// 「範囲」を開いているか。初めは畳み、見出しに今の値を書く（ユーザ判断）。
     /// 開け閉めは画面の中の畳み方と同じくアプリを閉じるまで覚え（`docs/spec/ui-rules.md`）、保存した検索と状態には書かない（見せ方で、条件ではない）
     /// </summary>
     public bool IsRangeExpanded
@@ -466,7 +466,7 @@ public sealed class ListModule : SearchModule
 
     /// <summary>
     /// 「表示するもの」の三択（対応している商品のみ・対応の指定が無い商品のみ・両方。件数付き）。
-    /// 前はチェック2つを畳んで見出しに今の値を書いていた（2026-11-27）が、プルダウン1つなら畳まなくても今の値が読める
+    /// 前はチェック2つを畳んで見出しに今の値を書いていたが、プルダウン1つなら畳まなくても今の値が読める
     /// </summary>
     public IReadOnlyList<ChoiceOption> RecordOptions => _shown.Options;
 
@@ -533,7 +533,7 @@ public sealed class ListModule : SearchModule
 
     /// <summary>
     /// 選んだ値に加えて当てるかたまりのチェックを出すか（ショップの「お気に入りのショップの商品」）。
-    /// **別の条件にせず、ショップの条件の中に持つ**（ユーザ指示 2026-09-16）。ショップの条件は「選んだどれか」なので、
+    /// **別の条件にせず、ショップの条件の中に持つ**（ユーザ指示）。ショップの条件は「選んだどれか」なので、
     /// 入れるとお気に入りのショップを全部選んだのと同じに働く（選んだショップと合わせてどれか。選んでいなければお気に入りだけ）。
     /// </summary>
     public bool HasInclude => _includeMatches is not null;
@@ -589,18 +589,18 @@ public sealed class ListModule : SearchModule
     public Func<string, ImageSource?>? ChipIconSelector { get; set; }
 
     /// <summary>
-    /// 候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」。<see cref="Controls.SuggestBox.HoverIconSelector"/>）。
+    /// 候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」。<see cref="Controls.SuggestBox.HoverIconSelector"/>）。
     /// 絵を出す欄（対応アバター・プロファイル）だけが持つ
     /// </summary>
     public Func<string, Action, ImageSource?>? HoverIconSelector { get; set; }
 
     /// <summary>
-    /// 候補と札の長い文を、間を「…」にして末尾を残すか（ファイルの場所・Unityプロジェクト。メモ83・メモ84：長いパスが切れて見えなかった）。
+    /// 候補と札の長い文を、間を「…」にして末尾を残すか（ファイルの場所・Unityプロジェクト。長いパスが切れて見えないため）。
     /// パスは末尾の名前がいちばん要るので、ほかの画面の長いパスと同じ省き方にする（`Controls/PathLine`）。省いたら吹き出しで全文
     /// </summary>
     public bool TrimsMiddle { get; init; }
 
-    /// <summary>候補の語から、群と名前以外で当たる語を引く（対応アバター。メモ48・メモ58）。</summary>
+    /// <summary>候補の語から、群と名前以外で当たる語を引く（対応アバター）。</summary>
     public Func<string, Controls.SuggestInfo?>? InfoSelector { get; set; }
 
     /// <summary>群の見出し。無ければ見出しは出ない。</summary>
@@ -630,7 +630,7 @@ public sealed class ListModule : SearchModule
 
     /// <summary>
     /// 札の文を候補の文と別にする（鍵 → 札の文。プロジェクトの条件）。候補は同じ名前を見分けるために場所まで出すが、
-    /// 札と要約に場所まで出すと長く、間を省くと名前が読めなくなった（2026-11-01 に撮って確かめた）。全文は吹き出しに出す。
+    /// 札と要約に場所まで出すと長く、間を省くと名前が読めなくなった。全文は吹き出しに出す。
     /// </summary>
     public Func<string, string>? ChipTextOf { get; init; }
 
@@ -648,7 +648,7 @@ public sealed class ListModule : SearchModule
     /// <summary>札が押せない時の吹き出し。</summary>
     public string OpenDisabledTip { get; init; } = "アバターの管理にあるものだけ開けます";
 
-    /// <summary>今開いているプロジェクトのうち、まだ札に入っていない物（押すと札に入る。ユーザ指示 2026-11-01）。</summary>
+    /// <summary>今開いているプロジェクトのうち、まだ札に入っていない物（押すと札に入る。ユーザ指示）。</summary>
     public ObservableCollection<OpenProjectRow> OpenProjectRows { get; } = [];
 
     public bool HasOpenProjectRows => OpenProjectRows.Count > 0;
@@ -672,7 +672,7 @@ public sealed class ListModule : SearchModule
 
     /// <summary>
     /// 押したプロジェクトを札にする。チェック（スイッチの写し）は触らない：今は開いている物と AND なので、
-    /// 入ったままでも押した札で絞られる（2026-11-25 までは「札 OR 開いている全部」で、切らないと絞られなかった）
+    /// 入ったままでも押した札で絞られる
     /// </summary>
     private void PickOpenProject(string key)
     {
@@ -749,7 +749,7 @@ public sealed class ListModule : SearchModule
         chip.TrimsMiddle = TrimsMiddle && ChipTextOf is null;
         if (ChipIconSelector is { } keyIcon)
         {
-            // 候補の頭に出す絵と同じ物を、チップの頭と吹き出しにも添える（対応アバター・プロファイルの欄。メモ82・ユーザ判断 2026-11-27）。
+            // 候補の頭に出す絵と同じ物を、チップの頭と吹き出しにも添える（対応アバター・プロファイルの欄・ユーザ判断）。
             // 鍵から引く：札の字は設定で商品IDを出さない形になり、字から商品IDを読み戻せない事がある。共通素体の札は素体の絵になる
             chip.IconSource = () => keyIcon(key);
             chip.ShowsIcon = true;
@@ -802,7 +802,7 @@ public sealed class ListModule : SearchModule
             _matchKey);
 
     /// <summary>
-    /// 照らすときに <c>matches</c> へ渡す鍵。畳む決まり（<c>matchKey</c>）があれば、チップごとに1回だけ畳んで覚える（案c）。
+    /// 照らすときに <c>matches</c> へ渡す鍵。畳む決まり（<c>matchKey</c>）があれば、チップごとに1回だけ畳んで覚える。
     /// 鍵はチップを作ったときから変わらないので、覚えた物が古くなることはない。
     /// </summary>
     private string MatchKey(ListChip chip) => chip.MatchKey ??= _matchKey?.Invoke(chip.Key) ?? chip.Key;
@@ -932,7 +932,7 @@ public sealed class ListModule : SearchModule
         _showUnspecified = HasGroups && state.ShowUnspecified;
         _showMatched = !HasGroups || state.ShowMatched || !_showUnspecified;
         // 条件「Unityプロジェクト」の IncludeOpenProject（配った版が書いた物）は読まない。値はスイッチだけが持ち、
-        // 保存した条件・履歴を戻してもスイッチは動かさない（ユーザ判断 2026-11-25・案A）
+        // 保存した条件・履歴を戻してもスイッチは動かさない（ユーザ判断）
         _includeOn = HasInclude && state.IncludeFavorites;
         OnPropertyChanged(nameof(IncludeOn));
         OnPropertyChanged(nameof(HasFlag));

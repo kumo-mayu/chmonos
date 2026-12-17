@@ -99,10 +99,10 @@ public sealed record VariationRow
     /// <summary>BOOTH のバリエーションの ID（知らせの値段の変化を当てる鍵）。買った記録だけの行・知らせるために差し込んだ行では null。</summary>
     public long? VariationId { get; init; }
 
-    /// <summary>購入記録1件ずつの札の文（「¥1,200 で買った」「¥1,500 で贈った」「貰った」）。同じバリエーションの購入を全部並べる。買っていない行は空（メモ54）。</summary>
+    /// <summary>購入記録1件ずつの札の文（「¥1,200 で買った」「¥1,500 で贈った」「貰った」）。同じバリエーションの購入を全部並べる。買っていない行は空。</summary>
     public IReadOnlyList<string> Purchases { get; init; } = [];
 
-    /// <summary>行の右端に固定する BOOTH の価格（「¥1,500」。変わっていれば「¥1,200 → ¥1,500」。メモ27-⑤・54）。BOOTH に無い行（消えた・差し込んだ行）は空。</summary>
+    /// <summary>行の右端に固定する BOOTH の価格（「¥1,500」。変わっていれば「¥1,200 → ¥1,500」）。BOOTH に無い行（消えた・差し込んだ行）は空。</summary>
     public string BoothPrice { get; init; } = string.Empty;
 
     /// <summary>BOOTH側に現存しない購入記録か。</summary>
@@ -115,7 +115,7 @@ public sealed record VariationRow
     public string Key { get; init; } = string.Empty;
 
     /// <summary>
-    /// BOOTH の更新で足された（緑の帯）・消えた（赤の帯。メモ17）・値段の変わった（青の帯。メモ27-⑤）バリエーションか。変わっていなければ null。
+    /// BOOTH の更新で足された（緑の帯）・消えた（赤の帯）・値段の変わった（青の帯）バリエーションか。変わっていなければ null。
     /// 足された・消えた行の値段が同時に変わることは無い（値段の変化は前後の両方にある物だけ）ので、帯は1つで足りる
     /// </summary>
     public ChangeTone? Band { get; init; }
@@ -161,7 +161,7 @@ public sealed class SectionRow : ViewModelBase
     }
 
     /// <summary>
-    /// BOOTH で消えた見出し（メモ17：元の位置に見出しごと赤の帯で並べる）。前のページは保存していないので、
+    /// BOOTH で消えた見出し（元の位置に見出しごと赤の帯で並べる）。前のページは保存していないので、
     /// 見出しは知らせの正規化した名前、本文は知らせに残した消えた行だけ（<see cref="Lines"/>）
     /// </summary>
     public static SectionRow ForRemoved(string key) => new(key, string.Empty, key, isRemoved: true);
@@ -191,7 +191,7 @@ public sealed class SectionRow : ViewModelBase
     private ChangeTone? _band;
 
     /// <summary>
-    /// 見出しごと足された（緑）・消えた（赤）ときの、見出しの行の帯（メモ17・ユーザ指示 2026-10-03「見出しごと足されたり消えたりが
+    /// 見出しごと足された（緑）・消えた（赤）ときの、見出しの行の帯（ユーザ指示「見出しごと足されたり消えたりが
     /// 表示上わかりにくいので見出しから色を付けよう」）。本文の行の帯と同じ色で、見出しから本文までひと続きに見せる
     /// </summary>
     public ChangeTone? Band
@@ -202,7 +202,7 @@ public sealed class SectionRow : ViewModelBase
 
     private ChangeSlot _change = ChangeSlot.Empty;
 
-    /// <summary>未読の更新で変わった見出しの印（メモ7-①）。「既読にする」で外す。</summary>
+    /// <summary>未読の更新で変わった見出しの印。「既読にする」で外す。</summary>
     public ChangeSlot Change
     {
         get => _change;
@@ -212,8 +212,8 @@ public sealed class SectionRow : ViewModelBase
     private ChangedLineMarks _lines = ChangedLineMarks.None;
 
     /// <summary>
-    /// 本文の中の変わった行（メモ13-②・ユーザ指示 2026-10-02「項目だけではどこが変更されたのか、要確認画面と往復しないと分からない」）。
-    /// 足した行も消えた行も本文の上の帯で示し、消えた行は元の位置に差し込む（メモ17）。「既読にする」で外す
+    /// 本文の中の変わった行（ユーザ指示「項目だけではどこが変更されたのか、要確認画面と往復しないと分からない」）。
+    /// 足した行も消えた行も本文の上の帯で示し、消えた行は元の位置に差し込む。「既読にする」で外す
     /// </summary>
     public ChangedLineMarks Lines
     {
@@ -240,7 +240,7 @@ public sealed class SectionRow : ViewModelBase
 
 /// <summary>
 /// Unity へ送れる包み（<see cref="UnityPackageRow"/>）を持つ行。zip の行（<see cref="LocalFileRow"/>）と登録したフォルダの行（<see cref="LocalFolderRow"/>）が
-/// 同じ「Unity ▾」の部品を使うための形で、押せるか・押せない理由をここから読む（ユーザ判断 2026-10-05）。
+/// 同じ「Unity ▾」の部品を使うための形で、押せるか・押せない理由をここから読む（ユーザ判断）。
 /// </summary>
 public interface IUnityPackageHost
 {
@@ -292,7 +292,7 @@ public sealed class LocalFolderRow : IUnityPackageHost
     public string ArchiveNoticeText { get; init; } = string.Empty;
 
     /// <summary>
-    /// 名前に乗せたときに出す場所（ユーザ指示 2026-09-19：名前の下に場所の行が続くと、同じ名前が2回並んで読みにくい）。
+    /// 名前に乗せたときに出す場所（ユーザ指示：名前の下に場所の行が続くと、同じ名前が2回並んで読みにくい）。
     /// 名前を押すとエクスプローラで開く
     /// </summary>
     public string PathToolTip => IsMissing
@@ -372,14 +372,14 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
     /// <summary>同じ中身が複数箇所にある状態。容量は1回しか数えない。</summary>
     public bool HasMultiplePaths => Paths.Count > 1;
 
-    // 「実体」は内部の言葉に読めた（ユーザ指摘 2026-09-19）。ほかの場所の見出し・ツールチップと同じ「同じ中身」で言う
+    // 「実体」は内部の言葉に読めた（ユーザ指摘）。ほかの場所の見出し・ツールチップと同じ「同じ中身」で言う
     public string DuplicateNote => $"同じ中身が {Paths.Count} 箇所に";
 
     private Core.Services.FilePresence _presence = Core.Services.FilePresence.Present;
 
     /// <summary>
-    /// 記録の場所に今あるか（点検 2026-09-30 の B：前は記録のパスが空のときだけ「見つかりません」を出し、
-    /// 移したファイルも普通の行と［開く ▾］で出ていた）。
+    /// 記録の場所に今あるか（記録のパスが空のときだけでなく、
+    /// 移したファイルも「見つかりません」と出す）。
     /// **行を出した後で、画面のスレッドの外で確かめて付ける**（外付け・ネットワークで待たされないように。技術的負債 4-2）。
     /// 確かめるまでは在るとして出す——ほとんどの行は在るので、全部の［開く ▾］を一度隠してから出すとちらつく
     /// </summary>
@@ -407,14 +407,14 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
     public bool IsBrokenArchive { get; init; }
 
     /// <summary>
-    /// 札「壊れたzip」を出すか（ユーザ判断 2026-09-30）。**在る物にだけ出す。**無い物・取り外しているドライブの上の物は、
+    /// 札「壊れたzip」を出すか（ユーザ判断）。**在る物にだけ出す。**無い物・取り外しているドライブの上の物は、
     /// 次の手が「取り込み直す」「つなぐ」で、札を2つ並べると「ダウンロードし直す」とどちらを先にするのか分からない。
     /// 無い物は壊れているかをもう見られないので、「見つかりません」だけを言う
     /// </summary>
     public bool ShowsBrokenArchive => IsBrokenArchive && Paths.Count > 0 && Presence == Core.Services.FilePresence.Present;
 
     /// <summary>
-    /// 同じ場所で新しい中身に置き換わった古い版（記録の印 <c>replaced</c>・2026-10-05・点検の8）。
+    /// 同じ場所で新しい中身に置き換わった古い版（記録の印 <c>replaced</c>）。
     /// 探して見つかる物ではないので「見つかりません」と言わず、「古い版」と出して片付けられるようにする。
     /// </summary>
     public bool IsOldVersion { get; init; }
@@ -422,12 +422,12 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
     /// <summary>「古い版の記録を片付ける」を出すか。外した行は設定の「外した記録を消す」で片付くので、ここには出さない。</summary>
     public bool CanForgetOldVersion => IsOldVersion && !IsDetached;
 
-    // 確かめられない（親のフォルダを読む権限が無い・ドライブが答えない。点検の13）は「見つかりません」と分ける（2026-10-05・MB-B）。
+    // 確かめられない（親のフォルダを読む権限が無い・ドライブが答えない）は「見つかりません」と分ける。
     // 記録には「無い」と書かない（カードの印も出ない）のに、ここだけ「見つかりません」と出ていて食い違っていた。次の手も取り込みではなく権限を見ること
     public bool IsMissing => !IsOldVersion && (Paths.Count == 0 || Presence == Core.Services.FilePresence.Missing);
 
     /// <summary>
-    /// 「開く ▾」の代わりに「探す…」を出すか（ユーザ判断 2026-11-20）。外したファイルは探す相手に入らない（<c>MissingFileFinder</c>）ので、
+    /// 「開く ▾」の代わりに「探す…」を出すか（ユーザ判断）。外したファイルは探す相手に入らない（<c>MissingFileFinder</c>）ので、
     /// 外した行は今までどおり押せない「開く ▾」のまま
     /// </summary>
     public bool CanSearchMissing => IsMissing && !IsDetached;
@@ -446,7 +446,7 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
 
     public bool CanReveal => Paths.Count > 0 && Presence == Core.Services.FilePresence.Present;
 
-    // 「開く ▾」「Unity ▾」は押せないときも出したまま薄くし、吹き出しで理由を言う（ユーザ判断 2026-10-04。右クリックのメニューと同じ形）。
+    // 「開く ▾」「Unity ▾」は押せないときも出したまま薄くし、吹き出しで理由を言う（ユーザ判断。右クリックのメニューと同じ形）。
     // 前はボタンごと消していて、見つからないファイルの行だけ形が変わり、なぜ無いのか分からなかった。
     // 押せる条件は名前のリンクと同じ CanReveal（在る場所が1つ以上ある）
 
@@ -469,7 +469,7 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
         : "ファイルが見つかりません。";
 
     /// <summary>
-    /// 名前に乗せたときに出す場所（ユーザ指示 2026-09-19：名前の下に場所の行が続くと、同じ名前が2回並んで読みにくい）。
+    /// 名前に乗せたときに出す場所（ユーザ指示：名前の下に場所の行が続くと、同じ名前が2回並んで読みにくい）。
     /// 場所が2つ以上あるときは全部を並べ、ほかの場所は下の行から開けることを言う
     /// </summary>
     public string PathToolTip => Paths.Count switch
@@ -508,7 +508,7 @@ public sealed class LocalFileRow : ViewModelBase, IUnityPackageHost
     /// <summary>ほかの場所（2つめ以降）。1つめは名前を押せば開くので、行にしない。</summary>
     public IReadOnlyList<string> OtherPaths => Paths.Count > 1 ? Paths.Skip(1).ToList() : [];
 
-    /// <summary>この商品から外したファイル（ユーザ判断 2026-09-12：消さずに灰色で残す）。</summary>
+    /// <summary>この商品から外したファイル（ユーザ判断：消さずに灰色で残す）。</summary>
     public bool IsDetached { get; init; }
 
     /// <summary>「この商品から外す」を出すか（外していない行だけ）。</summary>
@@ -591,7 +591,7 @@ public sealed class AttributeBar
 
     public string ValueText => IsPending ? "—" : Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>値のある属性を高い順に、その後ろに値はまだの属性を並べる（ユーザ判断 2026-11-20）。</summary>
+    /// <summary>値のある属性を高い順に、その後ろに値はまだの属性を並べる（ユーザ判断）。</summary>
     public static IReadOnlyList<AttributeBar> Build(LocalBlock local)
         => local.Attributes
             .OrderByDescending(pair => pair.Value)
@@ -612,7 +612,7 @@ public class AvatarRow : ChipTile
 
     public bool IsUnconfirmed { get; init; }
 
-    /// <summary>このアバターを持っているか（U25）。札を「所持」の緑にして先頭へ寄せる。</summary>
+    /// <summary>このアバターを持っているか。札を「所持」の緑にして先頭へ寄せる。</summary>
     public bool IsOwned { get; init; }
 
     /// <summary>
@@ -627,7 +627,7 @@ public class AvatarRow : ChipTile
     private System.Windows.Media.Imaging.BitmapSource? _icon;
     private bool _iconLoaded;
 
-    /// <summary>ツールチップに出す絵を作るもの（R3）。</summary>
+    /// <summary>ツールチップに出す絵を作るもの。</summary>
     public Func<System.Windows.Media.Imaging.BitmapSource?>? IconFactory { get; init; }
 
     /// <summary>ツールチップの絵。乗せたときに初めて読む。</summary>
@@ -655,7 +655,7 @@ public class AvatarRow : ChipTile
     public string SourceTooltip => VariationNote + (IsOwned ? "持っているアバターです。" : string.Empty)
         + (IsManual
             // 手で足した物と、検出の物を「確認済みにする」で確かめた物（出どころを手入力に付け替える）。
-            // 「手入力から読み取りました」では、確かめた物が読み取った物に聞こえる（ユーザ判断 2026-10-06）
+            // 「手入力から読み取りました」では、確かめた物が読み取った物に聞こえる（ユーザ判断）
             ? "手で確認しました。押すとこのアバターを開きます"
             : IsUnconfirmed
             ? $"{SourceText}から読み取りました（未確認）。押すとこのアバターを開きます"
@@ -664,7 +664,7 @@ public class AvatarRow : ChipTile
     /// <summary>
     /// 乗せたときの吹き出しの文。記録した対応は出どころ、素体経由・変換経由の札はその札の言い方で言う。
     /// 乗せたときに絵の入った吹き出しへ作り直す所（ItemAvatarsPanel）が、札の種類を問わずこれを使う——前は出どころの文を固定で使い、
-    /// 素体経由の札に乗せると「〇〇から読み取りました」が出ていた（2026-11-20 に担当が見つけた）
+    /// 素体経由の札に乗せると「〇〇から読み取りました」が出ていた
     /// </summary>
     public virtual string HoverText => SourceTooltip;
 
@@ -674,10 +674,10 @@ public class AvatarRow : ChipTile
     /// <summary>この対応は違う、と消すための操作。行にホバーしたときだけ出す。</summary>
     public RelayCommand? RejectCommand { get; init; }
 
-    /// <summary>確認待ちの推定を確認済みにする（メモ83）。確認待ちの札に乗せたときの ✓ と、右クリックのメニュー。</summary>
+    /// <summary>確認待ちの推定を確認済みにする。確認待ちの札に乗せたときの ✓ と、右クリックのメニュー。</summary>
     public RelayCommand? ConfirmCommand { get; init; }
 
-    /// <summary>このアバターを開く（U13）。持っていれば商品ページ、持っていなければアバター画面で選んだ状態。</summary>
+    /// <summary>このアバターを開く。持っていれば商品ページ、持っていなければアバター画面で選んだ状態。</summary>
     public RelayCommand? OpenCommand { get; init; }
 
     /// <summary>アバターの管理でこのアバターを開く（右クリック。「開く」が商品ページへ行く持っているアバターでも、管理へ移れる）。</summary>
@@ -685,7 +685,7 @@ public class AvatarRow : ChipTile
 }
 
 /// <summary>
-/// 共通素体経由で対応するアバターの札（ユーザ指示 2026-11-04）。点線の枠で、記録した対応と分けて見せる。
+/// 共通素体経由で対応するアバターの札（ユーザ指示）。点線の枠で、記録した対応と分けて見せる。
 /// 計算で出した物なので、外す・確認済みにするは持たない（押すと開くだけ）
 /// </summary>
 public sealed class ViaBaseAvatarRow : AvatarRow
@@ -723,22 +723,22 @@ public sealed class ViaConversionAvatarRow : AvatarRow
 }
 
 /// <summary>
-/// 畳める欄の開き具合。商品ページと編集画面で共通にし、商品を移っても保つ（アプリを閉じるまで・ユーザ指示 2026-09-12）。
+/// 畳める欄の開き具合。商品ページと編集画面で共通にし、商品を移っても保つ（アプリを閉じるまで・ユーザ指示）。
 /// 既定は開く——畳むのは多過ぎる商品を見たときの操作で、普段は見えている方が早い。
 /// </summary>
 public static class SectionFolds
 {
     public static bool BoothTagsExpanded { get; set; } = true;
 
-    /// <summary>商品ページのユーザータグ（メモ3-③・ユーザ判断 2026-10-02：BOOTHのタグと揃えて畳めるようにする）。</summary>
+    /// <summary>商品ページのユーザータグ（ユーザ判断：BOOTHのタグと揃えて畳めるようにする）。</summary>
     public static bool UserTagsExpanded { get; set; } = true;
 
     public static bool AvatarsExpanded { get; set; } = true;
 
-    /// <summary>商品ページの「属性」（ユーザ指示 2026-10-06：ほかの欄と同じく畳めるように）。</summary>
+    /// <summary>商品ページの「属性」（ユーザ指示：ほかの欄と同じく畳めるように）。</summary>
     public static bool AttributesExpanded { get; set; } = true;
 
-    /// <summary>商品ページの「商品説明」（ユーザ指示 2026-09-14：説明も畳めるように）。</summary>
+    /// <summary>商品ページの「商品説明」（ユーザ指示：説明も畳めるように）。</summary>
     public static bool DescriptionExpanded { get; set; } = true;
 }
 
@@ -751,7 +751,7 @@ public sealed class RejectedAvatarRow
     public RelayCommand? RestoreCommand { get; init; }
 }
 
-/// <summary>説明文に書かれた共通素体の候補1件（ユーザ判断 2026-09-29：自動では入れず、押したときだけ入れる）。</summary>
+/// <summary>説明文に書かれた共通素体の候補1件（ユーザ判断：自動では入れず、押したときだけ入れる）。</summary>
 public sealed class BaseMentionRow
 {
     public required string Name { get; init; }
@@ -765,12 +765,12 @@ public sealed class BaseMentionRow
 
     public RelayCommand? AddCommand { get; init; }
 
-    /// <summary>違う候補として消す（「消したもの」に入り、戻せる。ユーザ判断 2026-09-29）。</summary>
+    /// <summary>違う候補として消す（「消したもの」に入り、戻せる。ユーザ判断）。</summary>
     public RelayCommand? DismissCommand { get; init; }
 }
 
 /// <summary>
-/// 商品が対応している共通素体の1件（ユーザ判断 2026-09-21・X3/X4）。
+/// 商品が対応している共通素体の1件（ユーザ判断）。
 /// 足す道（検出）しか無く、誤検出を消せなかったので、対応アバターと同じ形にした。
 /// </summary>
 public sealed class AvatarBaseRow

@@ -11,7 +11,7 @@ namespace Chmonos.App.ViewModels;
 /// 結果一覧の1行。仮想化の単位。
 ///
 /// 中身は商品のカード（ItemCardViewModel）と、検索の並べ替えの区切りの札（SortDivider）。足し引きできる一覧にしてある。列数が変わるたびに行を全部作り直していた頃は、
-/// ナビや絞り込みを畳むと見えている行のカードの見た目が全部作り直され、画面が 146〜380ms 固まった（U28）。
+/// ナビや絞り込みを畳むと見えている行のカードの見た目が全部作り直され、画面が 146〜380ms 固まった。
 /// 並びの合っているカードには触らず、ずれた所だけを抜き差しする（<c>SearchViewModel.RebuildRows</c>）。
 /// </summary>
 public sealed class CardRow
@@ -83,7 +83,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     private int _columns = 1;
     private SortOption _sort = DefaultSort;
 
-    /// <summary>並べ替えに使う項目（M5）。BuildFacets で作り直す。</summary>
+    /// <summary>並べ替えに使う項目。BuildFacets で作り直す。</summary>
     private SortField _sortField = DefaultSortField;
 
     /// <summary>「最近」の足跡。絞り込み1回ぶんの間だけ持つ写し</summary>
@@ -125,7 +125,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
         SendSelectionToEditCommand = new RelayCommand(SendSelectionToEdit, () => SelectedCount > 0);
         AddSelectionToModificationCommand = new RelayCommand(() => AddSelectionToModificationAsync().Forget(), () => SelectedCount > 0);
         SendSelectionToUnityCommand = new RelayCommand(() => SendSelectionToUnityAsync().Forget(), () => SelectedCount > 0 && !IsSendingToUnity);
-        // 行き先が無いものは押せなくする（ユーザ指示 2026-09-20・R1）。押しても黙って何も起きなかった。
+        // 行き先が無いものは押せなくする（ユーザ指示）。押しても黙って何も起きなかった。
         // 理由はカードのツールチップ（ItemCardViewModel の OpenBoothTip など）で出す
         OpenBoothCommand = new RelayCommand(
             parameter => OpenBooth(AsCard(parameter)),
@@ -171,7 +171,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
         RestoreSort(services.UiState.SearchSort);
         _isListMode = ItemListMode.IsList(services, "search");
 
-        // 前回の条件を値まで戻す（ユーザ判断 2026-09-16 Q10。前は種類だけ戻していた）
+        // 前回の条件を値まで戻す（ユーザ判断）
         InitializeModules(services.UiState.SearchModules);
 
         StartFirstOpenProjectsCheck();
@@ -199,7 +199,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     private PaneColumn? _filterPane;
 
     /// <summary>
-    /// 絞り込み欄の列。開いたときの幅はドラッグで変えられる（ユーザ判断 2026-09-14）。
+    /// 絞り込み欄の列。開いたときの幅はドラッグで変えられる（ユーザ判断）。
     /// 畳んだときの幅（34）は、開くボタンと縦書きの見出しが通る分だけで変えない。
     /// </summary>
     public PaneColumn FilterPane => _filterPane ??= new PaneColumn(_services.PaneWidths, "search.filter", collapsedWidth: 34, followsResetAll: true)
@@ -259,7 +259,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
     public int TotalCount => _allItems.Count;
 
-    /// <summary>読んである全商品から1件を引く。持っているアバターの絵に、その商品の1枚目を使うため（U18）。</summary>
+    /// <summary>読んである全商品から1件を引く。持っているアバターの絵に、その商品の1枚目を使うため。</summary>
     /// ID の表で引く。アバターの管理は行ごとに2回呼ぶ（約400行）ので、2000件を頭から探すと1回の組み直しで約160万回比べていた
     public ItemRecord? FindItem(string itemId) => _itemsById.GetValueOrDefault(itemId);
 
@@ -267,7 +267,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     private Dictionary<string, ItemRecord> _itemsById = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// その商品のカード（右クリックを借りる画面のため・M2）。手元に無ければ null。
+    /// その商品のカード（右クリックを借りる画面のため）。手元に無ければ null。
     /// 検索のカードは貸さない：カードの選ぶ箱を押すと検索の選択に数えられ、検索の全カードが「押すと選択の切り替え」に
     /// 変わる（よその画面で押しても商品ページへ行かなくなる）。カードの ViewModel は部品を持たないので、作る代償は小さい
     /// </summary>
@@ -280,7 +280,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     /// </summary>
     /// <summary>
     /// 読んである全商品の写し（取り出した時点のもの）。ショップ一覧・ショップ画面が、開くたびに
-    /// 全商品のJSONを読み直さずに数えるため（ユーザ指示 2026-09-12）。
+    /// 全商品のJSONを読み直さずに数えるため（ユーザ指示）。
     /// **画面のスレッドで呼ぶ。**お気に入りの切り替えがこの一覧をその場で書き換えるので、
     /// 裏で数える側には取り出した写しを渡す。新しくなる時機は検索画面と同じ（取り込み後・編集を終えた後など）
     /// </summary>
@@ -310,7 +310,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
     /// <summary>
     /// 所持している商品のID（所持＝ファイルかフォルダを1つ以上持つ）。
-    /// 商品ページの対応アバターの札を「所持」の色にするのに使う（U25）。
+    /// 商品ページの対応アバターの札を「所持」の色にするのに使う。
     /// 検索画面は起動時に全商品を読んでいるので、札のために200件以上を読み直さない
     /// </summary>
     /// <summary>
@@ -338,7 +338,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
     /// <summary>
     /// 編集を待っている件数（ナビのバッジ）。取り込みの③がまだの商品は数えない——
-    /// 数えると、押して開いた編集画面にその商品が出てこない（U8・U10）
+    /// 数えると、押して開いた編集画面にその商品が出てこない
     /// </summary>
     public int NeedsEditCount => _allItems.Count(CountsAsNeedsEdit);
 
@@ -357,7 +357,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
 
     /// <summary>
     /// 一覧を下へ読み進めているか。取り込みで増えた商品を黙って入れるか、
-    /// 「押すと反映」の1行にするかの分かれ目（U10）。画面の側が知らせる
+    /// 「押すと反映」の1行にするかの分かれ目。画面の側が知らせる
     /// </summary>
     public bool IsScrolledDown { get; set; }
 
@@ -379,7 +379,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     public double ListScrollOffset { get; set; }
 
     /// <summary>
-    /// 速く流しているかを知らせる（U12・U27）。流している間はカードの絵を小さく読み、
+    /// 速く流しているかを知らせる。流している間はカードの絵を小さく読み、
     /// 止まったら小さく読んだカードだけ正規の大きさで読み直させる。
     /// </summary>
     public void SetFastScrolling(bool fast)
@@ -465,7 +465,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
     /// その間に編集画面で保存した1件は、読み直しが先に読んだ古い中身で上書きされ、次に読み直すまで古いまま残った
     /// （大量の未編集を片付けているときに、保存した一部が検索に出ない・「未:」が減らない、と報告された）。
     /// 差し替え終えたところで、ここに覚えた商品を当て直す。覚えた中身は保存の直後にファイルから読んだ物で、
-    /// 読み直しが読んだ物より後なので新しい（ユーザ判断 2026-09-29：もう1周読み直すより、新しい方を残す）
+    /// 読み直しが読んだ物より後なので新しい（ユーザ判断：もう1周読み直すより、新しい方を残す）
     /// </summary>
     private Dictionary<string, ItemRecord>? _notedSinceLoad;
 
@@ -519,7 +519,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
             var previousHaystacks = new Dictionary<string, Core.Services.SearchHaystack>(_haystacks, StringComparer.Ordinal);
             var checkImagesPending = _main?.IsImporting == true && _services.Settings.SaveImages;
 
-            // 並べ替えと検索用の文字列作りは、はっきり画面のスレッドの外で行う（夜の調査 2026-09-13）。
+            // 並べ替えと検索用の文字列作りは、はっきり画面のスレッドの外で行う。
             // await の続きは画面のスレッドに戻るので、ここにそのまま書くと画面のスレッドで走り、
             // 2000件で約0.5秒、読み込むたびに画面が止まっていた（起動・取り込みや編集の後の読み直し）。
             // 作り終えてから画面のスレッドで差し替えるので、作っている途中の表を画面が読むことは無い
@@ -528,7 +528,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
             var (sorted, built, prints, imagePending, stamps, presenceMemo, unread) = await Task.Run(() =>
             {
                 // 外付けのドライブ文字が変わっていないかを読み直す（通し番号を読むので、ここで）。
-                // 表は書かない：控えるのは取り込みとフォルダビューを開いた時（ユーザ判断 2026-09-14）
+                // 表は書かない：控えるのは取り込みとフォルダビューを開いた時（ユーザ判断）
                 try
                 {
                     _services.Volumes.RefreshRemap();
@@ -546,7 +546,7 @@ public sealed partial class SearchViewModel : ViewModelBase, IItemCardHost, ISel
                 // 変わるのはその間に増えた・進んだ数件だけで、残りの2000件ぶんの文字列作り（約0.5秒）とカード作りは無駄だった
                 // 指紋は、前に取った記録と同じ実体（参照が同じ）なら前の物を使う。全件の読み込みは変わっていないファイルの
                 // 記録を控えから同じ実体で返すので、取り直すのは変わった商品だけになる（2万件で取り直し約1秒・割り当て 81MB。
-                // 2026-12-04 の洗い出し）。実体は書き換えられない形なので、同じ実体なら指紋も同じ
+                // 実測）。実体は書き換えられない形なので、同じ実体なら指紋も同じ
                 var fingerprints = new Dictionary<string, (ItemRecord Source, Guid Print)>(sortedItems.Count, StringComparer.Ordinal);
                 foreach (var item in sortedItems)
                 {

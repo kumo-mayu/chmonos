@@ -5,7 +5,7 @@ using Chmonos.Core.Storage;
 
 namespace Chmonos.App.ViewModels;
 
-/// <summary>検索画面：絞り込みのモジュール（ユーザ案 2026-09-15・`docs/history/search-redesign.md`）</summary>
+/// <summary>検索画面：絞り込みのモジュール（ユーザ案・`docs/history/search-redesign.md`）</summary>
 public sealed partial class SearchViewModel
 {
     private readonly Dictionary<SearchModuleKind, SearchModuleMenuEntry> _moduleMenuEntries = [];
@@ -43,8 +43,8 @@ public sealed partial class SearchViewModel
     public bool HasModules => Modules.Count > 0;
 
     /// <summary>
-    /// 前回の条件を戻す。**値まで戻す**（ユーザ判断 2026-09-16 Q10）。
-    /// 一度も保存していなければ最低限の条件（所持・ユーザタグ・対応アバター）で始める（Q9）。
+    /// 前回の条件を戻す。**値まで戻す**（ユーザ判断）。
+    /// 一度も保存していなければ最低限の条件（所持・ユーザタグ・対応アバター）で始める。
     /// </summary>
     private void InitializeModules(IReadOnlyList<SearchModuleState>? saved)
     {
@@ -65,13 +65,13 @@ public sealed partial class SearchViewModel
                 if (added is ListModule { Kind: SearchModuleKind.UnityProjectContents })
                 {
                     // 開いているプロジェクトのボタンを並べるために見直す。チェックはスイッチの写しなので、足しただけでは入れない
-                    // （ユーザ判断 2026-11-25・案A。前は既定で入れていたが、それだとスイッチまで勝手にオンになる）
+                    // （ユーザ判断。既定で入れるとスイッチまで勝手にオンになる）
                     RefreshOpenProjectsAsync().Forget();
                 }
             });
         }
 
-        // 見出しの中は意味のまとまりの順に並べ、まとまりの間に区切り線を入れる（ユーザ判断 2026-09-16・案1）
+        // 見出しの中は意味のまとまりの順に並べ、まとまりの間に区切り線を入れる（ユーザ判断・案1）
         _baseModuleMenu = SearchModuleCatalog.Menu
             .Select(layout => new SearchModuleMenuHeading(
                 layout.Title,
@@ -91,7 +91,7 @@ public sealed partial class SearchViewModel
 
             // 既定で出しておく条件は、足しただけでは絞らない形で始める。選ぶ形の条件は、人が足したときの既定が
             // 先頭（お気に入りなら「お気に入りのみ」）なので、そのままだと初めて開いた検索が0件になっていた
-            // （2026-09-30。既定に「お気に入り」を入れた 2026-09-29 から。窓を出さずに描く台の場面で見つかった）
+            // （既定に「お気に入り」を入れた場合に起きる）
             foreach (var module in Modules.OfType<ChoiceModule>())
             {
                 module.Clear();
@@ -165,7 +165,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 条件の順番を入れ替える（ドラッグ・ユーザ指示 2026-09-16）。よく触る条件を上に置けるようにするため。
+    /// 条件の順番を入れ替える（ドラッグ・ユーザ指示）。よく触る条件を上に置けるようにするため。
     /// 結果は変わらないので絞り直さない。順番は状態に残る。
     /// </summary>
     public void MoveModule(SearchModule moved, SearchModule target, bool after)
@@ -192,7 +192,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 条件のメニューの「上へ移動」「下へ移動」（D9）。キーボードからも並べ替えられるようにする（前はドラッグだけ）。
+    /// 条件のメニューの「上へ移動」「下へ移動」。キーボードからも並べ替えられるようにする（前はドラッグだけ）。
     /// 動かした条件は枠が作り直されるので、その条件の「…」に止まり直してもらう。
     /// </summary>
     public void MoveModuleBy(SearchModule module, int delta)
@@ -241,7 +241,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 同じ種類の何番目かを振り直す（読み上げの名前と ID の番号・D7）。並びの位置から毎回求める。
+    /// 同じ種類の何番目かを振り直す（読み上げの名前と ID の番号）。並びの位置から毎回求める。
     /// 上へ／下へ移動が押せるかも並びで変わるので、ここで知らせる。
     /// </summary>
     private void RenumberModules()
@@ -258,7 +258,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 他の画面から条件を渡すとき：その種類の**いちばん上**の条件に入れる。無ければ足し、切ってあれば入れる。絞り直しは呼ぶ側がまとめて1回。
-    /// 入口は値を戻してから来るので、同じ種類の2つ目以降も空になっていて、絞るのは入れた1つだけ（D5）。
+    /// 入口は値を戻してから来るので、同じ種類の2つ目以降も空になっていて、絞るのは入れた1つだけ。
     /// 2つ目以降の空の条件は残す（人が足した物を勝手に消さない。クリアと同じ考え方）。
     /// </summary>
     private T EnsureModule<T>(SearchModuleKind kind)
@@ -276,7 +276,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 「条件を追加」の見出しを作り直す：種類の見出しの後に「保存した検索」（ユーザ判断 2026-11-27）。
+    /// 「条件を追加」の見出しを作り直す：種類の見出しの後に「保存した検索」（ユーザ判断）。
     /// 一覧と同じ並び（フォルダの外 → フォルダごと）で、フォルダの間に区切り線を引く。保存した検索はフォルダを段にせず、名前の頭に付けて分かるようにする。
     /// 設定の画面がプラグインの並べ方を変えた時にも呼ぶ（メニューは先に作って持つため）
     /// </summary>
@@ -311,7 +311,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// 見出し「プラグイン」：ソフトごと（ソフトの名前の順）に、検索に使える欄（search を付けた欄のうち、ExtensionCondition.IsSearchable の型）を宣言の順に並べる。
-    /// 既定はソフトの名前の段を1つ挟み、その下に欄の名前だけを並べる（右クリックの「プラグイン ▸ ソフト ▸ …」と同じ形。ユーザ判断 2026-12-05）。
+    /// 既定はソフトの名前の段を1つ挟み、その下に欄の名前だけを並べる（右クリックの「プラグイン ▸ ソフト ▸ …」と同じ形。ユーザ判断）。
     /// 設定 <see cref="AppSettings.FlatPluginConditionMenu"/> を入れると前の形：段を挟まず「ソフトの名前：欄の名前」で並べ、ソフトの間に区切り線を引く。
     /// 使える欄が1つも無ければ見出しごと出さない（ソフトをつないでいない人のメニューを長くしない）
     /// </summary>
@@ -500,7 +500,7 @@ public sealed partial class SearchViewModel
     private RelayCommand? _groupModules;
 
     /// <summary>
-    /// パネルの見出しのメニューの「同じ種類の条件を隣に並べる」（ユーザ判断 2026-10-01・案の §5）。
+    /// パネルの見出しのメニューの「同じ種類の条件を隣に並べる」（ユーザ判断・案の §5）。
     /// 押したときに1回だけ並べ替える（常にまとまった形を保つのではない）。結果を変えないので絞り直さない。並びは覚える。戻す手段は付けない。
     /// 分かれている種類が無いときは押せない。
     /// </summary>
@@ -560,7 +560,7 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 待っている条件の保存を今書く。閉じる前に主画面が呼ぶ（2026-09-30。条件を変えて0.5秒以内に閉じると、
+    /// 待っている条件の保存を今書く。閉じる前に主画面が呼ぶ（条件を変えて0.5秒以内に閉じると、
     /// 遅らせた保存が走る前にアプリが終わり、その変更だけが次の起動に残らなかった）。画面のスレッドで呼ぶ
     /// </summary>
     public Task FlushModulesAsync()
@@ -652,7 +652,7 @@ public sealed partial class SearchViewModel
 
     private void RefreshModuleSource(SearchModule module)
     {
-        // R-18 は設定を優先する（ユーザ判断 Q11）。設定で隠しているときに「R-18のみ」を選べても0件になるだけなので、理由を書いて使わない
+        // R-18 は設定を優先する（ユーザ判断）。設定で隠しているときに「R-18のみ」を選べても0件になるだけなので、理由を書いて使わない
         module.DisabledReason = module.Kind == SearchModuleKind.Adult && !_services.Settings.ShowAdult
             ? "設定でR-18 の商品を隠しているため使えません。設定の「R-18 の商品を表示する」をオンにしてください。"
             : null;
@@ -726,7 +726,7 @@ public sealed partial class SearchViewModel
     private bool IsSortedBy(Core.Services.RecentKind kind) => _sort.Descending && RecentKindOf(_sort.Kind) == kind;
 
     /// <summary>
-    /// 「最近」の条件の「新しい順に並べる」（ユーザ判断 2026-10-06）。表示順をその記録の項目・新しい順にする。絞り込みはそのまま
+    /// 「最近」の条件の「新しい順に並べる」（ユーザ判断）。表示順をその記録の項目・新しい順にする。絞り込みはそのまま
     /// （取り込みの結果から来る <see cref="ShowRecentlyAddedFirst"/> は値を戻すが、こちらは絞った上での順を見たい）。
     /// </summary>
     internal void SortByRecent(Core.Services.RecentKind kind)
@@ -773,7 +773,7 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// ショップは名前が変わりうるので鍵はサブドメイン。候補の文字にも入れておく（同じ名前のショップを見分ける）。
-    /// お気に入りのショップ（ショップ画面の星）を先に、区切り線の後にそれ以外（ユーザ判断 2026-10-06・メモ82）。
+    /// お気に入りのショップ（ショップ画面の星）を先に、区切り線の後にそれ以外（ユーザ判断）。
     /// 区切りは候補の欄の群で引く（見出しは出さない。星の付いた物が先に並ぶのは見れば分かる）
     /// </summary>
     private IEnumerable<(string Text, string Key)> ShopCandidates()
@@ -801,7 +801,7 @@ public sealed partial class SearchViewModel
     internal const string FavoriteShopsIncludeLabel = "お気に入りのショップはすべて表示";
 
     /// <summary>
-    /// 対応アバターの候補。並びは 持っているアバター → 共通素体 → 持っていないアバター（ユーザ判断 Q1）。
+    /// 対応アバターの候補。並びは 持っているアバター → 共通素体 → 持っていないアバター（ユーザ判断）。
     /// 共通素体は独立の条件にせず、ここに混ぜる（素体に属するアバターなら、衣装は素体の名前で探すことが多い）。
     /// </summary>
     private IEnumerable<(string Text, string Key)> AvatarCandidates()
@@ -833,7 +833,7 @@ public sealed partial class SearchViewModel
             return (text, AvatarKey + entry.ItemId);
         }
 
-        // 共通素体ごとにまとめる設定（ユーザ指示 2026-11-04・既定はオン）では、群の中で同じ素体の仲間を隣にし、素体の中は人が並べた順にする。
+        // 共通素体ごとにまとめる設定（ユーザ指示・既定はオン）では、群の中で同じ素体の仲間を隣にし、素体の中は人が並べた順にする。
         // まとまりは名前の順で最初の仲間の位置に置く（素体の無いアバターの名前の並びを崩さない）
         IEnumerable<(AvatarRegistryEntry Entry, string Name)> Clustered(IEnumerable<(AvatarRegistryEntry Entry, string Name)> group)
         {
@@ -880,7 +880,7 @@ public sealed partial class SearchViewModel
         }
 
         // 削除した素体（印の付いたグループ）は候補に出さない。一覧にも照合にも出さない約束で、
-        // アバターの記録に同じ名前が残っていても出さない（点検 2026-09-28：削除した素体が候補に出ていた）
+        // アバターの記録に同じ名前が残っていても出さない
         var deleted = registry.BaseGroups.Where(group => group.Rejected)
             .Select(group => group.Name)
             .ToHashSet(StringComparer.CurrentCultureIgnoreCase);
@@ -916,7 +916,7 @@ public sealed partial class SearchViewModel
     private readonly Dictionary<string, string> _avatarIdsBySuggestion = new(StringComparer.CurrentCultureIgnoreCase);
 
     /// <summary>
-    /// 条件「改変」に改変の一覧を入れる（2段の形・ユーザ判断 2026-10-06）。アバターの名前は登録簿の名前、呼び方・正式名でも当たる
+    /// 条件「改変」に改変の一覧を入れる（2段の形・ユーザ判断）。アバターの名前は登録簿の名前、呼び方・正式名でも当たる
     /// （前の候補と同じ <see cref="AvatarSearch"/> の語）。改変を読む前は何もしない（読み終えたらまた呼ばれる）
     /// </summary>
     private void SetModificationSources(ModificationModule module)
@@ -945,7 +945,7 @@ public sealed partial class SearchViewModel
     private System.Windows.Media.ImageSource? ModificationIconOf(ModificationRecord record)
         => ModificationIconPath(record) is { } path ? _thumbnails.LoadForTile(path) : null;
 
-    /// <summary>改変の候補の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20）。乗せた時に初めて読む</summary>
+    /// <summary>改変の候補の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     private System.Windows.Media.ImageSource? ModificationHoverIconOf(ModificationRecord record, Action onLoaded)
         => ModificationIconPath(record) is { } path ? _thumbnails.PeekForCard(path, onLoaded) : null;
 
@@ -956,7 +956,7 @@ public sealed partial class SearchViewModel
     private System.Windows.Media.ImageSource? AvatarIconOf(string avatarItemId)
         => AvatarIconPath(avatarItemId) is { } path ? _thumbnails.LoadForTile(path) : null;
 
-    /// <summary>アバターの候補の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20）。乗せた時に初めて読む</summary>
+    /// <summary>アバターの候補の絵に乗せた時の大きな絵（ユーザ判断）。乗せた時に初めて読む</summary>
     private System.Windows.Media.ImageSource? AvatarHoverIconOf(string avatarItemId, Action onLoaded)
         => AvatarIconPath(avatarItemId) is { } path ? _thumbnails.PeekForCard(path, onLoaded) : null;
 
@@ -978,7 +978,7 @@ public sealed partial class SearchViewModel
     private const string BaseKey = SearchModuleConditions.BaseKey;
 
     /// <summary>
-    /// 対応アバター・プロファイルの札の右クリックの「開く」（ユーザ判断 2026-11-25）。アバターの札はアバターの管理でそのアバターを、
+    /// 対応アバター・プロファイルの札の右クリックの「開く」（ユーザ判断）。アバターの札はアバターの管理でそのアバターを、
     /// 共通素体の札は共通素体の見方でその素体を選んで開く。移る前の検索は主画面が履歴に積むので、戻る（Alt+←）で今の条件へ戻る。
     /// 押せるかは押す時の登録簿で決める（保存した条件に、消したアバター・素体の鍵が残りうる）
     /// </summary>
@@ -1018,14 +1018,14 @@ public sealed partial class SearchViewModel
 
     /// <summary>
     /// アバターの管理の一覧にあるアバターか。一覧は「アバター」と「アバターとして扱わない」にした記録で（<c>AvatarService.LoadAsync</c> の絞り方）、
-    /// 変換の画面の組の端（<c>CanOpenConversionEnd</c>）と同じく扱わない行も開ける。1件も無い記録・消えた記録は開けない（ユーザ判断 2026-11-25）
+    /// 変換の画面の組の端（<c>CanOpenConversionEnd</c>）と同じく扱わない行も開ける。1件も無い記録・消えた記録は開けない（ユーザ判断）
     /// </summary>
     internal bool OpenableAvatar(string id)
         => _main is not null
             && _services.Store.Avatars.Load().Entries.Any(entry => entry.ItemId == id && (AvatarService.IsAvatar(entry) || entry.AvatarOverride == false));
 
     /// <summary>
-    /// ショップの札の右クリックの「ショップを開く」（ユーザ判断 2026-11-25）。商品のカードの右クリックと同じ <c>ShowShopAsync</c> で、ショップの中へ移る。
+    /// ショップの札の右クリックの「ショップを開く」（ユーザ判断）。商品のカードの右クリックと同じ <c>ShowShopAsync</c> で、ショップの中へ移る。
     /// 今の商品に1つも出てこない鍵（保存した条件に残った消えたショップ）は、移っても何も開かないので押せなくする。
     /// お気に入りの「★ …」は札ではない（<see cref="ListModule.IncludeText"/>）ので、ここには来ない
     /// </summary>
@@ -1054,7 +1054,7 @@ public sealed partial class SearchViewModel
 
     private SearchModule CreateModule(SearchModuleKind kind) => kind switch
     {
-        // カテゴリと BOOTHタグは OR だけ（ユーザ判断 2026-10-06・メモ82・メモ84「AND できる必要が無い」）。
+        // カテゴリと BOOTHタグは OR だけ（ユーザ判断「AND できる必要が無い」）。
         // 「A と B の両方」が要るときは、同じ種類の条件をもう1つ置けば AND になる（条件どうしは AND）
         SearchModuleKind.Category => new ListModule(kind, allowsAnd: false, "カテゴリで絞り込む",
             "カテゴリがまだありません。商品を取り込むと付いてきます。",
@@ -1065,9 +1065,9 @@ public sealed partial class SearchViewModel
             ListMatches(kind)),
 
         // 1商品に1つなので「すべて（AND）」は意味が無い
-        // お気に入りのショップ（ショップ画面の星）は、別の条件にせずここに持つ（ユーザ指示 2026-09-16）。
-        // 文は「選んだショップに加えて、お気に入りをすべて出す」と読めるように（メモ82：「お気に入りのショップの商品」は、お気に入りだけに絞るように読めた）。
-        // 候補はお気に入りのショップを先に、区切り線の後にそれ以外（メモ82）
+        // お気に入りのショップ（ショップ画面の星）は、別の条件にせずここに持つ（ユーザ指示）。
+        // 文は「選んだショップに加えて、お気に入りをすべて出す」と読めるように（「お気に入りのショップの商品」は、お気に入りだけに絞るように読めた）。
+        // 候補はお気に入りのショップを先に、区切り線の後にそれ以外
         SearchModuleKind.Shop => new ListModule(kind, allowsAnd: false, "ショップ名で絞り込む",
             "ショップの分かる商品がまだありません。",
             ListMatches(kind),
@@ -1090,24 +1090,24 @@ public sealed partial class SearchViewModel
         {
             AllValuesOf = source => _allItems.SelectMany(item => SearchModuleConditions.PriceValues(item, source)),
 
-            // BOOTH の有料販売は100円から。1〜99円はあり得ないので、目盛を取らせない（ユーザ指摘 2026-09-16）
+            // BOOTH の有料販売は100円から。1〜99円はあり得ないので、目盛を取らせない（ユーザ指摘）
             Floor = 100,
 
-            // 支援用のバリエーションや、販売を止めるためのあり得ない高値を外せるようにする（ユーザ判断 2026-09-16）
+            // 支援用のバリエーションや、販売を止めるためのあり得ない高値を外せるようにする（ユーザ判断）
             SupportsOutliers = true,
 
-            // 払った額は自分で入れた数なので外れ値は無い（ユーザ判断 2026-10-03・メモ16-③）
+            // 払った額は自分で入れた数なので外れ値は無い（ユーザ判断）
             NoOutlierSource = PaidSource,
 
-            // 種類ごとの価格が全部範囲に入る商品だけを探せるようにする（ユーザ判断 2026-10-06・メモ82-6）
+            // 種類ごとの価格が全部範囲に入る商品だけを探せるようにする（ユーザ判断-6）
             SupportsMatchAll = true,
 
-            // 価格の分からない商品も足せるようにする（ユーザ判断 2026-10-06。既定は切・有料・無料のチェックとは同期しない）
+            // 価格の分からない商品も足せるようにする（ユーザ判断。既定は切・有料・無料のチェックとは同期しない）
             SupportsUnpriced = true,
             UnpricedLabelOf = source => source == BoothSource ? BoothUnpricedLabel : UnpricedLabel,
         },
 
-        // ユーザ判断 2026-10-06（メモ84・案1）：使う人には非公開も削除も同じなので、販売終了と1つにまとめ、前の切り替え
+        // ユーザ判断（案1）：使う人には非公開も削除も同じなので、販売終了と1つにまとめ、前の切り替え
         // 「非公開・削除された商品も表示する」は外した。仮IDの商品（BOOTHに無い商品）は「両方」のときだけ出す
         SearchModuleKind.EndOfSale => new ChoiceModule(kind,
             [new("ended", "販売終了・非公開"), new("selling", "公開中"), new("both", "両方")],
@@ -1122,8 +1122,8 @@ public sealed partial class SearchViewModel
             [new("adult", "R-18のみ"), new("general", "R-18以外のみ"), new("both", "両方")],
             "both", ChoiceMatches(kind)),
 
-        // 「ファイルがすべて見つからない商品は未所持とする」（ユーザ判断 2026-10-06・案A。既定は切＝所持の定義のまま。
-        // 文は 2026-10-06 に短くした後、何が見つからないのかが読めないので「ファイルが」を入れた・ユーザ判断 2026-11-20）：
+        // 「ファイルがすべて見つからない商品は未所持とする」（ユーザ判断。既定は切＝所持の定義のまま。
+        // 文は 短くした後、何が見つからないのかが読めないので「ファイルが」を入れた・ユーザ判断）：
         // 記録のファイル・フォルダが全部見つからない商品は手元に何も無いので、使う人には未所持と同じ。入れると「所持のみ」から外し「未所持のみ」に入れる。
         // 見つからないファイルの条件の「未所持も含める」は別の問い（見つからない商品の中で分ける）なので、そのまま残す
         SearchModuleKind.Owned => new ChoiceModule(kind,
@@ -1133,13 +1133,13 @@ public sealed partial class SearchViewModel
                 new HashSet<string>(StringComparer.Ordinal) { "owned", "unowned" })),
 
         // 壊れた zip は商品ページの札でしか分からず、取り込みの結果の文は数しか言わない。どの商品かをまとめて出せるようにする
-        // （ユーザ判断 2026-09-30）。照合は記録だけ（ItemRecord.HasBrokenArchive）
+        // （ユーザ判断）。照合は記録だけ（ItemRecord.HasBrokenArchive）
         SearchModuleKind.BrokenZip => new ChoiceModule(kind,
             [new(BrokenZipKey, "壊れたzipがある"), new("none", "壊れたzipは無い"), new("both", "両方")],
             "both", ChoiceMatches(kind)),
 
-        // 記録の上では持っているが置き場が無いファイル（ユーザ判断 2026-10-04）。カードの印と同じ式（ItemRecord.HasMissingFile）
-        // 「未所持も含める」（ユーザ判断 2026-10-06・メモ83・判断7。既定は含める＝前と同じ）：記録のファイル・フォルダが**全部**見つからない商品は、
+        // 記録の上では持っているが置き場が無いファイル（ユーザ判断）。カードの印と同じ式（ItemRecord.HasMissingFile）
+        // 「未所持も含める」（ユーザ判断・判断。既定は含める）：記録のファイル・フォルダが**全部**見つからない商品は、
         // 手元には何も無い＝実際には未所持。切ると、一部だけ見つからない商品に絞れる（カードの札「一部見つからない」と同じ分け方・HasAllFilesMissing）
         SearchModuleKind.MissingFile => new ChoiceModule(kind,
             [new(MissingFileKey, "見つからないファイルがある"), new("none", "見つからないファイルは無い"), new("both", "両方")],
@@ -1147,29 +1147,29 @@ public sealed partial class SearchViewModel
             new ChoiceFlag("未所持も含める", Default: true, "ファイルがすべて見つからない商品を除く", "includeUnowned",
                 new HashSet<string>(StringComparer.Ordinal) { MissingFileKey })),
 
-        // 仮のIDで登録した商品（BOOTHに無い商品・ローカル登録。ユーザ指示 2026-10-04 メモ31）。カードの「BOOTHで開く」を出さない判定と同じ式（ItemRecord.IsLocalOnly）
+        // 仮のIDで登録した商品（BOOTHに無い商品・ローカル登録。ユーザ指示）。カードの「BOOTHで開く」を出さない判定と同じ式（ItemRecord.IsLocalOnly）
         SearchModuleKind.NotOnBooth => new ChoiceModule(kind,
             [new(NotOnBoothKey, "仮のIDで登録した商品"), new("booth", "商品IDで登録した商品"), new("both", "両方")],
             "both", ChoiceMatches(kind)),
 
-        // 要確認に未読の更新がある商品（ユーザ指示 2026-10-02）。カードの札「更新あり」と同じ表（SearchViewModel.Updates）を見る。
-        // 既読にすると外れる（表が変わったら絞り直す）。変わった所の種類で絞れる（ユーザ判断 2026-10-06・更新のモジュールの判断）
+        // 要確認に未読の更新がある商品（ユーザ指示）。カードの札「更新あり」と同じ表（SearchViewModel.Updates）を見る。
+        // 既読にすると外れる（表が変わったら絞り直す）。変わった所の種類で絞れる（ユーザ判断・更新のモジュールの判断）
         SearchModuleKind.Updated => new UpdateNoticeModule(UnreadUpdateKinds),
 
         // 純三項：「何も絞らない」選択肢を持たない。切るときは条件の切り替えで。
-        // 3つで全部の購入記録を覆うので「両方」は持たない（全部選ぶのは外すのと同じ。メモ83）。貰って自分でも買った物は両方に出る。
+        // 3つで全部の購入記録を覆うので「両方」は持たない（全部選ぶのは外すのと同じ）。貰って自分でも買った物は両方に出る。
         // 購入記録は編集画面で入れたときだけできるので、記録の無い商品がいちばん多い。どの選択肢でも
-        // 「購入記録の無い商品も含める」で足せる（ユーザ判断 2026-10-06・判断1：既定は切・どの項目でも出す）
+        // 「購入記録の無い商品も含める」で足せる（ユーザ判断：既定は切・どの項目でも出す）
         SearchModuleKind.Gift => new ChoiceModule(kind,
             [new("given", "ギフトした"), new("received", "ギフトされた"), new("bought", "購入した")],
             null, ChoiceMatches(kind),
             new ChoiceFlag("購入記録の無い商品も含める", Default: false, "購入記録の無い商品も含める", "includeUnrecorded")),
 
-        // BOOTH のバリエーションの価格だけで分ける（ユーザ判断 2026-10-06・判断2）。使う人が知りたいのは「全部無料で使えるか・支援版があるか」。
+        // BOOTH のバリエーションの価格だけで分ける（ユーザ判断）。使う人が知りたいのは「全部無料で使えるか・支援版があるか」。
         // 前は払った額を優先し、無料と有料の両方がある商品が両方に出ていた。
-        // 絞らない選択肢を最後に持つ（ユーザ判断 2026-10-06：真ん中の「無料版と有料版がある」が両方に読めたので、絞らない物は別に最後に置く）。
-        // 名前は「すべて」（ユーザ判断 2026-10-06。前は「両方」。選択肢が3つあり、両方では数が合わない）。
-        // 価格の無い商品は既定でどれにも入らず、「非公開商品も含む」で足せる（ユーザ判断 2026-10-06「そもそも未設定がないのですね。
+        // 絞らない選択肢を最後に持つ（ユーザ判断：真ん中の「無料版と有料版がある」が両方に読めたので、絞らない物は別に最後に置く）。
+        // 名前は「すべて」（ユーザ判断。前は「両方」。選択肢が3つあり、両方では数が合わない）。
+        // 価格の無い商品は既定でどれにも入らず、「非公開商品も含む」で足せる（ユーザ判断「そもそも未設定がないのですね。
         // そうであれば非公開商品も含むという項目にすべきです」）。BOOTH の価格が無いのは、BOOTH の情報を一度も取れていない商品＝IDのまま登録した非公開の商品だけ
         // （一度取れた後に非公開になった商品は、最後に取れた価格で分かれる）。仮IDの商品（BOOTHに無い商品）は BOOTH の物ではなく有料・無料も無いので入れない
         // （販売終了の条件が仮IDの商品を「すべて」のときだけ出すのと同じ）。
@@ -1180,13 +1180,13 @@ public sealed partial class SearchViewModel
             new ChoiceFlag(PrivateItemsLabel, Default: false, PrivateItemsLabel, "includePrivate",
                 new HashSet<string>(StringComparer.Ordinal) { AllFreeKey, FreeAndPaidKey, PaidOnlyKey })),
 
-        // 大分類 → 小分類の2段（ユーザ指示 2026-09-28）。照合は Core の UserTagCondition
+        // 大分類 → 小分類の2段（ユーザ指示）。照合は Core の UserTagCondition
         SearchModuleKind.UserTag => new UserTagModule(),
 
-        // 行ごとの分布の帯（メモ82）。照合（AttributeFilter.Matches）と同じ引き方で値を集める
+        // 行ごとの分布の帯。照合（AttributeFilter.Matches）と同じ引き方で値を集める
         SearchModuleKind.Attribute => new AttributeModule { AllValuesOf = name => RatedValues(_allItems, name) },
 
-        // 素体経由は推定なので含めるかを選べるようにする。既定で含めるのは「対応が確認できていないものを既定で隠さない」方針（メモ82 で確かめた）
+        // 素体経由は推定なので含めるかを選べるようにする。既定で含めるのは「対応が確認できていないものを既定で隠さない」方針
         SearchModuleKind.Avatar => new ListModule(kind, allowsAnd: true, "名前、ID、素体で絞り込む",
             "アバターがまだ見つかっていません。アバターの管理から検出できます。", ListMatches(kind),
             ListModule.ViaBaseLabel, flagDefault: SearchModuleConditions.ListOf(kind)!.FlagDefault,
@@ -1201,7 +1201,7 @@ public sealed partial class SearchViewModel
             FlagHint = "同じ共通素体を通して対応する商品も含めます。",
         },
 
-        // 変換ツールのプロファイル（ユーザ判断 2026-11-09・案B）。「変換元」（逆方向）と「変換先」（順方向）の2つの欄。
+        // 変換ツールのプロファイル（ユーザ判断）。「変換元」（逆方向）と「変換先」（順方向）の2つの欄。
         // 欄の候補は対応アバターと同じ（アバターと共通素体）。何も選ばないときはプロファイルの商品すべて
         SearchModuleKind.SavedSearch => new SavedSearchModule(() => _saved),
 
@@ -1218,7 +1218,7 @@ public sealed partial class SearchViewModel
             "both", ChoiceMatches(kind)),
 
         // 既定は最初の購入（並べ替え・区切りの札と同じ代表の日付）だけで見る。「すべての購入」にすると、購入記録ごとの日付のどれか1つが範囲に入れば当たる
-        // （メモ45・2-A。2025年3月に別の種類を買い足した商品が「2025年3月」で出る。ユーザ判断 2026-10-06・判断8）。
+        // （2-A。2025年3月に別の種類を買い足した商品が「2025年3月」で出る。ユーザ判断）。
         // ファイルの日付では代えない（並べ替えと同じく手で入れた値だけ）
         SearchModuleKind.AcquiredAt => new DateModule(kind, SearchModuleConditions.DateOf(kind)!.Any, SearchModuleConditions.DateOf(kind)!.First!)
         {
@@ -1229,11 +1229,11 @@ public sealed partial class SearchViewModel
             [new("hidden", "非表示のみ"), new("visible", "表示している商品のみ"), new("both", "両方")],
             "both", ChoiceMatches(kind)),
 
-        // 編集状況（前の「未編集」・ユーザ判断 2026-10-01）。既定はユーザータグが0件（前の決め Q6 と同じ）。
-        // 取り込みの③がまだの商品は「未入力のみ」に数えない（編集画面に出てこないため・U8・U10）
+        // 編集状況（ユーザ判断）。既定はユーザータグが0件。
+        // 取り込みの③がまだの商品は「未入力のみ」に数えない（編集画面に出てこないため）
         SearchModuleKind.Unedited => new UneditedModule(item => _main?.IsAwaitingDetection(item.Id) == true, () => _services.Store.Extensions.SearchIndex.Current),
 
-        // アバター → 改変の2段（ユーザ判断 2026-10-06。ユーザータグと同じ形）
+        // アバター → 改変の2段（ユーザ判断。ユーザータグと同じ形）
         SearchModuleKind.Modification => new ModificationModule(AvatarIconOf, ModificationIconOf, AvatarHoverIconOf, ModificationHoverIconOf,
             record => _main?.ShowModification(record))
         {
@@ -1241,7 +1241,7 @@ public sealed partial class SearchViewModel
             CanOpenAvatar = OpenableAvatar,
         },
 
-        // 改変を通してそのプロジェクトに紐付いた商品（ユーザ判断 Q7）。プロジェクトの中身は見ない（開くたびに照らすと重い）
+        // 改変を通してそのプロジェクトに紐付いた商品（ユーザ判断）。プロジェクトの中身は見ない（開くたびに照らすと重い）
         SearchModuleKind.UnityProject => new ListModule(kind, allowsAnd: true, "プロジェクトの名前で絞り込む",
             "Unityプロジェクトを紐付けた改変がまだありません。",
             ListMatches(kind))
@@ -1249,7 +1249,7 @@ public sealed partial class SearchViewModel
             TrimsMiddle = true,
         },
 
-        // プロジェクトの中に入っている商品（ユーザ判断 2026-11-01）。調べるのは重いので裏で行い、結果はアプリを閉じるまで覚える
+        // プロジェクトの中に入っている商品（ユーザ判断）。調べるのは重いので裏で行い、結果はアプリを閉じるまで覚える
         SearchModuleKind.UnityProjectContents => new ListModule(kind, allowsAnd: true, "プロジェクトの名前で絞り込む",
             "Unityプロジェクトが見つかりません。プロジェクトを一度開くと表示されます。",
             ListMatches(kind),
@@ -1333,15 +1333,15 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 価格の条件の、値の無い商品も足す切り替えの文（ユーザ判断 2026-10-06）。有料・無料の「非公開商品も含む」とは同期しない。
-    /// 元で出し分ける（ユーザ判断 2026-10-06）：払った額の間は値段を入れていない商品、BOOTHの価格の間はバリエーションの無い商品を足すので
+    /// 価格の条件の、値の無い商品も足す切り替えの文（ユーザ判断）。有料・無料の「非公開商品も含む」とは同期しない。
+    /// 元で出し分ける（ユーザ判断）：払った額の間は値段を入れていない商品、BOOTHの価格の間はバリエーションの無い商品を足すので
     /// </summary>
     public const string UnpricedLabel = "払った額が未設定の商品も表示";
 
     /// <summary>価格の条件を「BOOTH価格」にした間の、同じ切り替えの文。</summary>
     public const string BoothUnpricedLabel = "BOOTH価格が未設定の商品も表示";
 
-    /// <summary>有料・無料の、BOOTH の価格が無い商品も足す切り替えの文（ユーザ判断 2026-10-06）。</summary>
+    /// <summary>有料・無料の、BOOTH の価格が無い商品も足す切り替えの文（ユーザ判断）。</summary>
     public const string PrivateItemsLabel = "非公開商品も含む";
 
     private const string AllFreeKey = SearchModuleConditions.AllFreeKey;
@@ -1385,21 +1385,21 @@ public sealed partial class SearchViewModel
     }
 
     /// <summary>
-    /// 「対応アバター」の候補の頭に出す絵（U18）。候補の行の字から表でIDを引き、
+    /// 「対応アバター」の候補の頭に出す絵。候補の行の字から表でIDを引き、
     /// 持っていれば商品の1枚目、持っていなければ控えの1枚。候補は見えた行だけで読む。
     /// 共通素体の行は素体の絵（<see cref="AvatarBaseIcons"/>。登録簿にグループの無い素体名は頭の字）
     /// </summary>
     public Func<string, System.Windows.Media.ImageSource?> AvatarIconSelector => entry => AvatarSuggestionIcon(entry, _thumbnails.LoadForTile);
 
     /// <summary>
-    /// その候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20「候補の欄の絵：アバターの管理の外の欄にも」）。
+    /// その候補の頭の絵に乗せた時の大きな絵（ユーザ判断「候補の欄の絵：アバターの管理の外の欄にも」）。
     /// 乗せた時に初めて読む。場所の決め方は頭の絵と同じ1つ
     /// </summary>
     public Func<string, Action, System.Windows.Media.ImageSource?> AvatarHoverIconSelector => (entry, onLoaded) =>
         AvatarSuggestionIcon(entry, path => _thumbnails.PeekForCard(path, onLoaded));
 
     /// <summary>
-    /// 積んだ札の頭の絵（ユーザ判断 2026-11-27「アバターのチップにはアイコンを表示する」）。札の鍵（`avatar:` + 商品ID・`base:` + 素体名）から引く。
+    /// 積んだ札の頭の絵（ユーザ判断「アバターのチップにはアイコンを表示する」）。札の鍵（`avatar:` + 商品ID・`base:` + 素体名）から引く。
     /// 札の字は設定で商品IDを出さない形（名前だけ）になるので、字から商品IDを読み戻すと引けない事がある。
     /// 場所の決め方は候補の頭の絵と同じ（持っていれば商品の1枚目・素体は素体の絵）
     /// </summary>

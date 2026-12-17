@@ -6,7 +6,7 @@ namespace Chmonos.App.ViewModels;
 
 /// <summary>
 /// 数の範囲（ユーザ案「上下指定・数値・単品」）。つまみ2つの1本のスライダーと数の欄。
-/// **空欄の側は制限しない**（ユーザ判断 2026-12-11・Q3）。両方空なら条件になっていない。
+/// **空欄の側は制限しない**（ユーザ判断）。両方空なら条件になっていない。
 /// </summary>
 public sealed class RangeModule : SearchModule
 {
@@ -67,7 +67,7 @@ public sealed class RangeModule : SearchModule
     public Func<string?, IEnumerable<long>>? AllValuesOf { get; set; }
 
     /// <summary>
-    /// スライダの左端。**いつでも0**（ユーザ指示 2026-09-16）。
+    /// スライダの左端。**いつでも0**（ユーザ指示）。
     /// 手元の商品によって左端が動く方が分かりにくい（同じ位置が日によって違う数を指す）。
     /// </summary>
     public const double SliderMinimum = 0;
@@ -94,7 +94,7 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// 分布の帯（ユーザ判断 2026-09-16・案5）。商品がどこに集まっているかが見えると、範囲を決められる。
+    /// 分布の帯（ユーザ判断・案5）。商品がどこに集まっているかが見えると、範囲を決められる。
     /// スライダと同じ対数の配り方で数えるので、帯の位置とつまみの位置が合う。
     /// </summary>
     public IReadOnlyList<HistogramBar> Histogram { get; private set; } = [];
@@ -105,7 +105,7 @@ public sealed class RangeModule : SearchModule
     public bool SupportsOutliers { get; init; }
 
     /// <summary>
-    /// 桁違いに高い数を、目盛の幅と照合の両方から外すか（既定は外す・ユーザ判断 2026-09-16）。
+    /// 桁違いに高い数を、目盛の幅と照合の両方から外すか（既定は外す・ユーザ判断）。
     ///
     /// 支援用の種類（0円・150円の商品に 99,999円の種類がある）や、販売を止めるためのあり得ない高値は、値段ではなく目印。
     /// **外すのは数だけで、商品は外さない**——その商品は他の種類の価格で照らす。止め値の種類しか無い商品は「価格が分からない」扱いになる。
@@ -148,7 +148,7 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// 外れ値の説明。境の値だけを言い、外れ値の有無に関わらず常に出す（メモ33-②：数や有無で言い方が変わるのが分かりにくい）。
+    /// 外れ値の説明。境の値だけを言い、外れ値の有無に関わらず常に出す（数や有無で言い方が変わると分かりにくい）。
     /// 境が出せないとき（価格の付いた商品が無い・払った額）は括弧を付けない
     /// </summary>
     public string OutlierLabel => _outlierFence is { } fence
@@ -159,7 +159,7 @@ public sealed class RangeModule : SearchModule
     public bool SupportsMatchAll { get; init; }
 
     /// <summary>
-    /// 照らす数が**全部**範囲に入る商品だけにするか（ユーザ判断 2026-10-06・メモ82-6。既定は切＝どれか1つが入れば当たり）。
+    /// 照らす数が**全部**範囲に入る商品だけにするか（ユーザ判断-6。既定は切＝どれか1つが入れば当たり）。
     ///
     /// 無料版と支援版のある商品は、どれかで見ると「500円以下」にも「3,000円以上」にも出る。「この幅に全部の種類が収まる商品」を探す手が無かった。
     /// 除くときの意味は他の条件と同じ「除かないときに当たる物、以外」（＝範囲の外の数を1つでも持つ商品）。数の分からない商品は除くときも外す。
@@ -184,17 +184,17 @@ public sealed class RangeModule : SearchModule
     public Func<string?, string>? UnpricedLabelOf { get; init; }
 
     /// <summary>
-    /// 値の無い商品も足すチェックの文。元で出し分ける（ユーザ判断 2026-10-06：BOOTHの価格の間に「購入価格が未設定」と出ると、
+    /// 値の無い商品も足すチェックの文。元で出し分ける（ユーザ判断：BOOTHの価格の間に「購入価格が未設定」と出ると、
     /// 何が未設定の商品を足すのかが元と食い違う）。
     /// </summary>
     public string UnpricedLabel => UnpricedLabelOf?.Invoke(_source?.Key) ?? string.Empty;
 
     /// <summary>
-    /// 照らす数が1つも無い商品も通すか（ユーザ判断 2026-10-06。既定は切＝前と同じく、数の分からない商品は範囲に入らない）。
+    /// 照らす数が1つも無い商品も通すか（ユーザ判断。既定は切＝前と同じく、数の分からない商品は範囲に入らない）。
     /// 「設定されていない」は**元の数が1つも無い**こと：払った額なら値段を入れていない、BOOTH の価格ならバリエーションが無い。
     /// 外れ値を外した結果1つも残らない商品（止め値の種類しか無い）は、価格は設定されているので含めない。
     /// **除くときも通す**（文の「も表示」のとおり、除いて出る物に足す。除くときは数の分からない商品を外すのが既定なので、ここで戻せる）。
-    /// 有料・無料の同じ名前のチェックとは同期しない（ユーザ判断 2026-10-06。条件ごとに別々に持つ）。
+    /// 有料・無料の同じ名前のチェックとは同期しない（ユーザ判断。条件ごとに別々に持つ）。
     /// </summary>
     public bool IncludeUnpriced
     {
@@ -216,7 +216,7 @@ public sealed class RangeModule : SearchModule
     public string? NoOutlierSource { get; init; }
 
     /// <summary>
-    /// 今の元で「外れ値を無視」が効くか。払った額は自分で入れた数で、外れ値は無いので効かない（押せなくして薄くする。ユーザ判断 2026-10-03・メモ16-③）。
+    /// 今の元で「外れ値を無視」が効くか。払った額は自分で入れた数で、外れ値は無いので効かない（押せなくして薄くする。ユーザ判断）。
     /// <see cref="IgnoreOutliers"/> の値は残す
     /// </summary>
     public bool OutliersApply => SupportsOutliers && (NoOutlierSource is null || _source?.Key != NoOutlierSource);
@@ -279,7 +279,7 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// 上下が入れ替わっていたら、**いま触った側**を相手に合わせる（ユーザ判断 2026-09-16：小さい方を下限と読むのではなく、越えられないようにする）。
+    /// 上下が入れ替わっていたら、**いま触った側**を相手に合わせる（ユーザ判断：小さい方を下限と読むのではなく、越えられないようにする）。
     ///
     /// 片側が空（制限なし）なら止める相手がいないので合わせない。同じ数は許す（ちょうどその数を指せる）。
     /// 名前の付いた欄（下限・上限）なので、小さい方を下限と読み替えると欄の名前と働きが食い違う。つまみも越えられない作り（<c>Controls/RangeSlider</c>）。
@@ -351,7 +351,7 @@ public sealed class RangeModule : SearchModule
 
     /// <summary>
     /// 下のつまみの位置（0〜100）。空欄は左端に置く。
-    /// **左端へ寄せたら空欄（下限なし）にする**（ユーザ判断 2026-12-11・Q3「空欄＝制限なし」。左端に見えるのは空欄と同じ所なので、端は「制限なし」と読む）。
+    /// **左端へ寄せたら空欄（下限なし）にする**（ユーザ判断「空欄＝制限なし」。左端に見えるのは空欄と同じ所なので、端は「制限なし」と読む）。
     /// 0 ちょうどを下限にしたいときは欄に 0 と打つ（数の分からない商品を外す）。
     ///
     /// スライダは位置で持ち、数には割り戻す。スライダの右端を数に結ぶと、
@@ -384,7 +384,7 @@ public sealed class RangeModule : SearchModule
     private double Span => Math.Max(1, SliderMaximum - SliderMinimum);
 
     /// <summary>
-    /// つまみの位置を数にする。**対数で配る**（ユーザ判断 2026-09-16・案1）。
+    /// つまみの位置を数にする。**対数で配る**（ユーザ判断・案1）。
     ///
     /// 等間隔だと、1件だけ高い商品があるだけで実際に使う範囲が潰れる
     /// （5万円の商品が1つあると、1目盛が500円になって2千円付近を指せない）。
@@ -436,7 +436,7 @@ public sealed class RangeModule : SearchModule
 
     /// <summary>
     /// 両端と分布の帯を手元の商品から取り直す。欄の字は触らない。
-    /// 足したときは上下とも空（制限なし）で、つまみは両端に出る（ユーザ判断 2026-12-11・Q3。前は「0」と右端の数を入れて、足した時点で絞っていた）。
+    /// 足したときは上下とも空（制限なし）で、つまみは両端に出る（ユーザ判断。前は「0」と右端の数を入れて、足した時点で絞っていた）。
     /// </summary>
     public void RefreshBounds()
     {
@@ -492,10 +492,10 @@ public sealed class RangeModule : SearchModule
     }
 
     /// <summary>
-    /// どちらかの欄に字があれば条件になっている（空欄の側は制限しない・ユーザ判断 2026-12-11・Q3）。
+    /// どちらかの欄に字があれば条件になっている（空欄の側は制限しない・ユーザ判断）。
     /// スキ数のように「未設定の商品も表示」を持たない条件は、足しただけ（上下とも空）では絞らない。
     ///
-    /// 「未設定の商品も表示」を持つ価格は、上下とも空でもチェックを外していれば未設定の商品を外す（同日・案B）。
+    /// 「未設定の商品も表示」を持つ価格は、上下とも空でもチェックを外していれば未設定の商品を外す。
     /// 空欄の間だけチェックが効かないと、チェックの文と結果が食い違って見えるため。本体の読み方（<c>SearchModuleConditions.From</c>）と同じ
     /// </summary>
     protected override bool HasCondition => HasMin || HasMax || (SupportsUnpriced && !_includeUnpriced);
@@ -503,7 +503,7 @@ public sealed class RangeModule : SearchModule
     public override bool SupportsExclude => true;
 
     /// <summary>
-    /// 欄の字を数に読むのは判定を作るときの1回だけ（案c）。前は商品ごとに全角を畳んで読み直していた。
+    /// 欄の字を数に読むのは判定を作るときの1回だけ。
     /// 外れ値の境は帯を描くときに求めた物を渡す（同じ境で照らす）。
     /// </summary>
     protected override ItemCondition BuildCondition()
