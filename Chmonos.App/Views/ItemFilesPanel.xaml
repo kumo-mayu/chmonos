@@ -218,7 +218,7 @@
                                                       IsChecked="{Binding IsFilesExpanded, Mode=TwoWay}"
                                                       AutomationProperties.AutomationId="ItemFilesToggle"
                                                       Subject="ローカルファイル"
-                                                      ToolTip="ローカルファイルの欄を開く・折りたたむ" />
+                                                      ToolTip="ローカルファイルの欄を広げる・折りたたむ" />
                                         <TextBlock Text="ローカルファイル" FontWeight="Bold" VerticalAlignment="Center" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">

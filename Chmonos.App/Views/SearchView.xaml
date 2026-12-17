@@ -268,8 +268,8 @@
                             <DataTrigger Binding="{Binding IsFilterPanelCollapsed}" Value="True">
                                 <Setter Property="IsTabStop" Value="True" />
                                 <Setter Property="Content" Value="{StaticResource IconExpand}" />
-                                <Setter Property="ToolTip" Value="絞り込みを開く" />
-                                <Setter Property="AutomationProperties.Name" Value="絞り込みを開く" />
+                                <Setter Property="ToolTip" Value="絞り込みを広げる" />
+                                <Setter Property="AutomationProperties.Name" Value="絞り込みを広げる" />
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

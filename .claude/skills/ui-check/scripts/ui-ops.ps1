@@ -109,7 +109,7 @@ function Open-ChmonosItem {
   $label = $card.Current.Name
   $how = Invoke-ChmonosElement $card
   if (-not (Wait-ChmonosById -Id ItemEdit -TimeoutSeconds $TimeoutSeconds)) { return "押したが商品ページへ移らない: $query（$how）" }
-  # ボタンが出た直後は、まだ中身を読み込んでいる。ここで返すと、次に押した「ローカルファイルを開く」が読み込みで畳み直された
+  # ボタンが出た直後は、まだ中身を読み込んでいる。ここで返すと、次に押した「ローカルファイルを広げる」が読み込みで畳み直された
   # （2026-09-30）。部品の数が2回続けて同じになるまで待つ（長くても 3 秒）
   $settle = @{ last = -1 }
   [void](Wait-ChmonosCondition -TimeoutSeconds 3 -PollMs 250 -Until {

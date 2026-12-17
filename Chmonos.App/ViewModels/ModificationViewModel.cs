@@ -1598,7 +1598,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>紐付け済みのときの「変更…」。開いている間は「閉じる」。</summary>
     public string ProjectPickerButtonText => _projectPickerOpen ? "閉じる" : "変更…";
 
-    public string ProjectPickerToggleName => _projectPickerOpen ? "紐付ける先の一覧を閉じる" : "紐付け先を変更する";
+    public string ProjectPickerToggleName => _projectPickerOpen ? "紐付ける先の一覧を折りたたむ" : "紐付け先を変更する";
 
     public RelayCommand ToggleProjectPickerCommand { get; }
 

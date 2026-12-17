@@ -68,7 +68,7 @@ public class ItemPageNameTests
 
             changed.Clear();
             page.IsVariationsExpanded = false;
-            Assert.Equal("バリエーションを開く", page.VariationsToggleName);
+            Assert.Equal("バリエーションを広げる", page.VariationsToggleName);
 
             // 名前が変わったことを知らせないと、読み上げは押す前の名前を読み続ける
             Assert.Contains(nameof(ItemViewModel.VariationsToggleName), changed);
@@ -81,9 +81,9 @@ public class ItemPageNameTests
 
     [Theory]
     [InlineData("バリエーション", true, "バリエーションを折りたたむ")]
-    [InlineData("バリエーション", false, "バリエーションを開く")]
+    [InlineData("バリエーション", false, "バリエーションを広げる")]
     [InlineData("ローカルファイル", true, "ローカルファイルを折りたたむ")]
-    [InlineData("ローカルファイル", false, "ローカルファイルを開く")]
+    [InlineData("ローカルファイル", false, "ローカルファイルを広げる")]
     public void 欄の三角の名前は_どの欄でも同じ形(string section, bool expanded, string expected)
         => Assert.Equal(expected, ItemViewModel.ToggleName(section, expanded));
 }

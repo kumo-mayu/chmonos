@@ -965,7 +965,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     public string VariationsToggleName => ToggleName("バリエーション", IsVariationsExpanded);
 
     /// <summary>欄を開閉する三角の名前。ほかの欄（ローカルファイル）と語を揃えるために1か所で作る。</summary>
-    internal static string ToggleName(string section, bool expanded) => expanded ? $"{section}を折りたたむ" : $"{section}を開く";
+    internal static string ToggleName(string section, bool expanded) => expanded ? $"{section}を折りたたむ" : $"{section}を広げる";
 
     /// <summary>見出しの右に出す数。畳んでいても何件あるかは分かるように。</summary>
     public string VariationsCountText => $"{Variations.Count(row => !row.IsNoticeOnly)} 件";

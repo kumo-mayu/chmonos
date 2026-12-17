@@ -43,7 +43,7 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前回起動分（サ�
   改変画面の上部切替は `ModificationHubLevel.Project`／`.Avatar`／`.Modification`、
   左ペイン一覧行は `FolderTreeRow`・`TagTopRow`・`AttributeRow`・`AvatarRow`・`AvatarBaseRow`・`ModificationMemberRow`（Name＝行名）、
   ショップ星は `ShopFavorite`（ショップ画面）・`ShopCardFavorite`（一覧カード）、統計行は `StatsShopRow`・`StatsCategoryRow`、商品ページのショップ名は `ItemShopLink`。
-  **Expander ヘッダのクリック部（商品説明・BOOTHのタグ・対応アバター・動画など）は状態で Name が変わる**：「商品説明を開く」⇄「商品説明を折りたたむ」。
+  **Expander ヘッダのクリック部（商品説明・BOOTHのタグ・対応アバター・動画など）は状態で Name が変わる**：「商品説明を広げる」⇄「商品説明を折りたたむ」。
   Expander 本体（`ItemDescriptionExpander` 等、Name は「商品説明」固定）を `Set-ChmonosToggleById` で開閉するのが確実。
   リスト行は `ItemListRow`、未確定行は `ResolveFileRow`、未確定フィルタ欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`（2026-09-30 追加）
 - **トグル・チェックボックスは Invoke で状態が反転する。**初期展開済みのセクションを閉じてしまうことがある（Name も状態で変化：「ローカルファイルを開く」⇄「ローカルファイルを折りたたむ」）。

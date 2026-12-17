@@ -761,7 +761,7 @@
                                                           IsChecked="{Binding IsVariationsExpanded, Mode=TwoWay}"
                                                           AutomationProperties.AutomationId="ItemVariationsToggle"
                                                           AutomationProperties.Name="{Binding VariationsToggleName}"
-                                                          ToolTip="バリエーションの欄を開く・折りたたむ" />
+                                                          ToolTip="バリエーションの欄を広げる・折りたたむ" />
                                             <TextBlock Text="バリエーション" FontWeight="Bold" VerticalAlignment="Center" />
                                             <controls:ContentItemsControl ItemsSource="{Binding VariationsChange.Marks}" ItemsPanel="{StaticResource ChangeMarksPanel}"
                                                                           VerticalAlignment="Center" Focusable="False" />

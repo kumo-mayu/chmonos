@@ -100,9 +100,9 @@ public class AutomationNameTests
         var state = Assert.IsAssignableFrom<IExpandCollapseProvider>(peer.GetPattern(PatternInterface.ExpandCollapse));
 
         Assert.Equal(ExpandCollapseState.Collapsed, state.ExpandCollapseState);
-        Assert.Equal("ローカルファイルを開く", peer.GetName());
+        Assert.Equal("ローカルファイルを広げる", peer.GetName());
 
-        // 開いていても「開く」と読まれていた。状態で名前が替わる（商品ページのバリエーションの三角と同じ言い方）
+        // 開いていても「ローカルファイルを開く」と読まれていた。状態で名前が替わる（商品ページのバリエーションの三角と同じ言い方）
         toggle.IsChecked = true;
         Assert.Equal(ExpandCollapseState.Expanded, state.ExpandCollapseState);
         Assert.Equal("ローカルファイルを折りたたむ", peer.GetName());
@@ -116,8 +116,8 @@ public class AutomationNameTests
     });
 
     [Theory]
-    [InlineData(true, "商品説明を折りたたむ", "商品説明を開く")]
-    [InlineData(false, "商品説明を開く", "商品説明を折りたたむ")]
+    [InlineData(true, "商品説明を折りたたむ", "商品説明を広げる")]
+    [InlineData(false, "商品説明を広げる", "商品説明を折りたたむ")]
     public Task 畳む欄の見出しの押す所は_欄に付けた名前から_今押すと起きることを名前にする(bool expanded, string now, string afterToggle) => UiThread.Run(() =>
     {
         // アプリの型（TriangleExpander・暗黙の Expander）と同じ結び方。欄の名前は Expander に付け、型の中の押す所が継ぐ。
@@ -241,7 +241,7 @@ public class AutomationNameTests
     }
 
     [Theory]
-    [InlineData("作り物のフォルダ", false, "作り物のフォルダを開く")]
+    [InlineData("作り物のフォルダ", false, "作り物のフォルダを広げる")]
     [InlineData("作り物のフォルダ", true, "作り物のフォルダを折りたたむ")]
     public void フォルダの開け閉めの印は_押すと起きることを名前にする(string name, bool isExpanded, string expected)
     {
