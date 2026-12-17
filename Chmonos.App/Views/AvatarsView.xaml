@@ -360,11 +360,6 @@
                                     VerticalAlignment="Center" Command="{Binding SetItemIdCommand}" />
                         </WrapPanel>
                         <TextBlock DataContext="{Binding ItemIdNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="2,4,0,0" />
-                        <!-- 説明が無く何のことか分からず、実例も無いので隠す（ユーザ判断）。仕組み（inferClothing）は残す -->
-                        <CheckBox Content="衣装の互換を広げる" IsChecked="{Binding InferClothing, Mode=OneWay}" Visibility="Collapsed"
-                                  Command="{Binding ToggleInferCommand}" Margin="0,12,0,0"
-                                  Foreground="{DynamicResource Text}"
-                                  ToolTip="衣装が合わない組だけ外してください。外すと素体経由の衣装が表示されなくなります。" />
                     </StackPanel>
                     </DockPanel>
 

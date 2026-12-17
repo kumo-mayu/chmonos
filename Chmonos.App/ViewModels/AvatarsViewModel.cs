@@ -343,8 +343,6 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
 
     public string ItemText => $"この素体向けと書かれた商品 {Summary.ItemCount} 件";
 
-    public bool InferClothing => Summary.Group.InferClothing;
-
     public bool HasItemId => !string.IsNullOrWhiteSpace(Summary.Group.ItemId);
 
     public string ItemIdText => HasItemId ? $"素体の商品：{Summary.Group.ItemId}" : "素体の商品：なし";
@@ -366,8 +364,6 @@ public sealed class AvatarBaseRowViewModel : ViewModelBase
             }
         }
     }
-
-    public RelayCommand? ToggleInferCommand { get; set; }
 
     public RelayCommand? RenameCommand { get; set; }
 
@@ -2149,7 +2145,6 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
                     ItemCandidates = candidates,
                     ItemIdInput = summary.Group.ItemId ?? string.Empty,
                     NameInput = name,
-                    ToggleInferCommand = new RelayCommand(() => ToggleInferAsync(name, !summary.Group.InferClothing).Forget()),
                     DeleteCommand = new RelayCommand(() => ConfirmDeleteBaseAsync(name).Forget()),
                     Thumbnails = _main.Thumbnails,
                     IconPathFactory = () => Core.Services.AvatarBaseImage.IconPath(
@@ -2512,24 +2507,6 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
         await LoadAsync();
         ShowOnBase(name, row => row.ImageNote, "画像を外しました。", warn: false);
-    }
-
-    private async Task ToggleInferAsync(string name, bool infer)
-    {
-        if (await WriteAsync(new UiCommand.SetBaseInferClothing(name, infer), "切り替えを保存できませんでした。",
-                text => ShowOnBase(name, row => row.ItemIdNote, text, warn: true)) is null)
-        {
-            // 切り替えの見た目は押した時点で動くので、書いた値に戻す
-            await LoadAsync();
-            return;
-        }
-
-        // 衣装の互換を広げるかは素体の索引が見る。検索の絞り込みに今の値を効かせる
-        NoteRegistryChanged();
-        await LoadAsync();
-        ShowOnBase(name, row => row.ItemIdNote, infer
-            ? "この素体の一致から衣装の互換を広げます。"
-            : "この素体の一致では衣装の互換を広げません。", warn: false);
     }
 
     /// <summary>
