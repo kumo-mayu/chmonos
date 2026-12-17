@@ -38,6 +38,55 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
+    /// 外したフォルダの登録を、外す前の記録のまま戻す（商品ページの下の帯の［戻す］。点検 S6）。
+    /// フォルダには触らず、測り直さない（見つからないフォルダの登録も戻せる）。
+    /// 外している間のスキャンで中身が未確定に出ていれば、登録したときと同じく片付ける
+    /// </summary>
+    public async Task<FolderRestore> RestoreFolderAsync(
+        string itemId,
+        LocalFolderRecord folder,
+        CancellationToken cancellationToken = default)
+    {
+        var path = Path.TrimEndingDirectorySeparator(folder.Path);
+
+        // 2つの登録が同じ場所（とその中）を指すと、走査が飛ばす範囲と容量が二重になる（RelocateFolderAsync と同じ確かめ）
+        var loaded = await store.Items.LoadAllAsync(cancellationToken: cancellationToken);
+        var others = new RegisteredFolderSet(loaded.Items
+            .Where(item => item.Id != itemId)
+            .SelectMany(item => item.Local.LocalFolders)
+            .Select(registered => registered.Path));
+        if (others.Contains(path))
+        {
+            return FolderRestore.RegisteredElsewhere;
+        }
+
+        var alreadyThere = false;
+        var written = await store.Items.ChangeLocalAsync(
+            itemId,
+            current =>
+            {
+                if (current.LocalFolders.Any(registered => string.Equals(
+                        Path.TrimEndingDirectorySeparator(registered.Path), path, StringComparison.OrdinalIgnoreCase)))
+                {
+                    alreadyThere = true;
+                    return null;
+                }
+
+                return current with { LocalFolders = [.. current.LocalFolders, folder] };
+            },
+            [LocalField.LocalFolders],
+            cancellationToken);
+
+        if (!written && !alreadyThere)
+        {
+            return FolderRestore.ItemRemoved;
+        }
+
+        await RemoveUnresolvedUnderAsync(path, cancellationToken);
+        return FolderRestore.Restored;
+    }
+
+    /// <summary>
     /// 見つからない登録フォルダの場所を、人が「この場所にする」で選んだ場所に差し替える（ユーザ判断）。
     /// </summary>
     /// <remarks>

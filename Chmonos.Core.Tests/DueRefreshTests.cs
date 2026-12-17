@@ -86,6 +86,9 @@ public class DueRefreshTests : IDisposable
         public Task<bool> UnregisterFolderAsync(string itemId, string folderPath, CancellationToken cancellationToken = default)
             => Task.FromResult(true);
 
+        public Task<FolderRestore> RestoreFolderAsync(string itemId, LocalFolderRecord folder, CancellationToken cancellationToken = default)
+            => Task.FromResult(FolderRestore.Restored);
+
         public Task<FolderRelocation> RelocateFolderAsync(string itemId, string fromPath, string toPath, CancellationToken cancellationToken = default)
             => Task.FromResult(FolderRelocation.Moved);
 

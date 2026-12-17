@@ -35,6 +35,7 @@ public class CommandHandlerTests
 
         public Task<bool> UnregisterFolderAsync(string itemId, string folderPath, CancellationToken cancellationToken = default) => Task.FromResult(true);
 
+        public Task<FolderRestore> RestoreFolderAsync(string itemId, LocalFolderRecord folder, CancellationToken cancellationToken = default) => Task.FromResult(FolderRestore.Restored);
         public Task<FolderRelocation> RelocateFolderAsync(string itemId, string fromPath, string toPath, CancellationToken cancellationToken = default) => Task.FromResult(FolderRelocation.Moved);
 
         public Task<ArchiveSwapOutcome> SwapFolderForArchiveAsync(string itemId, string folderPath, bool liftExclusion = false, OtherHolders otherHolders = OtherHolders.Ask, CancellationToken cancellationToken = default)

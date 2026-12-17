@@ -659,6 +659,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// <summary>
     /// フォルダの紐付けを解除する。ファイルには触らない。
     /// zipを後から手に入れると、展開先は自動で対象外になるが登録は残り、容量が二重に乗る。
+    /// 外す前の記録のまま戻せるので窓で聞かず、下の帯に［戻す］を出す（点検 S6）。
     /// </summary>
     private async Task UnregisterFolderAsync(string? folderPath)
     {
@@ -667,25 +668,35 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             return;
         }
 
-        var answer = Services.Notice.Show(
-            $"次のフォルダの紐付けを解除します。\n\n{folderPath}\n\n"
-            + "ファイルは消しません。以降このフォルダの中もスキャン対象に戻ります。",
-            "フォルダの登録を外す",
-            System.Windows.MessageBoxButton.OKCancel,
-            System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "外す"));
+        var itemId = Item.Id;
+        var record = Item.Local.LocalFolders.FirstOrDefault(folder => string.Equals(
+            System.IO.Path.TrimEndingDirectorySeparator(folder.Path),
+            System.IO.Path.TrimEndingDirectorySeparator(folderPath),
+            StringComparison.OrdinalIgnoreCase));
+        var result = await _services.Commands.ExecuteAsync(new UiCommand.UnregisterFolder(itemId, folderPath));
 
-        if (answer != System.Windows.MessageBoxResult.OK)
-        {
-            return;
-        }
-
-        await _services.Commands.ExecuteAsync(new UiCommand.UnregisterFolder(Item.Id, folderPath));
-
-        var reloaded = await _services.Store.Items.LoadAsync(Item.Id);
+        var reloaded = await _services.Store.Items.LoadAsync(itemId);
         if (reloaded is not null)
         {
             ReplaceSelf(reloaded);
+        }
+
+        // 帯は置き換えた後に出す（開いている画面が替わると帯は消える）。戻す処理はこのページを掴まず、今開いている同じ商品の画面を読み直す
+        if (result is CommandResult.ItemSaved && record is not null)
+        {
+            _main.NoteUndoable(
+                $"「{System.IO.Path.GetFileName(System.IO.Path.TrimEndingDirectorySeparator(folderPath))}」の登録を外しました。",
+                "フォルダの登録を戻す",
+                async () =>
+                {
+                    var restored = await _services.Commands.ExecuteAsync(new UiCommand.RestoreFolder(itemId, record));
+                    if (restored is CommandResult.Failed failed)
+                    {
+                        Services.Notice.Show(failed.Message, "フォルダの登録を戻す");
+                    }
+
+                    _main.NoteItemsChangedBySubWindow([itemId]);
+                });
         }
     }
 

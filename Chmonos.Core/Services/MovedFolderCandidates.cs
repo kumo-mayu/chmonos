@@ -54,6 +54,19 @@ public enum FolderRelocation
     Unreadable,
 }
 
+/// <summary>外したフォルダの登録を戻した結果（<c>ItemService.RestoreFolderAsync</c>）。</summary>
+public enum FolderRestore
+{
+    /// <summary>戻した。外している間にこの商品が同じ場所をもう登録していたときも、これで返す（並べて2つにしない）。</summary>
+    Restored,
+
+    /// <summary>外している間に、ほかの商品が同じ場所（またはその外側・内側）を登録した。</summary>
+    RegisteredElsewhere,
+
+    /// <summary>商品が消されていた。</summary>
+    ItemRemoved,
+}
+
 /// <summary>移した先かもしれないフォルダ1つ。</summary>
 public sealed record FolderCandidate(string Path, int? FileCount, long? TotalBytes, FolderMatchKind Kind);
 

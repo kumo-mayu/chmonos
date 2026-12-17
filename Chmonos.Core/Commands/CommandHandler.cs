@@ -1219,6 +1219,14 @@ public sealed class CommandHandler
                     ? new CommandResult.ItemSaved(unregister.ItemId)
                     : new CommandResult.Failed("登録が見つかりませんでした。");
 
+            case UiCommand.RestoreFolder restore:
+                return await _items.RestoreFolderAsync(restore.ItemId, restore.Folder, cancellationToken) switch
+                {
+                    FolderRestore.Restored => new CommandResult.ItemSaved(restore.ItemId),
+                    FolderRestore.RegisteredElsewhere => new CommandResult.Failed("このフォルダはほかの商品に登録されているので、戻せませんでした。"),
+                    _ => new CommandResult.Failed("商品が削除されていたので、戻せませんでした。"),
+                };
+
             // 門を持つ3つは、**取るのも放すのも Task.Run の中で行う。**
             // 画面のスレッドの文脈で await すると、放す（開ける）のは画面のスレッドへ戻ってからになる。
             // そのとき画面のスレッドが同期で門を待っていると、互いに待ち合って固まる（StoreWriteGate.Enter の注）

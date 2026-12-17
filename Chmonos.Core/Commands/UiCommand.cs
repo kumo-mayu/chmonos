@@ -596,6 +596,12 @@ public abstract record UiCommand
     public record UnregisterFolder(string ItemId, string FolderPath) : UiCommand;
 
     /// <summary>
+    /// 外したフォルダの登録を、外す前の記録（登録した日時・数えた中身）のまま戻す（商品ページの下の帯の［戻す］）。
+    /// 登録し直す（<see cref="RegisterFolder"/>）と日時が替わり、見つからないフォルダは戻せず、大きなフォルダは測り直しに数十秒かかる
+    /// </summary>
+    public record RestoreFolder(string ItemId, Models.LocalFolderRecord Folder) : UiCommand;
+
+    /// <summary>
     /// ファイルをこの商品から外して未確定へ戻す。間違った紐付けの直し方。
     /// IDは書き換えない（他所から名前で参照されているため）。
     /// </summary>

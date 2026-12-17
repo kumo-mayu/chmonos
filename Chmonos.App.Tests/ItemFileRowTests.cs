@@ -333,6 +333,37 @@ public class ItemFileRowTests
         Assert.False(Assert.Single((await app.Store.Items.LoadAsync("1000002"))!.Local.LocalFiles).Detached);
     });
 
+    /// <summary>フォルダの登録は窓で聞かずに外し、下の帯の［戻す］で外す前の記録（登録した日時）のまま戻す（点検 S6）。</summary>
+    [Fact]
+    public Task フォルダの登録は窓で聞かずに外し_下の帯の戻すで元の記録のまま戻る() => TestApp.Run(async app =>
+    {
+        var folder = System.IO.Path.GetDirectoryName(app.NewFile(@"extracted\inside.txt"))!;
+        var registeredAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        var item = Make.Item("9900001", "作り物の衣装");
+        item = item with { Local = item.Local with { LocalFolders = [new LocalFolderRecord { Path = folder, FileCount = 1, TotalBytes = 5, RegisteredAt = registeredAt }] } };
+        await app.AddItemAsync(item);
+        var main = await app.StartAsync();
+        main.ShowItem(item);
+        var page = Assert.IsType<ItemViewModel>(main.CurrentViewModel);
+
+        page.UnregisterFolderCommand.Execute(folder);
+        await app.SettleAsync();
+
+        Assert.Empty(app.Notices);
+        Assert.Empty((await app.Services.Store.Items.LoadAsync(item.Id))!.Local.LocalFolders);
+        Assert.True(main.HasUndoNotice);
+        Assert.Equal("フォルダの登録を戻す", main.UndoButtonText);
+
+        main.UndoCommand.Execute(null);
+        await app.SettleAsync();
+
+        var restored = Assert.Single((await app.Services.Store.Items.LoadAsync(item.Id))!.Local.LocalFolders);
+        Assert.Equal(registeredAt, restored.RegisteredAt);
+        await UiThread.Until(
+            () => main.CurrentViewModel is ItemViewModel { Item.Local.LocalFolders.Count: 1 },
+            "開いている商品の画面にも戻ったフォルダが出る");
+    });
+
     /// <summary>外した行は灰色で残り、その行で戻せるので、ほかに持つ商品が無ければ窓で聞かない（点検 S6）。</summary>
     [Fact]
     public Task ほかの商品に付いていないファイルを外すときは_窓で聞かずに外し_行から戻せる() => TestApp.Run(async app =>

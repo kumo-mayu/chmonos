@@ -74,6 +74,9 @@ public interface IItemService
 
     Task<bool> UnregisterFolderAsync(string itemId, string folderPath, CancellationToken cancellationToken = default);
 
+    /// <summary>外したフォルダの登録を、外す前の記録のまま戻す。</summary>
+    Task<FolderRestore> RestoreFolderAsync(string itemId, LocalFolderRecord folder, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// 見つからない登録フォルダの場所を、人が選んだ場所に差し替える。
     /// </summary>
@@ -940,6 +943,13 @@ public sealed class ItemService : IItemService
         string folderPath,
         CancellationToken cancellationToken = default)
         => _localFiles.UnregisterFolderAsync(itemId, folderPath, cancellationToken);
+
+    /// <inheritdoc cref="LocalFileEditor.RestoreFolderAsync"/>
+    public Task<FolderRestore> RestoreFolderAsync(
+        string itemId,
+        LocalFolderRecord folder,
+        CancellationToken cancellationToken = default)
+        => _localFiles.RestoreFolderAsync(itemId, folder, cancellationToken);
 
     /// <inheritdoc cref="LocalFileEditor.RelocateFolderAsync"/>
     public Task<FolderRelocation> RelocateFolderAsync(

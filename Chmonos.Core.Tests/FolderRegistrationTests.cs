@@ -165,6 +165,72 @@ public class FolderRegistrationTests : IDisposable
         Assert.True(Directory.Exists(folder));
     }
 
+    /// <summary>外したフォルダの登録は、外す前の記録（登録した日時・数えた中身）のまま戻る。測り直さないので、無いフォルダの登録も戻る。</summary>
+    [Fact]
+    public async Task RestoringAnUnregisteredFolderKeepsTheOriginalRecordEvenWhenTheFolderIsGone()
+    {
+        var itemId = await SaveItemAsync();
+        var folder = CreateExtractedFolder();
+        await _service.RegisterFolderAsync(itemId, folder);
+        var before = Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders) with
+        {
+            RegisteredAt = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
+        };
+        await _store.Items.ChangeLocalAsync(itemId, current => current with { LocalFolders = [before] }, [LocalField.LocalFolders]);
+        await _service.UnregisterFolderAsync(itemId, folder);
+        Directory.Delete(folder, recursive: true);
+
+        Assert.Equal(FolderRestore.Restored, await _service.RestoreFolderAsync(itemId, before));
+
+        var restored = Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+        Assert.Equal(before, restored);
+    }
+
+    /// <summary>外している間にこの商品が同じ場所を登録し直していれば、2つ並べない。</summary>
+    [Fact]
+    public async Task RestoringDoesNotDuplicateAFolderThatIsRegisteredAgain()
+    {
+        var itemId = await SaveItemAsync();
+        var folder = CreateExtractedFolder();
+        await _service.RegisterFolderAsync(itemId, folder);
+        var before = Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+        await _service.UnregisterFolderAsync(itemId, folder);
+        await _service.RegisterFolderAsync(itemId, folder);
+
+        Assert.Equal(FolderRestore.Restored, await _service.RestoreFolderAsync(itemId, before));
+
+        Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+    }
+
+    /// <summary>外している間にほかの商品が同じ場所を登録したら、戻さない（走査が飛ばす範囲と容量が二重になる）。</summary>
+    [Fact]
+    public async Task RestoringRefusesAFolderThatAnotherItemRegistered()
+    {
+        var itemId = await SaveItemAsync();
+        var otherId = await SaveItemAsync("5957831");
+        var folder = CreateExtractedFolder();
+        await _service.RegisterFolderAsync(itemId, folder);
+        var before = Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+        await _service.UnregisterFolderAsync(itemId, folder);
+        await _service.RegisterFolderAsync(otherId, folder);
+
+        Assert.Equal(FolderRestore.RegisteredElsewhere, await _service.RestoreFolderAsync(itemId, before));
+
+        Assert.Empty((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+    }
+
+    [Fact]
+    public async Task RestoringReportsARemovedItem()
+    {
+        var itemId = await SaveItemAsync();
+        var folder = CreateExtractedFolder();
+        await _service.RegisterFolderAsync(itemId, folder);
+        var before = Assert.Single((await _store.Items.LoadAsync(itemId))!.Local.LocalFolders);
+        await _store.Items.DeleteAsync(itemId);
+
+        Assert.Equal(FolderRestore.ItemRemoved, await _service.RestoreFolderAsync(itemId, before));
+    }
+
     [Fact]
     public async Task UnregisterReportsFalseWhenNothingWasRegistered()
     {
