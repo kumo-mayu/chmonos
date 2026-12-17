@@ -1200,7 +1200,7 @@
                                                 Command="{Binding OpenItemCommand}"
                                                 Visibility="{Binding CanOpenItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                 ToolTip="このアバターの商品ページを開きます。手元のファイルや改変を見られます。" />
-                                        <Button Content="BOOTH" AutomationProperties.Name="BOOTHで開く" Style="{StaticResource SmallButton}"
+                                        <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding OpenBoothCommand}"
                                                 ToolTip="ブラウザでBOOTHの商品ページを開きます。アプリの外へ出ます。" />
                                     </WrapPanel>

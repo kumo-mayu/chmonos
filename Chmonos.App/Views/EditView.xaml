@@ -127,7 +127,7 @@
                                             <Button Content="✓" ContentTemplate="{StaticResource CheckGlyph}" Padding="0" FontSize="11" HorizontalAlignment="Center"
                                                     Height="16" Background="Transparent" BorderThickness="0"
                                                     Cursor="Hand" Foreground="{DynamicResource Good}" Focusable="False"
-                                                    Command="{Binding ConfirmCommand}"
+                                                    Command="{Binding ConfirmCommand}" AutomationProperties.Name="確認済みにする"
                                                     ToolTip="確認済みにします。" Style="{StaticResource RevealOnHoverOrFocusButton}" />
                                         </Grid>
                                         <TextBlock Text="{Binding Text}" FontSize="11.5" VerticalAlignment="Center">
