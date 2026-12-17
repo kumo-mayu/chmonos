@@ -20,7 +20,7 @@ public sealed class DialogInputFocusTests
     /// 窓を画面の外に出して開き、Loaded を走らせる。窓は主の窓を持ち主にするので、表示した主の窓の代わりを置く
     /// （無いと、作った窓そのものが主の窓になり、持ち主を自分に向けて落ちる）。
     /// </summary>
-    private static async Task<IInputElement?> FocusedAfterOpenAsync(Func<Window> create, Action<Window>? inspect = null)
+    internal static async Task<IInputElement?> FocusedAfterOpenAsync(Func<Window> create, Action<Window>? inspect = null)
     {
         var owner = Offscreen(new Window { Width = 200, Height = 200 });
         owner.Show();
