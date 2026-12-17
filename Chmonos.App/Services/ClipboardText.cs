@@ -18,6 +18,21 @@ public static class ClipboardText
     private const uint CfUnicodeText = 13;
     private const uint GmemMoveable = 0x0002;
 
+    /// <summary>右クリックのメニューで写したときの失敗の文。成功は言わない（メニューを選んだ事が答え。ユーザ判断 2026-12-17）</summary>
+    internal const string MenuFailedText = "コピーできませんでした。もう一度試してください。";
+
+    /// <summary>
+    /// 右クリックのメニューの「コピー」から写す。成功は黙り、写せなかったときだけ窓で言う
+    /// （黙って失敗すると、前に写した物を貼ってしまう）。
+    /// </summary>
+    public static void SetFromMenu(string text)
+    {
+        if (!TrySet(text))
+        {
+            FrontNotice.Show(MenuFailedText, "コピー", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+        }
+    }
+
     public static bool TrySet(string text)
     {
         for (var attempt = 0; attempt < Attempts; attempt++)

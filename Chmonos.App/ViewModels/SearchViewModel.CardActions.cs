@@ -90,8 +90,7 @@ public sealed partial class SearchViewModel
             return;
         }
 
-        // 他のアプリがクリップボードを掴んでいることがある。次に押せば入る
-        Services.ClipboardText.TrySet(url);
+        Services.ClipboardText.SetFromMenu(url);
     }
 
     /// <summary>商品IDそのものだけをクリップボードへ。「ID 12345」ごと写しても貼れない。BOOTHに無い商品は仮のIDを写す（商品ページと同じ）。</summary>
@@ -99,8 +98,7 @@ public sealed partial class SearchViewModel
     {
         if (card is not null)
         {
-            // 他のアプリがクリップボードを掴んでいることがある。次に押せば入る
-            Services.ClipboardText.TrySet(card.Item.Id);
+            Services.ClipboardText.SetFromMenu(card.Item.Id);
         }
     }
 

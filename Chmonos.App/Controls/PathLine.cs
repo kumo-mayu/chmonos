@@ -38,7 +38,7 @@ public sealed class PathLine : TextBlock
         // 間を省くので字をなぞって写せない。全文を写す道を右クリックに置く（ユーザ判断）
         var copy = new MenuItem { Header = CopyPathText };
         AutomationProperties.SetAutomationId(copy, "PathLineCopy");
-        copy.Click += (_, _) => Services.ClipboardText.TrySet(Path);
+        copy.Click += (_, _) => Services.ClipboardText.SetFromMenu(Path);
         ContextMenu = new ContextMenu { Items = { copy } };
         SizeChanged += (_, args) =>
         {

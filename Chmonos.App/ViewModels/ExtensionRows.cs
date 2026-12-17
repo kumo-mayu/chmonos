@@ -82,7 +82,7 @@ public sealed class ExtensionValueRow
 
     public RelayCommand OpenWithAppCommand => new(() => Services.Shell.OpenLocalLinkWithAppAsync(Link?.Shown).Forget());
 
-    public RelayCommand CopyLinkCommand => new(() => { if (Link is { } link) { Services.ClipboardText.TrySet(link.Shown); } });
+    public RelayCommand CopyLinkCommand => new(() => { if (Link is { } link) { Services.ClipboardText.SetFromMenu(link.Shown); } });
 
     public IReadOnlyList<ExtensionNameTag> Names { get; init; } = [];
 

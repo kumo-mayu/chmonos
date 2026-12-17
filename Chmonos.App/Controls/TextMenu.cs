@@ -324,7 +324,7 @@ internal static class TextMenu
                 return;
 
             case TextMenuAction.CopyLink when plan.Link is not null:
-                Services.ClipboardText.TrySet(plan.Link);
+                Services.ClipboardText.SetFromMenu(plan.Link);
                 return;
 
             case TextMenuAction.OpenItem when plan.LinkItemId is not null:
@@ -337,7 +337,7 @@ internal static class TextMenu
 
             case TextMenuAction.Copy:
                 // Ctrl+C（ApplicationCommands.Copy）は OLE を通り、写せているのに失敗を返すことがある（ClipboardText に理由）
-                Services.ClipboardText.TrySet(plan.SelectedText);
+                Services.ClipboardText.SetFromMenu(plan.SelectedText);
                 return;
 
             case TextMenuAction.RegisterSelection when plan.SelectedItemIds.Count > 0:
