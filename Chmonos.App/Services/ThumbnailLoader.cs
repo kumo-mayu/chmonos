@@ -23,7 +23,7 @@ namespace Chmonos.App.Services;
 public sealed class ThumbnailLoader
 {
     /// <summary>
-    /// 保持の1件。**WPFの絵ではなく、画素のバイト列で持つ**（U12・3回目）。
+    /// 保持の1件。**WPFの絵ではなく、画素のバイト列で持つ**（3回目）。
     /// WPFの絵は一度画面に出すと、描画のための写しをもう1枚持ち、絵が生きている間はそれも残る。
     /// 絵のまま保持すると、保持1MBにつき全体で約2.2MBになっていた（上限132MBで最大約620MB）。
     /// 画素で持てば、写しができるのは画面に出している分だけになる
@@ -144,7 +144,7 @@ public sealed class ThumbnailLoader
     /// 作ったWPFの絵は、使われなくなっても画素がWPFの管理外に残り、GCが回って後片付けが走るまで返らない。
     /// 流している間は、小さく読んだ絵を止まった所で大きく読み直して差し替えるので、捨てる絵が次々にできる。
     /// 保持の画素を捨てたとき（<see cref="EvictIfNeeded"/>）の合図だけでは足りず、
-    /// 2000件を流す途中で、死んだ絵が438個・管理外に約50MB溜まっていた（2026-09-24 にダンプで数えた）。
+    /// 2000件を流す途中で、死んだ絵が438個・管理外に約50MB溜まっていた（ダンプで数えた）。
     /// 作った量で、画面を止めない形（背景のGC）で古い世代まで掃かせる
     /// </summary>
     private void CollectAfterBitmaps(long bytes)
@@ -167,7 +167,7 @@ public sealed class ThumbnailLoader
     /// <summary>
     /// 流している間は復号が続き、1枚ごとの作業の割り当てで若い世代が膨らんでから掃かれる。
     /// 若い世代の大きさ（GCgen0size）を8MBにすると山が下がり固まりも減ったが、その設定は環境変数でしか効かず、
-    /// runtimeconfig に書いても読まれない（2026-09-24 に GC の回数で確かめた）。同じことを、復号した量で頼む
+    /// runtimeconfig に書いても読まれない（GC の回数で確かめた）。同じことを、復号した量で頼む
     /// </summary>
     private void CollectYoungAfterDecodes(long bytes)
     {
@@ -304,7 +304,7 @@ public sealed class ThumbnailLoader
     }
 
     /// <summary>
-    /// 速く流している間に読む長辺（U12・U27）。ユーザ判断で120（96では小さすぎる）。
+    /// 速く流している間に読む長辺。ユーザ判断で120（96では小さすぎる）。
     /// 止まったら見えている分を <see cref="CardEdgeDip"/> で読み直す。後でユーザが調整するかもしれない
     /// </summary>
     public const int FastCardEdgeDip = 120;
@@ -345,11 +345,11 @@ public sealed class ThumbnailLoader
     private readonly Dictionary<string, DecodeRequest> _requested = new(StringComparer.OrdinalIgnoreCase);
     private int _running;
 
-    /// <summary>速く流している間か。検索画面が知らせる（U12・U27）。</summary>
+    /// <summary>速く流している間か。検索画面が知らせる。</summary>
     public bool IsFastScrolling { get; set; }
 
     /// <summary>
-    /// 検索カードの止まっているときの1枚。手元にあればすぐ返し、無ければ裏で読み始める（U12）。
+    /// 検索カードの止まっているときの1枚。手元にあればすぐ返し、無ければ裏で読み始める。
     /// 読み終わったら <paramref name="onLoaded"/> を画面のスレッドで呼ぶので、そこで描き直させる。
     ///
     /// 以前は画面のスレッドでその場で読んで縮めていて、速くスクロールすると新しい行が出るたびに
@@ -413,7 +413,7 @@ public sealed class ThumbnailLoader
     }
 
     /// <summary>
-    /// 小さな一覧（アバター画面の頭の絵など）の1枚。手元にあればすぐ返し、無ければ裏で読む（U18）。
+    /// 小さな一覧（アバター画面の頭の絵など）の1枚。手元にあればすぐ返し、無ければ裏で読む。
     /// その場で読むと、アバター画面を初めて開いたときに見えている約30行ぶんを画面のスレッドで読み、
     /// 一覧が出るまでが4.3秒から7.7秒に延びた。
     /// </summary>
@@ -517,7 +517,7 @@ public sealed class ThumbnailLoader
 
             // 取り消した頼みの持ち主には、列が空いたら知らせ直す。まだ見えていれば頼み直し、見えていなければ何も起きない。
             // 知らせないと、見えたまま取り消された絵が二度と来ない——ショップ一覧は広い窓で一度に56枚ほど並び、
-            // 最初に頼んだ上の段のアイコンが頭文字のままになった（ユーザ指摘 2026-09-12）。
+            // 最初に頼んだ上の段のアイコンが頭文字のままになった（ユーザ指摘）。
             // 同じ持ち主は1回だけ知らせる（何度取り消されても、知らせ直しは1回で足りる）
             foreach (var waiter in oldest.Value.Waiters)
             {
@@ -600,7 +600,7 @@ public sealed class ThumbnailLoader
             Width = decoded?.Width ?? 0,
             Height = decoded?.Height ?? 0,
             // 復号に失敗したものは「読めない」という結果自体に意味があるので残す。画素は無いが、
-            // 覚え1件ぶん（場所の文字列と入れ物）を数える（外部の点検 2026-10-07）。0 と数えると予算を超えないので
+            // 覚え1件ぶん（場所の文字列と入れ物）を数える。0 と数えると予算を超えないので
             // 追い出しが始まらず、読めない画像を見て回るほど、覚えだけが増え続けた
             Bytes = decoded?.Pixels.LongLength ?? FailedEntryBytes(key),
             LastUsedAt = ++_clock,
@@ -664,7 +664,7 @@ public sealed class ThumbnailLoader
         // スクロールしている間は手が止まらないので、下の MemoryTrim だけでは山が削れない。
         //
         // 以前は若い世代だけ掃かせていたが、保持している間に何度もGCをくぐった画像は古い世代へ上がっていて、
-        // それでは回収できなかった（U12：2000件を端まで流した後、管理ヒープは91MBなのに画像が1,578個生きていた）。
+        // それでは回収できなかった（2000件を端まで流した後、管理ヒープは91MBなのに画像が1,578個生きていた）。
         // 古い世代まで、画面を止めない形（背景のGC）で掃かせる
         if (_evictedSinceCollect >= _budgetBytes / 2)
         {

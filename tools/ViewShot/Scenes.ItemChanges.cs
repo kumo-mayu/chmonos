@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 namespace ViewShot;
 
 /// <summary>
-/// 商品ページのユーザータグの欄（メモ3-③：小分類まで・畳める・商品名の下）と、BOOTH で変わった所の印（メモ7-①）。
+/// 商品ページのユーザータグの欄（小分類まで・畳める・商品名の下）と、BOOTH で変わった所の印。
 /// 印の色は種類で4つ（変わった・足された・消えた・価格）。明暗とも、札の文字と線が読めるかを見る。
 /// </summary>
 internal static partial class Scenes
@@ -195,7 +195,7 @@ internal static partial class Scenes
             Height = ChangesHeight,
         },
 
-        // 上の帯は本文と一緒に流れ去り、1行の見出しの右端に「変更」の印が出る（ユーザ判断 2026-11-20）
+        // 上の帯は本文と一緒に流れ去り、1行の見出しの右端に「変更」の印が出る（ユーザ判断）
         new Scene("item-page-changes-compact", "商品ページ：BOOTHで変わった所がある商品を流した所（帯は流れ去り、1行の見出しの右端に「変更」の印）", async context =>
         {
             var item = await SeedChangedItemAsync(context, "9900611");
@@ -273,7 +273,7 @@ internal static partial class Scenes
         }) with { Width = 900, Height = 620 };
 
     /// <summary>
-    /// 変わった所を一通り持つ商品（メモ17）。見出しの本文は複数行にし、足した行・消えた行（元の位置）を本文の上の帯で見る。
+    /// 変わった所を一通り持つ商品。見出しの本文は複数行にし、足した行・消えた行（元の位置）を本文の上の帯で見る。
     /// 消えた行・見出し・バリエーションは、知らせを作る側と同じく「今の並びで直前にあった物」を持つ
     /// </summary>
     /// <param name="only">足した行だけ・消した行だけの商品にする（上の帯の線と見出しの札の色が中身で変わるのを見る。メモ53②）。null なら両方</param>
@@ -479,13 +479,13 @@ internal static partial class Scenes
                     ],
                     IsDelisted = delisted,
 
-                    // 買った行は払った額と BOOTH の今の価格を並べる（メモ39）。フルセットは値上がり（払った額 ¥1,200・今 ¥1,500）、
+                    // 買った行は払った額と BOOTH の今の価格を並べる。フルセットは値上がり（払った額 ¥1,200・今 ¥1,500）、
                     // テクスチャのみは同じ額
                     Purchases =
                     [
                         new Purchase { VariationId = 1, NameSnapshot = "フルセット", Price = 1200 },
 
-                        // 同じバリエーションを何度も買った（自分用1・贈った2）・貰った（価格なし）・BOOTH から消えた版を買った（メモ54）
+                        // 同じバリエーションを何度も買った（自分用1・贈った2）・貰った（価格なし）・BOOTH から消えた版を買った
                         new Purchase { VariationId = 1, NameSnapshot = "フルセット", Price = 1500, Kind = PurchaseKind.Given },
                         new Purchase { VariationId = 1, NameSnapshot = "フルセット", Price = 1500, Kind = PurchaseKind.Given },
                         new Purchase { VariationId = 3, NameSnapshot = "テクスチャのみ", Kind = PurchaseKind.Received },

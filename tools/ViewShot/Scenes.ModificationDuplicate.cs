@@ -6,7 +6,7 @@ using Chmonos.App.Views;
 namespace ViewShot;
 
 /// <summary>
-/// メモ44（2026-10-05）の確かめ：改変の複製。詳細の上の帯の「複製」（削除の左）と、左の一覧の改変の行の右クリック「複製」。
+/// 確かめ：改変の複製。詳細の上の帯の「複製」（削除の左）と、左の一覧の改変の行の右クリック「複製」。
 /// 台ではメニューを開けないので、宛先だけ手で渡して項目・命令・吹き出しを調べる。複製の中身・名前の窓は App の試験で見る
 /// </summary>
 internal static partial class Scenes
@@ -56,7 +56,7 @@ internal static partial class Scenes
             Height = 700,
         },
 
-        // 複製の窓（U9・2026-12-01）：名前の欄の下に「複製先のアバター」。既定は複製元のアバターを選んだ形
+        // 複製の窓：名前の欄の下に「複製先のアバター」。既定は複製元のアバターを選んだ形
         new Scene("modification-duplicate-dialog", "改変の複製の窓：名前（元の名前・同じ名前の知らせ）と、複製先のアバター（既定は複製元）", context => DuplicateDialogAsync(context, retype: false))
         {
             Width = null,
@@ -69,7 +69,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // 改変のアバターの変更（U9・2026-12-01）：詳細の右の列のアバターの欄に「変更…」。右の列が細い（最小 320）幅でも名前と並ぶか
+        // 改変のアバターの変更：詳細の右の列のアバターの欄に「変更…」。右の列が細い（最小 320）幅でも名前と並ぶか
         new Scene("modification-change-avatar", "改変の画面：詳細の右の列のアバターの欄に「変更…」（名前の右）", async context =>
         {
             await SeedModificationsAsync(context);

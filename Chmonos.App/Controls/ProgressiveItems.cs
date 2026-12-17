@@ -141,7 +141,7 @@ public static class ProgressiveItems
         }
 
         // 足し終えた一覧への1件の足し引き（ファイルを1つ外した・足した）は、写しにもそのまま当てる。
-        // 丸ごと作り直すと行の部品が全部作り直され、✕ で外した後にキーボードの焦点が窓へ落ちる（点検 2026-10-01 と同じ形）
+        // 丸ごと作り直すと行の部品が全部作り直され、✕ で外した後にキーボードの焦点が窓へ落ちる
         if (args.Action != NotifyCollectionChangedAction.Reset
             && !Active.Any(feeder => ReferenceEquals(feeder.List, list))
             && list.ItemsSource is ObservableCollection<object> target

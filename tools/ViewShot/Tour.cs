@@ -10,7 +10,7 @@ using System.Text.RegularExpressions;
 namespace ViewShot;
 
 /// <summary>
-/// 通しの場面（<c>Scenes.Tour.cs</c>）を、窓の大きさ×明暗×データの量（×表示の大きさ）で撮り、横に並べて比べる索引を作る（2026-11-14）。
+/// 通しの場面（<c>Scenes.Tour.cs</c>）を、窓の大きさ×明暗×データの量（×表示の大きさ）で撮り、横に並べて比べる索引を作る。
 ///
 /// <code>
 /// ViewShot tour [--out 空のフォルダ] [--zip 置き場.zip] [--sizes 900x600,1280x800,…] [--zooms 125,150] [--only 名前の頭,…] [--jobs n] [--timeout 秒]

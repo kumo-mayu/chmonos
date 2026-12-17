@@ -6,7 +6,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// ドラッグで変えられる画面の幅（ユーザ判断 2026-09-14）。
+/// ドラッグで変えられる画面の幅（ユーザ判断）。
 ///
 /// **覚えるのは画面ごと**（ui-state.json の <c>paneWidths</c>）。境目のダブルクリックでその1か所、設定画面で全部を既定に戻す。
 /// **範囲は場所ごとに決めてある（<see cref="All"/>）。**最小は中身が崩れない幅、最大は反対側を潰さない幅。
@@ -32,7 +32,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["avatars.list"] = new(360, 280, 640),
         ["tags.list"] = new(340, 260, 600),
         ["attributes.list"] = new(340, 260, 600),
-        // 商品ページの左の最小は 260（ユーザ判断 2026-11-20「左の列の下限を下げ、狭い窓では画像の列を細くする」）。
+        // 商品ページの左の最小は 260（ユーザ判断「左の列の下限を下げ、狭い窓では画像の列を細くする」）。
         // 窓の最小の幅 900 でナビを開いたとき、本文の下限（左の最小＋400＝660）が欄の幅（約 675）に収まり、横に送らずに右の列まで見える値。
         // 前の 460 では本文の下限が 860 になり、幅 900 では画像の列が幅の大半を取って、右の列は横に流さないと見えなかった。
         // 左の列は覚えた幅のままでも「欄 − 右の最小」で頭打ちになる（PaneColumn.Ceiling）ので、狭い窓では画像の列だけが細くなる
@@ -40,7 +40,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["modification.left"] = new(660, 460, 1100),
         ["edit.right"] = new(480, 380, 800),
 
-        // 編集画面の商品説明の欄の高さの上限（ユーザ指摘 2026-10-02 メモ4）。幅ではないが、覚え方と戻し方は境目と同じなのでここに置く。
+        // 編集画面の商品説明の欄の高さの上限（ユーザ指摘）。幅ではないが、覚え方と戻し方は境目と同じなのでここに置く。
         // 既定は前の決め打ち（360）。最小は5行ほど読める高さ、最大は窓を縦に広げても欄の中で流す意味が残る高さ
         ["edit.description"] = new(360, 120, 1600),
 
@@ -49,20 +49,20 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["folder.item.left"] = new(520, 360, 1000),
         ["modifications.modification.left"] = new(560, 360, 1000),
 
-        // 改変の画面に組み込んだ商品ページの左の列（使ったものを選んだとき・ユーザ指示 2026-09-14）
+        // 改変の画面に組み込んだ商品ページの左の列（使ったものを選んだとき・ユーザ指示）
         ["modifications.item.left"] = new(480, 360, 1000),
 
-        // アバター・タグ・属性の管理の右の欄に重ねた商品ページの左の列（open.md 95 行）。右の欄の広さは改変の画面と同じくらいなので同じ値
+        // アバター・タグ・属性の管理の右の欄に重ねた商品ページの左の列。右の欄の広さは改変の画面と同じくらいなので同じ値
         ["avatars.item.left"] = new(480, 360, 1000),
         ["tag.item.left"] = new(480, 360, 1000),
         ["attribute.item.left"] = new(480, 360, 1000),
 
-        // 商品をリストで出すときの列（ユーザ指示 2026-09-14：列の幅もドラッグで変え、その画面の一覧で共通にする）。
-        // 絵の列は覚えない（行の高さに合わせて決まる。一覧の右下のスライダー・ItemViewSize・ユーザ判断 2026-09-29）。
+        // 商品をリストで出すときの列（ユーザ指示：列の幅もドラッグで変え、その画面の一覧で共通にする）。
+        // 絵の列は覚えない（行の高さに合わせて決まる。一覧の右下のスライダー・ItemViewSize・ユーザ判断）。
         // 画面ごと（検索・フォルダビュー）に覚える。名前は長い物が多いので広く、札は「見つからない・未編集・所持」が並ぶ幅
         ["search.col.select"] = new(36, 28, 60),
         ["search.col.fav"] = new(36, 28, 60),
-        // 検索だけはユーザータグ・属性・払った額・対応の列も持つ（ユーザ判断 2026-10-04・案C）。足した列が幅 1280 の窓で
+        // 検索だけはユーザータグ・属性・払った額・対応の列も持つ（ユーザ判断・案C）。足した列が幅 1280 の窓で
         // 横に送らずに見えるよう、名前を 460 → 280 に詰め、足した列を名前の直後に置く（ショップと状態は後ろへ）
         ["search.col.name"] = new(280, 160, 1000),
         ["search.col.tags"] = new(160, 80, 500),
@@ -77,11 +77,11 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["folder.col.shop"] = new(260, 80, 600),
         ["folder.col.chips"] = new(220, 100, 420),
 
-        // 改変のページの使ったもの（ユーザ指示 2026-09-14）。左の列の中（既定 560 で中身は 500 ほど）なので名前は狭め。
+        // 改変のページの使ったもの（ユーザ指示）。左の列の中（既定 560 で中身は 500 ほど）なので名前は狭め。
         // 順・絵・星・名前・操作（右端 200）が、既定の幅で横に送らずに収まるようにする。使ったファイルは名前の下に置く（列にしない）
         ["modification.col.fav"] = new(36, 28, 60),
         ["modification.col.name"] = new(160, 100, 800),
-        // ショップ画面のリスト（ユーザ指示 2026-09-15）。ショップの列には入手日を出す
+        // ショップ画面のリスト（ユーザ指示）。ショップの列には入手日を出す
         ["shop.col.select"] = new(36, 28, 60),
         ["shop.col.fav"] = new(36, 28, 60),
         ["shop.col.name"] = new(420, 160, 1000),
@@ -93,7 +93,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
 
     /// <summary>
     /// リストの列を選べる画面（<see cref="ViewModels.ItemListColumnCatalog.Screens"/>）の、上に書いていない列の幅を列の一覧から足す
-    /// （ユーザ判断 2026-11-20：列を自分で選ぶ）。上に書いた画面ごとの値（検索の名前を狭くするなど）が先。
+    /// （ユーザ判断：列を自分で選ぶ）。上に書いた画面ごとの値（検索の名前を狭くするなど）が先。
     /// 鍵が無いと <see cref="Get"/> が落ちるので、列を足したらここで必ず入る形にする
     /// </summary>
     private static Dictionary<string, Pane> WithListColumns(Dictionary<string, Pane> panes)
@@ -115,7 +115,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
 
     /// <summary>
     /// 変わってから書くまでの待ち。ドラッグの間は幅が刻々と変わるので、止まってから1回だけ書く。
-    /// 試験は 0 にする（幅・高さを変える試験が1件ごとに実際に 0.4 秒待ち、App の試験一式を数秒延ばしていた。2026-10-05）
+    /// 試験は 0 にする（幅・高さを変える試験が1件ごとに実際に 0.4 秒待ち、App の試験一式を数秒延ばしていた）
     /// </summary>
     internal TimeSpan SaveDelay { get; set; } = TimeSpan.FromMilliseconds(400);
 
@@ -133,7 +133,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
     private HashSet<string>? _collapsed;
 
     /// <summary>
-    /// その場所の左の一覧を畳んでいるか（ui-state.json の <c>collapsedPanes</c>。open.md 51）。
+    /// その場所の左の一覧を畳んでいるか（ui-state.json の <c>collapsedPanes</c>）。
     /// 画面は開くたびに作り直すが、このサービスは起動の間ずっと居るので、ここで手元に持つ。
     /// 書き込みは裏で済むので、畳んですぐ別の画面へ行って戻ると、ファイルから読み直す形では古い値を読み得る
     /// </summary>
@@ -168,7 +168,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
     private Dictionary<string, IReadOnlyList<string>>? _listColumns;
 
     /// <summary>
-    /// その画面のリストに出す列（左からの並び。ui-state.json の <c>itemListColumns</c>・ユーザ判断 2026-11-20）。
+    /// その画面のリストに出す列（左からの並び。ui-state.json の <c>itemListColumns</c>・ユーザ判断）。
     /// 畳んだ欄と同じく、画面は開くたびに作り直すが、ここは起動の間ずっと居るので手元に持つ
     /// （書くのは裏なので、変えてすぐ別の画面へ行って戻ると、ファイルから読み直す形では古い並びを読み得る）
     /// </summary>
@@ -273,7 +273,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
     }
 
     /// <summary>
-    /// 列を選べるようにする前（2026-11-20 より前）、ショップの画面はショップの列（<c>shop.col.shop</c>）の場所に入手日を出していた。
+    /// 列を選べるようにする前（列を選べるようにする前）、ショップの画面はショップの列（<c>shop.col.shop</c>）の場所に入手日を出していた。
     /// その幅は使う人が入手日のために合わせた物なので、新しい入手日の列（<c>shop.col.acquired</c>）へ移す（使う人の調整を消さない）。
     /// 移すのは前の版が書いた形のときだけ：ショップの列の並びをまだ覚えていない（新しい版で一度も選んでいない）。
     /// 移したらすぐ書く（書かずにいると、ショップの列の幅を新しい意味で変えた後の起動で、それを入手日へ移してしまう）

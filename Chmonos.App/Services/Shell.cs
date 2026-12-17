@@ -14,7 +14,7 @@ namespace Chmonos.App.Services;
 public static class Shell
 {
     /// <summary>
-    /// URLを既定のブラウザで開く。**http と https の URL だけを開く**（2026-10-06 外部の点検・L106）。
+    /// URLを既定のブラウザで開く。**http と https の URL だけを開く**。
     ///
     /// 開き方は OS の関連付けに任せる（UseShellExecute）ので、渡した文字列が実行ファイルの場所・<c>file:</c>・
     /// 独自の形（<c>ms-settings:</c> など）なら、それがそのまま起動される。URL は手で直せる JSON や説明文からも来るので、
@@ -48,7 +48,7 @@ public static class Shell
     }
 
     /// <summary>
-    /// アプリと一緒に配った文書（ライセンスなど）を、メモ帳で開く（外部の点検 2026-10-07）。
+    /// アプリと一緒に配った文書（ライセンスなど）を、メモ帳で開く。
     /// 開くのはアプリの置き場所にある、こちらで決めた名前のファイルだけ。拡張子の無い LICENSE もあるので、
     /// 関連付けに任せずメモ帳を名指しする。無ければ false
     /// </summary>
@@ -73,7 +73,7 @@ public static class Shell
     internal static readonly AsyncLocal<Action<ProcessStartInfo>?> StartOverride = new();
 
     /// <summary>
-    /// エクスプローラで開く（ユーザ指示 2026-09-14）。
+    /// エクスプローラで開く（ユーザ指示）。
     /// <list type="bullet">
     /// <item>フォルダは**そのフォルダ自体**を開く（中が見える状態）。A/B/C/D で B を開いたら C が見える。
     /// 前は親を開いてフォルダを選んでいたので、開いたつもりの中身が見えなかった</item>
@@ -127,7 +127,7 @@ public static class Shell
 
     /// <summary>
     /// <see cref="TryRevealAsync"/> と同じ開き方で、その場所が在るときだけ開く（親フォルダへ代わりに開かない）。
-    /// 外から使う API は「無い」を答えで伝えるので、近くを開いて「開けた」にしない（点検39：在るかを確かめた後に消えると親を開いた）
+    /// 外から使う API は「無い」を答えで伝えるので、近くを開いて「開けた」にしない（在るかを確かめた後に消えると親を開いた）
     /// </summary>
     public static Task<bool> TryRevealExactAsync(string? path)
         => string.IsNullOrWhiteSpace(path) ? Task.FromResult(false) : Task.Run(() => (File.Exists(path) || Directory.Exists(path)) && RevealCore(path, allowParent: false));

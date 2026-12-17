@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// 統計の各欄を開いているか（ui-state.json の <c>statsPanelsOpen</c>。ユーザ判断 2026-11-19・open.md 110）。
+/// 統計の各欄を開いているか（ui-state.json の <c>statsPanelsOpen</c>。ユーザ判断）。
 ///
 /// 左の一覧のつまみ（<see cref="PaneWidths.IsCollapsed"/>）と同じく次の起動まで覚える。
 /// 「人が決めた開き方」を鍵ごとに持ち、決めていない欄は開く（ui-state.json の値の形を変えないため、既定で畳む欄が無くなっても鍵ごとのまま）。
@@ -16,16 +16,16 @@ public sealed class StatsPanels(SettingsService settings, CommandHandler command
     private Dictionary<string, bool>? _open;
 
     /// <summary>
-    /// 属性の分布の区切りの幅（open.md 112）。アプリを閉じるまで覚える（ファイルには書かない。頼まれたのは選べることまで）。
+    /// 属性の分布の区切りの幅。アプリを閉じるまで覚える（ファイルには書かない。頼まれたのは選べることまで）。
     /// 既定は前の決め打ちと同じ 20（5区切り）
     /// </summary>
     public int AttributeBarWidth { get; set; } = 20;
 
-    /// <summary>ショップの欄で並べる物（open.md 107）。区切りの幅と同じく、アプリを閉じるまで覚える。既定は前の「よく買っているショップ」と同じ金額</summary>
+    /// <summary>ショップの欄で並べる物。区切りの幅と同じく、アプリを閉じるまで覚える。既定は前の「よく買っているショップ」と同じ金額</summary>
     public StatsShopOrder ShopOrder { get; set; } = StatsShopOrder.Spent;
 
     /// <summary>
-    /// 選んでいるタブ（2026-12-11 の3タブ化）。設定の画面のカテゴリと同じく、アプリを閉じるまで覚える（ファイルには書かない）。
+    /// 選んでいるタブ。設定の画面のカテゴリと同じく、アプリを閉じるまで覚える（ファイルには書かない）。
     /// 設定の画面は static に持つが、ここは起動の間ずっと居る入れ物なので、試験のアプリごとに分かれる
     /// </summary>
     public string Tab { get; set; } = "spending";

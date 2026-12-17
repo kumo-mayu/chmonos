@@ -4,7 +4,7 @@ using System.Windows.Interop;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// 画面を出さずに動いている間の、通知領域のアイコン（ユーザ判断 2026-10-13：右クリックで「Chmonosを開く」「終了」）。
+/// 画面を出さずに動いている間の、通知領域のアイコン（ユーザ判断：右クリックで「Chmonosを開く」「終了」）。
 /// WPF には通知領域の部品が無い。WinForms の NotifyIcon を使うと WPF の型と名前がぶつかるので、Windows の機能を直に呼ぶ。
 /// メニューも Windows の標準のメニュー（ほかの常駐するアプリと同じ見た目と操作）。
 /// 知らせを受けるのは、見えない受け口の窓（メッセージだけを受ける窓）。エクスプローラが落ちて通知領域が作り直されたら、出し直す。
@@ -27,7 +27,7 @@ internal sealed class TrayIcon : IDisposable
         _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
 
         // 見えない普通の窓（画面にもタスクバーにも出ない）。メッセージ専用の窓（HWND_MESSAGE）にしないのは、
-        // エクスプローラが作り直されたときの知らせ（TaskbarCreated）が全部の窓への知らせで、メッセージ専用の窓には届かないため（点検36）
+        // エクスプローラが作り直されたときの知らせ（TaskbarCreated）が全部の窓への知らせで、メッセージ専用の窓には届かないため
         _source = new HwndSource(new HwndSourceParameters("ChmonosTray") { Width = 0, Height = 0, WindowStyle = 0, ExtendedWindowStyle = WsExToolWindow });
         _source.AddHook(OnMessage);
 

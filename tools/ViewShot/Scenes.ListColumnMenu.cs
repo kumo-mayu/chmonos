@@ -3,7 +3,7 @@ using System.Windows.Controls;
 namespace ViewShot;
 
 /// <summary>
-/// 検索のリストの列の見出しの右クリック（ユーザのメモ 2026-11-20：「この列を非表示」を足した）。
+/// 検索のリストの列の見出しの右クリック（ユーザのメモ：「この列を非表示」を足した）。
 /// メニューはポップアップで台では描けないので、見出しの右クリックで開いたときと同じ中身を作り、メニューごと面の上に置いて描く。
 /// </summary>
 internal static partial class Scenes

@@ -5,7 +5,7 @@ using System.Windows.Input;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 入れ物（Panel）の中の Tab の順を、**書いた子の順**にする（ユーザ指摘 2026-10-06：検索の「新しい順／古い順」の Tab の順がおかしい）。
+/// 入れ物（Panel）の中の Tab の順を、**書いた子の順**にする（ユーザ指摘：検索の「新しい順／古い順」の Tab の順がおかしい）。
 ///
 /// WPF の Tab は描く順に子をたどり、Panel は重なりの順（<see cref="Panel.ZIndexProperty"/>）の大きい子を後ろへ回して描く。
 /// 重ねるためだけに ZIndex を上げた子（繋がったボタンの選んでいる方・境の上に重ねたつまみ）が、Tab では後ろへ回っていた

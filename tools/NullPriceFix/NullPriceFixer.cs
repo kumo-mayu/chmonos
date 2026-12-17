@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Chmonos.Core.Storage;
 
-// テスターの1人のための一度きりの直しなので、アプリ（Chmonos.Core）には置かず道具の中に持つ（ユーザ判断 2026-11-10・洗い出し Q4）
+// テスターの1人のための一度きりの直しなので、アプリ（Chmonos.Core）には置かず道具の中に持つ（ユーザ判断・洗い出し）
 namespace NullPriceFix;
 
 /// <summary>商品の記録1件の、額の空いた購入記録の数。</summary>
@@ -25,7 +25,7 @@ public sealed record NullPriceScan(int ItemsScanned, IReadOnlyList<NullPriceHit>
 public sealed record NullPriceApplied(IReadOnlyList<string> Changed, string? BackupDir);
 
 /// <summary>
-/// 購入記録の額の空欄（<c>price</c> が無い・<c>null</c>）を 0 に書き換える（ユーザ指示 2026-10-06）。
+/// 購入記録の額の空欄（<c>price</c> が無い・<c>null</c>）を 0 に書き換える（ユーザ指示）。
 ///
 /// 2026-09-29 から、編集画面の額の空欄は 0円として記録している（0f39516）。それより前の版は空欄を「未入力」として
 /// 書いていて（保存は <c>WhenWritingNull</c> なので <c>price</c> の欄ごと省かれる）、友人はその版で 0円のつもりで空欄にしていた。

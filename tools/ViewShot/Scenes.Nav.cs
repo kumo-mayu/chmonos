@@ -5,8 +5,8 @@ using Chmonos.App.ViewModels;
 namespace ViewShot;
 
 /// <summary>
-/// ナビ（左の列）。2026-10-02 のメモ6：低い窓でナビを畳むと、縦のスクロールバーが細い列の中身をつぶしていた。
-/// メモ8：畳んだナビで「戻る」の左矢印と「ナビを開く」の右向きの山形が並び、紛らわしかった。
+/// ナビ（左の列）。低い窓でナビを畳むと、縦のスクロールバーが細い列の中身をつぶしていた。
+/// 畳んだナビで「戻る」の左矢印と「ナビを開く」の右向きの山形が並び、紛らわしかった。
 /// 低い窓（高さ 600）で開いた所と畳んだ所を描く。高さを変えて見るときは --height、幅は --width
 /// </summary>
 internal static partial class Scenes
@@ -21,7 +21,7 @@ internal static partial class Scenes
         NavFocusScene(),
     ];
 
-    /// <summary>ナビのボタンにキーボードで止まった印（ユーザ判断 2026-10-05）。窓に実際のフォーカスは無いので、印の型を飾りの層に載せて見る</summary>
+    /// <summary>ナビのボタンにキーボードで止まった印（ユーザ判断）。窓に実際のフォーカスは無いので、印の型を飾りの層に載せて見る</summary>
     private static Scene NavFocusScene()
         => new("nav-focus", "ナビ：項目（検索）と戻るの小さなボタンにキーボードで止まった印（暗いナビの上で見えるか）", async context =>
         {
@@ -86,7 +86,7 @@ internal static partial class Scenes
         };
 
     /// <summary>
-    /// 編集画面の商品説明の欄（メモ4-①：高さを人が変えられるように）。説明の長い商品で、欄の下の縁のつまみが見える所まで送る
+    /// 編集画面の商品説明の欄（高さを人が変えられるように）。説明の長い商品で、欄の下の縁のつまみが見える所まで送る
     /// </summary>
     private static Scene EditDescription()
         => new("edit-description", "編集画面：説明の長い商品の「商品説明」の欄（高さの上限と、下の縁の高さを変えるつまみ）", async context =>

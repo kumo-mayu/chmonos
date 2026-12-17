@@ -14,7 +14,7 @@ using SixLabors.ImageSharp.Processing;
 // 確かめ用の写し（サンドボックス）を、作り物のデータで組み立てる。
 //
 // なぜ要るか：写しは、担当が画面を操作して作った状態をそのまま使い回していた。確かめで書き換わると元へ戻せず、
-// sandboxes.md の説明と中身がずれていった（2026-09-30）。台本から作り直せれば、壊しても数十秒で同じ状態に戻る。
+// sandboxes.md の説明と中身がずれていった。台本から作り直せれば、壊しても数十秒で同じ状態に戻る。
 //
 // 決め事：
 // - **書くのはアプリと同じ道**（DataStore・CommandHandler・ImportPipeline）。JSON を手で組まないので、
@@ -415,7 +415,7 @@ async Task<int> ChangeSettingsAsync(string[] pairs)
     return 0;
 }
 
-// 統計の画面を見るために、ユーザのデータの写しへ属性を適当に付ける（ユーザ指示 2026-11-18）。
+// 統計の画面を見るために、ユーザのデータの写しへ属性を適当に付ける（ユーザ指示）。
 // manage はタグ・知らせ・改変まで大量に入れ、マスタも丸ごと書き換えるので、普段のデータの写しには使えない。
 // 使う人が付けた値を消さないよう、値がまだ無い商品にだけ付ける。種を固定し、同じ写しなら同じ値になる
 async Task<int> FillAttributesAsync(int count, int percent)
@@ -449,7 +449,7 @@ async Task<int> FillAttributesAsync(int count, int percent)
 }
 
 // 管理の画面（タグ・属性・要確認・改変の左の一覧）の速さとメモリを測る台にする。
-// 数は 2026-09-24 に台（stress-manage）を作ったときの物：大分類20×小分類10・属性20・知らせ1000・改変300
+// 数は台（stress-manage）を作ったときの物：大分類20×小分類10・属性20・知らせ1000・改変300
 async Task<int> FillManageAsync()
 {
     var rng = new Random(20260924);
@@ -623,7 +623,7 @@ async Task RefreshAsAsync(ItemService service, ItemRecord baseItem, ChangeVersio
     }
 }
 
-// BOOTH のページ用の画面に写す、架空の商品の写しを組む（2026-10-07）。
+// BOOTH のページ用の画面に写す、架空の商品の写しを組む。
 //
 // 確かめ用の作り物（items）は縞の絵と「作り物の商品」の名前で、宣伝の画像には向かない。実在の商品は権利が作者にあり、
 // 友人のデータは使えないので、名前は一般名詞・ショップと説明と対応アバターは作り物・画像は CC0 の写真にした（ユーザ判断）。
@@ -660,7 +660,7 @@ async Task<int> ShowcaseAsync(string catalogPath, string imagesDir, string? file
     var now = DateTimeOffset.Now;
     // 絵の大きさ。BOOTH のページ用は 2 倍で撮るので 1024。数百件の写し（tour-dense.mjs）は場面ごとに写すので、軽くするため 512
     var imageSize = catalog.TryGetProperty("imageSize", out var sizeValue) ? sizeValue.GetInt32() : 1024;
-    // 手元の zip の置き場。画面にパスが写るので、BOOTH のページ用には短い場所（D:BOOTH など）を渡す（ユーザ判断 2026-10-07）。
+    // 手元の zip の置き場。画面にパスが写るので、BOOTH のページ用には短い場所（D:BOOTH など）を渡す（ユーザ判断）。
     // 渡さなければ作り物の置き場。作り直すときに消すのは、この手順が作った印のある場所だけ
     var fixtures = Path.GetFullPath(filesRoot ?? Path.Combine(local, "Chmonos-fixtures", Path.GetFileName(root), "BOOTH"));
     var marker = Path.Combine(fixtures, ".chmonos-showcase");

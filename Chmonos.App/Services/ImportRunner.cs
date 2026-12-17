@@ -60,7 +60,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     public ImportWorkSet? Running => _work;
 
     /// <summary>
-    /// 走っているか、立ち上げの途中か。開いている間の監視（plan 49）が、見つけた物を今の取り込みに黙って混ぜないために見る
+    /// 走っているか、立ち上げの途中か。開いている間の監視が、見つけた物を今の取り込みに黙って混ぜないために見る
     /// （<see cref="Running"/> は立ち上げの途中は null なので、それだけでは足りない）
     /// </summary>
     public bool IsBusy => _work is not null || (_starting && !_finishing);
@@ -86,7 +86,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     public void OnEnded(Func<ImportOutcome, Task> listener) => _ending.Add(listener);
 
     /// <summary>
-    /// 起動したときに取り込む対象。**監視フォルダの新着と、前回の続きだけ**（ユーザ判断 2026-09-21・G1、2026-09-29。<see cref="LaunchImportTargets"/>）。
+    /// 起動したときに取り込む対象。**監視フォルダの新着と、前回の続きだけ**（ユーザ判断。<see cref="LaunchImportTargets"/>）。
     /// 外付けを外している・消した物は積まない（積むと、取り込み画面の「見つかりません。もう一度ドロップして」が起動しただけで出る）。
     /// 在るかは画面のスレッドの外で見る
     /// </summary>
@@ -110,7 +110,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 人に尋ねずに対象を決める（自動で始めた取り込み。ユーザ判断 2026-09-21・G2）。展開先の中のファイルを指していても、
+    /// 人に尋ねずに対象を決める（自動で始めた取り込み。ユーザ判断）。展開先の中のファイルを指していても、
     /// 尋ねずにそのまま取り込み、**要確認に出して後から差し替えられる**ようにする——起動直後に、押してもいないのに応答待ちの窓が黙って出ていた
     /// </summary>
     public List<string> TargetsWithoutAsking(List<string> targets)
@@ -125,7 +125,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 自動で始めた取り込みが展開先のファイルを指していたことを、要確認に出す（G2）。
+    /// 自動で始めた取り込みが展開先のファイルを指していたことを、要確認に出す。
     /// 窓で尋ねる代わりなので、**そのまま取り込んだこと**と、**後から差し替えられること**を書く。
     /// </summary>
     private Task NoteUnpackedFoundAsync(int count)
@@ -204,7 +204,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 今回の対象を履歴へ足す（ユーザ判断 2026-09-21・G4）。
+    /// 今回の対象を履歴へ足す（ユーザ判断）。
     /// 履歴は「何を読んだか」を確かめるための記録なので、ファイルも残す（監視の対象にはしない）。
     /// 足すのは今回の対象だけで、画面の履歴の写しでは書かない（技術的負債 1-1 の再発：
     /// 写しで丸ごと書いていたので、設定画面で足した取り込み元を取り込むたびに消していた）
@@ -228,12 +228,12 @@ public sealed class ImportRunner(AppServiceContainer services)
             _work.Add(later.ResolveTargets());
         }
 
-        // 立ち上げの途中に預かった頼みの履歴も残す（前は対象には入るが履歴に残らなかった。点検36）
+        // 立ち上げの途中に預かった頼みの履歴も残す（前は対象には入るが履歴に残らなかった）
         var laterHistory = _afterStart.SelectMany(later => later.History).ToList();
         _afterStart.Clear();
 
         // 外から使う API へ「取り込み中」を伝える（その間は古い答えを返し続け、終わってから読み直す）。
-        // 前は取り込み画面を通してだけ伝えていて、画面の無い起動の取り込みでは伝わらなかった（点検36・37）
+        // 前は取り込み画面を通してだけ伝えていて、画面の無い起動の取り込みでは伝わらなかった
         services.Api.NoteBusy("import", "import");
         Started?.Invoke(_work);
 
@@ -295,7 +295,7 @@ public sealed class ImportRunner(AppServiceContainer services)
     }
 
     /// <summary>
-    /// 購読しているソフトへ「取り込みが終わった」（plan 44）。「取り込み中」を解いた後に出す（API の写しの読み直しは、この後に始まる）。
+    /// 購読しているソフトへ「取り込みが終わった」。「取り込み中」を解いた後に出す（API の写しの読み直しは、この後に始まる）。
     /// 中身は結果の種類と件数だけ：壊れた zip の商品名・失敗の文・パスは使う人の持ち物なので載せない
     /// </summary>
     private void PublishFinished(ImportOutcome? outcome)

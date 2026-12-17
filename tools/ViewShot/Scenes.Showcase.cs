@@ -8,7 +8,7 @@ using Chmonos.Core.Services;
 namespace ViewShot;
 
 /// <summary>
-/// BOOTH のページ用の画面（2026-10-07）。確かめ用の作り物ではなく、見せるための写し（<c>SandboxGen showcase</c>）を読み込んで描く。
+/// BOOTH のページ用の画面。確かめ用の作り物ではなく、見せるための写し（<c>SandboxGen showcase</c>）を読み込んで描く。
 /// 商品は架空（名前は一般名詞・画像は CC0 の写真）。写しの場所は環境変数 <c>CHMONOS_SHOWCASE_STORE</c>、
 /// 無ければ <c>%LOCALAPPDATA%\Chmonos-sandboxes\showcase</c>。2倍で描いて素材にする（<c>--scale 2</c>）
 /// </summary>

@@ -13,9 +13,9 @@ namespace Chmonos.App.Controls;
 /// 素の Border は窓口を持たないので、カードの一覧の窓口（<see cref="CardRowsListBox"/>）が中を下りて、
 /// 札の中の文字（項目の名前・親・名前・件数）を4つの別々の文字として並べてしまう。名前（「カテゴリ：3Dモデル / 衣装、12 件」）を持つ1つにまとめ、中は出さない。
 ///
-/// **ショップの札だけ押せる**（ユーザ判断 2026-10-02・メモ2-⑤）：左クリックでアプリのショップの画面、中クリックで BOOTH のショップのページ、
+/// **ショップの札だけ押せる**（ユーザ判断）：左クリックでアプリのショップの画面、中クリックで BOOTH のショップのページ、
 /// 右クリックでその2つのメニュー。読み上げ・自動操作の「押す」は左クリックと同じ。ほかの札は今までどおり押しても何も起きない文字。
-/// **どの札もキーボードでは止まらない**（2026-10-01 の判断。止まるとカードからカードへの矢印が札で止まる。
+/// **どの札もキーボードでは止まらない**（止まるとカードからカードへの矢印が札で止まる。
 /// キーボードからは商品のカードの右クリックの「ショップを開く」とショップの一覧から同じ所へ届く）
 /// </summary>
 public sealed class SortDividerBorder : Border
@@ -23,7 +23,7 @@ public sealed class SortDividerBorder : Border
     /// <summary>札と一覧の余白の右クリックの項目の名前。設定の「並べ替えたとき、まとまりごとに区切りを表示」の後ろ半分で、同じ値だと分かるようにする</summary>
     public const string SortDividerMenuHeader = "まとまりごとに区切りを表示";
 
-    /// <summary>札の右クリックの項目（ユーザ判断 2026-12-01）。まとまりが全部選ばれているときは <see cref="DeselectGroupHeader"/> になる</summary>
+    /// <summary>札の右クリックの項目（ユーザ判断）。まとまりが全部選ばれているときは <see cref="DeselectGroupHeader"/> になる</summary>
     public const string SelectGroupHeader = "このまとまりをすべて選択";
 
     public const string DeselectGroupHeader = "このまとまりの選択を解除";
@@ -72,8 +72,8 @@ public sealed class SortDividerBorder : Border
 
     /// <summary>
     /// 右クリックのメニュー。文言は商品のカードの右クリックに揃える（「ショップを開く」はアプリのショップの画面、「BOOTHで開く」は BOOTH のページ）。
-    /// BOOTH にページの無い手元だけのショップでも、BOOTH の行は出したまま押せなくして理由を言う（項目をいつも同じに並べる。ユーザ判断 2026-10-04）。
-    /// 札を消す項目（ユーザ指示 2026-11-06）は、一覧の余白の右クリックと同じ言い方のチェック付き（札が出ているので入）。並べる物が無ければ null
+    /// BOOTH にページの無い手元だけのショップでも、BOOTH の行は出したまま押せなくして理由を言う（項目をいつも同じに並べる。ユーザ判断）。
+    /// 札を消す項目（ユーザ指示）は、一覧の余白の右クリックと同じ言い方のチェック付き（札が出ているので入）。並べる物が無ければ null
     /// </summary>
     internal static ContextMenu? BuildMenu(SortDivider divider)
     {
@@ -99,7 +99,7 @@ public sealed class SortDividerBorder : Border
 
         if (divider.SelectGroup is { } selectGroup)
         {
-            // 札は商品ではなく、キーボードにも止まらない（2026-10-01）ので、まとまりを選ぶ入口はこのメニューだけ。
+            // 札は商品ではなく、キーボードにも止まらないので、まとまりを選ぶ入口はこのメニューだけ。
             // 全部選ばれているときは言い方を替える（開くたびに見直す。札は使い回され、選び方は札の外で変わる）
             if (menu.Items.Count > 0)
             {

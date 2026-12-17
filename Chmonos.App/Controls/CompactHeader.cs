@@ -8,7 +8,7 @@ namespace Chmonos.App.Controls;
 
 /// <summary>
 /// 名前の段が流れ去ったら、流す中身の上に**重ねて**出す1行の見出し（ショップの中・商品ページ・編集の画面の左）。
-/// 重ねるだけで中身の大きさは変えないので、出入りで見ている所が動かない（ユーザ判断 2026-10-03 のショップの決まりを、2026-11-11 に商品ページと編集の画面へ広げた）。
+/// 重ねるだけで中身の大きさは変えないので、出入りで見ている所が動かない（ユーザ判断。ショップの決まりを商品ページと編集の画面へ広げた）。
 /// 出す境目・高さ・帯の上のホイールの渡し方は、3つの画面で同じ物を使う。
 /// </summary>
 public static class CompactHeader
@@ -18,7 +18,7 @@ public static class CompactHeader
     /// 32 の絵と2行にならない名前（15）が上下に余白を持って収まる高さ（ショップで決めた値。ほかの画面も揃える）
     /// </summary>
     /// <remarks>
-    /// 設定の「見出しの大きさ」（<see cref="CompactHeaderSize"/>）で変わる（ユーザ判断 2026-11-20）。帯の XAML は
+    /// 設定の「見出しの大きさ」（<see cref="CompactHeaderSize"/>）で変わる（ユーザ判断）。帯の XAML は
     /// 資源 <see cref="HeightResourceKey"/>・<see cref="TransformResourceKey"/> を読むので、<see cref="Apply"/> で3つが一緒に替わる
     /// </remarks>
     public static double Height { get; private set; } = CompactHeaderSize.BaseHeight;

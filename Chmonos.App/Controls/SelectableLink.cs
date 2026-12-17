@@ -10,7 +10,7 @@ namespace Chmonos.App.Controls;
 /// <summary>
 /// なぞると選べて、ドラッグせずに押すと開く字（商品ページのショップ名）。
 ///
-/// **Hyperlink では作れない。**RichTextBox の中の Hyperlink は、上でのドラッグが選択にならない（2026-11-01 にユーザが実機で指摘）。
+/// **Hyperlink では作れない。**RichTextBox の中の Hyperlink は、上でのドラッグが選択にならない（にユーザが実機で指摘）。
 /// そこで字はふつうの本文にし、離したときに「選んでいない・動かしていない・字の上」のときだけ開く。
 /// 字の無い所（欄の右の余白）を押して開くと、押した覚えの無い画面へ移るので、字の上だけにする。
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class SelectableLink : RichTextBox
         DependencyProperty.Register(nameof(OpensOnBlank), typeof(bool), typeof(SelectableLink));
 
     /// <summary>
-    /// 中クリックで開く先（BOOTH）。左クリックがアプリの中へ行く字でも、中クリックは外へ出る（open.md 136。<see cref="MiddleClick"/> と同じ近道）。
+    /// 中クリックで開く先（BOOTH）。左クリックがアプリの中へ行く字でも、中クリックは外へ出る（<see cref="MiddleClick"/> と同じ近道）。
     /// 左クリックと同じく字の上だけで開く。
     /// </summary>
     public static readonly DependencyProperty MiddleCommandProperty =

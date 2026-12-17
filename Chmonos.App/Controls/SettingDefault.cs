@@ -7,7 +7,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 設定の入力欄の右クリック「既定に戻す（既定：…）」（open.md 170・ユーザ判断 2026-11-19）。
+/// 設定の入力欄の右クリック「既定に戻す（既定：…）」（ユーザ判断）。
 /// 欄に <c>controls:SettingDefault.Key="欄の名前"</c> を付けると、右クリックのたびにメニューを組み直す
 /// （括弧の中の既定の言い方と押せるかが、今の値と並べる物で変わるため）。
 ///

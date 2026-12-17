@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 改変の「使ったもの」を逆の順で見せた所（メモ26-①）と、手で足すときに使ったファイルを選ぶ窓（メモ26-②）。
+/// 改変の「使ったもの」を逆の順で見せた所と、手で足すときに使ったファイルを選ぶ窓。
 /// </summary>
 internal static partial class Scenes
 {
@@ -102,7 +102,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // ユーザ指示 2026-11-12「二つまでしか選べないのは変」：欄を選べる物の数まで足した所。それ以上は「＋ ファイルを追加」が押せない
+        // ユーザ指示「二つまでしか選べないのは変」：欄を選べる物の数まで足した所。それ以上は「＋ ファイルを追加」が押せない
         new Scene("repick-member-files-dialog-full", "使ったファイルを選び直す窓：欄を選べる物の数（3つ）まで足した所（「＋ ファイルを追加」は押せない）", context =>
         {
             var item = FileItem("9900402", "作り物の衣装セット",
@@ -158,7 +158,7 @@ internal static partial class Scenes
             Height = null,
         },
 
-        // メモ41：今ある改変を探す欄。「作り物」で、プロジェクト名・アバター名に当たった行は何で当たったかが出る
+        // 今ある改変を探す欄。「作り物」で、プロジェクト名・アバター名に当たった行は何で当たったかが出る
         new Scene("pick-modification-search-dialog", "改変に追加の窓：今ある改変を探す欄（「作り物」で絞った所。アバター・プロジェクトで当たった理由が行に出る）", context =>
         {
             static PickModificationRowViewModel Row(string id, string avatar, string name, string? project, int members) => new()
@@ -265,9 +265,9 @@ internal static partial class Scenes
     };
 
     /// <summary>
-    /// 選び直しの入口（ユーザ指示 2026-11-11）。衣装は古い版の zip を記録していて、新しい版の zip が手元に来ている（新しい版の札と「更新 ▾」が出る）
+    /// 選び直しの入口（ユーザ指示）。衣装は古い版の zip を記録していて、新しい版の zip が手元に来ている（新しい版の札と「更新 ▾」が出る）
     /// </summary>
-    /// <param name="grouped">衣装の2つ目のファイル（新しい版）の行を最後に足す。1商品1欄で、離れた同じ商品の行が1つの欄にまとまるかを見る（ユーザ判断 2026-11-20）。</param>
+    /// <param name="grouped">衣装の2つ目のファイル（新しい版）の行を最後に足す。1商品1欄で、離れた同じ商品の行が1つの欄にまとまるかを見る（ユーザ判断）。</param>
     private static async Task<Shot> RepickDetailShotAsync(SceneContext context, bool list, bool grouped = false, bool selectCards = false)
     {
         var avatar = await context.Fake.ItemAsync("9900201", "作り物のアバター「ミナト」", record => record with

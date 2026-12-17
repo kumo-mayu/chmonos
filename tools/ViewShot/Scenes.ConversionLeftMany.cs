@@ -7,7 +7,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// アバターの管理の「変換」の左の欄が多い時（ユーザ判断 2026-11-20・①：探す欄より下を1つの流れにする。プロファイルの商品は数百件あり得る）。
+/// アバターの管理の「変換」の左の欄が多い時（ユーザ判断・①：探す欄より下を1つの流れにする。プロファイルの商品は数百件あり得る）。
 /// プロファイルの商品300件（4つの群に散らす）と追加した組40個。開く・作った行の数・流す・絞って並べ直す重さを測って出し、
 /// 探す欄より下で流せる物が1つだけか・組の行の上のホイールが全体を流すかを確かめる。名前・ID は作り物
 /// </summary>
@@ -24,7 +24,7 @@ internal static partial class Scenes
     ];
 
     /// <summary>
-    /// 組の一覧が低い高さで止まり、下が空くか（2026-12-03 の画面の確かめ⑦。写し convpairs は組が3つで判断できなかった）。
+    /// 組の一覧が低い高さで止まり、下が空くか（写し convpairs は組が3つで判断できなかった）。
     /// プロファイルの商品が無い写しで、組だけを窓の高さを超える数に増やす
     /// </summary>
     private static async Task<Shot> ConversionPairsOnlyAsync(SceneContext context)
@@ -65,7 +65,7 @@ internal static partial class Scenes
     private const int LeftManyAvatars = 10;
     private const int LeftManyPairs = 40;
 
-    /// <summary>組の行を見える分だけ作るかを見る数（組は手で足す物だが、数百でも開く重さが組の数に比例しないかを測る。ユーザ判断 2026-11-20「組は大きくなる箇所」）。</summary>
+    /// <summary>組の行を見える分だけ作るかを見る数（組は手で足す物だが、数百でも開く重さが組の数に比例しないかを測る。ユーザ判断「組は大きくなる箇所」）。</summary>
     private const int LeftManyPairsLarge = 400;
 
     private static async Task<Shot> ConversionLeftManyAsync(SceneContext context, int pairCount)

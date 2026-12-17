@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Chmonos.App;
 
-/// <summary>ナビの項目が入り切らないとき、上下に続きがあることを知らせる帯（ユーザ指示 2026-10-03）。</summary>
+/// <summary>ナビの項目が入り切らないとき、上下に続きがあることを知らせる帯（ユーザ指示）。</summary>
 public partial class MainWindow
 {
     /// <summary>

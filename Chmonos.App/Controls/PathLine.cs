@@ -8,7 +8,7 @@ using System.Windows.Media;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 長いパスを1行に出す（公開前の点検 2026-10-01）。収まらなければ**間**を「…」にし、頭（ドライブ）と末尾（最後の名前とその1つ上のフォルダ）を残す。
+/// 長いパスを1行に出す。収まらなければ**間**を「…」にし、頭（ドライブ）と末尾（最後の名前とその1つ上のフォルダ）を残す。
 /// 省いたときは吹き出しで全文を出す。
 ///
 /// 前は末尾を「…」で切っていたので、初回の窓で深い場所を選ぶと、選んだ結果いちばん見たい最後のフォルダ名
@@ -26,7 +26,7 @@ public sealed class PathLine : TextBlock
 
     /// <summary>
     /// 頭を「…」で切るか（既定は間を省く）。「どのフォルダの中か」を読ませたい行（結果の欄の新しい場所）は、頭のドライブより
-    /// 奥のフォルダ名の方が要るので、奥のフォルダが残るように頭を切る（メモ76）。
+    /// 奥のフォルダ名の方が要るので、奥のフォルダが残るように頭を切る。
     /// </summary>
     public static readonly DependencyProperty TrimHeadProperty = DependencyProperty.Register(
         nameof(TrimHead), typeof(bool), typeof(PathLine), new PropertyMetadata(false, (target, _) => ((PathLine)target).Fit()));
@@ -35,7 +35,7 @@ public sealed class PathLine : TextBlock
     {
         TextWrapping = TextWrapping.NoWrap;
 
-        // 間を省くので字をなぞって写せない。全文を写す道を右クリックに置く（ユーザ判断 2026-11-01）
+        // 間を省くので字をなぞって写せない。全文を写す道を右クリックに置く（ユーザ判断）
         var copy = new MenuItem { Header = CopyPathText };
         AutomationProperties.SetAutomationId(copy, "PathLineCopy");
         copy.Click += (_, _) => Services.ClipboardText.TrySet(Path);
@@ -69,7 +69,7 @@ public sealed class PathLine : TextBlock
         // 並べる前（幅がまだ無い）は全文を置き、並べた後の幅で省き直す。
         // 幅は親がくれた枠で決める。文が枠より長いと、WPF は文の長さで置いてはみ出た分を隠すので、自分の幅は文の幅になる。
         // それを使うと1回に1字ずつしか縮まず、縮むたびに配置し直して、リストの1行で39回繰り返していた
-        // （U5 の計測 2026-12-02：子フォルダ 500 個のフォルダを開くのに 0.28 秒余計にかかった）
+        // （子フォルダ 500 個のフォルダを開くのに 0.28 秒余計にかかった）
         var slot = LayoutInformation.GetLayoutSlot(this).Width - Margin.Left - Margin.Right;
         var room = (slot > 0 ? Math.Min(ActualWidth, slot) : ActualWidth) - Padding.Left - Padding.Right;
         var shown = full;
@@ -79,7 +79,7 @@ public sealed class PathLine : TextBlock
             if (fullWidth > room)
             {
                 // 収まる長さを探す間は候補ごとに幅が要る。候補ごとに文を組んで測ると1行で十数回になり、リストを流すと
-                // 新しく出る行ごとに約1.5ミリ秒かかって、流す間の固まりが倍近くに増えた（U5 の計測 2026-12-02）。
+                // 新しく出る行ごとに約1.5ミリ秒かかって、流す間の固まりが倍近くに増えた。
                 // 字ごとの幅の足し算で見積もり、全文の本当の幅との比で補正する（字の組で詰める字体では足し算の方が大きく出る）。
                 // 見積もりが残りの幅に近い候補だけ本当の幅で測る（見積もりだけで決めると、1つ上のフォルダが入るのに落とした。試験で見つけた）
                 var scale = fullWidth / Estimate(full);
@@ -100,7 +100,7 @@ public sealed class PathLine : TextBlock
     }
 
     /// <summary>
-    /// 全文の吹き出しは、欄と同じ字体で出す（ユーザ判断 2026-10-01）。吹き出しの既定の字体は日本語の字体で、
+    /// 全文の吹き出しは、欄と同じ字体で出す（ユーザ判断）。吹き出しの既定の字体は日本語の字体で、
     /// パスの区切りの「\」を「¥」の形で描くので、欄では「\」なのに吹き出しでは「¥」に見えていた。
     /// 吹き出しの型（Themes/Controls.xaml）は中の字に日本語の字体を書式で当てるので、吹き出しに字体を渡しても効かない
     /// （実機で確かめた）。中の字に字体を直に持たせる。色と大きさは型の書式のまま
@@ -167,7 +167,7 @@ internal static class PathEllipsis
 
     /// <summary>
     /// 収まるならそのまま。収まらなければ間を「…」にし、頭（ドライブ）と、最後の名前とその1つ上のフォルダ
-    /// （<c>C:\Users\…\作り物A\item3.zip</c>）を残す（ユーザ判断 2026-12-01。統計の同じ中身の2つの置き場は間のフォルダだけ違うので、
+    /// （<c>C:\Users\…\作り物A\item3.zip</c>）を残す（ユーザ判断。統計の同じ中身の2つの置き場は間のフォルダだけ違うので、
     /// 頭と最後の名前だけだと同じ見た目になった）。縮める順は
     /// ①頭を詰めて「上のフォルダ＋最後の名前」を残す（頭はドライブまでは残す）→
     /// ②頭を詰めて最後の名前だけ残す（<c>C:\Us…\item3.zip</c>）→③「…」＋最後の名前→④その名前の後ろだけ。

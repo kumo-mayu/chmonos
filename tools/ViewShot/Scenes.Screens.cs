@@ -63,7 +63,7 @@ internal static partial class Scenes
             Width = 900,
         },
 
-        // 取り込んでいる最中（担当から上がった11件の ⑪ 2026-10-05）。進み具合は走らせないと出ないので、知らせてくる値を直に入れる
+        // 取り込んでいる最中。進み具合は走らせないと出ないので、知らせてくる値を直に入れる
         new Scene("import-running", "取り込んでいる最中：段・件数・棒・中断・残りの見込み・今の商品・ボタンが「今の取り込みに追加」", async context =>
         {
             var main = await context.StartAsync();
@@ -99,7 +99,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 取り込みが終わった所を窓全体で（Gemini レビュー I1〜I3・2026-12-11）。結果の欄が「開始」のすぐ下に来て、監視・履歴より上にあるか
+        // 取り込みが終わった所を窓全体で。結果の欄が「開始」のすぐ下に来て、監視・履歴より上にあるか
         new Scene("import-result-whole", "取り込み画面の全体：取り込み対象2件・監視フォルダ1つ・結果（「開始」のすぐ下）", async context =>
         {
             var watched = Fake.Folder(@"作り物\ダウンロード");
@@ -129,7 +129,7 @@ internal static partial class Scenes
             Height = 1100,
         },
 
-        // 結果の「詳細」（走査の内訳の5つ。既定は畳む・I2 2026-12-11）を開いた所
+        // 結果の「詳細」（走査の内訳の5つ。既定は畳む）を開いた所
         new Scene("import-result-details-open", "取り込みの結果：「詳細」を開いて走査の内訳の5つを出した所", async context =>
         {
             var main = await context.StartAsync();
@@ -248,7 +248,7 @@ internal static partial class Scenes
             return await ResultCardShotAsync(context, root);
         }),
 
-        // 探した結果の中身（手触りの確認 2026-10-06・メモ73）。紐付け直した物は開いて、見つからなかった物は多いので畳んで出る。
+        // 探した結果の中身。紐付け直した物は開いて、見つからなかった物は多いので畳んで出る。
         // 探せなかった場所の文と、候補の無い登録フォルダも並べる
         new Scene("import-missing-results", "見つからないファイルを探した結果：紐付け直したファイル・見つからなかったファイル（畳んだ）・探せなかった場所", async context =>
         {
@@ -324,7 +324,7 @@ internal static partial class Scenes
             return await ResultCardShotAsync(context, root);
         }),
 
-        // 探した結果で、見つからなかった物だけの回（少ないので開いて出て、下に次の手が出る。メモ73）
+        // 探した結果で、見つからなかった物だけの回（少ないので開いて出て、下に次の手が出る）
         new Scene("import-missing-notfound", "見つからないファイルを探した結果：見つからなかったファイルだけ（開いた）と次の手", async context =>
         {
             var main = await context.StartAsync();
@@ -354,11 +354,11 @@ internal static partial class Scenes
             return await ResultCardShotAsync(context, root);
         }),
 
-        // 結果が数千件の回（メモ74）。開いた見出しの一覧は欄の中で流れ、見えている行だけが作られる。途中まで流した所を撮る
+        // 結果が数千件の回。開いた見出しの一覧は欄の中で流れ、見えている行だけが作られる。途中まで流した所を撮る
         new Scene("import-missing-results-many", "見つからないファイルを探した結果：3000件を開いて途中まで流した一覧（欄の中で流れる）・登録フォルダ", async context =>
         {
             var main = await context.StartAsync();
-            // 見えている辺りの行（紐付け直した先頭40件）だけ絵を置く。絵の読み込みは見えた行だけ（メモ76）
+            // 見えている辺りの行（紐付け直した先頭40件）だけ絵を置く。絵の読み込みは見えた行だけ
             for (var i = 0; i < 40; i++)
             {
                 await context.Fake.ItemAsync($"99{i:00000}", $"作り物の衣装{i:00000}", images: 2);
@@ -423,7 +423,7 @@ internal static partial class Scenes
         new Scene("item-files-states", "商品ページの手元のファイル：在る・壊れたzip・見つかりません・取り外しているドライブ・同じ中身が2箇所・確かめられない・古い版", async context =>
         {
             var plain = Fake.Zip(@"ライブラリ\costume_full_v1.2.zip", "costume.unitypackage", "readme.txt");
-            // 展開してあるフォルダ。中の unitypackage は行に並び、zip の行と同じ「Unity ▾」が出る（2026-10-05）。もう1つは見つからないフォルダ
+            // 展開してあるフォルダ。中の unitypackage は行に並び、zip の行と同じ「Unity ▾」が出る。もう1つは見つからないフォルダ
             var expanded = Fake.Folder(@"展開物\costume_expanded");
             Fake.PlainFile(@"展開物\costume_expanded\Costume_Base.unitypackage");
             Fake.PlainFile(@"展開物\costume_expanded\Costume_Option.unitypackage");
@@ -490,11 +490,11 @@ internal static partial class Scenes
         })
         {
             // 右の列が札を全部並べられる幅。主の窓の既定の幅（1440）では、右の「この商品から外す」の下に札が隠れる
-            // （2026-09-30 にこの台で見つけた。--width 1280,1440 で見られる）
+            // （--width 1280,1440 で見られる）
             Width = 1600,
         },
 
-        // アバターごとの unitypackage が数十個入った衣装（2026-11-07：多い一覧を、見えている分から作る直しの確かめと、組む時間の比べ）
+        // アバターごとの unitypackage が数十個入った衣装（多い一覧を、見えている分から作る直しの確かめと、組む時間の比べ）
         new Scene("item-files-many", "商品ページの手元のファイル：ファイル30個と、Unityへ送れるもの40個のフォルダ", async context =>
         {
             var folder = Fake.Folder(@"展開物\avatar_outfits");
@@ -527,7 +527,7 @@ internal static partial class Scenes
             Width = 1600,
         },
 
-        // 設定の「ファイルの表示順」（2026-11-11）。記録の順は v10・v2・v1.9・Readme・外した物
+        // 設定の「ファイルの表示順」。記録の順は v10・v2・v1.9・Readme・外した物
         new Scene("item-files-by-version", "商品ページの手元のファイル：表示順を「バージョンを考えた名前順」にした形（外した物は後ろ）", async context =>
         {
             var item = await context.Fake.ItemAsync("9900110", "作り物の衣装（版が3つ）", record => record with
@@ -618,7 +618,7 @@ internal static partial class Scenes
         }),
 
         // 対応アバターの多い商品（29体・共通素体2つ・ファイル2つ）。Tab と矢印の確かめ（ViewShot tabs）と、札の並びのフォーカスの枠を見る。
-        // 2026-10-01 の点検で、29体の商品は欄を抜けるのに Tab を62回押した
+        // 29体の商品は欄を抜けるのに Tab を62回押した
         new Scene("item-page-avatars", "商品ページ：対応アバター29体・共通素体2つ・手元のファイル2つ（Tab の通しの確かめ）", async context =>
         {
             var item = await context.Fake.ItemAsync(
@@ -675,7 +675,7 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> Bands =>
     [
-        // 2026-10-07：zip の中から開くなどで assets が無いと、検索の一部が黙って効かなかった
+        // zip の中から開くなどで assets が無いと、検索の一部が黙って効かなかった
         new("band-missing-assets", "下の帯：同梱の辞書などが見つからない（開き直し方）", async context =>
         {
             await SeedLibraryAsync(context, count: 3);
@@ -689,7 +689,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, main.MissingAssetsText)), FocusMargin = 24 };
         }),
 
-        // 2026-11-20：ごみ箱の無いドライブに残ったバックアップの書きかけを、起動後の帯で知らせる
+        // ごみ箱の無いドライブに残ったバックアップの書きかけを、起動後の帯で知らせる
         new("band-backup-left", "下の帯：ごみ箱の無いドライブに前のバックアップの書きかけが残った（場所とエクスプローラで開く）", async context =>
         {
             await SeedLibraryAsync(context, count: 3);
@@ -716,7 +716,7 @@ internal static partial class Scenes
         Unpacking("band-unpacking-two", "下の帯：一時展開の進み具合（2本を並べて展開・名前は出さない）", main =>
             Backdoor.ShowUnpacking(main, 2, string.Empty, 310_000_000, 3_900_000_000, stopping: false)),
 
-        // 公開前の点検 2026-10-01：書き出しの間は保存が止まるのに帯が無く、終わった知らせも設定の画面の外には出なかった
+        // 書き出しの間は保存が止まるのに帯が無く、終わった知らせも設定の画面の外には出なかった
         StoreJobBand("band-backup-running", "下の帯：バックアップの書き出し中（長い作業の帯・進み具合の棒と中止）", main =>
         {
             main.BeginStoreJob(StoreJobKind.Export, "バックアップを書き出しています…");
@@ -725,7 +725,7 @@ internal static partial class Scenes
             return main.LongJobText;
         }),
 
-        // 件数が分かるまでは流れる棒（一時展開の帯と同じ。2026-10-02）
+        // 件数が分かるまでは流れる棒（一時展開の帯と同じ）
         StoreJobBand("band-backup-counting", "下の帯：バックアップの書き出し中・件数がまだ分からない（流れる棒）", main =>
         {
             main.BeginStoreJob(StoreJobKind.Export, "バックアップを書き出しています…");
@@ -734,7 +734,7 @@ internal static partial class Scenes
             return main.LongJobText;
         }),
 
-        // 書き出せたときだけ「エクスプローラで開く」が出る（ユーザ判断 2026-10-01）
+        // 書き出せたときだけ「エクスプローラで開く」が出る（ユーザ判断）
         StoreJobBand("band-backup-done", "下の帯：設定の画面を離れている間に書き出しが終わった知らせ（エクスプローラで開く・設定を開く・×）", main =>
         {
             main.BeginStoreJob(StoreJobKind.Export, "バックアップを書き出しています…");
@@ -750,7 +750,7 @@ internal static partial class Scenes
             return main.StoreJobNoticeText;
         }),
 
-        // 戻すにも「中止」を出す（止めると Core が戻す先の展開物を消す。ユーザ判断 2026-10-02）
+        // 戻すにも「中止」を出す（止めると Core が戻す先の展開物を消す。ユーザ判断）
         StoreJobBand("band-restore-running", "下の帯：バックアップから戻している間（進み具合の棒と中止）", main =>
         {
             main.BeginStoreJob(StoreJobKind.Restore, "バックアップから戻しています…");
@@ -841,7 +841,7 @@ internal static partial class Scenes
             Width = 900,
         },
 
-        // 知らせの置き場の前後（2026-10-04）。同じ幅で2枚を比べ、知らせが出ても下の欄が動かないことを見る（ViewShot diff）
+        // 知らせの置き場の前後。同じ幅で2枚を比べ、知らせが出ても下の欄が動かないことを見る（ViewShot diff）
         new Scene("modification-detail-notice-before", "改変の詳細：知らせが出る前（欄の下の知らせの1行は、出ていなくても場所を取っている）", context => ModificationDetailNoticeAsync(context, show: false))
         {
             Height = 1500,
@@ -920,7 +920,7 @@ internal static partial class Scenes
             Height = 400,
         },
 
-        // 結果の行は、絵と頭文字と大きな絵の吹き出しを持つ（メモ15-③）。調べる処理は走らせず（zip の中身が要る）、行を直に足す
+        // 結果の行は、絵と頭文字と大きな絵の吹き出しを持つ。調べる処理は走らせず（zip の中身が要る）、行を直に足す
         new Scene("modification-project-found", "改変の詳細：プロジェクトの中を調べた結果の一覧（絵のある行・長い名前・絵の無い行）", async context =>
         {
             var selected = await SeedModificationsAsync(context);
@@ -954,7 +954,7 @@ internal static partial class Scenes
 
             Backdoor.ShowProjectFindText(detail, $"このプロジェクトに入っている手元の商品が {rows.Count} 件ありました。この改変に使ったものなら「追加」を押してください。");
             await context.SettleAsync();
-            // 見つかった商品は「使ったものを追加」の欄（写真の下・使ったものの上。feedback 2026-11-18）にあるので、末尾ではなく
+            // 見つかった商品は「使ったものを追加」の欄（写真の下・使ったものの上）にあるので、末尾ではなく
             // 「見つかった商品 n 件」の見出しを上端へ送る
             var body = Look.Named<ScrollViewer>(Look.View<ModificationView>(root)!, "Body")!;
             var foundToggle = Look.All<Chmonos.App.Controls.ExpandToggle>(body)
@@ -1031,7 +1031,7 @@ internal static partial class Scenes
 
     /// <summary>
     /// 改変を選んで開いた画面で、左の一覧の読み込みが済み、右の詳細（ViewModel）が付くまで待つ。
-    /// 決めた時間でなく済んだ印で待つ（読み込みは 0.5〜1 秒かかり、その間は「読み込んでいます…」の絵が止まって見える。2026-10-06）
+    /// 決めた時間でなく済んだ印で待つ（読み込みは 0.5〜1 秒かかり、その間は「読み込んでいます…」の絵が止まって見える）
     /// </summary>
     private static Task UntilModificationShownAsync(SceneContext context, System.Windows.FrameworkElement root)
         => SceneContext.UntilAsync(
@@ -1093,7 +1093,7 @@ internal static partial class Scenes
     }
 
     /// <summary>
-    /// 右クリックのメニューが開いている間の行・カードの印（2026-12-03 の画面の確かめ⑥）。台ではメニューを開けないので、
+    /// 右クリックのメニューが開いている間の行・カードの印。台ではメニューを開けないので、
     /// 開いた時に立つ印（MenuOpenMark.IsOpen）を直に立てて描く。リストは隣の行を選んで、選んだ行の青と見分けられるかも見る
     /// </summary>
     private static Scene SearchMenuOpenScene(string name, string title, bool list)
@@ -1118,7 +1118,7 @@ internal static partial class Scenes
             }
 
             Chmonos.App.Controls.MenuOpenMark.SetIsOpen(owners[1], true);
-            // 選んだ物とメニューの印が並んだときに見分けられるかを見る（ユーザ 2026-12-04「複数選択も考慮」）。カードも選ぶ
+            // 選んだ物とメニューの印が並んだときに見分けられるかを見る（ユーザ「複数選択も考慮」）。カードも選ぶ
             if (owners[2].DataContext is ItemCardViewModel selected)
             {
                 selected.IsSelected = true;
@@ -1139,7 +1139,7 @@ internal static partial class Scenes
             await SceneContext.UntilAsync(() => main.Search.TotalCount == 8, "商品を読み終える");
 
             // 取り込みの結果の「取り込み日の新しい順で検索を開く」と同じ入り方（条件を外して、最近取り込んだ順）。
-            // 保存された条件が無い保存先では、最初の条件「お気に入り」が「お気に入りのみ」で始まり、0件になる（2026-09-30 にこの台で見つけた）
+            // 保存された条件が無い保存先では、最初の条件「お気に入り」が「お気に入りのみ」で始まり、0件になる
             main.Search.ShowRecentlyAddedFirst();
             await SceneContext.UntilAsync(() => main.Search.Rows.Sum(row => row.Cards.OfType<ItemCardViewModel>().Count()) == 8, "カードが並ぶ");
             await context.SettleAsync();

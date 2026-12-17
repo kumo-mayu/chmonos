@@ -10,10 +10,10 @@ internal sealed record NoticeRequest(
 /// <summary>
 /// 画面から出す知らせ・確認の窓を通す1か所（<see cref="MessageBox"/> の代わり）。
 ///
-/// **なぜ1か所に集めるか：**出した文言と押されたボタンを足跡に残すため（<see cref="UiTrace"/>・ユーザ指示 2026-09-20）。
+/// **なぜ1か所に集めるか：**出した文言と押されたボタンを足跡に残すため（<see cref="UiTrace"/>・ユーザ指示）。
 ///
 /// **出すのは自前の窓（<see cref="Views.NoticeWindow"/>）。**Windows の MessageBox は Windows が描くので、
-/// 暗い表の間も白いまま残っていた（ユーザ指示 2026-09-29）。引数と返り値は MessageBox のままにしてあり、
+/// 暗い表の間も白いまま残っていた（ユーザ指示）。引数と返り値は MessageBox のままにしてあり、
 /// ボタンの並び・既定・Esc の答え・持ち主の決め方も MessageBox に合わせる（呼ぶ所はその動きを前に書かれている）。
 /// 手前に出したいときは <see cref="FrontNotice"/> を使う
 /// </summary>

@@ -13,7 +13,7 @@ public partial class App : Application
     /// 試験や確かめの道具は、色の表や部品の見た目を読むために <c>new App()</c> する。
     /// WPF の Application は**コンストラクタの中で**「OnStartup を呼ぶ仕事」を積むので、Run を呼ばなくても、
     /// 道具がメッセージを回した時点で起動の処理が丸ごと走る（保存先を決める → サービス一式 → 主の窓 → 起動時の裏の作業）。
-    /// 2026-09-30 に、保存先を指定していない道具がこの道で本番の指す先（友人のデータの写し）を開き、
+    /// 保存先を指定していない道具がこの道で本番の指す先（友人のデータの写し）を開き、
     /// 取り込みと BOOTH からの取り直しを走らせた（17:40 と 19:31 の2回）。道具の側の注意に頼らず、ここで分ける
     /// </summary>
     public static bool IsLaunchedAsApp { get; } =
@@ -60,7 +60,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             Core.Diagnostics.AppLog.Error("画面の処理", args.Exception);
-            // 例外の文（英語や内部の型の名前）は見せず、見当と次の一手だけ出す。詳しくはログ（E5）
+            // 例外の文（英語や内部の型の名前）は見せず、見当と次の一手だけ出す。詳しくはログ
             Services.Notice.Show(
                 "予期しないエラーが発生しました。今の操作は途中で止まっているかもしれません。\n\n"
                 + Core.Services.FailureText.Cause(args.Exception) + "\n\n"
@@ -87,7 +87,7 @@ public partial class App : Application
 
         // 表示の色は窓を1つでも出す前に当てる。保存先に設定があればその色、無い・読めない（初回・保存先が見つからない）なら Windows に合わせる。
         // サービス一式を作る前なので、設定は色の1欄だけを読む（書かない）。前はここで Windows に合わせるだけで、
-        // 「既に起動しています」の窓が設定の色と違う色で出ていた（ユーザ判断 2026-09-30）
+        // 「既に起動しています」の窓が設定の色と違う色で出ていた（ユーザ判断）
         ViewModels.AppTheme.Start();
 
         // 横ホイール（チルト）はスレッドのメッセージを見る。道具や試験のメッセージには掛けない
@@ -109,7 +109,7 @@ public partial class App : Application
         // サービス一式より先に出すのは、ここで保存先が変わり得るため
         if (Views.FirstRunWindow.IsNeeded())
         {
-            // 画面を出さない起動では保存先を決められない。勝手に作らず、先に画面ありで起動してもらう（ユーザ判断 2026-10-13）
+            // 画面を出さない起動では保存先を決められない。勝手に作らず、先に画面ありで起動してもらう（ユーザ判断）
             if (_headless)
             {
                 Services.Notice.Show(
@@ -142,7 +142,7 @@ public partial class App : Application
             return;
         }
 
-        // **組み立ての途中で止まったら、知らせて終える**（外部の点検 2026-10-06）。設定の JSON が壊れているなどで
+        // **組み立ての途中で止まったら、知らせて終える**。設定の JSON が壊れているなどで
         // ここが投げると、共通の受け口が知らせて「済んだ」にするだけで、窓が1つも無いままアプリが残っていた
         MainViewModel? main = null;
         MainWindow? mainWindow = null;
@@ -229,10 +229,10 @@ public partial class App : Application
         // 拡張の検索の欄も、窓を出してから裏で読む（ソフトの値を全部読むので、起動の待ちに乗せない）
         _services.Store.Extensions.StartSearchIndexLoad();
 
-        // 見つからなくなった日時の見回りも、窓を出してから裏で（全件を読み、記録の場所を全部見るので。ユーザ判断 2026-10-05）
+        // 見つからなくなった日時の見回りも、窓を出してから裏で（全件を読み、記録の場所を全部見るので。ユーザ判断）
         main.StartMissingMarksSweep();
 
-        // 前の起動で終わらなかった「このIDで登録」を同じ順で続ける（ユーザ判断 2026-10-05 メモ60「4」）。
+        // 前の起動で終わらなかった「このIDで登録」を同じ順で続ける（ユーザ判断「4」）。
         // 人が押した登録なので、起動時の裏の作業（設定で切れる）とは別に、押したときと同じ優先度で流す
         main.ResumeRegistrationsAsync().Forget();
 
@@ -279,7 +279,7 @@ public partial class App : Application
     private Services.IdleCompactor? _compactor;
 
     /// <summary>
-    /// 画面を出さずに動かす（ユーザ判断 2026-10-13）。起動したときの作業は画面ありと同じ設定に従い、前の起動の登録の続きも流す。
+    /// 画面を出さずに動かす（ユーザ判断）。起動したときの作業は画面ありと同じ設定に従い、前の起動の登録の続きも流す。
     /// 新しい版の確認は、知らせを出す場所が無いので窓を開いたときに回す。動いていることは通知領域のアイコンで見せ、そこから開く・終える
     /// </summary>
     private void StartHeadless()
@@ -302,14 +302,14 @@ public partial class App : Application
         services.ResumeRegistrationsAsync().Forget();
         ImportOnHeadlessLaunchAsync(services).Forget();
 
-        // 外から使う API も、画面ありと同じく設定でオンのときだけ（オフならポートを開けない。ユーザ判断 2026-10-13）
+        // 外から使う API も、画面ありと同じく設定でオンのときだけ（オフならポートを開けない。ユーザ判断）
         services.Api.ApplyAsync().Forget();
     }
 
     /// <summary>
     /// 画面を出さない起動の自動の取り込み（API の設定 <see cref="Core.Models.ApiSettings.ImportOnHeadlessLaunch"/>。既定はオフ）。
-    /// 対象の決め方と取り込みの道は、画面ありの「起動したとき…取り込む」と同じ（ユーザ判断 2026-10-13：経路は1本、設定は別）。
-    /// 押してもいないので、展開先のファイルについて尋ねない（G2）
+    /// 対象の決め方と取り込みの道は、画面ありの「起動したとき…取り込む」と同じ（ユーザ判断：経路は1本、設定は別）。
+    /// 押してもいないので、展開先のファイルについて尋ねない
     /// </summary>
     private static async Task ImportOnHeadlessLaunchAsync(AppServiceContainer services)
     {
@@ -328,7 +328,7 @@ public partial class App : Application
                 return;
             }
 
-            // 履歴には新着のファイルではなく監視フォルダを載せる（画面ありの起動と同じ。ユーザ判断 2026-11-20）
+            // 履歴には新着のファイルではなく監視フォルダを載せる（画面ありの起動と同じ。ユーザ判断）
             await services.Imports.StartOrStackAsync(new Services.ImportRequest(
                 () => services.Imports.TargetsWithoutAsking(targets.ToList()),
                 ViewModels.ImportViewModel.HistoryWithWatchedSources(targets, found.NewFiles, watched)));
@@ -345,7 +345,7 @@ public partial class App : Application
     /// </summary>
     private void OpenFromTray()
     {
-        // 窓を開いている間は、強いメモリの片付けを走らせない（画面が止まる。点検36）
+        // 窓を開いている間は、強いメモリの片付けを走らせない（画面が止まる）
         _compactor?.SetWindowShown(true);
 
         if (_mainWindow is { } window)
@@ -468,16 +468,16 @@ public partial class App : Application
             return;
         }
 
-        // 終わっていない登録があれば聞く（メモ60）。閉じても列は記録にあり、次の起動で続く
+        // 終わっていない登録があれば聞く。閉じても列は記録にあり、次の起動で続く
         if (main.ShouldCancelCloseForRegistrations())
         {
             e.Cancel = true;
             return;
         }
 
-        // 待っている自動保存（メモ）を今書く（I10：打ち終えてすぐ閉じると 0.8 秒の待ちごと捨てられていた）。
+        // 待っている自動保存（メモ）を今書く（打ち終えてすぐ閉じると 0.8 秒の待ちごと捨てられていた）。
         // **書き終わるまで待つ。**投げっぱなしにすると、窓が閉じて主のスレッドが終わった時点で
-        // 書いている途中の作業が切られ、結局その回の入力だけが消えていた（2026-09-20）
+        // 書いている途中の作業が切られ、結局その回の入力だけが消えていた
         WaitForPendingWrites(main.FlushPendingWritesAsync());
 
         // 編集途中の入力が残っていれば尋ねる（ユーザ判断）。「移動する」「キャンセル」なら閉じない
@@ -494,9 +494,9 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// 保存先の形式の版を読み、このアプリで開けるかを決める（ユーザ判断 2026-10-08）。**読むだけで書かない。**
+    /// 保存先の形式の版を読み、このアプリで開けるかを決める（ユーザ判断）。**読むだけで書かない。**
     /// 新しいバージョンの Chmonos が使った保存先は開かない——起動時の裏の作業が知らない欄を消しながら書いてしまうため、ファイルごとに止めるのでは間に合わない。
-    /// 印が在るのに読めないときも開かない（点検26：読めない印を今の版とみなすと、新しいバージョンの保存先を止められない）
+    /// 印が在るのに読めないときも開かない（読めない印を今の版とみなすと、新しいバージョンの保存先を止められない）
     /// </summary>
     internal static bool CheckStoreFormat(string root)
     {
@@ -507,7 +507,7 @@ public partial class App : Application
         }
         catch (StoreFormatUnreadableException exception)
         {
-            // 中身が壊れている印は、待っても直らない（点検27：一時的に読めないときと同じ「待って開き直す」しか言わず、抜け出せなかった）。
+            // 中身が壊れている印は、待っても直らない（一時的に読めないときと同じ「待って開き直す」しか言わず、抜け出せなかった）。
             // 開かないのはそのまま。版を確かめずに印を消して作り直す救済はしない——新しいバージョンの保存先だったら、知らない欄を消してしまう
             Core.Diagnostics.AppLog.Error("保存データの形式の版を読む", exception);
             var answer = Services.Notice.Show(
@@ -565,10 +565,10 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// 多重起動の錠を取った後に、版を**読み直して**から控えと印を書く（点検26：錠を取るまでの間に、別のバージョンが形式を上げて終わることがある）。
+    /// 多重起動の錠を取った後に、版を**読み直して**から控えと印を書く（錠を取るまでの間に、別のバージョンが形式を上げて終わることがある）。
     /// 印の無い保存先（v1.0.0 が使った・初めて開く）は版 1 として扱い、今の版より古ければ控えを取ってから上げる。
     /// 控えか印が書けなければ開かない（控えが無いまま形式を上げると、古いバージョンへ戻せなくなる）。
-    /// 保存先を引数で受けるのは、起動の一式を組まずに試験から「控え→印」の順と断る場合を確かめるため（2026-11-28 の点検で、通る試験が無かった）
+    /// 保存先を引数で受けるのは、起動の一式を組まずに試験から「控え→印」の順と断る場合を確かめるため
     /// </summary>
     internal static bool SettleStoreFormat(string root)
     {
@@ -593,7 +593,7 @@ public partial class App : Application
         if (StoreFormat.Check(version) == StoreFormat.Verdict.Same)
         {
             // 印が無ければ今の版で書き、後のバージョンが見分けられるようにする。書けなくても形式は変えていないので開く。
-            // 今は通らない（印の無い保存先は版1とみなし、今の版より古いので下の移し替えへ進む）。印の無い保存先の扱いを変えた時の備えに残す（ユーザ判断 2026-11-28）
+            // 今は通らない（印の無い保存先は版1とみなし、今の版より古いので下の移し替えへ進む）。印の無い保存先の扱いを変えた時の備えに残す（ユーザ判断）
             if (marked is null)
             {
                 TryMarkCurrent(root);
@@ -640,7 +640,7 @@ public partial class App : Application
     /// 既定の場所しか指していないなら、無くて当たり前なので何も聞かない（初回起動がこれ）。
     /// </summary>
     /// <param name="headless">
-    /// 画面を出さない起動か。そのときは「既定の場所で開きますか」を聞かずに終える（保存先を勝手に替えない。ユーザ判断 2026-10-13）
+    /// 画面を出さない起動か。そのときは「既定の場所で開きますか」を聞かずに終える（保存先を勝手に替えない。ユーザ判断）
     /// </param>
     private static bool EnsureStoreReachable(bool headless)
     {
@@ -702,7 +702,6 @@ public partial class App : Application
     /// 既定の場所は、無くて当たり前（初回起動）。環境変数で指定した場所は、指定した側が作る前提で、聞かずにそこで開く
     /// （無ければ作られる）。前は環境変数のときも聞いていて、「はい」で <see cref="StoreLocation.Clear"/> が走り、
     /// 環境変数とは関係の無い本番の <c>location.json</c> を消していた。確かめの道具が無い写しを開くと、この窓が出る
-    /// （2026-10-01 の点検で見つけた。押されてはいない）
     /// </summary>
     internal static bool AsksWhenStoreMissing(StoreRoot root, bool exists)
         => root.Source == StoreRootSource.Configured && !exists;
@@ -774,7 +773,7 @@ public partial class App : Application
         }
 
         // **画面のスレッドで同期に待たない。**保存は書き込みの門を待つので、保存先を運んでいる間
-        // （門は分単位で閉じ、運び終えると開き直すまで開かない）に閉じると、終わりのない「応答なし」になった（点検 2026-09-28）。
+        // （門は分単位で閉じ、運び終えると開き直すまで開かない）に閉じると、終わりのない「応答なし」になった。
         // メモの自動保存と同じく、画面を止めずに待ち、5秒で諦める。位置を覚えられなくても終了は妨げない
         WaitForPendingWrites(Task.Run(async () =>
         {
@@ -825,11 +824,11 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// 通知の保管庫が容量を超えていたら古い月から消す・最後の月は新しい側の半分を残す（ユーザ判断 2026-11-10：消すのは閉じるときだけ）。
+    /// 通知の保管庫が容量を超えていたら古い月から消す・最後の月は新しい側の半分を残す（ユーザ判断：消すのは閉じるときだけ）。
     /// 錠を持つアプリだけが行う（同じ保存先を開いた2つ目が、使っている最中の保管庫を消さない）。
     /// 引越しの後は門が開かないので行わない（次に正しく閉じたときに、合計で見て消す）。
     /// 消すのはファイルを数個なので普通は一瞬。門が閉じている（バックアップ中など）ときに閉じる操作を長く止めないよう、門を待つのは3秒で諦める。
-    /// 最後の1つの月を半分に書き直すときは、門の3秒とは別に60秒まで待つ（ユーザ判断 2026-11-10。50MB の月で約3.0秒かかり、
+    /// 最後の1つの月を半分に書き直すときは、門の3秒とは別に60秒まで待つ（ユーザ判断。50MB の月で約3.0秒かかり、
     /// 3秒の中に入れていたときはほぼ毎回打ち切られて削られなかった）。窓を閉じた後に走るので、待つ間は画面に見えない。
     /// 一時ファイルに書いてから据えるので、打ち切っても元の月はそのまま残る。
     /// </summary>

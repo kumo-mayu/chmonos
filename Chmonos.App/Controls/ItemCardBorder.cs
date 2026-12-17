@@ -11,7 +11,7 @@ namespace Chmonos.App.Controls;
 /// 商品のカードの枠。見た目は Border のままで、読み上げ・自動操作から「押せる1件」として見えるようにする。
 ///
 /// 素の Border は UI Automation に出ないので、キーボードで止まっても何に止まったのか読み上げられず、
-/// 自動操作からもカードを掴めなかった（点検 2026-09-23）。「押す」は画面の側（<see cref="Invoked"/>）が
+/// 自動操作からもカードを掴めなかった。「押す」は画面の側（<see cref="Invoked"/>）が
 /// マウスで押したときと同じ処理にする
 /// </summary>
 public sealed class ItemCardBorder : Border
@@ -23,7 +23,7 @@ public sealed class ItemCardBorder : Border
 
     /// <summary>
     /// 中身（上の絵）を枠の内側の丸い角で切る。Border は中身を角に合わせて切らないので、四角い絵が上の丸い角の上に描かれ、
-    /// 角が欠けて見えた（ユーザ 2026-12-04「上側の丸角が画像の要素で切れていそう」）。ClipToBounds は四角で切るだけなので足りない。
+    /// 角が欠けて見えた（ユーザ「上側の丸角が画像の要素で切れていそう」）。ClipToBounds は四角で切るだけなので足りない。
     /// 枠の太さはメニューの印で変わる（MenuOpenMark）ので、並べ直すたびに作り直す
     /// </summary>
     protected override Size ArrangeOverride(Size finalSize)

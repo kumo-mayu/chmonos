@@ -9,10 +9,10 @@ namespace Chmonos.App.Services;
 internal sealed record ToastRequest(string Title, string Text);
 
 /// <summary>
-/// 画面の右下に Windows の通知を出す（設定「Unityへ送るとき、確認を出さずに送り…」・ユーザ判断 2026-11-03）。
+/// 画面の右下に Windows の通知を出す（設定「Unityへ送るとき、確認を出さずに送り…」・ユーザ判断）。
 ///
 /// **通知領域のアイコンの風船（Shell_NotifyIcon の NIF_INFO）で出す。**Windows 10・11 では、これが通知として右下に出る
-/// （2026-11-03 にこの PC の Windows 11 で確かめた）。WinRT の通知は、出す前にアプリの登録（スタートメニューの
+/// （この PC の Windows 11 で確かめた）。WinRT の通知は、出す前にアプリの登録（スタートメニューの
 /// ショートカットとレジストリ）が要り、依存も増えるので採らなかった。
 ///
 /// アイコンは出している間だけ足し、しばらくして消す（常駐のアイコンを増やさない）。消すと右下の表示も消える（同日に確かめた）。
@@ -75,7 +75,7 @@ internal static class WindowsToast
             info.szInfoTitle = Clip(title, 63);
             info.szInfo = Clip(text, 255);
 
-            // 「i」の印。アプリのアイコンを大きく出す印（NIIF_USER）は、大きいアイコンを別に渡さないと断られた（2026-11-03）
+            // 「i」の印。アプリのアイコンを大きく出す印（NIIF_USER）は、大きいアイコンを別に渡さないと断られた
             info.dwInfoFlags = NiifInfo;
             if (!Shell_NotifyIcon(NimModify, ref info))
             {

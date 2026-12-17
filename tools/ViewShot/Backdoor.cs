@@ -55,7 +55,7 @@ internal static class Backdoor
 
     /// <summary>
     /// 編集する物が無いときの「n 秒後に検索に戻ります」の数え下げを、今の数のまま止める。
-    /// 止めないと、待つ長さ次第で数が変わったり検索へ戻ったりして、同じ場面でも回ごとに絵が変わっていた（2026-10-05 の比べで暗い色だけ検索の画面が写った）
+    /// 止めないと、待つ長さ次第で数が変わったり検索へ戻ったりして、同じ場面でも回ごとに絵が変わっていた（比べで暗い色だけ検索の画面が写った）
     /// </summary>
     public static void FreezeEditReturn(EditViewModel edit)
     {
@@ -146,7 +146,7 @@ internal static class Backdoor
     }
 
     /// <summary>
-    /// 未確定の「このIDで登録」の順番待ち（メモ60）。実際に積むと列が走って BOOTH へ行くので、列の中身を直に入れ、走っている印を立てて始めさせない。
+    /// 未確定の「このIDで登録」の順番待ち。実際に積むと列が走って BOOTH へ行くので、列の中身を直に入れ、走っている印を立てて始めさせない。
     /// 先頭が走っている物（<paramref name="requestsLeft"/> はその残り）、残りは待っている物。<paramref name="failed"/> は「登録に失敗」の札にする行。
     /// </summary>
     public static void ShowRegistrationQueue(

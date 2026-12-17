@@ -8,7 +8,7 @@ namespace ViewShot;
 internal static partial class Scenes
 {
     /// <summary>
-    /// 初回の窓（公開前の点検 2026-10-01：選んだ長いパスの末尾が切れ、最後のフォルダ名が見えなかった）。
+    /// 初回の窓（選んだ長いパスの末尾が切れ、最後のフォルダ名が見えなかった）。
     /// 窓の幅は 620 で固定（窓の枠の分を引いた中身の幅で描く）。保存先の欄と下の理由の文を見る
     /// </summary>
     private const double FirstRunClientWidth = 604;

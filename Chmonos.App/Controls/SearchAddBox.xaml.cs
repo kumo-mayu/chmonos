@@ -6,9 +6,9 @@ using System.Windows.Input;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 検索と追加を1本にした欄（タグの管理・属性の管理の左。ユーザ指示 2026-10-02）。
+/// 検索と追加を1本にした欄（タグの管理・属性の管理の左。ユーザ指示）。
 /// 打つと一覧が絞られる。欄の右の「追加」か Ctrl+Enter で <see cref="AddCommand"/>、欄で Enter を押すと <see cref="SubmitCommand"/> が動く
-/// （探すのと足すのを兼ねる欄では、Enter は探す・選ぶだけで足さない。ユーザ判断 2026-12-11・A1。足すだけの欄は Submit に Add と同じ物を渡す）。
+/// （探すのと足すのを兼ねる欄では、Enter は探す・選ぶだけで足さない。ユーザ判断。足すだけの欄は Submit に Add と同じ物を渡す）。
 /// 足せなかった理由は <see cref="NoticeText"/> として欄のすぐ下に出す
 /// </summary>
 public partial class SearchAddBox : UserControl
@@ -53,7 +53,7 @@ public partial class SearchAddBox : UserControl
     }
 
     /// <summary>
-    /// 欄の右端に検索の書き方の「?」を出すか（タグ・属性の管理。ユーザ判断 2026-12-11・§8：欄の下の常設の案内をやめ、検索画面の欄と同じ形にそろえる）。
+    /// 欄の右端に検索の書き方の「?」を出すか（タグ・属性の管理。ユーザ判断：欄の下の常設の案内をやめ、検索画面の欄と同じ形にそろえる）。
     /// 足すだけの欄（設定・アバター）は書き方を使わないので出さない
     /// </summary>
     public static readonly DependencyProperty ShowsSyntaxHintProperty =
@@ -146,7 +146,7 @@ public partial class SearchAddBox : UserControl
 
     /// <summary>
     /// 欄で Enter を押した。素の Enter は <see cref="SubmitCommand"/>（探す・選ぶ）、Ctrl+Enter は「追加」と同じ <see cref="AddCommand"/>
-    /// （ユーザ判断 2026-12-11・A1：探すつもりの Enter で足されていた）。ほかの修飾キー付きは受けない。
+    /// （ユーザ判断：探すつもりの Enter で足されていた）。ほかの修飾キー付きは受けない。
     /// 修飾キーは引数で受ける（実キーボードの状態を読むと試験が左右される・docs/dev/app-tests.md）
     /// </summary>
     internal bool HandleEnter(ModifierKeys modifiers)

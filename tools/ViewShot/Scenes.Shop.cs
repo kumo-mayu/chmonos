@@ -9,7 +9,7 @@ namespace ViewShot;
 
 /// <summary>
 /// ショップの一覧の「更新があるものだけ」と、ショップの中の1本のスクロール（一番上・名前の段が半分・流れ去った後・一番下を、カードとリストで）。
-/// 2026-10-02 のメモ7-③ を直すときに足し、2026-10-03 のメモ24（上の段と一覧を1つのスクロールにする）で作り直した。
+/// 上の段と一覧を1つのスクロールにしたときに作り直した。
 ///
 /// ショップの中は、バナーを手元に置いておく（置いていないと開いたときに BOOTH へ取りに行き、台は通信を止めてあるので失敗が続いて落ち着かない）。
 /// </summary>
@@ -20,7 +20,7 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> ShopScenes =>
     [
-        // 手元のショップ（local- の鍵）の画面：見出しのドメインの所に「BOOTHのショップに紐付ける…」（2026-11-28）。
+        // 手元のショップ（local- の鍵）の画面：見出しのドメインの所に「BOOTHのショップに紐付ける…」。
         // 失敗の1行は、読めない URL を窓に答えて紐付けを押した所（BOOTH へは問い合わせない）
         new Scene("shop-local-link", "手元のショップの画面：見出しの横の「BOOTHのショップに紐付ける…」", async context =>
         {
@@ -89,7 +89,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // ショップの中は上の段と商品の一覧が1つのスクロール（メモ24）。流した位置を変えた絵を、カードとリストの両方で撮る
+        // ショップの中は上の段と商品の一覧が1つのスクロール。流した位置を変えた絵を、カードとリストの両方で撮る
         new Scene("shop-header", "ショップの中：一番上（カード。バナー・見出しと集計・メモ・「このショップの商品」の行）", async context =>
         {
             var (shop, root) = await OpenShopAsync(context, count: 24);
@@ -111,7 +111,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 1行の見出しのメモ（メモ28）：無いときは何も出さず、長いときは「…」で切る
+        // 1行の見出しのメモ：無いときは何も出さず、長いときは「…」で切る
         new Scene("shop-compact-memo-none", "ショップの中：名前の段が流れ去った後、メモが無い（1行の見出しにメモの行は出ない）", async context =>
         {
             var (shop, root) = await OpenShopAsync(context, count: 24, memo: null);

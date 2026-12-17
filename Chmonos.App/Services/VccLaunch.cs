@@ -5,7 +5,7 @@ namespace Chmonos.App.Services;
 /// <summary>
 /// VRChat Creator Companion を開く。**起動するだけで、中身（設定・プロジェクト・VPM）には触らない。**
 ///
-/// 裏付けは <c>docs/history/unity-handoff.md</c> §12（2026-09-13 実機で確かめた）。
+/// 裏付けは <c>docs/history/unity-handoff.md</c> §12（実機で確かめた）。
 /// 候補の並びは <see cref="ProjectManagerApps.VccCandidates"/>（試験付き）、起動の作法は <see cref="DesktopAppLaunch"/>。
 /// </summary>
 public static class VccLaunch
@@ -25,7 +25,7 @@ public static class VccLaunch
 
     /// <summary>
     /// 開けるか。入っている（場所が分かる）か、今起動している。「VCCを開く」を押せる状態にするかに使う
-    /// （押してから「見つかりませんでした」と言うより、押す前に分かる方がよい・ユーザ判断 2026-09-13）。
+    /// （押してから「見つかりませんでした」と言うより、押す前に分かる方がよい・ユーザ判断）。
     /// </summary>
     public static bool IsAvailable() => FindExe() is not null || DesktopAppLaunch.IsRunning(ProcessName);
 }

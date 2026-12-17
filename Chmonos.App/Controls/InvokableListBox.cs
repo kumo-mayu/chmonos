@@ -11,7 +11,7 @@ namespace Chmonos.App.Controls;
 /// 行を押すと決まる一覧（候補付きの入力欄の候補）。見た目と動きは ListBox のままで、行に読み上げ・自動操作の「押す」を足す。
 ///
 /// 素の ListBox の行は「選ぶ」しか持たない。候補の行は、クリックか Enter で決まる物なので、
-/// 読み上げ・自動操作で行を「選ぶ」と色が付くだけで何も決まらなかった（2026-09-30。確かめの道具は欄に打って Enter を送るしか無かった）。
+/// 読み上げ・自動操作で行を「選ぶ」と色が付くだけで何も決まらなかった（確かめの道具は欄に打って Enter を送るしか無かった）。
 /// 「押す」が来たら <see cref="RowInvoked"/> を上げ、置き場所がクリックと同じ処理につなぐ。商品のリストの <see cref="ItemListView"/> と同じ考え
 /// </summary>
 public sealed class InvokableListBox : ListBox

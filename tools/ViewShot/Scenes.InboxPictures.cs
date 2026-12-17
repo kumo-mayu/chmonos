@@ -7,7 +7,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 通知の行の頭の商品の絵（担当L93・ユーザ指示 2026-10-06「通知画面にもアイコンが必要だろう」）。
+/// 通知の行の頭の商品の絵（担当・ユーザ指示「通知画面にもアイコンが必要だろう」）。
 /// 見た目の場面は、絵のある商品・絵の無い商品・消えた商品・商品を指さない知らせ・題が折り返す長い行を並べる。
 /// 計測の場面は、知らせ n 件（商品ごとに1件・全部に絵）を開いて流し、開く時間・流す1歩の最長・止まったコマ・メモリを書き出す
 /// （1歩 120px。33ms を超えた歩を「止まったコマ」と数える。perf-measure の決まり。描く手間は台では測れない）
@@ -152,7 +152,7 @@ internal static partial class Scenes
             $"PERF scroll extent={scroll.ExtentHeight:F0} steps={steps.Count} total_ms={steps.Sum():F0} max_ms={(steps.Count == 0 ? 0 : steps.Max()):F1} over33={steps.Count(ms => ms > 33)}"));
         Console.WriteLine($"PERF mem end_mb={PrivateMb()}");
 
-        // 通知の画面から離れたとき、行と絵を放すか（ユーザ指示 2026-11-12「メモリは開放されるようになっているかだけ確認」）。
+        // 通知の画面から離れたとき、行と絵を放すか（ユーザ指示「メモリは開放されるようになっているかだけ確認」）。
         // 画面の履歴が前の画面を持ち続けるなら、ここで弱い参照が生き残る
         // async の中のローカルは裏の欄に残り続けるので、弱い参照を取ったら明示して手放す
         var weakInbox = new WeakReference(inbox);

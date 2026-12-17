@@ -5,7 +5,7 @@ using Chmonos.App.Views;
 namespace ViewShot;
 
 /// <summary>
-/// アバター・タグ・属性の管理で、右の欄から開いた商品ページを右の欄に重ねた所（open.md 95 行の残り・2026-11-19）。
+/// アバター・タグ・属性の管理で、右の欄から開いた商品ページを右の欄に重ねた所。
 /// 頭の「← 一覧に戻る」と、右の欄が狭い時の商品ページの形を見る（狭い形は --size で窓を縮めて撮る。フォルダの folder-right-item と同じ）。
 /// </summary>
 internal static partial class Scenes

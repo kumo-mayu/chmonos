@@ -11,7 +11,7 @@ using System.Windows.Threading;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 並び（札の並び・行の一覧）を、Tab では1回だけ止まる1つの塊にし、中は矢印で移れるようにする（ユーザ判断 2026-10-01）。
+/// 並び（札の並び・行の一覧）を、Tab では1回だけ止まる1つの塊にし、中は矢印で移れるようにする（ユーザ判断）。
 /// 繰り返しの一覧（<see cref="ItemsControl"/>）に <c>controls:ArrowGroup.IsEnabled="True"</c> を付ける。
 ///
 /// 前は札・× ・行のボタンの1つずつに Tab が止まり、対応アバター29体の商品で欄を抜けるのに62回、除外400件の一覧で400回押した。

@@ -9,7 +9,7 @@ namespace Chmonos.App.Services;
 /// <param name="ProjectName">プロジェクト名。窓のタイトルから読めなければ null。</param>
 /// <param name="ProjectPath">
 /// プロジェクトのフォルダ。Hub・VCC の一覧で言い当てられたときだけ入る。名前から場所を引き直すと、
-/// 同じ名前のフォルダが2つあるときに取り違えるので、分かっているならこちらを使う（2026-09-19）
+/// 同じ名前のフォルダが2つあるときに取り違えるので、分かっているならこちらを使う
 /// </param>
 /// <param name="IsAmbiguous">
 /// 同じ名前のプロジェクトが複数開いていて、題からどれの窓か見分けられない。名前で照らして決め打ちしない。
@@ -39,7 +39,7 @@ public static class UnityEditors
     /// **窓を持たない Unity.exe は数えない。**Unity 2021.2 以降は取り込みを並列にするため、
     /// 窓の無い Unity.exe（<c>-batchMode -name AssetImportWorkerN</c>）を裏で起こし、取り込みの後もしばらく残す。
     /// これを数えて「Unityが3つ開いています」と言い、送れなくしていた
-    /// （2026-09-11 実機で確認。本体1＋AssetImportWorker4・5）。
+    /// （実機で確認。本体1＋AssetImportWorker4・5）。
     ///
     /// 窓があって題が読めない（起動中・コンパイル中）エディタは数に入れ、名前を null にする。
     /// 「開いていない」と誤って言う方が害が大きい。
@@ -68,7 +68,7 @@ public static class UnityEditors
                         var title = main != IntPtr.Zero ? TitleOf(main) : process.MainWindowTitle;
 
                         // 題の先頭で切るだけだと、名前に " - " を含むプロジェクト（「cleanTest - コピー」）を
-                        // 同じ頭の別のプロジェクトと取り違えた。一覧の名前と照らして言い当てる（2026-09-19）
+                        // 同じ頭の別のプロジェクトと取り違えた。一覧の名前と照らして言い当てる
                         known ??= UnityProjects.KnownPaths();
                         var found = UnityHandoff.IdentifyProject(
                             title, known, candidate => UnityProjects.IsProjectOpen(candidate, anyEditorRunning: true));
@@ -87,7 +87,7 @@ public static class UnityEditors
 
     /// <summary>
     /// そのエディタのプロジェクトの場所。**窓の題から一覧で言い当てた場所を先に使う**——
-    /// 名前から引き直すと、同じ名前のフォルダが2つあるときに取り違える（2026-09-19）。
+    /// 名前から引き直すと、同じ名前のフォルダが2つあるときに取り違える。
     /// Hub にも VCC にも載っていないプロジェクトは引けない（null）。
     /// </summary>
     /// <remarks>

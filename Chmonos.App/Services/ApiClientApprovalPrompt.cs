@@ -6,7 +6,7 @@ using Chmonos.App.Views;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// 外から使う API の許しを、画面の窓で人に聞く（plan 31）。API の要求のスレッドから来るので、画面のスレッドへ渡す。
+/// 外から使う API の許しを、画面の窓で人に聞く。API の要求のスレッドから来るので、画面のスレッドへ渡す。
 /// 窓は API の側の列が1つずつ頼むので、ここで重ならない。
 /// </summary>
 /// <param name="mainWindow">主の窓（画面のスレッドで呼ぶ。画面を出さない起動でまだ開いていなければ null）。</param>
@@ -14,7 +14,7 @@ internal sealed class ApiClientApprovalPrompt(Func<Window?> mainWindow) : IApiCl
 {
     /// <summary>
     /// 主の窓が見えているときだけ聞く。画面を出さない起動（<c>--headless</c>）で窓が無い・閉じて隠しているときは断る
-    /// （まとめ役の判断 2026-11-11：待たせずに断り、「画面を開いてから求めて」と答える）。
+    /// （待たせずに断り、「画面を開いてから求めて」と答える）。
     /// 通知領域から窓を開いた後は聞ける（起動の引数ではなく今の窓で決める。待たせる形に変えるなら、ここを変える）
     /// </summary>
     public bool CanAsk
@@ -32,7 +32,7 @@ internal sealed class ApiClientApprovalPrompt(Func<Window?> mainWindow) : IApiCl
         }
     }
 
-    /// <summary>項目の宣言が変わった：足す・変わる・消える項目を並べて聞く（plan 44 の②。答え方は許しの窓と同じ）。</summary>
+    /// <summary>項目の宣言が変わった：足す・変わる・消える項目を並べて聞く（答え方は許しの窓と同じ）。</summary>
     public Task<ApiClientDecision> AskMenuAsync(PluginMenuRequestInfo request, CancellationToken cancellationToken)
     {
         if (Application.Current?.Dispatcher is not { } dispatcher || dispatcher.HasShutdownStarted)

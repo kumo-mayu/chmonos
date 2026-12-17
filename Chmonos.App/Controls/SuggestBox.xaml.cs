@@ -57,7 +57,7 @@ public sealed class Suggestion : INotifyPropertyChanged
 
     public Visibility MiddleTrimVisibility => TrimMiddle ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>頭に出す小さな絵を作るもの（U18）。無ければ絵の欄ごと出さない。</summary>
+    /// <summary>頭に出す小さな絵を作るもの。無ければ絵の欄ごと出さない。</summary>
     public Func<string, ImageSource?>? IconFactory { get; init; }
 
     /// <summary>
@@ -81,7 +81,7 @@ public sealed class Suggestion : INotifyPropertyChanged
     public Visibility IconVisibility => IconFactory is null || IsNew ? Visibility.Collapsed : Visibility.Visible;
 
     /// <summary>
-    /// 頭の絵に乗せた時の大きな絵を作るもの（<see cref="SuggestBox.HoverIconSelector"/>。ユーザ判断 2026-11-20・①）。
+    /// 頭の絵に乗せた時の大きな絵を作るもの（<see cref="SuggestBox.HoverIconSelector"/>。ユーザ判断・①）。
     /// 付けた欄の行だけが持つ。無ければ吹き出しを出さない（ほかの欄の行は今までと同じで、何も読まない）
     /// </summary>
     public Func<string, Action, ImageSource?>? HoverIconFactory { get; init; }
@@ -106,7 +106,7 @@ public sealed class Suggestion : INotifyPropertyChanged
     /// <summary>絵の無い候補の頭に出す頭文字（飾り記号を飛ばす。アバターの一覧と同じ）。絵があれば絵の下に隠れる。</summary>
     public string Initial => Chmonos.Core.Services.AvatarText.InitialOf(Display);
 
-    // 候補の行の読み上げ名は、この文字列から作られる。無いと型の名前（…Controls.Suggestion）が読まれていた（点検 2026-09-23）
+    // 候補の行の読み上げ名は、この文字列から作られる。無いと型の名前（…Controls.Suggestion）が読まれていた
     public override string ToString() => IsNew ? $"{Display}（新規）" : Display;
 }
 
@@ -131,7 +131,7 @@ public partial class SuggestBox : UserControl
             new PropertyMetadata(string.Empty, OnPlaceholderChanged));
 
     /// <summary>
-    /// 打てる長さの上限（ユーザ判断 2026-09-20・I13）。名前の類は 60 文字。
+    /// 打てる長さの上限（ユーザ判断）。名前の類は 60 文字。
     /// 0 なら上限なし（`TextBox.MaxLength` と同じ決まり）。
     /// </summary>
     public static readonly DependencyProperty MaxLengthProperty =
@@ -148,7 +148,7 @@ public partial class SuggestBox : UserControl
         DependencyProperty.Register(nameof(CommitCommand), typeof(ICommand), typeof(SuggestBox),
             new PropertyMetadata(null));
 
-    /// <summary>候補の語から、頭に出す小さな絵を作る（U18・アバターの候補）。無ければ絵は出さない。</summary>
+    /// <summary>候補の語から、頭に出す小さな絵を作る（アバターの候補）。無ければ絵は出さない。</summary>
     public static readonly DependencyProperty IconSelectorProperty =
         DependencyProperty.Register(nameof(IconSelector), typeof(Func<string, ImageSource?>), typeof(SuggestBox),
             new PropertyMetadata(null));
@@ -160,7 +160,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 候補の頭の絵に乗せた時の大きな絵（ユーザ判断 2026-11-20・①「アバターの管理の画面の絵は全部、乗せると大きな絵を出す」）。
+    /// 候補の頭の絵に乗せた時の大きな絵（ユーザ判断・①「アバターの管理の画面の絵は全部、乗せると大きな絵を出す」）。
     /// 候補の語と「読み終えた時の知らせ」から、手元にあれば絵、無ければ null を返して裏で読む（<c>ThumbnailLoader.PeekForCard</c>）。
     /// 絵を出す候補の欄には全部付ける（同日「候補の欄の絵：アバターの管理の外の欄にも」）。付けない欄（絵の無い欄）の動きと重さは変えない。
     /// 吹き出しの形はアプリ全体の資源（App.xaml）の <c>HoverImageTip</c>（画面ごとの取り込みの無い窓にも届く）
@@ -176,7 +176,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 打った語で候補を当てる決まりを、欄ごとに差し替える（検索の条件「改変」：商品ページの「改変に追加」の窓と同じ探し方。ユーザ判断 2026-10-06）。
+    /// 打った語で候補を当てる決まりを、欄ごとに差し替える（検索の条件「改変」：商品ページの「改変に追加」の窓と同じ探し方。ユーザ判断）。
     /// 候補の文字と打った語 → 当たれば札、外れれば null。無ければ今までどおり、名前か <see cref="SuggestInfo.Hints"/> に打った語が入っている物
     /// </summary>
     public static readonly DependencyProperty MatcherProperty =
@@ -191,7 +191,7 @@ public partial class SuggestBox : UserControl
     /// <summary>
     /// 入らない候補の**間**を「…」にし、頭と末尾を残すか（既定は末尾を切る）。パスの候補（ファイルの場所・Unityプロジェクト）は
     /// 末尾の名前がいちばん要るので、長いパスを1行に出す決まり（`docs/spec/ui-rules.md`・<see cref="PathLine"/>）に揃える。
-    /// 省いた行は吹き出しで全文を出す（メモ83・メモ84：長いと見えなかった）
+    /// 省いた行は吹き出しで全文を出す（長いと見えなかった）
     /// </summary>
     public static readonly DependencyProperty TrimMiddleProperty =
         DependencyProperty.Register(nameof(TrimMiddle), typeof(bool), typeof(SuggestBox), new PropertyMetadata(false));
@@ -203,7 +203,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 先頭から数えてこの件数までの候補を「先に出す群」とし、残りとの間に区切り線を引く（持っているアバター → ほかのアバター。メモ32-②）。
+    /// 先頭から数えてこの件数までの候補を「先に出す群」とし、残りとの間に区切り線を引く（持っているアバター → ほかのアバター）。
     /// 0 以下なら群は分けない。絞り込んでも群の順は崩さず、各群の中で前方一致を先に並べる
     /// </summary>
     public static readonly DependencyProperty PrimaryCountProperty =
@@ -216,7 +216,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 候補の語から、群と「名前以外で当たる語」を引く（アバターの候補。メモ48・メモ58）。
+    /// 候補の語から、群と「名前以外で当たる語」を引く（アバターの候補）。
     /// 引けない語は群を分けない（<see cref="PrimaryCount"/> があればそちら）。
     /// </summary>
     public static readonly DependencyProperty InfoSelectorProperty =
@@ -245,7 +245,7 @@ public partial class SuggestBox : UserControl
 
     /// <summary>
     /// 渡した並び（<see cref="Source"/>）の順を保つ。群の中で前方一致・名前の順に並べ直さず、<see cref="Matcher"/> は空の欄でも当てる
-    /// （URL の候補：始まりは件数の順、URL は最近の順。ユーザ判断 2026-12-05）。既定は並べ直す
+    /// （URL の候補：始まりは件数の順、URL は最近の順。ユーザ判断）。既定は並べ直す
     /// </summary>
     public static readonly DependencyProperty KeepsOrderProperty =
         DependencyProperty.Register(nameof(KeepsOrder), typeof(bool), typeof(SuggestBox), new PropertyMetadata(false));
@@ -282,13 +282,13 @@ public partial class SuggestBox : UserControl
 
     /// <summary>
     /// 候補の窓の最小の幅（0 なら欄と同じ幅）。検索の条件の URL の欄は幅が約 180 しか無く、見分けに要る URL の中ほどが「…」で省かれて選べなかった
-    /// （ユーザ判断 2026-12-05「1はb」）。窓は欄の左の端から右へ広がる
+    /// （ユーザ判断「1はb」）。窓は欄の左の端から右へ広がる
     /// </summary>
     public static readonly DependencyProperty PopupMinWidthProperty =
         DependencyProperty.Register(nameof(PopupMinWidth), typeof(double), typeof(SuggestBox), new PropertyMetadata(0.0));
 
     /// <summary>
-    /// 入力の欄の高さ（既定 30）。検索の条件の欄は 26 の TextBox が並ぶので、同じ所に置く候補付きの欄だけ揃える（ユーザ判断 2026-12-05「一応揃えましょう」）
+    /// 入力の欄の高さ（既定 30）。検索の条件の欄は 26 の TextBox が並ぶので、同じ所に置く候補付きの欄だけ揃える（ユーザ判断「一応揃えましょう」）
     /// </summary>
     public static readonly DependencyProperty InputHeightProperty =
         DependencyProperty.Register(nameof(InputHeight), typeof(double), typeof(SuggestBox), new PropertyMetadata(30.0));
@@ -308,7 +308,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 確定した語を欄に残す（ユーザ指摘 2026-09-19：新しい改変のアバターを選んだのに欄が空に戻り、
+    /// 確定した語を欄に残す（ユーザ指摘：新しい改変のアバターを選んだのに欄が空に戻り、
     /// 下に「アバター：」と出るだけで、何を選んだのか分かりにくかった）。
     /// 既定は消す——タグのように1件ずつ積む欄では、続けて次の語を打つため
     /// </summary>
@@ -359,7 +359,7 @@ public partial class SuggestBox : UserControl
 
     /// <summary>
     /// 欄の枠と地を消し、外側の枠に溶け込ませる。丸い枠の中に置くと、
-    /// 既定の四角い枠だけが浮いて見えた（ユーザ指摘 2026-09-18：タグの管理の小分類を足す欄）
+    /// 既定の四角い枠だけが浮いて見えた（ユーザ指摘：タグの管理の小分類を足す欄）
     /// </summary>
     public static readonly DependencyProperty IsFramelessProperty =
         DependencyProperty.Register(nameof(IsFrameless), typeof(bool), typeof(SuggestBox),
@@ -431,7 +431,7 @@ public partial class SuggestBox : UserControl
 
     /// <summary>
     /// 候補を開かずに入力欄へフォーカスだけ置く。窓を開いた直後に打てるよう欄に止まるが、
-    /// 候補の一覧は打つまで出さない（出ていると、開いた直後の Enter が先頭の候補を決めてしまう。open.md 161）。
+    /// 候補の一覧は打つまで出さない（出ていると、開いた直後の Enter が先頭の候補を決めてしまう）。
     /// 窓が手前になる前に呼ばれるとフォーカスは後から入るので、印は「次にフォーカスが入るまで」残し、
     /// 入った時か外れた時に外す（時間では外さない）
     /// </summary>
@@ -444,7 +444,7 @@ public partial class SuggestBox : UserControl
     /// <summary>
     /// 候補の元が差し替わったとき、閉じている窓は開かない（開くのは人が欄を触ったときだけ）。
     /// 選んで足すたびに候補の元が作り直される欄（素体の詳細のアバターを足す欄）で、足した後の読み直しが
-    /// フォーカスの残った欄の窓を開き直し、欄の位置が決まる前の窓が画面の左上に残った（メモ73-①）。
+    /// フォーカスの残った欄の窓を開き直し、欄の位置が決まる前の窓が画面の左上に残った。
     /// 開いている窓は、並びだけ引き直す
     /// </summary>
     private static void OnSourceChanged(DependencyObject element, DependencyPropertyChangedEventArgs args)
@@ -464,7 +464,7 @@ public partial class SuggestBox : UserControl
     }
 
     /// <summary>
-    /// 読み上げ・自動操作が見る入力欄の名前（点検 2026-09-23：中の TextBox が名前を持たず、何の欄か読み上げられなかった）。
+    /// 読み上げ・自動操作が見る入力欄の名前（中の TextBox が名前を持たず、何の欄か読み上げられなかった）。
     /// 置き場所で <c>AutomationProperties.Name</c> をこの部品に付ければそれを、無ければ薄い字の案内を中の欄へ渡す。
     /// 部品そのものに付けた名前は中の欄まで届かないので、ここで写す
     /// </summary>
@@ -539,7 +539,7 @@ public partial class SuggestBox : UserControl
     ///
     /// 決めた後はフォーカスを欄に残す（続けて足せるように）ので、次の1件を足そうと同じ欄を押しても
     /// GotKeyboardFocus は来ない。検索のユーザータグで、2つ目の大分類・小分類を足すときだけ候補が出なかった
-    /// （ユーザ指摘 2026-09-29）。押し直しは人が候補を見たい合図なので開く。
+    /// （ユーザ指摘）。押し直しは人が候補を見たい合図なので開く。
     /// 文字を選んでいる（ドラッグで範囲を取った）ときは、選ぶ操作の邪魔をしないよう開かない。
     ///
     /// 離す直前（Preview）にその場で開く。まだ TextBox がマウスを掴んでいるので、候補の窓はマウスを掴まない。
@@ -679,7 +679,7 @@ public partial class SuggestBox : UserControl
                 break;
 
             case Key.Enter:
-                // 候補が出ていないとき（＝もう決めた後）は、食べずに窓の既定のボタンへ抜けさせる（D2）。
+                // 候補が出ていないとき（＝もう決めた後）は、食べずに窓の既定のボタンへ抜けさせる。
                 // 常に食べていたので、打ち終えて Enter を何度押しても窓が決まらなかった。
                 // 決める動き自体は変えない——候補に無い語をそのまま使う欄があるため
                 e.Handled = DropDown.IsOpen;

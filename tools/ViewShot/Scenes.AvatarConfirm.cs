@@ -8,7 +8,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 対応アバターの「確認済みにする」（ユーザ判断 2026-10-06・メモ83）と、カード・リストの商品名の頭の「R-18」（メモ82）。
+/// 対応アバターの「確認済みにする」（ユーザ判断）と、カード・リストの商品名の頭の「R-18」。
 /// 確認待ちの札の ✓ は乗せたとき・フォーカスがあるときだけ出るので、札にフォーカスを置いた場面も撮る。
 /// </summary>
 internal static partial class Scenes

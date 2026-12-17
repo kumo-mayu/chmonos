@@ -8,7 +8,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// アバターの管理（2026-10-02 のメモ9 の直しで足した）。リストとカードの切り替え・右の欄・共通素体の一覧。
+/// アバターの管理。リストとカードの切り替え・右の欄・共通素体の一覧。
 /// </summary>
 internal static partial class Scenes
 {
@@ -16,7 +16,7 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> AvatarScenes =>
     [
-        // メモ9-①「リストにしてもカードが混ざる」の確かめ。カードで並べて流した後にリストへ切り替え、一覧を端から端まで流しながら、
+        // 「リストにしてもカードが混ざる」の確かめ。カードで並べて流した後にリストへ切り替え、一覧を端から端まで流しながら、
         // 作られた行のどれかにカードが出ていないかを数える。混ざっていたら場面ごと落とす（絵を見なくても分かるように）
         new Scene("avatars-list", "アバターの管理：カードで流した後にリストへ切り替え、端まで流した所（カードが混ざらない）", async context =>
         {
@@ -68,7 +68,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 持っているアバターと持っていないアバターのカードが、左の一覧で同じ横の位置に並ぶ（メモ69）
+        // 持っているアバターと持っていないアバターのカードが、左の一覧で同じ横の位置に並ぶ
         new Scene("avatars-cards-unowned", "アバターの管理：カードで、持っているアバターと持っていないアバター（名前だけ）のカードの横の位置が同じ", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
@@ -78,7 +78,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 探す欄の語が名前でなく正式名で当たった行にだけ、何で当たったかの札が出る（2026-10-05 判断⑤）
+        // 探す欄の語が名前でなく正式名で当たった行にだけ、何で当たったかの札が出る
         new Scene("avatars-match-note", "アバターの管理：探す欄に「作り物のアバター」と入れた一覧（名前を付けた行だけ、正式名で当たった札が出る）", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
@@ -88,7 +88,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 右の欄の ID（押すとコピー。メモ9-②）と「BOOTHの名前に戻す」（メモ9-③）
+        // 右の欄の ID（押すとコピー）と「BOOTHの名前に戻す」
         new Scene("avatars-detail", "アバターの管理：名前を付けた持っているアバターを選んだ右の欄の「詳細・判定」（見出しの BOOTHの名前に戻す・ID）", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
@@ -100,7 +100,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 欄の下の知らせ（2026-10-04 担当NA）。出る前と出た後を撮って diff し、下の物が動かないことを見る
+        // 欄の下の知らせ。出る前と出た後を撮って diff し、下の物が動かないことを見る
         new Scene("avatars-notice-off", "アバターの管理：欄の下の知らせが出ていない右の欄の「詳細・判定」（呼び方を開いてある）", context => AvatarNoticeAsync(context, show: false, AvatarsViewModel.JudgeTab)),
         new Scene("avatars-notice-on", "アバターの管理：欄の下の知らせが出た右の欄の「詳細・判定」（見出しの名前・所有、ID・呼び方・扱い）", context => AvatarNoticeAsync(context, show: true, AvatarsViewModel.JudgeTab)),
         new Scene("avatars-notice-on-overview", "アバターの管理：欄の下の知らせが出た右の欄の「概要・改変」（見出しの名前・所有、素体・改変・メモ）", context => AvatarNoticeAsync(context, show: true, AvatarsViewModel.OverviewTab)),
@@ -116,7 +116,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        // 共通素体の一覧（足す欄・行の右クリック）と右の欄。既定の素体（名前だけの種）は絵を持たない（メモ3-①）
+        // 共通素体の一覧（足す欄・行の右クリック）と右の欄。既定の素体（名前だけの種）は絵を持たない
         new Scene("avatars-bases", "アバターの管理：共通素体の一覧と、選んだ素体の右の欄", async context =>
         {
             var (avatars, root) = await OpenAvatarsAsync(context);
@@ -124,7 +124,7 @@ internal static partial class Scenes
             avatars.SelectedBase = avatars.Bases.First();
             await context.SettleAsync();
 
-            // 行の右クリック（メモ9-⑦）：「削除」だけがあり、その行の削除（右の欄の「削除」と同じ確認の窓）につながる
+            // 行の右クリック：「削除」だけがあり、その行の削除（右の欄の「削除」と同じ確認の窓）につながる
             var list = Look.All<ListBox>(root).First(box => ReferenceEquals(box.ItemsSource, avatars.ShownBases));
             var container = Look.All<ListBoxItem>(list).First(item => ReferenceEquals(item.DataContext, avatars.Bases[1]));
             var shown = await MenuItemsAsync(context, container);
@@ -243,7 +243,7 @@ internal static partial class Scenes
 
         var main = await context.StartAsync();
         // 検索が商品を読み終えるのを待たずに開く（起動直後に開くのと同じ）。前は行を作る時点で商品を引けず、
-        // 持っているアバターまで名前だけの札になって、回すたびに絵が変わった（2026-10-02 にこの台で見つけた）。
+        // 持っているアバターまで名前だけの札になって、回すたびに絵が変わった。
         // 今は検索が読み終えたら行が商品を引き直すので、待たなくても同じ絵になる
         main.ShowAvatarsCommand.Execute(null);
         var root = context.MainWindow();
@@ -287,7 +287,7 @@ internal static partial class Scenes
             viewer.ScrollToVerticalOffset(offset);
 
             // 数えるのは行の部品の型で、絵ではない。行は並べ直し（描画の前）で作られるので、絵が出揃うまで待たない
-            // （1歩ごとに 0.4 秒待って、この場面だけで 70 秒かかっていた。2026-10-05）
+            // （1歩ごとに 0.4 秒待って、この場面だけで 70 秒かかっていた）
             await context.SettleAsync(StepQuiet);
 
             foreach (var row in Look.All<ListBoxItem>(list).Where(row => row.IsVisible))
@@ -326,7 +326,7 @@ internal static partial class Scenes
     }
 
     /// <summary>
-    /// アバターの行の右クリック（メモ9-④・メモ20-①）：持っているアバターでは「お気に入りに追加」を押すと星が付く。
+    /// アバターの行の右クリック：持っているアバターでは「お気に入りに追加」を押すと星が付く。
     /// 名前が挙がっただけのアバター（商品が無い）では、同じ項目を出したまま押せず、吹き出しで理由を言う。どちらも「選ぶ」は押せない（1つだけ選ぶ一覧）
     /// </summary>
     private static async Task CheckRowMenuAsync(SceneContext context, FrameworkElement root, AvatarsViewModel avatars)
@@ -335,7 +335,7 @@ internal static partial class Scenes
         var owned = avatars.Rows.First(row => row.ItemId == OwnedAvatarId);
         var ownedRow = Look.All<ListBoxItem>(list).First(item => ReferenceEquals(item.DataContext, owned));
         var headers = (await MenuItemsAsync(context, ownedRow)).Select(item => item.Header?.ToString() ?? string.Empty).ToList();
-        // 右クリックの決まり（ユーザ判断 2026-12-11）：画面の作りで有り得ない項目は出さない。アバターの一覧は選ぶ箱を持たないので「選ぶ」は出ない
+        // 右クリックの決まり（ユーザ判断）：画面の作りで有り得ない項目は出さない。アバターの一覧は選ぶ箱を持たないので「選ぶ」は出ない
         if (!headers.Contains("お気に入りに追加") || headers.Contains("選ぶ"))
         {
             throw new InvalidOperationException($"持っているアバターの行の右クリック：{string.Join("、", headers)}");

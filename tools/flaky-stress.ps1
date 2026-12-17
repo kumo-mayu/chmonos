@@ -1,4 +1,4 @@
-# 時々しか落ちない試験を、負荷を掛けて落ちるまで繰り返す（2026-11-13 に、揺れる試験2件の原因を追うために作った）
+# 時々しか落ちない試験を、負荷を掛けて落ちるまで繰り返す（揺れる試験2件の原因を追うために作った）
 #
 # 使い方:
 #   pwsh -File tools/flaky-stress.ps1 -Project Chmonos.Core.Tests -Filter "FullyQualifiedName~JsonStoreTests" -Label f2 [-Rounds 50] [-Burn 16] [-Parallel 8] [-KeepGoing] [-Repo <リポジトリ>] [-Out <置き場>]
@@ -10,7 +10,7 @@
 #   -Repo     … 走らせる所（既定はこのリポジトリ。直す前の版は git worktree で別に組んで渡す）
 #   -Out      … 記録の置き場（既定 %TEMP%\chmonos-flaky）。<Label>.log に回ごとの結果、落ちた回の出力は <Label>-fail-<回>-<本>.txt
 #
-# 例（2026-11-13）：直す前の版の Unity の確かめの試験は -Burn 16 -Parallel 4 で1回目に落ち、直した後は 40 回通った。
+# 例：直す前の版の Unity の確かめの試験は -Burn 16 -Parallel 4 で1回目に落ち、直した後は 40 回通った。
 # 置き換えの試験は JsonStoreTests の一式を -Parallel 8 で 25 回目に落とせた（1件だけでは 100 回落ちなかった）。
 # 長く回す前に、見立てを直接ためす小さな実験を書く方が早いことが多い（docs/dev/app-tests.md「時々落ちる試験を追う」）。
 #

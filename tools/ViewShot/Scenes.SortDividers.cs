@@ -4,7 +4,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 検索の並べ替えの区切りの札（ユーザ判断 2026-10-01：図書館やビデオショップの分類の札）。
+/// 検索の並べ替えの区切りの札（ユーザ判断：図書館やビデオショップの分類の札）。
 /// カテゴリ順・ショップ順・入手日順（年月）で、まとまりの最初の商品の前に、カードと同じ升（リストでは同じ高さの行）で札が入る。
 /// 幅を変えて（--width 900,1280）札が段のどこに来ても崩れないかを見る
 /// </summary>
@@ -18,10 +18,10 @@ internal static partial class Scenes
         SortScene("search-sort-shop-list", "検索：ショップ順のリスト（札は列をまたぐ1行）", SortKind.Shop, list: true),
         // 比べる相手：札を出さない並べ替え（名前順）のリスト。札の行が列の幅や横の流しを変えていないかを見る
         SortScene("search-sort-name-list", "検索：名前順のリスト（札なし。札の入ったリストと比べる）", SortKind.Name, list: true),
-        // メモ16-④：ショップの札のアイコンが、カードの大きさのスライダーの両端でも収まるか
+        // ショップの札のアイコンが、カードの大きさのスライダーの両端でも収まるか
         SortScene("search-sort-shop-small", "検索：ショップ順のカード、カードの大きさが最小（160）", SortKind.Shop, list: false, cardWidth: Chmonos.App.Services.CardMetrics.MinWidth),
         SortScene("search-sort-shop-large", "検索：ショップ順のカード、カードの大きさが最大（360）", SortKind.Shop, list: false, cardWidth: Chmonos.App.Services.CardMetrics.MaxWidth),
-        // メモ16-①：Tab で入った先（先頭のカード）の印が、一覧の端で切れずに見えるか
+        // Tab で入った先（先頭のカード）の印が、一覧の端で切れずに見えるか
         SortScene("search-sort-shop-focus", "検索：ショップ順のカード、Tab で入った先（先頭のカード）にフォーカスの枠を足す", SortKind.Shop, list: false, markFocus: true),
         SortScene("search-sort-name-focus", "検索：名前順のカード（札なし）、Tab で入った先にフォーカスの枠を足す", SortKind.Name, list: false, markFocus: true),
         AcquiredScene("search-sort-acquired", "検索：入手日順のカード（年月の札・年の違う同じ月・入手日なしの札）", list: false),
@@ -76,7 +76,7 @@ internal static partial class Scenes
             };
         });
 
-        // ショップの札のアイコン（メモ2-⑤）：作り物ショップにだけ置き、ほかのショップの札は何も出さない形を並べて見る
+        // ショップの札のアイコン：作り物ショップにだけ置き、ほかのショップの札は何も出さない形を並べて見る
         if (kind == SortKind.Shop)
         {
             var icon = context.Seed.Paths.ShopIconFile(FakeShopSubdomain, "https://example.invalid/shop-icon.png");

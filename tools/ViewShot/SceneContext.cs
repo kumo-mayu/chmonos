@@ -43,7 +43,7 @@ internal sealed class SceneContext
 
     /// <summary>
     /// 組み立て済みの写し（<c>SandboxGen showcase</c>）の中身を、場面の保存先へ写す。<see cref="StartAsync"/> の前に呼ぶ。
-    /// BOOTH のページ用の画面を、確かめ用の作り物（縞の絵）ではなく見せるための作り物で描くため（2026-10-07）。
+    /// BOOTH のページ用の画面を、確かめ用の作り物（縞の絵）ではなく見せるための作り物で描くため。
     /// 写しの錠と記録は写さない（場面の保存先はこの台の作業用で、写しのアプリが開いていても描ける）
     /// </summary>
     public void CopyStoreFrom(string source)
@@ -108,7 +108,7 @@ internal sealed class SceneContext
         _services = new AppServiceContainer();
         AppTheme.Initialize(_services);
         // ナビの件数の数え直しは、続けて頼まれると 1 秒（CountsInterval）にまとめて遅れて読む。描く側はその遅れで絵が変わるのを
-        // 待てない（通知の画面でナビの数が 2 → 1 に変わったのが、止まって見えた約 0.45 秒後だった。2026-10-06）ので、まとめずその場で読ませる。試験（TestApp）と同じ
+        // 待てない（通知の画面でナビの数が 2 → 1 に変わったのが、止まって見えた約 0.45 秒後だった）ので、まとめずその場で読ませる。試験（TestApp）と同じ
         _main = new MainViewModel(_services) { CountsInterval = TimeSpan.Zero };
         Timing.Add("start", lap.ElapsedMilliseconds);
         return _main;

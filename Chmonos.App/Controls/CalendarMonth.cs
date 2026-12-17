@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 吹き出し（<see cref="Popup"/>）の中のカレンダーを、**開くたびに選んである日の月で見せる**（ユーザ判断 2026-10-06・メモ82・84）。
+/// 吹き出し（<see cref="Popup"/>）の中のカレンダーを、**開くたびに選んである日の月で見せる**（ユーザ判断・84）。
 ///
 /// WPF の <see cref="Calendar"/> は、選んだ日（<see cref="Calendar.SelectedDate"/>）を外から入れても見せる月（<see cref="Calendar.DisplayDate"/>）を動かさない。
 /// 見せる月は作られた日（今日）のままなので、入力欄が「2024-06-01」でもカレンダーは今月で開き、そこまで何十回も送ることになっていた。

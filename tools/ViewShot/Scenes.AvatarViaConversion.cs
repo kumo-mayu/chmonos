@@ -132,7 +132,7 @@ internal static partial class Scenes
             }, images: 1);
         }
 
-        // プロファイルの多い商品（ユーザ判断 2026-11-20・③「大量のプロファイルを含む商品」）。3つに1つずつ、確認済み・確認待ち・未設定
+        // プロファイルの多い商品（ユーザ判断・③「大量のプロファイルを含む商品」）。3つに1つずつ、確認済み・確認待ち・未設定
         var manySlugs = Enumerable.Range(0, manyProfiles).Select(index => $"fakemany{index:D3}").ToArray();
         await ProfileAsync("9900221", "作り物のプロファイル（まとめ）", 'D', manyProfiles > 0 ? manySlugs : ["fakeaoi", "fakebase", "fakemomo"], new ConversionSetting
         {
@@ -204,7 +204,7 @@ internal static partial class Scenes
     }
 
     /// <summary>
-    /// プロファイルの多い商品の右の欄の重さを測って出す（ユーザ判断 2026-11-20・③）。開く（選んでから配置が済むまで）・作った行の数・
+    /// プロファイルの多い商品の右の欄の重さを測って出す（ユーザ判断・③）。開く（選んでから配置が済むまで）・作った行の数・
     /// 流す（右の欄を端まで 120px ずつ送り、1歩ごとの配置）・1つ確認済みにした後（書いて読み直し、配置が済むまで）。
     /// 窓を出さずに描く台なので、画面に出す手間（合成）は入らない。前後の版で同じ場面を回して比べる
     /// </summary>

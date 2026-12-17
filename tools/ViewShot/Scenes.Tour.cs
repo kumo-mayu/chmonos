@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 namespace ViewShot;
 
 /// <summary>
-/// 通しで見る場面（2026-11-14・v1.3.0 を配る前にユーザが全部の画面を見るため。<c>ViewShot tour</c> で撮る）。
+/// 通しで見る場面（v1.3.0 を配る前にユーザが全部の画面を見るため。<c>ViewShot tour</c> で撮る）。
 ///
 /// ほかの場面は「1つの状態を、見たい所で切り出して」描く。こちらは**窓の中身を切らずに、使う人の量のデータで**描き、
 /// 窓の大きさ（幅と高さの組）・明暗・データの量（空・少ない・多い）・流した位置を替えて並べる。
@@ -267,7 +267,7 @@ internal static partial class Scenes
         var shop = items.Where(item => item.Booth.Shop?.Subdomain is not null)
             .GroupBy(item => item.Booth.Shop!.Subdomain!).MaxBy(group => group.Count())!;
         Console.WriteLine($"  ショップの商品 {shop.Count()} 件");
-        // 台は通信を止めてあるので、バナーが手元に無いと「確認しています」と再試行の帯のまま撮れる（2026-11-14 の通しで出た）。
+        // 台は通信を止めてあるので、バナーが手元に無いと「確認しています」と再試行の帯のまま撮れる。
         // 使う人の多くは一度開いてバナーを持っている姿なので、作り物のバナーを置いてから開く
         var banner = context.Seed.Paths.ShopBannerFile(shop.Key);
         Fake.Image(Path.GetDirectoryName(banner)!, Path.GetFileName(banner), seed: "banner", width: 960, height: 320);

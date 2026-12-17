@@ -4,7 +4,7 @@ namespace Chmonos.App.Services;
 
 /// <summary>
 /// アプリの版（<c>Directory.Build.props</c> の <c>Version</c>）。
-/// 画面のどこにも版が無く、不具合を知らせてもらうときにどの版かを聞けなかった（ユーザ判断 2026-10-07：設定の「このアプリについて」に出す）。
+/// 画面のどこにも版が無く、不具合を知らせてもらうときにどの版かを聞けなかった（ユーザ判断：設定の「このアプリについて」に出す）。
 /// </summary>
 internal static class AppVersion
 {

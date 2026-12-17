@@ -12,8 +12,8 @@ namespace Chmonos.App.Controls;
 ///
 /// WPF には仮想化する WrapPanel が無いので、幅から列数を決めてカードを段に切り、段を ListBox の行にしている。
 /// ListBox の窓口は行を「一覧の項目」として出し、名前は行の ToString()——段の型の名前が読まれていた
-/// （「…ViewModels.CardRow、入れ物、（商品名）」。2026-09-30 に、見えない窓に載せて木を書き出して確かめた）。
-/// 段は選べず、止まれず、幅を変えれば中身が入れ替わる。人にも道具にも意味が無いので、木に出さない（ユーザ判断 2026-09-30）。
+/// （「…ViewModels.CardRow、入れ物、（商品名）」。見えない窓に載せて木を書き出して確かめた）。
+/// 段は選べず、止まれず、幅を変えれば中身が入れ替わる。人にも道具にも意味が無いので、木に出さない（ユーザ判断）。
 ///
 /// 行の窓口（ListBoxItem）は ListBox の窓口が作る物で、部品の側からは差し替えられない。一覧の窓口ごと替え、
 /// 今作られている段の中を画面の木で下りて、窓口を持つ部品（カード）を集める。
@@ -29,14 +29,14 @@ public sealed class CardRowsListBox : ListBox
         // ListBox の見た目を継いだ、カードの一覧の共通の設定（同じ所の CardRowsListBoxStyle）を名指しで引く
         SetResourceReference(StyleProperty, "CardRowsListBoxStyle");
 
-        // カードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る（ユーザ判断 2026-10-01）。
+        // カードの一覧は Tab で1回だけ入り、中は矢印でカードからカードへ移る（ユーザ判断）。
         // 前は1枚ずつ Tab で止まり、検索の結果を抜けて下の「絞り込みを折りたたむ」へ行くのに、見えているカードの数だけ押した。
         // ListBox の既定（Once）は中を丸ごと1つにする WPF の仕組みで、並び（ArrowGroup）の「止まる物を1つにする」とは別。
         // 並びに任せるので Continue にする（Once のままだと、並びが選んだ止まり先ではなく、一覧が覚えた物へ入る）
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Continue);
         ArrowGroup.SetIsEnabled(this, true);
 
-        // マウスで押したカードは、一部だけ見えていても流さない（2026-10-02 のメモ7）。矢印で移ったときは流す。
+        // マウスで押したカードは、一部だけ見えていても流さない。矢印で移ったときは流す。
         // カードを並べる一覧はどれもこの部品なので、画面ごとに書かずにここで付ける
         NoScrollOnClick.SetIsEnabled(this, true);
     }

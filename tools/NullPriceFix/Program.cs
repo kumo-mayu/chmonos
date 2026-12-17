@@ -3,7 +3,7 @@ using System.Text;
 using Chmonos.Core.Storage;
 using NullPriceFix;
 
-// 購入記録の額の空欄を 0 に書き換える（ユーザ指示 2026-10-06）。
+// 購入記録の額の空欄を 0 に書き換える（ユーザ指示）。
 //
 // 使い方：
 //   NullPriceFix                 … 保存先を決めて、額の空いた購入記録を数えるだけ（何も書かない）
@@ -76,7 +76,7 @@ if (running.Count > 0)
     return Fail("Chmonos が開いています。閉じてから、もう一度走らせてください。");
 }
 
-// **アプリと同じ多重起動の錠を、読む前から終わるまで握る**（外部の点検 2026-10-06）。
+// **アプリと同じ多重起動の錠を、読む前から終わるまで握る**。
 // プロセスの一覧を1回見るだけでは、確かめの入力を待つ間にアプリを開かれると、道具が古い記録で
 // アプリの入力を上書きした。握っている間は、アプリの側が「もう開いている」として起動をやめる
 using var storeLock = SingleInstanceLock.TryAcquire(new AppPaths(root));

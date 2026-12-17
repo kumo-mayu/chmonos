@@ -51,7 +51,7 @@ public static class SelectableText
 
     /// <summary>
     /// URL をリンクにしないか。リンクになるのは本文（説明文・メモ）だけ。名前やパスの中の URL までリンクにすると、
-    /// 選ぶつもりの字や、押してアプリ内を開く字の中に、ブラウザを開く所が混ざる（点検 2026-11-01）。
+    /// 選ぶつもりの字や、押してアプリ内を開く字の中に、ブラウザを開く所が混ざる。
     /// </summary>
     public static readonly DependencyProperty PlainTextProperty =
         DependencyProperty.RegisterAttached("PlainText", typeof(bool), typeof(SelectableText), new PropertyMetadata(false, OnTextChanged));
@@ -95,7 +95,7 @@ public static class SelectableText
     public static void SetMenuHost(DependencyObject element, ITextMenuHost? value) => element.SetValue(MenuHostProperty, value);
 
     /// <summary>
-    /// 帯を付ける行（<see cref="ILineMarks"/>）。商品ページで、BOOTH の更新で足された行と消えた行を本文の上で示す（メモ13-②・メモ17）。
+    /// 帯を付ける行（<see cref="ILineMarks"/>）。商品ページで、BOOTH の更新で足された行と消えた行を本文の上で示す。
     /// 無ければ今までと同じ1つの段落で組む
     /// </summary>
     public static readonly DependencyProperty MarkedLinesProperty =
@@ -261,7 +261,7 @@ public static class SelectableText
         var next = 0;
         for (var index = 0; index <= lines.Length; index++)
         {
-            // 消えた行は元の位置（その行の前）へ差し込む（メモ17）
+            // 消えた行は元の位置（その行の前）へ差し込む
             while (next < removed.Count && removed[next].Before <= index)
             {
                 Append(removed[next++].Text, LineKind.Removed);
@@ -278,7 +278,7 @@ public static class SelectableText
 
     /// <summary>
     /// 足された行・消えた行の段落に帯（地と左の線）を付ける。色は商品ページの印と同じ系統（足した＝緑・消えた＝赤）で、
-    /// 地は帯の専用の薄い色（帯が多い商品で色が強すぎないように。メモ17）。明暗で差し替わるよう鍵で指す。
+    /// 地は帯の専用の薄い色（帯が多い商品で色が強すぎないように）。明暗で差し替わるよう鍵で指す。
     /// 色だけに頼らないよう、乗せると何の帯かを言う
     /// </summary>
     private static void Mark(Paragraph paragraph, LineKind kind)
@@ -333,7 +333,7 @@ public static class SelectableText
     {
         var link = new Hyperlink(new Run(url)) { NavigateUri = uri };
 
-        // 中クリックはいつもブラウザで開く（ユーザ指摘 2026-11-18・open.md 136）。ライブラリにある商品のリンクも、
+        // 中クリックはいつもブラウザで開く（ユーザ指摘）。ライブラリにある商品のリンクも、
         // 左クリックはアプリの商品ページ、中クリックは外へ出る。カードの中クリック（BOOTH を開く）と同じ「外へ」の近道
         link.MouseDown += OpenInBrowserOnMiddle;
 
@@ -355,7 +355,7 @@ public static class SelectableText
         }
 
         // 鍵を局所に当てる。App.xaml の Hyperlink の型のスタイルは、コードで組んだこの文書のリンクには届かず、
-        // Windows の既定の #0066cc（暗い面で 2.9:1）で出ていた（2026-11-12）
+        // Windows の既定の #0066cc（暗い面で 2.9:1）で出ていた
         link.SetResourceReference(TextElement.ForegroundProperty, "Link");
         link.ToolTip = url;
         link.RequestNavigate += OpenInBrowser;

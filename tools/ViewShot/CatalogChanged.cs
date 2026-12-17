@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 namespace ViewShot;
 
 /// <summary>
-/// 網羅の撮影で、触ったファイルに関わる場面だけを選ぶ（<c>catalog --changed</c>。2026-10-05）。
+/// 網羅の撮影で、触ったファイルに関わる場面だけを選ぶ（<c>catalog --changed</c>）。
 ///
 /// 全部を撮ると数分かかる。画面を1つ直しただけなら、その画面の場面を撮り直し、残りは前の回の画像を写せば足りる（<c>--from</c>）。
 /// 選び方は「ファイル名の語 → 画面のフォルダ」の表で決める。XAML と ViewModel は画面の名前をファイル名に持っている

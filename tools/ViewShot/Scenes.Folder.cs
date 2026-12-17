@@ -4,7 +4,7 @@ using Chmonos.App.Views;
 namespace ViewShot;
 
 /// <summary>
-/// フォルダビューの左の木（2026-10-01 に、ファイル名と商品名の切り替えを足したときに作った）。
+/// フォルダビューの左の木。
 /// 同じ置き方で切り替えの切・入を撮り、行の高さ・並び・絵が変わらず、名前の所だけが替わることを見る。
 /// </summary>
 internal static partial class Scenes
@@ -16,11 +16,11 @@ internal static partial class Scenes
         new Scene("folder-tree-itemnames", "フォルダビュー：木を商品名で出した所。ファイル名は2行目、未確定はファイル名のまま", context
             => FolderTreeAsync(context, itemNames: true)),
 
-        // 監視をやめたときの知らせ（2026-10-04 担当NA）。出る前と出た後で、下の未確定の枠が動かないことを見る
+        // 監視をやめたときの知らせ。出る前と出た後で、下の未確定の枠が動かないことを見る
         new Scene("folder-notice-off", "フォルダビュー：監視の行の下の知らせが出ていない右の欄", context => FolderNoticeAsync(context, show: false)),
         new Scene("folder-notice-on", "フォルダビュー：監視をやめた知らせが出た右の欄", context => FolderNoticeAsync(context, show: true)),
 
-        // 右の一覧から開いた商品ページを右の欄に重ねた所（open.md 95 行・2026-11-19）。頭の「← 一覧に戻る」と、狭い右の欄での商品ページの形を見る。
+        // 右の一覧から開いた商品ページを右の欄に重ねた所。頭の「← 一覧に戻る」と、狭い右の欄での商品ページの形を見る。
         // 狭い形は --width で窓を縮めて撮る
         new Scene("folder-right-item", "フォルダビュー：右の一覧から開いた商品ページを右の欄に重ねた所", FolderRightItemAsync),
     ];

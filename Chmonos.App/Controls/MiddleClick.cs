@@ -4,7 +4,7 @@ using System.Windows.Input;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// 中クリックで BOOTH（ブラウザ）を開く近道を、押せる字に付ける添付プロパティ（open.md 136・ユーザ判断 2026-11-18）。
+/// 中クリックで BOOTH（ブラウザ）を開く近道を、押せる字に付ける添付プロパティ（ユーザ判断）。
 /// 左クリックがアプリの中へ行く字（ショップ名・ID のコピー）でも、中クリックは外へ出る。カードの中クリック
 /// （<c>ItemCardResources.xaml.cs</c> の <c>OnCardMouseDown</c>）と同じく、知っている人だけが使う近道なので、吹き出しには書かない。
 ///

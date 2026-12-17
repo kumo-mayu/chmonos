@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// バリエーションとアバターの結び付き（ユーザ判断 2026-11-06・docs/spec/conversion.md）。
+/// バリエーションとアバターの結び付き（ユーザ判断・docs/spec/conversion.md）。
 /// アバターごとにバリエーションで売っている衣装：「ミナト用」「ソラ用」「リク用」「セット」。名簿は <see cref="AvatarViaBaseScenes"/> と同じ。
 /// 持っているのは「ミナト用」だけ。ソラ用・リク用は名前から見つけた向き先、ミナト用は人が「作り物素体」と決めた。
 /// </summary>
@@ -36,7 +36,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<EditView>(root), FocusMargin = 0 };
         }),
 
-        // バリエーションの対応を足す欄の候補（2026-11-19）。候補の入れ物はポップアップで撮れないので、本物の入力の Suggestions と
+        // バリエーションの対応を足す欄の候補。候補の入れ物はポップアップで撮れないので、本物の入力の Suggestions と
         // 3つの選び手（絵・添え書き・見出し）で並べた中身だけを外して、欄と同じ幅 170 と、広げた幅 240 で並べる。
         // 絵は、アバター・素体の商品を持っているものだけ付く（持っていないと文字だけ）
         new Scene("edit-variation-target-suggest", "編集画面：バリエーションの対応を足す欄の候補（絵・見出し付き。幅 170 と 240）", async context =>

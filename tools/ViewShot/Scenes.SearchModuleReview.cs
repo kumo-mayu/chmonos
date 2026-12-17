@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 検索の条件の監修（2026-10-06・メモ82〜84）で作り直した、選ぶ形・候補から積む形の条件。
+/// 検索の条件の監修で作り直した、選ぶ形・候補から積む形の条件。
 /// 足した直後の姿は網羅の場面（<c>catalog-module-*</c>）が撮るので、ここは値を入れないと見えない所だけ：
 /// 改変の2段・ユーザータグの AND の中の「小分類なし」・長いパスの札・選ぶ形の補助のチェック。
 /// </summary>
@@ -45,7 +45,7 @@ internal static partial class Scenes
         }),
 
         // 「全部入れた後」と、その1つ手前（甲の改変が1つ残る）。2枚を上から甲の2段目の欄まで切って比べ、欄が消えて下がずれないことを見る
-        // （ユーザ指摘 2026-10-06）。改変と甲には絵を置き、札の頭の小さな絵も見る
+        // （ユーザ指摘）。改変と甲には絵を置き、札の頭の小さな絵も見る
         new Scene("search-modification-one-left", "検索の絞り込み：改変（甲の改変が1つ残る・乙は改変を選ばない。札の頭に改変の絵）", async context =>
         {
             await SeedSearchModificationsAsync(context, pictures: true);
@@ -126,7 +126,7 @@ internal static partial class Scenes
             return FiltersShot(root);
         }),
 
-        // 札が2行を超えたときの畳んだ姿と広げた姿（ユーザ判断 2026-11-20「チップのままで、折り畳めるようにしよう。一覧できることも大切だ。」）
+        // 札が2行を超えたときの畳んだ姿と広げた姿（ユーザ判断「チップのままで、折り畳めるようにしよう。一覧できることも大切だ。」）
         new Scene("search-chips-fold", "検索の絞り込み：札の多い条件（上：ショップを2行で切って「ほか n 件」／下：BOOTHタグを広げて「折りたたむ」）", async context =>
         {
             var (search, root) = await StartCatalogFiltersAsync(context);
@@ -135,7 +135,7 @@ internal static partial class Scenes
                 "作り物の工房", "布屋", "作り物スタジオ", "小物の店", "髪型の店", "作り物の靴屋",
                 "アクセサリーの作り物", "夏服の店", "作り物の帽子屋", "眼鏡の店", "作り物のしっぽ屋", "上着の店", "作り物の小道具", "とても長い名前の作り物のショップ",
             };
-            // ショップを2つ足そうとすると2つ目が並びに入らなかった（2026-11-20 の撮影で失敗）ので、畳んだ姿はショップ、広げた姿は BOOTHタグで撮る
+            // ショップを2つ足そうとすると2つ目が並びに入らなかったので、畳んだ姿はショップ、広げた姿は BOOTHタグで撮る
             foreach (var (kind, expanded) in new[] { (SearchModuleKind.Shop, false), (SearchModuleKind.BoothTag, true) })
             {
                 var shops = (ListModule)AddModule(search, kind);
@@ -167,7 +167,7 @@ internal static partial class Scenes
             search.NoteOpenProjectsMaybeChanged();
             await SceneContext.UntilAsync(() => module.CanUseOpenProject, "条件の中のスイッチが押せる");
 
-            // 条件の中のスイッチは検索欄の右の写し（2026-11-25・案A）。右をオンにすると条件の中もオンに見える
+            // 条件の中のスイッチは検索欄の右の写し。右をオンにすると条件の中もオンに見える
             search.OpenUnityOnly = true;
 
             await context.SettleAsync();

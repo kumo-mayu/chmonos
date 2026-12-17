@@ -4,10 +4,10 @@ using System.Text;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// ほかのアプリ（Unity・VCC・ALCOM）とこのアプリの窓を、Windows に直接たずねる・動かす所（R9・2026-11-10）。
+/// ほかのアプリ（Unity・VCC・ALCOM）とこのアプリの窓を、Windows に直接たずねる・動かす所。
 ///
 /// 前は手前に出す・クラス名・題・持ち主のプロセスを読む宣言が6つのファイルに写され、題を読む長さも 64〜512 と揃わず、
-/// 「最小化のときだけ戻す」も2か所だけで、残りの2か所は最大化した窓にも戻す合図を送って最大化を解いていた（B10）。
+/// 「最小化のときだけ戻す」も2か所だけで、残りの2か所は最大化した窓にも戻す合図を送って最大化を解いていた。
 /// ここに1つずつ置き、呼び手は意味の名前（<see cref="BringToFront"/> など）で呼ぶ。
 /// 窓の位置とモニターは <see cref="WindowNative"/>（このアプリの窓だけを扱う別の話題）
 /// </summary>
@@ -64,7 +64,7 @@ internal static class Win32Windows
 
     /// <summary>
     /// 最小化されていれば元の大きさに戻す。戻したら true。
-    /// **最小化でなければ何もしない**：戻す合図は最大化も解くので、最大化した Unity・VCC を手前に出すだけで小さくなっていた（B10）
+    /// **最小化でなければ何もしない**：戻す合図は最大化も解くので、最大化した Unity・VCC を手前に出すだけで小さくなっていた
     /// </summary>
     public static bool RestoreIfMinimized(IntPtr window)
     {

@@ -6,7 +6,7 @@ using System.Windows.Media;
 namespace Chmonos.App.Controls;
 
 /// <summary>
-/// ドラッグの途中、つかんだ点が欄の上下の端に来たら、その欄を自動で流す（メモ32-③ 2026-10-04・メモ42 2026-10-05）。
+/// ドラッグの途中、つかんだ点が欄の上下の端に来たら、その欄を自動で流す。
 /// 前は、並べ替えたい行が見えている範囲の外にあると、つかんだまま手を離してホイールを回し、またつかみ直すしかなかった。
 ///
 /// 端に近いほど速くし、端の外まで出たら最速で頭打ちにする。離す・欄の外へ出る・押し直すと止まる。
@@ -14,7 +14,7 @@ namespace Chmonos.App.Controls;
 ///
 /// <para>
 /// <b>流すのは描画の1コマごと（<see cref="CompositionTarget.Rendering"/>）で、DragOver は点の位置を覚えるだけ。</b>
-/// 前は DragOver が来たときだけ流していて、カクついた（メモ42）。DragOver は描画と揃わず、マウスを止めると間が空き、
+/// 前は DragOver が来たときだけ流していて、カクついた。DragOver は描画と揃わず、マウスを止めると間が空き、
 /// しかも点の下の行が替わった回は DragOver の代わりに DragLeave／DragEnter が来る（dotnet/wpf の DragDrop.cs）。
 /// 台（ViewShot drag-edge-scroll-measure）で DragOver を50msごとに真似ると、画面の60Hzの1コマのうち7〜9割が止まり、
 /// まとめて最大44px跳んだ。欄の DragLeave で時計を戻していたので、行の替わり目ごとにも止まり、速さが狙いの約45〜75%に落ちた。

@@ -5,7 +5,7 @@ namespace ViewShot;
 /// <summary>
 /// 1つの場面にかかった時間の内訳（起動・アプリの組み立て・場面を組む・落ち着くまで・描く・書き出す）。
 ///
-/// 網羅の撮影（<see cref="Catalog"/>）が 8 分かかり、どこに使っているかが分からなかった（2026-10-05）。
+/// 網羅の撮影（<see cref="Catalog"/>）が 8 分かかり、どこに使っているかが分からなかった。
 /// 子のプロセスが1行（<c>#timing</c>）で書き、親が summary.txt と索引に載せる。場面の中の待ちは場面ごとに違うので、
 /// 待ち（<see cref="Stage.SettleAsync"/>）と描画（<see cref="Stage.Render"/>）はどこから呼ばれても足し込む
 /// </summary>

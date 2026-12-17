@@ -73,7 +73,7 @@ internal sealed class Fake(DataStore store)
         Directory.CreateDirectory(directory);
 
         // 絵は名前と大きさだけで決まるので、1度作った物を写す。作るたびに WebP へ詰めると、
-        // 8件の場面で作り物を書くのに 1.5 秒かかっていた（2026-10-05 に測った。プロセスごとに詰める道具を温め直すため）
+        // 8件の場面で作り物を書くのに 1.5 秒かかっていた（プロセスごとに詰める道具を温め直すため）
         var cached = Path.Combine(Isolation.ImageCacheRoot, $"{Hex($"{seed}|{width}x{height}")[..32]}.webp");
         var target = Path.Combine(directory, fileName);
         if (File.Exists(cached))

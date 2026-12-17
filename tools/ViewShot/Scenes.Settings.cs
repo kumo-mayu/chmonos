@@ -63,7 +63,7 @@ internal static partial class Scenes
         SettingsSection("settings-folders-collapsed", "設定の「取り込み」：取り込み元の履歴は既定で畳み、「フォルダを追加」は見出しのすぐ右", "import", "取り込み元の履歴"),
     ];
 
-    /// <summary>設定の探す欄（U1）。<paramref name="query"/> を打った後の形。空なら探す前の形。</summary>
+    /// <summary>設定の探す欄。<paramref name="query"/> を打った後の形。空なら探す前の形。</summary>
     private static Scene SettingsSearch(string name, string description, string query)
         => new(name, description, async context =>
         {
@@ -96,7 +96,7 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 設定を開き、<paramref name="category"/> のカテゴリを選ぶ（ユーザ判断 2026-12-11：左にカテゴリ、右に1つ）。
+    /// 設定を開き、<paramref name="category"/> のカテゴリを選ぶ（ユーザ判断：左にカテゴリ、右に1つ）。
     /// 選んだカテゴリはアプリを閉じるまで覚えるので、前の場面の選びが残らないよう場面ごとに必ず選ぶ
     /// </summary>
     private static void ShowSettingsAt(SceneContext context, MainViewModel main, string category)
@@ -107,7 +107,7 @@ internal static partial class Scenes
         settings.ApiDeveloperOpen = false; // 開発者向けの開閉も静的に覚えるので、開く場面だけがこの後で開ける
     }
 
-    /// <summary>隠したもの（ユーザ判断 2026-12-11 に設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す（open.md 172）。</summary>
+    /// <summary>隠したもの（ユーザ判断。設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す。</summary>
     private static Scene SettingsHiddenItems(string name, string description, bool list)
         => new(name, description, async context =>
         {
@@ -138,7 +138,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<HiddenView>(root), FocusMargin = 0 };
         });
 
-    /// <summary>設定の「操作」の Unity：確認・結果を知らせる（親）・知らせ方（子の繋がったボタン）。親が切れている間は子が薄い（open.md 167）</summary>
+    /// <summary>設定の「操作」の Unity：確認・結果を知らせる（親）・知らせ方（子の繋がったボタン）。親が切れている間は子が薄い</summary>
     private static Scene SettingsUnityNotice(string name, string description, bool notify)
         => new(name, description, async context =>
         {
@@ -154,7 +154,7 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 設定の「改変」の「使ったものを送る順」（ユーザ判断 2026-11-20）。「操作」の欄の下の方にあり、既定の高さでは枠の外になるので、
+    /// 設定の「改変」の「使ったものを送る順」（ユーザ判断）。「操作」の欄の下の方にあり、既定の高さでは枠の外になるので、
     /// 欄の中を送ってその行を見える所へ出してから撮る
     /// </summary>
     private static Scene SettingsModification()
@@ -173,7 +173,7 @@ internal static partial class Scenes
             return new Shot(root);
         });
 
-    /// <summary>設定の「商品ページと編集」：ファイルの表示順のプルダウンと向きの繋がったボタン（2026-11-11）。「バージョンを考えた名前順」の降順を選んだ形</summary>
+    /// <summary>設定の「商品ページと編集」：ファイルの表示順のプルダウンと向きの繋がったボタン。「バージョンを考えた名前順」の降順を選んだ形</summary>
     private static Scene SettingsFileOrder()
         => new("settings-file-order", "設定の「商品ページと編集」：ファイルの表示順と向き（バージョンを考えた名前順の降順を選んだ形）", async context =>
         {
@@ -189,7 +189,7 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 設定の「API」の節（2026-10-12）を開いた形。許可するオリジンが2つ・追加できなかった知らせ・範囲の外のポートを丸めた知らせ。
+    /// 設定の「API」の節を開いた形。許可するオリジンが2つ・追加できなかった知らせ・範囲の外のポートを丸めた知らせ。
     /// API は動いていない（台は API を起動しない）
     /// </summary>
     /// <summary>
@@ -241,7 +241,7 @@ internal static partial class Scenes
                 context.Seed.Paths.ApiSettingsFile,
                 new Chmonos.Core.Models.ApiSettings { AllowedOrigins = ["http://localhost:5173", "https://example.test"] });
 
-            // つないでいるソフト（plan 31）：使ったことのある道具と、ブラウザのページ（exe を確かめられなかった・長いパス）
+            // つないでいるソフト：使ったことのある道具と、ブラウザのページ（exe を確かめられなかった・長いパス）
             Chmonos.Core.Storage.JsonStore.Write(
                 context.Seed.Paths.ApiClientsFile,
                 new Chmonos.Core.Models.ApiClientList
@@ -254,7 +254,7 @@ internal static partial class Scenes
                             Scopes = [Chmonos.Core.Models.ApiScopes.Edit, Chmonos.Core.Models.ApiScopes.Organize],
                             TokenHash = new string('0', 64), GrantedAt = DateTimeOffset.Now.AddDays(-3), LastUsedAt = DateTimeOffset.Now.AddHours(-2),
                         },
-                        // 同じ名前の別のソフトとして許した行（2026-12-16）。長いパスは間を省いて1行
+                        // 同じ名前の別のソフトとして許した行。長いパスは間を省いて1行
                         new Chmonos.Core.Models.ApiClientRecord
                         {
                             Id = "c3", Name = "作り物の整理ツール", NameNumber = 2, Version = "0.9.0-beta.1",
@@ -266,13 +266,13 @@ internal static partial class Scenes
                         {
                             Id = "b2", Name = "作り物のWebページ", Origin = "http://localhost:5173",
 
-                            // 知らせる操作だけを許したページ（plan 44）
+                            // 知らせる操作だけを許したページ
                             Scopes = [Chmonos.Core.Models.ApiScopes.Watch],
                             TokenHash = new string('1', 64), GrantedAt = DateTimeOffset.Now.AddDays(-1),
                         },
                     ],
 
-                    // 止めているソフト（2026-11-11）：道具とブラウザのページ。1回だけ拒否した物は一覧に出ない
+                    // 止めているソフト：道具とブラウザのページ。1回だけ拒否した物は一覧に出ない
                     Refusals =
                     [
                         new Chmonos.Core.Models.ApiClientRefusal
@@ -305,7 +305,7 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 設定の「つないでいるソフト」に、許したメニューの項目（plan 44 の②）。1つ目のソフトは項目を開き、聞き直しも待っている。
+    /// 設定の「つないでいるソフト」に、許したメニューの項目。1つ目のソフトは項目を開き、聞き直しも待っている。
     /// 2つ目は最初の宣言を待っている（項目はまだ無い）。台は API を動かせないので、待っているかは差し替える
     /// </summary>
     private static Scene SettingsApiMenu()
@@ -336,7 +336,7 @@ internal static partial class Scenes
                                 },
                             ],
                         },
-                        // 同じ名前の別のソフトとして許した行（2026-12-16）。長いパスは間を省いて1行
+                        // 同じ名前の別のソフトとして許した行。長いパスは間を省いて1行
                         new Chmonos.Core.Models.ApiClientRecord
                         {
                             Id = "c3", Name = "作り物の整理ツール", NameNumber = 2, Version = "0.9.0-beta.1",
@@ -555,8 +555,8 @@ internal static partial class Scenes
         };
 
     /// <summary>
-    /// 操作の結果の知らせを、欄・ボタン・見出しの近くへ出す前と後（2026-10-04）。2枚を比べて、下の物が動かないことを見る。
-    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は 2026-12-11 から隠したものの画面）
+    /// 操作の結果の知らせを、欄・ボタン・見出しの近くへ出す前と後。2枚を比べて、下の物が動かないことを見る。
+    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は、隠したものの画面）
     /// </summary>
     private static Scene SettingsNotes(string name, string title, bool shown, string category)
         => new(name, title, async context =>
@@ -610,7 +610,7 @@ internal static partial class Scenes
         };
 
     /// <summary>
-    /// 取り込み元と監視フォルダに、1行に収まらない長いパスと短いパスを並べる（公開前の点検 2026-10-01）。
+    /// 取り込み元と監視フォルダに、1行に収まらない長いパスと短いパスを並べる。
     /// 長いパスは間が省かれ、最後のフォルダ名が見えること。どれも作り物の場所なので「見つかりません」が付く
     /// </summary>
     private static Scene SettingsLongPaths()
@@ -634,7 +634,7 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 並べ替えの区切りのチェック（ユーザ判断 2026-10-01。入手日だけの子の設定は 2026-11-20 に無くした）
+    /// 並べ替えの区切りのチェック（ユーザ判断。入手日だけの子の設定は 無くした）
     /// </summary>
     private static Scene SettingsSortDividers(string name, string title, bool parent)
         => new(name, title, async context =>
@@ -672,7 +672,7 @@ internal static partial class Scenes
             Height = 800,
         };
 
-    /// <summary>未確定の「除外の解除…」の窓（open.md 132）。中身は設定の欄と同じ部品なので、窓の大きさの中で一覧が伸びるかを見る。</summary>
+    /// <summary>未確定の「除外の解除…」の窓。中身は設定の欄と同じ部品なので、窓の大きさの中で一覧が伸びるかを見る。</summary>
     private static Scene ResolveExclusionDialog(string name, string title, string? query)
         => DialogScene(name, title, async context =>
         {

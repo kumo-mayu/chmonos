@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// Unity Hub・VCC・ALCOM が手元にあるか。見つからないときの振る舞いを決めるのに使う（ユーザ判断 2026-09-13）。
+/// Unity Hub・VCC・ALCOM が手元にあるか。見つからないときの振る舞いを決めるのに使う（ユーザ判断）。
 /// 改変の画面は窓が手前に戻るたびに調べ直す——入れて戻ってきたら、そのまま使えるように。
 /// </summary>
 /// <param name="LinkOpensAlcom"><c>vcc://</c> を ALCOM が引き受けているか。両方あるときの既定の開く方を決める。</param>
