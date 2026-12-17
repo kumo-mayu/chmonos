@@ -78,4 +78,39 @@ public class NoticeLayoutTests
             + "---------------------------\r\nOK   キャンセル   \r\n---------------------------\r\n",
             text);
     }
+
+    // ---- ボタンの名前（ui-dialogs.md「ボタン」：確かめは操作の名前、失敗は「閉じる」。ユーザ判断 2026-12-17） ----
+
+    [Fact]
+    public void 確かめの窓は_OKの位置を操作の名前にし_キャンセルと答えは変えない()
+    {
+        var layout = NoticeLayout.For(NoticeButtonSet.OkCancel, NoticeAnswer.Cancel, new NoticeLabels(Yes: "消す"));
+
+        Assert.Equal("消す|キャンセル", string.Join('|', layout.Choices.Select(choice => choice.Label)));
+        Assert.Equal([NoticeAnswer.Ok, NoticeAnswer.Cancel], layout.Choices.Select(choice => choice.Answer));
+        Assert.Equal(NoticeAnswer.Cancel, layout.Default);
+        Assert.Equal(NoticeAnswer.Cancel, layout.Dismiss);
+    }
+
+    [Theory]
+    [InlineData(true, "閉じる")]
+    [InlineData(false, "OK")]
+    public void OKだけの窓は_できなかった事を言うときだけ閉じる(bool failure, string label)
+    {
+        var layout = NoticeLayout.For(NoticeButtonSet.Ok, failure: failure);
+
+        Assert.Equal(label, Assert.Single(layout.Choices).Label);
+        Assert.Equal(NoticeAnswer.Ok, layout.Dismiss);
+    }
+
+    [Fact]
+    public void はいといいえの窓は_頼まれたときだけEscをいいえにする()
+    {
+        var named = NoticeLayout.For(NoticeButtonSet.YesNo, labels: new NoticeLabels("開く", "終了する", EscapeIsNo: true));
+        Assert.Equal("開く|終了する", string.Join('|', named.Choices.Select(choice => choice.Label)));
+        Assert.Equal(NoticeAnswer.No, named.Dismiss);
+
+        // 名前だけ付けても、Esc は効かないまま（「いいえ」が別の操作を選ぶ窓を黙って閉じさせない）
+        Assert.Null(NoticeLayout.For(NoticeButtonSet.YesNo, labels: new NoticeLabels("差し替える", "そのまま取り込む")).Dismiss);
+    }
 }

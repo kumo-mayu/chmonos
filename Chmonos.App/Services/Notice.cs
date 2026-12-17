@@ -5,7 +5,14 @@ namespace Chmonos.App.Services;
 
 /// <summary>出すはずだった知らせ・確認の窓の中身（<see cref="Notice.Intercept"/> が受ける）。</summary>
 internal sealed record NoticeRequest(
-    string Text, string Caption, MessageBoxButton Button, MessageBoxImage Icon, MessageBoxResult DefaultResult);
+    string Text, string Caption, MessageBoxButton Button, MessageBoxImage Icon, MessageBoxResult DefaultResult)
+{
+    /// <summary>出すはずだったボタンの名前（左から。試験が操作の名前・「閉じる」を確かめる）。</summary>
+    public IReadOnlyList<string> Labels { get; init; } = [];
+
+    /// <summary>Esc と × で閉じられるか。</summary>
+    public bool CanDismiss { get; init; }
+}
 
 /// <summary>
 /// 画面から出す知らせ・確認の窓を通す1か所（<see cref="MessageBox"/> の代わり）。
@@ -15,6 +22,7 @@ internal sealed record NoticeRequest(
 /// **出すのは自前の窓（<see cref="Views.NoticeWindow"/>）。**Windows の MessageBox は Windows が描くので、
 /// 暗い表の間も白いまま残っていた（ユーザ指示）。引数と返り値は MessageBox のままにしてあり、
 /// ボタンの並び・既定・Esc の答え・持ち主の決め方も MessageBox に合わせる（呼ぶ所はその動きを前に書かれている）。
+/// ボタンの名前だけは違う：確かめは <c>labels</c> で操作の名前にし、OK だけの警告・エラーは「閉じる」にする（docs/spec/ui-dialogs.md「ボタン」）。
 /// 手前に出したいときは <see cref="FrontNotice"/> を使う
 /// </summary>
 internal static class Notice
@@ -24,9 +32,10 @@ internal static class Notice
         string caption = "",
         MessageBoxButton button = MessageBoxButton.OK,
         MessageBoxImage icon = MessageBoxImage.None,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxResult defaultResult = MessageBoxResult.None,
+        NoticeLabels? labels = null)
     {
-        var answer = Present(owner: null, text, caption, button, icon, defaultResult);
+        var answer = Present(owner: null, text, caption, button, icon, defaultResult, labels);
         Trace(caption, text, button, answer);
         return answer;
     }
@@ -38,9 +47,10 @@ internal static class Notice
         string caption = "",
         MessageBoxButton button = MessageBoxButton.OK,
         MessageBoxImage icon = MessageBoxImage.None,
-        MessageBoxResult defaultResult = MessageBoxResult.None)
+        MessageBoxResult defaultResult = MessageBoxResult.None,
+        NoticeLabels? labels = null)
     {
-        var answer = Present(owner, text, caption, button, icon, defaultResult);
+        var answer = Present(owner, text, caption, button, icon, defaultResult, labels);
         Trace(caption, text, button, answer);
         return answer;
     }
@@ -54,27 +64,31 @@ internal static class Notice
     internal static Func<NoticeRequest, MessageBoxResult>? Intercept { get; set; }
 
     private static MessageBoxResult Present(
-        Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult)
+        Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult,
+        NoticeLabels? labels)
     {
+        var layout = IsHandled(button) ? LayoutFor(button, icon, defaultResult, labels) : null;
         if (Intercept is { } intercept)
         {
-            return intercept(new NoticeRequest(text, caption, button, icon, defaultResult));
+            return intercept(new NoticeRequest(text, caption, button, icon, defaultResult)
+            {
+                Labels = layout?.Choices.Select(choice => choice.Label).ToList() ?? [],
+                CanDismiss = layout?.CanDismiss ?? true,
+            });
         }
 
         var app = Application.Current;
-        if (app is null || app.Dispatcher.HasShutdownStarted || !IsHandled(button))
+        if (app is null || app.Dispatcher.HasShutdownStarted || layout is null)
         {
-            return ShowWindows(owner, text, caption, button, icon, defaultResult);
+            return ShowWindows(owner, text, caption, button, icon, defaultResult, labels);
         }
 
         // 窓は画面のスレッドでしか作れない（色の表もそのスレッドの物）。MessageBox はどのスレッドからでも出せたので、
         // 外から呼ばれたら画面のスレッドへ渡し、答えが出るまで呼んだスレッドを待たせる（前と同じく、答えを返すまで戻らない）
         if (!app.Dispatcher.CheckAccess())
         {
-            return app.Dispatcher.Invoke(() => Present(owner, text, caption, button, icon, defaultResult));
+            return app.Dispatcher.Invoke(() => Present(owner, text, caption, button, icon, defaultResult, labels));
         }
-
-        var layout = NoticeLayout.For((NoticeButtonSet)button, (NoticeAnswer)defaultResult);
 
         // 持ち主を渡されなければ、今手前にあるこのアプリの窓（MessageBox が持ち主を省かれたときと同じ決め方）。
         // 無ければ持ち主なしで、画面の中央に出す
@@ -94,7 +108,7 @@ internal static class Notice
         {
             // 窓を出せない所（窓が閉じかけている・読み込みの失敗）でも、知らせだけは届ける
             Core.Diagnostics.AppLog.Error("知らせの窓", exception);
-            return ShowWindows(owner is { IsLoaded: true } ? owner : null, text, caption, button, icon, defaultResult);
+            return ShowWindows(owner is { IsLoaded: true } ? owner : null, text, caption, button, icon, defaultResult, labels);
         }
         finally
         {
@@ -106,6 +120,12 @@ internal static class Notice
             app.ShutdownMode = shutdownMode;
         }
     }
+
+    /// <summary>OK だけの警告・エラーは、できなかった事を言う窓なので「閉じる」（Stop・Hand は Error と同じ値）。</summary>
+    private static NoticeLayout LayoutFor(MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult, NoticeLabels? labels)
+        => NoticeLayout.For(
+            (NoticeButtonSet)button, (NoticeAnswer)defaultResult, labels,
+            failure: icon is MessageBoxImage.Warning or MessageBoxImage.Error);
 
     private static bool IsHandled(MessageBoxButton button) => button is
         MessageBoxButton.OK or MessageBoxButton.OKCancel or MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel;
@@ -124,10 +144,29 @@ internal static class Notice
         return null;
     }
 
-    /// <summary>自前の窓を出せないときの逃げ道（Windows の確認の窓）。</summary>
+    /// <summary>
+    /// 自前の窓を出せないときの逃げ道（Windows の確認の窓）。Windows の窓はボタンの名前を変えられないので、
+    /// 名前を付けた窓は、どのボタンが何をするかを本文の後ろに足す（本文とボタンが食い違ったまま押させない）
+    /// </summary>
     private static MessageBoxResult ShowWindows(
-        Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult)
+        Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult,
+        NoticeLabels? labels)
     {
+        if (labels is { } named && (named.Yes is not null || named.No is not null))
+        {
+            var yesName = button is MessageBoxButton.OK or MessageBoxButton.OKCancel ? "OK" : "はい";
+            text += "\n";
+            if (named.Yes is { } yes)
+            {
+                text += $"\n［{yesName}］{yes}";
+            }
+
+            if (named.No is { } no)
+            {
+                text += $"\n［いいえ］{no}";
+            }
+        }
+
         return owner is null
             ? MessageBox.Show(text, caption, button, icon, defaultResult)
             : MessageBox.Show(owner, text, caption, button, icon, defaultResult);

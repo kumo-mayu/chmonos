@@ -28,11 +28,20 @@ public enum NoticeAnswer
 public sealed record NoticeChoice(NoticeAnswer Answer, string Label);
 
 /// <summary>
+/// ボタンの名前（docs/spec/ui-dialogs.md「ボタン」：確かめの窓は操作の名前＋キャンセル）。
+/// <paramref name="Yes"/> は OK・はいの位置、<paramref name="No"/> はいいえの位置のボタンの名前。答え（<see cref="NoticeAnswer"/>）は変えない。
+/// <paramref name="EscapeIsNo"/>：はい・いいえだけの窓で、Esc と × を「いいえ」にする。「いいえ」が何もしない・やめる時だけ付ける
+/// （「いいえ」が別の操作を選ぶ窓は、はい・いいえ・キャンセルの組にする）
+/// </summary>
+public sealed record NoticeLabels(string? Yes = null, string? No = null, bool EscapeIsNo = false);
+
+/// <summary>
 /// 確認の窓（<c>Services.Notice</c>）のボタンの並び・既定のボタン・Esc と × の答え。
 ///
-/// **Windows の MessageBox と同じに決める。**知らせの窓は自前の窓にした（暗い表で白いまま残っていた。ユーザ指示）が、
+/// **並び・既定・Esc の答えは Windows の MessageBox と同じに決める。**知らせの窓は自前の窓にした（暗い表で白いまま残っていた。ユーザ指示）が、
 /// 呼ぶ所は約70か所あり、どれも MessageBox の動きを前に書かれている（「既定をキャンセルに倒して止める」など）。
-/// 並びや Esc の答えを変えると、呼ぶ所の前提が黙って崩れる
+/// 並びや Esc の答えを変えると、呼ぶ所の前提が黙って崩れる。
+/// **ボタンの名前だけは MessageBox と違えてよい**（<see cref="NoticeLabels"/>。確かめは操作の名前、失敗は「閉じる」。ユーザ判断 2026-12-17）
 /// </summary>
 public sealed record NoticeLayout(IReadOnlyList<NoticeChoice> Choices, NoticeAnswer Default, NoticeAnswer? Dismiss)
 {
@@ -42,18 +51,24 @@ public sealed record NoticeLayout(IReadOnlyList<NoticeChoice> Choices, NoticeAns
     /// <summary>
     /// ボタンの組から並びを決める。既定のボタンは、頼まれた答えが組の中にあればそれ、無ければ左端（MessageBox と同じ）。
     /// </summary>
+    /// <param name="failure">できなかった事を言う窓（OK だけの組の時、ボタンを「閉じる」にする）。</param>
     /// <exception cref="ArgumentOutOfRangeException">4つの組のほか（呼ぶ側は MessageBox に任せる）。</exception>
-    public static NoticeLayout For(NoticeButtonSet set, NoticeAnswer requestedDefault = NoticeAnswer.None)
+    public static NoticeLayout For(
+        NoticeButtonSet set, NoticeAnswer requestedDefault = NoticeAnswer.None, NoticeLabels? labels = null, bool failure = false)
     {
-        // 「はい・いいえ」だけの窓は、Esc も × も効かない（MessageBox と同じ）。
+        var ok = new NoticeChoice(NoticeAnswer.Ok, labels?.Yes ?? (failure ? "閉じる" : "OK"));
+        var yes = new NoticeChoice(NoticeAnswer.Yes, labels?.Yes ?? "はい");
+        var no = new NoticeChoice(NoticeAnswer.No, labels?.No ?? "いいえ");
+
+        // 「はい・いいえ」だけの窓は、頼まれない限り Esc も × も効かない（MessageBox と同じ）。
         // 「いいえ」が別の操作を選ぶ窓がある（展開先のファイルの窓の「いいえ」は、指定のファイルのまま取り込む）ので、
-        // 閉じる操作を「いいえ」に読み替えると、やめたつもりで取り込みが進む
+        // 閉じる操作を黙って「いいえ」に読み替えると、やめたつもりで取り込みが進む
         (NoticeChoice[] choices, NoticeAnswer? dismiss) = set switch
         {
-            NoticeButtonSet.Ok => (new[] { Ok }, NoticeAnswer.Ok),
-            NoticeButtonSet.OkCancel => (new[] { Ok, Cancel }, NoticeAnswer.Cancel),
-            NoticeButtonSet.YesNoCancel => (new[] { Yes, No, Cancel }, NoticeAnswer.Cancel),
-            NoticeButtonSet.YesNo => (new[] { Yes, No }, (NoticeAnswer?)null),
+            NoticeButtonSet.Ok => (new[] { ok }, NoticeAnswer.Ok),
+            NoticeButtonSet.OkCancel => (new[] { ok, Cancel }, NoticeAnswer.Cancel),
+            NoticeButtonSet.YesNoCancel => (new[] { yes, no, Cancel }, NoticeAnswer.Cancel),
+            NoticeButtonSet.YesNo => (new[] { yes, no }, labels?.EscapeIsNo == true ? NoticeAnswer.No : (NoticeAnswer?)null),
             _ => throw new ArgumentOutOfRangeException(nameof(set), set, "知らせの窓が扱わないボタンの組"),
         };
 
@@ -87,9 +102,6 @@ public sealed record NoticeLayout(IReadOnlyList<NoticeChoice> Choices, NoticeAns
             .ToString();
     }
 
-    // ボタンの語は Windows の確認の窓と同じ（docs/spec/ui-terms.md「決めた呼び方」）
-    private static readonly NoticeChoice Ok = new(NoticeAnswer.Ok, "OK");
+    // やめる側は名前を変えない（docs/spec/ui-dialogs.md「やめる側の名前はキャンセル」）
     private static readonly NoticeChoice Cancel = new(NoticeAnswer.Cancel, "キャンセル");
-    private static readonly NoticeChoice Yes = new(NoticeAnswer.Yes, "はい");
-    private static readonly NoticeChoice No = new(NoticeAnswer.No, "いいえ");
 }

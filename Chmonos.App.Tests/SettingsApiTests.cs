@@ -810,6 +810,9 @@ public sealed class SettingsApiTests
             var notice = Assert.Single(app.Notices, request => request.Caption == "APIの設定を保存できませんでした");
             Assert.StartsWith("APIの設定を保存できなかったので、変える前のままです。", notice.Text);
             Assert.Equal(System.Windows.MessageBoxImage.Warning, notice.Icon);
+
+            // できなかった事の窓のボタンは「閉じる」（ui-dialogs.md「ボタン」）
+            Assert.Equal(["閉じる"], notice.Labels);
             Assert.False(settings.ApiAllowWrites);
             Assert.False(Saved(app).AllowWrites);
         }

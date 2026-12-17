@@ -1025,8 +1025,13 @@ function Close-ChmonosDialog {
   $fail = { param($why) $m = "閉じられない: 「$title」の「$Button」（$why）"; Write-Warning $m; $m }
   # ボタンを名前で探す（知らせの窓は本文も名前に出すので、本文の中の「はい」などを掴まないように型で絞る）
   $isButton = New-Object System.Windows.Automation.PropertyCondition($A_::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
-  $asButton = New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition($A_::NameProperty, $Button)), $isButton)
-  $target = $dialog.FindFirst($TS_::Descendants, $asButton)
+  # 題の帯の × も「閉じる」という名前のボタン（AutomationId が Close）なので除く。
+  # 失敗の窓のボタンは「OK」ではなく「閉じる」（2026-12-17）。既定の -Button OK で頼まれて OK が無ければ「閉じる」を押す
+  $pick = { param($name)
+    $c = New-Object System.Windows.Automation.AndCondition((New-Object System.Windows.Automation.PropertyCondition($A_::NameProperty, $name)), $isButton)
+    @($dialog.FindAll($TS_::Descendants, $c) | Where-Object { $_.Current.AutomationId -ne 'Close' }) | Select-Object -First 1 }
+  $target = & $pick $Button
+  if (-not $target -and $Button -eq 'OK') { $target = & $pick '閉じる' }
   if (-not $target) {
     # 題の帯の「閉じる」などを除いて、押せるボタンの名前を並べる（名前の打ち間違いにすぐ気付けるように）
     $names = @($dialog.FindAll($TS_::Descendants, $isButton) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join '・'
