@@ -22,7 +22,7 @@ public static class UnityTargetPicker
         {
             Notice.Show(
                 "送り先は、開いているUnityになります。\n\nいまUnityが開いていないので送れません。プロジェクトを開いてから、もう一度押してください。",
-                title, MessageBoxButton.OK, MessageBoxImage.Information);
+                title, MessageBoxButton.OK, MessageBoxImage.Warning);
             return null;
         }
 

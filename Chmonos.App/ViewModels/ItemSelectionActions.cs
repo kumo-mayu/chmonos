@@ -56,7 +56,7 @@ internal static class ItemSelectionActions
         {
             Services.Notice.Show(
                 "選んだ商品には、Unityへ送れるもの（zipやフォルダの中の .unitypackage）が入っていませんでした。",
-                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
 
@@ -119,7 +119,7 @@ internal static class ItemSelectionActions
             // 全部飛ばしたときに黙って終わらない（保存の知らせと同じ理由）
             Services.Notice.Show(
                 "選んだ商品をすべて飛ばしたので、送るものはありません。",
-                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
 

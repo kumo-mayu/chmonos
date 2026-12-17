@@ -51,6 +51,6 @@ internal static class ExplorerReveal
             + "外付けのドライブなら、つないでからもう一度お試しください。",
             "エクスプローラで開く",
             System.Windows.MessageBoxButton.OK,
-            System.Windows.MessageBoxImage.Information);
+            System.Windows.MessageBoxImage.Warning);
     }
 }

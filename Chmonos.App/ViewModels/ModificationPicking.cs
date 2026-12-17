@@ -207,7 +207,7 @@ public static class ModificationPicking
                 "改変を作れませんでした。名前を変えて、もう一度試してください。",
                 title,
                 System.Windows.MessageBoxButton.OK,
-                System.Windows.MessageBoxImage.Information);
+                System.Windows.MessageBoxImage.Warning);
             return null;
         }
 

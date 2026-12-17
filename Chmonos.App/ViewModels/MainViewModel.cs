@@ -847,7 +847,7 @@ public sealed partial class MainViewModel : ViewModelBase
                     "選んだ商品は取り込みの途中です。対応アバターの検出が終わると編集できます。",
                     "まだ編集できません",
                     System.Windows.MessageBoxButton.OK,
-                    System.Windows.MessageBoxImage.Information);
+                    System.Windows.MessageBoxImage.Warning);
                 return;
             }
 

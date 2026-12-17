@@ -810,7 +810,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         {
             Services.Notice.Show(
                 "使ったものの中に、Unityへ送れるもの（手元のzipやフォルダの中の .unitypackage）がありませんでした。",
-                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
 

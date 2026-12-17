@@ -557,5 +557,5 @@ public sealed partial class ItemViewModel
         => Services.Notice.Show(
             $"「{name}」が、記録にある場所に見つかりません。\n\n"
             + "外付けのドライブなら、つないでからもう一度お試しください。移した場合は、移した先のフォルダを取り込むと紐付け直します。",
-            title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
 }

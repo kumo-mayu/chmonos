@@ -141,7 +141,7 @@ public sealed partial class MainViewModel
             "この商品は見つかりませんでした。\n商品IDを変えたか、登録を外した可能性があります。\n検索で商品名から探してください。",
             "商品を開けませんでした",
             System.Windows.MessageBoxButton.OK,
-            System.Windows.MessageBoxImage.Information);
+            System.Windows.MessageBoxImage.Warning);
     }
 
     /// <summary>今の知らせを下ろし、待っていた次を出す（無ければ帯を畳む）。</summary>
