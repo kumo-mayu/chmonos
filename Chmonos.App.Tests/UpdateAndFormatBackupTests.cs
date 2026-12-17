@@ -124,8 +124,8 @@ public class UpdateAndFormatBackupTests
         settings.DeleteFormatBackupsCommand.Execute(null);
         Assert.Contains("元に戻せません", app.Notices.Last().Text);
 
-        // 人が押した操作の確認は Question。戻せないことは既定のボタンをキャンセルに倒して止める（ui-dialogs.md D9）
-        Assert.Equal(MessageBoxImage.Question, app.Notices.Last().Icon);
+        // 戻せない確かめは Warning（ui-dialogs.md「知らせのアイコン」・点検 S5）。既定のボタンもキャンセルに倒す
+        Assert.Equal(MessageBoxImage.Warning, app.Notices.Last().Icon);
         Assert.Equal(MessageBoxResult.Cancel, app.Notices.Last().DefaultResult);
         Assert.True(Directory.Exists(Path.Combine(root, StoreFormat.BackupsDirName)));
 

@@ -63,10 +63,21 @@ internal static class Notice
     /// </summary>
     internal static Func<NoticeRequest, MessageBoxResult>? Intercept { get; set; }
 
+    /// <summary>
+    /// 取り返しのつかない確かめだけ、Question を Warning にする（ui-dialogs.md「知らせのアイコン」・点検 S5）。
+    /// 戻せない確かめは文に「元に戻せません」を必ず書く決まり（ui-writing.md）なので、その文で見分ける。
+    /// 呼ぶ所ごとに指定させると、文だけ直してアイコンが残る食い違いが起きる
+    /// </summary>
+    internal static MessageBoxImage IconFor(string text, MessageBoxImage icon)
+        => icon == MessageBoxImage.Question && IrreversibleWords.Any(text.Contains) ? MessageBoxImage.Warning : icon;
+
+    private static readonly string[] IrreversibleWords = ["戻せません", "戻りません"];
+
     private static MessageBoxResult Present(
         Window? owner, string text, string caption, MessageBoxButton button, MessageBoxImage icon, MessageBoxResult defaultResult,
         NoticeLabels? labels)
     {
+        icon = IconFor(text, icon);
         var layout = IsHandled(button) ? LayoutFor(button, icon, defaultResult, labels) : null;
         if (Intercept is { } intercept)
         {

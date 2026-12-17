@@ -889,7 +889,7 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     }
 
     /// <summary>
-    /// 人が押した操作の確認（アイコンは Question で揃える。`ui-rules.md`）。
+    /// 人が押した操作の確認（アイコンは Question。文に「元に戻せません」があれば Notice が Warning にする。ui-dialogs.md）。
     /// 既定はキャンセル。Enterを押しただけで消えないようにする。
     /// </summary>
     /// <param name="action">OK の位置のボタンの名前（「削除」「統合する」。ui-dialogs.md「ボタン」）。</param>
