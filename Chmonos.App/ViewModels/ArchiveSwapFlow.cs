@@ -57,7 +57,7 @@ internal static class ArchiveSwapFlow
                     Title,
                     System.Windows.MessageBoxButton.OKCancel,
                     System.Windows.MessageBoxImage.Question,
-                    System.Windows.MessageBoxResult.Cancel);
+                    System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "除外を解除して登録"));
                 if (answer != System.Windows.MessageBoxResult.OK)
                 {
                     return new Result(false, string.Empty, [], null);

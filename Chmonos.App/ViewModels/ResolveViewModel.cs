@@ -1142,7 +1142,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
                 "このIDで登録",
                 System.Windows.MessageBoxButton.OKCancel,
                 System.Windows.MessageBoxImage.Question,
-                System.Windows.MessageBoxResult.Cancel);
+                System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "登録"));
 
             if (answer != System.Windows.MessageBoxResult.OK)
             {
@@ -1263,7 +1263,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             "BOOTHに無い商品として登録する",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "登録"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
@@ -1362,7 +1362,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             "管理対象から除外する",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "除外する"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

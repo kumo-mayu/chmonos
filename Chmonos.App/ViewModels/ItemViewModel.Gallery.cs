@@ -473,7 +473,7 @@ public sealed partial class ItemViewModel
             "画像を削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

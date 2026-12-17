@@ -133,7 +133,7 @@ public sealed partial class ModificationHubViewModel
             "場所を付け替える",
             MessageBoxButton.OKCancel,
             MessageBoxImage.Question,
-            MessageBoxResult.Cancel) == MessageBoxResult.OK;
+            MessageBoxResult.Cancel, labels: new(Yes: "付け替える")) == MessageBoxResult.OK;
 
     private static string DisplayText(string path) => Core.Models.DisplayText.FolderName(path);
 

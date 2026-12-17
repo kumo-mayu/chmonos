@@ -647,7 +647,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                     ? $"「{into}」の同じ名前の小分類と統合します。\n" + MemoNotice(source.Memo, $"{into}／{source.Name}")
                     : string.Empty)
                 + "この操作は元に戻せません。",
-                "別の大分類の小分類にする"))
+                "別の大分類の小分類にする", "小分類にする"))
         {
             return;
         }
@@ -1115,7 +1115,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                 + $"{Selected.ItemCount} 件の商品を書き換えます。小分類は「{target}」側へまとめます。\n"
                 + MemoNotice(Selected.Memo, target)
                 + "この操作は元に戻せません。",
-                "大分類を統合する"))
+                "大分類を統合する", "統合する"))
         {
             return;
         }
@@ -1163,7 +1163,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                 + $"{Selected.ItemCount} 件の商品から、この大分類と小分類が外れます。\n"
                 + "\nこの操作は元に戻せません。同じ名前で作り直しても、商品への割り当ては戻りません。";
 
-        if (!Confirm(message, "大分類を削除する"))
+        if (!Confirm(message, "大分類を削除する", "削除"))
         {
             return;
         }
@@ -1241,7 +1241,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                 + $"{row.ItemCount} 件の商品を書き換えます。\n"
                 + MemoNotice(row.Memo, target)
                 + "\nこの操作は元に戻せません。",
-                "小分類を統合する"))
+                "小分類を統合する", "統合する"))
         {
             return;
         }
@@ -1266,7 +1266,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
                 + $"{row.ItemCount} 件の商品からこの小分類が外れます。「{row.Top}」自体は付いたままです。\n"
                 + "\nこの操作は元に戻せません。同じ名前で作り直しても、商品への割り当ては戻りません。";
 
-        if (!Confirm(message, "小分類を削除する"))
+        if (!Confirm(message, "小分類を削除する", "削除"))
         {
             return;
         }
@@ -1479,7 +1479,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
         if (!Confirm(
             $"「{row.DisplayName}」を「{name}」に統合します。\n\n{row.ItemCount} 件の商品を書き換えます。",
-            "ユーザータグを統合する"))
+            "ユーザータグを統合する", "統合する"))
         {
             return;
         }
@@ -1507,7 +1507,7 @@ public sealed class TagManageViewModel : ManageViewModelBase<TagTopRow, OrphanTa
 
         if (!Confirm(
             $"「{row.DisplayName}」を {row.ItemCount} 件の商品から外します。\n\n{notice}この操作は元に戻せません。",
-            "参照を外す"))
+            "参照を外す", "外す"))
         {
             return;
         }

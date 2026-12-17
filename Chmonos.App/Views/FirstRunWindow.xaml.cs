@@ -121,7 +121,7 @@ public partial class FirstRunWindow : Window
                 "既にライブラリがあります",
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question,
-                MessageBoxResult.OK);
+                MessageBoxResult.OK, labels: new(Yes: "開く"));
 
             if (answer != MessageBoxResult.OK)
             {

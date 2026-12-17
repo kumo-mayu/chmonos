@@ -868,7 +868,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             var confirmed = elsewhere || nothing.Count > 0
                 ? Services.Notice.Show(
                     text, title, System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question,
-                    elsewhere ? System.Windows.MessageBoxResult.Cancel : System.Windows.MessageBoxResult.OK) == System.Windows.MessageBoxResult.OK
+                    elsewhere ? System.Windows.MessageBoxResult.Cancel : System.Windows.MessageBoxResult.OK, labels: new(Yes: "送る")) == System.Windows.MessageBoxResult.OK
                 : UnitySendNotice.Confirm(_services, text, title);
 
             if (!confirmed)
@@ -1894,7 +1894,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             row is null ? "紐付けを外す" : "紐付けを替える",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            canRelink ? System.Windows.MessageBoxResult.OK : System.Windows.MessageBoxResult.Cancel);
+            canRelink ? System.Windows.MessageBoxResult.OK : System.Windows.MessageBoxResult.Cancel, labels: new(Yes: row is null ? "外す" : "替える"));
 
         return answer == System.Windows.MessageBoxResult.OK;
     }
@@ -2073,7 +2073,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             "改変を削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
         return answer == System.Windows.MessageBoxResult.OK;
     }
 
@@ -2270,7 +2270,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             "使ったものを削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
@@ -2424,7 +2424,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             "写真を削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

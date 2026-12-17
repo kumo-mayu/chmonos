@@ -240,7 +240,7 @@ public sealed partial class ItemViewModel
                         "ファイルを紐付ける",
                         System.Windows.MessageBoxButton.OKCancel,
                         System.Windows.MessageBoxImage.Question,
-                        System.Windows.MessageBoxResult.Cancel) != System.Windows.MessageBoxResult.OK)
+                        System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "除外を解除して紐付ける")) != System.Windows.MessageBoxResult.OK)
                 {
                     return new AttachStep(false, null, [], null);
                 }

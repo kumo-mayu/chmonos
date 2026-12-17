@@ -311,7 +311,7 @@ public sealed class SelectionBulkActions : ViewModelBase
             ? $"{having} 件から属性「{model.ChoiceText}」を外します。"
                 + (model.CountHavingValue() > 0 ? "外した属性の値は元に戻せません。" : string.Empty)
             : $"{having} 件からタグ「{model.ChoiceText}」を外します。";
-        if (Notice.Show(text, model.RemovesAttribute ? "属性を削除" : "タグを削除", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel)
+        if (Notice.Show(text, model.RemovesAttribute ? "属性を削除" : "タグを削除", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel, labels: new(Yes: "外す"))
             != MessageBoxResult.OK)
         {
             return;
@@ -389,7 +389,7 @@ public sealed class SelectionBulkActions : ViewModelBase
         var local = Selected().Count - targets.Count;
         var text = $"選んだ {targets.Count} 件の情報をBOOTHから取得し直します。1件ずつ取得するので、{EstimateText(targets.Count)}以上かかります。"
             + (local > 0 ? $"BOOTHに無い商品 {local} 件は取得しません。" : string.Empty);
-        if (Notice.Show(text, "BOOTHの情報を取得し直す", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK) != MessageBoxResult.OK)
+        if (Notice.Show(text, "BOOTHの情報を取得し直す", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.OK, labels: new(Yes: "取得し直す")) != MessageBoxResult.OK)
         {
             return;
         }

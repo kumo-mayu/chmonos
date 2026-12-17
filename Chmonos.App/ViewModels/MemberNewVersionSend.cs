@@ -143,6 +143,6 @@ public static class MemberNewVersionSend
 
         return Notice.Show(
             text, Title, System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Warning,
-            System.Windows.MessageBoxResult.Cancel) == System.Windows.MessageBoxResult.OK;
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "送る")) == System.Windows.MessageBoxResult.OK;
     }
 }

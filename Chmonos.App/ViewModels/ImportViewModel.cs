@@ -481,7 +481,7 @@ public sealed partial class ImportViewModel : ViewModelBase
             "取り込みの続きを捨てる",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "捨てる"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
@@ -1685,7 +1685,7 @@ public sealed partial class ImportViewModel : ViewModelBase
             "展開先フォルダの削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "ごみ箱へ移す"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

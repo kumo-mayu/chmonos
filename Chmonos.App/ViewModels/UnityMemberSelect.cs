@@ -130,7 +130,7 @@ internal static class UnityMemberSelect
                 title,
                 System.Windows.MessageBoxButton.OKCancel,
                 System.Windows.MessageBoxImage.Question,
-                System.Windows.MessageBoxResult.OK);
+                System.Windows.MessageBoxResult.OK, labels: new(Yes: "送る"));
 
             if (answer != System.Windows.MessageBoxResult.OK)
             {

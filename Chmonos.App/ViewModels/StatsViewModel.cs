@@ -1358,7 +1358,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }
 
         var answer = Services.Notice.Show(
-            text, "ごみ箱へ移す", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel);
+            text, "ごみ箱へ移す", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel, labels: new(Yes: "ごみ箱へ移す"));
         if (answer != MessageBoxResult.OK)
         {
             return;

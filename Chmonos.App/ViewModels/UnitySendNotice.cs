@@ -19,7 +19,7 @@ internal static class UnitySendNotice
     public static bool Confirm(
         AppServiceContainer services, string text, string title, MessageBoxResult defaultResult = MessageBoxResult.OK)
         => !services.Settings.ConfirmsUnitySend
-           || Notice.Show(text, title, MessageBoxButton.OKCancel, MessageBoxImage.Question, defaultResult) == MessageBoxResult.OK;
+           || Notice.Show(text, title, MessageBoxButton.OKCancel, MessageBoxImage.Question, defaultResult, labels: new(Yes: "送る")) == MessageBoxResult.OK;
 
     /// <summary>
     /// 送れた・止めたの結果。知らせない設定なら何も出さない（主の窓も Unity の手前へ戻さない）。

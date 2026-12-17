@@ -781,7 +781,7 @@ public sealed class FilePoolViewModel : ViewModelBase
                 "この商品から外す",
                 MessageBoxButton.OKCancel,
                 MessageBoxImage.Question,
-                MessageBoxResult.Cancel);
+                MessageBoxResult.Cancel, labels: new(Yes: "外す"));
             if (answer != MessageBoxResult.OK)
             {
                 return;

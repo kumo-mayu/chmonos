@@ -1295,7 +1295,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             "検索の履歴を削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
@@ -1488,7 +1488,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             "バックアップを削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
         if (answer != System.Windows.MessageBoxResult.OK)
         {
             return;
@@ -1893,7 +1893,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
                 "見つからないファイルの記録を削除",
                 System.Windows.MessageBoxButton.OKCancel,
                 System.Windows.MessageBoxImage.Question,
-                System.Windows.MessageBoxResult.Cancel);
+                System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
             if (answer != System.Windows.MessageBoxResult.OK)
             {
                 return;

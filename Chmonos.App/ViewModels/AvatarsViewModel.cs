@@ -2626,7 +2626,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             "共通素体を統合する",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "統合する"));
 
         return answer == System.Windows.MessageBoxResult.OK;
     }
@@ -2648,7 +2648,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
             "共通素体を削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));
 
         if (answer == System.Windows.MessageBoxResult.OK)
         {

@@ -29,7 +29,7 @@
 - 本文でボタンごとに説明するときは、ボタンの名前を「」で1行に書き、説明はその下の行に書く。選択肢の間は1行空ける
   （「……」「：」でつないで1行にしない。ユーザ判断 2026-09-24・[ui-terms-avoid.md](ui-terms-avoid.md)）。
 - **確かめの窓は操作の名前のボタン＋キャンセル、失敗の窓は「閉じる」1つ**（ユーザ判断 2026-12-17・原則案4。[公式](https://learn.microsoft.com/windows/win32/uxguide/mess-confirm)「Never use OK and Cancel for confirmations」）。
-  下の「知らせの窓」の OK／OK・キャンセルの組は、この決まりへ直す前の形（`docs/feedback/review-2026-12-17-ui-principles.md` S1〜S3。直すのはユーザが範囲を決めてから）。
+  名前は、窓を開いたボタンと同じ動詞にする（「削除」「外す」「統合する」「送る」）。名前の付け忘れは `NoticeButtonNamesTests` が見る。
 - 押した所でその場で書く窓（未確定の「除外の解除…」・`Views/ExclusionListDialog`）は、決めるボタンを置かず「閉じる」1つにする。閉じても書いた物は戻らないので「キャンセル」と呼ばない（open.md 132・2026-11-19）。
 
 ## 取り返しがつくか

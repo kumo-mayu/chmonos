@@ -892,13 +892,14 @@ public abstract class ManageViewModelBase<TRow, TOrphan> : ViewModelBase, IPendi
     /// 人が押した操作の確認（アイコンは Question で揃える。`ui-rules.md`）。
     /// 既定はキャンセル。Enterを押しただけで消えないようにする。
     /// </summary>
-    protected static bool Confirm(string message, string caption)
+    /// <param name="action">OK の位置のボタンの名前（「削除」「統合する」。ui-dialogs.md「ボタン」）。</param>
+    protected static bool Confirm(string message, string caption, string action)
         => Services.Notice.Show(
             message,
             caption,
             MessageBoxButton.OKCancel,
             MessageBoxImage.Question,
-            MessageBoxResult.Cancel) == MessageBoxResult.OK;
+            MessageBoxResult.Cancel, labels: new(Yes: action)) == MessageBoxResult.OK;
 
     // ---- 右の中を探す欄 ----
 

@@ -132,7 +132,7 @@ internal static class ItemSelectionActions
         // 飛ばす物があるときは、確認を出さない設定でも聞く（選んだ数より少なく送ることを、送る前に知らせる）
         var confirmed = nothing.Count > 0 || notSending.Count > 0
             ? Services.Notice.Show(text, title, System.Windows.MessageBoxButton.OKCancel,
-                System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.OK) == System.Windows.MessageBoxResult.OK
+                System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.OK, labels: new(Yes: "送る")) == System.Windows.MessageBoxResult.OK
             : UnitySendNotice.Confirm(services, text, title);
 
         if (!confirmed)

@@ -319,7 +319,7 @@ public sealed partial class SettingsViewModel
         "情報を消す",
         System.Windows.MessageBoxButton.OKCancel,
         System.Windows.MessageBoxImage.Warning,
-        System.Windows.MessageBoxResult.Cancel) == System.Windows.MessageBoxResult.OK;
+        System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "消す")) == System.Windows.MessageBoxResult.OK;
 
     private async Task DeleteApiExtensionAsync(ApiExtensionInfo info)
     {
@@ -549,7 +549,7 @@ public sealed partial class SettingsViewModel
         "許可の取り消し",
         System.Windows.MessageBoxButton.OKCancel,
         System.Windows.MessageBoxImage.Question,
-        System.Windows.MessageBoxResult.Cancel) == System.Windows.MessageBoxResult.OK;
+        System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "取り消す")) == System.Windows.MessageBoxResult.OK;
 
     private void RevokeApiClient(ApiClientRow row)
     {

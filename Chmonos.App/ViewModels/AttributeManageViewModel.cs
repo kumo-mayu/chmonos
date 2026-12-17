@@ -620,7 +620,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
                     + $"{(keep == AttributeMergeValue.KeepTarget ? $"「{to}」" : $"「{from}」")}の値を残します。\n"
                 : string.Empty)
             + "\nこの操作は元に戻せません。",
-            "属性を統合する");
+            "属性を統合する", "統合する");
 
     /// <summary>試験の口：統合の件数を数える処理を差し替える（数えている間に選び直す場面を作る）。</summary>
     internal Func<string, string, Task<AttributeMergePreview>>? PreviewMergeForTest { get; set; }
@@ -733,7 +733,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
             return;
         }
 
-        if (!Confirm(DeleteMessage(Selected), "属性を削除する"))
+        if (!Confirm(DeleteMessage(Selected), "属性を削除する", "削除"))
         {
             return;
         }
@@ -842,7 +842,7 @@ public sealed class AttributeManageViewModel : ManageViewModelBase<AttributeMast
     {
         if (!Confirm(
             $"「{row.Name}」の評価を {row.ItemCount} 件の商品から外します。\n\nこの操作は元に戻せません。",
-            "参照を外す"))
+            "参照を外す", "外す"))
         {
             return;
         }

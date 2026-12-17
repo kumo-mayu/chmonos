@@ -1792,7 +1792,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             "管理対象から除外する",
             MessageBoxButton.OKCancel,
             MessageBoxImage.Question,
-            MessageBoxResult.Cancel);
+            MessageBoxResult.Cancel, labels: new(Yes: "除外する"));
 
         if (answer != MessageBoxResult.OK)
         {

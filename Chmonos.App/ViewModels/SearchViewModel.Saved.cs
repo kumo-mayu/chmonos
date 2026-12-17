@@ -244,7 +244,7 @@ public sealed partial class SearchViewModel
             "保存した検索を削除",
             MessageBoxButton.OKCancel,
             MessageBoxImage.Question,
-            MessageBoxResult.Cancel);
+            MessageBoxResult.Cancel, labels: new(Yes: "削除"));
         if (answer != MessageBoxResult.OK)
         {
             return;

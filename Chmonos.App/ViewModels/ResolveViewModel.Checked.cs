@@ -212,7 +212,7 @@ public sealed partial class ResolveViewModel
             title,
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "除外する"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

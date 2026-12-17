@@ -901,7 +901,7 @@ public sealed class InboxViewModel : ViewModelBase
                 caption,
                 System.Windows.MessageBoxButton.OKCancel,
                 System.Windows.MessageBoxImage.Question,
-                System.Windows.MessageBoxResult.Cancel) != System.Windows.MessageBoxResult.OK)
+                System.Windows.MessageBoxResult.Cancel, labels: new(Yes: fix == UnreadableFix.RestoreCopy ? "戻す" : "作り直す")) != System.Windows.MessageBoxResult.OK)
         {
             return;
         }

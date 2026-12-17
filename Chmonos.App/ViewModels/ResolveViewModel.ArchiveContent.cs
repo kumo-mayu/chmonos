@@ -305,7 +305,7 @@ public sealed partial class ResolveViewModel
             "フォルダを商品として登録",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "登録"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {

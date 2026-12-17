@@ -673,7 +673,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             "フォルダの登録を外す",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "外す"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
@@ -842,7 +842,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             "この商品から外す",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
-            System.Windows.MessageBoxResult.Cancel);
+            System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "外す"));
 
         if (answer != System.Windows.MessageBoxResult.OK)
         {
