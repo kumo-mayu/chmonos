@@ -56,9 +56,9 @@ public sealed partial class ImportViewModel : ViewModelBase
         // 取り込みを走らせるのは係（ImportRunner）。この画面はその知らせを映す（画面の無い起動で始まった取り込みも）
         ListenToImports();
 
-        // **対象は空から始める**（ユーザ判断 2026-09-21・G3）。
+        // **対象は空から始める**（ユーザ判断）。
         // 前は履歴を全部「取り込み対象」に積んでいたので、1本落としたつもりでも
-        // 過去に指したフォルダ全部が走り、起動時の自動取り込みは説明と逆に履歴を全部舐めていた（G1）。
+        // 過去に指したフォルダ全部が走り、起動時の自動取り込みは説明と逆に履歴を全部舐めていた。
         // 履歴は別の一覧として出し、そこから1件ずつ対象に積む
         Folders.CollectionChanged += (_, _) => QueuePlaceCheck();
         Folders.CollectionChanged += OnFoldersChanged;
@@ -72,7 +72,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         if (previous.HasProgress)
         {
             // 「もう一度押すと続きから進みます」とだけ書いていたが、取り込み対象は次の起動で空に戻るので、
-            // 指していた「開始」は押せない状態だった。押せるボタンを横に置く（2026-09-22）
+            // 指していた「開始」は押せない状態だった。押せるボタンを横に置く
             _interruptedText = previous.Text + "。";
         }
 
@@ -80,8 +80,8 @@ public sealed partial class ImportViewModel : ViewModelBase
         // 終わるのを待たせない。押した先は同じ取り込みで、2本目は起こさない
         AddFolderCommand = new RelayCommand(AddFolder);
         RemoveFolderCommand = new RelayCommand(RemoveFolder, parameter => parameter is string);
-        // 右クリックから、そのフォルダをエクスプローラで開く（ユーザ指示 2026-09-20・M2）
-        // 場所が見つからない行は押せなくして理由を言う（ユーザ判断 2026-10-06・メモ75。右クリックの決まり）。
+        // 右クリックから、そのフォルダをエクスプローラで開く（ユーザ指示）
+        // 場所が見つからない行は押せなくして理由を言う（ユーザ判断。右クリックの決まり）。
         // 押せるかは控えた答えだけで決め、ここでディスクは見ない
         RevealFolderCommand = new RelayCommand(
             parameter => ExplorerReveal.RevealAsync(parameter as string).Forget(),
@@ -104,7 +104,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 取り込み元の履歴（<c>settings.ImportFolders</c>）。**何を読んだかを確かめるための一覧**で、
-    /// 対象ではない（ユーザ判断 2026-09-21・G3/G4）。ファイルも積むが、監視の対象にはしない。
+    /// 対象ではない（ユーザ判断）。ファイルも積むが、監視の対象にはしない。
     /// </summary>
     public ObservableCollection<string> History { get; } = [];
 
@@ -113,7 +113,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     public string HistoryEmptyText => "まだ何も取り込んでいません。取り込んだフォルダとファイルがここに残ります。";
 
     /// <summary>
-    /// 履歴の一覧を開いているか（ユーザ判断 2026-11-18：折り畳めるように。既定は閉じる）。
+    /// 履歴の一覧を開いているか（ユーザ判断：折り畳めるように。既定は閉じる）。
     /// 履歴が長いと「開始」の後の進み具合と結果が画面の外になる。値は設定の画面の同じ一覧と共有する（<see cref="ImportFolderHistoryFold"/>）
     /// </summary>
     public bool IsHistoryExpanded
@@ -149,7 +149,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private string _missingSearchText = string.Empty;
     private bool _isFindingMissing;
 
-    /// <summary>探した結果の1行。押しても何も起きなかったときこそ要る（I1）。</summary>
+    /// <summary>探した結果の1行。押しても何も起きなかったときこそ要る。</summary>
     public string MissingSearchText
     {
         get => _missingSearchText;
@@ -157,7 +157,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 見つからないファイルを、監視フォルダの中から**中身で**探して結び直す（ユーザ判断 2026-09-21・G17）。
+    /// 見つからないファイルを、監視フォルダの中から**中身で**探して結び直す（ユーザ判断）。
     /// ファイルを移した・名前を変えただけなら、これで元に戻る。
     /// </summary>
     public RelayCommand FindMissingFilesCommand => _findMissing ??= new RelayCommand(
@@ -166,7 +166,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     private async Task FindMissingFilesAsync()
     {
-        // どこを探すかを窓で選ぶ（見つからない・移動の点検 11-A）。監視フォルダが既定で入り、ほかの場所はこの回だけ足せる。
+        // どこを探すかを窓で選ぶ。監視フォルダが既定で入り、ほかの場所はこの回だけ足せる。
         // 足した場所は監視にも設定にも書かない（探したいだけの場所を監視に足すと、起動のたびに新着として見に行く）
         var scope = new MissingSearchScopeViewModel(_services.Settings.WatchedFolders ?? []);
         if (!MissingSearchScopeViewModel.Ask(scope))
@@ -195,13 +195,13 @@ public sealed partial class ImportViewModel : ViewModelBase
                 _ => string.Empty,
             };
 
-            // どの商品のどのファイルがどうなったかを、要約の下に並べる（メモ73）。
-            // 見つからない登録フォルダの候補は、その下に並べて人に選ばせる（点検 10-A）
+            // どの商品のどのファイルがどうなったかを、要約の下に並べる。
+            // 見つからない登録フォルダの候補は、その下に並べて人に選ばせる
             var searched = (result as CommandResult.MissingFilesSearched)?.Result;
             ShowMissingFiles(searched);
             ShowMissingFolders(searched?.MissingFolders ?? []);
 
-            // 結び直した商品の新しい場所を、検索の写しにも入れる（点検 2026-09-30 の C：検索の「ファイルの場所」（path:）が
+            // 結び直した商品の新しい場所を、検索の写しにも入れる（検索の「ファイルの場所」（path:）が
             // 起動し直すまで古い場所で絞り、札の「見つかりません」も残っていた）。結果はどの商品かを持たず、
             // 何件になるかも分からないので、取り込みの後と同じく全体を読み直す。
             // 見つからなかった物に日時を付けただけの回も読み直す（印と条件「見つからないファイル」が変わる。
@@ -221,7 +221,6 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// <summary>
     /// 「見つからないファイルを探す」の結果の1行目（短い要約）。どれがどうなったかは下の一覧
     /// （<see cref="RelinkedFiles"/>・<see cref="NotFoundFiles"/>）、探せなかった場所は <see cref="MissingSearchNotes"/> が言う。
-    /// 前は全部をこの1行に繋げていて、ボタンの横で切れて「見つかりませんでした」の手前までしか読めなかった（メモ73）。
     /// </summary>
     internal static string MissingSearchSummary(Core.Services.MissingFileSearchResult result)
         => (result.Relinked, result.StillMissing) switch
@@ -231,12 +230,11 @@ public sealed partial class ImportViewModel : ViewModelBase
             _ => $"{result.StillMissing} 件を探しましたが、見つかりませんでした。",
         };
 
-    /// <summary>見つからなかった一覧の下の、次の手。探す範囲は窓で選ぶので、窓の操作で言う（点検 11-A）。</summary>
+    /// <summary>見つからなかった一覧の下の、次の手。探す範囲は窓で選ぶので、窓の操作で言う。</summary>
     public string NotFoundHint => "移した先のフォルダを追加して、もう一度探してください。";
 
     /// <summary>
-    /// 「見つからないファイルを探す」で、読めずに確かめられなかった物の1文（句点なし。点検の13）。
-    /// 前は黙って飛ばしていて、探す物がそこにあったのかが分からなかった。
+    /// 「見つからないファイルを探す」で、読めずに確かめられなかった物の1文（句点なし）。
     /// </summary>
     internal static string UnreadableInSearchText(int files, int folders) => (files, folders) switch
     {
@@ -268,9 +266,9 @@ public sealed partial class ImportViewModel : ViewModelBase
     public bool HasFolders => Folders.Count > 0;
 
     /// <summary>
-    /// 取り込み対象に積んだが、まだ一度も取り込みを始めていない物（open 122・ユーザ判断 2026-11-19）。
+    /// 取り込み対象に積んだが、まだ一度も取り込みを始めていない物（ユーザ判断）。
     /// 取り込み対象の一覧は取り込みが終わっても残るので、一覧の有無では「始めていない」が決まらない。積んだ時に入れ、始めると頼んだ時に外す。
-    /// 取り込み対象と同じく起動をまたがない（対象は次の起動で空から始まる・G3）。比べ方は対象の一覧と同じく大文字と小文字を区別しない
+    /// 取り込み対象と同じく起動をまたがない（対象は次の起動で空から始まる）。比べ方は対象の一覧と同じく大文字と小文字を区別しない
     /// </summary>
     private readonly HashSet<string> _notStarted = new(StringComparer.OrdinalIgnoreCase);
 
@@ -362,7 +360,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private bool _isRemovingUnpacked;
 
     /// <summary>
-    /// 展開先フォルダを消している最中（ユーザ判断 2026-09-21・N7）。
+    /// 展開先フォルダを消している最中（ユーザ判断）。
     ///
     /// **取り込みと同じ旗で兼ねない。**兼ねていたので、削除の後始末が「取り込み中」の状態まで倒し、
     /// ボタンの名前も「今の取り込みに積む」に変わっていた。
@@ -426,7 +424,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     ///
     /// 前は「もう一度押すと続きから進みます」と書いてあるだけだったが、取り込み対象は
     /// 次の起動で空に戻る（履歴とは別物）ので、指している「開始」は押せない状態だった。
-    /// 案内が押せないボタンを指していた（ユーザ指摘 2026-09-22）。
+    /// 案内が押せないボタンを指していた（ユーザ指摘）。
     /// 積むのは前回の対象だけ（<see cref="Core.Scanning.ImportState.Targets"/>）——
     /// 履歴を全部積むと、そのとき対象にしていなかったフォルダまで走査してしまう。
     /// BOOTH の不調で取れなかった商品のファイルも積む（最後まで走った回はそれだけ・#10）。
@@ -456,10 +454,10 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// 続きを進めないことにする。記録だけ消す（**取れた分は消さない**）。
     ///
     /// 解消するまで出し続ける決まりなので、続ける気の無い人（取り込み元を消した・
-    /// 間違って落としたフォルダだった）に逃げ道が要る（ユーザ判断 2026-09-22）。
+    /// 間違って落としたフォルダだった）に逃げ道が要る（ユーザ判断）。
     /// </summary>
     /// <remarks>
-    /// **取り返しがつかないので、押す前に聞く**（D4・D9）。捨てた記録は戻せない。
+    /// **取り返しがつかないので、押す前に聞く**。捨てた記録は戻せない。
     /// やり直すには、同じフォルダを取り込み対象に積み直して始めればよい（取れた商品は飛ばして続きを取る）ことも書く。
     /// 帯を消すのは書き終わってから。前は書くのを待たずに帯の出し入れを読み直していたので、
     /// 古い記録を読んで帯が消えないことがあった。
@@ -476,8 +474,8 @@ public sealed partial class ImportViewModel : ViewModelBase
         var answer = Services.Notice.Show(
             "前回の取り込みの続きの記録を捨てますか。\n\n"
             + "取り込めた商品とファイルはそのまま残ります。まだ取得していない商品情報と画像は取得しません。"
-            // BOOTH の不調で取れなかった商品もこの記録に載っている（2026-09-23）。捨てると一緒に消えるので、それも言う。
-            // ネットにつながらず取れなかった物も載る（2026-09-29）ので、原因は言わない
+            // BOOTH の不調で取れなかった商品もこの記録に載っている。捨てると一緒に消えるので、それも言う。
+            // ネットにつながらず取れなかった物も載るので、原因は言わない
             + "取得できなかった商品の記録も消えます。\n\n"
             + "記録は元に戻せません。続きは、同じフォルダをもう一度取り込むと始められます。",
             "取り込みの続きを捨てる",
@@ -531,7 +529,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private RelayCommand? _fetchMissing;
 
     /// <summary>
-    /// 起動時と同じ「足りない情報の取得」（残った画像・アバターの画像・期限の来た商品）を今始める（ユーザ判断 2026-09-28）。
+    /// 起動時と同じ「足りない情報の取得」（残った画像・アバターの画像・期限の来た商品）を今始める（ユーザ判断）。
     /// 進み具合は常設の1行に出る。走っている最中は二重に始めない
     /// </summary>
     public RelayCommand FetchMissingCommand => _fetchMissing ??= new RelayCommand(() =>
@@ -561,8 +559,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 起動したときに監視フォルダの新着を自動で取り込むか（#38 の設定）。監視フォルダの説明を出し分ける（U7）。
-    /// 以前は設定に関係なく「見つけても勝手には取り込みません」と出していて、入にした人には嘘になっていた。
+    /// 起動したときに監視フォルダの新着を自動で取り込むか（#38 の設定）。監視フォルダの説明を出し分ける。
     /// </summary>
     public bool ImportsOnLaunch => _services.Settings.StartImportOnLaunch;
 
@@ -572,7 +569,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private RelayCommand? _showSettings;
 
     /// <summary>
-    /// 取り込みの結果から次の画面へ（動線の点検 D1）。以前は「未確定で確かめてください」と文で言うだけで、
+    /// 取り込みの結果から次の画面へ。以前は「未確定で確かめてください」と文で言うだけで、
     /// そこへ飛ぶ道が無く、ナビから探し直していた
     /// </summary>
     public RelayCommand OpenResolveCommand { get; }
@@ -588,7 +585,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     public bool HasAddedResult => !IsRunning && Summary is { ItemsAdded: > 0 };
 
     /// <summary>
-    /// 壊れた zip を持つ商品を検索で見る（ユーザ判断 2026-09-30）。未確定の側の「未確定を開く」と同じ作法で、
+    /// 壊れた zip を持つ商品を検索で見る（ユーザ判断）。未確定の側の「未確定を開く」と同じ作法で、
     /// 結果の文が言う物を並べた画面へ飛ぶ。前は商品の名前を1つ言うだけで、残りは商品ページを開かないと分からなかった
     /// </summary>
     public RelayCommand ShowBrokenZipCommand { get; }
@@ -779,7 +776,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     public string ProgressText => Total > 0 ? $"{Current} / {Total}" : Current.ToString();
 
-    // ---- 残り時間の見込み（U1） ----
+    // ---- 残り時間の見込み ----
     //
     // 取り込みの時間のほとんどはBOOTHへの問い合わせの間隔（1.5秒以上）を待つ時間なので、
     // 「残りの問い合わせの数 × 1件あたりの実測」で出す。数は取り込み（ImportWorkSet）が持っている。
@@ -873,7 +870,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         var perRequest = SecondsPerRequest;
 
         // **段の残りは、その段の数だけで出す。**以前は画像を④⑤⑥まとめた1つの数で出していたので、
-        // ④サムネイルの最中に④⑤⑥全部の時間が出ていた（ユーザ指摘 2026-09-21）
+        // ④サムネイルの最中に④⑤⑥全部の時間が出ていた（ユーザ指摘）
         var phaseLeft = report.Phase switch
         {
             ImportPhase.FetchingJson => json,
@@ -887,7 +884,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         // **①②の間は「編集できるまで」を時間で出さない。**③で何件問い合わせるかが③に入るまで分からず、
         // 出していた数字には③の分が1件も入っていなかった。**分からない物に数字を付けない**
-        // （ユーザ指示 2026-09-21：「「編集できるまで」という文言が嘘なのが良くない」）。
+        // （ユーザ指示：「「編集できるまで」という文言が嘘なのが良くない」）。
         // 代わりに「いつ分かるか」を出す——これは①②の残りそのもので、正確に言える
         var beforeDetection = report.Phase is ImportPhase.FetchingJson or ImportPhase.FetchingHtml;
         var untilKnown = (json + pages) * perRequest;
@@ -1017,7 +1014,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// （監視は隣の切り替えで決めるので、同じことを2か所で聞かない）。
     /// </param>
     /// <param name="askAboutUnpacked">
-    /// 展開先のファイルを指していたときに人へ尋ねてよいか。**自動で始めたときは尋ねない**（G2）。
+    /// 展開先のファイルを指していたときに人へ尋ねてよいか。**自動で始めたときは尋ねない**。
     /// </param>
     /// <param name="history">
     /// 取り込み元の履歴へ載せるパス。null なら落とした物そのもの。監視フォルダの新着はファイルではなく監視フォルダを載せる（<see cref="WatchedSources"/>）。
@@ -1048,7 +1045,6 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         // 落とした物が1つも無かった（見終わるまでに動かした・ドライブが外れた）。積める物が無いので始めない。
         // 帯は「始めています…」「積みました」と先に出ているので、始まらなかったことと次の一手に替える。
-        // 前は何も起きないまま帯が「始めています…」で止まっていた。
         // 一覧に前からある物だけで始めることもしない（落とした物の取り込みを頼まれたのであって、全部ではない）
         if (!kinds.Any(kind => kind.IsFolder || kind.IsFile))
         {
@@ -1066,7 +1062,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         // 走っていれば今の取り込みに積む。2本目は起こさない（StartOrStackAsync の決まり）。
         // 取り込むのは今回落とした物だけ。取り込み対象の一覧は取り込みが終わっても残るので、一覧全部で始めると
-        // 前に取り込んだ物までもう一度取り込んでいた（Codex の点検 2026-11-03 の2回目）
+        // 前に取り込んだ物までもう一度取り込んでいた
         var dropped = kinds.Where(kind => kind.IsFolder || kind.IsFile).Select(kind => kind.Path).ToList();
         if (startImmediately)
         {
@@ -1097,7 +1093,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// <summary>
     /// 開いている間の監視の自動の取り込み（plan 49）。落としたときと同じ取り込みの道だが、**取り込み中なら積まずに false を返す**
     /// （取り込み中の物は終わってから別に取り込む決め事。folder-watch.md）。見張りの結果を受けた時に取り込み中でなくても、
-    /// 在るかを見る間（外付け・共有では数秒）に人が取り込みを始めることがあり、そのまま積むと今の取り込みに黙って混ざる（W3）。
+    /// 在るかを見る間（外付け・共有では数秒）に人が取り込みを始めることがあり、そのまま積むと今の取り込みに黙って混ざる。
     /// 一覧にも足さない（始めない物が取り込み対象に残る）。始める直前に <paramref name="starting"/> を呼ぶ（帯を始まりより先に出す）
     /// </summary>
     /// <returns>始めたか。在る物が無い・取り込み中なら false。</returns>
@@ -1119,8 +1115,8 @@ public sealed partial class ImportViewModel : ViewModelBase
         var targets = kinds.Select(kind => kind.Path).ToList();
         NoteWatchedNew(targets);
 
-        // 押していないので展開先のファイルは窓で尋ねない（G2）。
-        // 履歴には見つけたファイルではなく監視フォルダを載せる（「新しいファイルを取り込む」と同じ。ユーザ判断 2026-11-20）
+        // 押していないので展開先のファイルは窓で尋ねない。
+        // 履歴には見つけたファイルではなく監視フォルダを載せる（「新しいファイルを取り込む」と同じ。ユーザ判断）
         return _services.Imports.StartIfIdle(new ImportRequest(
             () => ResolveUnpackedTargets(targets.ToList(), ask: false),
             WatchedSources(targets, _services.Settings.WatchedFolders)));
@@ -1184,7 +1180,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private bool _isCheckingWatched;
     private string _watchImportText = string.Empty;
 
-    /// <summary>「新しいファイルを取り込む」の結果の1行。押しても何も起きなかったときこそ要る（I1）。</summary>
+    /// <summary>「新しいファイルを取り込む」の結果の1行。押しても何も起きなかったときこそ要る。</summary>
     public string WatchImportText
     {
         get => _watchImportText;
@@ -1192,9 +1188,9 @@ public sealed partial class ImportViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 監視フォルダの新しいファイルを、今すぐ取り込む（ユーザ指示 2026-11-03）。前は起動のときに見つけた分しか取り込めず、
+    /// 監視フォルダの新しいファイルを、今すぐ取り込む（ユーザ指示）。前は起動のときに見つけた分しか取り込めず、
     /// 開いたまま監視フォルダにファイルを置いても、起動し直すか、フォルダを落とし直すしかなかった。
-    /// 対象は起動時の自動の取り込みと同じ「まだ取り込んでいないファイル」だけ（フォルダ丸ごとを舐め直さない・G1）。
+    /// 対象は起動時の自動の取り込みと同じ「まだ取り込んでいないファイル」だけ（フォルダ丸ごとを舐め直さない）。
     /// 「知らせなくてよい」と言った顔ぶれも、押したなら取り込む
     /// </summary>
     public RelayCommand ImportWatchedCommand => _importWatched ??= new RelayCommand(
@@ -1210,7 +1206,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// <summary>
     /// 探し直した新着から、書き終わった物だけを残す（見張りが帯を出す前と同じ確かめ：2秒空けて2回見る）。
     /// 押した時に探し直すので、コピー・ダウンロードの途中の物も並ぶ。渡すと開けずにその1件が失敗し、やり直しになる
-    /// （Codex の点検 2026-11-13 の W1。帯の［取り込む］に加え、このボタンにも掛ける：ユーザ判断 2026-11-13「おすすめの形で進めて良い」）。
+    /// （帯の［取り込む］に加え、このボタンにも掛ける：ユーザ判断「おすすめの形で進めて良い」）。
     /// 途中の物は今回は飛ばす。開いている間の監視が入なら、書き終わりに見張りが拾い直す。切なら次に押したときか次の起動で新着として出る。
     /// 見張りを張っていなくても同じ確かめを使う（張らずに作るだけ。見張りの部品が確かめの待ち方と時計を持つ）
     /// </summary>
@@ -1224,7 +1220,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 監視フォルダの新しいファイルを数えて、ボタンの横に出す（取り込みはしない）。画面を開いたときと、この画面のまま窓が前に戻ったときに呼ぶ
-    /// （ユーザ 2026-11-06：前は押して初めて件数が出た）。数えるのはボタンと同じ探し方（手元のフォルダだけ。BOOTH へは聞かない）なので、
+    /// （ユーザ：前は押して初めて件数が出た）。数えるのはボタンと同じ探し方（手元のフォルダだけ。BOOTH へは聞かない）なので、
     /// 押したときに取り込む物と数が食い違わない。フォルダを読んで記録と照らすので重いことがあり、裏で数えて画面を止めない。
     /// 押した取り込みと重ならないように、探している・取り込んでいる間は数えない
     /// </summary>
@@ -1293,7 +1289,7 @@ public sealed partial class ImportViewModel : ViewModelBase
             WatchImportText = $"新しいファイル {take.Count} 件を取り込みます。";
 
             // 押した操作なので、展開先のファイルがあれば尋ねる。監視フォルダの中なので「監視しますか」は聞かない。
-            // 取り込み元の履歴には見つけたファイルではなく監視フォルダを載せる（ユーザ 2026-11-06。ファイルが1つずつ並んでいた）
+            // 取り込み元の履歴には見つけたファイルではなく監視フォルダを載せる（ユーザ。ファイルが1つずつ並んでいた）
             NoteWatchedNew(take);
             AddDroppedPaths(take, startImmediately: true, offerWatch: false, history: WatchedSources(take, folders));
             return take.Count;
@@ -1312,7 +1308,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 監視フォルダの新着を取り込むときに、取り込み元の履歴へ載せる物：ファイルごとに、それを含む監視フォルダ（入れ子なら一番内側）。
-    /// 履歴は「何を読んだか」を確かめる一覧で、新着を取り込むたびにファイルが1行ずつ増えると、監視フォルダを読んだ事が埋もれる（ユーザ 2026-11-06）。
+    /// 履歴は「何を読んだか」を確かめる一覧で、新着を取り込むたびにファイルが1行ずつ増えると、監視フォルダを読んだ事が埋もれる（ユーザ）。
     /// どの監視フォルダにも入っていない物（場所の書き方が違う）は、そのパスのまま載せる（読んだ物を履歴から落とさない）
     /// </summary>
     internal static IReadOnlyList<string> WatchedSources(IReadOnlyList<string> files, IReadOnlyList<string> watched)
@@ -1336,7 +1332,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private RelayCommand? _addWatchedFolder;
 
     /// <summary>
-    /// 監視の欄の見出しの「フォルダを追加…」（open.md・ユーザ判断 2026-11-20）。取り込み対象を通さずに、選んだフォルダを監視フォルダに足すだけ。
+    /// 監視の欄の見出しの「フォルダを追加…」（ユーザ判断）。取り込み対象を通さずに、選んだフォルダを監視フォルダに足すだけ。
     /// 前は取り込み画面でフォルダを取り込み対象に入れた後の「監視フォルダにしますか」か、フォルダの画面（既に手元のファイルがある場所だけ）しか口が無かった
     /// </summary>
     public RelayCommand AddWatchedFolderCommand => _addWatchedFolder ??= new RelayCommand(() =>
@@ -1399,7 +1395,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 監視フォルダの新着と、それ以外（前回の続き・人が足した物）が混ざった対象の履歴：新着だけを <see cref="WatchedSources"/> で監視フォルダに替え、
-    /// ほかはそのまま載せる。同じ行は1つにする（ユーザ判断 2026-11-20：起動時・開いている間の自動の取り込みと、帯の件数から積んだ物も、
+    /// ほかはそのまま載せる。同じ行は1つにする（ユーザ判断：起動時・開いている間の自動の取り込みと、帯の件数から積んだ物も、
     /// ボタンの取り込みと同じく監視フォルダを1行だけ載せる）
     /// </summary>
     internal static IReadOnlyList<string> HistoryWithWatchedSources(
@@ -1422,7 +1418,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 監視フォルダの新着として取り込み対象へ積んだ物。「開始」で一覧全部を始めた時も、履歴へはファイルではなく監視フォルダを載せる
-    /// （ユーザ判断 2026-11-20）。取り込み対象の一覧は取り込みが終わっても残り、後の「開始」で一緒に流れるので、一覧から外すまで控える
+    /// （ユーザ判断）。取り込み対象の一覧は取り込みが終わっても残り、後の「開始」で一緒に流れるので、一覧から外すまで控える
     /// </summary>
     private readonly HashSet<string> _watchedNewInList = new(StringComparer.OrdinalIgnoreCase);
 
@@ -1448,7 +1444,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 監視フォルダに足す・外す。取り込み画面とフォルダビューの両方がここを通る（ユーザ指摘 2026-09-14：フォルダビューで足せるのに外せなかった）。
+    /// 監視フォルダに足す・外す。取り込み画面とフォルダビューの両方がここを通る（ユーザ指摘：フォルダビューで足せるのに外せなかった）。
     ///
     /// **この画面の一覧（写し）を丸ごと書かない。**錠の中で、今の設定に1件だけ足し引きする。前は写しを丸ごと書いていたので、
     /// フォルダビューが別に足した物を、ここで何かを外した瞬間に消していた（技術的負債 1-1 の取り込み元と同じ事故）
@@ -1508,7 +1504,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// 中断。この取り込みが新しく作った商品があるときだけ、それを消すかも聞く（open 119・ユーザ判断 2026-11-19）。
+    /// 中断。この取り込みが新しく作った商品があるときだけ、それを消すかも聞く（ユーザ判断）。
     /// 無ければ今までどおり聞かずに止める（止めたいときに窓を挟まない）。消すのは止まり切ってから（<see cref="OnImportFinished"/>）——
     /// 走っている間に消すと、後の段（説明・画像・検出）がまた書くことがある
     /// </summary>
@@ -1604,7 +1600,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     };
 
     /// <summary>
-    /// 消した数と、そのファイルを未確定に戻した数を1文で（open 119・ユーザ判断 2026-11-20）。どこへ行ったかを言わないと、
+    /// 消した数と、そのファイルを未確定に戻した数を1文で（ユーザ判断）。どこへ行ったかを言わないと、
     /// 窓で「未確定に戻します」と読んだ人が探せない。0件（実体が無い・ほかの商品が持つ）なら言わない
     /// </summary>
     private static string DeletedSentence(Core.Services.ImportedItemsRemoved removed) => removed.ReturnedFiles > 0
@@ -1613,7 +1609,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     private void OnUnpackedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
-        // まとめて選ぶ・外す間は1行ごとに知らせず、最後に1回だけ知らせる（外部の点検 2026-10-07。検索などと同じ）。
+        // まとめて選ぶ・外す間は1行ごとに知らせず、最後に1回だけ知らせる（検索などと同じ）。
         // 1行ごとに知らせると、件数と合計の大きさを全行から数え直すので、2万行を全部選ぶと約4億回になっていた
         if (args.PropertyName == nameof(UnpackedFolderRow.IsSelected) && !_batchingUnpackedSelection)
         {
@@ -1708,7 +1704,7 @@ public sealed partial class ImportViewModel : ViewModelBase
             {
                 var freed = removed.Results.Where(entry => entry.Removed).Sum(entry => entry.FreedBytes);
                 var removedCount = removed.Results.Count(entry => entry.Removed);
-                // ごみ箱へ移しただけでは空かない。空けたい人に次の一手を言う（ユーザ判断 2026-10-07。設定で完全な削除を選ばせる代わり）
+                // ごみ箱へ移しただけでは空かない。空けたい人に次の一手を言う（ユーザ判断。設定で完全な削除を選ばせる代わり）
                 RemovalResults.Add($"{removedCount} フォルダをごみ箱へ移しました。ごみ箱を空にすると {Core.Models.DisplayText.Size(freed)} 空きます。");
 
                 foreach (var entry in removed.Results.Where(entry => !entry.Removed))
@@ -1748,14 +1744,14 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// 1件ずつ聞くと数が多いときに煩わしいので、その取り込み全体の方針として1回だけ聞く。
     /// </summary>
     /// <param name="ask">
-    /// 人に尋ねてよいか（ユーザ判断 2026-09-21・G2）。**自動で始めたときは尋ねない**——
+    /// 人に尋ねてよいか（ユーザ判断）。**自動で始めたときは尋ねない**——
     /// 起動直後に、押してもいないのに応答待ちの窓が黙って出ていた。
     /// 尋ねないときは指定されたファイルをそのまま取り込み、**要確認に出して後から差し替えられる**ようにする。
     /// </param>
     private List<string> ResolveUnpackedTargets(List<string> targets, bool ask = true)
     {
 
-        // 自動で始めたときは尋ねず、そのまま取り込んで要確認に出す（G2。画面の無い起動と同じ道）
+        // 自動で始めたときは尋ねず、そのまま取り込んで要確認に出す（画面の無い起動と同じ道）
         if (!ask)
         {
             return _services.Imports.TargetsWithoutAsking(targets);
@@ -1822,7 +1818,7 @@ public sealed partial class ImportViewModel : ViewModelBase
 
         // 始めると頼んだ時点で「まだ始めていない」から外す。展開先のファイルの窓（ResolveUnpackedTargets）は「はい・いいえ」だけで、
         // Esc も × も効かない（NoticeLayout）。どちらを選んでも取り込みは始まるので、窓の答えを待たずに外してよい
-        // （open 122 の「問いでやめると帯が戻らない」は、やめる道が無いので起きない。2026-11-20 に確かめた）
+        // （問いでやめる道は無いので、問いの途中でやめて帯が戻らない事は起きない）
         _notStarted.ExceptWith(targets);
         RaiseNotStarted();
 
@@ -1850,7 +1846,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         runner.Finished += () => RunOnUiThread(OnImportFinished);
 
         // 画面の無い起動で取り込みが走っている間に窓を開いた。始まりの知らせは過ぎているので、今の作業集合から映す
-        // （前は走っていると映らず、中断も押せず、取り込み中に塞ぐ保存先の変更も押せた。点検36）
+        //
         if (runner.Running is { } running)
         {
             OnImportStarted(running);
@@ -1905,7 +1901,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         // ④以降は「取得できたものから使える」が要点で、そこを書かないと
         // 全部終わるまで待つものだと読まれてしまう。
         // サムネイルの段に「編集できます」と書いていたが、編集できるのは③が終わった時点で、サムネイルは待たない。
-        // 段の名前から「編集できるまでにサムネイルの時間も要る」と読まれた（ユーザ判断 2026-09-27）
+        // 段の名前から「編集できるまでにサムネイルの時間も要る」と読まれた（ユーザ判断）
         PhaseText = report.Phase switch
         {
             ImportPhase.Scanning => "1. ファイルをスキャン",
@@ -1930,9 +1926,9 @@ public sealed partial class ImportViewModel : ViewModelBase
         DetailText = report.Detail
             ?? (report.Phase == ImportPhase.Detecting && report.Step is not null ? "名前を確認しています" : string.Empty);
 
-        // ①で商品ができた時点で一覧へ出す（U8）。以前は1枚目が取れるまで待っていたが、
+        // ①で商品ができた時点で一覧へ出す。以前は1枚目が取れるまで待っていたが、
         // 画像を自動で取るようになり、名前・ショップ・タグで探せる方が先に要る。絵の無いカードは
-        // 「画像を取得中」と出す。読んでいる途中の一覧だけは動かさない（U10）。
+        // 「画像を取得中」と出す。読んでいる途中の一覧だけは動かさない。
         // ③待ちの商品を編集に出すかどうかも、ここで知らせ直す
         _main.NoteImportProgress();
 
@@ -2076,15 +2072,14 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// 1行なら、次にやること（未確定を見る）も一緒に言える。
     /// </summary>
     /// <remarks>
-    /// BOOTH の不調（タイムアウト・5xx・読めない応答）で取れなかった商品もここに並べる（ユーザ判断 2026-09-23・#10）。
-    /// 前は数えるだけで画面のどこにも出ず、そのファイルは商品にも未確定にも入らないまま黙って消えたように見えた。
+    /// BOOTH の不調（タイムアウト・5xx・読めない応答）で取れなかった商品もここに並べる（ユーザ判断・#10）。
     /// 取れなかった物は「続きから」の記録に残してあるので、次の手（待ってから下の帯の「続きから進む」）まで書く。
     /// どちらも BOOTH 側の事情で取れなかった物なので、同じ1行の枠にまとめる（普段0の枠を増やさない）。
     ///
-    /// 応答の無い失敗が続いて途中で止めた回は、「BOOTHの不調」「少し待ってから」とは言わない（ユーザ判断 2026-09-29）。
+    /// 応答の無い失敗が続いて途中で止めた回は、「BOOTHの不調」「少し待ってから」とは言わない（ユーザ判断）。
     /// つながっていないなら待っても直らないので、事象と次の一手（つないでから押す）を言う。
     /// 件数は付けない——②（説明文）で止めた回は①が済んでいて、取れなかった数に入らない。
-    /// BOOTH が 5xx を返し続けて止めた回は、つなぎ直しても直らないので、時間をおくことを言う（ユーザ判断 2026-09-29）。
+    /// BOOTH が 5xx を返し続けて止めた回は、つなぎ直しても直らないので、時間をおくことを言う（ユーザ判断）。
     /// </remarks>
     public string NotFoundText => Summary is { } summary
         ? string.Join(
@@ -2107,30 +2102,30 @@ public sealed partial class ImportViewModel : ViewModelBase
     public bool HasNotFound => NotFoundText.Length > 0;
 
     /// <summary>
-    /// 権限などで読めなかったファイルの1行（E4・ユーザ判断 2026-09-20）。
+    /// 権限などで読めなかったファイルの1行（ユーザ判断）。
     ///
     /// **1件ずつは言わない。**走査の途中で何千件も出うるので、数と、次にやること（場所を確かめる）だけを出す。
     /// 0 のときは何も出さない（普段0の数字を常設で並べない。「BOOTHに無かったもの」と同じ扱い）。
     /// </summary>
     /// <remarks>
-    /// OneDrive の「オンラインのみ」で読まなかったファイルもここに並べる（ユーザ判断 2026-09-23）。
+    /// OneDrive の「オンラインのみ」で読まなかったファイルもここに並べる（ユーザ判断）。
     /// 読むとダウンロードが始まるので勝手には読まないが、黙って飛ばすと取り込んだつもりの物が入っていない。
     /// 直し方が「閉じる」ではなく「手元に置く」なので、文は分けて次の手を書く。
     /// どちらも手元のファイルが読めなかった物なので、同じ1行の枠にまとめる（普段0の枠を増やさない）。
     ///
-    /// 壊れていて開けない zip もここに並べる（大容量の確かめ 問題4・ユーザ判断 2026-09-30）。上の2つは取り込めていない物、
+    /// 壊れていて開けない zip もここに並べる（大容量の確かめ 問題4・ユーザ判断）。上の2つは取り込めていない物、
     /// こちらは未確定か商品に入っていて開けない物で、直し方が「ダウンロードし直す」。どれも手元のファイルが読めなかった話なので枠は同じにし、
-    /// 次の手が違うので行を分ける（前は1行につないでいて、2種類が重なると、どの次の手がどの件の話か読みにくかった）。
+    /// 次の手が違うので行を分ける。
     /// </remarks>
     public string UnreadableText => string.Join("\n", UnreadableLines.Select(line => line.Text));
 
     /// <summary>
-    /// 読めなかった物の文を、1文ずつ。画面は文の間に空きを置いて並べる（画面の確かめ 2026-09-30：
+    /// 読めなかった物の文を、1文ずつ。画面は文の間に空きを置いて並べる（
     /// 改行でつないだ1つの文字の部品だと、折り返した行と次の文が同じ行間で並び、切れ目が分からなかった）
     /// </summary>
     /// <remarks>
     /// 文ごとに、何の文かの ID を持たせる（読み上げには出ない。確かめの道具が読む）。前はどの文も同じ ID で、
-    /// 読めなかった文と壊れた zip の文を、文の中身を読まないと見分けられなかった（2026-09-30）
+    /// 読めなかった文と壊れた zip の文を、文の中身を読まないと見分けられなかった
     /// </remarks>
     public IReadOnlyList<ImportResultLine> UnreadableLines => Summary is { } summary
         ? new[]
@@ -2151,7 +2146,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         : [];
 
     /// <summary>
-    /// たどらなかったジャンクション・シンボリックリンクの1文（見つからない・移動の点検 15・2026-10-05）。
+    /// たどらなかったジャンクション・シンボリックリンクの1文。
     /// 勝手にはたどらない（ループ・同じファイルの二度読み）ので、入れたいならリンク先を落としてもらう。
     /// 前は黙って飛ばしていて、中の物が入っていないことに気付けなかった。取り込めていない物なので、読めなかった物と同じ枠に置く
     /// </summary>
@@ -2170,7 +2165,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         : string.Empty;
 
     /// <summary>
-    /// 商品に結び付いた、壊れていて開けない zip の1文（ユーザ判断 2026-09-30）。
+    /// 商品に結び付いた、壊れていて開けない zip の1文（ユーザ判断）。
     /// どの商品かは、すぐ下のボタンが開く検索（条件「壊れたzip」）で並ぶので、そこへ案内する（未確定の側の文と同じ作法）。
     /// 商品が1つのときだけ名前も言う——押さなくても分かる。2つ以上では言わない。
     /// 前は「「商品名」など m 件の商品に」と1つだけ名前を言っていたが、並べる画面ができたので、どれを言うかに意味が無くなった
@@ -2202,10 +2197,10 @@ public sealed partial class ImportViewModel : ViewModelBase
     public bool HasUnreadable => UnreadableText.Length > 0;
 
     /// <summary>
-    /// 読めなかったファイルとフォルダの1文（大容量の確かめ #5・2026-09-30）。
+    /// 読めなかったファイルとフォルダの1文。
     /// フォルダは中に何件あったか読めないので、ファイルの数に足さず「フォルダが n 件」と並べる。
     ///
-    /// **原因を並べず、次にやることだけを言う**（ユーザ判断 2026-09-30）。前は「別のアプリが開いている、ネットワーク越しで
+    /// **原因を並べず、次にやることだけを言う**（ユーザ判断）。前は「別のアプリが開いている、ネットワーク越しで
     /// つながっていない、権限が無い、のいずれかです。」を真ん中に挟んでいたが、多くの人には要らない話で文が重かった。
     /// いちばん多い原因（ほかのアプリで開いている）だけを確かめる事として残す。フォルダの中を読めないのは権限かつながりで、
     /// この句は当たらないので、フォルダだけのときは外す

@@ -13,8 +13,8 @@ public sealed class FolderBrowserRow
 }
 
 /// <summary>
-/// 子フォルダのカード。商品のカードと同じ大きさにする（ユーザ指示 2026-09-14「もしかしたら変わるかもしれないが、まずは商品カードサイズで」）。
-/// 押すと木の中でそのフォルダへ移る。右クリックはフォルダの操作（open.md 92 行）。
+/// 子フォルダのカード。商品のカードと同じ大きさにする（ユーザ指示「もしかしたら変わるかもしれないが、まずは商品カードサイズで」）。
+/// 押すと木の中でそのフォルダへ移る。右クリックはフォルダの操作。
 /// </summary>
 public sealed class FolderBrowserFolderCard
 {
@@ -43,12 +43,12 @@ public sealed class FolderBrowserFolderCard
 
     public bool HasUnresolved => UnresolvedCount > 0;
 
-    /// <summary>未確定を出していないときの小さな札。件数は出さず、あることだけ分かるように（ユーザ指示 2026-09-15）。</summary>
+    /// <summary>未確定を出していないときの小さな札。件数は出さず、あることだけ分かるように（ユーザ指示）。</summary>
     public bool HasUnresolvedMark => UnresolvedCount > 0 && !FolderViewModel.ShowsUnresolvedNow;
 
     internal FolderViewNode? Node { get; init; }
 
-    // ---- リストの行で使う（商品の行と同じ列に並べる・ユーザ指示 2026-09-14） ----
+    // ---- リストの行で使う（商品の行と同じ列に並べる・ユーザ指示） ----
 
     /// <summary>フォルダの行。絵の代わりにフォルダの印、ショップの列に場所、札の列に数を出す。</summary>
     public bool IsFolder => true;
@@ -57,7 +57,7 @@ public sealed class FolderBrowserFolderCard
     public string AdultMark => string.Empty;
 
     /// <summary>
-    /// 商品の列（ユーザータグ・文字の列など。ユーザ判断 2026-11-20 で選べるようになった）にも同じ型を使うので、空の中身を持つ。
+    /// 商品の列（ユーザータグ・文字の列など。選べる列）にも同じ型を使うので、空の中身を持つ。
     /// 持たないと、行ごとに結び付けが失敗して、そのたびに記録を書く（流すのが重くなる）
     /// </summary>
     public ItemListRow ListRow => ItemListRow.Empty;
@@ -68,7 +68,7 @@ public sealed class FolderBrowserFolderCard
 }
 
 /// <summary>
-/// 右に出すフォルダ（ユーザ指示 2026-09-14）。検索画面と同じカードで商品を並べ、先頭に子フォルダのカードを置く。
+/// 右に出すフォルダ（ユーザ指示）。検索画面と同じカードで商品を並べ、先頭に子フォルダのカードを置く。
 /// 文字で探すことはできるが、絞り込みは付けない。
 ///
 /// 並べるのは**そのフォルダの直下**（エクスプローラと同じ。深い所へは子フォルダのカードから降りる）。
@@ -179,7 +179,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         ? $"この下に 商品 {ItemCount} 件・未確定 {Unresolved.Count} 件"
         : $"この下に 商品 {ItemCount} 件";
 
-    /// <summary>未確定の案内と「管理対象から除外する」を出すか。左の「未確定」を切っているときは出さない（ユーザ指示 2026-09-15）。</summary>
+    /// <summary>未確定の案内と「管理対象から除外する」を出すか。左の「未確定」を切っているときは出さない（ユーザ指示）。</summary>
     public bool HasUnresolved => Unresolved.Count > 0 && FolderViewModel.ShowsUnresolvedNow;
 
     /// <summary>未確定を出していないときの小さな札（あることだけ分かるように）。</summary>
@@ -218,14 +218,14 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
 
     public bool HasQuery => Query.Length > 0;
 
-    /// <summary>欄の × で打った文字を消す（open.md 89 行）。</summary>
+    /// <summary>欄の × で打った文字を消す。</summary>
     public RelayCommand ClearQueryCommand => _clearQuery ??= new RelayCommand(() => Query = string.Empty);
 
     private RelayCommand? _clearQuery;
 
     public ObservableCollection<FolderBrowserRow> Rows { get; } = [];
 
-    // ---- カードかリストか（ユーザ指示 2026-09-14。検索画面と同じ作り。どちらで出すかはフォルダビューとして覚える） ----
+    // ---- カードかリストか（ユーザ指示。検索画面と同じ作り。どちらで出すかはフォルダビューとして覚える） ----
 
     private bool _isListMode;
     private ItemListColumns? _listColumns;
@@ -361,7 +361,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
     {
         if (!_cards.TryGetValue(item.Id, out var card))
         {
-            // 右の欄のカードにも「更新あり」の札と「既読にする」を出す（ユーザ判断 2026-10-02「検索にも出しましょう」）
+            // 右の欄のカードにも「更新あり」の札と「既読にする」を出す（ユーザ判断「検索にも出しましょう」）
             card = _main.Search.CreateCardWithUpdates(item);
             card.SelectionChanged += OnCardSelectionChanged;
             card.IsSelectionMode = HasSelection;
@@ -380,7 +380,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
     private static bool Hits(string? text, string needle)
         => text is not null && CultureInfo.CurrentCulture.CompareInfo.IndexOf(text, needle, Views.FindInPage.Options) >= 0;
 
-    // ---- まとめて操作（検索画面と同じ・ユーザ指示 2026-09-14：フォルダも検索と同等の発見手段なので同等にする） ----
+    // ---- まとめて操作（検索画面と同じ・ユーザ指示：フォルダも検索と同等の発見手段なので同等にする） ----
 
     private bool _isSendingToUnity;
 
@@ -427,7 +427,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         var ids = SelectedCards().Select(card => card.Item.Id).ToList();
         if (ids.Count > 0)
         {
-            // 選んでいた物は解除しない（検索と同じ・open.md 135 行、ユーザ判断 2026-11-20）。この画面は戻るたびに作り直すので、
+            // 選んでいた物は解除しない（検索と同じ、ユーザ判断）。この画面は戻るたびに作り直すので、
             // 送った組を画面の履歴の控えへ預け、戻ったら選び直す（SentToEditIds）
             _sentToEdit = ids.ToHashSet(StringComparer.Ordinal);
             _main.ShowEditAsync(ids).Forget();
@@ -471,10 +471,10 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         }
     }
 
-    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間（E10：1件でも進み具合を出す）。</summary>
+    /// <summary>帯を出すか。選んでいる間と、Unity へ送っている間（1件でも進み具合を出す）。</summary>
     public bool ShowsSelectionBar => HasSelection || IsSendingToUnity || Bulk.IsRefreshing;
 
-    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（検索の画面と同じ中身。ユーザ判断 2026-11-20）。</summary>
+    /// <summary>帯の「お気に入り ▾」「タグ・属性 ▾」「その他 ▾」（検索の画面と同じ中身。ユーザ判断）。</summary>
     public SelectionBulkActions Bulk => _bulk ??= new SelectionBulkActions(
         _services, _main, () => SelectedCards(), ApplyBulkChanged, () => OnPropertyChanged(nameof(ShowsSelectionBar)));
 
@@ -525,7 +525,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         }
     }
 
-    /// <summary>送るのをやめる（E7）。</summary>
+    /// <summary>送るのをやめる。</summary>
     public RelayCommand StopUnityCommand => _stopUnity ??= new RelayCommand(Services.UnityImportQueue.Stop);
 
     private RelayCommand? _stopUnity;
@@ -586,7 +586,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
     private bool _batchingSelection;
 
     /// <summary>
-    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる（外部の点検 2026-10-07）。
+    /// まとめて選ぶ・外す間は、1件ごとの知らせを止め、最後に1回だけ知らせる。
     /// 1件ごとに知らせると、そのたびに全部のカードへ「選ぶ操作中か」を配り直し、件数も数え直すので、
     /// 2万件を全部選ぶと約4億回になり、その間ずっと画面が止まっていた
     /// </summary>
@@ -642,7 +642,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
 
     // ---- カードの操作（検索画面と同じ・IItemCardHost） ----
 
-    /// <summary>右の欄の中で開く（左の木の選びと、この一覧の流した位置を残す・open.md 95 行）。</summary>
+    /// <summary>右の欄の中で開く（左の木の選びと、この一覧の流した位置を残す）。</summary>
     public void OpenItem(ItemCardViewModel card) => Owner.OpenItemInRightPane(card.Item);
 
     /// <summary>裏の取得がこの商品の画像を置いた。作ってあるカードだけ描き直す（まだ作っていないカードは作るときに絵を探す）。</summary>
@@ -659,7 +659,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
     public Task ToggleFavoriteAsync(ItemCardViewModel card) => _main.Search.ToggleFavoriteAsync(card);
 
     /// <summary>
-    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示 2026-09-19）。差し替えるのは2つ：
+    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示）。差し替えるのは2つ：
     /// 「改変に追加…」は、選んでいる最中に選んだ物の上で押したら選んだ全部（帯の「改変に追加…」と同じ）。
     /// 「非表示にする」は、この画面の一覧からもその場で外す
     /// </summary>

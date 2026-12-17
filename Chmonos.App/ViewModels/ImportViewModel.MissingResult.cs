@@ -4,10 +4,10 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「見つからないファイルを探す」の結果の欄の、平らな一覧の1行（仮想化の単位。メモ74）。
+/// 「見つからないファイルを探す」の結果の欄の、平らな一覧の1行（仮想化の単位）。
 ///
 /// 結果は数千件になり得る（監視フォルダの中を丸ごと移した回）。前は見出しごとの一覧を入れ子にして画面全体の1本のスクロールに置いていたので
-/// 仮想化されず、3000件ずつの結果を開くと全部の行を作って約4.7秒固まり、メモリが約300MB増えた（2026-10-06・台で測った）。
+/// 仮想化されず、3000件ずつの結果を開くと全部の行を作って約4.7秒固まり、メモリが約300MB増えた（台で測った）。
 /// 通知の画面と同じく、見出しと行を1本に並べて見えている行だけを作る。畳んだ見出しの中の行は一覧から抜く。
 /// </summary>
 public abstract class MissingResultLine : ViewModelBase
@@ -26,7 +26,7 @@ public sealed class MissingResultHeadLine(string title, string automationId, Act
 
     /// <summary>
     /// うまくいった物の見出しか（紐付け直したファイル）。緑と赤で分け、読まなくても成否が分かるようにする
-    /// （ユーザ 2026-10-06「成功と失敗が読まないとわからない。成功を緑、失敗を赤で分けましょう」）
+    /// （ユーザ「成功と失敗が読まないとわからない。成功を緑、失敗を赤で分けましょう」）
     /// </summary>
     public bool Succeeded { get; init; }
 
@@ -101,7 +101,7 @@ public sealed class MissingFileResultRow : MissingResultLine
     /// <summary>場所の行の本体（フォルダ。長ければ画面が頭を切る）。</summary>
     public string PlaceText => Succeeded ? FolderText : System.IO.Path.GetDirectoryName(PathTip) ?? string.Empty;
 
-    /// <summary>商品を開けなかったときの1行（押した行のすぐ下に出す。D6）。</summary>
+    /// <summary>商品を開けなかったときの1行（押した行のすぐ下に出す）。</summary>
     public string StatusText
     {
         get => _statusText;
@@ -120,7 +120,7 @@ public sealed class MissingFileResultRow : MissingResultLine
 public sealed partial class ImportViewModel
 {
     /// <summary>
-    /// これより多ければ、結果の見出しを畳んで出す（メモ74 で 5 から上げた）。
+    /// これより多ければ、結果の見出しを畳んで出す（5 から上げた）。
     /// 行は見えている分だけ作るので、数は重さに効かない（3000件を開いても1歩の並べ直しは数ms）。畳むのは、次の見出し
     /// （特に下の「見つからない登録フォルダ」。押して選ぶ物）へ届くまでの送りを短くするためだけ。
     /// 結果の一覧の高さは窓の見えている高さまでで、高さ800の窓で約10行。20件なら2画面ほど送れば次の見出しに届く。
@@ -137,7 +137,7 @@ public sealed partial class ImportViewModel
     private bool _fillingResult;
 
     /// <summary>
-    /// 探して紐付け直したファイル（手触りの確認 2026-10-06・メモ73）。
+    /// 探して紐付け直したファイル。
     /// 前は「n 件を紐付け直しました」の1行だけで、どの商品のどのファイルがどこへ移ったかが分からず、
     /// 監視していない場所を足して探した回に結び直っていたのに、見つからなかったように見えた。
     /// 画面に並べるのは <see cref="MissingResultLines"/>。
@@ -148,7 +148,7 @@ public sealed partial class ImportViewModel
     public IReadOnlyList<MissingFileResultRow> NotFoundFiles => _notFoundFiles;
 
     /// <summary>
-    /// 結果の欄の一覧：見出し・その中の行・次の手を1本に並べた物（メモ74）。畳んだ見出しの中の行は入れない。
+    /// 結果の欄の一覧：見出し・その中の行・次の手を1本に並べた物。畳んだ見出しの中の行は入れない。
     /// 探し直したときはまとめて1回知らせる（1行ずつだと数千回の知らせが一覧へ飛ぶ）。畳む・開くは差分で寄せ、押した見出しの部品を残す
     /// （丸ごと作り直すと、キーボードで押した見出しからフォーカスが窓へ落ちる）。
     /// </summary>
@@ -312,7 +312,7 @@ public sealed partial class ImportViewModel
     }
 
     /// <summary>
-    /// 行の絵（メモ76）。絵の場所は、行が見えて絵を読むときに初めて、商品の記録から決める（数千行ぶんの記録を先に読まない）。
+    /// 行の絵。絵の場所は、行が見えて絵を読むときに初めて、商品の記録から決める（数千行ぶんの記録を先に読まない）。
     /// 記録を読む・絵の一覧を取るのは裏で行う。商品が消えていれば絵は無く、頭文字のまま。
     /// </summary>
     internal ResultThumbnail PictureOf(string itemId, string itemName)
@@ -336,7 +336,7 @@ public sealed partial class ImportViewModel
 
     /// <summary>
     /// 1行目の要約の下に出す、探せなかった場所・読めなかった物の文（どれも句点で終わる）。
-    /// **ここは何が起きたかだけを言い、直し方は言わない**（ユーザ 2026-10-06「ここでは監視フォルダ「...」は見つからなかったため
+    /// **ここは何が起きたかだけを言い、直し方は言わない**（ユーザ「ここでは監視フォルダ「...」は見つからなかったため
     /// 確認できませんでした。ということを出して直し方は監視フォルダの方に書くべきだろう」）。監視フォルダが見つからないときの直し方は、
     /// 監視フォルダの欄の注意（「監視フォルダ「…」が見つかりません。名前を変えたか移したなら…」）が言う
     /// </summary>
@@ -348,7 +348,7 @@ public sealed partial class ImportViewModel
         }
 
         // ドライブは在ってフォルダだけが無い（名前を変えた・移した）。つないでも直らないので、外付けとは分けて言う
-        // （見つからない・移動の点検 9・2026-10-05）
+        // 
         foreach (var line in PlaceNotes(result.NotFoundFolders, watchedFolders, "見つからなかったため確認できませんでした。"))
         {
             yield return line;

@@ -133,8 +133,7 @@ public sealed class ImportFolderRow
     /// <summary>
     /// 取り込み元として登録したフォルダが、今その場所に無い。
     /// 外付けを外している場合もあるので、消せとは言わない。
-    /// ドライブは在ってフォルダだけが無いなら、つないでも戻らないので「見つかりません」と分けて言う
-    /// （見つからない・移動の点検 9・2026-10-05。前はどちらも「今つながっていません」だった）。
+    /// ドライブは在ってフォルダだけが無いなら、つないでも戻らないので「見つかりません」と分けて言う。
     /// </summary>
     public string StatusText => Exists ? string.Empty : DriveConnected ? "見つかりません" : "今つながっていません";
 
@@ -152,7 +151,7 @@ public sealed class RestorableRow
 
     public RelayCommand? RestoreCommand { get; set; }
 
-    /// <summary>その商品のページを開く（非表示にした商品だけ。動線の点検 D9：戻す前に中身を確かめられるように）。</summary>
+    /// <summary>その商品のページを開く（非表示にした商品だけ。戻す前に中身を確かめられるように）。</summary>
     public RelayCommand? OpenCommand { get; set; }
 
     public bool CanOpen => OpenCommand is not null;
@@ -190,7 +189,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         // 外さないと捨てたはずの設定画面が生き残り、取り込みのたびに開いた回数ぶん同じ知らせが走る
         _main.PropertyChanged += OnMainChanged;
 
-        // 書き出し・戻す・移動は主画面が持つ（画面を移って戻っても、進み具合と押せない状態を失わない。公開前の点検 2026-10-01）。
+        // 書き出し・戻す・移動は主画面が持つ（画面を移って戻っても、進み具合と押せない状態を失わない）。
         // 走っていればその1行を、離れている間に終わっていればその知らせを、この画面の1行に出す
         _main.StoreJobEnded += OnStoreJobEnded;
         if (_main.StoreJob != StoreJobKind.None)
@@ -218,7 +217,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         ChangeRootCommand = new RelayCommand(() => ChangeRootAsync().Forget(), () => CanChangeRoot);
         RestartCommand = new RelayCommand(Restart);
         // 門は1つなので、移動とも重ねない（重ねた方は門の前で待つだけで、押した顔をして進まない）。
-        // ほかの長い作業（対応アバターの検出・候補の検索）とも重ねない。帯は1本しか持てない（ユーザ判断 2026-10-01）
+        // ほかの長い作業（対応アバターの検出・候補の検索）とも重ねない。帯は1本しか持てない（ユーザ判断）
         ExportBackupCommand = new RelayCommand(
             () => ExportBackupAsync().Forget(),
             () => _main.StoreJob == StoreJobKind.None && !_main.IsLongJobRunning);
@@ -298,13 +297,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     public ObservableCollection<ImportFolderRow> Folders { get; } = [];
 
     /// <summary>
-    /// 取り込み元の履歴を開いているか（ユーザ判断 2026-09-28：取り込むたびに増えて膨大になるので畳めるようにする）。
+    /// 取り込み元の履歴を開いているか（ユーザ判断：取り込むたびに増えて膨大になるので畳めるようにする）。
     /// 設定画面は開くたびに作り直されるので、アプリを閉じるまでここに持つ（商品ページのバリエーションの欄と同じ）
     /// </summary>
     public bool IsFoldersExpanded
     {
-        // 取り込み画面の同じ一覧と1つの値を使う（ユーザ判断 2026-11-18：開閉を共有し、既定は閉じる。
-        // 2026-09-28 の「既定は開いた形」を改めた）
+        // 取り込み画面の同じ一覧と1つの値を使う（ユーザ判断：開閉を共有し、既定は閉じる）
         get => ImportFolderHistoryFold.IsExpanded;
         set
         {
@@ -335,7 +333,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _startImportOnLaunch;
 
-    /// <summary>起動時に監視フォルダの新着と前回の取り込みの続きを取り込む（#38・続きはユーザ判断 2026-09-29）。次に起動したときから効く。</summary>
+    /// <summary>起動時に監視フォルダの新着と前回の取り込みの続きを取り込む（#38・続きはユーザ判断）。次に起動したときから効く。</summary>
     public bool StartImportOnLaunch
     {
         get => _startImportOnLaunch;
@@ -345,7 +343,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private bool _watchFoldersWhileOpen;
 
     /// <summary>
-    /// 開いている間も監視フォルダを見張る（plan 49・ユーザ判断 2026-11-13）。保存したらその場で効く（主画面が設定の変化を聞いて張る・止める）。
+    /// 開いている間も監視フォルダを見張る（plan 49・ユーザ判断）。保存したらその場で効く（主画面が設定の変化を聞いて張る・止める）。
     /// 子の「そのまま取り込む」は親が入のときだけ押せる（値は残す）
     /// </summary>
     public bool WatchFoldersWhileOpen
@@ -422,7 +420,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private RelayCommand? _addWatchedFolder;
 
     /// <summary>
-    /// 監視フォルダの欄の「フォルダを追加…」（open.md・ユーザ判断 2026-11-20）。取り込み画面の同じボタンと同じ命令
+    /// 監視フォルダの欄の「フォルダを追加…」（ユーザ判断）。取り込み画面の同じボタンと同じ命令
     /// （<see cref="ImportViewModel.AddWatchedFoldersAsync"/>）で、取り込まずに監視フォルダへ足すだけ。
     /// </summary>
     public RelayCommand AddWatchedFolderCommand => _addWatchedFolder ??= new RelayCommand(() =>
@@ -583,7 +581,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _showRemovedBoothImages;
 
-    /// <summary>BOOTH から消えた画像も見せるか（既定は見せない・ユーザ判断 2026-10-07）。カードの絵も変わり得るので一覧を読み直す</summary>
+    /// <summary>BOOTH から消えた画像も見せるか（既定は見せない・ユーザ判断）。カードの絵も変わり得るので一覧を読み直す</summary>
     public bool ShowRemovedBoothImages
     {
         get => _showRemovedBoothImages;
@@ -619,7 +617,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _useDetectedVariationTargets;
 
-    /// <summary>持っていないバリエーションの分を、バリエーションの名前からも見分けるか（既定はオン・ユーザ判断 2026-11-07）。検索の絞り込みにも効くので、一覧を読み直す</summary>
+    /// <summary>持っていないバリエーションの分を、バリエーションの名前からも見分けるか（既定はオン・ユーザ判断）。検索の絞り込みにも効くので、一覧を読み直す</summary>
     public bool UseDetectedVariationTargets
     {
         get => _useDetectedVariationTargets;
@@ -637,7 +635,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _exposeScreenToAutomation;
 
-    /// <summary>読み上げソフト・自動操作に画面の中身を伝えるか（既定はオン・ユーザ判断 2026-11-08）。効くのはアプリを開き直してから（MainWindow.ExposesContent）</summary>
+    /// <summary>読み上げソフト・自動操作に画面の中身を伝えるか（既定はオン・ユーザ判断）。効くのはアプリを開き直してから（MainWindow.ExposesContent）</summary>
     public bool ExposeScreenToAutomation
     {
         get => _exposeScreenToAutomation;
@@ -671,7 +669,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _showAvatarItemIds;
 
-    /// <summary>アバターの候補と札に商品IDを添えるか（既定はオフ・ユーザ判断 2026-11-27）。検索の候補と札の字が変わるので、候補を作り直す</summary>
+    /// <summary>アバターの候補と札に商品IDを添えるか（既定はオフ・ユーザ判断）。検索の候補と札の字が変わるので、候補を作り直す</summary>
     public bool ShowAvatarItemIds
     {
         get => _showAvatarItemIds;
@@ -741,7 +739,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         CompactHeaderSize.Steps.Select(step => new CompactHeaderOption { Percent = step }).ToList();
 
     /// <summary>
-    /// 流した時に上へ重ねる1行の見出しの大きさ（ユーザ判断 2026-11-20）。変えるとすぐ当てる
+    /// 流した時に上へ重ねる1行の見出しの大きさ（ユーザ判断）。変えるとすぐ当てる
     /// （ショップ・商品ページ・編集の画面は設定の画面を開いている間は裏に無く、開き直すときに新しい大きさで出る）
     /// </summary>
     public int CompactHeaderPercent
@@ -804,7 +802,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private Services.UnityTools? _projectManagerTools;
 
     /// <summary>
-    /// VCC と ALCOM の両方があるとき、改変の画面から開く方（ユーザ指示 2026-09-29）。
+    /// VCC と ALCOM の両方があるとき、改変の画面から開く方（ユーザ指示）。
     /// 選べるのは見つかった方だけ。見つからない方を選んでいても（後で消した）、改変の画面は見つかった方を開く
     /// </summary>
     public ProjectManagerChoice ProjectManager
@@ -822,7 +820,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 欄に出す選択肢。**選んでいた方が見つからないときは「vcc:// に合わせる」を出す**（公開前の点検 2026-10-01・ユーザ判断）。
+    /// 欄に出す選択肢。**選んでいた方が見つからないときは「vcc:// に合わせる」を出す**（ユーザ判断）。
     /// </summary>
     /// <remarks>
     /// VCC を選んだまま VCC を消すと、欄は押せない「VCC」を選んだ形のまま、下の説明は「ALCOMを開きます」と食い違っていた。
@@ -879,7 +877,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private FileOrder _fileOrder;
 
     /// <summary>
-    /// 商品ページと編集画面の「手元のファイル」の表示順（ユーザ指示 2026-11-11）。
+    /// 商品ページと編集画面の「手元のファイル」の表示順（ユーザ指示）。
     /// 商品ページは開くたびに作り直すので、保存の後に開いた画面から効く（設定の画面を開いている間、商品ページは無い）
     /// </summary>
     public FileOrder FileOrder
@@ -900,7 +898,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _fileOrderDescending;
 
-    /// <summary>並べる物の向き（ユーザ判断 2026-11-11）。繋がったボタンの左（新しい順・降順・大きい順）。</summary>
+    /// <summary>並べる物の向き（ユーザ判断）。繋がったボタンの左（新しい順・降順・大きい順）。</summary>
     public bool FileOrderDescending
     {
         get => _fileOrderDescending;
@@ -999,7 +997,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private bool _prefetchCandidateSearch;
 
     /// <summary>
-    /// 未確定の自動検索を、通信の門が空いているときに先回りして進めるか（既定はオフ・ユーザ判断 2026-11-10）。
+    /// 未確定の自動検索を、通信の門が空いているときに先回りして進めるか（既定はオフ・ユーザ判断）。
     /// 入れるとその場で始め、切るとその場で止める（裏の作業の係が設定の書き込みを受ける。<see cref="Services.StartupWork"/>）。
     /// </summary>
     public bool PrefetchCandidateSearch
@@ -1066,8 +1064,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 範囲の外を打たれたら、**丸めたことを言う**（ユーザ判断 2026-09-20・I11）。
-    /// 前は黙って丸めていて、500 と打っても 365 で保存され、何も言われなかった。
+    /// 範囲の外を打たれたら、**丸めたことを言う**（ユーザ判断）。
     /// </summary>
     private int Clamped(int value, int min, int max, string what, string unit, string field)
     {
@@ -1096,7 +1093,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private bool _notifyUnitySendResult;
 
     /// <summary>
-    /// Unity へ送った結果を知らせるか（親。ユーザ判断 2026-11-19・open.md 167）。切っても知らせ方の値は残す。
+    /// Unity へ送った結果を知らせるか（親。ユーザ判断）。切っても知らせ方の値は残す。
     /// 前は1つのチェックが「確認しない」と「Windowsの通知」を一緒に決めていた
     /// </summary>
     public bool NotifyUnitySendResult
@@ -1130,7 +1127,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _confirmUnitySend;
 
-    /// <summary>Unity へ送る前に「送ります」の確認を出すか（ユーザ判断 2026-11-19：結果の知らせ方と別のチェックに分ける）。</summary>
+    /// <summary>Unity へ送る前に「送ります」の確認を出すか（ユーザ判断：結果の知らせ方と別のチェックに分ける）。</summary>
     public bool ConfirmUnitySend
     {
         get => _confirmUnitySend;
@@ -1139,7 +1136,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private bool _selectAfterUnitySend;
 
-    /// <summary>1件だけ Unity へ送った時、入った物を Unity で選ぶか（ユーザ判断 2026-11-25。既定は切）。</summary>
+    /// <summary>1件だけ Unity へ送った時、入った物を Unity で選ぶか（ユーザ判断。既定は切）。</summary>
     public bool SelectAfterUnitySend
     {
         get => _selectAfterUnitySend;
@@ -1149,7 +1146,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private bool _sendModificationInRecordOrder;
 
     /// <summary>
-    /// 改変の使ったものを送る順の繋がったボタンの右（記録の順）。左は商品ごと（既定。ユーザ判断 2026-11-20）。
+    /// 改変の使ったものを送る順の繋がったボタンの右（記録の順）。左は商品ごと（既定。ユーザ判断）。
     /// 外れる側の知らせ（false）では何もしない（左の側が書く）
     /// </summary>
     public bool SendModificationInRecordOrder
@@ -1201,7 +1198,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private int _notificationArchiveMegabytes;
 
     /// <summary>
-    /// 通知の保管に使う容量（MB。ユーザ判断 2026-11-10：上限なし・0 なら保管しない）。
+    /// 通知の保管に使う容量（MB。ユーザ判断：上限なし・0 なら保管しない）。
     /// **負の数は 0 に丸めない**：0 は「閉じるときに保管庫を全部消す」なので、打ち間違いで保管庫が消える。前の値のままにして欄の下で言う。
     /// 値を変えても、消すのは閉じるときだけ（小さくしてから戻せば何も消えない）。
     /// </summary>
@@ -1310,7 +1307,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>
     /// 検索の履歴を全部消す。**書き終えてから検索画面の履歴を読み直す。**
-    /// 前は書くのを待たずに読み直していて、消したはずの履歴が検索画面に残って見えることがあった。
     /// </summary>
     private async Task ClearSearchHistoryAsync()
     {
@@ -1443,7 +1439,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private (int Files, long Bytes)? _formatBackups;
     private bool _formatBackupsLoaded;
 
-    /// <summary>形式を上げる前の控え（ユーザ判断 2026-10-08）。他の行と同じく、容量とファイル数を最初から出す。</summary>
+    /// <summary>形式を上げる前の控え（ユーザ判断）。他の行と同じく、容量とファイル数を最初から出す。</summary>
     public string FormatBackupUsageText
         => _formatBackupsLoaded && _formatBackups is { Files: 0 } ? "バックアップはありません" : UsageText(_formatBackupsLoaded, _formatBackups?.Bytes, _formatBackups?.Files);
 
@@ -1514,7 +1510,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         }
     }
 
-    /// <summary>読めなかった項目は 0 と書かない（空と見分けが付かない。外部の点検 2026-10-06）。</summary>
+    /// <summary>読めなかった項目は 0 と書かない（空と見分けが付かない）。</summary>
     internal static string UsageText(bool loaded, long? bytes, int? count)
         => !loaded
             ? "…"
@@ -1610,7 +1606,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             return;
         }
 
-        // 保存できなければ「やめました」は言わない（保存の失敗は窓で知らせてある。外部の点検 2026-10-07）
+        // 保存できなければ「やめました」は言わない（保存の失敗は窓で知らせてある）
         Watched.Remove(row);
         OnPropertyChanged(nameof(HasWatched));
         if (!await ChangeFolderListAsync(settings => Core.Services.FolderListChange.SetWatched(settings, path, watch: false)))
@@ -1634,14 +1630,14 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>
     /// 取り込み元・監視の1件の変更を保存する。**変更は1本ずつ順に通し、保存できなければ、保存してある設定から行を合わせ直す**
-    /// （外部の点検 2026-10-07）。その場で行を出し入れして戻すと、保存の途中で足す・外すが重なったとき、
+    /// 。その場で行を出し入れして戻すと、保存の途中で足す・外すが重なったとき、
     /// 保存していない行が残ったり二重になったりした。行は押した所で先に動かす（押した手応えのため）
     /// </summary>
     /// <returns>保存できたか。</returns>
     private async Task<bool> ChangeFolderListAsync(Func<AppSettings, AppSettings> change)
     {
         // 待っている変更の数。行は押した所で先に動かすので、途中の変更が失敗した時に保存してある設定で合わせ直すと、
-        // 後に待っている変更の行まで戻ってしまう（外部の点検 2026-10-07）。合わせ直すのは、最後の変更が済んで、
+        // 後に待っている変更の行まで戻ってしまう。合わせ直すのは、最後の変更が済んで、
         // どこかで失敗していた時だけ（そのときの保存してある設定は、成功した変更を全部含む）
         _pendingFolderChanges++;
         var saved = false;
@@ -1798,8 +1794,8 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         {
             await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.ChangeSettings(change));
 
-            // 保存できたことは言わない（ユーザ判断 2026-10-02：変えるたびに出ても、保存されるのは当然で意味が無い）。
-            // 出すのは、範囲の外を打たれて丸めたこと（I11。その欄の下）と、保存に失敗したこと（下）だけ。
+            // 保存できたことは言わない（ユーザ判断：変えるたびに出ても、保存されるのは当然で意味が無い）。
+            // 出すのは、範囲の外を打たれて丸めたこと（その欄の下）と、保存に失敗したこと（下）だけ。
             // 前の失敗の知らせは、保存し直せたので消える
             Status = string.Empty;
             return true;
@@ -1809,14 +1805,14 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             // 原因はこちらでは分からないので、断定も指示もしない。
             // 見当だけ添えて、判断はユーザに残す
             //
-            // **窓で知らせる**（ユーザ判断 2026-10-07。USB メモリを抜く実機の確かめで）。下の帯だけだと見落とし、
+            // **窓で知らせる**（ユーザ判断。USB メモリを抜く実機の確かめで）。下の帯だけだと見落とし、
             // 変えたつもりの設定が保存されていないことに気付かない。欄は変える前の値に戻っているので、そう言う
             Core.Diagnostics.AppLog.Error("設定画面：設定の保存", exception);
             Status = string.Empty;
 
             // 欄は変えた値のままなので、保存してある値へ写し直す（窓の「変える前のまま」と画面を食い違わせない）。
             // ショートカットの行とカードに出す属性も戻す。戻さないと、次に別の設定を保存したときに、
-            // 失敗した変更まで一緒に書かれる（ショートカットは保存のたびに行から組み直す。外部の点検 2026-10-07）
+            // 失敗した変更まで一緒に書かれる（ショートカットは保存のたびに行から組み直す）
             ShowStoredSettings(_services.Settings);
             Services.Notice.Show(
                 "設定を保存できなかったので、変える前のままです。\n\n"
@@ -1866,7 +1862,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private RelayCommand? _forgetMissing;
 
     /// <summary>
-    /// 見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断 2026-10-07）。
+    /// 見つからないファイル・フォルダの記録を、全部の商品からまとめて消す（ユーザ判断）。
     /// 大量に見つからなくなると、1件ずつ判断して外すのは我慢を強いるので、件数を見せる確かめ1回で片付ける。
     /// 監視フォルダとは関係の無い、ライブラリ全体の片付けなので、設定のデータの節に置く
     /// </summary>
@@ -1903,7 +1899,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
                 return;
             }
 
-            // 消すのは確かめた範囲だけ（窓を出している間に見回りが日時を付けた物は消さない。外部の点検 2026-10-07）
+            // 消すのは確かめた範囲だけ（窓を出している間に見回りが日時を付けた物は消さない）
             var result = await _services.Commands.ExecuteAsync(new Core.Commands.UiCommand.ForgetMissingFiles(planned));
             ForgetMissingNote = result switch
             {
@@ -1916,7 +1912,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            // 途中で止まっても、消せた分は消えている。そう言い、一覧も読み直す（前は何も出ず、一覧も古いままだった）
+            // 途中で止まっても、消せた分は消えている。そう言い、一覧も読み直す
             Core.Diagnostics.AppLog.Error("見つからない記録をまとめて消す", exception);
             ForgetMissingNote = "途中で止まりました。" + Core.Services.FailureText.Cause(exception);
         }
@@ -1977,7 +1973,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             return;
         }
 
-        // 保存できなければ「外しました」は言わない（保存の失敗は窓で知らせてある。外部の点検 2026-10-07）
+        // 保存できなければ「外しました」は言わない（保存の失敗は窓で知らせてある）
         Folders.Remove(row);
         if (!await ChangeFolderListAsync(settings => Core.Services.FolderListChange.RemoveImportFolder(settings, path)))
         {
@@ -1999,9 +1995,9 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private RelayCommand? _resetPaneWidthsCommand;
 
-    /// <summary>ドラッグで変えた画面の幅を全部戻す（ユーザ判断 2026-09-14）。1か所だけなら境目のダブルクリックで戻せる。</summary>
+    /// <summary>ドラッグで変えた画面の幅を全部戻す（ユーザ判断）。1か所だけなら境目のダブルクリックで戻せる。</summary>
     /// <summary>
-    /// 同梱した第三者のライブラリの許諾文を開く（外部の点検 2026-10-07。MIT は配る物に添えることを求め、
+    /// 同梱した第三者のライブラリの許諾文を開く（MIT は配る物に添えることを求め、
     /// 添えた文書へアプリから辿れるようにする）。見つからなければ、ボタンの下にそう言う
     /// </summary>
     public RelayCommand OpenThirdPartyNoticesCommand => _openThirdPartyNoticesCommand ??= new RelayCommand(() =>
@@ -2075,10 +2071,10 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     public bool CanChangeRoot
         => Core.Storage.StoreLocation.Resolve().Source != Core.Storage.StoreRootSource.Environment
             && !_main.IsImporting
-            // 書き出し・戻しと重ねない（E8）。どちらも保存先の場所を書くので、後に押した方が勝って案内と食い違っていた
+            // 書き出し・戻しと重ねない。どちらも保存先の場所を書くので、後に押した方が勝って案内と食い違っていた
             && !IsBackingUp
             && !IsMovingStore
-            // ほかの長い作業とも重ねない（帯は1本。移動は帯を使う。ユーザ判断 2026-10-01）。「戻す」もこれを見る
+            // ほかの長い作業とも重ねない（帯は1本。移動は帯を使う。ユーザ判断）。「戻す」もこれを見る
             && !_main.IsLongJobRunning;
 
     /// <summary>
@@ -2119,12 +2115,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 運ぶのは裏で（ユーザ判断 2026-09-20・E8）。**画面のスレッドで回していたので、数GBならその間ずっと無反応だった。**
+    /// 運ぶのは裏で（ユーザ判断）。**画面のスレッドで回していたので、数GBならその間ずっと無反応だった。**
     /// `UiCommand` を通すのは、運んでいる間の書き込みを止めるため（`StoreWriteGate`）。
     /// 進み具合は「n/N」で出す。止めている間も読む操作（画面を見る・検索する）はできる。
     /// </summary>
     /// <summary>
-    /// 途中のコピーは引越しの側で消す（2026-10-01）。消しきれなかったときだけ、どこに残ったかを添える。
+    /// 途中のコピーは引越しの側で消す。消しきれなかったときだけ、どこに残ったかを添える。
     /// 残った物は、次に同じ場所を選ぶと既にあるライブラリに見えるので、知らせずに置けない
     /// </summary>
     internal static string LeftoverNote(Core.Storage.StoreMoveResult result)
@@ -2133,7 +2129,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             : $"\n\n移動先「{result.LeftoverAt}」に、途中までコピーしたファイルが残っています。不要なら削除してください。";
 
     /// <summary>
-    /// 移し終えた後、元の場所に残った物を添える。中身の無いフォルダだけなら、そう言う（ユーザ判断 2026-11-20）。
+    /// 移し終えた後、元の場所に残った物を添える。中身の無いフォルダだけなら、そう言う（ユーザ判断）。
     /// OneDrive の中から引っ越すと、同期のアプリが掴んだ空のフォルダが残り、「ファイルが残っています」で移しそこねたと読めた
     /// </summary>
     internal static string LeftInSourceNote(Core.Storage.StoreMoveResult result, string source)
@@ -2145,7 +2141,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     private async Task<Core.Storage.StoreMoveResult> MoveStoreAsync(string source, string destination, bool replace)
     {
-        // **どの画面からでも止められるようにする**（ユーザ判断 2026-09-21・C3）。
+        // **どの画面からでも止められるようにする**（ユーザ判断）。
         // 運んでいる間は書き込みの門を持つので、止める手立てが無いと全部の保存が無期限に待たされる。
         // 途中で止めても元には手を付けていないので、保存先を古いままにすれば何も失われない
         using var stop = new CancellationTokenSource();
@@ -2166,7 +2162,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         _main.BeginStoreJob(StoreJobKind.Move, replace ? "置き換えています…" : "引っ越しています…");
 
         // 外から使う API は同じプロセスで元の保存先を見張っている。そのまま運ぶと、元のフォルダを消す段の邪魔をし、
-        // 運んでいる最中の半端な保存先を読み直し、閉じるときに元の場所へ api.json を書く。運ぶ前に止める（2026-10-13）。
+        // 運んでいる最中の半端な保存先を読み直し、閉じるときに元の場所へ api.json を書く。運ぶ前に止める。
         // 運べたら開き直すので新しい保存先で設定どおりに始まる。運べなかったら設定どおりに戻す
         await _services.Api.SuspendAsync();
         var moved = false;
@@ -2234,13 +2230,13 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     {
         // 初回画面と同じ規則：選んだ場所の中に「Chmonos」を作って使う（ライブラリがある場所ならそのまま）
         var picked = StoreLocation.RootFor(chosen);
-        // 同じ場所かは実体で見る（ジャンクションなどの別名も同じ場所。外部の点検 2026-10-06）
+        // 同じ場所かは実体で見る（ジャンクションなどの別名も同じ場所）
         if (Core.Storage.FolderIdentity.IsSame(picked, _services.Paths.Root))
         {
             return;
         }
 
-        // 前の引越し・戻すの途中で止まった写しかけは、ライブラリとして比べさせない（実機の確かめ 2026-10-07）。
+        // 前の引越し・戻すの途中で止まった写しかけは、ライブラリとして比べさせない。
         // 片付けたら、空になった（または置き換える前の物が戻った）場所として続ける
         if (Core.Storage.UnfinishedCopy.IsAt(picked) && !await UnfinishedCopyPrompt.ResolveAsync(picked))
         {
@@ -2253,7 +2249,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         // 向こうが古い作りかけということもあるので、勝手にどちらかへ寄せない
         if (StoreLocation.LooksLikeStore(picked))
         {
-            // 数えるだけでも全ファイルを舐めるので、画面のスレッドで回さない（E8）
+            // 数えるだけでも全ファイルを舐めるので、画面のスレッドで回さない
             var here = await Task.Run(() => Core.Storage.StoreMover.Summarize(source));
             var there = await Task.Run(() => Core.Storage.StoreMover.Summarize(picked));
 
@@ -2337,7 +2333,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>
     /// 運ぶ（引越し・置き換え）。窓で聞き終えた後の本体。試験は失敗する道だけをここから呼ぶ（成功すると開き直すので）。
     ///
-    /// **多重起動の錠（元の保存先の <c>app.lock</c>）は放さない**（外部の点検 2026-10-06）。
+    /// **多重起動の錠（元の保存先の <c>app.lock</c>）は放さない**。
     /// 前は「握ったままだと元のフォルダを畳みきれない」として運ぶ前に放していたが、錠は根元にあり、
     /// 元を消すときに根元は畳まない（中のファイルとサブフォルダだけ消す）ので、握ったままで畳める。
     /// 放していた間は2つ目のアプリが元の保存先を開けて書け、その入力は最後に元を消すときに消えていた
@@ -2347,7 +2343,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     internal async Task RelocateAsync(string source, string picked, bool replace)
     {
         // 保存先の中にアセット（取り込み元・監視フォルダ・商品のファイルなど）があると、引越しで一緒に運んで元から消し、
-        // 商品とファイルのつながりも切れる（点検29）。アセットは今ある場所のまま使う作りなので、重なっていれば断る
+        // 商品とファイルのつながりも切れる。アセットは今ある場所のまま使う作りなので、重なっていれば断る
         var overlap = await Core.Storage.StoreAssetOverlap.FindAsync(_services.Store, _services.Settings);
         if (overlap is not null)
         {
@@ -2453,8 +2449,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     /// <summary>
     /// 選んだ場所へ書き出す（窓で聞き終えた後の本体。試験はここから呼ぶ）。
     ///
-    /// **書き出しの間は保存が止まる**（束として食い違わないように書き込みの門を持つ。E8）。
-    /// 前は帯も中止の口も無く、書き出し中に星を押すと、見た目はすぐ付くのに保存は終わるまで約65秒待たされた（公開前の点検 2026-10-01）。
+    /// **書き出しの間は保存が止まる**（束として食い違わないように書き込みの門を持つ）。
     /// 保存先の移動と同じ帯を出し、どの画面からでも止められるようにする。止めても保存先には手を付けておらず、書きかけの zip も残さない
     /// </summary>
     internal async Task ExportBackupToAsync(string zipPath, bool withImages)
@@ -2479,7 +2474,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         var outcome = StoreJobOutcome.None;
         try
         {
-            // 何件中何件目かを出す（E8）。前は「書き出しています…」だけで、進んでいるのか止まっているのか読めなかった
+            // 何件中何件目かを出す。前は「書き出しています…」だけで、進んでいるのか止まっているのか読めなかった
             var progress = new Progress<Core.Storage.BackupProgress>(report =>
             {
                 var text = $"バックアップを書き出しています… {report.Done:N0}/{report.Total:N0}";
@@ -2520,7 +2515,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     /// </summary>
     private async Task RestoreBackupAsync()
     {
-        // 戻し終えると開き直すので、選ばせる前に書きかけを片付けてもらう（ユーザ判断 2026-09-23）
+        // 戻し終えると開き直すので、選ばせる前に書きかけを片付けてもらう（ユーザ判断）
         if (!await PrepareToRelocateAsync())
         {
             return;
@@ -2586,8 +2581,8 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     /// （戻せると保存先の場所を書き換えて開き直すので、試験からは成功させない）。
     ///
     /// **戻す間も保存は止まる**（書き込みの門を持ち、戻し終えたら開き直すまで放さない）。前は帯が無く、
-    /// 設定の画面の1行にしか進み具合が出なかった（ユーザ判断 2026-10-01）。書き出しと同じ帯を出し、「中止」も付ける
-    /// （ユーザ判断 2026-10-02）。止めた・失敗したときは Core が戻す先へ展開した物を消すので、戻す先は空に戻り、
+    /// 設定の画面の1行にしか進み具合が出なかった（ユーザ判断）。書き出しと同じ帯を出し、「中止」も付ける
+    /// （ユーザ判断）。止めた・失敗したときは Core が戻す先へ展開した物を消すので、戻す先は空に戻り、
     /// 保存先の場所は書き換えず、書き込みの門も開く（門を閉じたまま返すのは成功のときだけ）
     /// </summary>
     internal async Task RestoreBackupToAsync(string zipPath, string destination)
@@ -2602,7 +2597,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
             return;
         }
 
-        // 状態は主画面に持たせる（画面を移って戻っても、進み具合と押せない状態を失わない。公開前の点検 2026-10-01）
+        // 状態は主画面に持たせる（画面を移って戻っても、進み具合と押せない状態を失わない）
         _main.BeginStoreJob(StoreJobKind.Restore, "バックアップから戻しています…");
         var outcome = string.Empty;
         try
@@ -2659,7 +2654,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
     /// <summary>
     /// 次の起動で開く場所を覚える（運ばずに場所だけ変えるとき）。書けなければ窓で知らせて false。
-    /// 前は投げっぱなしで、書けない場所だと何も言わずに止まり、「次の起動から使います」とも出なかった（2026-10-06）。
     /// 何も書けていないので、保存先は今のまま
     /// </summary>
     internal bool TryRememberRoot(string root)
@@ -2721,7 +2715,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private void Restart() => Relaunch("今すぐ再起動");
 
     /// <summary>
-    /// 保存先を運ぶ前の片付け。運び終えると開き直すので（ユーザ判断 2026-09-23）、
+    /// 保存先を運ぶ前の片付け。運び終えると開き直すので（ユーザ判断）、
     /// **保存していない編集の入力は開き直しで消える**——黙って捨てず、先に保存してもらう。
     /// 0.8秒待ちの自動保存（メモ）は、門が開いた後に古い保存先へ書かれないよう、運ぶ前に書き出す。
     /// </summary>
@@ -2744,13 +2738,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     }
 
     /// <summary>
-    /// 運び終えたら、その場で新しい保存先で開き直す（ユーザ判断 2026-09-23）。
+    /// 運び終えたら、その場で新しい保存先で開き直す（ユーザ判断）。
     ///
     /// 前は開き直しを任せていたので、それまでの保存は**古い保存先**へ行き、次の起動で新しい場所を読むと消えていた
     /// （引越しなら、消したはずの元のフォルダを作り直してもいた）。
     /// 書き込みの門は、運ぶ命令が済んだときに**閉じたまま**返してくる（<c>StoreHold.KeepClosedUntilRestart</c>）。
     /// 知らせを読んでいる間に裏の作業が古い場所へ書かないようにするためで、待たされた書き込みはプロセスと一緒に終わる。
-    /// 前はここで閉じ直していたが、命令が一度開けた隙間に待っていた書き込みが古い保存先へ流れていた。
     /// **ここで門を取り直さない**（閉じたままの門は開かないので、永久に待つ）。
     /// </summary>
     private void RestartIntoNewRoot(string message, string title)

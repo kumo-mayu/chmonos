@@ -53,7 +53,7 @@ public sealed partial class ModificationHubViewModel
     }
 
     /// <summary>
-    /// 使ったもの1件を Unity で示す（ユーザ仕様 2026-09-13）。入っていなければ取り込むか聞く。
+    /// 使ったもの1件を Unity で示す（ユーザ仕様）。入っていなければ取り込むか聞く。
     /// 中身は改変の詳細の「Unity ▾」の「選択」と共通（<see cref="UnityMemberSelect"/>）。
     /// </summary>
     private async Task SelectInUnityAsync(HubMemberRow? row)

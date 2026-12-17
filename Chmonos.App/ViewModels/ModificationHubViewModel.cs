@@ -26,7 +26,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private readonly AppServiceContainer _services;
     private PaneColumn? _listPane;
 
-    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。</summary>
+    /// <summary>左の一覧の列。ドラッグで幅を変えられる（ユーザ判断）。</summary>
     public PaneColumn ListPane => _listPane ??= new PaneColumn(_services.PaneWidths, "modifications.list", remembersCollapse: true);
     private readonly MainViewModel _main;
     private readonly ThumbnailLoader _thumbnails;
@@ -45,7 +45,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     /// <summary>
     /// 記録を読み始めた順の番号（<see cref="_recordsReadStarted"/>）と、一覧に使っている読みの番号。
     /// 窓が手前に戻った時の読み直しは Hub・VCC の一覧を待つので遅く、削除の確認の窓を閉じた時にも走る。
-    /// 削除の後の読み直しが先に終わり、削除の前に読み始めた遅い方が後から古い記録で上書きして、消した改変が左に残った（feedback 2026-11-18）。
+    /// 削除の後の読み直しが先に終わり、削除の前に読み始めた遅い方が後から古い記録で上書きして、消した改変が左に残った。
     /// 後から読み始めた物を勝たせる
     /// </summary>
     private int _recordsReadStarted;
@@ -223,7 +223,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private bool _onlyBehind;
 
     /// <summary>
-    /// 「新しい版が出たものだけ」（ユーザ指示 2026-11-09）：使ったものに新しい版が出た改変だけを並べる（見出しは、その改変を含む物だけ）。
+    /// 「新しい版が出たものだけ」（ユーザ指示）：使ったものに新しい版が出た改変だけを並べる（見出しは、その改変を含む物だけ）。
     /// 覚えない（開き直すと全部に戻る。探すときだけ使う絞り込み）。
     /// </summary>
     public bool OnlyBehind
@@ -262,7 +262,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
     /// <summary>
     /// 画面に並べる平らな行（見出し・改変・使ったものを1本に並べて仮想化する。<see cref="HubLineBuilder"/>）。
-    /// 入れ子のまま並べていた頃は、改変300件で見方を切り替えると約8秒固まった（2026-09-24）
+    /// 入れ子のまま並べていた頃は、改変300件で見方を切り替えると約8秒固まった
     /// </summary>
     public RangeObservableCollection<object> Lines { get; } = [];
 
@@ -294,7 +294,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             RightItem.Page?.FlushPendingWritesAsync() ?? Task.CompletedTask);
 
     /// <summary>
-    /// 右の欄の中から開いた商品ページ（右に重ねる・open.md 95 行）。改変の使ったもの・アバター・手元に無い使ったものの
+    /// 右の欄の中から開いた商品ページ（右に重ねる）。改変の使ったもの・アバター・手元に無い使ったものの
     /// 「商品ページを開く」から。左の「使ったもの」の行から開く商品ページ（<see cref="HubItemDetail"/>）とは別で、こちらは一覧へ戻れる
     /// </summary>
     public RightPaneItemPage RightItem { get; }
@@ -303,7 +303,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     internal void OpenItemInRightPane(ItemRecord item) => RightItem.Open(item);
 
     /// <summary>
-    /// 離れたら読み込み（開いたとき・窓が手前に戻ったとき）を取り消す（既知 P8）。
+    /// 離れたら読み込み（開いたとき・窓が手前に戻ったとき）を取り消す。
     /// この画面は開くたびに作り直すので、離れた後の一覧は誰も見ない。書き込み（右の改変の入力）は上の保存で先に書き切る
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
@@ -358,7 +358,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     }
 
     /// <summary>
-    /// 右に出している行に薄い青を付ける（2026-12-03 の画面の確かめ④：乗せたときの灰しか無く、どの行を右に出しているか分からなかった。
+    /// 右に出している行に薄い青を付ける（乗せたときの灰しか無く、どの行を右に出しているか分からなかった。
     /// 検索のリストの選んだ行（ListRowBase を継ぐ行の AccentSoft）と同じ色）。畳んだ中の行にも付けておき、開いたときに付いているようにする
     /// </summary>
     private void ApplyShown()
@@ -458,14 +458,14 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
     /// <summary>
     /// 右に出す物が横に送らずに済む幅。改変の詳細は左の最小＋右の最小＋余白（720）を要り、右の欄の最小（360）のままだと
-    /// 幅 1280 の窓でも一覧を縮めず、詳細が横に送られて右の列が切れていた（2026-10-03）。
+    /// 幅 1280 の窓でも一覧を縮めず、詳細が横に送られて右の列が切れていた。
     /// 一覧はこの幅を残すまで縮む（それでも足りない窓では、詳細が自分で横に送る）。ほかの物は右の欄の最小で足りる
     /// </summary>
     public double DetailWidthWanted => RightItem.Page is { } overlay ? WidthWanted(overlay.BodyMinWidth) : Detail switch
     {
         ModificationViewModel modification => WidthWanted(modification.BodyMinWidth),
 
-        // 組み込んだ商品ページも同じ形（左の最小＋右の最小＋余白）。幅 1280 で横に送られていた（2026-10-04 に絵で確かめた）
+        // 組み込んだ商品ページも同じ形（左の最小＋右の最小＋余白）。幅 1280 で横に送られていた
         HubItemDetail { Page: { } page } => WidthWanted(page.BodyMinWidth),
         _ => 0,
     };
@@ -524,12 +524,12 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         }
     }
 
-    /// <summary>出すのは「VCCを開く」「ALCOMを開く」のどちらか1つ。両方あるときは設定の方（ユーザ指示 2026-09-29）。</summary>
+    /// <summary>出すのは「VCCを開く」「ALCOMを開く」のどちらか1つ。両方あるときは設定の方（ユーザ指示）。</summary>
     private ProjectManagerButtons Buttons => Tools.Buttons(_services.Settings.ProjectManager);
 
     public bool ShowVccButton => Buttons.ShowVcc;
 
-    /// <summary>VCC が見つからなければ「VCCを開く」は押せない状態で出す（押してから見つからないと言わない・ユーザ判断 2026-09-13）。</summary>
+    /// <summary>VCC が見つからなければ「VCCを開く」は押せない状態で出す（押してから見つからないと言わない・ユーザ判断）。</summary>
     public bool CanOpenVcc => Buttons.CanOpenVcc;
 
     public string VccHint => Tools.HasVcc
@@ -557,7 +557,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     /// <summary>左の一覧の改変の行の右クリック「複製」。引数は行か改変</summary>
     public RelayCommand DuplicateModificationCommand { get; }
 
-    /// <summary>左の改変の行の右クリックの「削除…」（feedback 2026-11-18）。右の帯の「削除」と同じ確認と道</summary>
+    /// <summary>左の改変の行の右クリックの「削除…」。右の帯の「削除」と同じ確認と道</summary>
     public RelayCommand DeleteModificationCommand { get; }
 
     public RelayCommand ShowAvatarCommand { get; }
@@ -566,7 +566,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
     /// <summary>
     /// 使ったもの1件を Unity で示す。入っていればプロジェクトタブの検索欄に入り先のフォルダ名を入れ、
-    /// 入っていなければ取り込むか聞く（ユーザ仕様 2026-09-13）。
+    /// 入っていなければ取り込むか聞く（ユーザ仕様）。
     /// </summary>
     public RelayCommand SelectInUnityCommand { get; }
 
@@ -594,7 +594,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         }
         catch (Exception exception)
         {
-            // 読み込み中を下ろさないと「読み込んでいます…」のまま戻らなかった（統計・アバターの画面と同じ直し・N6）。
+            // 読み込み中を下ろさないと「読み込んでいます…」のまま戻らなかった（統計・アバターの画面と同じ直し）。
             // 一覧は空なので、空の表示の代わりに失敗を出す（「改変はまだありません」と言うと、無くしたように見える）
             Core.Diagnostics.AppLog.Error("改変の一覧の読み込み", exception);
             _loadFailure = $"改変の一覧を読み込めませんでした。{Core.Services.FailureText.Cause(exception)}";
@@ -674,7 +674,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             .Where(path => !found.Any(candidate => ModificationService.SamePath(candidate.Path, path)))
 
             // 同じ場所の綴りの違い（末尾の区切り・/ と \）を1つにする。生の文字列で除くと、同じプロジェクトが2行並んだ
-            // （付け替えの担当が見つけた・2026-11-10）。比べ方は改変の側の SamePath と同じ
+            // 。比べ方は改変の側の SamePath と同じ
             .DistinctBy(path => UnityProjectPath.Normalize(path), StringComparer.OrdinalIgnoreCase)
             .ToList();
 
@@ -703,7 +703,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     /// <summary>
     /// 窓が手前に戻ったときに、記録・アバター・プロジェクト・Hub と VCC の有無を読み直す。
     ///
-    /// **「読み直す」のボタンの代わり**（ユーザ判断 2026-09-13）。ボタンでしか拾えなかったのは、アプリの外で改変の JSON や
+    /// **「読み直す」のボタンの代わり**（ユーザ判断）。ボタンでしか拾えなかったのは、アプリの外で改変の JSON や
     /// アバターの登録簿が書き換わったときだけで、それを直しに行けば窓は必ず一度離れる。Unity Hub や VCC でプロジェクトを
     /// 作ったり、Hub や VCC を入れたりして戻ってきたときも、ここで拾う。
     /// 右に出しているものは作り直さない（改変の入力中や、新しい改変の名前の入力中を消さない）。プロジェクトだけは「開いている」の印を出し直す
@@ -886,12 +886,11 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
         _items.TryGetValue(row.ItemId, out var item);
 
-        // 手元にある商品は、ほかの画面と同じ商品ページを組み込む（ユーザ指示 2026-09-14）。
+        // 手元にある商品は、ほかの画面と同じ商品ページを組み込む（ユーザ指示）。
         // 取り直した・ファイルを外したなど、商品ページが自分を作り直すときは右側だけ作り直す（主画面ごと差し替えない）
         //
         // **右がまだこのページで、この画面がまだ出ているときだけ差し替える**（フォルダビューと同じ）。
         // 取り直しは BOOTH の順番を待つので、待つ間に別の行を選べる・別の画面へ移れる。
-        // 前は確かめずに差し替えていたので、別の行を選んだ後でも前の商品へ引き戻していた。
         // 外れていたら下の帯で知らせる（手元の控えは、次にこの行を選んだときのために見えていなくても直す）
         var page = item is null ? null : new ItemViewModel(item, _services, _main, _thumbnails)
         {
@@ -940,7 +939,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     /// <summary>Unity のどこに入るか。unitypackage を解くのは重い（大きな物は1件0.2秒ほど）ので裏で読む。</summary>
     private async Task FillDestinationAsync(HubItemDetail detail, ItemRecord? item)
     {
-        // 在るかを見るのも zip の中の一覧も画面のスレッドの外で（前は画面のスレッドで zip を開いていた）
+        // 在るかを見るのも zip の中の一覧も画面のスレッドの外で
         var places = item is null ? [] : await Task.Run(() => Core.Services.ModificationSendPlan.PlacesFor(item, detail.Row.Member));
         if (places.Count == 0)
         {
@@ -957,7 +956,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private bool _creatingModification;
 
     /// <summary>
-    /// 名前を窓で聞いて改変を作り、右に開く（feedback 2026-11-18・ユーザ判断）。
+    /// 名前を窓で聞いて改変を作り、右に開く（ユーザ判断）。
     /// アバターの見出しの「改変を作る…」と、右のアバターの「新しい改変…」の、どちらからもここへ来る
     /// </summary>
     public async Task CreateModificationAsync(string avatarItemId)
@@ -967,7 +966,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             return;
         }
 
-        // **作っている間は押せない**（外部の点検 2026-10-06）。保存を待つ間に2回目が入ると、
+        // **作っている間は押せない**。保存を待つ間に2回目が入ると、
         // 同じアバター・同じ名前の改変が2つできた。印は窓を出す前（最初の待ちより前）に立てる
         _creatingModification = true;
         RelayCommand.RaiseCanExecuteChanged();
@@ -1004,7 +1003,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             return;
         }
 
-        // 作れたことは言わない：右に作った改変がそのまま開き、左の一覧にも並ぶので、見れば分かる（D7）
+        // 作れたことは言わない：右に作った改変がそのまま開き、左の一覧にも並ぶので、見れば分かる
         await RefreshRecordsAsync();
 
         // 作った直後は使ったものもプロジェクトも空なので、そのまま右に開いて続きを入れてもらう
@@ -1022,12 +1021,12 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         => [.. (await _services.Modifications.LoadForAvatarAsync(avatarItemId)).Select(record => record.Name)];
 
     /// <summary>
-    /// 名前を窓で聞いて複製し、できた改変を右に開く。窓には元の名前を入れて全部選んだ状態で開く（ユーザ判断 2026-11-18）。
+    /// 名前を窓で聞いて複製し、できた改変を右に開く。窓には元の名前を入れて全部選んだ状態で開く（ユーザ判断）。
     /// 行の右クリックと詳細の帯のボタンの、どちらからもここへ来る
     /// </summary>
     public async Task DuplicateModificationAsync(string id)
     {
-        // **複製している間は次の複製を受けない**（外部の点検 2026-10-06。「改変を作る」と同じ）。
+        // **複製している間は次の複製を受けない**（「改変を作る」と同じ）。
         // 保存を待つ間に2回目が入ると、同じ元から複製が2つできた。
         // 一覧の右クリックも詳細のボタンもここへ来るので、印はここ1か所で、窓を出す前に立てる
         if (_duplicating)
@@ -1083,7 +1082,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private bool _changingAvatar;
 
     /// <summary>
-    /// 詳細の帯のアバターの欄の「変更…」（U9・ユーザ判断 2026-12-01）。窓で変更先のアバターと blueprint ID を外すかを聞き、
+    /// 詳細の帯のアバターの欄の「変更…」（ユーザ判断）。窓で変更先のアバターと blueprint ID を外すかを聞き、
     /// 変えたら左の一覧・検索画面の条件・保存した検索を合わせて、変えた改変を開き直す。
     /// 窓を出す前に待っている名前・blueprint ID を書く：後から書かれると、窓で外した blueprint ID を打ち途中の値で書き戻す。
     /// 窓に渡す記録は書いた後の今の値から読む（blueprint ID が有るかで聞くかを決めるため）
@@ -1198,7 +1197,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
 
         if ((_items.GetValueOrDefault(itemId) ?? await _services.Store.Items.LoadAsync(itemId)) is { } item)
         {
-            // 右の欄の中で開く（左の選びと右の中身を残す・open.md 95 行）
+            // 右の欄の中で開く（左の選びと右の中身を残す）
             RightItem.Open(item);
         }
     }
