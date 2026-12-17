@@ -30,12 +30,12 @@ public sealed class SettingsCategoryRow : ViewModelBase
 }
 
 /// <summary>
-/// 設定の画面のカテゴリ（ユーザ判断 2026-12-11：左に縦のカテゴリ一覧、右に選んだ1つだけ。Windows の設定と同じ形。Gemini の画面のレビュー S1）。
-/// 前は1本の縦長の画面を三角で畳める節に分けていた（2026-10-02 の案A）。節の開閉の代わりに、選んだカテゴリをアプリを閉じるまで覚える。
+/// 設定の画面のカテゴリ（ユーザ判断：左に縦のカテゴリ一覧、右に選んだ1つだけ。Windows の設定と同じ形）。
+/// 節の開閉は持たず、選んだカテゴリをアプリを閉じるまで覚える。
 /// </summary>
 public sealed partial class SettingsViewModel
 {
-    // 並びは前の節の順のまま（効く場所ごと。2026-09-16）。「取り込みと取得」は2つに分けた（1つで画面2枚分あり、取り込みと通信は探す所が違う）
+    // 並びは前の節の順のまま（効く場所ごと）。「取り込みと取得」は2つに分けた（1つで画面2枚分あり、取り込みと通信は探す所が違う）
     private static readonly (string Key, string Label)[] s_categories =
     [
         ("display", "表示"),

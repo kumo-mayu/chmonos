@@ -48,7 +48,7 @@ public static class ModificationPicking
 
         PickModificationRowViewModel RowOf(ModificationRecord record) => new()
         {
-            // 今ある改変の行の絵（メモ58）：改変の写真の1枚目 → そのアバターの絵 → 無ければ頭文字（既定の絵）。
+            // 今ある改変の行の絵：改変の写真の1枚目 → そのアバターの絵 → 無ければ頭文字（既定の絵）。
             // 読むのは行が見えたとき（絵の無い行は読み込み器も作らない）
             IconPath = Core.Services.ModificationIcon.PathOf(services.Paths, record, ownedItems?.GetValueOrDefault(record.AvatarItemId), services.Settings.ShowRemovedBoothImages),
             Thumbnails = Loader,
@@ -85,7 +85,7 @@ public static class ModificationPicking
     /// <summary>
     /// 改変の「複製…」の名前の窓を出して複製する。改変の画面（行の右クリック・詳細の帯）と改変を選ぶ窓の行の「複製…」の両方が使う
     /// （窓と命令を1か所にして、片方だけ複製先のアバターを選べる、のような食い違いを作らない）。
-    /// 窓には元の名前を入れて全部選んで開き（ユーザ判断 2026-11-18）、複製先のアバターは複製元を選んだ形で開く（U9・2026-12-01）。
+    /// 窓には元の名前を入れて全部選んで開き（ユーザ判断）、複製先のアバターは複製元を選んだ形で開く。
     /// 返すのは命令の答え。窓でやめたときと元が無いときは null（元が無いことは <paramref name="source"/> を渡す前に呼ぶ側が確かめる）
     /// </summary>
     /// <param name="avatars">アバターの候補。改変を選ぶ窓は自分の分を渡す（同じ読み込み器で絵を読む）。null ならここで作る。</param>
@@ -163,7 +163,7 @@ public static class ModificationPicking
             : string.Concat(records.Take(2).Select(record => $"「{record.Name}」")) + $"ほか {records.Count - 2} 件";
 
     /// <summary>
-    /// 選ばれた改変を返す（今ある改変はいくつでも。ユーザ指示 2026-11-03）。「新しく作る」なら作ってから1つだけ返す。
+    /// 選ばれた改変を返す（今ある改変はいくつでも。ユーザ指示）。「新しく作る」なら作ってから1つだけ返す。
     /// 作れなかったときは理由を出して null を返す。
     /// </summary>
     /// <param name="project">作った改変にその場で紐付けるプロジェクト。送る先が決まっているときだけ渡す。</param>

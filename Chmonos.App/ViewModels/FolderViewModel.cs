@@ -132,7 +132,7 @@ internal sealed class FolderViewRootModel
 
     public required string Label { get; init; }
 
-    /// <summary>この根の下に、読み替えた物を記録したときの文字（読み替えた結果だと分かるように・ユーザ指示 2026-09-14）。</summary>
+    /// <summary>この根の下に、読み替えた物を記録したときの文字（読み替えた結果だと分かるように・ユーザ指示）。</summary>
     public SortedSet<string> RecordedLetters { get; } = new(StringComparer.Ordinal);
 }
 
@@ -157,8 +157,8 @@ internal sealed class FolderViewVolume
 /// 選んでいた行を指す控え（戻るで戻ったときに選び直す）。
 /// 同じファイルを2つの商品が持つと、場所の鍵が同じ行が商品ごとに並ぶので、鍵だけでは1つ目の行に戻ってしまう。商品も合わせて持つ。
 /// </summary>
-/// <param name="RightItemId">右の一覧から右の欄に重ねていた商品（open.md 95 行）。戻った時に重ね直す。</param>
-/// <param name="SentToEditIds">「まとめて編集する」で送り、選んだままだった商品（open.md 135 行）。戻った時に選び直す。</param>
+/// <param name="RightItemId">右の一覧から右の欄に重ねていた商品。戻った時に重ね直す。</param>
+/// <param name="SentToEditIds">「まとめて編集する」で送り、選んだままだった商品。戻った時に選び直す。</param>
 public sealed record FolderRowRef(string Key, string? ItemId, string? RightItemId = null, IReadOnlyList<string>? SentToEditIds = null);
 
 /// <summary>左の一覧の1行。**見えている行だけを平らに並べる**（1つのフォルダに1000本あっても、仮想化した一覧で重くしない）。</summary>
@@ -185,7 +185,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
     public string Title => ShowsItemNameNow ? Entry!.Item!.DisplayName : Name;
 
     /// <summary>
-    /// 2行目。商品名で出しているときは、元のファイル名をここへ回す（ユーザ判断 2026-10-01：元のファイル名が分かる手段を残す。
+    /// 2行目。商品名で出しているときは、元のファイル名をここへ回す（ユーザ判断：元のファイル名が分かる手段を残す。
     /// 行の高さを変えずに済むので、切り替えで一覧が伸び縮みしない）。名前の欄に乗せたときの吹き出しはどちらでも場所の全体
     /// </summary>
     public string SubText
@@ -200,7 +200,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
 
     /// <summary>
     /// 2行目が商品名か。ファイル名で出しているとき、2行目の商品名は「どの商品か」を知らせる字なので、小さな灰色の補足にすると
-    /// 読み飛ばされる（ユーザ指摘 2026-10-02 メモ6）。本文の色で出す。商品名で出しているときの2行目（元のファイル名）は補足なので灰色のまま
+    /// 読み飛ばされる（ユーザ指摘）。本文の色で出す。商品名で出しているときの2行目（元のファイル名）は補足なので灰色のまま
     /// </summary>
     public bool SubTextIsItemName => Entry?.Item is not null && !ShowsItemNameNow;
 
@@ -247,7 +247,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
 
     public Thickness Indent => new(Depth * 16, 0, 0, 0);
 
-    /// <summary>字下げの縦線の形（open.md 99 行）。並べ終えた行の並びから決まるので、作った後に <see cref="FolderViewModel"/> が入れる。</summary>
+    /// <summary>字下げの縦線の形。並べ終えた行の並びから決まるので、作った後に <see cref="FolderViewModel"/> が入れる。</summary>
     public Chmonos.App.Controls.IndentGuideShape Guides { get; set; } = Chmonos.App.Controls.IndentGuideShape.None;
 
     /// <summary>取り外したドライブ・見つからないファイル。灰色で残す（木から消すと、持っていることを忘れる）。</summary>
@@ -264,7 +264,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
     public bool HasUnresolvedBadge => UnresolvedCount > 0 && Kind is FolderViewRowKind.Volume or FolderViewRowKind.Root or FolderViewRowKind.Folder;
 
     /// <summary>
-    /// 未確定を出していないときは件数を出さず、あることだけ分かる札にする（ユーザ指示 2026-09-15：完全に隠すと、
+    /// 未確定を出していないときは件数を出さず、あることだけ分かる札にする（ユーザ指示：完全に隠すと、
     /// 片付けていない物があることを忘れる。件数まで出すと、出さない設定なのにうるさい）
     /// </summary>
     public string UnresolvedBadgeText => FolderViewModel.ShowsUnresolvedNow ? $"未確定 {UnresolvedCount}" : "未確定あり";
@@ -319,7 +319,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
         : null;
 
     /// <summary>
-    /// 商品の絵に乗せたときに出す大きめの絵（ユーザ指摘 2026-09-14：フォルダビューの商品の絵に乗せても何も出なかった。
+    /// 商品の絵に乗せたときに出す大きめの絵（ユーザ指摘：フォルダビューの商品の絵に乗せても何も出なかった。
     /// 改変の画面の使ったものと同じ 180px）。一覧の絵は小さく縮めて読んでいて引き伸ばすとぼやけるので、カードの大きさで読み直す。
     /// **吹き出しが開いたときに初めて読む**（行を作るたびに全部読むとメモリを食う）
     /// </summary>
@@ -338,7 +338,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
     private ItemCardViewModel? _card;
 
     /// <summary>
-    /// 右クリック（カードと同じメニュー）で使う商品のカード（ユーザ指示 2026-09-20・M3）。
+    /// 右クリック（カードと同じメニュー）で使う商品のカード（ユーザ指示）。
     /// **押されたときに初めて作る**——木は1000行並ぶことがあるので、行を作るたびにカードまで作ると重い。
     /// 商品に結び付いていない行（フォルダ・未確定）は null で、メニューの項目は押せない
     /// </summary>
@@ -369,7 +369,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
 }
 
 /// <summary>
-/// フォルダビュー（ユーザ仕様 2026-09-13 <c>docs/history/folder-view.md</c>）。
+/// フォルダビュー（ユーザ仕様 <c>docs/history/folder-view.md</c>）。
 ///
 /// 左はフォルダの木（ファイルまで・未確定も印付きで）、右は選んだ物の詳細。管理しているファイルは商品ページを、
 /// 未確定のファイルは未確定の画面の右側を、そのまま組み込む。根の決め方は <see cref="FolderViewRoots"/>。
@@ -381,7 +381,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     private static readonly HashSet<string> s_expanded = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> s_collapsed = new(StringComparer.OrdinalIgnoreCase);
 
-    // 木に商品を出すかの切り替え（ユーザ指示 2026-09-14）。開いた・畳んだと同じく、アプリを閉じるまで覚える
+    // 木に商品を出すかの切り替え（ユーザ指示）。開いた・畳んだと同じく、アプリを閉じるまで覚える
     private static bool s_showItems = true;
     private static bool s_showManaged = true;
     private static bool s_showUnresolved = true;
@@ -392,7 +392,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     private readonly AppServiceContainer _services;
     private PaneColumn? _listPane;
 
-    /// <summary>左の木の列。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。</summary>
+    /// <summary>左の木の列。ドラッグで幅を変えられる（ユーザ判断）。</summary>
     public PaneColumn ListPane => _listPane ??= new PaneColumn(_services.PaneWidths, "folder.list", remembersCollapse: true);
     private readonly MainViewModel _main;
     private readonly ThumbnailLoader _thumbnails;
@@ -413,7 +413,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         _thumbnails = thumbnails;
         _pendingSelect = select;
 
-        // 右の一覧から開いた商品ページは右の欄の中に重ねる（open.md 95 行）。左の幅は木から開いた商品ページと同じ鍵で覚える
+        // 右の一覧から開いた商品ページは右の欄の中に重ねる。左の幅は木から開いた商品ページと同じ鍵で覚える
         RightItem = new RightPaneItemPage(main, this, item => new ItemViewModel(item, _services, _main, _thumbnails) { IsEmbedded = true });
         RightItem.Changed += () => OnPropertyChanged(nameof(DetailWidthWanted));
 
@@ -425,7 +425,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         ToggleCommand = new RelayCommand(parameter => Toggle(parameter as FolderViewRow));
         ShowOtherCommand = new RelayCommand(parameter => ShowOther(parameter as FolderViewRow));
         RevealExtractedCommand = new RelayCommand(parameter => ExplorerReveal.RevealAsync((parameter as FolderViewRow)?.Entry?.ExtractedFolder).Forget());
-        // フォルダへの操作は、右の頭のボタン（詳細）と、フォルダの右クリック（木の行・子フォルダのカード・リストの行。open.md 90・92 行）の
+        // フォルダへの操作は、右の頭のボタン（詳細）と、フォルダの右クリック（木の行・子フォルダのカード・リストの行）の
         // どちらからも来る。どれも同じ場所（node.Path）を指すので、同じ結果になる
         SearchHereCommand = new RelayCommand(parameter =>
         {
@@ -436,7 +436,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             }
         });
         // フォルダからはその場所を開く。木の行（商品のファイル）の右クリックからは、
-        // カードと同じ「エクスプローラで開く」（手元のファイルが2つ以上あれば選ばせる。M3）
+        // カードと同じ「エクスプローラで開く」（手元のファイルが2つ以上あれば選ばせる）
         RevealCommand = new RelayCommand(parameter =>
         {
             if (FolderTarget.Of(parameter) is { } target)
@@ -512,7 +512,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     /// </summary>
     ItemViewModel? IEmbeddedItemPageHost.EmbeddedItemPage => RightItem.Page ?? Detail as ItemViewModel;
 
-    /// <summary>右の一覧から開いた商品ページ（右の欄に重ねる・open.md 95 行）。</summary>
+    /// <summary>右の一覧から開いた商品ページ（右の欄に重ねる）。</summary>
     public RightPaneItemPage RightItem { get; }
 
     /// <summary>右の一覧のカード・行から商品を開く（右クリックの「商品ページを開く」も）。左の木の選びは変えない。</summary>
@@ -525,7 +525,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         var key = Selected?.Key;
         await LoadAsync();
 
-        // 読み直しを待つ間に人が動かした物は上書きしない（Codex の点検 2026-11-19）。
+        // 読み直しを待つ間に人が動かした物は上書きしない。
         // 左で別の物を選んだ・右に別の商品を重ねたなら何もしない。「← 一覧に戻る」で閉じたなら、一覧だけ出し直して重ね直さない
         if (!ReferenceEquals(_main.CurrentViewModel, this) || !ReferenceEquals(Detail, detail) || Detail is not FolderViewDetail
             || Selected is not { } row || row.Key != key
@@ -587,7 +587,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     /// <summary>
     /// 右に出す物が横に送らずに済む幅。右に組み込んだ商品ページは左の最小＋右の最小＋余白を要り、右の欄の最小（360）のままだと
-    /// 幅 1280 の窓でも木を縮めず、商品ページが横に送られていた（2026-10-04 に絵で確かめた）。改変の画面と同じ計算
+    /// 幅 1280 の窓でも木を縮めず、商品ページが横に送られていた。改変の画面と同じ計算
     /// （<see cref="ModificationHubViewModel.DetailWidthWanted"/>）。ほかの物は右の欄の最小で足りる
     /// </summary>
     public double DetailWidthWanted => (RightItem.Page ?? Detail as ItemViewModel) is { } page ?ModificationHubViewModel.WidthWanted(page.BodyMinWidth) : 0;
@@ -609,13 +609,13 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     public bool HasFilter => Filter.Length > 0;
 
-    /// <summary>欄の × で打った文字を消す（open.md 89 行）。「商品を表示する」などの切り替えは残す。</summary>
+    /// <summary>欄の × で打った文字を消す。「商品を表示する」などの切り替えは残す。</summary>
     public RelayCommand ClearFilterCommand => _clearFilter ??= new RelayCommand(() => Filter = string.Empty);
 
     private RelayCommand? _clearFilter;
 
     /// <summary>
-    /// 木に商品（管理しているファイル・未確定のファイル）を出すか（ユーザ指示 2026-09-14）。切ると純粋なフォルダの木になる。
+    /// 木に商品（管理しているファイル・未確定のファイル）を出すか（ユーザ指示）。切ると純粋なフォルダの木になる。
     /// 商品は右の一覧で見られるので、木はフォルダだけで辿りたいときがある
     /// </summary>
     public bool ShowItems
@@ -641,7 +641,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     private bool? _showsItemNames;
 
     /// <summary>
-    /// 商品のファイルの行を、ファイル名ではなく商品名で出すか（ユーザ判断 2026-10-01：画面は作り替えず、ファイル名の所を商品名にする切り替えだけ）。
+    /// 商品のファイルの行を、ファイル名ではなく商品名で出すか（ユーザ判断：画面は作り替えず、ファイル名の所を商品名にする切り替えだけ）。
     /// 閉じても覚える（<c>ui-state.json</c> の <c>folderRowsShowItemName</c>。右の一覧のカード／リストと同じく、画面が覚える状態）
     /// </summary>
     public bool ShowsItemNames
@@ -693,7 +693,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         OnPropertyChanged(nameof(CanChooseRowNames));
         Rebuild();
 
-        // 右に出しているフォルダも、未確定の件数と案内の出し方が変わる（ユーザ指示 2026-09-15）
+        // 右に出しているフォルダも、未確定の件数と案内の出し方が変わる（ユーザ指示）
         if (Detail is FolderViewDetail detail)
         {
             detail.RefreshUnresolvedShown();
@@ -747,10 +747,10 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     public RelayCommand RevealCommand { get; }
 
-    /// <summary>「このフォルダのアイテムを取り込む」（ユーザ指示 2026-09-14。「取り込み元に足す」は何が起きるか分かりにくかった）。</summary>
+    /// <summary>「このフォルダのアイテムを取り込む」（ユーザ指示。「取り込み元に足す」は何が起きるか分かりにくかった）。</summary>
     public RelayCommand ImportHereCommand { get; }
 
-    /// <summary>監視中かを出し、足す・外すの両方をできるようにする（ユーザ指示 2026-09-14。前は足すだけで外せなかった）。</summary>
+    /// <summary>監視中かを出し、足す・外すの両方をできるようにする（ユーザ指示）。</summary>
     public RelayCommand ToggleWatchCommand { get; }
 
     public RelayCommand ExcludeUnresolvedCommand { get; }
@@ -763,7 +763,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     /// <summary>木の行の右クリック「下の階層まで折りたたむ」。その行と下のフォルダを全部畳む（次に開いた時も畳んだまま）。</summary>
     public RelayCommand CollapseAllCommand { get; }
 
-    // ---- フォルダの右クリック（open.md 90・92 行） ----
+    // ---- フォルダの右クリック ----
 
     /// <summary>
     /// フォルダの右クリックが命令を引く入口。木の行の Tag はこの画面、右の一覧の Tag は詳細（<see cref="FolderViewDetail.FolderMenu"/>）で、
@@ -813,7 +813,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     // ---- 読み込み ----
 
     /// <summary>
-    /// 離れたら木の読み直しを取り消す（既知 P8）。この画面は開くたびに作り直すので、離れた後の木は誰も見ない。
+    /// 離れたら木の読み直しを取り消す。この画面は開くたびに作り直すので、離れた後の木は誰も見ない。
     /// 取り消すのは読むところだけ。ドライブ文字の組を控える書き込みは、始まっていれば最後まで書く
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
@@ -839,7 +839,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         }
         catch (Exception exception)
         {
-            // 読み込み中を下ろさないと「読み込んでいます…」のまま戻らなかった（統計・アバターの画面と同じ直し・N6）。
+            // 読み込み中を下ろさないと「読み込んでいます…」のまま戻らなかった（統計・アバターの画面と同じ直し）。
             // 木が空なら空の表示の代わりに、前に読めた木が残っていれば状態の行に出す
             AppLog.Error("フォルダビューの読み込み", exception);
             var failure = $"フォルダの一覧を読み込めませんでした。{Core.Services.FailureText.Cause(exception)}";
@@ -871,7 +871,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         {
             token.ThrowIfCancellationRequested();
 
-            // 開くたびにドライブ文字と通し番号の組を確かめ直す（ユーザ判断 2026-09-14：取り込みとフォルダビューを開いた時）。
+            // 開くたびにドライブ文字と通し番号の組を確かめ直す（ユーザ判断：取り込みとフォルダビューを開いた時）。
             // ファイルが在るかを見るので裏で
             var recorded = RecordedPaths(items, unresolved);
             IReadOnlyDictionary<string, string> found;
@@ -946,7 +946,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     /// <summary>
     /// 記録から木を組む（裏のスレッドで）。在るかどうかと、zip の横の展開したフォルダもここで見る。
     /// ドライブ文字が変わった外付けの物は、今の文字の下に置く（<paramref name="remap"/>・記録は書き換えない）。
-    /// 記録が場所のディスクの通し番号を持てば、そのディスクが今見えている文字で置く（<paramref name="mounted"/>・点検の3）。
+    /// 記録が場所のディスクの通し番号を持てば、そのディスクが今見えている文字で置く（<paramref name="mounted"/>）。
     /// </summary>
     private static List<FolderViewVolume> Build(
         IReadOnlyList<ItemRecord> items,
@@ -1198,7 +1198,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
                 IsExpanded = expanded,
                 IsDim = !volume.IsOnline,
 
-                // 読み替えた結果だと分かるように（ユーザ指示 2026-09-14）
+                // 読み替えた結果だと分かるように（ユーザ指示）
                 SubText = volume.RecordedLetters.Count > 0
                     ? $"{string.Join("・", volume.RecordedLetters)} として記録したものを {volume.Volume} で表示しています"
                     : string.Empty,
@@ -1287,7 +1287,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             Node = node,
         };
 
-        // 絞っていないときは、**畳んだフォルダの中の行を作らない**（前は毎回、木の全部の行を作ってから捨てていた）
+        // 絞っていないときは、**畳んだフォルダの中の行を作らない**
         if (!IsFiltering)
         {
             output.Add(row);
@@ -1427,7 +1427,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
                 Detail = VolumeDetail(row);
                 break;
             case { IsFolderLike: true, Node: { } node }:
-                // 見出しは名前だけ（パスはその下に出る・ユーザ指示 2026-09-14）
+                // 見出しは名前だけ（パスはその下に出る・ユーザ指示）
                 Detail = DetailFor(node, LeafName(node.Path), row.IsDim);
                 break;
             case { Entry.Item: { } item }:
@@ -1440,7 +1440,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
     }
 
     /// <summary>
-    /// フォルダを選んだときの右側（ユーザ指示 2026-09-14）。検索画面と同じカードで、直下の商品と子フォルダを並べる。
+    /// フォルダを選んだときの右側（ユーザ指示）。検索画面と同じカードで、直下の商品と子フォルダを並べる。
     /// 文字で探すときは、この下の全部から探す。
     /// </summary>
     private FolderViewDetail DetailFor(FolderViewNode node, string title, bool offline)
@@ -1493,7 +1493,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     /// <summary>
     /// 子フォルダのカード。1本道の段は木と同じく畳み、鍵も木の行と同じにする（押したら木のその行へ移れるように）。
-    /// 名前は畳んだ先のフォルダの名前だけにし、パスはカードの下に出す（ユーザ指示 2026-09-14：経路を「 › 」でつないだ名前は分かりにくい）
+    /// 名前は畳んだ先のフォルダの名前だけにし、パスはカードの下に出す（ユーザ指示：経路を「 › 」でつないだ名前は分かりにくい）
     /// </summary>
     private static FolderBrowserFolderCard FolderCard(FolderViewNode node, string label, FolderViewRowKind kind, bool offline, string subText = "")
     {
@@ -1638,8 +1638,8 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     /// <summary>
     /// このフォルダを取り込みの対象に積んで、そのまま始める（フォルダを落としたときと同じ道）。
-    /// 画面は移さず、下の帯に進み具合と「取り込み画面を開く」を出す（点検 2026-09-23・動線の点検 A3：
-    /// 前は取り込み画面へ移り、フォルダを見ていた所を失った）。
+    /// 画面は移さず、下の帯に進み具合と「取り込み画面を開く」を出す（
+    /// 取り込み画面へ移るとフォルダを見ていた所を失うため）。
     /// 監視に入れるかは隣の切り替えで決めるので、ここでは聞かない
     /// </summary>
     private void ImportHere(FolderTarget? target)
@@ -1671,7 +1671,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         FolderMenuVersion++;
 
         // 監視に入れたときは何も出さない。同じ行の「監視：監視中」が答えで、起動時に見ることはボタンの吹き出しにある
-        // （2026-10-04：下の帯に長い文を出していた）。やめたときだけ、消えたと誤解しやすい「取り込んだもの」の行方を、ボタンのすぐ下に出す
+        // やめたときだけ、消えたと誤解しやすい「取り込んだもの」の行方を、ボタンのすぐ下に出す
         if (onRight && ReferenceEquals(Detail, shown))
         {
             shown!.IsWatched = watch;
@@ -1778,7 +1778,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         return node;
     }
 
-    /// <summary>その下の未確定を全部（子のフォルダも含む）管理対象から除外する（ユーザ判断 2026-09-13）。数を出して確かめる。</summary>
+    /// <summary>その下の未確定を全部（子のフォルダも含む）管理対象から除外する（ユーザ判断）。数を出して確かめる。</summary>
     private async Task ExcludeUnresolvedAsync(FolderViewDetail? detail)
     {
         if (detail is not { Unresolved.Count: > 0 })
@@ -1801,7 +1801,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
         // 1回の命令で外す。1個ずつ呼ぶと記録を個数ぶん丸ごと読み書きし、5,000 個で2分半、その間この画面は何も出さなかった。
         // まとめれば 5,000 個で 0.06〜0.07 秒（未確定がほかに 8万件あっても 0.7 秒弱）で、読み書きは裏で走り画面は止まらない。
-        // 押せない間の印や進み具合を出しても目に留まらないので付けない（2026-10-01 に測った）
+        // 押せない間の印や進み具合を出しても目に留まらないので付けない
         await _services.Commands.ExecuteAsync(new UiCommand.ExcludeFiles(detail.Unresolved, ExcludeSources.FolderViewText));
 
         Status = $"{detail.Unresolved.Count} 件を管理対象から除外しました。";
@@ -1840,7 +1840,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             : parent;
     }
 
-    // ---- 木の行の右クリック（ユーザ指示 2026-09-20・M3）。中身は検索画面と同じ命令を借りる ----
+    // ---- 木の行の右クリック（ユーザ指示）。中身は検索画面と同じ命令を借りる ----
     //
     // メニュー（ItemCardResources の CardMenu）は一覧の Tag からこれらを名前で引く。
     // 押した行はカードそのものではないので、受け取る側が行からカードを取り出す（SearchViewModel.AsCard）
@@ -1868,7 +1868,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
 
     public RelayCommand HideItemCommand => _main.Search.HideItemCommand;
 
-    // ---- Esc で選択を解除（ユーザ指示 2026-09-20・M6）。選ぶのは右のフォルダの中身（FolderViewDetail）----
+    // ---- Esc で選択を解除（ユーザ指示）。選ぶのは右のフォルダの中身（FolderViewDetail）----
 
     // 右に組み込んだ未確定の画面も見る。単独の未確定画面では Esc で解除できるのに、
     // フォルダの右に出したときだけ解除できなかった

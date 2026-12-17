@@ -34,8 +34,8 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
 
     /// <summary>
     /// 送る順の番号。1から数える（人が読む番号）。
-    /// **逆の順で見せているときも送る順の番号のまま**（メモ26-①）：番号は送る順と同じ数を指していないと読み違える。
-    /// 欄を商品でまとめたので、記録の順で送る設定では1つの欄に離れた番号（1 と 4）が並ぶ（ユーザ判断 2026-11-20）
+    /// **逆の順で見せているときも送る順の番号のまま**：番号は送る順と同じ数を指していないと読み違える。
+    /// 欄を商品でまとめたので、記録の順で送る設定では1つの欄に離れた番号（1 と 4）が並ぶ（ユーザ判断）
     /// </summary>
     public string OrderText => $"{SendPosition + 1}";
 
@@ -46,7 +46,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
     public required string SourceText { get; init; }
 
     /// <summary>
-    /// 名前とファイルを1つにまとめた吹き出し（ユーザ指示 2026-11-18）。名前もファイルも長いと切れるので、どこに乗せても全文が読めるようにする。
+    /// 名前とファイルを1つにまとめた吹き出し（ユーザ指示）。名前もファイルも長いと切れるので、どこに乗せても全文が読めるようにする。
     /// 名前とファイルに別々の吹き出しを付けると、乗せた場所で出る物が変わり、片方の吹き出しが出ない部品（文字を選べる欄）が出る
     /// </summary>
     public string HoverText => SourceText.Length > 0 ? $"{Name}\n{SourceText}" : Name;
@@ -54,7 +54,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
     public bool HasFile => Member.HasFile;
 
     /// <summary>
-    /// 入れた順の逆に見せているか（メモ26-①）。矢印は見えている向きで動かすので、逆のときは記録の上で反対へ動く。
+    /// 入れた順の逆に見せているか。矢印は見えている向きで動かすので、逆のときは記録の上で反対へ動く。
     /// </summary>
     public bool Reversed { get; init; }
 
@@ -72,13 +72,13 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
 
     public bool HasVariation => VariationText.Length > 0;
 
-    /// <summary>検索と同じカード（ユーザ指示 2026-09-14）。手元に無い商品は作れないので null。</summary>
+    /// <summary>検索と同じカード（ユーザ指示）。手元に無い商品は作れないので null。</summary>
     public ItemCardViewModel? Card { get; init; }
 
     public bool HasCard => Card is not null;
 
     /// <summary>
-    /// 外した行（ユーザ指示 2026-09-19）。行と記録は残し、薄くして「外した」の札を出す。
+    /// 外した行（ユーザ指示）。行と記録は残し、薄くして「外した」の札を出す。
     /// 「戻す」で戻せ、「削除」で完全に消す（商品の手元のファイルと同じ二段）
     /// </summary>
     public bool IsDetached => Member.Detached;
@@ -128,7 +128,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
     /// <summary>見えている前へ動かすとき、記録の並びの上で動かす向き。</summary>
     public int BackDelta => Reversed ? 1 : -1;
 
-    // 押せない理由も出す（`ui-rules.md`・E11）。同じ並びの中で、理由の出るボタンと出ないボタンが混ざっていた
+    // 押せない理由も出す（`ui-rules.md`）。同じ並びの中で、理由の出るボタンと出ないボタンが混ざっていた
     public string MoveBackHint => CanMoveBack
         ? Reversed ? "前へ移動します。後に送られます。" : "前へ移動します。先に送られます。"
         : "いちばん前にあります。";
@@ -139,7 +139,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
 }
 
 /// <summary>
-/// 使ったものの1つの欄＝1つの商品（ユーザ判断 2026-11-20「一つの商品が一つの欄を持つべき」）。中に、その商品の行（ファイル）を並べる。
+/// 使ったものの1つの欄＝1つの商品（ユーザ判断「一つの商品が一つの欄を持つべき」）。中に、その商品の行（ファイル）を並べる。
 /// 記録の形は変えず、画面でまとめるだけ（記録の1行は商品とファイル1つの組のまま）。欄の順は商品が記録に初めて出る順
 /// </summary>
 public sealed class ModificationMemberGroupViewModel : IHasItemCard
@@ -276,7 +276,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     private readonly ThumbnailLoader _thumbnails;
 
     /// <summary>
-    /// 離れたら、全商品を読む読み込み（足す商品の候補・プロジェクトに入っている商品を探す）を取り消す（既知 P8）。
+    /// 離れたら、全商品を読む読み込み（足す商品の候補・プロジェクトに入っている商品を探す）を取り消す。
     /// この画面は開くたびに作り直すので、離れた後の結果は誰も見ない。探す方は unitypackage を全部解くので重い。
     /// 書き込み（名前・メモ・使ったもの）は止めない
     /// </summary>
@@ -309,7 +309,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         _saveBlueprint = new Debounced(TimeSpan.FromMilliseconds(800), SaveBlueprintAsync);
         ChangeAvatarCommand = new RelayCommand(() => ChangeAvatarAsync().Forget());
 
-        // 使ったものは検索と同じカード・リストで出す（ユーザ指示 2026-09-14）。どちらで出すかと列の幅は、この画面で覚える
+        // 使ったものは検索と同じカード・リストで出す（ユーザ指示）。どちらで出すかと列の幅は、この画面で覚える
         ListColumns = new ItemListColumns(services.PaneWidths, "modification", hasSelect: false, shopHeader: "使ったファイル");
         _isListMode = ItemListMode.IsList(services, "modification");
         _isReversed = services.UiState.ModificationMembersReversed;
@@ -318,7 +318,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         ShowCardsCommand = new RelayCommand(() => SetListMode(false));
         ShowListCommand = new RelayCommand(() => SetListMode(true));
 
-        // 戻るは画面の履歴を遡る（U23）
+        // 戻るは画面の履歴を遡る
         BackCommand = new RelayCommand(main.GoBack);
         AddImageCommand = new RelayCommand(() => AddImageAsync().Forget());
         // ギャラリーの右クリックは引数なしで呼ぶ（いま出ている1枚が相手）。商品のギャラリーと同じ
@@ -371,11 +371,11 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         OpenProjectFolderCommand = new RelayCommand(
             () => ExplorerReveal.RevealAsync(Record.UnityProject).Forget(), () => HasProject);
         SendAllToUnityCommand = new RelayCommand(
-            // 外した行は送らない（今は使っていない物）。順は設定の「使ったものを送る順」——逆の順で見せていても、見えている順では送らない（メモ26-①）
+            // 外した行は送らない（今は使っていない物）。順は設定の「使ったものを送る順」——逆の順で見せていても、見えている順では送らない
             () => SendToUnityAsync(RowsToSendAll(), "使ったものを順にUnityへ送る").Forget(),
             () => HasMembers && !IsSendingToUnity);
 
-        // 1件ごとの「Unity ▾」（ユーザ指示 2026-09-14：「開く」がエクスプローラなのか Unity なのか分かりにくい。インポートと選択の2択にする）
+        // 1件ごとの「Unity ▾」（ユーザ指示：「開く」がエクスプローラなのか Unity なのか分かりにくい。インポートと選択の2択にする）
         ImportMemberCommand = new RelayCommand(
             parameter => SendToUnityAsync(
                 parameter is ModificationMemberRowViewModel row ? new[] { row } : Array.Empty<ModificationMemberRowViewModel>(),
@@ -404,35 +404,35 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public RelayCommand BackCommand { get; }
 
-    /// <summary>戻るの文言。他の画面と同じ「← {行き先}に戻る」に揃える（以前はここだけ「に戻る」が無かった・U23）。</summary>
+    /// <summary>戻るの文言。他の画面と同じ「← {行き先}に戻る」に揃える（以前はここだけ「に戻る」が無かった）。</summary>
     public string BackText => _main.BackButtonText;
 
     /// <summary>
     /// 改変の画面（<see cref="ModificationHubViewModel"/>）の右側に組み込んだか。
-    /// 組み込んだときは戻るを出さず（左の一覧が行き来の役をする）、「この改変を消す」を出す（ユーザ判断 2026-09-13）
+    /// 組み込んだときは戻るを出さず（左の一覧が行き来の役をする）、「この改変を消す」を出す（ユーザ判断）
     /// </summary>
     public bool IsEmbedded { get; init; }
 
     /// <summary>
-    /// 使ったものの商品ページを開く先（改変の画面に組み込んだ時、持ち主が右の欄の中に重ねる・open.md 95 行）。
+    /// 使ったものの商品ページを開く先（改変の画面に組み込んだ時、持ち主が右の欄の中に重ねる）。
     /// null（単独の画面）なら主の窓ごと開く
     /// </summary>
     public Action<ItemRecord>? OpenItemInPane { get; init; }
 
-    /// <summary>戻るを出すか（V2）。組み込みのときと、戻る先が無いときは出さない。</summary>
+    /// <summary>戻るを出すか。組み込みのときと、戻る先が無いときは出さない。</summary>
     public bool ShowsBack => !IsEmbedded && _main.CanGoBack;
 
     /// <summary>
     /// 本文の幅の下限。これより狭い入れ物では、本文が横に送れる。
     /// 下限は、覚えた左の幅ではなく**左の最小**から出す。覚えた幅は窓が狭いと頭打ちになる（PaneGrid）ので、
-    /// 覚えた幅で下限を決めると、縮められる左を縮めずに横へ送らせることになる（点検 2026-09-23）
+    /// 覚えた幅で下限を決めると、縮められる左を縮めずに横へ送らせることになる
     /// </summary>
     public double BodyMinWidth => MinBodyWidth(IsEmbedded, LeftPane.MinPixels);
 
     /// <summary>
     /// 組み込んだときの下限は、左の最小＋右の最小（320）＋本文の左右の余白（20×2）ちょうど。
     /// 前は 0（下限なし）にしていたので、列の最小の合計より狭い入れ物では、横に送れないまま右が切れた
-    /// （幅 900 の窓では「使ったもの」の右端が切れ、右の列——名前・Unityプロジェクト——には届かなかった。2026-09-30）。
+    /// （幅 900 の窓では「使ったもの」の右端が切れ、右の列——名前・Unityプロジェクト——には届かなかった）。
     /// 単独の画面の 400 は前からの値（右の最小と余白に、40 のゆとり）。
     /// </summary>
     internal static double MinBodyWidth(bool embedded, double leftMin) => leftMin + (embedded ? 320 + 40 : 400);
@@ -444,8 +444,8 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     private PaneColumn? _leftPane;
 
     /// <summary>
-    /// 左の列（ギャラリーと使ったもの）。ドラッグで幅を変えられる（ユーザ判断 2026-09-14）。
-    /// 改変の画面に組み込んだときも動かせる（ユーザ指示 2026-09-14）。組み込んだときは別の鍵（既定と範囲が小さい）で覚える
+    /// 左の列（ギャラリーと使ったもの）。ドラッグで幅を変えられる（ユーザ判断）。
+    /// 改変の画面に組み込んだときも動かせる（ユーザ指示）。組み込んだときは別の鍵（既定と範囲が小さい）で覚える
     /// </summary>
     public PaneColumn LeftPane => _leftPane ??= CreateLeftPane();
 
@@ -467,7 +467,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>「複製」を押した。複製は左の一覧と右の開き方に関わるので、作るのは改変の画面（<see cref="ModificationHubViewModel"/>）で、ここは頼むだけ</summary>
     public event Action<string>? DuplicateRequested;
 
-    /// <summary>アバターの欄の「変更…」（U9）。組み込んだときだけ出す。</summary>
+    /// <summary>アバターの欄の「変更…」。組み込んだときだけ出す。</summary>
     public RelayCommand ReassignAvatarCommand { get; }
 
     /// <summary>
@@ -510,7 +510,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public RelayCommand OpenItemCommand { get; }
 
     /// <summary>
-    /// 使ったものの名前の中クリック：BOOTH のページをブラウザで開く（open.md 136・ユーザ判断 2026-11-19。
+    /// 使ったものの名前の中クリック：BOOTH のページをブラウザで開く（ユーザ判断。
     /// 左クリックはアプリの商品ページ）。BOOTH に行き先の無い物（BOOTH に無い商品・番号でない ID）は押せない扱いにする。
     /// 手元に無い行（<see cref="ModificationMemberRowViewModel.Card"/> が無い）も、記録の商品 ID が番号なら開ける
     /// </summary>
@@ -534,7 +534,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     };
 
     /// <summary>
-    /// 着せているアバターを、アバターの管理で開く（動線の点検 D6）。同じアバターのほかの改変を見に行くのに、
+    /// 着せているアバターを、アバターの管理で開く。同じアバターのほかの改変を見に行くのに、
     /// ナビからアバターを選び直していた
     /// </summary>
     public RelayCommand OpenAvatarCommand { get; }
@@ -607,7 +607,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>見つかった商品の畳める見出し。畳んでも何件あるかが分かるように数を添える</summary>
     public string FoundInProjectTitle => $"見つかった商品 {FoundInProject.Count} 件";
 
-    // ---- 畳み方（feedback 2026-11-18：使ったものと、プロジェクトから探した結果は件数が多くなり得るので畳めるように） ----
+    // ---- 畳み方（使ったものと、プロジェクトから探した結果は件数が多くなり得るので畳めるように） ----
     // 畳み方はアプリを閉じるまで覚える（ui-rules.md「画面の中の畳み方」）。改変を開き直すたびに開いて戻らないよう、画面ごとではなく1つに持つ
 
     private static bool s_membersExpanded = true;
@@ -677,7 +677,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             var thumbnailPaths = await Task.Run(() => ModificationRowBuilder.ThumbnailPathsOf(
                 _services, _thumbnails, items.Where(item => shown.Contains(item.Id))), token);
             var members = Record.UsedMembers.Select(member => member.ItemId).ToHashSet(StringComparer.Ordinal);
-            // 同じ ID が2件あると ToDictionary が投げ、照合の結果が黙って出なくなる（改変の一覧・アバターの画面と同じ備え。点検 2026-09-28）
+            // 同じ ID が2件あると ToDictionary が投げ、照合の結果が黙って出なくなる（改変の一覧・アバターの画面と同じ備え）
             var names = items.GroupBy(item => item.Id, StringComparer.Ordinal)
                 .ToDictionary(group => group.Key, group => group.First().DisplayName, StringComparer.Ordinal);
             foreach (var match in matches.Where(match => !members.Contains(match.ItemId)))
@@ -762,7 +762,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public bool HasUnityQueueText => UnityQueueText.Length > 0;
 
-    /// <summary>送るのをやめる（E7）。送信は1本ずつなので、どの画面から押しても同じ物が止まる。</summary>
+    /// <summary>送るのをやめる。送信は1本ずつなので、どの画面から押しても同じ物が止まる。</summary>
     public RelayCommand StopUnityCommand => _stopUnity ??= new RelayCommand(Services.UnityImportQueue.Stop);
 
     private RelayCommand? _stopUnity;
@@ -774,11 +774,11 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// 送り先は、紐付けたプロジェクトが開いていればそこ。開いていなければ選ばせ、
     /// 紐付けと違うプロジェクトへ送るときは一度聞く（別のプロジェクトに入れてしまうと剥がすのが手間）。
     /// </summary>
-    /// <param name="rows">送る行。全件を順に送るときは全行、「Unity ▾」の「インポート」ではその1行（ユーザ指示 2026-09-14）。</param>
+    /// <param name="rows">送る行。全件を順に送るときは全行、「Unity ▾」の「インポート」ではその1行（ユーザ指示）。</param>
     private async Task SendToUnityAsync(IReadOnlyList<ModificationMemberRowViewModel> rows, string title)
     {
         // 使ったものの並び（導入の順）に積む。どのファイルか記録の無い行で、送れる物が2つ以上ある商品は、
-        // 送り先を決めた後に選ばせる（ユーザ判断 2026-09-13。前は全部送っていて、古い版や別の種類まで入った）
+        // 送り先を決めた後に選ばせる（ユーザ判断）
         var steps = new List<(int Index, ModificationMember Member, string ItemId, IReadOnlyList<UnityPackageEntry> Fixed, PackageChoiceSection? Choice)>();
         var nothing = new List<string>();
 
@@ -862,7 +862,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
                 + "Unityの取り込み画面で「Import」か「Cancel」を押すと、次の1件が表示されます。"
                 + (nothing.Count > 0 ? $"\n\n手元に送れるものが無い {nothing.Count} 件は飛ばします。" : string.Empty);
 
-            // 人が押した操作の確認はどれも Question（`ui-rules.md`・D9）。
+            // 人が押した操作の確認はどれも Question（`ui-rules.md`）。
             // 紐付いていない別のプロジェクトへ送るときは、既定のボタンをキャンセル側に倒して止める。
             // その時と飛ばす物があるときは、確認を出さない設定でも聞く（読まずに進むと、思った所へ思った数が入らない）
             var confirmed = elsewhere || nothing.Count > 0
@@ -950,7 +950,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    /// <summary>使ったもの。**見せている順**（入れた順か、その逆。メモ26-①）。記録の並びは <see cref="RowsInRecordOrder"/>。</summary>
+    /// <summary>使ったもの。**見せている順**（入れた順か、その逆）。記録の並びは <see cref="RowsInRecordOrder"/>。</summary>
     public ObservableCollection<ModificationMemberRowViewModel> Members { get; } = [];
 
     /// <summary>入れた順（記録の並び）の行。送る・数えるのはこちら——見せている順で送ると、依存物より先に本体が入る。</summary>
@@ -966,7 +966,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>送る順が商品ごとか（設定の <see cref="AppSettings.SendModificationInRecordOrder"/> の逆）。</summary>
     private bool SendsByItem => !_services.Settings.SendModificationInRecordOrder;
 
-    // ---- 使ったものを見せる順（メモ26-①・ユーザ判断 2026-10-04） ----
+    // ---- 使ったものを見せる順（ユーザ判断） ----
     //
     // 依存される物（シェーダー・ライブラリ）が上に来て、人が「使った」と思っている衣装が下に沈むので、逆の順でも見せる。
     // **見せる順だけ**を変え、記録の並び・番号・「順にUnityへ送る」の順は変えない。どちらで見せるかはアプリを閉じても覚える（全部の改変で同じ）
@@ -1012,7 +1012,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 記録の順の行を、商品の欄にまとめて見せる（ユーザ判断 2026-11-20）。欄は商品が記録に初めて出る順、欄の中は記録の順。
+    /// 記録の順の行を、商品の欄にまとめて見せる（ユーザ判断）。欄は商品が記録に初めて出る順、欄の中は記録の順。
     /// 番号は送る順（設定で商品ごとか記録の順）。逆の順なら欄の並びも欄の中も逆にする。
     /// 動かし方：商品ごとに送るときは欄ごと（欄の「移動 ▾」）と欄の中（行の「移動 ▾」）、記録の順で送るときは行を記録の上で1つずつ
     /// </summary>
@@ -1079,7 +1079,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    // ---- 使ったものの見せ方（検索と同じカード・リスト・ユーザ指示 2026-09-14） ----
+    // ---- 使ったものの見せ方（検索と同じカード・リスト・ユーザ指示） ----
     //
     // 前は名前の行だけのリストだった。検索と同じカード（絵・星・押すと商品ページ・右クリック・中クリック）にし、
     // この画面にしか無い物（導入の順・並べ替え・外す・使ったファイル）を足す
@@ -1143,7 +1143,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public Task ToggleFavoriteAsync(ItemCardViewModel card) => _main.Search.ToggleFavoriteAsync(card);
 
     /// <summary>
-    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示 2026-09-19）。
+    /// カードの右クリックのメニュー。「開く」「Unity」も含めて検索画面と同じ命令を借りる（ユーザ指示）。
     /// 「改変に追加…」は選びがこの画面に無いので押した1件だけ
     /// </summary>
     public CardMenuCommands MenuCommands => _menuCommands ??= CardMenuCommands.BorrowedFrom(_main.Search);
@@ -1165,14 +1165,14 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public bool HasImages => Images.Count > 0;
 
     /// <summary>
-    /// 写真が1枚も無いとき、大きい絵の所に出す（ユーザ指示 2026-09-14：0枚なら写真が無いことをギャラリーで分かるようにする）。
+    /// 写真が1枚も無いとき、大きい絵の所に出す（ユーザ指示：0枚なら写真が無いことをギャラリーで分かるようにする）。
     /// 前は大きい絵の所が空で、下に案内が出ていた。**次にやることを書く**（空欄だけだと足し方が分からない）
     /// </summary>
     public string GalleryEmptyText => _gallery.Count > 0
         ? string.Empty
         : "この改変の写真はまだありません。\n「＋」でまとめて選ぶか、ここへドロップするか、Ctrl+Vで貼ってください。";
 
-    // ---- ギャラリー（商品と同じ部品 ItemGalleryPanel・ユーザ指示 2026-09-13） ----
+    // ---- ギャラリー（商品と同じ部品 ItemGalleryPanel・ユーザ指示） ----
     //
     // 前は写真を横に並べる独自の欄（「改変後の姿」）だった。ほかの箇所のギャラリーと同じにし、
     // 大きく1枚＋サムネイル一覧＋右クリックの操作（前へ・後ろへ・消す・足す）にする
@@ -1198,7 +1198,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 写真の欄を大きな絵ごと畳んでいるか（ユーザ判断 2026-11-20：商品ページの「小さな絵を折りたたむ」と同じ形で）。
+    /// 写真の欄を大きな絵ごと畳んでいるか（ユーザ判断：商品ページの「小さな絵を折りたたむ」と同じ形で）。
     /// 右の欄の上に大きな絵が出て、使ったものが下へ押されるため。次に起動した時まで覚える（<see cref="GalleryFoldKey.Modification"/>）。
     /// 畳んでいる間は部品ごと作らない（画面の側）ので、小さな絵の枠も作らない。写真の落とす・貼るは画面全体で受けるので畳んでも使える
     /// </summary>
@@ -1227,7 +1227,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     /// <summary>
     /// 大きく出す1枚。保存された大きさで、裏で読む（キャッシュに乗る）。読み終わるまでは一覧の小さな絵を出しておく
-    /// （商品の写真の欄と同じ。前は画面のスレッドでその場で読み、送るたびに1枚ぶん止まっていた）
+    /// （商品の写真の欄と同じ）
     /// </summary>
     public BitmapSource? SelectedImage
     {
@@ -1250,7 +1250,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    /// <summary>何枚目か。**2枚以上のときだけ出す**（商品の写真の欄と同じ・U11 と同じ決まり）。</summary>
+    /// <summary>何枚目か。**2枚以上のときだけ出す**（商品の写真の欄と同じ決まり）。</summary>
     public string GalleryCounter => _gallery.Count <= 1 ? string.Empty : $"{_selectedIndex + 1} / {_gallery.Count}";
 
     public bool CanGoPreviousImage => _gallery.Count > 1;
@@ -1271,7 +1271,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public bool ShowsImageRoles => false;
 
-    // 右クリックの項目は出したまま押せなくして理由を言う（ユーザ判断 2026-10-04）
+    // 右クリックの項目は出したまま押せなくして理由を言う（ユーザ判断）
     public string PinDisabledTip => "改変の写真には使えません";
 
     public string UnpinDisabledTip => "改変の写真には使えません";
@@ -1419,7 +1419,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public string AvatarItemId => Record.AvatarItemId;
 
     /// <summary>
-    /// アバターの絵（アバターの管理と同じ1枚）。右の列の「アバター」の欄に出す（ユーザ指示 2026-09-14：左上ではなく、
+    /// アバターの絵（アバターの管理と同じ1枚）。右の列の「アバター」の欄に出す（ユーザ指示：左上ではなく、
     /// 「改変の名前」の上にアバターとして置く）。持っていないアバターは取った1枚目、無ければ出さない
     /// </summary>
     public BitmapSource? AvatarIcon => AvatarImageSync.IconPath(_services.Paths, AvatarItemId, _main.Search.FindItem(AvatarItemId), _services.Settings.ShowRemovedBoothImages) is { } path
@@ -1430,7 +1430,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     private string _nameInput;
 
-    // 名前・メモ・blueprint ID は押さずに残す（ユーザ指示 2026-09-19：タグ・属性・アバター・ショップのメモと揃える）。
+    // 名前・メモ・blueprint ID は押さずに残す（ユーザ指示：タグ・属性・アバター・ショップのメモと揃える）。
     // 打ち止めてから 0.8 秒で書く。待ちの間に別の改変へ移っても、この画面の値とこの改変の ID で書くので取り違えない
     private readonly Debounced _saveName;
     private readonly MemoAutoSave<string> _memo;
@@ -1474,7 +1474,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public bool MemoChanged => MemoInput != (Record.Memo ?? string.Empty);
 
-    // ---- VRChat の blueprint ID（ユーザ指示 2026-09-19） ----
+    // ---- VRChat の blueprint ID（ユーザ指示） ----
 
     private string _blueprintInput;
 
@@ -1589,7 +1589,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     /// <summary>
     /// 「紐付ける先」の一覧を出すか。紐付けていない間は出す（そのための一覧）。紐付け済みは「変更…」で開くまで畳む。
-    /// 開いたままだと高さ 260 までの一覧が下の VPM・メモを押し下げる（Gemini のレビュー H3・ユーザ判断 2026-12-11）
+    /// 開いたままだと高さ 260 までの一覧が下の VPM・メモを押し下げる（ユーザ判断）
     /// </summary>
     public bool ShowProjectPicker => !HasProject || _projectPickerOpen;
 
@@ -1626,7 +1626,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public bool HasStatus => Status.Length > 0;
 
-    // ---- 押した欄・ボタンの下の知らせ（2026-10-04。上の帯の Status に全部出していて、幅420で切れていた） ----
+    // ---- 押した欄・ボタンの下の知らせ（上の帯の Status に全部出していて、幅420で切れていた） ----
     // 出す場所の決まりは docs/feedback/notice-placement-2026-10-03.md。行の外す・戻す・削除と写真の削除は
     // 押した所ごと消えるので、その一覧の見出しの近く（MembersNotice・GalleryNotice）に出す
 
@@ -1656,9 +1656,9 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public string UpdatedText => $"更新 {Record.UpdatedAt:yyyy-MM-dd}";
 
     /// <summary>
-    /// この改変が外（外から使う API）で書き換わった。記録を読み直して組み直し、**打っていない欄だけ**今の値に合わせる（点検38：前は古いまま残った）。
+    /// この改変が外（外から使う API）で書き換わった。記録を読み直して組み直し、**打っていない欄だけ**今の値に合わせる。
     /// 打っている途中の欄（前の記録と違う欄）は残し、その欄の保存が後から書く（打った分を消さない）。
-    /// 比べるのは前後の空白を除いた形（保存は空白を除いて書くので、そのまま比べると保存した後も「打っている途中」に見えた。点検39）
+    /// 比べるのは前後の空白を除いた形（保存は空白を除いて書くので、そのまま比べると保存した後も「打っている途中」に見えた）
     /// </summary>
     internal async Task NoteChangedOutsideAsync()
     {
@@ -1759,7 +1759,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
         await LoadSuggestionsAsync();
 
-        // 紐付けの候補（Unity Hub・VCC の一覧とツールの有無）は、開いた時と「読み直す」の時だけ読む（ユーザ判断 2026-11-20）。
+        // 紐付けの候補（Unity Hub・VCC の一覧とツールの有無）は、開いた時と「読み直す」の時だけ読む（ユーザ判断）。
         // ここは使ったもの・写真を変えるたびに通るので、前は足す・外すのたびにレジストリとファイルを読み直していた。
         // 紐付け先が変わったときのために、今の目印だけは控えた候補から付け直す
         if (_projectsLoaded)
@@ -1796,7 +1796,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>
     /// 紐付けの候補を読み直す。
     ///
-    /// **「読み直す」を押したときと開いたときだけ読む**（ユーザ判断 2026-11-20。使ったものを変えるたびには読まない）。
+    /// **「読み直す」を押したときと開いたときだけ読む**（ユーザ判断。使ったものを変えるたびには読まない）。
     /// 一覧は他のアプリが書くもので、こちらが持っていると古くなる（Unityを開いたら開いている印も変わる）ので、
     /// 古いと思ったら「読み直す」で読む
     /// </summary>
@@ -1861,10 +1861,10 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 既に紐付いている先を差し替える・外す前に聞く（動線の点検 B3）。
+    /// 既に紐付いている先を差し替える・外す前に聞く。
     ///
     /// 改変の記録は紐付け先を1つしか持たないので、差し替えると前の紐付け先はどこにも残らない。
-    /// 前は確かめずに差し替わり、何を指していたか分からなくなった。前の名前と場所を出し、戻し方を書く。
+    /// 前の名前と場所を出し、戻し方を書く。
     /// **戻し方は前の紐付け先が候補の一覧に載っているかで変わる**——候補は Unity Hub と VCC の一覧から作るので、
     /// 載っていなければこの画面からは付け直せない。そのときは既定のボタンをキャンセルに倒す（ui-dialogs.md：取り返しのつかない操作）。
     /// まだ何も紐付いていないときと、同じ先を選び直したときは聞かない（失う物が無い）。
@@ -2082,7 +2082,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>
     /// 名前から商品を引いて足す。
     ///
-    /// **どのファイルを使ったかは窓で人が選ぶ**（メモ26-②・ユーザ判断 2026-10-04）。選ばなければ空のまま。
+    /// **どのファイルを使ったかは窓で人が選ぶ**（ユーザ判断）。選ばなければ空のまま。
     /// 選べるファイルが無い商品は聞かずに足す（選ぶ物が無い窓を出さない）。**窓を出さずに黙って入れることはしない**（推定で埋めない）
     /// </summary>
     private async Task AddMemberAsync(string? name)
@@ -2123,11 +2123,10 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 外す・戻す（ユーザ指示 2026-09-19：商品の手元のファイルと同じく戻せるように）。
-    /// 前は外すと確かめずに行ごと消え、どのファイル・どの unitypackage を使ったかの記録も戻らなかった（動線の洗い出し B1）。
+    /// 外す・戻す（ユーザ指示：商品の手元のファイルと同じく戻せるように）。
     /// 印を付けるだけなので確かめない（戻せる）
     /// </summary>
-    /// <summary>新しい版の札を、この改変では消す（今の版のまま使う。改変ごと・ユーザ判断 2026-11-09）。</summary>
+    /// <summary>新しい版の札を、この改変では消す（今の版のまま使う。改変ごと・ユーザ判断）。</summary>
     public RelayCommand CheckMemberUpdateCommand => _checkMemberUpdate ??= new RelayCommand(
         parameter => CheckMemberUpdateAsync(parameter as ModificationMemberRowViewModel).Forget(),
         parameter => parameter is ModificationMemberRowViewModel { IsBehind: true });
@@ -2135,7 +2134,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     private RelayCommand? _checkMemberUpdate;
 
     /// <summary>
-    /// 記録した使ったファイルを選び直す（ユーザ指示 2026-11-11：版を人が変えられない）。外した行も選び直せる（外した印は保つ）
+    /// 記録した使ったファイルを選び直す（ユーザ指示：版を人が変えられない）。外した行も選び直せる（外した印は保つ）
     /// </summary>
     public RelayCommand RepickMemberFilesCommand => _repickMemberFiles ??= new RelayCommand(
         parameter => RepickMemberFilesAsync(parameter as ModificationMemberRowViewModel).Forget(),
@@ -2252,7 +2251,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 外した行を完全に消す（ユーザ指示 2026-09-19：改変ではもう一段、紐付けを完全に解く削除を置く）。
+    /// 外した行を完全に消す（ユーザ指示：改変ではもう一段、紐付けを完全に解く削除を置く）。
     /// **取り返しがつかないので聞く。**使ったファイルの記録も消え、足し直しても Unity へ送るまで戻らない
     /// </summary>
     private async Task DeleteMemberAsync(ModificationMemberRowViewModel? row)

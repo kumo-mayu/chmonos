@@ -1,7 +1,7 @@
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 設定の画面の探す欄（ユーザ判断 2026-12-01・点検 U1）。当て方と見せ方は <c>Views/SettingsSearchFilter</c>。
+/// 設定の画面の探す欄（ユーザ判断）。当て方と見せ方は <c>Views/SettingsSearchFilter</c>。
 /// ここは、探している間の開閉（API の「開発者向け」）とカテゴリの移りを、保存してある値に混ぜないことを持つ。
 /// </summary>
 public sealed partial class SettingsViewModel

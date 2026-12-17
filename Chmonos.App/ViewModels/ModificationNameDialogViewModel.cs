@@ -3,11 +3,10 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 改変を作る・複製するときに名前を聞く小窓（feedback 2026-11-18・ユーザ判断「上に『新しい改変』のボタンだけを置き、名前はウィンドウで聞く。
+/// 改変を作る・複製するときに名前を聞く小窓（ユーザ判断「上に『新しい改変』のボタンだけを置き、名前はウィンドウで聞く。
 /// 複製もウィンドウで、複製元の名前を入れて開く」）。
-/// 前は右のアバターの枠の下端に名前の欄があり、改変が多いと流した先になり、欄の Enter でも作れなかった。複製は名前を聞かずに「〇〇のコピー」で作っていた。
-/// 改変は同じアバターに同じ名前を許すので、同じ名前でも押せるままにし、欄の下で知らせるだけにする（前は作る時に別の窓で聞き直していた）。
-/// 複製では複製先のアバターも選べる（U9・ユーザ判断 2026-12-01「複製の時に聞く画面にアバターの選択を付ける」。既定は複製元のアバター）
+/// 改変は同じアバターに同じ名前を許すので、同じ名前でも押せるままにし、欄の下で知らせるだけにする。
+/// 複製では複製先のアバターも選べる（ユーザ判断「複製の時に聞く画面にアバターの選択を付ける」。既定は複製元のアバター）
 /// </summary>
 public sealed class ModificationNameDialogViewModel : ViewModelBase
 {
@@ -136,7 +135,7 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
     public string? ChangedAvatarItemId => _avatarItemId is { } id && !string.Equals(id, _sourceAvatarItemId, StringComparison.Ordinal) ? id : null;
 
     /// <summary>
-    /// アバターの欄の文字。選んだ名前は欄にそのまま出す（改変を選ぶ窓と同じ。ユーザ指摘 2026-09-19）。
+    /// アバターの欄の文字。選んだ名前は欄にそのまま出す（改変を選ぶ窓と同じ。ユーザ指摘）。
     /// 選んだ後に打ち直したら選びを外す（欄と中身を食い違わせない）
     /// </summary>
     public string AvatarQuery

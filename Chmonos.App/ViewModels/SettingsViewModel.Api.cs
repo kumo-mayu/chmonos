@@ -6,16 +6,16 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 設定の「API」の節（外から使う API の設定。docs/spec/local-api.md・2026-10-12）。
+/// 設定の「API」の節（外から使う API の設定。docs/spec/local-api.md）。
 /// 書くのは api-settings.json だけ（<see cref="Core.Commands.UiCommand.ChangeApiSettings"/>）。書いたらすぐ API に当てる（<see cref="ApiRunner.ApplyAsync"/>。
-/// ユーザ判断 2026-10-13：オンにしたらすぐ動かし、オフですぐ止める。ポートを変えたらその場で待ち受け直す）。
-/// ポートなどの考えが要る所は「開発者向け」に畳む（ユーザ判断 2026-12-11。前は節ごと既定で畳んでいた：2026-10-12「少し難しい話だと見てわかるようにした方が良い」）。
+/// ユーザ判断：オンにしたらすぐ動かし、オフですぐ止める。ポートを変えたらその場で待ち受け直す）。
+/// ポートなどの考えが要る所は「開発者向け」に畳む（ユーザ判断「少し難しい話だと見てわかるようにした方が良い」）。
 /// </summary>
 public sealed partial class SettingsViewModel
 {
     /// <summary>
     /// 「開発者向け」（ポート・トークン・画面無しの起動・止めているソフト・許可するオリジン）を開いているか。
-    /// 既定は畳む（ユーザ判断 2026-12-11：一般向けを上に、開発者向けを畳んで下に。2026-10-12 の「節ごと既定で畳む」を改めた）。
+    /// 既定は畳む（ユーザ判断：一般向けを上に、開発者向けを畳んで下に）。
     /// 設定の画面は開くたびに作り直されるので、アプリを閉じるまで静的な値に持つ。探している間に開けた分は覚えない
     /// </summary>
     public bool ApiDeveloperOpen
@@ -371,7 +371,7 @@ public sealed partial class SettingsViewModel
     /// <summary>
     /// 起動だけを外す（<see cref="ApiClientRecord.LaunchRemoved"/> の印を付ける。控えた起動・トークン・書き込みの種類は残す）。
     /// 確かめの窓は出さない：外すだけの変更で、ソフトが違う起動を送れば窓で聞き直すので取り返しがつく。
-    /// 控えを消さずに印にするのは、消すと次の送り直しを「起動が増えた」と見て毎回窓が出るため（ユーザ判断 2026-11-30）
+    /// 控えを消さずに印にするのは、消すと次の送り直しを「起動が増えた」と見て毎回窓が出るため（ユーザ判断）
     /// </summary>
     internal async Task RemoveApiClientLaunchAsync(string clientId)
     {
@@ -404,7 +404,7 @@ public sealed partial class SettingsViewModel
     }
 
     /// <summary>
-    /// MCP の通訳に「AI に見せる」を許す・外す（ユーザ判断 2026-12-04・docs/spec/mcp.md「表示の設定」）。null の側は変えない。
+    /// MCP の通訳に「AI に見せる」を許す・外す（ユーザ判断・docs/spec/mcp.md「表示の設定」）。null の側は変えない。
     /// 確かめの窓は出さない（チェックを戻せば次の呼び出しから伏せる）。通訳は呼び出しのたびに控えのファイルの行から読むので、書いた直後から効く
     /// </summary>
     internal async Task SetApiClientAiShowAsync(string clientId, bool? hidden, bool? adult)
@@ -424,7 +424,7 @@ public sealed partial class SettingsViewModel
 
     private void OnApiClientsChanged() => RunOnUiThread(LoadApiClients);
 
-    /// <summary>拒否が続いて止めているソフト（2026-11-11）。設定の「止めているソフト」。</summary>
+    /// <summary>拒否が続いて止めているソフト。設定の「止めているソフト」。</summary>
     public ObservableCollection<ApiBlockedRow> ApiBlockedClients { get; } = [];
 
     public bool HasApiBlockedClients => ApiBlockedClients.Count > 0;
@@ -665,7 +665,7 @@ public sealed partial class SettingsViewModel
     private RelayCommand? _renewApiToken;
 
     /// <summary>
-    /// トークンを作り直す（前の Chmonos.Api.exe の --new-token の代わり。ユーザ判断 2026-10-13）。
+    /// トークンを作り直す（前の Chmonos.Api.exe の --new-token の代わり。ユーザ判断）。
     /// トークンが漏れたかもしれないときに、今のトークンを使えなくする。動いていれば新しいトークンで待ち受け直す
     /// </summary>
     public RelayCommand RenewApiTokenCommand => _renewApiToken ??= new RelayCommand(() => RenewApiTokenAsync().Forget());

@@ -11,7 +11,7 @@ namespace Chmonos.App.ViewModels;
 
 // ModificationHubViewModel の画面に並べる行と小さな入れ物（技術的負債 4-1：画面のクラスのファイルから分けた。中身は変えていない）
 
-// 改変の画面（2026-09-13 ユーザ仕様「改変周りの刷新」）。
+// 改変の画面（ユーザ仕様「改変周りの刷新」）。
 //
 // 画面の構成をユーザの認識の単位に合わせる。改変を「Unityプロジェクト」「アバター」「改変」の3つの文脈から見る。
 // **新しいデータは持たない。**今の改変の記録（ModificationRecord）をそのまま3通りに並べ直す見せ方だけ（ユーザ指示）。
@@ -36,7 +36,7 @@ public enum ModificationHubSelectionKind
 /// <summary>右側に何を出していたか。戻るで戻ったときに同じものを出し直すために履歴へ預ける。</summary>
 /// <param name="Key">プロジェクトならパス、アバターなら商品ID、改変と使ったものなら改変のID。</param>
 /// <param name="Index">使ったものの位置（並びが導入の順なので位置で指す）。</param>
-/// <param name="RightItemId">右の欄の中から開いて重ねていた商品（open.md 95 行）。戻った時に重ね直す。</param>
+/// <param name="RightItemId">右の欄の中から開いて重ねていた商品。戻った時に重ね直す。</param>
 public sealed record ModificationHubSelection(ModificationHubSelectionKind Kind, string Key, int Index = 0, string? RightItemId = null);
 
 /// <summary>
@@ -106,7 +106,7 @@ public abstract class HubExpandable : ViewModelBase
 }
 
 /// <summary>
-/// 改変に使ったもの1件。**ファイル単位**（ユーザ指摘 2026-09-13）——Unityへ送って足した分は、
+/// 改変に使ったもの1件。**ファイル単位**（ユーザ指摘）——Unityへ送って足した分は、
 /// どの zip のどの unitypackage かまで記録にある。手で足した分は分からないまま出す（推定で埋めない）。
 /// </summary>
 public sealed class HubMemberRow : ViewModelBase, IHubNoticeTarget
@@ -158,7 +158,7 @@ public sealed class HubMemberRow : ViewModelBase, IHubNoticeTarget
         : null;
 
     /// <summary>
-    /// ホバーで出す大きめの絵（ユーザ指示 2026-09-13）。一覧の絵は小さく縮めて読んでいて、引き伸ばすとぼやけるので、カードの大きさで読み直す。
+    /// ホバーで出す大きめの絵（ユーザ指示）。一覧の絵は小さく縮めて読んでいて、引き伸ばすとぼやけるので、カードの大きさで読み直す。
     /// **窓が開いたときに初めて読む**（行を作るたびに全部読むとメモリを食う）
     /// </summary>
     public BitmapSource? HoverImage => ThumbnailPath is { } path
@@ -205,7 +205,7 @@ public sealed class HubModificationRow(string key, bool openByDefault, bool forc
 
     public string CountText => Members.Count == 0 ? "使ったものはまだありません" : $"使ったもの {Members.Count}";
 
-    /// <summary>新しい版が出ている使ったものの数（ユーザ指示 2026-11-09：中を開かなくても、ツリーで分かるように）。</summary>
+    /// <summary>新しい版が出ている使ったものの数（ユーザ指示：中を開かなくても、ツリーで分かるように）。</summary>
     public int BehindCount => Members.Count(member => member.IsBehind);
 
     public bool HasBehind => BehindCount > 0;
@@ -255,7 +255,7 @@ public sealed class HubProjectGroup(string key, bool openByDefault, bool forceOp
 
     public bool CanOpen => Candidate is { Exists: true };
 
-    /// <summary>押せないときの理由も出す（`ui-rules.md`・E11）。</summary>
+    /// <summary>押せないときの理由も出す（`ui-rules.md`）。</summary>
     public string OpenHint => CanOpen
         ? "既に開いていれば、そのUnityを手前に出します。"
         : Candidate is null
@@ -339,7 +339,7 @@ public sealed class HubProjectDetail : IHubNoticeTarget
 
     public bool Exists => Candidate.Exists;
 
-    /// <summary>押せないときの理由も出す（`ui-rules.md`・E11）。</summary>
+    /// <summary>押せないときの理由も出す（`ui-rules.md`）。</summary>
     public string OpenProjectHint => Exists
         ? "既に開いていれば、そのUnityを手前に出します。"
         : "フォルダが見つかりません。「場所を付け替える…」で選び直せます。";
@@ -357,7 +357,7 @@ public sealed class HubProjectDetail : IHubNoticeTarget
 
     public string OpenText => IsOpen ? "開いています" : "閉じています";
 
-    // ---- 右ビューの「項目：値」の行（ユーザ指示 2026-09-14：版・開いているか・一覧の名前が、内部の言い方のまま札で並んでいた） ----
+    // ---- 右ビューの「項目：値」の行（ユーザ指示：版・開いているか・一覧の名前が、内部の言い方のまま札で並んでいた） ----
 
     /// <summary>状態の値。フォルダが無ければそれを言う（開いている・閉じているより先に困ること）。</summary>
     public string StateValue => IsMissing ? "フォルダが見つかりません" : IsOpen ? "開いている" : "閉じている";
@@ -380,7 +380,7 @@ public sealed class HubProjectDetail : IHubNoticeTarget
     /// </summary>
     public IReadOnlyList<Core.Services.VpmPackage>? Vpm { get; init; }
 
-    /// <summary>VPM ごとの履歴（ユーザ判断 2026-11-12）。控えから読む。null は履歴なし（欄の無い前の控え）で、日付と前の版を出さない。</summary>
+    /// <summary>VPM ごとの履歴（ユーザ判断）。控えから読む。null は履歴なし（欄の無い前の控え）で、日付と前の版を出さない。</summary>
     public IReadOnlyList<Core.Services.VpmPackageHistory>? VpmHistory { get; init; }
 
     /// <summary>「VPM」の行の値。1つ1行で「表示名 版」。</summary>
@@ -491,7 +491,7 @@ public sealed class HubAvatarDetail : ViewModelBase, IHubNoticeTarget
 }
 
 /// <summary>
-/// 右側：使ったもの1件。**手元にある商品は商品ページをそのまま組み込み**（ユーザ指示 2026-09-14：ほかの画面と同じ商品ページを右に出す。
+/// 右側：使ったもの1件。**手元にある商品は商品ページをそのまま組み込み**（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
 /// 3つの見方すべて）、この改変に固有の物（使ったファイル・Unity のどこに入るか・「Unityで選択」・この商品を使った改変）は上の帯に出す。
 /// 手元に無い商品は商品ページが無いので、これまでの要約を出す
 /// </summary>
@@ -564,7 +564,7 @@ public sealed class HubItemDetail : ViewModelBase, IHubNoticeTarget
 
 /// <summary>
 /// 改変1件の行（使ったものの行を含む）を作る。改変の画面とアバターの管理の「このアバターの改変」で同じ形を使う
-/// （ユーザ指示 2026-09-17：アバターの管理の改変を、改変の画面のアバターの項目と同じくアイコン・名前・Unityプロジェクト・畳んだ中身にする）。
+/// （ユーザ指示：アバターの管理の改変を、改変の画面のアバターの項目と同じくアイコン・名前・Unityプロジェクト・畳んだ中身にする）。
 /// </summary>
 /// <param name="thumbnailPaths">
 /// 商品ごとの1枚目の場所を裏で引いておいた物（<see cref="ThumbnailPathsOf"/>）。あればフォルダを見ずにそれを使う。
@@ -631,7 +631,7 @@ internal sealed class ModificationRowBuilder(
     /// どのファイルか。**空欄の意味を言い分ける**（改変の詳細と同じ）。unitypackage を記録していればその名前、
     /// ファイルだけならそのファイルの名前、記録が無ければ分からないと言う。
     ///
-    /// Unityへ送って入った記録と、手で足すときに窓で選んだ記録は**言い分けない**（メモ26-②）：どちらも人が選んだファイルで、
+    /// Unityへ送って入った記録と、手で足すときに窓で選んだ記録は**言い分けない**：どちらも人が選んだファイルで、
     /// 送るときも同じに使う。見て知りたいのは「どのファイルか」で、名前を出せばどちらも同じ見せ方になる。
     /// 外したファイルの名前も引く（記録は過去の事実。手元の一覧から外しても、そのとき使ったファイルの名前は要る）
     /// </summary>
@@ -643,7 +643,7 @@ internal sealed class ModificationRowBuilder(
                 : null
             : FolderNameOf(member, item);
 
-        // unitypackage を記録していれば「名前 (zip名)」：主はパッケージで、zip は補足（メモ59・ユーザ決定 2026-10-05）。
+        // unitypackage を記録していれば「名前 (zip名)」：主はパッケージで、zip は補足（ユーザ決定）。
         // 手元の一覧から zip を引けないときは、パッケージの名前だけ
         if (member.Package is { } package)
         {
@@ -657,7 +657,7 @@ internal sealed class ModificationRowBuilder(
     }
 
     /// <summary>
-    /// 登録したフォルダの中の物を送った記録なら、そのフォルダの名前（「名前 (フォルダ名)」の補足。zip の名前と同じ置き方。メモ65-③）。
+    /// 登録したフォルダの中の物を送った記録なら、そのフォルダの名前（「名前 (フォルダ名)」の補足。zip の名前と同じ置き方）。
     /// 記録はハッシュを持たないので、包みの場所を記録しているフォルダで引く。
     /// </summary>
     private static string? FolderNameOf(ModificationMember member, ItemRecord? item)
