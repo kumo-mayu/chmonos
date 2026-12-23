@@ -860,12 +860,17 @@ class Chmonos:
                             _call(on_dropped, self.last_dropped)
                         else:
                             self._say("知らせを {} 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は get_current・get_changes で取り直してください。".format(self.last_dropped))
+                    # 手を付けた所までだけ通番を進める。まとめて進めると、途中の結果を返す通信が失敗してつなぎ直した時に、残りの押しが黙って消える。
+                    # 手を付けた1件は、処理を二重に走らせないよう取り直さない
+                    last = self._after
                     for event in events:
+                        self._after = event.seq
                         if event.kind != "menu":
                             if on_other:
                                 _call(on_other, event)
                             continue
                         self._handle_menu(event, on_menu)
+                    self._after = last
                 except _CallbackFailure as e:
                     # 利用者の処理の誤りは、つなぎ直さずに元の誤りのまま外へ出す
                     raise e.error from None

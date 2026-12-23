@@ -346,6 +346,47 @@ check("403 requestBlocked は捨てずに誤りで返す", blocked_error is not 
 _shared_case("合わない値は無い物として求め直す", {shared_url: 12}, ["new-token"], True)
 shared.shutdown()
 
+# 結果を返す時に通信が切れても、一緒に受け取った残りの押しは、つなぎ直した後に1回ずつ処理する（C# の SdkCsharpClientTests と同じ場合）
+drop = {"left": 1}
+
+
+def _run(handler):
+    status, data = 200, b"{}"
+    if handler.path.startswith("/v1/plugin/events?"):
+        after = int(handler.path.split("after=")[1].split("&")[0])
+        events = [{"seq": n, "kind": "menu", "menu": {}} for n in (1, 2, 3) if n > after]
+        data = json.dumps({"events": events, "last": 3, "epoch": "e", "reset": False, "dropped": 0}).encode()
+    elif handler.path.endswith("/result") and drop["left"]:
+        drop["left"] -= 1
+        status = 503
+    elif handler.path.endswith("/manifest"):
+        data = b'{"state":"approved"}'
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json")
+    handler.send_header("Content-Length", str(len(data)))
+    handler.end_headers()
+    handler.wfile.write(data)
+
+
+run_stub, run_url, _ = _stub(_run)
+run_tokens = os.path.join(os.path.dirname(token_file), "run-tokens.json")
+with open(run_tokens, "w", encoding="utf-8") as f:
+    json.dump({run_url: ["run-token"]}, f)
+run_client = chmonos.Chmonos.connect(manifest, base_url=run_url, token_file=run_tokens, log=None)
+handled = []
+
+
+def _on_menu(event):
+    handled.append(event.seq)
+    if len(handled) == 3:
+        raise KeyboardInterrupt
+    return "受けました"
+
+
+run_client.run(_on_menu)
+check("run：結果を返す通信が切れても残りの押しを失わない", handled == [1, 2, 3])
+run_stub.shutdown()
+
 failed = [name for name, ok in results if not ok]
 print("{} 件中 {} 件が通った".format(len(results), len(results) - len(failed)))
 sys.exit(1 if failed else 0)

@@ -1182,10 +1182,14 @@ namespace Chmonos.Sdk
                             else Say("知らせを " + dropped.ToString(CultureInfo.InvariantCulture) + " 件受け取れませんでした（溜まりすぎて Chmonos が古い方から捨てた）。今の状態は GetCurrentAsync・GetChangesAsync で取り直してください。");
                         }
 
+                        // 手を付けた所までだけ通番を進める。まとめて進めると、途中の結果を返す通信が失敗してつなぎ直した時に、残りの押しが黙って消える。
+                        // 手を付けた1件は、処理を二重に走らせないよう取り直さない
+                        var last = _after;
                         foreach (var e in poll.Events)
                         {
                             // 止めたら、取ってきた残りの知らせには手を付けない（新しい処理を始めない）
                             if (cancellationToken.IsCancellationRequested) break;
+                            _after = e.Seq;
                             if (e.Kind != "menu")
                             {
                                 if (onOther != null) await CallAsync(() => onOther(e), cancellationToken).ConfigureAwait(false);
@@ -1194,6 +1198,8 @@ namespace Chmonos.Sdk
 
                             await HandleMenuAsync(e, onMenu, cancellationToken).ConfigureAwait(false);
                         }
+
+                        if (!cancellationToken.IsCancellationRequested) _after = last;
                     }
                     catch (CallbackFailure e)
                     {

@@ -683,6 +683,49 @@ public sealed class SdkCsharpClientTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task 結果を返す時に通信が切れても_一緒に受け取った残りの押しは_つなぎ直した後に1回ずつ処理する()
+    {
+        using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
+        var waits = new Waits();
+        chmonos.Delay = waits.DelayAsync;
+        await chmonos.PollEventsAsync(0);
+        var clientId = Assert.Single(_state.Clients.All).Id;
+        var sent = new List<long>();
+        for (var i = 0; i < 3; i++)
+        {
+            sent.Add((await _hub.SendMenuAsync(clientId, "add-tag", PluginMenus.WhereItem, [Item])).Seq);
+        }
+
+        using var stop = new CancellationTokenSource();
+        var handled = new List<long>();
+        var all = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = chmonos.RunAsync(async e =>
+        {
+            handled.Add(e.Seq);
+            if (handled.Count == 1)
+            {
+                // 1件目の処理の間に API だけが止まる（Chmonos は同じ起動のまま。設定で API を止めて始め直した時と同じ）
+                await StopHostAsync();
+            }
+
+            if (handled.Count == 3)
+            {
+                all.TrySetResult();
+            }
+
+            return "受けました";
+        }, stop.Token);
+
+        await waits.NextAsync();
+        await StartHostAsync(_hub, _port);
+        waits.Go();
+        await all.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        stop.Cancel();
+        await running.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(sent, handled);
+    }
+
+    [Fact]
     public async Task 項目の処理が空の文を返したら_終わりましたで返す()
     {
         using var chmonos = await ConnectApprovedAsync(new ChmonosOptions { BaseUrl = _baseUrl, TokenFile = Path.Combine(_root, "sdk", "tokens.json") });
