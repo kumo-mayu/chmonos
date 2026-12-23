@@ -71,9 +71,9 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
         ? $"{AvatarName}の改変"
         : $"複製元：{AvatarName}の「{_sourceName}」";
 
-    /// <summary>何ができるか（作る）・何がコピーされるか（複製）。</summary>
+    /// <summary>何がコピーされるか（複製だけ）。作る時は名前を聞くだけなので、改変とは何かの説明は出さない（ユーザ判断。ボタンの吹き出しにある）。</summary>
     public string Note => For == Purpose.Create
-        ? "「普段着」「制服」のように、着せ替え1つにつき1つ作ります。"
+        ? string.Empty
         : "使用アイテム・紐付けたプロジェクト・メモをコピーします。写真はコピーしません。";
 
     public string Name

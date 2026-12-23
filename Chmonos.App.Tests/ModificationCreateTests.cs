@@ -37,6 +37,7 @@ public class ModificationCreateTests
 
         var asked = Assert.Single(app.ModificationNameDialogs);
         Assert.Equal(ModificationNameDialogViewModel.Purpose.Create, asked.For);
+        Assert.Empty(asked.Note);
         Assert.Equal("作り物のアバター", asked.AvatarName);
         Assert.Equal("1000001", shownWhileAsking?.AvatarItemId);
         Assert.Single((await app.Store.Modifications.LoadAllAsync()).Modifications, record => record.Name == "冬の改変");

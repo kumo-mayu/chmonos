@@ -56,6 +56,18 @@ internal static partial class Scenes
             Height = 700,
         },
 
+        // 新しい改変の窓：名前を聞くだけ（改変とは何かの説明は出さない）
+        new Scene("modification-new-dialog", "新しい改変の窓：名前を聞くだけの形", async context =>
+        {
+            await context.StartAsync();
+            return new Shot(SceneContext.Unwrap(new ModificationNameDialog(new ModificationNameDialogViewModel(
+                ModificationNameDialogViewModel.Purpose.Create, "作り物のアバター", string.Empty, []))));
+        })
+        {
+            Width = null,
+            Height = null,
+        },
+
         // 複製の窓：名前の欄の下に「複製先のアバター」。既定は複製元のアバターを選んだ形
         new Scene("modification-duplicate-dialog", "改変の複製の窓：名前（元の名前・同じ名前の知らせ）と、複製先のアバター（既定は複製元）", context => DuplicateDialogAsync(context, retype: false))
         {
