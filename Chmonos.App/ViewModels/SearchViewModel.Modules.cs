@@ -743,13 +743,8 @@ public sealed partial class SearchViewModel
             return;
         }
 
-        _sortField = field;
-        OnPropertyChanged(nameof(SortField));
-        OnPropertyChanged(nameof(AscendingLabel));
-        OnPropertyChanged(nameof(DescendingLabel));
-        Sort = field.ToOption(descending: true);
-        OnPropertyChanged(nameof(SortsDescending));
-        OnPropertyChanged(nameof(SortsAscending));
+        SetSort(field, descending: true);
+        ApplyFilters();
     }
 
     private IEnumerable<(string Text, string Key)> CandidatesFor(SearchModuleKind kind) => kind switch

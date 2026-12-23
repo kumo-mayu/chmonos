@@ -147,10 +147,7 @@ public sealed partial class SearchViewModel
     {
         RecordBeforeShowOnly();
         ClearFilters(apply: false);
-        _sortField = SortFields.FirstOrDefault(field => field.Kind == SortKind.RecentlyAdded) ?? _sortField;
-        _sort = _sortField.ToOption(descending: true);
-        OnPropertyChanged(nameof(Sort));
-        OnPropertyChanged(nameof(SortField));
+        SetSort(SortFields.FirstOrDefault(field => field.Kind == SortKind.RecentlyAdded) ?? _sortField, descending: true);
         ApplyFilters();
     }
 

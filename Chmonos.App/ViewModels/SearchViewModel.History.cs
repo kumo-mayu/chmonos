@@ -196,10 +196,9 @@ public sealed partial class SearchViewModel
             }
         }
 
-        foreach (var name in new[] { nameof(QueryText), nameof(SearchAlternates), nameof(Sort), nameof(SortField), nameof(SortsDescending), nameof(SortsAscending), nameof(AscendingLabel), nameof(DescendingLabel) })
-        {
-            OnPropertyChanged(name);
-        }
+        OnPropertyChanged(nameof(QueryText));
+        OnPropertyChanged(nameof(SearchAlternates));
+        NoteSortChanged();
 
         // カードかリストかは絞り直しの前に替える（替えた後の並びを1回で組む）
         if (view is { } wanted)

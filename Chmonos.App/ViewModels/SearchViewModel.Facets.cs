@@ -169,14 +169,31 @@ public sealed partial class SearchViewModel
                 return;
             }
 
-            _sortField = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(AscendingLabel));
-            OnPropertyChanged(nameof(DescendingLabel));
-            OnPropertyChanged(nameof(SortsDescending));
-            OnPropertyChanged(nameof(SortsAscending));
-            Sort = _sortField.ToOption(_sortField.DefaultDescending);
+            SetSort(value, value.DefaultDescending);
+            ApplyFilters();
         }
+    }
+
+    /// <summary>
+    /// 項目と向きを一緒に替えて、表示順の部品へまとめて知らせる。値を2つとも替えてから知らせる：
+    /// 先に知らせると、向きのボタンが前の項目の向きを読んだまま残る
+    /// </summary>
+    private void SetSort(SortField field, bool descending)
+    {
+        _sortField = field;
+        _sort = field.ToOption(descending);
+        NoteSortChanged();
+    }
+
+    /// <summary>表示順の欄と向きのボタンが読む物を、漏れなく知らせる。</summary>
+    private void NoteSortChanged()
+    {
+        OnPropertyChanged(nameof(Sort));
+        OnPropertyChanged(nameof(SortField));
+        OnPropertyChanged(nameof(AscendingLabel));
+        OnPropertyChanged(nameof(DescendingLabel));
+        OnPropertyChanged(nameof(SortsDescending));
+        OnPropertyChanged(nameof(SortsAscending));
     }
 
     /// <summary>向きのボタンの言い方。項目で変わる（日付は「新しい順／古い順」、数は「多い順／少ない順」）。</summary>
@@ -377,13 +394,9 @@ public sealed partial class SearchViewModel
         // 既定に戻すときは向きも既定にする（消した属性の「高い順」を引き継ぐと「BOOTHの逆順」になる）
         var same = SortFields.FirstOrDefault(field =>
             field.Kind == _sort.Kind && field.AttributeName == _sort.AttributeName);
-        _sortField = same ?? SortFields.First(field => field.Kind == DefaultSort.Kind && field.AttributeName is null);
-        _sort = _sortField.ToOption(same is null ? DefaultSort.Descending : _sort.Descending);
-
-        OnPropertyChanged(nameof(Sort));
-        OnPropertyChanged(nameof(SortField));
-        OnPropertyChanged(nameof(AscendingLabel));
-        OnPropertyChanged(nameof(DescendingLabel));
+        SetSort(
+            same ?? SortFields.First(field => field.Kind == DefaultSort.Kind && field.AttributeName is null),
+            same is null ? DefaultSort.Descending : _sort.Descending);
 
         // 素体の所属はアバターの管理で変わる。索引は次の絞り込みで作り直す
         _compatibility = null;
