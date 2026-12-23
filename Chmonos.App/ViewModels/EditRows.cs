@@ -267,10 +267,17 @@ public sealed class FileLinkInput
 
     /// <summary>✕を出すか。買った種類が1つで全部その種類として見せている札は、外す意味が無いので出さない。</summary>
     public bool CanUnlink => UnlinkCommand is not null;
+
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+    public override string ToString() => Display;
 }
 
 /// <summary>ファイルの種類分けの選択肢1つ。null は「指定しない」。</summary>
-public sealed record VariationChoice(long? VariationId, string Name);
+public sealed record VariationChoice(long? VariationId, string Name)
+{
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+    public override string ToString() => Name;
+}
 
 /// <summary>
 /// 「ファイルの種類分け」の1行（ユーザ指示）。ファイルを主にして、どの種類のファイルかを選ぶ。

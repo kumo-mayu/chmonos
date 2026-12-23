@@ -11,7 +11,11 @@ namespace Chmonos.App.ViewModels;
 public sealed partial class SettingsViewModel
 {
     /// <summary>段の選び方。null は「使わない」。</summary>
-    public sealed record LevelOption(int? Level, string Label);
+    public sealed record LevelOption(int? Level, string Label)
+    {
+        /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+        public override string ToString() => Label;
+    }
 
     public static IReadOnlyList<LevelOption> LevelOptions { get; } =
     [

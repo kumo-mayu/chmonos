@@ -19,7 +19,11 @@ public enum ExtensionInputKind
 }
 
 /// <summary>選択肢の欄の1行。<see cref="Value"/> が null の行は「選ばない」（値を空にする）。</summary>
-public sealed record ExtensionChoiceItem(string? Value, string Label);
+public sealed record ExtensionChoiceItem(string? Value, string Label)
+{
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>avatarList の欄に積んだアバターの札1枚。</summary>
 public sealed class ExtensionAvatarChip

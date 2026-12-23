@@ -211,7 +211,11 @@ public sealed class FilePoolViewModel : ViewModelBase
         new(HolderCountFilter.Exactly, "のみ"),
     ];
 
-    public sealed record FilterChoice(HolderCountFilter Value, string Text);
+    public sealed record FilterChoice(HolderCountFilter Value, string Text)
+    {
+        /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+        public override string ToString() => Text;
+    }
 
     /// <summary>
     /// 右の上の段：付ける先に付いているファイル（「外す」の行）。付いている商品の数の絞りと探す欄は効かせない

@@ -353,6 +353,9 @@ public sealed class MemberFileSlotEntry(MemberFileOption option) : ViewModelBase
         get => _isSelectable;
         internal set => SetField(ref _isSelectable, value);
     }
+
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+    public override string ToString() => Text;
 }
 
 /// <summary>

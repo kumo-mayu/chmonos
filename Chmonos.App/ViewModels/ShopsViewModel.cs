@@ -12,6 +12,9 @@ public sealed class ShopSortOption
     public required Func<ShopSummary, IComparable> Key { get; init; }
 
     public bool Descending { get; init; }
+
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名や中身の書き出しになる</summary>
+    public override string ToString() => Label;
 }
 
 /// <summary>ショップ一覧の1枚。</summary>
