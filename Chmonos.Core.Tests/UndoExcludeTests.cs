@@ -65,6 +65,39 @@ public sealed class UndoExcludeTests : IDisposable
         Assert.Equal(["123"], restored.CandidateItemIds);
     }
 
+    /// <summary>未確定に書けなければ除外の記録を残す。先に消すと、どちらにも無くなり戻し直せない。</summary>
+    [Fact]
+    public async Task 未確定に書けなければ除外に残り_もう一度押せば戻る()
+    {
+        var file = new UnresolvedFile
+        {
+            Hash = "ABCD",
+            Paths = [@"D:\a\b.zip"],
+            SizeBytes = 10,
+            ModifiedAtUtc = DateTimeOffset.Now,
+            FirstSeenAt = DateTimeOffset.Now,
+        };
+        await _store.Unresolved.SaveAsync([file]);
+        var added = await _service.ExcludeAsync([file], "試験");
+
+        File.SetAttributes(_store.Paths.UnresolvedFile, FileAttributes.ReadOnly);
+        try
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => _service.UndoExcludeAsync([file], added));
+        }
+        finally
+        {
+            File.SetAttributes(_store.Paths.UnresolvedFile, FileAttributes.Normal);
+        }
+
+        Assert.Equal("ABCD", Assert.Single(_store.Excluded.Load()).Hash);
+
+        await _service.UndoExcludeAsync([file], added);
+
+        Assert.Empty(_store.Excluded.Load());
+        Assert.Equal("ABCD", Assert.Single(_store.Unresolved.Load()).Hash);
+    }
+
     /// <summary>
     /// 戻すのは今回足した除外だけ。前から除外していた物の記録（日時・理由）は残す（2026-10-05・file-lifecycle.md「気になった所」18）。
     /// 除外は既にあるハッシュを足さないのに、戻すはハッシュで全部消していたので、前に外した記録まで消えていた。

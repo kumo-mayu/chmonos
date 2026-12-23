@@ -348,15 +348,15 @@ public sealed class SettingsService : ISettingsService
             return outcomes;
         }
 
-        // 取り込みも同じファイルへ書くので、読み直してから消す（`docs/spec/data-writing.md`）。
-        // 錠の外で読むと、解除の最中に取り込みが足した除外が消える
+        // ここでは解除する物を覚えるだけで、消すのは未確定に足した後（最後）。先に消すと、間で失敗した時に
+        // 除外にも未確定にも無くなり、もう一度解除しても「除外されていない」になる
         var lifted = new List<ExcludedEntry>();
         await _store.Excluded.TryUpdateAsync(
             entries =>
             {
                 lifted.Clear();
                 lifted.AddRange(entries.Where(entry => wanted.Contains(entry.Hash)).DistinctBy(entry => entry.Hash, StringComparer.OrdinalIgnoreCase));
-                return entries.RemoveAll(entry => wanted.Contains(entry.Hash)) > 0 ? entries : null;
+                return null;
             },
             cancellationToken);
         foreach (var hash in wanted)
@@ -421,6 +421,12 @@ public sealed class SettingsService : ISettingsService
                 },
                 cancellationToken);
         }
+
+        // 取り込みも同じファイルへ書くので、錠の中で読み直してから消す（`docs/spec/data-writing.md`）。
+        // 錠の外で読むと、解除の最中に取り込みが足した除外が消える
+        await _store.Excluded.TryUpdateAsync(
+            entries => entries.RemoveAll(entry => wanted.Contains(entry.Hash)) > 0 ? entries : null,
+            cancellationToken);
 
         return outcomes;
     }

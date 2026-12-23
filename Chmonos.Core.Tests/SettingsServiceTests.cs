@@ -154,6 +154,29 @@ public class SettingsServiceTests : IDisposable
         Assert.Null(back.NotOnBooth);
     }
 
+    /// <summary>未確定に書けなければ除外の記録を残す。先に消すと、もう一度押しても「除外されていない」になり戻せない。</summary>
+    [Fact]
+    public async Task 除外の解除で未確定に書けなければ除外に残り_もう一度押せば戻る()
+    {
+        var (_, hash) = await ExcludedFileAsync("書けない.psd");
+        await _store.Unresolved.SaveAsync([]);
+
+        File.SetAttributes(_store.Paths.UnresolvedFile, FileAttributes.ReadOnly);
+        try
+        {
+            await Assert.ThrowsAnyAsync<Exception>(() => _service.RestoreExcludedAsync(hash));
+        }
+        finally
+        {
+            File.SetAttributes(_store.Paths.UnresolvedFile, FileAttributes.Normal);
+        }
+
+        Assert.Equal(hash, Assert.Single(_store.Excluded.Load()).Hash);
+        Assert.Equal(ExclusionLiftOutcome.BackInUnresolved, await _service.RestoreExcludedAsync(hash));
+        Assert.Empty(_store.Excluded.Load());
+        Assert.Equal(hash, Assert.Single(_store.Unresolved.Load()).Hash);
+    }
+
     [Fact]
     public async Task 除外を解除しても_ファイルが無ければ未確定には足さない()
     {

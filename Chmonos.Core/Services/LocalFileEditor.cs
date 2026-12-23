@@ -1096,6 +1096,7 @@ internal sealed class LocalFileEditor(DataStore store)
     /// <summary>
     /// 未確定の画面で外した直後に戻す（ユーザ判断：戻す場所が設定の「隠したもの」だけだった）。
     /// 設定の「解除」はファイルから未確定の記録を作り直す（候補は控えの手掛かりだけ）。ここでは外す前の未確定の記録（候補・元zipの記録を含む）をそのまま戻す。
+    /// **未確定に足してから、除外の記録から消す**（<see cref="ExcludeAsync"/> と同じ考え方）。途中で落ちても除外に残るので、もう一度押せば済む。
     /// </summary>
     public async Task UndoExcludeAsync(
         IReadOnlyList<UnresolvedFile> files,
@@ -1113,7 +1114,7 @@ internal sealed class LocalFileEditor(DataStore store)
             {
                 stillExcluded.Clear();
                 stillExcluded.UnionWith(excluded.Select(entry => entry.Hash));
-                return excluded.RemoveAll(entry => hashes.Contains(entry.Hash)) > 0 ? excluded : null;
+                return null;
             },
             cancellationToken);
 
@@ -1131,6 +1132,10 @@ internal sealed class LocalFileEditor(DataStore store)
 
                 return current;
             },
+            cancellationToken);
+
+        await store.Excluded.TryUpdateAsync(
+            excluded => excluded.RemoveAll(entry => hashes.Contains(entry.Hash)) > 0 ? excluded : null,
             cancellationToken);
     }
 }
