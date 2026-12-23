@@ -929,8 +929,8 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Content="すべて折りたたむ" Style="{StaticResource SmallButton}" Height="30"
                                     Command="{Binding CollapseAllCommand}" AutomationProperties.AutomationId="ModificationsCollapseAll" />
-                            <!-- 押すたびに1段ずつ広げる。名前だけでは1回で全部開くと読めるので、吹き出しで言う。全部広がっていれば押せず、吹き出しは押せない理由に替わる -->
-                            <Button Content="すべて広げる" Height="30" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True"
+                            <!-- 押すたびに1段ずつ広げる。1回で全部は開かない事を吹き出しで言う。全部広がっていれば押せず、吹き出しは押せない理由に替わる -->
+                            <Button Content="広げる" Height="30" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True"
                                     Command="{Binding ExpandAllCommand}" AutomationProperties.AutomationId="ModificationsExpandAll">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
