@@ -307,20 +307,20 @@
                                                 Command="{Binding AskRenameCommand}"
                                                 ToolTip="名前を変えます。既にある名前を選ぶと統合します。" />
                                     </WrapPanel>
-                                    <WrapPanel Margin="0,5,0,0">
+                                    <controls:GapWrapPanel Gap="8" Margin="0,5,0,0">
                                         <TextBlock Text="{Binding SelectedUsageText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                                    VerticalAlignment="Center" />
                                         <!-- 使っていないときも消さずに押せない形で残す（タグの管理と揃える） -->
-                                        <Button Content="検索で開く" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                        <Button Content="検索で開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding ShowItemsCommand}"
                                                 IsEnabled="{Binding SelectedIsUsed}"
                                                 ToolTipService.ShowOnDisabled="True"
                                                 ToolTip="{Binding ShowItemsToolTip}" />
                                         <!-- 編集画面での扱い（ユーザ指示：下の札のボタン1つだけだったので、ここへ。商品を開いていても押せる）。字が今の状態を兼ねる -->
-                                        <Button Content="{Binding ToggleDefaultText}" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
+                                        <Button Content="{Binding ToggleDefaultText}" Style="{StaticResource SmallButton}"
                                                 Command="{Binding ToggleDefaultCommand}" AutomationProperties.AutomationId="AttributeToggleDefault"
                                                 ToolTip="{Binding DefaultNote}" />
-                                    </WrapPanel>
+                                    </controls:GapWrapPanel>
                                     <!-- 名前の変更の結果は名前の近く。1行分の場所は常に取る（タグの管理と揃える） -->
                                     <TextBlock DataContext="{Binding NameNotice}" Text="{Binding Text}"
                                                Style="{StaticResource AreaNoticeText}" Margin="0,4,0,0"

@@ -631,24 +631,24 @@
                         外のアプリ・エクスプローラを開くのは**どの画面でも小さいボタン**（ユーザ判断）。
                         主のボタン（青）は「その画面で今いちばんやってほしいこと」1つだけに使う
                     -->
-                    <WrapPanel Margin="0,14,0,0">
+                    <controls:GapWrapPanel Gap="8" Margin="0,14,0,0">
                         <Button AutomationProperties.AutomationId="ModificationsDetailOpenUnity" Content="Unityを開く" Style="{StaticResource SmallButton}" IsEnabled="{Binding Exists}"
                                 Command="{Binding DataContext.OpenProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}"
                                 ToolTipService.ShowOnDisabled="True"
                                 ToolTip="{Binding OpenProjectHint}" />
-                        <Button AutomationProperties.AutomationId="ModificationsDetailOpenFolder" Content="エクスプローラで開く" Style="{StaticResource SmallButton}" Margin="8,0,0,0" IsEnabled="{Binding Exists}"
+                        <Button AutomationProperties.AutomationId="ModificationsDetailOpenFolder" Content="エクスプローラで開く" Style="{StaticResource SmallButton}" IsEnabled="{Binding Exists}"
                                 Command="{Binding DataContext.OpenProjectFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}"
                                 ToolTipService.ShowOnDisabled="True"
                                 ToolTip="{Binding OpenFolderHint}" />
                         <!-- 見つからないときだけ（左の行と同じ）。吹き出しの「場所を付け替える…で選び直せます」が、右の欄からも押せるように -->
-                        <Button AutomationProperties.AutomationId="ModificationsDetailRelocate" Content="場所を付け替える…" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                        <Button AutomationProperties.AutomationId="ModificationsDetailRelocate" Content="場所を付け替える…" Style="{StaticResource SmallButton}"
                                 Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                 Command="{Binding DataContext.RelocateProjectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding Path}"
                                 ToolTip="移した先のフォルダを選び、改変と検索の条件を付け替えます。" />
-                    </WrapPanel>
+                    </controls:GapWrapPanel>
                     <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
 
                     <Border Style="{StaticResource Card}" Margin="0,4,0,0" Padding="18,16">
@@ -696,16 +696,16 @@
                             </WrapPanel>
                         </StackPanel>
                     </DockPanel>
-                    <WrapPanel Margin="0,14,0,0">
+                    <controls:GapWrapPanel Gap="8" Margin="0,14,0,0">
                         <Button AutomationProperties.AutomationId="ModificationsDetailAvatarManage" Content="アバターの管理へ"
                                 Command="{Binding DataContext.OpenAvatarManageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding AvatarItemId}"
                                 ToolTip="名前・別名・共通素体などの設定は、アバターの管理で変えられます。" />
-                        <Button AutomationProperties.AutomationId="ModificationsDetailOpenItemPage" Content="商品ページを開く" Margin="8,0,0,0"
+                        <Button AutomationProperties.AutomationId="ModificationsDetailOpenItemPage" Content="商品ページを開く"
                                 Visibility="{Binding HasItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                 Command="{Binding DataContext.OpenItemPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 CommandParameter="{Binding AvatarItemId}" />
-                    </WrapPanel>
+                    </controls:GapWrapPanel>
 
                     <Border Style="{StaticResource Card}" Margin="0,20,0,0" Padding="18,16">
                         <StackPanel>
@@ -789,15 +789,15 @@
                                     Visibility="{Binding IsMissing, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                 <TextBlock Text="手元にありません。記録は残っています。" FontSize="11" Foreground="{DynamicResource Warn}" />
                             </Border>
-                            <WrapPanel Margin="0,14,0,0">
+                            <controls:GapWrapPanel Gap="8" Margin="0,14,0,0">
                                 <Button AutomationProperties.AutomationId="ModificationsMissingOpenItemPage" Content="商品ページを開く" IsEnabled="{Binding CanOpenItem}"
                                         ToolTipService.ShowOnDisabled="True" ToolTip="{Binding OpenItemPageHint}"
                                         Command="{Binding DataContext.OpenItemPageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding ItemId}" />
-                                <Button AutomationProperties.AutomationId="ModificationsMissingSelectInUnity" Content="Unityで選択" Margin="8,0,0,0"
+                                <Button AutomationProperties.AutomationId="ModificationsMissingSelectInUnity" Content="Unityで選択"
                                         Command="{Binding DataContext.SelectInUnityCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         CommandParameter="{Binding}" />
-                            </WrapPanel>
+                            </controls:GapWrapPanel>
                             <TextBlock DataContext="{Binding Notice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
                             <TextBlock Text="{Binding ProjectText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                        Margin="0,6,0,0" />

@@ -299,15 +299,15 @@
                             枠の無い欄を常に出していたら、名前を変えられることが分からなかった。
                             言い方と作法はタグの管理の「名前を変更」の窓に揃える：Enter で確定・Esc で取り消し
                         -->
-                        <WrapPanel Margin="0,0,56,0"
+                        <controls:GapWrapPanel Gap="8" Margin="0,0,56,0"
                                     Visibility="{Binding IsEditingName, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
                             <TextBlock Text="{Binding Name}" FontSize="19" FontWeight="Bold" Margin="6,3"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="460" />
-                            <Button AutomationProperties.AutomationId="AvatarBaseRename" Content="名前を変更" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                            <Button AutomationProperties.AutomationId="AvatarBaseRename" Content="名前を変更" Style="{StaticResource SmallButton}"
                                     VerticalAlignment="Center" Command="{Binding StartRenameCommand}" Click="StartRename_Click"
                                     ToolTip="この素体の名前を使っている商品も一緒に書き換えます。" />
-                        </WrapPanel>
-                        <WrapPanel
+                        </controls:GapWrapPanel>
+                        <controls:GapWrapPanel
                                     Visibility="{Binding IsEditingName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <TextBox AutomationProperties.AutomationId="AvatarBaseNameInput" MaxLength="60" Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}"
                                      FontSize="19" FontWeight="Bold" MinWidth="240" MaxWidth="460"
@@ -319,13 +319,13 @@
                                     <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
                                 </TextBox.InputBindings>
                             </TextBox>
-                            <Button AutomationProperties.AutomationId="AvatarBaseRenameCommit" Content="変更" AutomationProperties.Name="名前を変える" Style="{StaticResource InlinePrimaryButton}" Margin="8,0,0,0"
+                            <Button AutomationProperties.AutomationId="AvatarBaseRenameCommit" Content="変更" AutomationProperties.Name="名前を変える" Style="{StaticResource InlinePrimaryButton}"
                                     VerticalAlignment="Center" Command="{Binding RenameCommand}"
                                     IsEnabled="{Binding HasNameChange}" ToolTipService.ShowOnDisabled="True"
                                     ToolTip="今と違う名前を入れると押せます。" />
-                            <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
+                            <Button Content="キャンセル" Style="{StaticResource SmallButton}"
                                     VerticalAlignment="Center" Command="{Binding CancelRenameCommand}" />
-                        </WrapPanel>
+                        </controls:GapWrapPanel>
                         <TextBlock DataContext="{Binding NameNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0" />
                         <WrapPanel Margin="0,2,0,0">
                             <TextBlock Text="{Binding MemberText}" Style="{StaticResource Caption}" Margin="0,0,14,0" />
@@ -1132,18 +1132,18 @@
                                             枠の無い欄を常に出していたら、名前を変えられることが分からなかった。
                                             言い方と作法はタグの管理の「名前を変更」の窓に揃える：Enter で確定・Esc で取り消し
                                         -->
-                                        <WrapPanel Visibility="{Binding IsEditingName, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
+                                        <controls:GapWrapPanel Visibility="{Binding IsEditingName, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
                                             <RichTextBox x:Name="AvatarHeadName" Style="{StaticResource SelectableBody}" controls:SelectableText.FitWidth="True" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource Text}" Margin="4,3" MaxWidth="520" VerticalAlignment="Center" AutomationProperties.Name="{Binding SelectedName}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding SelectedName}" />
-                                            <Button AutomationProperties.AutomationId="AvatarRename" Content="名前を変更" Style="{StaticResource SmallButton}" Margin="8,0,0,0"
+                                            <Button AutomationProperties.AutomationId="AvatarRename" Content="名前を変更" Style="{StaticResource SmallButton}"
                                                     VerticalAlignment="Center" Command="{Binding StartRenameCommand}" Click="StartRename_Click"
                                                     ToolTip="このアプリで表示する名前を変えます。" />
                                             <!-- 付けた名前を消す操作は、欄を空にする形では分からないのでボタンで名乗る（ユーザ指示） -->
-                                            <Button Content="BOOTHの名前に戻す" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
+                                            <Button Content="BOOTHの名前に戻す" Style="{StaticResource SmallButton}"
                                                     VerticalAlignment="Center" Command="{Binding ResetNameCommand}"
                                                     ToolTip="{Binding ResetNameTip}"
                                                     Visibility="{Binding HasManualName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-                                        </WrapPanel>
-                                        <WrapPanel Visibility="{Binding IsEditingName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        </controls:GapWrapPanel>
+                                        <controls:GapWrapPanel Visibility="{Binding IsEditingName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                             <TextBox AutomationProperties.AutomationId="AvatarNameInput" MaxLength="60" Text="{Binding NameInput, UpdateSourceTrigger=PropertyChanged}"
                                                      FontSize="19" FontWeight="Bold" MinWidth="240" MaxWidth="520"
                                                      Padding="6,3" VerticalAlignment="Center"
@@ -1154,13 +1154,13 @@
                                                     <KeyBinding Key="Escape" Command="{Binding CancelRenameCommand}" />
                                                 </TextBox.InputBindings>
                                             </TextBox>
-                                            <Button AutomationProperties.AutomationId="AvatarRenameCommit" Content="変更" AutomationProperties.Name="名前を変える" Style="{StaticResource InlinePrimaryButton}" Margin="8,0,0,0"
+                                            <Button AutomationProperties.AutomationId="AvatarRenameCommit" Content="変更" AutomationProperties.Name="名前を変える" Style="{StaticResource InlinePrimaryButton}"
                                                     VerticalAlignment="Center" Command="{Binding RenameCommand}"
                                                     IsEnabled="{Binding HasNameChange}" ToolTipService.ShowOnDisabled="True"
                                                     ToolTip="今と違う名前を入れると押せます。" />
-                                            <Button Content="キャンセル" Style="{StaticResource SmallButton}" Margin="6,0,0,0"
+                                            <Button Content="キャンセル" Style="{StaticResource SmallButton}"
                                                     VerticalAlignment="Center" Command="{Binding CancelRenameCommand}" />
-                                        </WrapPanel>
+                                        </controls:GapWrapPanel>
                                         <TextBlock DataContext="{Binding AvatarNameNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0"
                                                    AutomationProperties.AutomationId="AvatarNameNote" />
                                         <RichTextBox Style="{StaticResource SelectableBody}" controls:SelectableText.FitWidth="True" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="4,2,0,0" MaxWidth="620" HorizontalAlignment="Left" controls:SelectableText.LineHeight="16" AutomationProperties.Name="{Binding SelectedBoothName}" controls:SelectableText.PlainText="True" controls:SelectableText.Text="{Binding SelectedBoothName}" Visibility="{Binding HasSelectedBoothName, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
@@ -1208,38 +1208,38 @@
                                         字は短く、読み上げの名前と吹き出しは長い言い方のまま（ユーザ判断）。
                                         見出しは流しても残るので、幅 900 で 3 行に折り返すと下のタブの中身が狭くなった
                                     -->
-                                    <WrapPanel x:Name="AvatarHeadActions" Grid.Row="1" Grid.Column="1" Margin="6,10,0,0">
-                                        <Button Content="対応商品を検索" AutomationProperties.Name="対応商品を検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
+                                    <controls:GapWrapPanel x:Name="AvatarHeadActions" Grid.Row="1" Grid.Column="1" Margin="6,10,0,0">
+                                        <Button Content="対応商品を検索" AutomationProperties.Name="対応商品を検索で開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding ShowItemsCommand}"
                                                 ToolTip="このアバターに対応している商品を、素体経由も含めて検索で開きます。" />
                                         <!-- このアバターに関連するプロファイル（ユーザ判断）。検索の条件「プロファイル」に入れて開く -->
-                                        <Button Content="プロファイルを検索" AutomationProperties.Name="プロファイルを検索で開く" Style="{StaticResource SmallButton}" Margin="0,0,8,0"
+                                        <Button Content="プロファイルを検索" AutomationProperties.Name="プロファイルを検索で開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding ShowProfilesCommand}"
                                                 AutomationProperties.AutomationId="AvatarShowProfiles"
                                                 ToolTip="このアバターと、その素体のプロファイルを検索で開きます。" />
                                         <!-- 取り込んであるアバターは、ファイルや改変を見に商品ページへ -->
-                                        <Button Content="商品ページ" AutomationProperties.Name="商品ページを開く" Style="{StaticResource SmallButton}" Margin="0,0,6,0"
+                                        <Button Content="商品ページ" AutomationProperties.Name="商品ページを開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding OpenItemCommand}"
                                                 Visibility="{Binding CanOpenItem, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                 ToolTip="このアバターの商品ページを開きます。手元のファイルや改変を見られます。" />
                                         <Button Content="BOOTHで開く" Style="{StaticResource SmallButton}"
                                                 Command="{Binding OpenBoothCommand}"
                                                 ToolTip="ブラウザでBOOTHの商品ページを開きます。アプリの外へ出ます。" />
-                                    </WrapPanel>
+                                    </controls:GapWrapPanel>
                                 </Grid>
 
 
-                                <WrapPanel Margin="0,12,0,0">
+                                <controls:GapWrapPanel Gap="12" Margin="0,12,0,0">
                                     <TextBlock Text="{Binding SelectedCountText}" Style="{StaticResource Mono}" FontSize="12"
                                                VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding SelectedOwnedText}" Style="{StaticResource Caption}" Margin="18,0,0,0"
+                                    <TextBlock Text="{Binding SelectedOwnedText}" Style="{StaticResource Caption}"
                                                VerticalAlignment="Center" />
                                     <!--
                                         所有の切り替えは、取り込んだファイルで持っていないときだけ（ユーザ判断：持っていれば「所有している」で固定）。
                                         本体を取り込んでいないアバターや、BOOTH外で入手したものを所有として扱うための逃げ道
                                     -->
                                     <!-- 「所持の指定を外す」の側だけ赤（「外す」は戻せても赤の決まり。点検 S10） -->
-                                    <Button Content="{Binding OwnedButtonText}" Margin="10,0,0,0"
+                                    <Button Content="{Binding OwnedButtonText}"
                                             Command="{Binding ToggleOwnedCommand}"
                                             Visibility="{Binding ShowsOwnedToggle, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                             ToolTip="取り込んでいないアバターも、所持として扱えます。">
@@ -1255,8 +1255,8 @@
                                         </Button.Style>
                                     </Button>
                                     <TextBlock DataContext="{Binding OwnedNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}"
-                                               Margin="10,0,0,0" VerticalAlignment="Center" MaxWidth="320" />
-                                </WrapPanel>
+                                               VerticalAlignment="Center" MaxWidth="320" />
+                                </controls:GapWrapPanel>
                             </StackPanel>
                             </Border>
                             <Border BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Margin="0,10,0,0">

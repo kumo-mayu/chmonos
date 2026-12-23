@@ -300,16 +300,16 @@
                                                        IsChecked="{Binding IsMembersExpanded, Mode=TwoWay}">
                                     <TextBlock Text="使ったもの" FontWeight="Bold" />
                                 </controls:ExpandToggle>
-                                <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <controls:GapWrapPanel Gap="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <!-- カード／リストの切り替え（検索と同じ部品。どちらで出すかはこの画面で覚える） -->
                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ItemViewModeSwitch}" Focusable="False"
-                                                    Margin="0,0,10,0" VerticalAlignment="Center"
+                                                    VerticalAlignment="Center"
                                                     Visibility="{Binding HasMembers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                     <!--
                                         見せる順。依存される物が上に来て、使ったと思っている衣装が下に沈むので逆にも見せる。
                                         見せる順だけで、記録と送る順（番号）は変えない。カード／リストと同じ形で、点いているかは読むだけ（OneWay）
                                     -->
-                                    <Border Margin="0,0,10,0" VerticalAlignment="Center"
+                                    <Border VerticalAlignment="Center"
                                             Visibility="{Binding HasMembers, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                                         <StackPanel Orientation="Horizontal">
                                             <controls:CommandRadioButton Content="入れた順" Style="{StaticResource SegmentFirst}" IsChecked="{Binding IsInsertOrder, Mode=OneWay}"
@@ -328,7 +328,7 @@
                                             VerticalAlignment="Center"
                                             Command="{Binding SendAllToUnityCommand}"
                                             ToolTip="番号の順に1件ずつ、Unityの取り込み画面を表示します。" />
-                                </WrapPanel>
+                                </controls:GapWrapPanel>
                             </controls:SplitRowPanel>
                             <!-- 送っている間だけ「中止」を添える。いちばん長い待ちは取り込み画面を見ている時間 -->
                             <DockPanel Margin="0,2,0,6"
@@ -878,21 +878,21 @@
                                                Foreground="{DynamicResource Warn}" />
                                 </Border>
 
-                                <WrapPanel Margin="0,10,0,0">
+                                <controls:GapWrapPanel Margin="0,10,0,0">
                                     <Button Content="Unityを開く" Style="{StaticResource SmallButton}"
                                             Command="{Binding OpenProjectCommand}"
                                             ToolTip="既に開いていれば、そのUnityを手前に出します。" />
                                     <Button Content="エクスプローラで開く" Style="{StaticResource SmallButton}"
-                                            Margin="6,0,0,0" Command="{Binding OpenProjectFolderCommand}" />
+                                            Command="{Binding OpenProjectFolderCommand}" />
                                     <!-- 紐付け済みの間は「紐付ける先」の一覧を畳み、ここから開く（開いたままだと下の VPM・メモが押し下げられる） -->
                                     <Button Content="{Binding ProjectPickerButtonText}" Style="{StaticResource SmallButton}"
-                                            Margin="6,0,0,0" Command="{Binding ToggleProjectPickerCommand}"
+                                            Command="{Binding ToggleProjectPickerCommand}"
                                             AutomationProperties.AutomationId="ModificationProjectPickerToggle"
                                             AutomationProperties.Name="{Binding ProjectPickerToggleName}" />
                                     <Button Content="外す" AutomationProperties.Name="紐付けを外す" Style="{StaticResource DangerButton}"
-                                            Margin="6,0,0,0" Command="{Binding UnlinkProjectCommand}"
+                                            Command="{Binding UnlinkProjectCommand}"
                                             ToolTip="改変の記録は残ります。外す前に、今の紐付け先と紐付け直し方を表示して確認します。" />
-                                </WrapPanel>
+                                </controls:GapWrapPanel>
                             </StackPanel>
 
                             <!-- 開く・紐付ける・外すの結果。紐付けを外した直後は上の塊が消えるので、塊の外に置く -->
