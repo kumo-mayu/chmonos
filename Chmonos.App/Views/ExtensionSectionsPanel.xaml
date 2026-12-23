@@ -72,9 +72,9 @@
                             <DataTemplate DataType="{x:Type vm:ExtensionAvatarChip}">
                                 <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource AccentBorder}"
                                         BorderThickness="1" CornerRadius="10" Padding="9,2" Margin="0,2,5,2">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource AccentText}" />
-                                        <controls:PressableBorder Margin="7,0,0,0" Cursor="Hand" VerticalAlignment="Center"
+                                    <!-- 名前の側を縮める（編集画面のバリエーションの対応の札と同じ） -->
+                                    <DockPanel>
+                                        <controls:PressableBorder DockPanel.Dock="Right" Margin="7,0,0,0" Cursor="Hand" VerticalAlignment="Center"
                                                 Focusable="True" FocusVisualStyle="{StaticResource SmallFocusVisual}"
                                                 Command="{Binding RemoveCommand}"
                                                 AutomationProperties.AutomationId="ExtensionInputAvatarRemove"
@@ -84,7 +84,9 @@
                                             </Border.InputBindings>
                                             <TextBlock Text="✕" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource ChipRemove}" />
                                         </controls:PressableBorder>
-                                    </StackPanel>
+                                        <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource AccentText}"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
+                                    </DockPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
