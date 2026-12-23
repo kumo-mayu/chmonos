@@ -86,6 +86,45 @@ public class StatsPeriodsTests
         Assert.False(StatsPeriods.ByMonth(StatsPeriods.LastMonths(Today, 25)));
     }
 
+    // ---- 棒の区切り ----
+
+    [Fact]
+    public void 自動は期間の長さで月か年に決め_選んだ区切りはそのまま使う()
+    {
+        Assert.Equal(StatsChartUnit.Month, StatsPeriods.Resolve(StatsChartUnit.Auto, StatsPeriods.LastMonths(Today, 24)));
+        Assert.Equal(StatsChartUnit.Year, StatsPeriods.Resolve(StatsChartUnit.Auto, StatsPeriods.LastMonths(Today, 25)));
+        Assert.Equal(StatsChartUnit.Month, StatsPeriods.Resolve(StatsChartUnit.Month, StatsPeriods.LastMonths(Today, 60)));
+        Assert.Equal(StatsChartUnit.Quarter, StatsPeriods.Resolve(StatsChartUnit.Quarter, StatsPeriods.LastMonths(Today, 3)));
+    }
+
+    [Fact]
+    public void 棒が多くなり過ぎる長さは_粗い区切りに替える()
+    {
+        Assert.Equal(StatsChartUnit.Month, StatsPeriods.Resolve(StatsChartUnit.Month, StatsPeriods.LastMonths(Today, 240)));
+        Assert.Equal(StatsChartUnit.Quarter, StatsPeriods.Resolve(StatsChartUnit.Month, StatsPeriods.LastMonths(Today, 241)));
+        Assert.Equal(StatsChartUnit.Year, StatsPeriods.Resolve(StatsChartUnit.Month, new StatsDateRange(new(1, 1, 1), Today)));
+    }
+
+    [Fact]
+    public void 四半期の件数は_同じ商品を同じ四半期の2つの月に買っても1件()
+    {
+        var snapshot = Period(StatsPeriods.Year(2026), Item("1", "s", null, Bought(100, new(2026, 4, 1)), Bought(200, new(2026, 6, 30)), Bought(400, new(2026, 7, 1))));
+
+        Assert.Equal(["2026-04", "2026-07"], snapshot.Quarters.Select(quarter => quarter.Key));
+        Assert.Equal(["4-6", "7-9"], snapshot.Quarters.Select(quarter => quarter.Label));
+        Assert.Equal([300L, 400L], snapshot.Quarters.Select(quarter => quarter.SpentYen));
+        Assert.Equal([1, 1], snapshot.Quarters.Select(quarter => quarter.ItemCount));
+    }
+
+    [Fact]
+    public void 期間の端が区切りの途中かを見分ける()
+    {
+        Assert.False(StatsPeriods.CutsBars(StatsPeriods.Year(2026), StatsChartUnit.Quarter));
+        Assert.False(StatsPeriods.CutsBars(StatsPeriods.Year(2026), StatsChartUnit.Year));
+        Assert.True(StatsPeriods.CutsBars(StatsPeriods.LastMonths(Today, 12), StatsChartUnit.Quarter));
+        Assert.False(StatsPeriods.CutsBars(StatsPeriods.LastMonths(Today, 12), StatsChartUnit.Month));
+    }
+
     // ---- 期間で絞った集計 ----
 
     [Fact]

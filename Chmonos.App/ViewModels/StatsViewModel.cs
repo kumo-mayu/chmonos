@@ -677,7 +677,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         RebuildShops();
         if (Period is not null)
         {
-            Fill(PriceBuckets, Period.PriceBuckets.Select(b => (b.Label, (long)b.Count, $"{b.Count} 件")));
+            RebuildPriceBuckets();
             Fill(CategorySpend, Period.CategorySpend.Select(b => (b.Label, b.SpentYen, $"¥{b.SpentYen:N0}")));
             RebuildUserTags();
             Fill(CategoryCounts, Period.CategoryCounts.Select(b => (b.Label, (long)b.ItemCount, $"{b.ItemCount} 件")));
@@ -988,8 +988,122 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
                 parts.Add($"日付の分からない {_snapshot.UndatedCount:N0} 件（¥{_snapshot.UndatedSpentYen:N0}）は含めていません");
             }
 
+            // 棒の区切りを選んだ時だけ断る。自動の年は、期間を長く取った時の今までどおりの見え方
+            if (_services.StatsPanels.ChartUnit != StatsChartUnit.Auto && _snapshot.Months.Count > 0)
+            {
+                var range = ChartRange(_snapshot, SelectedRange, _today);
+                var unit = StatsPeriods.Resolve(_services.StatsPanels.ChartUnit, range);
+                if (unit != _services.StatsPanels.ChartUnit)
+                {
+                    parts.Add($"期間が長いので、{(unit == StatsChartUnit.Quarter ? "四半期" : "年")}ごとに並べています");
+                }
+
+                // 全期間の端は最初に買った月と今月で閉じただけで、外に数えていない購入は無い
+                if (SelectedRange is not null && StatsPeriods.CutsBars(range, unit))
+                {
+                    parts.Add("端の棒は、選んだ期間に入る分だけの額です");
+                }
+            }
+
             return string.Join("。", parts);
         }
+    }
+
+    // ---- 棒の区切り ----
+
+    public bool ChartUnitAuto
+    {
+        get => _services.StatsPanels.ChartUnit == StatsChartUnit.Auto;
+        set => SetChartUnit(value, StatsChartUnit.Auto);
+    }
+
+    public bool ChartUnitMonth
+    {
+        get => _services.StatsPanels.ChartUnit == StatsChartUnit.Month;
+        set => SetChartUnit(value, StatsChartUnit.Month);
+    }
+
+    public bool ChartUnitQuarter
+    {
+        get => _services.StatsPanels.ChartUnit == StatsChartUnit.Quarter;
+        set => SetChartUnit(value, StatsChartUnit.Quarter);
+    }
+
+    public bool ChartUnitYear
+    {
+        get => _services.StatsPanels.ChartUnit == StatsChartUnit.Year;
+        set => SetChartUnit(value, StatsChartUnit.Year);
+    }
+
+    private void SetChartUnit(bool chosen, StatsChartUnit unit)
+    {
+        // 選ばれた側だけを見る（つながったボタンは外れた側にも false が来る）
+        if (!chosen || _services.StatsPanels.ChartUnit == unit)
+        {
+            return;
+        }
+
+        _services.StatsPanels.ChartUnit = unit;
+        RebuildChart();
+        OnPropertyChanged(nameof(ChartUnitAuto));
+        OnPropertyChanged(nameof(ChartUnitMonth));
+        OnPropertyChanged(nameof(ChartUnitQuarter));
+        OnPropertyChanged(nameof(ChartUnitYear));
+    }
+
+    /// <summary>目盛りの字が隣と重ならない最小の幅。月は「09」、四半期は「10-12」が入る。月は、右端の棒の金額（¥34.2k）が枠の外で切れない幅まで取る</summary>
+    private const double MonthBarMinWidth = 30;
+
+    private const double WideBarMinWidth = 40;
+
+    /// <summary>棒の並びの最小の幅。窓がこれより狭ければ横に流す</summary>
+    public double ChartMinWidth { get; private set; }
+
+    public bool PriceStepStandard
+    {
+        get => _services.StatsPanels.PriceStep == 0;
+        set => SetPriceStep(value, 0);
+    }
+
+    public bool PriceStep500
+    {
+        get => _services.StatsPanels.PriceStep == 500;
+        set => SetPriceStep(value, 500);
+    }
+
+    public bool PriceStep1000
+    {
+        get => _services.StatsPanels.PriceStep == 1000;
+        set => SetPriceStep(value, 1000);
+    }
+
+    public bool HasPriceBuckets => PriceBuckets.Count > 0;
+
+    private void SetPriceStep(bool chosen, int step)
+    {
+        if (!chosen || _services.StatsPanels.PriceStep == step)
+        {
+            return;
+        }
+
+        _services.StatsPanels.PriceStep = step;
+        RebuildPriceBuckets();
+        OnPropertyChanged(nameof(PriceStepStandard));
+        OnPropertyChanged(nameof(PriceStep500));
+        OnPropertyChanged(nameof(PriceStep1000));
+    }
+
+    private void RebuildPriceBuckets()
+    {
+        if (Period is not { } period)
+        {
+            return;
+        }
+
+        var step = _services.StatsPanels.PriceStep;
+        var buckets = step == 0 ? period.PriceBuckets : StatsExtras.PriceBucketsBy(period.ItemPrices, step);
+        Fill(PriceBuckets, buckets.Select(b => (b.Label, (long)b.Count, $"{b.Count} 件")));
+        OnPropertyChanged(nameof(HasPriceBuckets));
     }
 
     public bool HasChartNote => ChartNote.Length > 0;
@@ -1131,7 +1245,16 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         }
 
         // 日付の分かる購入が1件も無ければ、0円の目盛りだけ並べても読む物が無いので、今までどおりグラフごと出さない
-        var source = _snapshot.Months.Count == 0 ? [] : ChartBars(period0, ChartRange(_snapshot, SelectedRange, _today));
+        List<(StatsPeriod Period, string Year, string Full)> source = [];
+        if (_snapshot.Months.Count > 0)
+        {
+            var range = ChartRange(_snapshot, SelectedRange, _today);
+            var unit = StatsPeriods.Resolve(_services.StatsPanels.ChartUnit, range);
+            source = ChartBars(period0, range, unit);
+
+            // 自動は今までどおり窓の幅に詰める（24本までと決めてある）
+            ChartMinWidth = ChartUnitAuto ? 0 : source.Count * (unit == StatsChartUnit.Month ? MonthBarMinWidth : WideBarMinWidth);
+        }
 
         var peak = source.Count == 0 ? 0 : source.Max(bar => bar.Period.SpentYen);
         var scale = RoundUpAxis(peak);
@@ -1158,6 +1281,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
             });
         }
 
+        OnPropertyChanged(nameof(ChartMinWidth));
         OnPropertyChanged(nameof(HasChart));
         OnPropertyChanged(nameof(ChartNote));
         OnPropertyChanged(nameof(HasChartNote));
@@ -1185,19 +1309,36 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         => new(int.Parse(key[..4], System.Globalization.CultureInfo.InvariantCulture), int.Parse(key[5..], System.Globalization.CultureInfo.InvariantCulture), 1);
 
     /// <summary>
-    /// 期間の月（24ヶ月まで）か年を、買っていない月・年も0円として並べる（並べ方は期間の長さで決める）。
+    /// 期間の月・四半期・年を、買っていない所も0円として並べる。
     ///
     /// 集計は「最初に買った月から最後に買った月まで」しか持たないので、そこから切るだけだと、
     /// 12ヶ月を選んでいても買った月が1つなら棒が1本だけ浮き、どの時期なのかも読めない。
     /// 期間の目盛りは常に全部出す。棒の値は期間で絞った集計から取るので、年の途中で切った期間でも外の月は混ざらない。
     ///
-    /// 軸の月は「09」だけでは年が分からないので、左端と1月の下に年を添える。全部に年を付けると、
+    /// 軸の月は「09」だけでは年が分からないので、左端と1月（四半期は1〜3月）の下に年を添える。全部に年を付けると、
     /// 24ヶ月のとき狭い窓で目盛りの文字が重なる
     /// </summary>
-    internal static List<(StatsPeriod Period, string Year, string Full)> ChartBars(StatsSnapshot period, StatsDateRange range)
+    internal static List<(StatsPeriod Period, string Year, string Full)> ChartBars(
+        StatsSnapshot period, StatsDateRange range, StatsChartUnit unit)
     {
         var result = new List<(StatsPeriod, string, string)>();
-        if (StatsPeriods.ByMonth(range))
+        if (unit == StatsChartUnit.Quarter)
+        {
+            var byQuarter = period.Quarters.ToDictionary(quarter => quarter.Key, StringComparer.Ordinal);
+            for (var cursor = StatsPeriods.QuarterStart(range.From); cursor <= range.To; cursor = cursor.AddMonths(3))
+            {
+                var key = StatsPeriods.QuarterKey(cursor);
+                var bar = byQuarter.TryGetValue(key, out var found)
+                    ? found
+                    : new StatsPeriod { Key = key, Label = StatsPeriods.QuarterLabel(key), SpentYen = 0, ItemCount = 0 };
+                var year = result.Count == 0 || cursor.Month == 1 ? $"{cursor.Year}" : string.Empty;
+                result.Add((bar, year, $"{cursor.Year}年{cursor.Month}〜{cursor.Month + 2}月"));
+            }
+
+            return result;
+        }
+
+        if (unit == StatsChartUnit.Month)
         {
             var byKey = period.Months.ToDictionary(month => month.Key, StringComparer.Ordinal);
             for (var cursor = new DateOnly(range.From.Year, range.From.Month, 1); cursor <= range.To; cursor = cursor.AddMonths(1))
@@ -1490,7 +1631,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
             return;
         }
 
-        Fill(PriceBuckets, Period!.PriceBuckets.Select(b => (b.Label, (long)b.Count, $"{b.Count} 件")));
+        RebuildPriceBuckets();
         Fill(WishBuckets, _snapshot.WishBuckets.Select(b => (b.Label, (long)b.Count, $"{b.Count} 件")));
         Fill(CategorySpend, Period!.CategorySpend.Select(b => (b.Label, b.SpentYen, $"¥{b.SpentYen:N0}")));
         RebuildUserTags();

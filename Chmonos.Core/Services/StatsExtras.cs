@@ -29,10 +29,13 @@ public static class StatsExtras
     {
         var compatibility = AvatarCompatibilityIndex.Build(registry);
 
+        var prices = owned.Select(SpentOf).Where(price => price > 0).ToList();
+
         return snapshot with
         {
+            ItemPrices = prices,
             PriceChanges = PriceChanges(owned),
-            PriceBuckets = Buckets(owned.Select(SpentOf).Where(price => price > 0), PriceEdges, "¥"),
+            PriceBuckets = Buckets(prices, PriceEdges, "¥"),
             FreeItemCount = owned.Count(item => Purchases.FreeCountOf(item) > 0 && SpentOf(item) == 0),
             GiftedItemCount = owned.Count(Purchases.WasReceived),
             GiftedValueYen = owned.Sum(item => item.Local.Purchases
@@ -127,6 +130,23 @@ public static class StatsExtras
         }
 
         return result.OrderByDescending(entry => Math.Abs(entry.DiffYen)).ToList();
+    }
+
+    /// <summary>
+    /// 価格帯を同じ幅で区切り直す。標準のいちばん上と同じ ¥10,000 からは1行にまとめる（高い商品が1つあるだけで行が何十も並ぶため）。
+    /// いちばん高い商品より上の空の行は出さない
+    /// </summary>
+    public static IReadOnlyList<StatsBucket> PriceBucketsBy(IReadOnlyList<long> prices, int step)
+    {
+        if (prices.Count == 0)
+        {
+            return [];
+        }
+
+        var top = PriceEdges[^1];
+        var edges = Enumerable.Range(0, (top / step) + 1).Select(index => index * step).ToArray();
+        var rows = (int)Math.Min(prices.Max() / step, top / step) + 1;
+        return Buckets(prices, edges, "¥").Take(rows).ToList();
     }
 
     private static List<StatsBucket> Buckets(IEnumerable<long> values, int[] edges, string prefix)

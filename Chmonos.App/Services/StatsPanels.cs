@@ -21,6 +21,12 @@ public sealed class StatsPanels(SettingsService settings, CommandHandler command
     /// </summary>
     public int AttributeBarWidth { get; set; } = 20;
 
+    /// <summary>支出の推移の棒の区切り。区切りの幅と同じく、アプリを閉じるまで覚える。既定は期間の長さで決める</summary>
+    public StatsChartUnit ChartUnit { get; set; } = StatsChartUnit.Auto;
+
+    /// <summary>価格帯の区切りの幅（円）。0 は標準の区切り。区切りの幅と同じく、アプリを閉じるまで覚える</summary>
+    public int PriceStep { get; set; }
+
     /// <summary>ショップの欄で並べる物。区切りの幅と同じく、アプリを閉じるまで覚える。既定は前の「よく買っているショップ」と同じ金額</summary>
     public StatsShopOrder ShopOrder { get; set; } = StatsShopOrder.Spent;
 

@@ -414,6 +414,23 @@
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
+                                    <!-- 見出しは開け閉めのボタンの中なので重ねず、欄の中の最初の行に置く（属性の「区切りの幅」と同じ） -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                                Visibility="{Binding HasChart, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                        <TextBlock Text="区切り：" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <RadioButton Content="自動" GroupName="StatsChartUnit" Style="{StaticResource SegmentFirst}"
+                                                     IsChecked="{Binding ChartUnitAuto, Mode=TwoWay}" ToolTip="24ヶ月までは月ごと、長い期間は年ごとに並べます。"
+                                                     AutomationProperties.AutomationId="StatsChartUnitAuto" AutomationProperties.Name="支出の推移の区切り 自動" />
+                                        <RadioButton Content="月" GroupName="StatsChartUnit" Style="{StaticResource SegmentMiddle}"
+                                                     IsChecked="{Binding ChartUnitMonth, Mode=TwoWay}" ToolTip="1ヶ月ごとに並べます。"
+                                                     AutomationProperties.AutomationId="StatsChartUnitMonth" AutomationProperties.Name="支出の推移の区切り 月" />
+                                        <RadioButton Content="四半期" GroupName="StatsChartUnit" Style="{StaticResource SegmentMiddle}"
+                                                     IsChecked="{Binding ChartUnitQuarter, Mode=TwoWay}" ToolTip="1月から3ヶ月ごとに並べます。"
+                                                     AutomationProperties.AutomationId="StatsChartUnitQuarter" AutomationProperties.Name="支出の推移の区切り 四半期" />
+                                        <RadioButton Content="年" GroupName="StatsChartUnit" Style="{StaticResource SegmentLast}"
+                                                     IsChecked="{Binding ChartUnitYear, Mode=TwoWay}" ToolTip="1年ごとに並べます。"
+                                                     AutomationProperties.AutomationId="StatsChartUnitYear" AutomationProperties.Name="支出の推移の区切り 年" />
+                                    </StackPanel>
 
                                     <TextBlock Text="{Binding ChartNote}" Style="{StaticResource Caption}"
                                                TextWrapping="Wrap" Margin="0,6,0,0"
@@ -427,7 +444,7 @@
                                         </Grid.ColumnDefinitions>
 
                                         <!-- 縦軸。目盛りは棒の帯（上14px・下32px〔月18＋年14〕を除いた140px）に合わせる -->
-                                        <Grid Grid.Column="0" Width="52" Height="140" Margin="0,14,0,32">
+                                        <Grid Grid.Column="0" Width="52" Height="140" Margin="0,14,0,32" VerticalAlignment="Top">
                                             <TextBlock Text="{Binding AxisTopText}" Style="{StaticResource Mono}" FontSize="10.5"
                                                        Foreground="{DynamicResource TextFaint}" HorizontalAlignment="Right"
                                                        VerticalAlignment="Top" Margin="0,-7,8,0" />
@@ -439,66 +456,82 @@
                                                        VerticalAlignment="Bottom" Margin="0,0,8,-7" />
                                         </Grid>
 
-                                        <Grid Grid.Column="1">
-                                            <!-- 目盛り線。棒と同じ帯にだけ重ねる -->
-                                            <Grid Margin="0,14,0,32">
-                                                <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Divider}" />
-                                                <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource Divider}" />
-                                                <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Border}" />
-                                            </Grid>
+                                        <!-- 長い期間を月で並べると入り切らないので横に流す。縦のホイールは画面の送りに渡す -->
+                                        <ScrollViewer x:Name="ChartScroll" Grid.Column="1" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Auto"
+                                                      controls:ForwardWheel.IsEnabled="True" ScrollChanged="OnChartScrollChanged"
+                                                      AutomationProperties.AutomationId="StatsChartScroll" AutomationProperties.Name="支出の推移の棒">
+                                            <ScrollViewer.Style>
+                                                <Style TargetType="ScrollViewer">
+                                                    <Style.Triggers>
+                                                        <!-- 流す物が無い時は Tab で止めない -->
+                                                        <Trigger Property="ScrollableWidth" Value="0">
+                                                            <Setter Property="Focusable" Value="False" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ScrollViewer.Style>
+                                            <Grid x:Name="ChartContent">
+                                                <!-- 目盛り線。棒と同じ帯にだけ重ねる -->
+                                                <Grid Margin="0,14,0,32">
+                                                    <Border Height="1" VerticalAlignment="Top" Background="{DynamicResource Divider}" />
+                                                    <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource Divider}" />
+                                                    <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource Border}" />
+                                                </Grid>
 
-                                            <controls:ContentItemsControl ItemsSource="{Binding Chart}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <UniformGrid Rows="1" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="{x:Type vm:SpendBarViewModel}">
-                                                        <!-- Background を付けないと WPF は描いた物にしか当たらず、0円の月（棒の高さ0）は月の字にしか吹き出しが出ない。月の幅と高さ全体で当てる -->
-                                                        <DockPanel Background="Transparent" ToolTip="{Binding Tooltip}">
-                                                            <!--
-                                                                月の下に年（左端と1月だけ。「09」だけでは年が分からなかった）。
-                                                                年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
-                                                            -->
-                                                            <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
-                                                                <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="{StaticResource FontSizeBadge}"
-                                                                           Foreground="{DynamicResource TextMuted}" Canvas.Left="2" />
-                                                            </Canvas>
-                                                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" Height="18"
-                                                                       Style="{StaticResource Mono}" FontSize="10.5"
-                                                                       Foreground="{DynamicResource TextFaint}"
-                                                                       HorizontalAlignment="Center" Margin="0,4,0,0" />
-                                                            <Grid Height="154">
-                                                                <StackPanel VerticalAlignment="Bottom" Margin="4,0">
-                                                                    <TextBlock Text="{Binding ValueLabel}" Height="14"
-                                                                               FontSize="10.5"
-                                                                               HorizontalAlignment="Center">
-                                                                        <TextBlock.Style>
-                                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Mono}">
-                                                                                <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding IsPeak}" Value="True">
-                                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </TextBlock.Style>
-                                                                    </TextBlock>
-                                                                    <!--
-                                                                        幅が広い画面で、区切りが少ないときに棒が板のように
-                                                                        なってしまうので上限を置く。
-                                                                    -->
-                                                                    <Border Height="{Binding BarHeight}" CornerRadius="4,4,0,0"
-                                                                            MaxWidth="72"
-                                                                            Background="{DynamicResource Accent}" />
-                                                                </StackPanel>
-                                                            </Grid>
-                                                        </DockPanel>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </controls:ContentItemsControl>
-                                        </Grid>
+                                                <controls:ContentItemsControl ItemsSource="{Binding Chart}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <UniformGrid Rows="1" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type vm:SpendBarViewModel}">
+                                                            <!-- Background を付けないと WPF は描いた物にしか当たらず、0円の月（棒の高さ0）は月の字にしか吹き出しが出ない。月の幅と高さ全体で当てる -->
+                                                            <DockPanel Background="Transparent" ToolTip="{Binding Tooltip}">
+                                                                <!--
+                                                                    月の下に年（左端と1月だけ。「09」だけでは年が分からなかった）。
+                                                                    年の無い棒も同じ高さを取り、棒の下端を揃える。年は隣の棒の下まではみ出してよい
+                                                                -->
+                                                                <Canvas DockPanel.Dock="Bottom" Height="14" ClipToBounds="False">
+                                                                    <TextBlock Text="{Binding YearLabel}" Style="{StaticResource Mono}" FontSize="{StaticResource FontSizeBadge}"
+                                                                               Foreground="{DynamicResource TextMuted}" Canvas.Left="2" />
+                                                                </Canvas>
+                                                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Label}" Height="18"
+                                                                           Style="{StaticResource Mono}" FontSize="10.5"
+                                                                           Foreground="{DynamicResource TextFaint}"
+                                                                           HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                                                <Grid Height="154">
+                                                                    <StackPanel VerticalAlignment="Bottom" Margin="4,0">
+                                                                        <!-- 左右の余白を負にして、棒より長い金額を切らずに隣の上まではみ出させる -->
+                                                                    <TextBlock Text="{Binding ValueLabel}" Height="14" Margin="-20,0"
+                                                                                   FontSize="10.5"
+                                                                                   HorizontalAlignment="Center">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Mono}">
+                                                                                    <Setter Property="Foreground" Value="{DynamicResource TextFaint}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsPeak}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentText}" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                        <!--
+                                                                            幅が広い画面で、区切りが少ないときに棒が板のように
+                                                                            なってしまうので上限を置く。
+                                                                        -->
+                                                                        <Border Height="{Binding BarHeight}" CornerRadius="4,4,0,0"
+                                                                                MaxWidth="72"
+                                                                                Background="{DynamicResource Accent}" />
+                                                                    </StackPanel>
+                                                                </Grid>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </controls:ContentItemsControl>
+                                            </Grid>
+                                        </ScrollViewer>
                                     </Grid>
                                 </StackPanel>
                             </Expander>
@@ -661,6 +694,19 @@
                                         </StackPanel>
                                     </Expander.Header>
                                     <StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"
+                                                    Visibility="{Binding HasPriceBuckets, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
+                                            <TextBlock Text="区切り：" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <RadioButton Content="標準" GroupName="StatsPriceStep" Style="{StaticResource SegmentFirst}"
+                                                         IsChecked="{Binding PriceStepStandard, Mode=TwoWay}" ToolTip="安い価格ほど細かく区切ります。"
+                                                         AutomationProperties.AutomationId="StatsPriceStepStandard" AutomationProperties.Name="価格帯の区切り 標準" />
+                                            <RadioButton Content="500円" GroupName="StatsPriceStep" Style="{StaticResource SegmentMiddle}"
+                                                         IsChecked="{Binding PriceStep500, Mode=TwoWay}" ToolTip="500円ごとに区切ります。"
+                                                         AutomationProperties.AutomationId="StatsPriceStep500" AutomationProperties.Name="価格帯の区切り 500円" />
+                                            <RadioButton Content="1,000円" GroupName="StatsPriceStep" Style="{StaticResource SegmentLast}"
+                                                         IsChecked="{Binding PriceStep1000, Mode=TwoWay}" ToolTip="1,000円ごとに区切ります。"
+                                                         AutomationProperties.AutomationId="StatsPriceStep1000" AutomationProperties.Name="価格帯の区切り 1,000円" />
+                                        </StackPanel>
                                         <controls:ContentItemsControl ItemsSource="{Binding PriceBuckets}" Margin="0,14,0,0"
                                                       ItemTemplate="{StaticResource BarRow}" />
                                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />

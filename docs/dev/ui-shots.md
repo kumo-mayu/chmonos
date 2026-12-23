@@ -197,6 +197,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 通知：空・束と行・読めない商品・知らせ・行の差分・指して開く | `empty-inbox`（900）・`inbox-rows`（900）・`inbox-unreadable`・`inbox-notices(-none)`・`inbox-lines`・`inbox-target`・止まった操作 `inbox-unfinished`（ボタンは乗せたときだけ出るので台では出ない）・保管した通知の切り替え `inbox-archive-kind`・`inbox-archive-item`・商品の見方から戻った所 `inbox-archive-item-back` |
 | 統計：空・8件・タブごと | `empty-stats`（900）・支出・所持 `stats`（900）・期間を選んだ所 `stats-period`・`stats-period-custom`・容量・整理 `stats-storage`・同じ中身の行 `stats-duplicates`・タグ・属性 `stats-attribute-width`・`stats-attribute-collapsed` |
 | 統計：60件・12店 | `catalog-stats-many` |
+| 統計：棒の区切り（5年分・月は横に流れる・期間で端の棒が切れる時の断り） | `catalog-stats-unit-month`・`catalog-stats-unit-quarter`・`catalog-stats-unit-cut` |
 | 非表示・除外：除外 0・3・5000件・欄を開いた形 | `hidden-excluded-*` |
 | 設定：長いパス・区切り・保存先の作業中・書き出し・既定に戻す・知らせ | `settings-long-paths`（900）・`settings-sort-dividers-*`・`settings-store-blocked`・`settings-backup-exported`・`settings-reset-all(-done)`・`settings-notes-*`（取得と通信・操作・データの3カテゴリ） |
 | 設定：API の節・フォルダの置き方（当てはまりの行・効かない段の行） | `settings-api`・`settings-folder-layouts` |

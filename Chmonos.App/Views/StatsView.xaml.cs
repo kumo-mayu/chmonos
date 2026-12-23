@@ -32,10 +32,41 @@ public partial class StatsView : UserControl
 
     private void OnStatsChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(StatsViewModel.ChartMinWidth))
+        {
+            SizeChart();
+        }
+
         // タブを替えたら頭から見せる（前のタブの流した位置は別の中身なので意味が無い。設定のカテゴリと同じ）
         if (e.PropertyName == nameof(StatsViewModel.SelectedTab))
         {
             PageScroll.ScrollToTop();
+        }
+    }
+
+    /// <summary>
+    /// 棒の並びの幅を、見えている幅と最小の幅の広い方に決める。
+    /// 横に流せる入れ物は中身を幅の制限なしで測るので、任せると棒の幅が金額の字の長さで決まり、入り切る本数でも流れてしまう
+    /// </summary>
+    private void SizeChart()
+    {
+        if (ChartScroll.ViewportWidth > 0)
+        {
+            ChartContent.Width = Math.Max(ChartScroll.ViewportWidth, _watched?.ChartMinWidth ?? 0);
+        }
+    }
+
+    /// <summary>棒の並びの長さが変わったら、いちばん新しい所（右端）から見せる。</summary>
+    private void OnChartScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.ViewportWidthChange != 0)
+        {
+            SizeChart();
+        }
+
+        if (e.ExtentWidthChange != 0)
+        {
+            ChartScroll.ScrollToRightEnd();
         }
     }
 

@@ -676,6 +676,19 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
+        // 棒の区切りを選んだ所。5年分の買い物で、月は横に流れる長さ・四半期は目盛りの字がいちばん長い
+        StatsUnitScene("catalog-stats-unit-month", "統計：支出の推移を「月」・価格帯を「500円」で区切った所（5年分。棒は横に流れる）", "すべて", stats =>
+        {
+            stats.ChartUnitMonth = true;
+            stats.PriceStep500 = true;
+        }),
+        StatsUnitScene("catalog-stats-unit-quarter", "統計：支出の推移を「四半期」・価格帯を「1,000円」で区切った所（5年分）", "すべて", stats =>
+        {
+            stats.ChartUnitQuarter = true;
+            stats.PriceStep1000 = true;
+        }),
+        StatsUnitScene("catalog-stats-unit-cut", "統計：支出の推移を「四半期」にして、端の棒が期間で切れる時の断り", "途中", stats => stats.ChartUnitQuarter = true),
+
         new Scene("catalog-stats-many", "統計：60件・12店（よく買っているショップの行が多い・内訳の行が多い）", async context =>
         {
             await SeedLibraryAsync(context, count: 60, (index, item) => item with
@@ -699,6 +712,39 @@ internal static partial class Scenes
             return new Shot(root);
         }),
     ];
+
+    /// <summary>5年分の買い物がある統計で、棒の区切りを選んだ所。撮る日に左右されないよう、期間は全期間か決まった日にする。</summary>
+    private static Scene StatsUnitScene(string name, string description, string period, Action<StatsViewModel> choose) => new(name, description, async context =>
+    {
+        await SeedLibraryAsync(context, count: 60, (index, item) => item with
+        {
+            Local = item.Local with
+            {
+                Purchases = [new Purchase { VariationId = 1, Price = 300 + (index * 370 % 12000), PurchasedAt = new DateOnly(2026, 9, 1).AddDays(-index * 31) }],
+            },
+        });
+        var main = await context.StartAsync();
+        main.ShowStats();
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+        var stats = context.Screen<StatsViewModel>();
+        await SceneContext.UntilAsync(() => !stats.IsLoading, "統計の集計");
+        if (period == "途中")
+        {
+            stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.Custom);
+            stats.CustomFrom = new DateTime(2025, 2, 1);
+            stats.CustomTo = new DateTime(2026, 8, 31);
+            await SceneContext.UntilAsync(() => stats.PeriodText == "2025年2月〜2026年8月", "選んだ期間の集計");
+        }
+        else
+        {
+            stats.Range = StatsViewModel.Ranges.Single(option => option.Kind == StatsRangeKind.All);
+        }
+
+        choose(stats);
+        await context.SettleAsync();
+        return new Shot(root);
+    });
 
     /// <summary>主の窓の知らせの帯（ほかの画面で済んだことを知らせる）。検索の画面の上に出す。</summary>
     private static IEnumerable<Scene> CatalogNotices =>

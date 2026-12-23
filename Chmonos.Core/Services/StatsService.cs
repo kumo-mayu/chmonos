@@ -244,6 +244,9 @@ public sealed record StatsSnapshot
     /// <summary>月別。買っていない月も0として残す（間が空いたことも情報のため）。</summary>
     public required IReadOnlyList<StatsPeriod> Months { get; init; }
 
+    /// <summary>四半期別（キーは <see cref="StatsPeriods.QuarterKey"/>）。買った四半期だけを持つ。月の件数を足すと、同じ商品を2つの月に買った分を二重に数えるので別に数える。</summary>
+    public IReadOnlyList<StatsPeriod> Quarters { get; init; } = [];
+
     public required IReadOnlyList<StatsPeriod> Years { get; init; }
 
     /// <summary>日付が分からず、月別に入れられなかった額。購入1件ごとに見る（買った日も入手日もファイルの日付も無い購入の分）。</summary>
@@ -273,6 +276,9 @@ public sealed record StatsSnapshot
 
     /// <summary>買った時より高くなった／安くなった商品。BOOTHに現存するvariationだけを比べる。</summary>
     public IReadOnlyList<StatsPriceChange> PriceChanges { get; init; } = [];
+
+    /// <summary>価格帯に数える商品ごとの支出（0円は除く）。画面で選んだ幅で区切り直すために持つ。</summary>
+    public IReadOnlyList<long> ItemPrices { get; init; } = [];
 
     /// <summary>価格帯ごとの点数。</summary>
     public IReadOnlyList<StatsBucket> PriceBuckets { get; init; } = [];
@@ -450,6 +456,7 @@ public sealed class StatsService : IStatsService
         var withoutAvatar = 0;
 
         var months = new Dictionary<string, (long Spent, int Count)>(StringComparer.Ordinal);
+        var quarters = new Dictionary<string, (long Spent, int Count)>(StringComparer.Ordinal);
         var years = new Dictionary<string, (long Spent, int Count)>(StringComparer.Ordinal);
         var shops = new Dictionary<string, (string Name, long Spent, int Count)>(StringComparer.OrdinalIgnoreCase);
         var categories = new Dictionary<string, List<ItemRecord>>(StringComparer.CurrentCulture);
@@ -480,6 +487,7 @@ public sealed class StatsService : IStatsService
             // （贈った日が空で入手日も無いだけで、自分用の分まで「日付の分からない商品」に数えてしまう）。
             // 件数は商品で数える：同じ月に2回買っても1件
             var monthKeys = new HashSet<string>(StringComparer.Ordinal);
+            var quarterKeys = new HashSet<string>(StringComparer.Ordinal);
             var yearKeys = new HashSet<string>(StringComparer.Ordinal);
             var itemFallback = false;
             var itemUndated = false;
@@ -492,6 +500,8 @@ public sealed class StatsService : IStatsService
                     var month = $"{date.Year:D4}-{date.Month:D2}";
                     var year = $"{date.Year:D4}";
                     Add(months, month, amount, countItem: monthKeys.Add(month));
+                    var quarter = StatsPeriods.QuarterKey(date);
+                    Add(quarters, quarter, amount, countItem: quarterKeys.Add(quarter));
                     Add(years, year, amount, countItem: yearKeys.Add(year));
                 }
                 else
@@ -556,6 +566,9 @@ public sealed class StatsService : IStatsService
             Duplicates = DuplicateFinder.Find(owned),
             ShopCount = shops.Count,
             Months = FillMonths(months),
+            Quarters = quarters.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => new StatsPeriod { Key = pair.Key, Label = StatsPeriods.QuarterLabel(pair.Key), SpentYen = pair.Value.Spent, ItemCount = pair.Value.Count })
+                .ToList(),
             Years = FillYears(years),
             UndatedSpentYen = undatedSpent,
             UndatedCount = undated,

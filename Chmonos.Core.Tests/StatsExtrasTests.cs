@@ -349,4 +349,26 @@ public class StatsExtrasTests
         Assert.Equal(2, snapshot.MonthlyCategories[0].Total);
         Assert.Equal(2, snapshot.MonthlyCategories[0].Counts["3D衣装"]);
     }
+
+    [Fact]
+    public void 価格帯を同じ幅で区切り直すと_いちばん高い商品までの行を出す()
+    {
+        var snapshot = Build(Item("1", 499), Item("2", 500), Item("3", 1700), Item("4", 0));
+
+        var rows = StatsExtras.PriceBucketsBy(snapshot.ItemPrices, 500);
+        Assert.Equal(["¥0〜¥500", "¥500〜¥1,000", "¥1,000〜¥1,500", "¥1,500〜¥2,000"], rows.Select(row => row.Label));
+        Assert.Equal([1, 1, 0, 1], rows.Select(row => row.Count));
+        Assert.Equal([2, 1], StatsExtras.PriceBucketsBy(snapshot.ItemPrices, 1000).Select(row => row.Count));
+        Assert.Empty(StatsExtras.PriceBucketsBy([], 500));
+    }
+
+    [Fact]
+    public void 価格帯を同じ幅で区切っても_1万円からは1行にまとめる()
+    {
+        var rows = StatsExtras.PriceBucketsBy([9999, 10000, 250000], 500);
+        Assert.Equal(21, rows.Count);
+        Assert.Equal("¥9,500〜¥10,000", rows[^2].Label);
+        Assert.Equal("¥10,000〜", rows[^1].Label);
+        Assert.Equal(2, rows[^1].Count);
+    }
 }

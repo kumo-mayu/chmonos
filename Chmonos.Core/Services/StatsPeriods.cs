@@ -11,6 +11,15 @@ public readonly record struct StatsDateRange(DateOnly From, DateOnly To)
     public int MonthSpan => (To.Year - From.Year) * 12 + To.Month - From.Month + 1;
 }
 
+/// <summary>支出の推移の棒1本にまとめる長さ。<see cref="Auto"/> は期間の長さで月か年に決める。</summary>
+public enum StatsChartUnit
+{
+    Auto,
+    Month,
+    Quarter,
+    Year,
+}
+
 /// <summary>購入1件と、その日付（空なら商品の日付で代えた値）。読み込みの時に1回だけ求める。</summary>
 public readonly record struct StatsPurchaseDate(Purchase Purchase, DateOnly? Date);
 
@@ -46,12 +55,51 @@ public sealed record StatsNarrowed
 public static class StatsPeriods
 {
     /// <summary>
-    /// グラフを月で並べる長さの上限。24ヶ月は前から選べた「直近 24 ヶ月」で、狭い窓でも目盛りが重ならないと確かめた本数。
-    /// それより長い期間は年で並べる（ユーザ判断：並べ方は期間の長さで決め、別に選ばせない）
+    /// 「自動」で月に並べる長さの上限。24ヶ月は前から選べた「直近 24 ヶ月」で、狭い窓でも目盛りが重ならないと確かめた本数。
+    /// それより長い期間は年で並べる
     /// </summary>
     public const int MaxMonthlyBars = 24;
 
     public static bool ByMonth(StatsDateRange range) => range.MonthSpan <= MaxMonthlyBars;
+
+    /// <summary>
+    /// 選んだ区切りで並べる棒の上限。20年分の月で、BOOTH の開始（2013年）からの買い物は月のまま収まる。
+    /// 棒は全部を作って横に流すので、入手日の打ち間違い（1年など）で何万本も作らせない
+    /// </summary>
+    public const int MaxBars = 240;
+
+    /// <summary>選んだ区切りを、実際に並べる月・四半期・年に決める。上限を越える時は1つ粗くする</summary>
+    public static StatsChartUnit Resolve(StatsChartUnit chosen, StatsDateRange range) => chosen switch
+    {
+        StatsChartUnit.Auto => ByMonth(range) ? StatsChartUnit.Month : StatsChartUnit.Year,
+        StatsChartUnit.Month when range.MonthSpan > MaxBars => Resolve(StatsChartUnit.Quarter, range),
+        StatsChartUnit.Quarter when range.MonthSpan / 3 > MaxBars => StatsChartUnit.Year,
+        _ => chosen,
+    };
+
+    /// <summary>四半期のキー。その四半期の最初の月で表す（<c>2026-04</c>）ので、並べ替えは月と同じでよい</summary>
+    public static string QuarterKey(DateOnly date) => $"{date.Year:D4}-{QuarterStart(date).Month:D2}";
+
+    /// <summary>四半期の短い表記（<c>4-6</c>）。「2Q」は年度の始まりで指す月が変わるので、月で書く</summary>
+    public static string QuarterLabel(string key)
+    {
+        var month = int.Parse(key[5..], System.Globalization.CultureInfo.InvariantCulture);
+        return $"{month}-{month + 2}";
+    }
+
+    public static DateOnly QuarterStart(DateOnly date) => new(date.Year, ((date.Month - 1) / 3 * 3) + 1, 1);
+
+    /// <summary>期間の端が区切りの途中にあり、端の棒が四半期・年の一部だけの額になるか</summary>
+    public static bool CutsBars(StatsDateRange range, StatsChartUnit unit)
+    {
+        var (first, last) = unit switch
+        {
+            StatsChartUnit.Quarter => (QuarterStart(range.From), MonthEnd(QuarterStart(range.To).AddMonths(2))),
+            StatsChartUnit.Year => (new DateOnly(range.From.Year, 1, 1), new DateOnly(range.To.Year, 12, 31)),
+            _ => (range.From, range.To),
+        };
+        return first != range.From || last != range.To;
+    }
 
     private static DateOnly MonthStart(DateOnly date) => new(date.Year, date.Month, 1);
 
