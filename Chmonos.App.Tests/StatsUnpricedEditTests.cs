@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 統計の「金額の記録が無い商品」：支出の上の帯は期間の数の文だけ。編集の口は「容量・整理」の「未処理」の「金額が未設定」で、
+/// 統計の「金額未設定の商品」：支出の上の帯は期間の数の文だけ。編集の口は「容量・整理」の「未処理」の「金額未設定」で、
 /// 期間に関係なく全部の商品を編集の画面へ積んで開く（2026-12-11 の3タブ化で帯のボタンから移した）。
 /// </summary>
 public sealed class StatsUnpricedEditTests
@@ -27,7 +27,7 @@ public sealed class StatsUnpricedEditTests
     };
 
     [Fact]
-    public Task 未処理の金額が未設定は全期間の商品を編集の画面へ積んで開く() => TestApp.Run(async app =>
+    public Task 未処理の金額未設定は全期間の商品を編集の画面へ積んで開く() => TestApp.Run(async app =>
     {
         var date = new DateOnly(2026, 11, 5);
         await app.AddItemAsync(Item("1000001", new Purchase { VariationId = 1, Price = 500, PurchasedAt = date }));
@@ -38,9 +38,9 @@ public sealed class StatsUnpricedEditTests
         var main = await app.StartAsync();
         var stats = new StatsViewModel(app.Services, main, new DateOnly(2026, 11, 19));
         await UiThread.Until(() => !stats.IsLoading && stats.HasUnpricedNote, "統計の集計");
-        Assert.StartsWith("この期間に、金額の記録が無い商品が 2 件", stats.UnpricedNote);
+        Assert.StartsWith("この期間に、金額未設定の商品が 2 件", stats.UnpricedNote);
 
-        var row = stats.Backlog.Single(r => r.Label == "金額が未設定");
+        var row = stats.Backlog.Single(r => r.Label == "金額未設定");
         Assert.Equal(3, row.Count);
         row.OpenCommand.Execute(null);
         await app.SettleAsync();

@@ -911,8 +911,8 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
     public string UnpricedNote => Period is not { UnpricedItemCount: > 0 } period
         ? string.Empty
         : IsAllTime
-            ? $"金額の記録が無い商品が {period.UnpricedItemCount:N0} 件あります。その分は総額に入っていません。"
-            : $"この期間に、金額の記録が無い商品が {period.UnpricedItemCount:N0} 件あります。その分は期間の支出に入っていません。";
+            ? $"金額未設定の商品が {period.UnpricedItemCount:N0} 件あります。その分は総額に入っていません。"
+            : $"この期間に、金額未設定の商品が {period.UnpricedItemCount:N0} 件あります。その分は期間の支出に入っていません。";
 
     public bool HasUnpricedNote => UnpricedNote.Length > 0;
 
@@ -1902,7 +1902,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         {
             Backlog.Add(new BacklogRowViewModel
             {
-                Label = "金額が未設定",
+                Label = "金額未設定",
                 Count = unpriced.Count,
                 Severity = "Plain",
                 OpenCommand = new RelayCommand(() => _main.ShowEditAsync(unpriced).Forget()),

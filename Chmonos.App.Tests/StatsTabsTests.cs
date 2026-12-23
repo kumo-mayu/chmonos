@@ -83,12 +83,12 @@ public sealed class StatsTabsTests
 
         // 既定の直近12ヶ月：支出・所持の欄は期間の分だけ
         Assert.Equal(["now"], stats.Shops.Select(row => row.Label));
-        // 容量・整理の欄は全部（未処理の金額が未設定は、期間の外の商品も数える）
-        Assert.Equal(1, stats.Backlog.Single(row => row.Label == "金額が未設定").Count);
+        // 容量・整理の欄は全部（未処理の金額未設定は、期間の外の商品も数える）
+        Assert.Equal(1, stats.Backlog.Single(row => row.Label == "金額未設定").Count);
 
         stats.Range = StatsViewModel.Ranges.First(option => option.Kind == StatsRangeKind.LastYear);
         await UiThread.Until(() => stats.Shops.Count == 0, "去年の集計");
-        Assert.Equal(1, stats.Backlog.Single(row => row.Label == "金額が未設定").Count);
+        Assert.Equal(1, stats.Backlog.Single(row => row.Label == "金額未設定").Count);
         stats.OnLeaving();
         await app.SettleAsync();
     });
