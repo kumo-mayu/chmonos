@@ -283,6 +283,7 @@ public sealed class ApiWriteTests : IAsyncLifetime
 public sealed class ApiWriteGateTests : IAsyncLifetime
 {
     private const string Token = "test-token-gate-0123456789";
+    private const string ClientToken = "test-token-gate-client-0123456789";
     private readonly string _root = Path.Combine(Path.GetTempPath(), "chmonos-api-tests", Guid.NewGuid().ToString("N"));
     private WebApplication? _app;
     private HttpClient _client = null!;
@@ -292,6 +293,10 @@ public sealed class ApiWriteGateTests : IAsyncLifetime
         var store = new DataStore(new AppPaths(_root));
         await store.Items.SaveAsync(new ItemRecord { Id = "9600002", Booth = new BoothBlock { Name = "作り物の手袋" } });
         JsonStore.Write(store.Paths.ApiSettingsFile, new ApiSettings { Enabled = true, AllowWrites = true });
+        JsonStore.Write(store.Paths.ApiClientsFile, new ApiClientList
+        {
+            Clients = [new ApiClientRecord { Id = "tool", Name = "作り物の道具", TokenHash = ApiClientBook.HashOf(ClientToken) }],
+        });
         var writes = new ApiWriteHooks((_, _) => Task.FromResult<CommandResult>(new CommandResult.Done()));
         (_app, _, _) = await ApiHost.BuildAsync(new ApiHostOptions(_root, 0, Token, [], Watch: false, Store: store, Writes: writes));
         await _app.StartAsync();
@@ -315,6 +320,32 @@ public sealed class ApiWriteGateTests : IAsyncLifetime
         catch (DirectoryNotFoundException)
         {
         }
+    }
+
+    /// <summary>何も変わらない送り直しも書き込みの門を通るので、つなぎ直しただけのソフトが時間切れまで待たされていた。</summary>
+    [Fact]
+    public async Task 保存先を運んでいる間は_manifestの送り直しも503で断る()
+    {
+        using (await StoreWriteGate.HoldAsync())
+        {
+            using var refused = await SendManifestAsync();
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("5", refused.Headers.GetValues("Retry-After").Single());
+            Assert.Contains("storeBusy", await refused.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+
+        using var accepted = await SendManifestAsync();
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+    }
+
+    private async Task<HttpResponseMessage> SendManifestAsync()
+    {
+        using var message = new HttpRequestMessage(HttpMethod.Put, "/v1/clients/me/manifest")
+        {
+            Content = new StringContent("""{ "manifest": { "manifestVersion": 1, "name": "作り物の道具", "scopes": [] } }""", System.Text.Encoding.UTF8, "application/json"),
+        };
+        message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ClientToken);
+        return await _client.SendAsync(message).WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
