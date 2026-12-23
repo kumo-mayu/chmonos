@@ -301,7 +301,7 @@
                     3つのタブ。選んでいないタブは隠すだけで、中の一覧は見えるまで並べない（WPF は隠した物を配置しない）。
                     「支出・所持」は期間で変わる欄（見出しに期間の札）と全部を数える欄が混ざる。「容量・整理」は全部を数える欄だけ。「タグ・属性」はユーザータグだけ期間で変わる
                 -->
-                <Grid>
+                <Grid SizeChanged="OnPanelsSizeChanged">
                     <StackPanel Visibility="{Binding ShowsSpending, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <!-- 見出しのタイル -->
                         <UniformGrid Columns="{Binding TileColumns}">
@@ -537,8 +537,12 @@
                             </Expander>
                         </Border>
 
-                        <!-- アバター別 / ショップ別 -->
-                        <Grid Margin="0,16,0,0">
+                        <!-- アバター別 / ショップ別。狭い時は縦に積む（StatsView.xaml.cs の ApplyPairLayout） -->
+                        <Grid x:Name="AvatarShopPair" Margin="0,16,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -599,7 +603,7 @@
                                             </StackPanel>
 
                                             <!-- 紐付けが無いうちは0の棒を並べても読めないので、次にやることだけ出す -->
-                                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Caption}" MaxWidth="360"
+                                            <TextBlock TextWrapping="Wrap" Style="{StaticResource Caption}" MaxWidth="360" Margin="0,14"
                                                        HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
                                                        Text="{Binding AvatarsEmptyText}"
                                                        Visibility="{Binding HasAvatars, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
@@ -661,8 +665,12 @@
                             </Border>
                         </Grid>
 
-                        <!-- カテゴリ / 価格帯 -->
-                        <Grid Margin="0,16,0,0">
+                        <!-- カテゴリ / 価格帯。狭い時は縦に積む（StatsView.xaml.cs の ApplyPairLayout） -->
+                        <Grid x:Name="CategoryPricePair" Margin="0,16,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />

@@ -45,6 +45,44 @@ public partial class StatsView : UserControl
     }
 
     /// <summary>
+    /// 2つの欄を横に並べる最小の幅。横棒の行は名前（132）と額・件数（約130）と余白で300ほど使うので、
+    /// これより狭いと1列の棒が120を割り、長さの違いが読めない
+    /// </summary>
+    internal const double PairMinWidth = 880;
+
+    private bool _stackedPairs;
+
+    private void OnPanelsSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged)
+        {
+            ApplyPairLayout(e.NewSize.Width < PairMinWidth);
+        }
+    }
+
+    /// <summary>2つ並びの欄（アバターとショップ・カテゴリと価格帯）を、狭い時は縦に積む。</summary>
+    private void ApplyPairLayout(bool stacked)
+    {
+        if (stacked == _stackedPairs)
+        {
+            return;
+        }
+
+        _stackedPairs = stacked;
+        foreach (var pair in new[] { AvatarShopPair, CategoryPricePair })
+        {
+            var first = (FrameworkElement)pair.Children[0];
+            var second = (FrameworkElement)pair.Children[1];
+            Grid.SetColumnSpan(first, stacked ? 2 : 1);
+            Grid.SetColumnSpan(second, stacked ? 2 : 1);
+            Grid.SetColumn(second, stacked ? 0 : 1);
+            Grid.SetRow(second, stacked ? 1 : 0);
+            first.Margin = new Thickness(0, 0, stacked ? 0 : 8, 0);
+            second.Margin = stacked ? new Thickness(0, 16, 0, 0) : new Thickness(8, 0, 0, 0);
+        }
+    }
+
+    /// <summary>
     /// 棒の並びの幅を、見えている幅と最小の幅の広い方に決める。
     /// 横に流せる入れ物は中身を幅の制限なしで測るので、任せると棒の幅が金額の字の長さで決まり、入り切る本数でも流れてしまう
     /// </summary>
