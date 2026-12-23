@@ -968,7 +968,7 @@
                                                             <CheckBox IsChecked="{Binding IsPurchased, Mode=TwoWay}" VerticalAlignment="Center"
                                                                       AutomationProperties.AutomationId="EditVariationPurchased"
                                                                       AutomationProperties.Name="{Binding Name, StringFormat={}{0}を買った}" />
-                                                            <TextBlock Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center"
+                                                            <TextBlock Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center" Margin="6,0,0,0"
                                                                        TextTrimming="CharacterEllipsis" MaxWidth="300" ToolTip="{Binding Name}" />
                                                             <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}"
                                                                     BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="6,0,0,0"
