@@ -115,7 +115,7 @@ internal static partial class Scenes
         }),
 
         // 縦横と数値／グラフは見出しの「…」の中（ユーザ判断）。メニューは画面に出さず、項目の印と押せるかだけ確かめる
-        new Scene("attribute-manage-pie-cards", "属性の管理：値をグラフで出したカード。見出しの「…」の中の縦横は押せず、グラフに印", async context =>
+        new Scene("attribute-manage-pie-cards", "属性の管理：値をグラフで出したカード。見出しの「表示」の中に縦横は出ず、グラフに印", async context =>
         {
             var root = await OpenAttributeManageAsync(context, cards: true, PieValue);
             context.Screen<AttributeManageViewModel>().ValuesAsPie = true;

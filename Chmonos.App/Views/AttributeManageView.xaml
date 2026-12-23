@@ -393,15 +393,13 @@
                                         <ContextMenu Opened="OnItemsMenuOpened">
                                             <MenuItem Header="縦に並べる" AutomationProperties.AutomationId="AttributeItemsFlowVertical"
                                                       IsChecked="{Binding ItemsFlowVertical, Mode=OneWay}" Command="{Binding FlowVerticalCommand}"
-                                                      IsEnabled="{Binding IsListMode}"
-                                                      controls:MenuTips.Enabled="上から下へ並べ、下まで来たら次の列へ。"
-                                                      controls:MenuTips.Disabled="カードは横に並びます。リストにすると選べます。" />
+                                                      Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                      controls:MenuTips.Enabled="上から下へ並べ、下まで来たら次の列へ。" />
                                             <MenuItem Header="横に並べる" AutomationProperties.AutomationId="AttributeItemsFlowHorizontal"
                                                       IsChecked="{Binding ItemsFlowHorizontal, Mode=OneWay}" Command="{Binding FlowHorizontalCommand}"
-                                                      IsEnabled="{Binding IsListMode}"
-                                                      controls:MenuTips.Enabled="左から右へ並べ、端まで来たら次の段へ。"
-                                                      controls:MenuTips.Disabled="カードは横に並びます。リストにすると選べます。" />
-                                            <Separator />
+                                                      Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                                                      controls:MenuTips.Enabled="左から右へ並べ、端まで来たら次の段へ。" />
+                                            <Separator Visibility="{Binding IsListMode, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                                             <MenuItem Header="値を数値で表示" AutomationProperties.AutomationId="AttributeValuesAsText"
                                                       IsChecked="{Binding ValuesAsText, Mode=OneWay}" Command="{Binding ValuesAsTextCommand}"
                                                       controls:MenuTips.Enabled="値を「85 %」のように数字で表示します。" />

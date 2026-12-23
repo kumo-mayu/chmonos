@@ -123,7 +123,7 @@ flowchart LR
 | カード・リスト | 商品の札 | クリック | 商品の並べ方（検索と同じ切り替えの部品） | 評価が無いと押せない | ItemViewMode.Cards／List `AttributeManageView.xaml:370` |
 | 高い順・低い順 | 商品の札 | クリック | 値の向き | 同上 | — `AttributeManageView.xaml:354-357` |
 | 「表示 ▾」 | 商品の札の見出しの行 | クリック・↓ | 並び方と値の見せ方のメニュー（次の2行）。今の値に印 | 同上 | AttributeItemsMenu |
-| 「…」→ 縦に並べる・横に並べる | 「…」のメニュー | クリック | 並ぶ向き。カードの間は押せず、吹き出し「カードは横に並びます。リストにすると選べます。」 | 同上 | AttributeItemsFlowVertical・Horizontal |
+| 「…」→ 縦に並べる・横に並べる | 「…」のメニュー | クリック | 並ぶ向き。カードの間は出ない | 同上 | AttributeItemsFlowVertical・Horizontal |
 | 「…」→ 値を数値で表示・値をグラフで表示 | 「…」のメニュー | クリック | 値を字か小さな円グラフで出す（カード・リストの両方） | 同上 | AttributeValuesAsText・AttributeValuesAsPie |
 | この属性を持つ商品の中を探す（右端の「?」） | 商品の札 | 打つ・クリック | 商品を絞る。「?」で書き方の早見表 | 同上 | — `AttributeManageView.xaml:378` |
 | 商品の行（リスト） | 商品の札の中 | クリック・乗せる | 商品ページを右の欄に重ねる／大きめの絵 | 開いた時 | `ManageItemOpen` `ManageResources.xaml:250` |
