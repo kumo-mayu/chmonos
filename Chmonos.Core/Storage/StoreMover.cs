@@ -126,6 +126,9 @@ public static class StoreMover
             return Refused(InUseRefusal);
         }
 
+        // 既定の場所には、今の保存先を指す location.json も在る。ライブラリの一部として退けると、途中で止めた・失敗した時に
+        // 今の保存先を指す記録が無くなり、次の起動が空の既定の場所で始まる。書き換えるのは commit だけ
+        var holdsLocation = FolderIdentity.IsSame(destination, StoreLocation.DefaultRoot);
         var parked = Path.Combine(destination, $"_置き換え前-{DateTime.Now:yyyyMMdd-HHmmss}");
         var moved = new List<(string From, string To)>();
 
@@ -135,7 +138,8 @@ public static class StoreMover
 
             foreach (var entry in Directory.EnumerateFileSystemEntries(destination).ToList())
             {
-                if (string.Equals(entry, parked, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(entry, parked, StringComparison.OrdinalIgnoreCase)
+                    || (holdsLocation && string.Equals(Path.GetFileName(entry), Path.GetFileName(StoreLocation.LocationFile), StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }
@@ -321,11 +325,11 @@ public static class StoreMover
         // 前は在るかと大きさだけで、運んでいる間にほかの書き手が同じ大きさで書き換えた入力を見逃し、その後で元を消していた。
         // 重さは docs/spec/architecture.md「保存先の引越し」に測った数を置く
         string? mismatch;
+        var copies = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
         try
         {
             mismatch = Verify(source, destination, snapshots, copies, cancellationToken);
         }
-        var copies = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             if (exception is not OperationCanceledException)
@@ -521,12 +525,12 @@ public static class StoreMover
     /// 全部揃っていれば null、足りない・違えばその名前を返す。
     /// 運んだ後に元へ増えた物（列挙の後に書かれた物）は運ぶ先に無いので、ここで落ちる。
     /// </summary>
+    /// <param name="copies">確かめた時の写しの姿を、元のパスで入れる（元を消す直前に、写しがまだ在るかを見る）。</param>
     private static string? Verify(
         string source, string destination, IReadOnlyDictionary<string, FileStamp> snapshots,
         Dictionary<string, FileStamp> copies, CancellationToken cancellationToken)
     {
         foreach (var file in Enumerate(source))
-    /// <param name="copies">確かめた時の写しの姿を、元のパスで入れる（元を消す直前に、写しがまだ在るかを見る）。</param>
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -548,13 +552,13 @@ public static class StoreMover
                 return relative + "（運んでいる間に書き換えられました）";
             }
 
+            // 比べる前に控える。比べた後に控えると、間に書き換えられた写しを「確かめた物」と見てしまう
+            copies[file] = FileStamp.Of(target);
+
             // 中身まで比べるのは画像の外（人が入れた記録・設定・改変など）。画像は大きさで見る。
             // 書いたばかりのファイルを初めて読むのは遅く（おそらくウイルス対策の検査）、22,021ファイル・692MB の作り物で
             // 全部を比べると 103秒、写すのは 15秒だった。画像は BOOTH から取り直せ、数で9割を占める。
             // ほかの書き手が書いた入力は、中身を読まずに上の姿の比べで拾う
-            // 比べる前に控える。比べた後に控えると、間に書き換えられた写しを「確かめた物」と見てしまう
-            copies[file] = FileStamp.Of(target);
-
             if (IsImage(relative)
                     ? new FileInfo(target).Length != new FileInfo(file).Length
                     : !SameContent(file, target))
@@ -605,12 +609,12 @@ public static class StoreMover
     /// <summary>
     /// 元を消す。運んだファイルだけを消し、空になったフォルダも畳む。
     /// **運んだ時から変わった物は消さない**（ほかの書き手が突き合わせの後に書いた入力。消すとどこにも残らない）。
+    /// **写しが無い・確かめた時から変わった物も消さない**（書き込みの門は同期のアプリを止めない。元まで消すと、どこにも残らない）。
+    /// 場所を書き換えた後に呼ぶので、**投げない**（投げると門が開き、古い保存先への書き込みが再開する）。
     /// <c>app.lock</c> は実行中のこのプロセスが握っているので運ばず、消さない（プロセスが閉じると OS が消す）。
     /// 返すのは、消しきれたかと、ファイルが残ったか（残ったかを確かめられなかった時も、残ったとみなす）。
     /// </summary>
     private static (bool Removed, bool FilesLeft) TryRemoveSource(
-    /// **写しが無い・確かめた時から変わった物も消さない**（書き込みの門は同期のアプリを止めない。元まで消すと、どこにも残らない）。
-    /// 場所を書き換えた後に呼ぶので、**投げない**（投げると門が開き、古い保存先への書き込みが再開する）。
         string source, string destination, IReadOnlyList<string> files,
         IReadOnlyDictionary<string, FileStamp> snapshots, IReadOnlyDictionary<string, FileStamp> copies)
     {

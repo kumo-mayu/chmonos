@@ -137,7 +137,12 @@ public static class StoreLocation
                 DefaultRoot.TrimEnd(System.IO.Path.DirectorySeparatorChar),
                 StringComparison.OrdinalIgnoreCase))
         {
-            Clear();
+            // Clear と違い、消せなければ投げる。古い場所を指したまま引越しが元を消すと、次の起動が無くなった場所を開こうとする
+            if (File.Exists(LocationFile))
+            {
+                File.Delete(LocationFile);
+            }
+
             return;
         }
 

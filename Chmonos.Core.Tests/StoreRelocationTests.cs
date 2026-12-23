@@ -166,6 +166,75 @@ public sealed class StoreRelocationTests : IDisposable
     }
 
     /// <summary>
+    /// 既定の場所を今のデータで置き換える時、今の保存先を指す location.json も既定の場所に在る。
+    /// ライブラリと一緒に退けると、途中で止めた後の起動が空の既定の場所で始まる
+    /// </summary>
+    [Fact]
+    public void 既定の場所の置き換えを途中で止めても_location_jsonは今の保存先を指したまま()
+    {
+        MakeStore(OldRoot);
+        MakeStore(DefaultHome);
+        StoreLocation.Save(OldRoot);
+        using var cancel = new CancellationTokenSource();
+        string? during = null;
+
+        var moved = StoreMover.Replace(OldRoot, DefaultHome, new Stop(() =>
+        {
+            // 写している途中でプロセスごと落ちた時に、次の起動が読む物
+            during ??= ReadLocation();
+            cancel.Cancel();
+        }), cancel.Token, () => StoreLocation.Save(DefaultHome));
+
+        Assert.False(moved.Succeeded);
+        Assert.Equal(OldRoot, during);
+        Assert.Equal(new StoreRoot(OldRoot, StoreRootSource.Configured), StoreLocation.Resolve());
+        Assert.True(File.Exists(Path.Combine(new AppPaths(OldRoot).ItemsDir, "12345.json")));
+    }
+
+    private sealed class Stop(Action stop) : IProgress<StoreMoveProgress>
+    {
+        public void Report(StoreMoveProgress value) => stop();
+    }
+
+    [Fact]
+    public async Task 既定の場所を置き換えると_既定の場所が開き_退けた中にlocation_jsonは入らない()
+    {
+        MakeStore(OldRoot);
+        MakeStore(DefaultHome);
+        StoreLocation.Save(OldRoot);
+
+        var result = await new CommandHandler(null!, null!)
+            .ExecuteAsync(new UiCommand.MoveStore(OldRoot, DefaultHome, Replace: true));
+
+        var moved = Assert.IsType<CommandResult.StoreMoved>(result).Result;
+        Assert.True(moved.Succeeded, moved.Error);
+        Assert.Equal(new StoreRoot(DefaultHome, StoreRootSource.Default), StoreLocation.Resolve());
+        Assert.True(File.Exists(Path.Combine(moved.ParkedAt!, "settings.json")));
+        Assert.False(File.Exists(Path.Combine(moved.ParkedAt!, "location.json")));
+    }
+
+    /// <summary>location.json を消せないまま元を消すと、次の起動が無くなった場所を開こうとする。</summary>
+    [Fact]
+    public async Task 既定の場所への置き換えでlocation_jsonを消せなければ_元を消さずに失敗にする()
+    {
+        MakeStore(OldRoot);
+        MakeStore(DefaultHome);
+        StoreLocation.Save(OldRoot);
+
+        CommandResult result;
+        using (new FileStream(StoreLocation.LocationFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            result = await new CommandHandler(null!, null!)
+                .ExecuteAsync(new UiCommand.MoveStore(OldRoot, DefaultHome, Replace: true));
+        }
+
+        Assert.False(Assert.IsType<CommandResult.StoreMoved>(result).Result.Succeeded);
+        Assert.Equal(new StoreRoot(OldRoot, StoreRootSource.Configured), StoreLocation.Resolve());
+        Assert.True(File.Exists(Path.Combine(new AppPaths(OldRoot).ItemsDir, "12345.json")));
+        Assert.False(StoreWriteGate.IsClosedForRestart);
+    }
+
+    /// <summary>
     /// **書き換えられなければ、元を消さずに元のまま続ける**（2026-10-06）。
     /// 前は元を消してから画面が書き換えていたので、書けないとデータは新しい場所にあるのに、開き直すと空の古い場所が開いた。
     /// 読み取り専用にした location.json で書けない場面を作る
