@@ -481,6 +481,35 @@ public sealed class BackupArchiveTests : IDisposable
         Assert.False(committed);
     }
 
+    /// <summary>最後のファイルを書いている間に押された中止でも、前の zip を置き換えない。</summary>
+    [Fact]
+    public void 最後のファイルの後に中止されたら_前の書き出しを残す()
+    {
+        var zip = Path.Combine(_dir, "backup.zip");
+        BackupArchive.Export(Store, zip, includeImages: true);
+        var before = File.ReadAllBytes(zip);
+        var total = 0;
+        BackupArchive.Export(Store, Path.Combine(_dir, "count.zip"), includeImages: true, new SyncProgress<BackupProgress>(_ => total++));
+        using var cancel = new CancellationTokenSource();
+        var seen = 0;
+
+        Assert.ThrowsAny<OperationCanceledException>(() => BackupArchive.Export(
+            Store,
+            zip,
+            includeImages: true,
+            new SyncProgress<BackupProgress>(_ =>
+            {
+                if (++seen == total)
+                {
+                    cancel.Cancel();
+                }
+            }),
+            cancel.Token));
+
+        Assert.Equal(before, File.ReadAllBytes(zip));
+        Assert.Empty(Directory.EnumerateFiles(_dir, "*.tmp"));
+    }
+
     /// <summary>
     /// 書き出しの一時ファイルと同じ名前の物が既にあれば、上書きも削除もしない（外部の点検 2026-10-07）。
     /// 前は上書きして作り、失敗したら消していた

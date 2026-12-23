@@ -187,6 +187,9 @@ public static class BackupArchive
         try
         {
             WriteArchive();
+
+            // 最後のファイルを書いている間に押された中止。置き換えた後では前の zip を戻せない
+            cancellationToken.ThrowIfCancellationRequested();
         }
         catch
         {
