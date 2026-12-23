@@ -44,6 +44,12 @@ public sealed partial class ResolveViewModel
         }
     }
 
+    /// <summary>
+    /// ファイル情報の欄が、どのファイルの話か。チェックした物が対象の間は、上の帯が「選択した n 件」でも下の欄は一覧で選んでいる1件のまま
+    /// （チェックしていない行を選んでいることもある）。言わないと、全部の情報か先頭の1件かが分からない
+    /// </summary>
+    public string FileInfoSubject => HasChecked && Selected is { } row ? $"「{row.FileName}」の情報です。" : string.Empty;
+
     public string TargetBefore => TargetParts.Before;
 
     public string TargetName => TargetParts.Name;
@@ -204,7 +210,7 @@ public sealed partial class ResolveViewModel
     {
         foreach (var name in new[]
         {
-            nameof(TargetText), nameof(TargetBefore), nameof(TargetName), nameof(TargetAfter), nameof(TargetToolTip), nameof(HasUnitChoice), nameof(UnitChoiceText), nameof(IsUnitTarget),
+            nameof(TargetText), nameof(FileInfoSubject), nameof(TargetBefore), nameof(TargetName), nameof(TargetAfter), nameof(TargetToolTip), nameof(HasUnitChoice), nameof(UnitChoiceText), nameof(IsUnitTarget),
             nameof(HasOriginZipChoice), nameof(IsOriginZipUnlisted), nameof(IsCheckedTarget), nameof(IsSingleRowTarget), nameof(IsTargetBlocked),
             nameof(BandNoticeText), nameof(IsBandNoticeWarning), nameof(AssignOutcomeText), nameof(CandidateRegisterText),
         })

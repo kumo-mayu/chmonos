@@ -961,7 +961,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
 
         AddRegistryCandidates();
 
-        // 前に探した物なら、その結果と「候補を N 件見つけました」を戻す。探し直しはしない（BOOTHへの問い合わせを増やさない）
+        // 前に探した物なら、その結果と「検索で N 件見つけました」を戻す。探し直しはしない（BOOTHへの問い合わせを増やさない）
         ShowRememberedSearch();
 
         OnPropertyChanged(nameof(HasSelection));

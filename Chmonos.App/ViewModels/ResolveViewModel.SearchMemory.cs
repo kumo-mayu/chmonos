@@ -171,7 +171,7 @@ public sealed partial class ResolveViewModel
         ShowSearchResult(new CommandResult.CandidatesProposed(cached.Candidates));
         StatusText = cached.Candidates.Count == 0
             ? string.Empty
-            : $"{cached.SearchedAt.ToLocalTime():M月d日}に検索した候補を {cached.Candidates.Count} 件表示しています。";
+            : $"{cached.SearchedAt.ToLocalTime():M月d日}に検索した候補を表示しています。";
         OnPropertyChanged(nameof(HasCachedSearch));
         OnPropertyChanged(nameof(ProposeButtonText));
         OnPropertyChanged(nameof(CandidatesEmptyText));
@@ -229,10 +229,11 @@ public sealed partial class ResolveViewModel
 
         HasSearched = true;
         BoothUnreachable = proposed.BoothUnreachable;
+        // 候補の欄の件数は、検索のほかの手掛かり（取り込んだ時に読み取ったIDなど）も数える。「検索で」と断って食い違って見えないようにする。
         // 0件のときは候補の欄の「候補がありません…」が同じことを言うので、状態の1行には出さない（ユーザ指示）
         StatusText = proposed.Candidates.Count == 0
             ? string.Empty
-            : $"候補を {proposed.Candidates.Count} 件見つけました。";
+            : $"検索で {proposed.Candidates.Count} 件見つけました。";
 
         // 再検索で控えが置き換わった・控えの無い対象を引いた。ボタンの名前と空の文を今の控えに合わせる
         OnPropertyChanged(nameof(HasCachedSearch));

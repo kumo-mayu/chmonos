@@ -49,7 +49,7 @@ public class ResolvePrefetchTests
         Assert.True(resolve.HasSearched);
         Assert.Equal("100", Assert.Single(resolve.Candidates, row => row.ItemId == "100").ItemId);
         Assert.Equal("再検索", resolve.ProposeButtonText);
-        Assert.Equal("11月1日に検索した候補を 1 件表示しています。", resolve.StatusText);
+        Assert.Equal("11月1日に検索した候補を表示しています。", resolve.StatusText);
         Assert.Equal("BOOTHで検索し直し、候補を新しい結果に置き換えます。", resolve.ProposeHint);
     });
 

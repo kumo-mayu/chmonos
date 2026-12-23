@@ -190,7 +190,11 @@ public class ResolveTargetTests
         Assert.False(resolve.HasUnitChoice);
         Assert.False(resolve.IsSingleRowTarget);
 
+        // ファイル情報の欄は選んでいる1件のまま。どのファイルの話かを言う
+        Assert.Equal("「costume.psd」の情報です。", resolve.FileInfoSubject);
+
         resolve.ClearChecksCommand.Execute(null);
+        Assert.Equal(string.Empty, resolve.FileInfoSubject);
         Assert.False(resolve.IsCheckedTarget);
         Assert.Equal("元zip「costume_set.zip」の中身 3 件", resolve.TargetText);
     });
