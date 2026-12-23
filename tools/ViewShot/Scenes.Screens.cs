@@ -527,6 +527,9 @@ internal static partial class Scenes
             Width = 1600,
         },
 
+        // 入る先は、幅があれば名前と同じ行・無ければ下の行。長さの違う3つを、幅を変えて見る
+        new Scene("item-files-destinations", "商品ページの手元のファイル：unitypackage の入る先（短い・長い・3か所）", DestinationsAsync) { Width = 1600 },
+
         // 設定の「ファイルの表示順」。記録の順は v10・v2・v1.9・Readme・外した物
         new Scene("item-files-by-version", "商品ページの手元のファイル：表示順を「バージョンを考えた名前順」にした形（外した物は後ろ）", async context =>
         {
@@ -658,6 +661,43 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ItemView>(root), FocusMargin = 0 };
         }),
     ];
+
+    /// <summary>入る先は unitypackage の中身から読むので、作り物の行には読み終えた後の形を直に入れる。</summary>
+    private static async Task<Shot> DestinationsAsync(SceneContext context)
+    {
+        var item = await context.Fake.ItemAsync("9900111", "作り物の衣装（入る先つき）", record => record with
+        {
+            Booth = record.Booth! with { Variations = [new BoothVariation { Id = 1, Name = "無料版", Price = 0 }, new BoothVariation { Id = 2, Name = "支援版", Price = 500 }] },
+            Local = record.Local with
+            {
+                Purchases = [new Purchase { VariationId = 1, NameSnapshot = "無料版", Price = 0 }],
+                LocalFiles = [.. new[] { "coat", "hair_long_name_sample_v1.2.0", "full_set" }.Select(name => Fake.FileRecord(Fake.Zip($@"ライブラリ\{name}.zip", $"{name}.unitypackage")))],
+            },
+        });
+
+        var main = await context.StartAsync();
+        main.ShowItem(item);
+
+        var root = context.MainWindow();
+        await context.PresentAsync(root);
+        await context.SettleAsync();
+
+        string[] texts =
+        [
+            "Assets/Coat に入ります",
+            "Assets/SampleShop/LongProductName に入ります",
+            "Assets/SampleShop/FullSet・Assets/SampleTools・Packages/com.example.sample ほか 2 か所に入ります",
+        ];
+        var panel = Look.View<ItemFilesPanel>(root);
+        var rows = ((ItemViewModel)panel!.DataContext).LocalFiles.SelectMany(file => file.UnityPackageRows).ToList();
+        for (var index = 0; index < rows.Count; index++)
+        {
+            rows[index].DestinationText = texts[index % texts.Length];
+        }
+
+        await context.SettleAsync();
+        return new Shot(root) { Focus = () => panel };
+    }
 
     private static Scene DroppedRegisteringBand(string name, string title, int done, int total)
         => new(name, title, async context =>

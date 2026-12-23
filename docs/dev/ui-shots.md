@@ -99,6 +99,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 推した通りにまとめて決める窓（商品ごとの見出しとチェック） | `catalog-dialog-confirm-conversions` |
 | 検索の条件「プロファイル」（変換元・変換先の2欄・着せるプロファイルが無いと言う1行・チェック4つ） | `search-profile` |
 | 手元のファイルの状態（在る・壊れた・見つからない・外したドライブ・2箇所） | `item-files-states` |
+| 商品ページのファイルの行に、Unity のどこに入るかが付いた形（幅で同じ行か下の行か） | `item-files-destinations` |
 | 手元のファイルが多い商品（ファイル30個・Unityへ送れるもの40個。見えている分から作る直しの確かめ） | `item-files-many` |
 | 長い説明（開いた・畳んだ・流した・最後・縦長） | `item-page-long`・`item-page-long-*` |
 | 読み込み中（最初の1コマ） | `item-page-long-first-frame` |
@@ -117,6 +118,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 |---|---|
 | 札（小分類・バリエーション） | `edit-chips`（900） |
 | 購入の日付の欄 | `edit-purchase-dates` |
+| 新しい改変の窓 | `modification-new-dialog` |
 | 長い説明の欄 | `edit-description` |
 | 編集する物が無い（空） | `catalog-edit-empty` |
 | 未編集の商品3件で開いた所（上の並び・右の欄） | `catalog-edit-start` |

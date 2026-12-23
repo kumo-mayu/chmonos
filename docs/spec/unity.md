@@ -103,7 +103,7 @@
 
 ## どこに入るか
 
-- unitypackage は tar.gz で、`<guid>/pathname` に Unity 上のパスがある。**最初の2段にまとめて**「Assets/Piyo_crafts に入ります」と行に出す（3か所まで、残りは数）。**Packages/ も出す**（Assets だけ見ると取り違える）。
+- unitypackage は tar.gz で、`<guid>/pathname` に Unity 上のパスがある。**最初の2段にまとめて**「Assets/Piyo_crafts に入ります」と行に出す（3か所まで、残りは数）。幅があれば unitypackage の名前と同じ行、無ければ下の行（ユーザ判断 2026-12-23）。**Packages/ も出す**（Assets だけ見ると取り違える）。
 - pathname は**長さの上限を置いて読む**（`UnityPackagePathname`。2026-10-06・外部の点検）。項目が 4,096バイトを超える物は読まず、1行目が 1,024字を超える物は扱わない（前は1行丸ごと読み、改行の無い巨大な pathname でその大きさの文字列を作っていた）。手元の購入物 16個・674件の最長は122バイト・99字、Windows のふつうのパスの上限は260字。
 - **取り込みの裏で1度だけ読んで残す**（中身は zip のハッシュが同じなら変わらない）：
   - item の手元のファイルには `unityPackages: [{ entry, roots }]` だけ。全部のパスは `unitypackages/<ハッシュ>.json`（1つで千本を超える物があり、検索のメモリと読める形を損なうため）。
