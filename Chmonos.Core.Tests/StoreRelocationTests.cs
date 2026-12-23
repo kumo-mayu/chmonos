@@ -320,6 +320,61 @@ public sealed class StoreRelocationTests : IDisposable
         Assert.False(StoreWriteGate.IsHeld);
     }
 
+    /// <summary>
+    /// 既定の場所から引っ越すと、そこに location.json が書かれる。残ったファイルに数えると、全部運べたのに「残っています」と言い、
+    /// 空でないと見ると、既定の場所へ戻せない
+    /// </summary>
+    [Fact]
+    public async Task 既定の場所から引っ越すと全部運べたと言い_そのまま既定の場所へ戻せる()
+    {
+        MakeStore(DefaultHome);
+        var away = Path.Combine(_directory, "new", "Chmonos");
+
+        var there = Assert.IsType<CommandResult.StoreMoved>(await new CommandHandler(null!, null!)
+            .ExecuteAsync(new UiCommand.MoveStore(DefaultHome, away, Replace: false))).Result;
+
+        Assert.True(there.Succeeded, there.Error);
+        Assert.True(there.SourceRemoved);
+        Assert.Equal(away, ReadLocation());
+        Assert.True(StoreLocation.IsEmpty(DefaultHome));
+
+        // 開き直した後の、戻す引越し
+        StoreWriteGate.ReopenAfterRestartForTests();
+        var back = Assert.IsType<CommandResult.StoreMoved>(await new CommandHandler(null!, null!)
+            .ExecuteAsync(new UiCommand.MoveStore(away, DefaultHome, Replace: false))).Result;
+
+        Assert.True(back.Succeeded, back.Error);
+        Assert.True(back.SourceRemoved);
+        Assert.Equal(new StoreRoot(DefaultHome, StoreRootSource.Default), StoreLocation.Resolve());
+        Assert.True(File.Exists(Path.Combine(new AppPaths(DefaultHome).ItemsDir, "12345.json")));
+    }
+
+    [Fact]
+    public async Task location_jsonだけが在る既定の場所へ_バックアップから戻せる()
+    {
+        var zip = MakeBackup();
+        StoreLocation.Save(OldRoot);
+
+        Assert.IsType<CommandResult.BackupRestored>(await new CommandHandler(null!, null!)
+            .ExecuteAsync(new UiCommand.RestoreBackup(zip, DefaultHome)));
+
+        Assert.Equal(new StoreRoot(DefaultHome, StoreRootSource.Default), StoreLocation.Resolve());
+    }
+
+    [Fact]
+    public void 既定の場所でも_ほかの物が在れば空とは見ず_ほかの場所のlocation_jsonは数える()
+    {
+        StoreLocation.Save(OldRoot);
+        Assert.True(StoreLocation.IsEmpty(DefaultHome));
+        File.WriteAllText(Path.Combine(DefaultHome, "使う人の物.txt"), "x");
+        Assert.False(StoreLocation.IsEmpty(DefaultHome));
+
+        var other = Path.Combine(_directory, "other");
+        Directory.CreateDirectory(other);
+        File.WriteAllText(Path.Combine(other, "location.json"), "{}");
+        Assert.False(StoreLocation.IsEmpty(other));
+    }
+
     private string DestinationFor(string where)
     {
         if (where == "same")

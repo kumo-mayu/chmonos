@@ -244,7 +244,19 @@ public static class StoreLocation
                 : System.IO.Path.Combine(trimmed, FolderName);
     }
 
-    /// <summary>そのフォルダが空か（引越しの提案を出すかの判断に使う）。</summary>
+    /// <summary>
+    /// そのフォルダが空か（引越しの提案を出すかの判断に使う）。
+    /// 既定の場所の <c>location.json</c> は数えない。数えると、既定の場所から引っ越した後、そこへ二度と戻せない
+    /// </summary>
     public static bool IsEmpty(string root)
-        => !Directory.Exists(root) || !Directory.EnumerateFileSystemEntries(root).Any();
+        => !Directory.Exists(root) || !Directory.EnumerateFileSystemEntries(root).Any(entry => !IsLocationFile(entry));
+
+    /// <summary>
+    /// 既定の場所に置く、今の保存先を指すファイルか。その場所のライブラリの一部ではない。
+    /// 名前だけでは決めない（ほかの場所に在る同じ名前の物は、使う人の物かもしれない）
+    /// </summary>
+    internal static bool IsLocationFile(string path)
+        => string.Equals(System.IO.Path.GetFileName(path), System.IO.Path.GetFileName(LocationFile), StringComparison.OrdinalIgnoreCase)
+            && System.IO.Path.GetDirectoryName(path) is { } folder
+            && FolderIdentity.IsSame(folder, DefaultRoot);
 }

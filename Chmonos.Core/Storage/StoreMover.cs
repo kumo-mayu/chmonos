@@ -128,7 +128,6 @@ public static class StoreMover
 
         // 既定の場所には、今の保存先を指す location.json も在る。ライブラリの一部として退けると、途中で止めた・失敗した時に
         // 今の保存先を指す記録が無くなり、次の起動が空の既定の場所で始まる。書き換えるのは commit だけ
-        var holdsLocation = FolderIdentity.IsSame(destination, StoreLocation.DefaultRoot);
         var parked = Path.Combine(destination, $"_置き換え前-{DateTime.Now:yyyyMMdd-HHmmss}");
         var moved = new List<(string From, string To)>();
 
@@ -139,7 +138,7 @@ public static class StoreMover
             foreach (var entry in Directory.EnumerateFileSystemEntries(destination).ToList())
             {
                 if (string.Equals(entry, parked, StringComparison.OrdinalIgnoreCase)
-                    || (holdsLocation && string.Equals(Path.GetFileName(entry), Path.GetFileName(StoreLocation.LocationFile), StringComparison.OrdinalIgnoreCase)))
+                    || StoreLocation.IsLocationFile(entry))
                 {
                     continue;
                 }
@@ -676,10 +675,11 @@ public static class StoreMover
         }
 
         // 突き合わせの後で元へ書き足された物は、運んだ一覧に無いので消さずに残る。残っていれば「全部移した」とは言わない
-        //運ばない決まりの物（app.lock・写しかけの印）は数えない
+        //運ばない決まりの物（app.lock・写しかけの印）と、場所を書き換えた時に既定の場所へ書いた location.json は数えない
         try
         {
-            if (StoreTree.Files(source).Any(file => !Skipped.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase)))
+            if (StoreTree.Files(source).Any(file => !Skipped.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase)
+                && !StoreLocation.IsLocationFile(file)))
             {
                 allRemoved = false;
                 filesLeft = true;
