@@ -24,6 +24,10 @@ public sealed class StatsBarUnitTests
     };
 
     [Fact]
+    public void 期間の候補の読み上げの名前は_表示の字と同じ()
+        => Assert.All(StatsViewModel.Ranges, option => Assert.Equal(option.Label, option.ToString()));
+
+    [Fact]
     public Task 区切りを選ぶと棒が並び直り_開き直しても続く() => TestApp.Run(async app =>
     {
         await app.AddItemAsync(Item("1", 700, new DateOnly(2026, 11, 5)));

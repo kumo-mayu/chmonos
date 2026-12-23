@@ -240,6 +240,9 @@ public sealed class StatsRangeOption
 
     /// <summary>「直近 n ヶ月」の n。</summary>
     public int Months { get; init; }
+
+    /// <summary>読み上げと自動操作から見える名前。既定だと型名になる</summary>
+    public override string ToString() => Label;
 }
 
 /// <summary>
