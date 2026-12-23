@@ -510,6 +510,38 @@ public sealed class BackupArchiveTests : IDisposable
         Assert.Empty(Directory.EnumerateFiles(_dir, "*.tmp"));
     }
 
+    /// <summary>開けない形式の物は、展開する前に断る。印の名前は大文字小文字を分けない（展開すると同じファイルになる）。</summary>
+    [Theory]
+    [InlineData("format.json", "{ \"formatVersion\": 9999 }", "新しいバージョンのChmonosで作ったバックアップです。")]
+    [InlineData("Format.JSON", "{ \"formatVersion\": 9999 }", "新しいバージョンのChmonosで作ったバックアップです。")]
+    [InlineData("format.json", "壊れた印", "バックアップの形式を確認できませんでした。")]
+    public void 開けない形式のバックアップは_何も書かずに断る(string name, string marker, string message)
+    {
+        var zip = MakeZip("format.zip", ("settings.json", "{}"), (name, marker));
+        var destination = Path.Combine(_dir, "restored");
+        var committed = false;
+
+        var refused = Assert.Throws<BackupFormatException>(() => BackupArchive.Restore(zip, destination, commit: () => committed = true));
+
+        Assert.StartsWith(message, refused.Message, StringComparison.Ordinal);
+        Assert.False(committed);
+        Assert.False(Directory.Exists(destination));
+    }
+
+    [Fact]
+    public void 今の版と前の版のバックアップは戻せる()
+    {
+        foreach (var version in new[] { 1, StoreFormat.Current })
+        {
+            var zip = MakeZip($"v{version}.zip", ("settings.json", "{}"), ("format.json", $"{{\"formatVersion\":{version}}}"));
+            var destination = Path.Combine(_dir, $"restored-{version}");
+
+            BackupArchive.Restore(zip, destination);
+
+            Assert.True(File.Exists(Path.Combine(destination, "settings.json")));
+        }
+    }
+
     /// <summary>
     /// 書き出しの一時ファイルと同じ名前の物が既にあれば、上書きも削除もしない（外部の点検 2026-10-07）。
     /// 前は上書きして作り、失敗したら消していた

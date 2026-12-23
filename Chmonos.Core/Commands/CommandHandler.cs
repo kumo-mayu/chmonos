@@ -1339,6 +1339,10 @@ public sealed class CommandHandler
                         },
                         cancellationToken);
                 }
+                catch (Storage.BackupFormatException exception)
+                {
+                    return new CommandResult.Failed($"バックアップから戻せませんでした。{exception.Message}");
+                }
                 catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException
                                                       or InvalidOperationException)
                 {

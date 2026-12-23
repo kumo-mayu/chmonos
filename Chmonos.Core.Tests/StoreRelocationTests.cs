@@ -299,6 +299,27 @@ public sealed class StoreRelocationTests : IDisposable
         Assert.False(StoreWriteGate.IsClosedForRestart);
     }
 
+    [Fact]
+    public async Task 新しい形式のバックアップは_何も書かずに断り_訳を言う()
+    {
+        MakeStore(OldRoot);
+        File.WriteAllText(Path.Combine(OldRoot, StoreFormat.MarkerFileName), $"{{\"formatVersion\":{StoreFormat.Current + 1}}}");
+        var zip = Path.Combine(_directory, "newer.zip");
+        BackupArchive.Export(OldRoot, zip, includeImages: false);
+        StoreLocation.Save(OldRoot);
+        var destination = Path.Combine(_directory, "restored", "Chmonos");
+
+        var result = await new CommandHandler(null!, null!)
+            .ExecuteAsync(new UiCommand.RestoreBackup(zip, destination));
+
+        Assert.Equal(
+            "バックアップから戻せませんでした。新しいバージョンのChmonosで作ったバックアップです。新しいバージョンを入れてから戻してください。",
+            Assert.IsType<CommandResult.Failed>(result).Message);
+        Assert.False(Directory.Exists(destination));
+        Assert.Equal(OldRoot, ReadLocation());
+        Assert.False(StoreWriteGate.IsHeld);
+    }
+
     private string DestinationFor(string where)
     {
         if (where == "same")

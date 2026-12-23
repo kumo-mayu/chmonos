@@ -310,6 +310,33 @@ public static class BackupArchive
         }
     }
 
+    /// <summary>このバージョンで開けない形式のバックアップなら、断る文。印が無い（v1.0.0 の）物は開ける。</summary>
+    private static string? FormatRefusal(string zipPath)
+    {
+        using var archive = ZipFile.OpenRead(zipPath);
+        var marker = archive.Entries.FirstOrDefault(
+            entry => string.Equals(entry.FullName, StoreFormat.MarkerFileName, StringComparison.OrdinalIgnoreCase));
+        if (marker is null)
+        {
+            return null;
+        }
+
+        using var buffer = new MemoryStream();
+        using (var stream = marker.Open())
+        {
+            stream.CopyTo(buffer);
+        }
+
+        return StoreFormat.MarkerVersion(buffer.ToArray()) is not { } version
+            ? "バックアップの形式を確認できませんでした。別のバックアップを選んでください。"
+            : StoreFormat.Check(version) switch
+            {
+                StoreFormat.Verdict.TooNew => "新しいバージョンのChmonosで作ったバックアップです。新しいバージョンを入れてから戻してください。",
+                StoreFormat.Verdict.TooOld => "古い形式のバックアップのため、このバージョンでは戻せません。",
+                _ => null,
+            };
+    }
+
     /// <summary>
     /// 空の場所へ展開する。展開先が空でなければ何もせずに投げる——混ざるのを防ぐため。
     /// zip の外へ書き出そうとする名前は飛ばす。
@@ -330,6 +357,12 @@ public static class BackupArchive
         if (!LooksLikeBackup(zipPath))
         {
             throw new InvalidDataException("Chmonos のバックアップではありません（商品も設定も入っていません）。");
+        }
+
+        // 展開して場所を書き換えてからでは、起動のたびに形式の確かめで止まり、設定の画面から元の保存先へ戻せない
+        if (FormatRefusal(zipPath) is { } refusal)
+        {
+            throw new BackupFormatException(refusal);
         }
 
         if (!StoreLocation.IsEmpty(destinationRoot))

@@ -224,9 +224,15 @@ public static class StoreFormat
         using var stream = JsonStore.OpenShared(path);
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
+        return MarkerVersion(buffer.ToArray()) ?? throw new StoreFormatUnreadableException(path);
+    }
+
+    /// <summary>印の中身の版。決められなければ null（バックアップの zip の中の印も、展開する前にこれで見る）。</summary>
+    internal static int? MarkerVersion(byte[] marker)
+    {
         try
         {
-            var json = WithoutBom(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)).ToArray();
+            var json = WithoutBom(marker).ToArray();
             using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
             if (document.RootElement.ValueKind == JsonValueKind.Object
                 && document.RootElement.TryGetProperty(VersionProperty, out var version)
@@ -240,7 +246,7 @@ public static class StoreFormat
         {
         }
 
-        throw new StoreFormatUnreadableException(path);
+        return null;
     }
 
     public static Verdict Check(int storeVersion)
@@ -342,6 +348,9 @@ public sealed class FormatTooNewException(string path, int version)
 /// <summary>保存先の印（<c>format.json</c>）が在るのに、版を読めない。</summary>
 public sealed class StoreFormatUnreadableException(string path)
     : IOException($"「{Path.GetFileName(path)}」から形式の版を読めません。");
+
+/// <summary>このバージョンで開けない形式のバックアップ。<c>Message</c> は画面に出す文。</summary>
+public sealed class BackupFormatException(string message) : IOException(message);
 
 /// <summary>読める範囲より古い形式のファイル。</summary>
 public sealed class FormatTooOldException(string path, int version)

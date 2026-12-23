@@ -1,4 +1,5 @@
 using System.IO;
+using Chmonos.App.Tests.Support;
 using Chmonos.App.ViewModels;
 using Chmonos.Core.Storage;
 
@@ -47,6 +48,27 @@ public sealed class FirstRunStoreCheckTests : IDisposable
 
         Assert.StartsWith("選んだ場所のデータは、新しいバージョンのChmonosで使われています。", FirstRunStoreCheck.RefusalFor(_root), StringComparison.Ordinal);
     }
+
+    /// <summary>設定の「選んだ場所のデータを使う」。場所を書いてからだと、次の起動が止まり設定の画面から戻せない。</summary>
+    [Fact]
+    public Task 設定で新しい版の場所のデータを使うを選ぶと_場所を書かずに断る() => TestApp.Run(async app =>
+    {
+        var main = await app.StartAsync();
+        main.ShowSettingsCommand.Execute(null);
+        var settings = Assert.IsType<SettingsViewModel>(main.CurrentViewModel);
+        var picked = Path.Combine(_root, "Chmonos");
+        Directory.CreateDirectory(Path.Combine(picked, "items"));
+        File.WriteAllText(Path.Combine(picked, "settings.json"), "{}");
+        File.WriteAllText(Path.Combine(picked, StoreFormat.MarkerFileName), $$"""{ "formatVersion": {{StoreFormat.Current + 1}} }""");
+        app.Choose = _ => Views.ChoiceDialogResult.Second;
+
+        await settings.ChangeRootToAsync(picked);
+
+        Assert.Equal("どちらのライブラリを残しますか", Assert.Single(app.Choices).Title);
+        var notice = Assert.Single(app.Notices);
+        Assert.Equal("この場所は使えません", notice.Caption);
+        Assert.False(settings.HasPendingRoot);
+    });
 
     [Fact]
     public void 読めない印の場所は_断る()

@@ -2271,6 +2271,14 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
 
             if (answer == Views.ChoiceDialogResult.Second)
             {
+                // 場所を書いてからだと、次の起動が形式の確かめで止まり、この画面から元の保存先へ戻せない
+                if (FirstRunStoreCheck.RefusalFor(picked) is { } refusal)
+                {
+                    Services.Notice.Show(refusal, "この場所は使えません",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    return;
+                }
+
                 if (!TryRememberRoot(picked))
                 {
                     return;
