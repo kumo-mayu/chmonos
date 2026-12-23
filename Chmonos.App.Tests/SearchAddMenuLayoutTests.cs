@@ -18,7 +18,7 @@ public class SearchAddMenuLayoutTests
     [Fact]
     public void 見出しは_BOOTHの情報_商品の情報_ファイルの情報_改変登録_カレンダー_スライダー_利用状況の順()
         => Assert.Equal(
-            ["BOOTHの情報", "商品の情報", "ファイルの情報", "改変登録", "カレンダー", "スライダー", "利用状況"],
+            ["BOOTHの情報", "商品の情報", "ファイルの情報", "改変登録", "日付", "数の範囲", "利用状況"],
             SearchModuleCatalog.Menu.Select(layout => layout.Title));
 
     [Fact]

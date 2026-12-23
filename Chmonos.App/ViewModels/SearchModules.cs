@@ -128,8 +128,8 @@ public static class SearchModuleCatalog
 
     /// <summary>改変に記録した物で絞る条件の見出し。</summary>
     public const string ModificationRecord = "改変登録";
-    public const string Calendar = "カレンダー";
-    public const string Slider = "スライダー";
+    public const string Calendar = "日付";
+    public const string Slider = "数の範囲";
     public const string Usage = "利用状況";
 
     /// <summary>保存した検索を条件にする見出し。中身は保存した検索の名前で、保存した検索が変わるたびに作り直す</summary>
@@ -203,7 +203,7 @@ public static class SearchModuleCatalog
     /// - 商品の情報：自分の整理（タグ・評価・星・表示） → 手に入れ方（持っているか・ギフトか・BOOTH に無いか） → 使い方 → 日付 → 入力の片付け（編集状況）
     /// - ファイルの情報（商品の情報から分けた。所持の群が7つと長く、ファイルの傷みと手に入れ方が混ざっていた）：
     ///   手元のファイルが在るか → 記録の物が置き場に在るか → 在る物が開けるか → どこに置いたか
-    /// - カレンダー・スライダー・利用状況：入れる部品の形・使い方で引く見出し。見出しの並びは情報の3つ → 部品の形 → 使い方
+    /// - 日付・数の範囲・利用状況：決める値の種類・使い方で引く見出し。見出しの並びは情報の3つ → 値の種類 → 使い方
     /// </summary>
     public static IReadOnlyList<SearchModuleMenuLayout> Menu { get; } =
     [
