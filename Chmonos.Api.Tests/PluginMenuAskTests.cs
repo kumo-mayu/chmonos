@@ -254,6 +254,25 @@ public sealed class PluginMenuAskTests : LocalApiFixture
     }
 
     [Fact]
+    public async Task 窓を開いている間に聞き方が変わったら_idと型が同じでも_送らず起動待ちにも持たない()
+    {
+        await UseMenuAsync(TextAsk);
+        await GetJson("/v1/plugin/events?after=0&wait=0");
+        var asked = Hub.AskPlanFor("a", "fit", ItemSpot(OnePackage)).Asked;
+        var picks = new Dictionary<string, string> { ["memo"] = "前" };
+
+        await UseMenuAsync(TextAsk with { Label = "別のメモ" });
+        var sent = await Hub.SendMenuAsync("a", "fit", ItemSpot(OnePackage), picks, asked);
+        Assert.False(sent.Sent);
+        Assert.Equal(PluginMenuBlock.Gone, sent.Reason.Block);
+        Assert.False((await Hub.HoldForLaunchAsync("a", "fit", ItemSpot(OnePackage), picks, asked)).Held);
+
+        // 聞いた時の宣言に戻れば送れる
+        await UseMenuAsync(TextAsk);
+        Assert.True((await Hub.SendMenuAsync("a", "fit", ItemSpot(OnePackage), picks, asked)).Sent);
+    }
+
+    [Fact]
     public async Task 起動待ちを持つ間に聞き方が変わったら_持たない()
     {
         await UseMenuAsync(TextAsk);

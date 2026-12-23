@@ -37,7 +37,8 @@ public sealed record PluginLaunchHoldResult(bool Held, string Name, PluginMenuRe
 }
 
 /// <summary>押した時に聞く物の段取りと、押せない理由（押せれば Ok）。</summary>
-public sealed record PluginAskPlanResult(PluginMenuReason Reason, PluginAskPlan Plan);
+/// <param name="Asked">聞いた時の宣言。答えと一緒に送る所へ渡し、窓を開いている間に変わっていないかを照らす。</param>
+public sealed record PluginAskPlanResult(PluginMenuReason Reason, PluginAskPlan Plan, PluginMenuItemRef? Asked = null);
 
 /// <summary>ソフトが返した結果（帯の文を差し替える）。<see cref="Message"/> は切った後の文。</summary>
 public sealed record PluginMenuResult(string ClientId, string Name, long Seq, bool Ok, string Message);
@@ -503,7 +504,9 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     /// 起動してよいか（<see cref="VerifyLaunch"/>）と起動そのものは App の仕事で、ここは確かめない。応答しているかも見ない（応答していれば App は <see cref="SendMenuAsync(string, string, PluginMenuSpot)"/> を呼ぶ）
     /// </summary>
     /// <param name="picks">押した時に人が答えた物（ask の id → 鍵・文字。<see cref="AskPlanFor"/> の聞かずに決まった物も含める）。ask の無い項目は null。</param>
-    public async Task<PluginLaunchHoldResult> HoldForLaunchAsync(string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null)
+    /// <param name="asked">聞いた時の宣言（<see cref="PluginAskPlanResult.Asked"/>）。</param>
+    public async Task<PluginLaunchHoldResult> HoldForLaunchAsync(
+        string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null, PluginMenuItemRef? asked = null)
     {
         var where = spot.Where;
         if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is not { } client)
@@ -511,7 +514,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return PluginLaunchHoldResult.Refused(string.Empty, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
-        if (DeclaredItem(book, clientId, menuId, where) is not { } item)
+        if (DeclaredItem(book, clientId, menuId, where) is not { } item || AskedOther(asked, item))
         {
             return PluginLaunchHoldResult.Refused(client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
         }
@@ -575,7 +578,13 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
     }
 
     /// <summary>
-    /// 錠の中の見直し：まだ宣言に在るか。聞く物のある項目は、聞いた時と同じ宣言か（窓を開いている間に ask が変わった宣言へ、前の聞き方の答えを送らない）
+    /// 窓を開いている間に宣言が変わったか。聞く物の id と型が同じまま意味だけ変わると、答えの確かめ（<see cref="PluginMenuAsks.Answers"/>）は通ってしまい、
+    /// 前の聞き方への答えが新しい聞き方の答えとして渡る
+    /// </summary>
+    private static bool AskedOther(PluginMenuItemRef? asked, PluginMenuItemRef now) => asked?.Ask is not null && !PluginMenus.Same([now], [asked]);
+
+    /// <summary>
+    /// 錠の中の見直し：まだ宣言に在るか。聞く物のある項目は、詰め始めた時と同じ宣言か（窓の間の変わりは <see cref="AskedOther"/> が先に見る）
     /// </summary>
     private static bool StillDeclared(ApiClientBook book, string clientId, string menuId, string where, PluginMenuItemRef pressed)
         => DeclaredItem(book, clientId, menuId, where) is { } now
@@ -599,7 +608,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
         }
 
         var reason = PluginMenus.CheckItem(item, spot, snapshot);
-        return new PluginAskPlanResult(reason, reason.IsOk ? PluginMenuAsks.Plan(item.Ask, spot, snapshot) : PluginAskPlan.None);
+        return new PluginAskPlanResult(reason, reason.IsOk ? PluginMenuAsks.Plan(item.Ask, spot, snapshot) : PluginAskPlan.None, item);
     }
 
     /// <summary>押した物を詰め終えてから錠を取る前に呼ぶ（試験が、詰める間に取り消し・止め・宣言の変更を差し込むため）。</summary>
@@ -783,7 +792,9 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
 
     /// <summary>項目が押された（右クリックした物 <paramref name="spot"/> を、押した場所の needs のとおりに詰める）。</summary>
     /// <param name="picks">押した時に人が答えた物（<see cref="HoldForLaunchAsync"/> と同じ）。</param>
-    public async Task<PluginMenuSendResult> SendMenuAsync(string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null)
+    /// <param name="asked">聞いた時の宣言（<see cref="PluginAskPlanResult.Asked"/>）。</param>
+    public async Task<PluginMenuSendResult> SendMenuAsync(
+        string clientId, string menuId, PluginMenuSpot spot, IReadOnlyDictionary<string, string>? picks = null, PluginMenuItemRef? asked = null)
     {
         var where = spot.Where;
         if (_book is not { } book || _snapshot?.Invoke() is not { } snapshot || book.ById(clientId) is not { } client)
@@ -791,7 +802,7 @@ public sealed class PluginEventHub(Func<DateTimeOffset>? clock = null)
             return new PluginMenuSendResult(false, 0, string.Empty, new PluginMenuReason(PluginMenuBlock.NotResponding));
         }
 
-        if (DeclaredItem(book, clientId, menuId, where) is not { } item)
+        if (DeclaredItem(book, clientId, menuId, where) is not { } item || AskedOther(asked, item))
         {
             return new PluginMenuSendResult(false, 0, client.ShownName, new PluginMenuReason(PluginMenuBlock.Gone));
         }

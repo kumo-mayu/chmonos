@@ -127,7 +127,7 @@ public sealed class PluginMenuService : ViewModelBase
 
         if (_hub.IsResponding(clientId) || !_hub.LaunchAllowed(clientId))
         {
-            var sent = await _hub.SendMenuAsync(clientId, entry.Id, spot, picks);
+            var sent = await _hub.SendMenuAsync(clientId, entry.Id, spot, picks, asked.Asked);
             ShowSent(press, clientId, software.Name, sent.Sent, sent.Seq, sent.Reason);
             return;
         }
@@ -172,7 +172,7 @@ public sealed class PluginMenuService : ViewModelBase
         }
 
         // 起動の前に持つ（後だと、すぐ取りに来たソフトに渡し損ねる）
-        var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot, picks);
+        var hold = await _hub.HoldForLaunchAsync(clientId, entry.Id, spot, picks, asked.Asked);
         if (!hold.Held)
         {
             ShowSent(press, clientId, software.Name, false, 0, hold.Reason);
