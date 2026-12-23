@@ -24,7 +24,7 @@
         <Expander Style="{StaticResource TriangleExpander}" IsExpanded="{Binding IsVideosExpanded, Mode=TwoWay}" IsEnabled="{Binding HasVideos}"
                   AutomationProperties.AutomationId="ItemVideosExpander" AutomationProperties.Name="動画">
             <Expander.Header>
-                <TextBlock VerticalAlignment="Center">
+                <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
                     <Run Text="動画" FontWeight="Bold" /><Run Text="{Binding VideosHeaderText, Mode=OneWay}"
                                                            FontSize="12" Foreground="{DynamicResource TextMuted}" />
                 </TextBlock>
