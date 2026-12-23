@@ -433,12 +433,16 @@ public sealed partial class SearchViewModel
 
     internal void RefreshExtensionModules(bool menu = true)
     {
+        // 欄が無くなって既定の順へ戻した時も並べ直す（組み直しの前に見ておく）
+        var sortedByExtension = _sort.Kind == SortKind.Extension;
         if (menu)
         {
             RebuildModuleMenu();
+            RefreshExtensionSortFields();
         }
 
-        var used = false;
+        // 拡張データで並べている間は、値が書かれた・読み終えた時に並びも変わる
+        var used = sortedByExtension || _sort.Kind == SortKind.Extension;
         foreach (var module in Modules.OfType<ExtensionModule>())
         {
             module.RefreshSource();

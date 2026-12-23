@@ -146,6 +146,9 @@ public enum SortKind
 
     /// <summary>BOOTH のカテゴリの表の順。同じカテゴリの中は入手日の新しい順</summary>
     Category,
+
+    /// <summary>ほかのソフトが記録した欄の値（拡張データ）</summary>
+    Extension,
 }
 
 /// <summary>
@@ -162,6 +165,9 @@ public sealed class SortOption
 
     /// <summary><see cref="SortKind.Attribute"/> のときの属性名。</summary>
     public string? AttributeName { get; init; }
+
+    /// <summary><see cref="SortKind.Extension"/> のときの欄（<c>名前空間/欄</c>）。</summary>
+    public string? ExtensionField { get; init; }
 
     /// <summary>読み上げと自動操作から見える名前。既定だと型名になる</summary>
     public override string ToString() => Label;
@@ -191,6 +197,7 @@ public sealed class SortField
         SortKind.BoothPrice or SortKind.SelfPaid => "2",
         SortKind.PublishedAt or SortKind.AcquiredAt or SortKind.RecentlyViewed or SortKind.RecentlyUsed or SortKind.ModificationCount or SortKind.RecentlyAdded => "3",
         SortKind.Size => "4",
+        SortKind.Extension => "プラグイン",
         _ => "属性",
     };
 
@@ -206,6 +213,7 @@ public sealed class SortField
         SortKind.PublishedAt => 6, SortKind.AcquiredAt => 7, SortKind.RecentlyViewed => 8, SortKind.RecentlyUsed => 9,
         SortKind.ModificationCount => 10, SortKind.RecentlyAdded => 11,
         SortKind.Size => 12,
+        SortKind.Extension => 14,
         _ => 13,
     };
 
@@ -213,6 +221,16 @@ public sealed class SortField
 
     /// <summary><see cref="SortKind.Attribute"/> のときの属性名。</summary>
     public string? AttributeName { get; init; }
+
+    /// <summary><see cref="SortKind.Extension"/> のときの欄（<c>名前空間/欄</c>）。</summary>
+    public string? ExtensionField { get; init; }
+
+    /// <summary><see cref="SortKind.Extension"/> のときの、メニューの段に出すソフトの名前。</summary>
+    public string? Software { get; init; }
+
+    /// <summary>同じ物で並べる項目か（組み直すと参照が変わるので、意味で比べる）。</summary>
+    public bool IsSameAs(SortOption option)
+        => Kind == option.Kind && AttributeName == option.AttributeName && ExtensionField == option.ExtensionField;
 
     /// <summary>大きい方から並べるときの言い方（「新しい順」「多い順」）。</summary>
     public required string DescendingLabel { get; init; }
@@ -235,6 +253,7 @@ public sealed class SortField
         Label = FullLabel(descending),
         Kind = Kind,
         AttributeName = AttributeName,
+        ExtensionField = ExtensionField,
         Descending = descending,
     };
 
@@ -253,7 +272,7 @@ public sealed class SortMenuEntry
     /// <summary>メニューの項目の見た目を線に差し替える印。</summary>
     public bool IsSeparator { get; init; }
 
-    /// <summary>子を持つ「属性 ▸」。属性が0個でも子を開く見た目（▸）で出し、押せなくする。</summary>
+    /// <summary>子を持つ「属性 ▸」「プラグイン ▸」。属性が0個でも子を開く見た目（▸）で出し、押せなくする。</summary>
     public bool IsParent { get; init; }
 
     public IReadOnlyList<SortMenuEntry> Children { get; init; } = [];

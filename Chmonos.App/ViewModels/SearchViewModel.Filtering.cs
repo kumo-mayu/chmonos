@@ -515,6 +515,14 @@ public sealed partial class SearchViewModel
             return Core.Services.ItemOrder.ByTime(items, _services.Recent.Times(recentKind), descending, names);
         }
 
+        if (sort.Kind == SortKind.Extension)
+        {
+            var field = Core.Services.ExtensionCondition.ParseReference(sort.ExtensionField) is { } reference
+                ? _services.Store.Extensions.SearchIndex.Current.Field(reference.Namespace, reference.Key)
+                : null;
+            return Core.Services.ItemOrder.ByExtension(items, field, descending, names);
+        }
+
         return sort.Kind switch
         {
             SortKind.Name => Core.Services.ItemOrder.ByName(items, descending, names),

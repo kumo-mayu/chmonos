@@ -173,6 +173,9 @@ public sealed record SearchSortState
     /// <summary>属性で並べるときの属性名。属性を消していたら既定に戻す。</summary>
     public string? AttributeName { get; init; }
 
+    /// <summary>拡張データの欄で並べるときの欄（<c>名前空間/欄</c>）。欄が無くなっていたら既定に戻す。</summary>
+    public string? ExtensionField { get; init; }
+
     /// <summary>新しい順・多い順・降順か。</summary>
     public bool Descending { get; init; } = true;
 }

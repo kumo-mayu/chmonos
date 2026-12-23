@@ -2456,15 +2456,27 @@
                                             <Setter Property="controls:MenuTips.Disabled" Value="{Binding DisabledHint}" />
                                             <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
                                             <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
-                                            <!-- 子の属性も同じ形で出す（印・選ぶ・名前） -->
+                                            <!-- 子の属性・プラグインのソフトも同じ形で出す（印・選ぶ・名前）。ソフトの子の欄が一番下の段 -->
                                             <Setter Property="ItemContainerStyle">
                                                 <Setter.Value>
                                                     <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                         <Setter Property="Header" Value="{Binding Label}" />
                                                         <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
                                                         <Setter Property="Command" Value="{Binding ChooseCommand}" />
+                                                        <Setter Property="ItemsSource" Value="{Binding Children}" />
                                                         <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
                                                         <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                                                        <Setter Property="ItemContainerStyle">
+                                                            <Setter.Value>
+                                                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                                    <Setter Property="Header" Value="{Binding Label}" />
+                                                                    <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}" />
+                                                                    <Setter Property="Command" Value="{Binding ChooseCommand}" />
+                                                                    <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+                                                                    <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
+                                                                </Style>
+                                                            </Setter.Value>
+                                                        </Setter>
                                                     </Style>
                                                 </Setter.Value>
                                             </Setter>

@@ -1,4 +1,5 @@
 using Chmonos.Core.Models;
+using Chmonos.Core.Storage;
 
 namespace Chmonos.Core.Services;
 
@@ -65,6 +66,43 @@ public static class ItemOrder
     /// <summary>属性の値で並べる。付けていない商品は後ろ。</summary>
     public static IEnumerable<ItemRecord> ByAttribute(IEnumerable<ItemRecord> items, string attributeName, bool descending, NameCollation? names = null)
         => ByValue(items, item => item.Local.Attributes.TryGetValue(attributeName, out var value) ? value : (int?)null, descending, names);
+
+    /// <summary>
+    /// 拡張データのうち並べられる型か。URL と一覧（文字の一覧・アバター）は1つの順を持たないので外す（ユーザ判断）。
+    /// </summary>
+    public static bool IsSortable(string? type) => type is ExtensionFieldTypes.Number or ExtensionFieldTypes.Date
+        or ExtensionFieldTypes.Choice or ExtensionFieldTypes.Bool or ExtensionFieldTypes.Text;
+
+    /// <summary>
+    /// 拡張データの欄の値で並べる。選択肢は宣言の順、真偽は「いいえ」→「はい」、文字は名前の読みの順。
+    /// 値の無い商品・宣言に無い選択肢・空の文字は後ろ。欄をまだ読み終えていない（null）間は、どの商品にも値が無い物として名前の順になる
+    /// </summary>
+    public static IEnumerable<ItemRecord> ByExtension(
+        IEnumerable<ItemRecord> items, ExtensionSearchField? field, bool descending, NameCollation? names = null)
+    {
+        object? Raw(ItemRecord item) => field is not null && field.TryGetValue(item.Id, out var value) ? value : null;
+
+        switch (field?.Field.Type)
+        {
+            case ExtensionFieldTypes.Date:
+                return ByValue(items, item => Raw(item) as DateOnly?, descending, names);
+            case ExtensionFieldTypes.Bool:
+                return ByValue(items, item => Raw(item) as bool?, descending, names);
+            case ExtensionFieldTypes.Choice:
+                var ranks = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var option in field.Field.Options ?? [])
+                {
+                    ranks.TryAdd(option.Value, ranks.Count);
+                }
+
+                return ByValue(items, item => Raw(item) is string value && ranks.TryGetValue(value, out var rank) ? rank : (int?)null, descending, names);
+            case ExtensionFieldTypes.Text:
+                var collation = names ?? NameCollation.Plain;
+                return ByValue(items, item => Raw(item) is string text && !string.IsNullOrWhiteSpace(text) ? collation.SortKeyOf(text.Trim()) : (NameSortKey?)null, descending, names);
+            default:
+                return ByValue(items, item => Raw(item) as double?, descending, names);
+        }
+    }
 
     /// <summary>「最近」の足跡の時刻で並べる。足跡が無い商品は後ろ。</summary>
     public static IEnumerable<ItemRecord> ByTime(

@@ -28,7 +28,7 @@ public sealed partial class SearchViewModel
     {
         var entries = new List<SortMenuEntry>();
         string? group = null;
-        foreach (var field in SortFields.Where(field => field.Kind != SortKind.Attribute))
+        foreach (var field in SortFields.Where(field => field.Kind is not (SortKind.Attribute or SortKind.Extension)))
         {
             if (group is not null && field.Group != group)
             {
@@ -55,6 +55,11 @@ public sealed partial class SearchViewModel
             DisabledHint = attributes.Count > 0 ? null : NoAttributesHint,
             AutomationId = "SearchSortField.Attributes",
         });
+        if (ExtensionSortMenu() is { } extensions)
+        {
+            entries.Add(extensions);
+        }
+
         // 一番下：区切りの札の入・切（ユーザ判断）。並べ方の選びではないので線で分け、設定の値を印に出す
         entries.Add(SortMenuEntry.Separator());
         entries.Add(new SortMenuEntry
@@ -130,18 +135,19 @@ public sealed partial class SearchViewModel
     private void RestoreSort(Core.Models.SearchSortState? saved)
     {
         _savedSort = saved;
-        if (saved is null || !Enum.TryParse<SortKind>(saved.Kind, out var kind) || (kind == SortKind.Attribute && saved.AttributeName is null))
+        if (saved is null || !Enum.TryParse<SortKind>(saved.Kind, out var kind) || (kind == SortKind.Attribute && saved.AttributeName is null)
+            || (kind == SortKind.Extension && Core.Services.ExtensionCondition.ParseReference(saved.ExtensionField) is null))
         {
             return;
         }
 
-        _sort = new SortOption { Label = string.Empty, Kind = kind, AttributeName = saved.AttributeName, Descending = saved.Descending };
+        _sort = new SortOption { Label = string.Empty, Kind = kind, AttributeName = saved.AttributeName, ExtensionField = saved.ExtensionField, Descending = saved.Descending };
     }
 
     /// <summary>表示順が前に書いた物と違えば書く。表示順を変える道は複数（ボタン・履歴・取り込みの結果から開く）あるので、絞り込みの入口で見る。</summary>
     private void SaveSortIfChanged()
     {
-        var now = new Core.Models.SearchSortState { Kind = _sort.Kind.ToString(), AttributeName = _sort.AttributeName, Descending = _sort.Descending };
+        var now = new Core.Models.SearchSortState { Kind = _sort.Kind.ToString(), AttributeName = _sort.AttributeName, ExtensionField = _sort.ExtensionField, Descending = _sort.Descending };
 
         // 書いた物が無ければ、比べる先は画面の既定。Core の SearchSortState の既定（入手日・新しい順）と比べると、
         // 起動しただけでカテゴリの順を書き、人が選んだ入手日の新しい順は書かずに次の起動でカテゴリへ戻る
@@ -381,6 +387,11 @@ public sealed partial class SearchViewModel
             });
         }
 
+        foreach (var field in ExtensionSortFields())
+        {
+            SortFields.Add(field);
+        }
+
         // 足した順ではなく、決めた並びに並べ直す（まとまりごとに区切り線を引くので、同じまとまりを隣に置く）。
         // 属性どうしは属性の管理の並びのまま（並べ直しは安定な並べ替え）
         var ordered = SortFields.OrderBy(field => SortField.OrderOf(field.Kind)).ToList();
@@ -392,11 +403,7 @@ public sealed partial class SearchViewModel
 
         // 組み直しで参照が変わるので、同じ意味の項目に繋ぎ直す。見つからなければ既定（カテゴリ）——並べ直したので先頭は名前になった。
         // 既定に戻すときは向きも既定にする（消した属性の「高い順」を引き継ぐと「BOOTHの逆順」になる）
-        var same = SortFields.FirstOrDefault(field =>
-            field.Kind == _sort.Kind && field.AttributeName == _sort.AttributeName);
-        SetSort(
-            same ?? SortFields.First(field => field.Kind == DefaultSort.Kind && field.AttributeName is null),
-            same is null ? DefaultSort.Descending : _sort.Descending);
+        RelinkSort();
 
         // 素体の所属はアバターの管理で変わる。索引は次の絞り込みで作り直す
         _compatibility = null;
