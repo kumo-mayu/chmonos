@@ -33,7 +33,7 @@
  "HasSummary": true,
  "HasUnresolvedResult": true,
  "HasAddedResult": true,
- "OpenResolveCommand": "cmd:未確定を開く",
+ "OpenResolveCommand": "cmd:未特定を開く",
  "HasUnreadable": true,
  "UnreadableLines": [
   { "Id": "ImportUnreadableLine", "Text": "読めなかった行" },

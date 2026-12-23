@@ -124,7 +124,7 @@ public class ResolveCandidateRegisterTests
     });
 
     [Fact]
-    public Task IDしか分からない候補と_BOOTHで無いと言われたIDは_行から登録せず情報を確認させる() => TestApp.Run(async app =>
+    public Task IDしか分からない候補と_BOOTHで無いと言われたIDは_行から登録せず商品を表示させる() => TestApp.Run(async app =>
     {
         var path = app.NewFile(@"dl\costume.zip");
         await app.Services.CandidateSearches.AddIfMissingAsync(path, [Make.HashOf(path)], Found(Cached("300")), Day);

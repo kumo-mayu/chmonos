@@ -621,7 +621,7 @@
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding RepeatText}" Style="{StaticResource Mono}" FontSize="12"
                                                        Margin="10,0,0,0" />
-                                            <TextBlock Text="リピート（全期間）" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                            <TextBlock Text="全期間のリピート" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                                         </DockPanel>
                                     </StackPanel>
                                 </Expander>

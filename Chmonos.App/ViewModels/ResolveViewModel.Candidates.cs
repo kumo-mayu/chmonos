@@ -93,7 +93,7 @@ public sealed partial class ResolveViewModel
                 detail += "　BOOTHからは情報を取れていません";
             }
 
-            // BOOTHから一度も取れていない項目は、行から直に積むと登録で「無い」と言われることがある。情報を確認してから登録させる
+            // BOOTHから一度も取れていない項目は、行から直に積むと登録で「無い」と言われることがある。商品を表示してから登録させる
             Candidates.Add(WithBooth(new CandidateRow
             {
                 ItemId = candidate.ItemId,

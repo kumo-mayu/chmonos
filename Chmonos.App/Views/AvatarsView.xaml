@@ -1563,7 +1563,7 @@
                                            Visibility="{Binding HasModifications, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                                 <!--
-                                    改変の画面のアバターの項目と同じ行（ユーザ指示）：絵・名前・Unityプロジェクト、畳んだ中身に使ったもの。
+                                    改変の画面のアバターの項目と同じ行（ユーザ指示）：絵・名前・Unityプロジェクト、畳んだ中身に使用アイテム。
                                     絵と名前にはホバーで大きめの絵。ここには右のビューが無いので、どれを押しても改変に入る
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding Modifications}" Margin="0,7,0,0" MaxWidth="620" HorizontalAlignment="Left"

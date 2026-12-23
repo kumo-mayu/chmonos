@@ -6,7 +6,7 @@ namespace Chmonos.App.ViewModels;
 /// </summary>
 public sealed partial class AvatarsViewModel
 {
-    // ---- 変換の左の切り替え（プロファイル／変換の組） ----
+    // ---- 変換の左の切り替え（プロファイル／変換できるアバター） ----
 
     public const string ProfilesTab = "profiles";
     public const string PairsTab = "pairs";

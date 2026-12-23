@@ -102,7 +102,7 @@ public abstract class HubExpandable : ViewModelBase
 }
 
 /// <summary>
-/// 改変に使ったもの1件。**ファイル単位**（ユーザ指摘）——Unityへ送って足した分は、
+/// 改変に使用アイテム1件。**ファイル単位**（ユーザ指摘）——Unityへ送って足した分は、
 /// どの zip のどの unitypackage かまで記録にある。手で足した分は分からないまま出す（推定で埋めない）。
 /// </summary>
 public sealed class HubMemberRow : ViewModelBase, IHubNoticeTarget

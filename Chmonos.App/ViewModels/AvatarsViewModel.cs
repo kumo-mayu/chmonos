@@ -1299,7 +1299,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     /// <summary>名前の欄（右の詳細）のすぐ下の知らせ</summary>
     public AreaNotice AvatarNameNote { get; } = new();
 
-    /// <summary>IDの行（IDのコピー・商品情報を取り直す）のすぐ下の知らせ</summary>
+    /// <summary>IDの行（IDのコピー・商品情報を更新）のすぐ下の知らせ</summary>
     public AreaNotice IdNote { get; } = new();
 
     /// <summary>共通素体の欄のすぐ下の知らせ</summary>

@@ -345,7 +345,7 @@ public class ModificationMemberRepickTests
         await UiThread.Until(() => hub.Lines.OfType<HubMemberLine>().Any(), "使用アイテムの行が並ぶ");
         hub.ShowModificationCommand.Execute(detail.Record);
         var right = Assert.IsType<ModificationViewModel>(hub.Detail);
-        await UiThread.Until(() => right.Members.Count == 1, "右に使ったものが並ぶ");
+        await UiThread.Until(() => right.Members.Count == 1, "右に使用アイテムが並ぶ");
 
         app.PickFiles = model =>
         {

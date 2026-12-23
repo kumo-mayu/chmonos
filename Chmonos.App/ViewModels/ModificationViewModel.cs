@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 改変に使ったもの1件。
+/// 改変に使用アイテム1件。
 ///
 /// **並びが導入の順**なので、位置（<see cref="Index"/>）が意味を持つ。
 /// 位置で指すのは、同じ商品を別バージョンで2回足せるため。
@@ -1528,7 +1528,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     /// <summary>
     /// 改変の記録だけを読み直し、改変の画面の一覧に知らせる。名前・メモを押さずに残すときに使う
-    /// （全部を組み直すと、打っている間に使ったものの一覧がちらつく。入力欄は触らない）
+    /// （全部を組み直すと、打っている間に使用アイテムの一覧がちらつく。入力欄は触らない）
     /// </summary>
     private async Task RefreshRecordAsync()
     {

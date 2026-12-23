@@ -519,7 +519,7 @@ public class ImportAndResolveFlowTests
     });
 
     [Fact]
-    public Task 情報を確認で聞き直して今も無ければ_そのIDのまま登録する形のまま() => TestApp.Run(async app =>
+    public Task 商品を表示で聞き直して今も無ければ_そのIDのまま登録する形のまま() => TestApp.Run(async app =>
     {
         var (_, resolve) = await OpenResolveWithNotOnBoothAsync(app);
 
@@ -570,7 +570,7 @@ public class ImportAndResolveFlowTests
     });
 
     [Fact]
-    public Task 情報を確認で聞き直して公開されていれば_伝えてふつうの登録に戻り_添えた画像を自分で足した画像として入れる() => TestApp.Run(async app =>
+    public Task 商品を表示で聞き直して公開されていれば_伝えてふつうの登録に戻り_添えた画像を自分で足した画像として入れる() => TestApp.Run(async app =>
     {
         var (_, resolve) = await OpenResolveWithNotOnBoothAsync(app);
         resolve.AddLocalImages([app.NewFile(@"pics\red.png", Png(200)), app.NewFile(@"pics\blue.png", Png(20))]);

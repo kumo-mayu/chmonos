@@ -28,7 +28,7 @@ internal static partial class Scenes
     /// <summary>
     /// 改変の詳細の「記録した時のVPM」（ユーザ判断）。プロジェクトのフォルダは右の欄の VPM の場面と同じ作り物の今の姿。
     /// 控えた写しは、シェーダーが 2.3.2・外した道具が入っていた・フレームワークがまだ無かった頃の姿にして、今との違いを3通り出す。
-    /// 写しの無い方は、履歴（<see cref="SeedVpmHistory"/>）から最後に使ったものを足した日の姿を引く
+    /// 写しの無い方は、履歴（<see cref="SeedVpmHistory"/>）から最後に使用アイテムを足した日の姿を引く
     /// </summary>
     /// 控えた写しの方は前の写しも2つ置く（「前の記録」は既定で畳む。<paramref name="openEarlier"/> で開いて撮る）
     private static Scene RecordedVpmScene(string name, string title, bool snapshot, bool openEarlier = false)

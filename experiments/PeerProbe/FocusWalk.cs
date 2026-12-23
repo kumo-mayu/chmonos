@@ -253,7 +253,7 @@ public static class FocusWalk
             row["Title"] = name;
             row["HasItem"] = true;
             row["HasAction"] = true;
-            row["ActionText"] = "商品情報を取り直す";
+            row["ActionText"] = "商品情報を更新";
             row["CreatedText"] = "3時間前";
             row["ReadButtonText"] = "既読にする";
             row["ReadButtonName"] = name + "を既読にする";

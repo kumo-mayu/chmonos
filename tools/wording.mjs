@@ -191,7 +191,7 @@ const screens = [
   ['タグの管理', /TagManage|RenameTag|MoveSub|MergeTag/],
   ['属性の管理', /Attribute/],
   ['編集', /Edit(View|ViewModel)|ChangeItemId/],
-  ['未確定', /Resolve/],
+  ['未特定', /Resolve/],
   ['商品ページ', /Item(View|ViewModel|Files|Rows|Card|Selection|Unity|File)/],
   ['統計', /Stats/],
   ['通知', /Inbox|Notification/],

@@ -124,7 +124,7 @@ public sealed class NotificationRow : ViewModelBase
     public string ActionTip { get; init; } = string.Empty;
 
     /// <summary>
-    /// 行のボタン（zipで登録し直す・商品情報を取り直す）の途中経過と失敗。押した行の近くに出す（ユーザ判断）。
+    /// 行のボタン（zipで登録し直す・商品情報を更新）の途中経過と失敗。押した行の近くに出す（ユーザ判断）。
     /// 終わると一覧を読み直して行を作り直すので、入れ物は知らせのID単位で持ち主（<see cref="InboxViewModel"/>）が渡す
     /// </summary>
     public AreaNotice ActionNotice { get; init; } = new();
@@ -834,7 +834,7 @@ public sealed class InboxViewModel : ViewModelBase
             "展開したフォルダの代わりにzipで数えます。ファイルは削除しません。",
         NotificationKind.ItemBackOnBooth or NotificationKind.OrphanVariationLink
             or NotificationKind.VariationBackOnBooth =>
-            "BOOTHから商品情報を取得して更新します。"
+            "BOOTHから最新の情報を取得します。"
             + "\n商品のファイルはダウンロードしません。",
         NotificationKind.UnfinishedOperation => UnfinishedAction(record) switch
         {

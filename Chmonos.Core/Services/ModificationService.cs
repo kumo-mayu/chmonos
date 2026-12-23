@@ -217,7 +217,7 @@ public sealed class ModificationService : IModificationService
     /// 写さない：外した行（元の改変での判断なので、持ち越すと意味が薄れる）・blueprint ID
     /// （写すと2つの改変から同じアップロードへ着替えることになる）・写真（組み合わせた結果の姿なので、新しい改変には合わない）。
     /// <paramref name="avatarItemId"/> で別のアバターの改変にできる（ユーザ判断「複製範囲は、普通の複製と同じ」）。
-    /// そのときだけ、元のアバターに結び付いた2つを使ったものから外す（<see cref="MembersForOtherAvatar"/>）。
+    /// そのときだけ、元のアバターに結び付いた2つを使用アイテムから外す（<see cref="MembersForOtherAvatar"/>）。
     /// 元が無ければ null。
     /// </summary>
     public async Task<ModificationRecord?> DuplicateAsync(string id, string? name = null, string? avatarItemId = null, CancellationToken cancellationToken = default)

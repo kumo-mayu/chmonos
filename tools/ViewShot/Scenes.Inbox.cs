@@ -138,7 +138,7 @@ internal static partial class Scenes
                     Kind = NotificationKind.ItemBackOnBooth,
                     ItemId = item.Id,
                     Title = "「作り物の衣装セット」がBOOTHに戻りました",
-                    Detail = "商品情報を取り直せます。",
+                    Detail = "商品情報を更新できます。",
                     CreatedAt = day,
                 },
                 new NotificationRecord
@@ -147,7 +147,7 @@ internal static partial class Scenes
                     Kind = NotificationKind.ItemBackOnBooth,
                     ItemId = item.Id,
                     Title = "「作り物の衣装セット」がBOOTHに戻りました（2件目）",
-                    Detail = "商品情報を取り直せます。",
+                    Detail = "商品情報を更新できます。",
                     CreatedAt = day.AddDays(-1),
                 },
             ]);
@@ -179,7 +179,7 @@ internal static partial class Scenes
                     Kind = NotificationKind.ItemBackOnBooth,
                     ItemId = item.Id,
                     Title = "「作り物の衣装セット」がBOOTHに戻りました",
-                    Detail = "商品情報を取り直せます。",
+                    Detail = "商品情報を更新できます。",
                     CreatedAt = day,
                 },
                 new NotificationRecord
@@ -188,7 +188,7 @@ internal static partial class Scenes
                     Kind = NotificationKind.ItemBackOnBooth,
                     ItemId = item.Id,
                     Title = "「作り物の衣装セット」がBOOTHに戻りました（2件目）",
-                    Detail = "商品情報を取り直せます。",
+                    Detail = "商品情報を更新できます。",
                     CreatedAt = day.AddDays(-1),
                 },
             ]);
@@ -341,7 +341,7 @@ internal static partial class Scenes
                 Kind = NotificationKind.ItemBackOnBooth,
                 ItemId = other.Id,
                 Title = "「作り物の髪飾り」がBOOTHに戻りました",
-                Detail = "商品情報を取り直せます。",
+                Detail = "商品情報を更新できます。",
                 CreatedAt = day.AddHours(-2),
             });
             records.Add(new NotificationRecord
@@ -350,7 +350,7 @@ internal static partial class Scenes
                 Kind = NotificationKind.ItemBackOnBooth,
                 ItemId = target.Id,
                 Title = "「作り物の衣装セット」がBOOTHに戻りました",
-                Detail = "商品情報を取り直せます。",
+                Detail = "商品情報を更新できます。",
                 CreatedAt = day.AddHours(-50),
             });
             await context.Seed.Notifications.SaveAsync(records);
@@ -391,7 +391,7 @@ internal static partial class Scenes
                     Kind = NotificationKind.ItemBackOnBooth,
                     ItemId = item.Id,
                     Title = "作り物のワンピース",
-                    Detail = "商品情報を取り直せます。",
+                    Detail = "商品情報を更新できます。",
                     CreatedAt = day.AddDays(-5),
                     IsRead = true,
                 },
