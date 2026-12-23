@@ -160,6 +160,9 @@ internal static partial class ChmonosTools
         // ---- 統計・アバターの登録簿・共通素体・ショップのメモ・ファイルのバリエーション（ChmonosTools.Registry.cs） ----
         .. RegistryTools,
 
+        // 最近・フォルダ・除外・未特定・変換の組（ChmonosTools.Internal.cs）
+        .. InternalTools,
+
         // 改変を変える道具（ChmonosWriteTools）
         .. ChmonosWriteTools.All,
 
@@ -446,8 +449,20 @@ internal static partial class ChmonosTools
 
     private static async Task<string> AvatarBasesAsync(ToolCall call)
     {
-        var bases = await Tool.CallAsync(call.Bridge.GetAsync("/v1/avatar-bases", call.CancellationToken)) as JsonArray ?? [];
         var visibility = await Visibility.LoadAsync(call.Bridge, call.CancellationToken);
+        var (bases, omitted, _) = await VisibleBasesAsync(call, visibility);
+        var query = call.Args.String("query");
+        return Page(call, bases.Where(entry => Contains(entry, query, "name", "aliases")), omitted);
+    }
+
+    /// <summary>
+    /// 共通素体から隠す商品への参照を落とした物と、落とした数と、行ごと落とした素体の名前
+    /// （名前で素体を指すほかの答えからも落とすため。<see cref="ConversionPairsAsync"/>）
+    /// </summary>
+    private static async Task<(JsonArray Bases, int Omitted, HashSet<string> HiddenNames)> VisibleBasesAsync(ToolCall call, Visibility visibility)
+    {
+        var bases = await Tool.CallAsync(call.Bridge.GetAsync("/v1/avatar-bases", call.CancellationToken)) as JsonArray ?? [];
+        var hiddenNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // 素体は商品でなく、名前でまとめた物なので、参照（members・itemId）だけを消して行は残す（見せてよい仲間の手がかりを残す）。
         // ただし見せてよい仲間が1体も残らず、何かを隠したなら行ごと落とす：素体の名前は隠したアバターの名前と同じことが多い
@@ -469,13 +484,16 @@ internal static partial class ChmonosTools
             if (removed > 0 && entry["members"] is not JsonArray { Count: > 0 })
             {
                 bases.RemoveAt(i);
+                if (entry["name"] is JsonValue value && value.TryGetValue<string>(out var name))
+                {
+                    hiddenNames.Add(name);
+                }
             }
 
             omitted += removed;
         }
 
-        var query = call.Args.String("query");
-        return Page(call, bases.Where(entry => Contains(entry, query, "name", "aliases")), omitted);
+        return (bases, omitted, hiddenNames);
     }
 
     private static async Task<string> LookupFileAsync(ToolCall call)

@@ -2,7 +2,7 @@
 
 > **要点**：`Chmonos.exe --mcp [--store <保存先>]` で起動すると、画面を出さずに **MCP のサーバ（stdio）** として動き、AI（Claude Code・Claude Desktop など MCP の使い手）の問い合わせを
 > **今のローカル HTTP API に通訳する**（ユーザ判断 2026-11-13）。通訳は API に話すだけで、保存先を直に読まない・書かない・`app.lock` を取らない・BOOTH へ問い合わせない。
-> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）、ユーザータグと属性を整理する道具（13個。下の「整理の道具」）、保存した検索を読む道具と変える道具（6個。[mcp-saved-searches.md](mcp-saved-searches.md)）を足し、全部で47個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
+> **最初は読むだけ**（道具15個）。2026-12-04 から、統計と登録簿などを変える道具（6個。[mcp-registry.md](mcp-registry.md)）、改変を変える道具（6個）と確かめの結果を引く道具（下の「変える道具」）、ユーザータグと属性を整理する道具（13個。下の「整理の道具」）、保存した検索を読む道具と変える道具（6個。[mcp-saved-searches.md](mcp-saved-searches.md)）と、内部の一覧を読む道具（5個。[mcp-internal-lists.md](mcp-internal-lists.md)）を足し、全部で52個。許しは API の「ソフトごとの許し」（[api-clients.md](api-clients.md)）をそのまま使う。
 > **コード**：`Chmonos.Mcp/`（`McpProgram`・`ChmonosBridge`・`ChmonosTools`・`ChmonosWriteTools`・`AnswerShaper`・`Visibility`・`TokenStore`・`InstanceFinder`）、入口 `Chmonos.App/Program.cs`。試験 `Chmonos.Mcp.Tests/`。
 
 ## 決めたこと（2026-11-13・ユーザ判断）
@@ -94,7 +94,7 @@
 ## 道具（読む物・15個）
 
 名前は英語の snake_case、説明は日本語（使う人と商品の名前が日本語で、答えの欄の言葉と揃う）。説明と例は作り物の名前だけ。下の表の道具はどれも `readOnlyHint: true`・`openWorldHint: false`。
-2026-12-04 に足した統計（`get_stats`）と書き込みの道具は [mcp-registry.md](mcp-registry.md)。
+2026-12-04 に足した統計（`get_stats`）と書き込みの道具は [mcp-registry.md](mcp-registry.md)、最近・フォルダ・除外・未特定・変換の組を読む道具は [mcp-internal-lists.md](mcp-internal-lists.md)。
 
 | 名前 | 中身（API） |
 |---|---|
