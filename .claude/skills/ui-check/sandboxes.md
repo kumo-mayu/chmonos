@@ -74,7 +74,7 @@
 その他のディレクトリ：`eval2`（検出評価）・`tester-probe`・`backup-20260909-181217`（2026-09-09 本番スナップショット、旧スキーマ。触らない）・`tester`（友人データ新版 289 件、第三者データ、BG 取得オフ）・`history-backup`（Git 履歴書換前バックアップ。**触らない・削除しない**）。
 `stress-realcat` は `Backup-ChmonosSandbox` の `before` バックアップを取得済み。
 
-友人データ由来サンドボックス（`friendtest` `friendcheck` `eval` `eval2` `tester` `tester-probe` `noticheck` `structcheck` `tagcheck` `attrcheck` `searchcheck` `usedcheck`）は第三者データ。
+友人データ由来サンドボックス（`friendtest` `friendcheck` `eval` `eval2` `tester` `tester-probe` `noticheck` `structcheck` `tagcheck` `attrcheck` `searchcheck` `usedcheck` `updcheck` `upd2check` `friend2-backup` `compatcheck` `duecheck` `editperf` `ucattr` `ucfriend`）は第三者データ。
 スクリーンショットは外部送信せず、ドキュメント・コミット・ログには件数と傾向のみ記載する（`CLAUDE.md`「友人のデータは第三者のもの」）。
 
 一部サンドボックス内に古い `location.json`（不在パス `Chmonos-sandboxes\first` 参照）が残っているが、**`CHMONOS_HOME` 付き起動では無視される**（`location.json` はデフォルト保存先 `%LOCALAPPDATA%\Chmonos` のもののみ読む仕様。`StoreLocation.Resolve`）。
