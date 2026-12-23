@@ -28,29 +28,29 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前回起動分（サ�
 - オーナー付きダイアログ（`ShowDialog`・通知ダイアログ）はメインウィンドウの子要素として出現する（デスクトップ直下ではない）。撮影時は `-Element` に Window 要素を渡す。
   通知ダイアログはメインウィンドウ表示前やアプリ背面時はオーナー無しでデスクトップ直下に出る（`Get-ChmonosDialog` は両方を探索する）
 - 「はい・いいえ」のみの通知ダイアログは Esc・× ボタン無効（MessageBox と同仕様）。閉じるにはどちらかのボタンを押す（`Close-ChmonosDialog -Button`）
-- `Close-ChmonosDialog` は UIA の Invoke でボタンを押す。**押せない・閉じない場合は「閉じられない:」で始まる文字列を返す**（以前は Enter 送信で閉じており、「いいえ」指定なのにデフォルトの「はい」が押された事例あり・2026-09-30）。ボタン名不一致時は実在ボタン名一覧を返す
+- `Close-ChmonosDialog` は UIA の Invoke でボタンを押す。**押せない・閉じない場合は「閉じられない:」で始まる文字列を返す**（Enter 送信で代用しない。デフォルトの「はい」が押されることがある）。ボタン名不一致時は実在ボタン名一覧を返す
 - `SendMessage` 系の合成クリックは WPF に届かない
 - `GridSplitter` の派生コントロールは ClassName が `GridSplitter` のまま出力される
-- **操作可能なコントロールには AutomationId が付与されている**（2026-09-30。`docs/spec/ui-input.md`「読み上げの名前」）。カード・お気に入り星・リスト行・チップ・下部バー・
-  未確定行と候補・ファイル行のボタンとメニュー・取り込み結果・設定欄はいずれも UIA 操作可能（実アプリ検証済み）。
-  以前の「カードクリックは実入力」「ItemsControl 内は実入力」は不要。ID 一覧は `Get-ChmonosIds` で確認する
-- **カード一覧に「行コンテナ」要素は出ない**（2026-09-30）。以前は `ListBox` 配下に行（`ListItem`・型名）が並びその中にカードがあったが、
-  現在はカード（`ListItem`・ID `ItemCard`／`ShopCard`）が `CardRowsListBox` 直下に並ぶ。一覧の `ListItem` 数が現在生成されているカード枚数になる。
+- **操作可能なコントロールには AutomationId が付与されている**（`docs/spec/ui-input.md`「読み上げの名前」）。カード・お気に入り星・リスト行・チップ・下部バー・
+  未確定行と候補・ファイル行のボタンとメニュー・取り込み結果・設定欄はいずれも UIA 操作可能。
+  ID 一覧は `Get-ChmonosIds` で確認する
+- **カード一覧に「行コンテナ」要素は出ない**。
+  カード（`ListItem`・ID `ItemCard`／`ShopCard`）が `CardRowsListBox` 直下に並ぶ。一覧の `ListItem` 数が現在生成されているカード枚数になる。
   一覧自体は SelectionPattern を持たない（ScrollPattern のみ）。タグ／属性管理の行は `CardRowItems` としてツリーに残るが、デフォルトの `Get-ChmonosElements` からは除外される
 - 素の `ItemsControl` は現在も子要素を UIA に公開しない。要素が出ない場合は画面側が `Controls/ContentItemsControl` になっているか確認して報告する（スクリプト側で回避しない）
-- AutomationId も Name も無くて操作できない要素は報告する（表示文言や順序に依存すると文言変更で検証が壊れる）。商品ページの ID コピーは `ItemIdCopy`（Name「ID 1234567」・2026-09-30 追加）。
+- AutomationId も Name も無くて操作できない要素は報告する（表示文言や順序に依存すると文言変更で検証が壊れる）。商品ページの ID コピーは `ItemIdCopy`（Name「ID 1234567」）。
   ナビボタンは `Nav.Search`・`Nav.Import`・`Nav.Settings`…（`Nav.<画面>`。戻る・進む・開閉は `Nav.Back`・`Nav.Forward`・`Nav.Toggle`）、
   改変画面の上部切替は `ModificationHubLevel.Project`／`.Avatar`／`.Modification`、
   左ペイン一覧行は `FolderTreeRow`・`TagTopRow`・`AttributeRow`・`AvatarRow`・`AvatarBaseRow`・`ModificationMemberRow`（Name＝行名）、
   ショップ星は `ShopFavorite`（ショップ画面）・`ShopCardFavorite`（一覧カード）、統計行は `StatsShopRow`・`StatsCategoryRow`、商品ページのショップ名は `ItemShopLink`。
   **Expander ヘッダのクリック部（商品説明・BOOTHのタグ・対応アバター・動画など）は状態で Name が変わる**：「商品説明を広げる」⇄「商品説明を折りたたむ」。
   Expander 本体（`ItemDescriptionExpander` 等、Name は「商品説明」固定）を `Set-ChmonosToggleById` で開閉するのが確実。
-  リスト行は `ItemListRow`、未確定行は `ResolveFileRow`、未確定フィルタ欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`（2026-09-30 追加）
+  リスト行は `ItemListRow`、未確定行は `ResolveFileRow`、未確定フィルタ欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`
 - **トグル・チェックボックスは Invoke で状態が反転する。**初期展開済みのセクションを閉じてしまうことがある（Name も状態で変化：「ローカルファイルを広げる」⇄「ローカルファイルを折りたたむ」）。
   現在状態を確認して必要なときだけ切り替える `Set-ChmonosToggleById` を使う
-- **ボタン・メニュー項目の Name に含まれる `_` はそのまま出力される**（以前は WPF がアクセスキー記号として先頭 1 つを除去していた。`Services/AutomationNames` で保護）。Name 未設定でヘッダ文字列をそのまま読ませているメニュー項目のみ、先頭の `_` が消える。
+- **ボタン・メニュー項目の Name に含まれる `_` はそのまま出力される**（`Services/AutomationNames` で保護）。Name 未設定でヘッダ文字列をそのまま読ませているメニュー項目のみ、先頭の `_` が消える。
   ファイル名絞り込みでは `_` を含まないフィクスチャ名にするか `-Like` でパターンマッチする
-- **`SuggestBox` は UI Automation だけでは候補確定できない。**テキスト入力と候補（`Candidates`）表示はできるが、候補行は SelectionItemPattern のみで選択しても確定しない。`Select-ChmonosSuggestion`（実クリック）を使う（アプリ側修正課題として報告済み・2026-09-30）
+- **`SuggestBox` は UI Automation だけでは候補確定できない。**テキスト入力と候補（`Candidates`）表示はできるが、候補行は SelectionItemPattern のみで選択しても確定しない。`Select-ChmonosSuggestion`（実クリック）を使う
 - **設定の数値入力欄は入力だけでは保存されない**（LostFocus で保存する仕様）。UIA で値を入れても画面表示が変わるだけで `settings.json` は更新されない
 - **モーダルダイアログ表示中でも、背面のメインウィンドウ要素は UIA Invoke で反応してしまう。**ユーザには押せない状態のまま検証が進み、ダイアログ応答待ちの処理が走らない
   （最後のファイルを外すと「商品を残しますか」が出るが、応答せず進めて外れていなかった事例あり）。操作後はトレースログでコマンド結果（`DetachFile → …`）を確認する。
@@ -69,7 +69,7 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前回起動分（サ�
 ## 実入力（mouse_event）
 
 UI Automation で操作できない箇所（`SuggestBox` の候補確定・ホバー・スプリッタドラッグ・右クリックメニュー表示）のみ使用。
-カード・星・行・チップ・メニュー項目は UIA 操作できるため実入力不要（2026-09-30 確認済み）。
+カード・星・行・チップ・メニュー項目は UIA 操作できるため実入力不要。
 
 - **実行前に必ずユーザへ通知する。**`-UserWasTold` はそのガード引数であり、未指定では実行されない
 - **他インスタンス起動中は `Lock-ChmonosScreen` で画面ロックを取得してから実行する**（未取得だと送出せず停止する）

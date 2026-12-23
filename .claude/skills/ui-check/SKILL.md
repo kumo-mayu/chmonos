@@ -29,7 +29,7 @@ dotnet run --project tools/ViewShot -- diff $env:TEMP\chmonos-shots\before $env:
 
 - **全シーンを一覧確認・共有する**：`dotnet run --project tools/ViewShot -- catalog [--out <空フォルダ>] [--only プレフィックス,…]`。
   全シーンをライト/ダーク（一部は幅 900 も）でレンダリングし、画面別フォルダ・`index.html`（サムネイル・クリック原寸・テーマ切替・名前フィルタ）・`summary.txt` を生成して zip 化する。
-  失敗しても中断せずインデックスに記録し、最後に枚数・所要時間内訳・失敗数・zip サイズを出力する（2026-10-05 時点：329 シーン・718 枚・12 並列で約 3 分・zip 約 89MB）。画面・状態とシーンの対応は `docs/dev/ui-shots.md`
+  失敗しても中断せずインデックスに記録し、最後に枚数・所要時間内訳・失敗数・zip サイズを出力する（全シーンで約 3 分）。枚数・所要時間の記録と、画面・状態とシーンの対応は `docs/dev/ui-shots.md`
 - **実運用に近い全体確認（リリース前など）**：`dotnet run --project tools/ViewShot -- tour`。ウィンドウサイズ 5 種×明暗×データ量（空・24 件・277 件）×スクロール位置でウィンドウ全体を撮影し、
   画面ごとに横並びのインデックスを生成する（サンドボックス `showcase`・`tour-dense` が必要。[sandboxes.md](sandboxes.md)）。シーンと軸は `docs/dev/ui-shots.md`「通しで見る」。
   ViewShot で描画できないツールチップ・メニュー・プルダウンを画面別に通し撮影するのは `scripts/popups-tour.ps1`（実アプリ起動・マウス操作あり）
@@ -65,7 +65,6 @@ dotnet run --project tools/ViewShot -- diff $env:TEMP\chmonos-shots\before $env:
 
 ## 基本フロー（実アプリ起動）
 
-検証時間の多くは準備や手探りに費やされていた（2026-09-30 は 1 日で 4〜5 時間）。
 **scratchpad にスクリプトを書き直す前に、既存のヘルパー関数を探す。**不足があれば `scripts/` に追加する（scratchpad に置くと再利用されない）。
 
 ```powershell
