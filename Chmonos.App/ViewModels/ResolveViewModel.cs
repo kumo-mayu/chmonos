@@ -479,7 +479,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         {
             Preview.ShopName,
             Preview.CategoryText,
-            Preview.Price is { } price ? $"¥{price:N0}" : null,
+            Preview.Price is { } price ? Core.Models.DisplayText.Yen(price) : null,
             Preview.PublishedAt is { } published ? $"公開 {published:yyyy-MM-dd}" : null,
         }.Where(part => !string.IsNullOrEmpty(part)));
 

@@ -114,7 +114,7 @@ public sealed partial class ChangeItemIdDialogViewModel : ViewModelBase
                     Duplicates.Add(new DuplicateRow
                     {
                         Index = duplicate.Index,
-                        Text = $"¥{duplicate.Price:N0}（{DisplayText.PurchaseKindLabel(duplicate.Kind)}）"
+                        Text = $"{DisplayText.Yen(duplicate.Price)}（{DisplayText.PurchaseKindLabel(duplicate.Kind)}）"
                             + $"　移した先にも同じ金額の記録が {duplicate.MatchingAtTarget} 件あります",
                     });
                 }

@@ -32,7 +32,7 @@ public sealed partial class EditViewModel
                 VariationId = variation.Id,
                 Name = DisplayText.VariationName(variation.Name),
                 ListPrice = variation.Price,
-                ListPriceText = $"¥{variation.Price:N0}",
+                ListPriceText = DisplayText.Yen(variation.Price),
                 IsPurchased = first is not null,
                 Price = first?.Price?.ToString() ?? string.Empty,
                 Kind = first?.Kind ?? PurchaseKind.ForSelf,

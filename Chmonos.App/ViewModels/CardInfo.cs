@@ -221,8 +221,7 @@ public sealed record CardInfo
         => Core.Services.Purchases.SelfPaidOrNull(item) switch
         {
             null => string.Empty,
-            0 => "無料",
-            { } yen => $"¥{yen:N0}",
+            { } yen => Core.Models.DisplayText.Yen(yen),
         };
 
     /// <summary>対応アバターの数。商品ページの対応アバターの欄と同じく、消した物は数えず、確かめていない候補は数える。</summary>

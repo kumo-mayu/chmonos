@@ -46,7 +46,7 @@ public sealed partial class ItemViewModel
                 // 払った額と BOOTH の今の値段は別の物（値上げ・値下げ・セールで開く）。
                 // BOOTH の価格は1つなので行の右端に固定し、買った記録は札で全部並べる
                 Purchases = group.Select(PurchaseLine).ToList(),
-                BoothPrice = $"¥{variation.Price:N0}",
+                BoothPrice = DisplayText.Yen(variation.Price),
                 VariationId = variation.Id,
                 Key = LineDiff.NormalizeLine(variation.Name ?? string.Empty),
             });
@@ -158,6 +158,7 @@ public sealed partial class ItemViewModel
     /// <summary>
     /// 購入記録1件の札の文。同じバリエーションの購入は全部並べるので1件ずつ作る。
     /// 種類は動詞で分ける（「¥1,500 で贈った」）。貰った物は自分の支出ではないので、価格が無い（空欄か0円）ときは「貰った」だけにする。
+    /// 0円の自分用は「無料で入手した」（「無料で買った」は言い方が合わない）、0円で贈った物は「贈った」だけ。
     /// 括弧の中は名詞、文の中は動詞。同じ語を両方に使うと「¥100 で自分用」か「価格未入力（買った）」のどちらかが崩れる
     /// </summary>
     /// <remarks>
@@ -170,7 +171,9 @@ public sealed partial class ItemViewModel
             ? "貰った"
             : purchase.Price is null
                 ? $"価格未入力（{DisplayText.PurchaseKindLabel(purchase.Kind)}）"
-                : $"¥{purchase.Price:N0} で{DisplayText.PurchaseKindVerb(purchase.Kind)}";
+                : purchase.Price == 0
+                    ? purchase.Kind == PurchaseKind.Given ? "贈った" : "無料で入手した"
+                    : $"¥{purchase.Price:N0} で{DisplayText.PurchaseKindVerb(purchase.Kind)}";
 
         return purchase.PurchasedAt is not { } date
             ? text

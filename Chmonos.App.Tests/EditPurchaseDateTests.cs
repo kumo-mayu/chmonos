@@ -139,6 +139,10 @@ public class EditPurchaseDateTests
     [InlineData(PurchaseKind.Received, null, "2025-03-10", "2025-03-10 に貰った")]
     [InlineData(PurchaseKind.Received, 800, "2025-03-10", "2025-03-10 に ¥800 で貰った")]
     [InlineData(PurchaseKind.Given, null, "2026-02-14", "2026-02-14 価格未入力（贈った）")]
+    [InlineData(PurchaseKind.ForSelf, 0, null, "無料で入手した")]
+    [InlineData(PurchaseKind.ForSelf, 0, "2025-03-10", "2025-03-10 に無料で入手した")]
+    [InlineData(PurchaseKind.Given, 0, null, "贈った")]
+    [InlineData(PurchaseKind.Received, 0, null, "貰った")]
     public void 購入の札は_日付を入れた物だけ頭に日付を添える(PurchaseKind kind, int? price, string? date, string expected)
         => Assert.Equal(expected, ItemViewModel.PurchaseLine(new Purchase
         {

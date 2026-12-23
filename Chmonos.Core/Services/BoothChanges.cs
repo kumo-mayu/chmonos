@@ -310,7 +310,7 @@ public static class BoothChanges
         => price.Name is { Length: > 0 } name ? $"{name} {PriceStep(price)}" : PriceStep(price);
 
     /// <summary>前の値段 → 今の値段。商品ページのバリエーションの行の値段と同じ「¥1,500」の書き方。</summary>
-    public static string PriceStep(NotificationPrice price) => $"¥{price.Before:N0} → ¥{price.After:N0}";
+    public static string PriceStep(NotificationPrice price) => $"{DisplayText.Yen(price.Before)} → {DisplayText.Yen(price.After)}";
 }
 
 /// <summary>

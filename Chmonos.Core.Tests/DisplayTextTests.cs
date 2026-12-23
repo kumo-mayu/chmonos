@@ -108,6 +108,12 @@ public class DisplayTextTests
     public void PutsThePurchaseKindIntoASentence(PurchaseKind kind, string expected)
         => Assert.Equal(expected, DisplayText.PurchaseKindVerb(kind));
 
+    [Theory]
+    [InlineData(0, "無料")]
+    [InlineData(1500, "¥1,500")]
+    public void 商品1つの値段は_0円を無料と出す(long yen, string expected)
+        => Assert.Equal(expected, DisplayText.Yen(yen));
+
     /// <summary>
     /// バリエーションの行の名前。**内部の言葉を漏らさない。**
     /// 以前は <c>variation 900</c> を返していて、英語の内部トークンが画面に出ていた。

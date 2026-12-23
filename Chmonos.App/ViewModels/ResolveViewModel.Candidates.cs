@@ -404,7 +404,7 @@ public sealed partial class ResolveViewModel
         {
             shopName,
             categoryText,
-            price is { } yen ? $"¥{yen:N0}" : null,
+            price is { } yen ? Core.Models.DisplayText.Yen(yen) : null,
             publishedAt is { } published ? $"公開 {published:yyyy-MM-dd}" : null,
         }.Where(part => !string.IsNullOrEmpty(part)));
 
