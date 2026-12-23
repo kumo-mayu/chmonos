@@ -15,6 +15,7 @@ namespace Chmonos.Api.Tests;
 /// askedScopes（外した権限を聞き直さない・欄の無い前の行）・窓の間に行が変わったら書かない・錠の中の比べ直し・消している途中の欄。
 /// 行はトークンの無い初回の口で作る（本物の流れのまま）。宣言は本物の <see cref="CommandHandler"/> で書く。名前・パスは作り物
 /// </summary>
+[Collection(nameof(StoreWriteGateCollection))]
 public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
 {
     private const string LegacyToken = "test-token-manifest-put-0123456789";
@@ -183,6 +184,36 @@ public sealed class ApiClientManifestUpdateTests : IAsyncLifetime
         Assert.Equal([ApiScopes.Edit], row.AskedScopes);
         Assert.Null(row.Menu);
         Assert.Empty(body.GetProperty("menu").EnumerateArray());
+    }
+
+    /// <summary>
+    /// 門の前で待たせるとソフトの時間切れになるので、待てば済むと分かる答えを返す（何も変わらない送り直しも門を通る）
+    /// </summary>
+    [Theory]
+    [InlineData("fields")]
+    [InlineData("less")]
+    [InlineData("same")]
+    public async Task 保存先を運んでいる間の送り直しは_待たせずに503で断る(string kind)
+    {
+        var token = await GrantAsync(ManifestOf(AllScopes), AllScopes);
+        var changed = kind switch
+        {
+            "fields" => ManifestOf(AllScopes, fields: """[ { "key": "note", "label": "ひとこと", "type": "text" } ]"""),
+            "less" => ManifestOf([ApiScopes.Edit], menu: "[]"),
+            _ => ManifestOf(AllScopes),
+        };
+        var before = RowText();
+
+        using (await StoreWriteGate.HoldAsync())
+        {
+            using var refused = await SendPutAsync(token, changed).WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+            Assert.Equal("5", refused.Headers.GetValues("Retry-After").Single());
+            Assert.Equal("storeBusy", (await JsonOf(refused)).GetProperty("code").GetString());
+        }
+
+        Assert.Equal(before, RowText());
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(token, changed)).Status);
     }
 
     [Fact]

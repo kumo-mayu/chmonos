@@ -100,9 +100,15 @@ internal sealed class ApiWriter(ApiState state, StoreSync sync, ApiWriteHooks? h
 
         if (StoreWriteGate.IsHeld)
         {
-            context.Response.Headers.RetryAfter = "5";
-            throw new QueryException(503, "storeBusy", "保存先を運んでいる途中です。少し待ってから、もう一度送ってください。");
+            throw StoreBusy(context);
         }
+    }
+
+    /// <summary>保存先を運んでいる間（引越し・書き出し・戻す）の断り。門の前で待たせない。</summary>
+    internal static QueryException StoreBusy(HttpContext context)
+    {
+        context.Response.Headers.RetryAfter = "5";
+        return new QueryException(503, "storeBusy", "保存先を運んでいる途中です。少し待ってから、もう一度送ってください。");
     }
 
     /// <summary>

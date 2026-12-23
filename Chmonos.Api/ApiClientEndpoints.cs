@@ -208,6 +208,12 @@ internal static class ApiClientEndpoints
             // 起動を書いたが、この接続では起動できない（exe を引けない・UNC・ブラウザのページ）なら、全体は受けて答えに添える
             var launch = manifest.Launch is not null && !PluginLaunches.IsLaunchable(client.Origin, exePath) ? PluginLaunches.Unavailable : null;
 
+            // 保存先を運んでいる間は断る。何も変わらない送り直しも、錠の中で今の行と比べるために書き込みの門を通るので待たされる
+            if (StoreWriteGate.IsHeld)
+            {
+                throw ApiWriter.StoreBusy(context);
+            }
+
             // 聞かずに書けるなら書く（何も変わらない・減るだけ・欄だけ）。錠の中で今の行と比べ直すので、錠の外で見た行が古くても許しを広げない
             var (write, code) = await requests.ApplyQuietlyAsync(client.Id, manifest, exePath);
             if (write == ManifestWrite.Gone)
