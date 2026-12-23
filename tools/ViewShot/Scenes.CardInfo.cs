@@ -85,7 +85,7 @@ internal static partial class Scenes
         {
             await SeedCardInfoLibraryAsync(context, 20);
             var main = await context.StartAsync(settings => settings with { CardAttributes = ["質感", "かわいい"], ShowCardAttributes = showAttributes });
-            main.ShowSettingsCommand.Execute(null);
+            ShowSettingsAt(context, main, "lists");
             var root = context.MainWindow();
             await context.PresentAsync(root);
             return new Shot(root)

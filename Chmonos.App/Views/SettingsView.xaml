@@ -155,20 +155,20 @@
                            Visibility="{Binding ShowsNoSearchMatch, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                 <!--
-                    並びは「効く場所ごと」（ユーザ判断）。前は「表示」に一覧・商品ページ・編集が混ざり、
+                    並びは「効く場所ごと」（ユーザ判断）。前は1つの節に一覧・商品ページ・編集が混ざり、
                     「更新」に検索の履歴の件数が入り、アプリの説明と辞書の出典が途中に挟まっていた。
-                    カテゴリの中は「共通」と画面の名前の小見出しで分ける。枠の Tag はカテゴリの鍵（SettingsViewModel.Categories）
+                    カテゴリの中は小見出しで分ける。枠の Tag はカテゴリの鍵（SettingsViewModel.Categories）
                 -->
 
-                <Border Style="{StaticResource Card}" Padding="22,18" Tag="display" Visibility="{Binding ShowsDisplay, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
-                        AutomationProperties.AutomationId="Settings.SectionDisplay" AutomationProperties.Name="表示">
+                <!-- 前の「表示」を3つに分けた（ユーザ判断：項目が多く、意味の塊が見えない）。どの画面に効くかで分ける -->
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="appearance" Visibility="{Binding ShowsAppearance, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionAppearance" AutomationProperties.Name="見た目">
                     <StackPanel>
-                        <TextBlock Text="共通" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
                                 表示の色（ユーザ指示）。値はアプリに1つ（AppTheme）。変えるとすぐ全体の色が変わり、すぐ保存する。
                                 既定の「Windows に合わせる」は、Windows の色の設定を変えたときも追う
                             -->
-                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="表示の色" Style="{StaticResource RowLabel}" Width="220" />
                                 <ComboBox controls:SettingDefault.Key="Theme" Width="160" ItemsSource="{x:Static vm:AppTheme.Options}"
                                           DisplayMemberPath="Label" SelectedValuePath="Mode"
@@ -181,7 +181,7 @@
                                 表示の大きさ（ユーザ指示：違うモニターの大きさ・解像度でも使えるように）。
                                 値はアプリに1つ（AppZoom）。ショートカットで変えたときもこの欄が追う。変えるとすぐ全体に効き、止まってから保存する
                             -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <TextBlock Text="表示の大きさ" Style="{StaticResource RowLabel}" Width="220" />
                                 <ComboBox controls:SettingDefault.Key="Zoom" Width="120" ItemsSource="{x:Static vm:AppZoom.Options}"
                                           DisplayMemberPath="Label" SelectedValuePath="Percent"
@@ -190,10 +190,10 @@
                                           AutomationProperties.Name="表示の大きさ" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
-                                       Text="アプリ全体の文字と絵をまとめて大きくします。下のショートカットでも変えられます。" />
+                                       Text="アプリ全体の文字と絵をまとめて大きくします。「操作」のショートカットでも変えられます。" />
 
                             <!-- 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集）の大きさ（ユーザ判断） -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <TextBlock Text="スクロール時の見出しの大きさ" Style="{StaticResource RowLabel}" Width="220" />
                                 <ComboBox controls:SettingDefault.Key="CompactHeaderPercent" Width="120" ItemsSource="{x:Static vm:SettingsViewModel.CompactHeaderOptions}"
                                           DisplayMemberPath="Label" SelectedValuePath="Percent"
@@ -205,7 +205,7 @@
                                        Text="下へスクロールしたとき、画面の上に出る1行の見出しを大きくします。" />
 
                             <!-- ドラッグで変えた画面の幅を全部戻す（ユーザ判断：1か所は境目のダブルクリック、全部はここ） -->
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                 <TextBlock Text="画面の幅" Style="{StaticResource RowLabel}" Width="220" />
                                 <Button Content="すべて元の幅に戻す" Style="{StaticResource SmallButton}"
                                         AutomationProperties.AutomationId="Settings.ResetPaneWidths"
@@ -217,52 +217,25 @@
                                        AutomationProperties.AutomationId="Settings.PaneWidthNote"
                                        Text="{Binding PaneWidthNote}" />
 
-                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
+                            <!-- 統計のグラフの軸などの金額の短い表記（ユーザ判断）。既定は k・M・B -->
+                            <CheckBox controls:SettingDefault.Key="ShortYenInKanji" Content="統計の金額の短い表記を千・万・億にする" Style="{StaticResource SettingCheck}"
+                                      AutomationProperties.AutomationId="Settings.ShortYenInKanji"
+                                      ToolTip="グラフの軸などで、12kを1.2万のように出します。"
+                                      IsChecked="{Binding ShortYenInKanji, Mode=TwoWay}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="lists" Visibility="{Binding ShowsLists, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionLists" AutomationProperties.Name="一覧と検索">
+                    <StackPanel>
+                        <TextBlock Text="表示する商品" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <CheckBox controls:SettingDefault.Key="ShowAdult" Content="R-18 の商品を表示する" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowAdult, Mode=TwoWay}"
                                       ToolTip="オフにすると検索とショップの件数から外れます。統計の金額には含まれたままです。" />
-                            <!-- 作者が見せたくなくて外した画像のことがあるので、既定は見せない（ユーザ判断）。ファイルは消さない -->
-                            <CheckBox controls:SettingDefault.Key="ShowRemovedBoothImages" Content="BOOTHから消えた画像も表示する" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowRemovedBoothImages, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ShowRemovedBoothImages"
-                                      ToolTip="作者が商品ページから外した画像です。手元には残っています。" />
+                            <CheckBox controls:SettingDefault.Key="ShowHiddenCountInSearch" Content="非表示にしている件数を検索結果に表示" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowHiddenCountInSearch, Mode=TwoWay}" />
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
-                        <TextBlock Text="対応アバター" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
-                            <!-- 共通素体経由の対応アバター（ユーザ指示・既定はオン）。点線の札で、記録した対応と分けて見せる -->
-                            <CheckBox controls:SettingDefault.Key="ShowAvatarsViaBase" Content="共通素体経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowAvatarsViaBase, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ShowAvatarsViaBase"
-                                      ToolTip="同じ共通素体のアバターを、商品ページに点線のバッジで表示します。" />
-                            <CheckBox controls:SettingDefault.Key="GroupAvatarsByBase" Content="対応アバターを共通素体ごとにまとめる" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding GroupAvatarsByBase, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.GroupAvatarsByBase"
-                                      ToolTip="商品ページのバッジと、検索の対応アバターの候補を、共通素体ごとに並べます。" />
-                            <!-- アバターの商品IDは基本的に重要では無いので、既定は出さない（ユーザ判断）。切でもIDで引けることを吹き出しで言う -->
-                            <CheckBox controls:SettingDefault.Key="ShowAvatarItemIds" Content="アバターの商品IDを表示する" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowAvatarItemIds, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ShowAvatarItemIds"
-                                      ToolTip="オフでも、候補の欄に商品IDを入れると見つかります。" />
-                            <!-- 変換経由（docs/spec/conversion.md「設定」・ユーザ判断：表示は既定で入、確認していない変換は既定で切）。素体経由と同じ作り -->
-                            <CheckBox controls:SettingDefault.Key="ShowAvatarsViaConversion" Content="変換経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowAvatarsViaConversion, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ShowAvatarsViaConversion"
-                                      ToolTip="持っているプロファイルで変換できる見込みのアバターを、商品ページに並べます。" />
-                            <CheckBox controls:SettingDefault.Key="IncludeUnconfirmedConversion" Content="確認していない変換も含める" Style="{StaticResource SettingCheck}" Margin="26,0,0,10"
-                                      IsChecked="{Binding IncludeUnconfirmedConversion, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.IncludeUnconfirmedConversion"
-                                      ToolTip="自動で見つけたプロファイルのつなぎ先も、変換経由に使います。" />
-                            <!-- 持っていないバリエーションの分の見分け（ユーザ判断・既定はオン）。切ると編集の画面で決めた対応だけで見分ける -->
-                            <CheckBox controls:SettingDefault.Key="UseDetectedVariationTargets" Content="持っていないバリエーションの分を、名前からも見分ける" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding UseDetectedVariationTargets, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.UseDetectedVariationTargets"
-                                      ToolTip="切ると、編集の画面で決めたバリエーションの対応だけで見分けます。" />
-                            <!-- 既定はオフ（ユーザ指示「画面がうるさいので購入品以外は出さなくても良い」） -->
-                            <CheckBox controls:SettingDefault.Key="ShowVariationTargetsForUnpurchased" Content="買っていないバリエーションにも対応の欄を表示する" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowVariationTargetsForUnpurchased, Mode=TwoWay}"
-                                      AutomationProperties.AutomationId="Settings.ShowVariationTargetsForUnpurchased"
-                                      ToolTip="編集の画面の、購入したバリエーションの欄に効きます。" />
-                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
-                        <TextBlock Text="一覧と検索" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="カードとリスト" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
                                 「サムネイルの大きさ（小・中・大）」は、一覧の右下のスライダーへ移した（ユーザ判断）。
                                 一覧を見ながら大きさを決められる。
@@ -348,18 +321,18 @@
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,8"
                                        AutomationProperties.AutomationId="Settings.CardAttributesNote"
                                        Text="{Binding CardAttributesNote}" />
-                            <CheckBox controls:SettingDefault.Key="ShowHiddenCountInSearch" Content="非表示にしている件数を検索結果に表示" Style="{StaticResource SettingCheck}"
-                                      IsChecked="{Binding ShowHiddenCountInSearch, Mode=TwoWay}" />
+                            <!-- 検索の一覧をホイールで滑らかに流す（ユーザ判断：設定の項目にし、試しに入れる） -->
+                            <CheckBox controls:SettingDefault.Key="SmoothScrolling" Content="検索の一覧を滑らかにスクロールする" Style="{StaticResource SettingCheck}"
+                                      AutomationProperties.AutomationId="Settings.SmoothScrolling"
+                                      ToolTip="マウスのホイールで、一覧を少しずつスクロールします。オフのときは、決まった量ずつ動きます。"
+                                      IsChecked="{Binding SmoothScrolling, Mode=TwoWay}" />
+                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
+                        <TextBlock Text="検索" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!-- 検索の並べ替えの区切りの札（ユーザ判断：図書館やビデオショップの分類の札）。既定は入れる -->
                             <CheckBox controls:SettingDefault.Key="ShowSortDividers" Content="並べ替えたとき、まとまりごとに区切りを表示" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.ShowSortDividers"
                                       ToolTip="カテゴリ・ショップ・日付で並べたとき、境目に名前と件数を入れます。"
                                       IsChecked="{Binding ShowSortDividers, Mode=TwoWay}" />
-                            <!-- 統計のグラフの軸などの金額の短い表記（ユーザ判断）。既定は k・M・B -->
-                            <CheckBox controls:SettingDefault.Key="ShortYenInKanji" Content="統計の金額の短い表記を千・万・億にする" Style="{StaticResource SettingCheck}"
-                                      AutomationProperties.AutomationId="Settings.ShortYenInKanji"
-                                      ToolTip="グラフの軸などで、12kを1.2万のように出します。"
-                                      IsChecked="{Binding ShortYenInKanji, Mode=TwoWay}" />
                             <!-- 検索の絞り込みで条件を足す位置（ユーザ判断）。並べる操作は検索の画面のメニューにあるので、ここでは言わない -->
                             <CheckBox controls:SettingDefault.Key="PlaceNewConditionNearSameKind" Content="追加する条件を同じ種類の条件のすぐ下に置く" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.PlaceNewConditionNearSameKind"
@@ -370,12 +343,6 @@
                                       AutomationProperties.AutomationId="Settings.FlatPluginConditionMenu"
                                       ToolTip="オフのときは、ソフトの名前から欄を選びます。"
                                       IsChecked="{Binding FlatPluginConditionMenu, Mode=TwoWay}" />
-                            <!-- 検索の一覧をホイールで滑らかに流す（ユーザ判断：設定の項目にし、試しに入れる） -->
-                            <CheckBox controls:SettingDefault.Key="SmoothScrolling" Content="検索の一覧を滑らかにスクロールする" Style="{StaticResource SettingCheck}"
-                                      AutomationProperties.AutomationId="Settings.SmoothScrolling"
-                                      ToolTip="マウスのホイールで、一覧を少しずつスクロールします。オフのときは、決まった量ずつ動きます。"
-                                      IsChecked="{Binding SmoothScrolling, Mode=TwoWay}" />
-
                             <!--
                                 検索の履歴。横に並ぶスロットなので、増やすほど端まで送る手間が増える。
                                 名前を付けたものはこの件数では落とさない
@@ -398,8 +365,48 @@
                                        Text="{Binding Notes[SearchHistoryCount]}" />
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
                                        Text="商品を開いたときに1件残ります。同じ条件は連続して保存されません。" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="22,18" Tag="itemPage" Visibility="{Binding ShowsItemPage, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
+                        AutomationProperties.AutomationId="Settings.SectionItemPage" AutomationProperties.Name="商品ページ">
+                    <StackPanel>
+                        <TextBlock Text="対応アバター" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
+                            <!-- 共通素体経由の対応アバター（ユーザ指示・既定はオン）。点線の札で、記録した対応と分けて見せる -->
+                            <CheckBox controls:SettingDefault.Key="ShowAvatarsViaBase" Content="共通素体経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowAvatarsViaBase, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.ShowAvatarsViaBase"
+                                      ToolTip="同じ共通素体のアバターを、商品ページに点線のバッジで表示します。" />
+                            <CheckBox controls:SettingDefault.Key="GroupAvatarsByBase" Content="対応アバターを共通素体ごとにまとめる" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding GroupAvatarsByBase, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.GroupAvatarsByBase"
+                                      ToolTip="商品ページのバッジと、検索の対応アバターの候補を、共通素体ごとに並べます。" />
+                            <!-- アバターの商品IDは基本的に重要では無いので、既定は出さない（ユーザ判断）。切でもIDで引けることを吹き出しで言う -->
+                            <CheckBox controls:SettingDefault.Key="ShowAvatarItemIds" Content="アバターの商品IDを表示する" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowAvatarItemIds, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.ShowAvatarItemIds"
+                                      ToolTip="オフでも、候補の欄に商品IDを入れると見つかります。" />
+                            <!-- 変換経由（docs/spec/conversion.md「設定」・ユーザ判断：表示は既定で入、確認していない変換は既定で切）。素体経由と同じ作り -->
+                            <CheckBox controls:SettingDefault.Key="ShowAvatarsViaConversion" Content="変換経由の対応アバターも表示する" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowAvatarsViaConversion, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.ShowAvatarsViaConversion"
+                                      ToolTip="持っているプロファイルで変換できる見込みのアバターを、商品ページに並べます。" />
+                            <CheckBox controls:SettingDefault.Key="IncludeUnconfirmedConversion" Content="確認していない変換も含める" Style="{StaticResource SettingCheck}" Margin="26,0,0,10"
+                                      IsChecked="{Binding IncludeUnconfirmedConversion, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.IncludeUnconfirmedConversion"
+                                      ToolTip="自動で見つけたプロファイルのつなぎ先も、変換経由に使います。" />
+                            <!-- 持っていないバリエーションの分の見分け（ユーザ判断・既定はオン）。切ると編集の画面で決めた対応だけで見分ける -->
+                            <CheckBox controls:SettingDefault.Key="UseDetectedVariationTargets" Content="持っていないバリエーションの分を、名前からも見分ける" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding UseDetectedVariationTargets, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.UseDetectedVariationTargets"
+                                      ToolTip="切ると、編集の画面で決めたバリエーションの対応だけで見分けます。" />
+                            <!-- 既定はオフ（ユーザ指示「画面がうるさいので購入品以外は出さなくても良い」） -->
+                            <CheckBox controls:SettingDefault.Key="ShowVariationTargetsForUnpurchased" Content="買っていないバリエーションにも対応の欄を表示する" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowVariationTargetsForUnpurchased, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.ShowVariationTargetsForUnpurchased"
+                                      ToolTip="編集の画面の、購入したバリエーションの欄に効きます。" />
                         <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
-                        <TextBlock Text="商品ページと編集" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
+                        <TextBlock Text="画像とファイル" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <!--
                                 「手元のファイル」の表示順（ユーザ指示）。並べ方は Core の LocalFileOrder。
                                 並べる物と向きを分ける（ユーザ判断。検索の表示順と同じ分け方・ui-rules.md「並べ替えの出し方」）：
@@ -429,8 +436,15 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,8"
                                        Text="「バージョンを考えた名前順」では、名前の中の数を数として比べ、v1.9の後にv1.10を並べます。" />
+                            <!-- 作者が見せたくなくて外した画像のことがあるので、既定は見せない（ユーザ判断）。ファイルは消さない -->
+                            <CheckBox controls:SettingDefault.Key="ShowRemovedBoothImages" Content="BOOTHから消えた画像も表示する" Style="{StaticResource SettingCheck}"
+                                      IsChecked="{Binding ShowRemovedBoothImages, Mode=TwoWay}"
+                                      AutomationProperties.AutomationId="Settings.ShowRemovedBoothImages"
+                                      ToolTip="作者が商品ページから外した画像です。手元には残っています。" />
                             <CheckBox controls:SettingDefault.Key="GallerySwitchOnHover" Content="ギャラリーをマウスを乗せたまま切り替える" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding GallerySwitchOnHover, Mode=TwoWay}" />
+                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,18,0,14" />
+                        <TextBlock Text="編集" Style="{StaticResource AreaTitle}" Margin="0,0,0,10" />
                             <CheckBox controls:SettingDefault.Key="ShowEditQueueStrip" Content="編集画面の上に、続く商品を小さな絵で並べる" Style="{StaticResource SettingCheck}"
                                       IsChecked="{Binding ShowEditQueueStrip, Mode=TwoWay}"
                                       ToolTip="押すとその商品へ移れます。オフでも「1件目へ」「最初の未保存へ」は使えます。" />

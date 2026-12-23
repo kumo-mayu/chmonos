@@ -1041,13 +1041,13 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    // 非表示は非表示・除外の画面、R-18 は設定の「表示」で戻す（ユーザ判断：非表示・除外を設定から独立した画面にした）
+    // 非表示は非表示・除外の画面、R-18 は設定の「一覧と検索」で戻す（ユーザ判断：非表示・除外を設定から独立した画面にした）
     public bool HasHiddenExcluded => _excluded.Hidden > 0;
 
     public bool HasAdultExcluded => _excluded.Adult > 0;
 
-    /// <summary>0件の表示の「設定を開く」。R-18 の商品を表示する設定は「表示」にある。</summary>
-    public RelayCommand ShowSettingsCommand => _showSettings ??= new RelayCommand(() => _main.ShowSettingsAt("display"));
+    /// <summary>0件の表示の「設定を開く」。R-18 の商品を表示する設定は「一覧と検索」にある。</summary>
+    public RelayCommand ShowSettingsCommand => _showSettings ??= new RelayCommand(() => _main.ShowSettingsAt("lists"));
 
     private RelayCommand? _showSettings;
 

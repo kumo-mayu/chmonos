@@ -29,7 +29,7 @@ public class SettingsCategoryViewTests
 
             var cards = Cards(view);
             Assert.Equal(settings.Categories.Select(row => row.Key), cards.Select(card => card.Tag as string));
-            Assert.Equal(["display"], cards.Where(card => card.Visibility == Visibility.Visible).Select(card => card.Tag as string));
+            Assert.Equal(["appearance"], cards.Where(card => card.Visibility == Visibility.Visible).Select(card => card.Tag as string));
 
             settings.SelectedCategory = "api";
             await app.SettleAsync();
@@ -62,9 +62,9 @@ public class SettingsCategoryViewTests
 
             settings.SearchText = string.Empty;
             await app.SettleAsync();
-            Assert.Equal("display", settings.SelectedCategory);
+            Assert.Equal("appearance", settings.SelectedCategory);
             Assert.All(settings.Categories, row => Assert.True(row.IsShown));
-            Assert.Equal(["display"], Cards(view).Where(card => card.Visibility == Visibility.Visible).Select(card => card.Tag as string));
+            Assert.Equal(["appearance"], Cards(view).Where(card => card.Visibility == Visibility.Visible).Select(card => card.Tag as string));
         }
         finally
         {

@@ -38,7 +38,9 @@ public sealed partial class SettingsViewModel
     // 並びは前の節の順のまま（効く場所ごと）。「取り込みと取得」は2つに分けた（1つで画面2枚分あり、取り込みと通信は探す所が違う）
     private static readonly (string Key, string Label)[] s_categories =
     [
-        ("display", "表示"),
+        ("appearance", "見た目"),
+        ("lists", "一覧と検索"),
+        ("itemPage", "商品ページ"),
         ("operation", "操作"),
         ("import", "取り込み"),
         ("fetch", "取得と通信"),
@@ -47,7 +49,7 @@ public sealed partial class SettingsViewModel
         ("about", "このアプリについて"),
     ];
 
-    public const string DefaultCategory = "display";
+    public const string DefaultCategory = "appearance";
 
     /// <summary>選んでいたカテゴリ。設定の画面は開くたびに作り直されるので、アプリを閉じるまでここに持つ（ファイルには書かない）。</summary>
     private static string s_category = DefaultCategory;
@@ -118,7 +120,7 @@ public sealed partial class SettingsViewModel
     {
         OnPropertyChanged(nameof(SelectedCategory));
         OnPropertyChanged(nameof(SelectedCategoryLabel));
-        foreach (var name in new[] { nameof(ShowsDisplay), nameof(ShowsOperation), nameof(ShowsImport), nameof(ShowsFetch), nameof(ShowsData), nameof(ShowsApi), nameof(ShowsAbout) })
+        foreach (var name in new[] { nameof(ShowsAppearance), nameof(ShowsLists), nameof(ShowsItemPage), nameof(ShowsOperation), nameof(ShowsImport), nameof(ShowsFetch), nameof(ShowsData), nameof(ShowsApi), nameof(ShowsAbout) })
         {
             OnPropertyChanged(name);
         }
@@ -127,7 +129,11 @@ public sealed partial class SettingsViewModel
     /// <summary>右の上に出すカテゴリの名前。</summary>
     public string SelectedCategoryLabel => s_categories.First(category => category.Key == SelectedCategory).Label;
 
-    public bool ShowsDisplay => SelectedCategory == "display";
+    public bool ShowsAppearance => SelectedCategory == "appearance";
+
+    public bool ShowsLists => SelectedCategory == "lists";
+
+    public bool ShowsItemPage => SelectedCategory == "itemPage";
 
     public bool ShowsOperation => SelectedCategory == "operation";
 
@@ -150,7 +156,7 @@ public sealed partial class SettingsViewModel
         }
     }
 
-    /// <summary>試験用。アプリを閉じて開き直した状態（表示のカテゴリ・開発者向けは畳む）に戻す。</summary>
+    /// <summary>試験用。アプリを閉じて開き直した状態（最初のカテゴリ・開発者向けは畳む）に戻す。</summary>
     internal static void ResetSectionsForTest()
     {
         s_category = DefaultCategory;

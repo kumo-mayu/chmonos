@@ -88,16 +88,16 @@ public class SettingsSectionTests
         try
         {
             var settings = await OpenSettingsAsync(app);
-            Assert.Equal("display", settings.SelectedCategory);
+            Assert.Equal("appearance", settings.SelectedCategory);
             Assert.Equal(
-                ["表示", "操作", "取り込み", "取得と通信", "データ", "API", "このアプリについて"],
+                ["見た目", "一覧と検索", "商品ページ", "操作", "取り込み", "取得と通信", "データ", "API", "このアプリについて"],
                 settings.Categories.Select(row => row.Label));
-            Assert.Equal("表示", settings.SelectedCategoryLabel);
+            Assert.Equal("見た目", settings.SelectedCategoryLabel);
 
             settings.SelectedCategory = "data";
             Assert.Equal(
-                [false, false, false, false, true, false, false],
-                new[] { settings.ShowsDisplay, settings.ShowsOperation, settings.ShowsImport, settings.ShowsFetch, settings.ShowsData, settings.ShowsApi, settings.ShowsAbout });
+                [false, false, false, false, false, false, true, false, false],
+                new[] { settings.ShowsAppearance, settings.ShowsLists, settings.ShowsItemPage, settings.ShowsOperation, settings.ShowsImport, settings.ShowsFetch, settings.ShowsData, settings.ShowsApi, settings.ShowsAbout });
 
             // 無い鍵は無視する
             settings.SelectedCategory = "hidden";
@@ -108,9 +108,9 @@ public class SettingsSectionTests
             Assert.Equal("data", reopened.SelectedCategory);
             Assert.True(reopened.ShowsData);
 
-            // アプリを閉じて開き直した形（表示から）
+            // アプリを閉じて開き直した形（最初のカテゴリから）
             SettingsViewModel.ResetSectionsForTest();
-            Assert.Equal("display", (await OpenSettingsAsync(app)).SelectedCategory);
+            Assert.Equal("appearance", (await OpenSettingsAsync(app)).SelectedCategory);
         }
         finally
         {
@@ -163,8 +163,8 @@ public class SettingsSectionTests
         {
             var main = await app.StartAsync();
 
-            main.ShowSettingsAt("display");
-            Assert.Equal("display", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
+            main.ShowSettingsAt("lists");
+            Assert.Equal("lists", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);
 
             main.ShowSettingsAt("data"); // 設定を開いたままでも、指したカテゴリへ移る
             Assert.Equal("data", Assert.IsType<SettingsViewModel>(main.CurrentViewModel).SelectedCategory);

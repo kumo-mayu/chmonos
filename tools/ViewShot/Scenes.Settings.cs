@@ -48,14 +48,16 @@ internal static partial class Scenes
         SettingsUnityNotice("settings-unity-notice-off", "設定の「操作」の Unity：結果を知らせない形（知らせ方は押せず薄い・値は残る）", notify: false),
         SettingsHiddenItems("hidden-cards", "非表示・除外：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
         SettingsHiddenItems("hidden-list", "非表示・除外：非表示にした商品をリストで出した形", list: true),
-        SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "display"),
+        SettingsSection("settings-category-appearance", "設定の「見た目」カテゴリ（色・大きさ・見出し・幅・金額の表記）", "appearance"),
+        SettingsSection("settings-category-lists", "設定の「一覧と検索」カテゴリ（表示する商品／カードとリスト／検索）", "lists"),
+        SettingsSection("settings-category-item-page", "設定の「商品ページ」カテゴリ（対応アバター／画像とファイル／編集）", "itemPage"),
         SettingsSection("settings-category-operation", "設定の「操作」カテゴリ（左にカテゴリの一覧、右に選んだ1つ）", "operation"),
         SettingsSection("settings-category-import", "設定の「取り込み」カテゴリ", "import"),
         SettingsSection("settings-category-fetch", "設定の「取得と通信」カテゴリ", "fetch"),
         SettingsSection("settings-category-data", "設定の「データ」カテゴリ", "data"),
         SettingsSection("settings-category-api", "設定の「API」カテゴリ（開発者向けは畳んだ既定の形）", "api"),
         SettingsSearch("settings-search-hit", "設定の探す欄：「共通素体」で探して、当たった項目と、当たったカテゴリだけを左に出した形", "共通素体"),
-        SettingsSearch("settings-search-move", "設定の探す欄：今のカテゴリ（表示）に無い「オリジン」で探して、API へ移り開発者向けを開いた形", "オリジン"),
+        SettingsSearch("settings-search-move", "設定の探す欄：今のカテゴリ（見た目）に無い「オリジン」で探して、API へ移り開発者向けを開いた形", "オリジン"),
         SettingsSearch("settings-search-none", "設定の探す欄：当たる設定が無いときの1行", "ぜったいにない言葉"),
         SettingsSearch("settings-search-empty", "設定の探す欄：空のまま（探す前の形）", ""),
         SettingsModification(),
@@ -68,7 +70,7 @@ internal static partial class Scenes
         => new(name, description, async context =>
         {
             var main = await context.StartAsync();
-            ShowSettingsAt(context, main, "display");
+            ShowSettingsAt(context, main, "appearance");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
@@ -173,19 +175,19 @@ internal static partial class Scenes
             return new Shot(root);
         });
 
-    /// <summary>設定の「商品ページと編集」：ファイルの表示順のプルダウンと向きの繋がったボタン。「バージョンを考えた名前順」の降順を選んだ形</summary>
+    /// <summary>設定の「商品ページ」：ファイルの表示順のプルダウンと向きの繋がったボタン。「バージョンを考えた名前順」の降順を選んだ形</summary>
     private static Scene SettingsFileOrder()
-        => new("settings-file-order", "設定の「商品ページと編集」：ファイルの表示順と向き（バージョンを考えた名前順の降順を選んだ形）", async context =>
+        => new("settings-file-order", "設定の「商品ページ」：ファイルの表示順と向き（バージョンを考えた名前順の降順を選んだ形）", async context =>
         {
             var main = await context.StartAsync(settings => settings with { FileOrder = Chmonos.Core.Models.FileOrder.NameWithVersion, FileOrderDescending = true });
-            ShowSettingsAt(context, main, "display");
+            ShowSettingsAt(context, main, "itemPage");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "商品ページと編集")) };
+            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "画像とファイル")) };
         });
 
     /// <summary>
@@ -640,14 +642,14 @@ internal static partial class Scenes
         => new(name, title, async context =>
         {
             var main = await context.StartAsync(settings => settings with { ShowSortDividers = parent });
-            ShowSettingsAt(context, main, "display");
+            ShowSettingsAt(context, main, "lists");
             var settings = context.Screen<SettingsViewModel>();
             var root = context.MainWindow();
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
             await context.SettleAsync();
 
-            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "一覧と検索")) };
+            return new Shot(root) { Focus = () => Look.Ancestor<Border>(Look.Text(root, "カードとリスト")) };
         });
 
     private static Scene SettingsExcluded(string name, string title, int count, bool open)
