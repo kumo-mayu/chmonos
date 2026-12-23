@@ -32,10 +32,6 @@
         <Border x:Name="Row" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="20,13"
                 Background="Transparent">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -44,14 +40,18 @@
 
                 <!-- ドラッグ中の落ち先。行の枠まで届くよう、Paddingの分だけ外へ出す -->
                 <Border Height="2" VerticalAlignment="Top" Margin="-20,-13,-20,0"
-                        Grid.ColumnSpan="2" Panel.ZIndex="1" Background="{DynamicResource Accent}"
+                        Panel.ZIndex="1" Background="{DynamicResource Accent}"
                         Visibility="{Binding DropBefore, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 <Border x:Name="DropAfterLine" Height="2" VerticalAlignment="Bottom" Margin="-20,0,-20,-13"
-                        Grid.ColumnSpan="2" Panel.ZIndex="1" Background="{DynamicResource Accent}"
+                        Panel.ZIndex="1" Background="{DynamicResource Accent}"
                         Visibility="{Binding DropAfter, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
-                <StackPanel Grid.Column="0" Margin="0,0,14,0" VerticalAlignment="Center">
-                    <StackPanel Orientation="Horizontal">
+                <!--
+                    名前の塊とボタンの塊。右の欄が狭い窓（幅 900）ではボタンを次の段へ送る。
+                    列で分けると、ボタンが幅を全部取って名前が消える（どの小分類の「削除」か分からない）
+                -->
+                <controls:SplitRowPanel Gap="14" MinLeftWidth="140">
+                    <DockPanel>
                         <!--
                             中の商品を見られるように畳む（ユーザ指示：
                             改変とitemの関係と同じ形）。商品の無い小分類でも印は消さずに押せない形で置く
@@ -68,7 +68,9 @@
                                       Subject="{Binding Name, StringFormat={}{0}の商品}"
                                       ToolTip="{Binding ExpandToolTip}" />
                         <!-- 左の欄の語に当たった小分類は、名前を強調する（何で当たったかが分かるように） -->
-                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium">
+                        <controls:TrailingFollowPanel Gap="10">
+                        <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Style.Triggers>
@@ -81,13 +83,35 @@
                             </TextBlock.Style>
                         </TextBlock>
                         <TextBlock Text="{Binding ItemCountText}" Style="{StaticResource Mono}"
-                                   FontSize="11" Margin="10,0,0,0" VerticalAlignment="Center" />
-                    </StackPanel>
-
-                </StackPanel>
+                                   FontSize="11" VerticalAlignment="Center" />
+                        </controls:TrailingFollowPanel>
+                    </DockPanel>
+                    <controls:GapWrapPanel>
+                        <!--
+                            並びは「見る → 名前を変える → 移す → 消す」（ユーザ指示）。
+                            よく使う物から並べ、取り返しのつかない物を右端に置く
+                        -->
+                        <Button AutomationProperties.AutomationId="TagSubShowItems" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を検索で開く}" Content="検索で開く" Style="{StaticResource SmallButton}"
+                                Command="{Binding ShowItemsCommand}"
+                                IsEnabled="{Binding IsUsed}"
+                                ToolTipService.ShowOnDisabled="True"
+                                ToolTip="{Binding ShowItemsToolTip}" />
+                        <Button AutomationProperties.AutomationId="TagSubRename" AutomationProperties.Name="{Binding Name, StringFormat={}{0}の名前を変更}" Content="名前を変更" Style="{StaticResource SmallButton}"
+                                Command="{Binding RenameCommand}"
+                                ToolTip="名前を変えます。既にある名前を選ぶと、2つを1つに統合します。" />
+                        <!-- 「移す」だけでは何が起きるか分からない（ユーザ指摘） -->
+                        <Button AutomationProperties.AutomationId="TagSubMove" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を別の大分類へ移す}" Content="別の大分類へ移す" Style="{StaticResource SmallButton}"
+                                Command="{Binding MoveCommand}"
+                                ToolTipService.ShowOnDisabled="True"
+                                ToolTip="この小分類を別の大分類の下へ移します。移すには大分類が2つ以上要ります。" />
+                        <Button AutomationProperties.AutomationId="TagSubDelete" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を削除}" Content="削除" Style="{StaticResource DangerButton}"
+                                Command="{Binding DeleteCommand}"
+                                ToolTip="この小分類を削除します。付いている商品からも外れます。" />
+                    </controls:GapWrapPanel>
+                </controls:SplitRowPanel>
 
                 <!-- メモは書く場所が無かったので、欄そのものを置く（ユーザ指示）。打ち終えると残る -->
-                <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="23,7,0,0">
+                <Grid Grid.Row="1" Margin="23,7,0,0">
                         <TextBox MaxLength="10000" Text="{Binding MemoDraft, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.AutomationId="TagSubMemo"
                                  AutomationProperties.Name="{Binding Name, StringFormat={}{0}のメモ}"
@@ -96,31 +120,6 @@
                         <TextBlock Text="メモ" Margin="11,0,0,0" Style="{StaticResource InputPlaceholder}"
                                    Visibility="{Binding MemoDraft, Converter={x:Static vm:EmptyToVisibilityConverter.Instance}}" />
                 </Grid>
-
-                <StackPanel Grid.Column="1">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <!--
-                            並びは「見る → 名前を変える → 移す → 消す」（ユーザ指示）。
-                            よく使う物から並べ、取り返しのつかない物を右端に置く
-                        -->
-                        <Button AutomationProperties.AutomationId="TagSubShowItems" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を検索で開く}" Content="検索で開く" Style="{StaticResource SmallButton}"
-                                Margin="0,0,6,0" Command="{Binding ShowItemsCommand}"
-                                IsEnabled="{Binding IsUsed}"
-                                ToolTipService.ShowOnDisabled="True"
-                                ToolTip="{Binding ShowItemsToolTip}" />
-                        <Button AutomationProperties.AutomationId="TagSubRename" AutomationProperties.Name="{Binding Name, StringFormat={}{0}の名前を変更}" Content="名前を変更" Style="{StaticResource SmallButton}"
-                                Margin="0,0,6,0" Command="{Binding RenameCommand}"
-                                ToolTip="名前を変えます。既にある名前を選ぶと、2つを1つに統合します。" />
-                        <!-- 「移す」だけでは何が起きるか分からない（ユーザ指摘） -->
-                        <Button AutomationProperties.AutomationId="TagSubMove" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を別の大分類へ移す}" Content="別の大分類へ移す" Style="{StaticResource SmallButton}"
-                                Margin="0,0,10,0" Command="{Binding MoveCommand}"
-                                ToolTipService.ShowOnDisabled="True"
-                                ToolTip="この小分類を別の大分類の下へ移します。移すには大分類が2つ以上要ります。" />
-                        <Button AutomationProperties.AutomationId="TagSubDelete" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を削除}" Content="削除" Style="{StaticResource DangerButton}"
-                                Command="{Binding DeleteCommand}"
-                                ToolTip="この小分類を削除します。付いている商品からも外れます。" />
-                    </StackPanel>
-                </StackPanel>
 
             </Grid>
         </Border>
@@ -463,14 +462,14 @@
                                                     ToolTip="名前を変えます。既にある名前を選ぶと統合します。" />
                                         </WrapPanel>
                                         <!-- 幅が足りないときは「検索で開く」を次の行へ送る -->
-                                        <WrapPanel Margin="0,5,0,0">
+                                        <controls:GapWrapPanel Margin="0,5,0,0">
                                             <TextBlock Text="{Binding SelectedUsageText}" Style="{StaticResource Caption}"
                                                        VerticalAlignment="Center" />
                                             <!--
                                                 件数だけでは消していいか統合していいか判断できないので、中身へ行けるようにする。
                                                 使っていないときも消さずに押せない形で残す（ユーザ指示：行ごとにボタンの有無が変わると揃わない）
                                             -->
-                                            <Button Content="検索で開く" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
+                                            <Button Content="検索で開く" Style="{StaticResource SmallButton}"
                                                     Command="{Binding ShowItemsCommand}"
                                                     IsEnabled="{Binding SelectedIsUsed}"
                                                     ToolTipService.ShowOnDisabled="True"
@@ -480,11 +479,11 @@
                                                 ボタンは消さずに押せない形で置き、理由を吹き出しで言う（タグの管理の決め事）
                                             -->
                                             <Button Content="別の大分類の小分類にする" Style="{StaticResource SmallButton}" VerticalAlignment="Center"
-                                                    Margin="6,0,0,0" Command="{Binding NestTopCommand}"
+                                                    Command="{Binding NestTopCommand}"
                                                     IsEnabled="{Binding CanNestTop}"
                                                     ToolTipService.ShowOnDisabled="True"
                                                     ToolTip="{Binding NestTopToolTip}" />
-                                        </WrapPanel>
+                                        </controls:GapWrapPanel>
                                         <!-- 名前の変更の結果は名前の近く。1行分の場所は常に取る -->
                                         <TextBlock DataContext="{Binding NameNotice}" Text="{Binding Text}"
                                                    Style="{StaticResource AreaNoticeText}" Margin="0,4,0,0"
