@@ -8,7 +8,7 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
   枠の太さは上書きしても効かない（左の色の帯のような飾りは中身の側に置く）。高さを中身に合わせたいときは `Height="Auto"` を明示する。
   枠なし・透明のボタン（戻る・札の × など）は `BorderThickness="0"` ではなく `Style="{StaticResource BorderlessButton}"` で書く（枠の色の既定 `BorderStrong` が残り 1px の枠が出る。`BorderlessButtonTests` が見張る）
 - 暗黙の `Button` の型を写して色だけ変えない（写すと土台を直しても届かない）。乗せたときの地・枠の色は添付プロパティ `ButtonColors.HoverBackground`・`HoverBorderBrush` を `BasedOn` したスタイルで差し替える（`PrimaryButton`。2026-11-10）
-- **字の大きさは段の資源を使う**（ユーザ判断 2026-11-10。`App.xaml` の `FontSize*`）：札 `FontSizeBadge` 10・注記 `FontSizeCaption` 11・小さめの本文 `FontSizeSmall` 12・本文 `FontSizeBody` 13（TextBlock の既定）・見出し `FontSizeHeading` 14・画面の題 `FontSizeTitle` 20。
+- **字の大きさは段の資源を使う**（ユーザ判断 2026-11-10。`App.xaml` の `FontSize*`）：札 `FontSizeBadge` 10・注記 `FontSizeCaption` 11・小さめの本文 `FontSizeSmall` 12・本文 `FontSizeBody` 13（TextBlock の既定）・見出し `FontSizeHeading` 14・画面の題 `FontSizeTitle` 16。
   新しく書く所と、用事で触った画面から寄せる（直書きが 10〜14 に9段あった。全画面をいっぺんには寄せない）。段に無い 10.5・11.5・12.5 は、触ったときに役目で近い段へ寄せる。決まった型（`SmallButton` の 11.5 など）は型の中で直す
 - **画面をまたいで同じ役目の部品は1つの型を使う**（Gemini の画面のレビュー §4・2026-12-12）。カード／リストの切り替えは `ItemViewModeSwitch`（`ItemCardResources.xaml`）を `ContentControl` に載せる。列の見出しの無いリスト（タグ・属性の管理・アバター）は `Tag` に「リスト」の吹き出しを渡す。見出しのお気に入りの星は `FavoriteStar`（名前の段の横・22）と `FavoriteStarCompact`（1行の見出し・17）（`App.xaml`）。カードの星は Tab で止めないので入れない。
   画面の上の見出しの帯（題・件数・説明・操作の1段）は `ScreenHeaderBar`（`Border`・地と下の線・1段で高さ 52）と題の `ScreenHeaderTitle`（16・太字。字の段の外）を使い、中身の左右の余白は 20（下の中身の左端も 20 に揃える）。右の操作が多い帯は `SplitRowPanel` で2段に伸ばし、説明は「…」で切る（`ui-rules.md`「1行に左右を重ねて置くバー」）。高さを決め打ちにする帯（右の知らせが出ても下を動かさない未特定など）は `Height="52"` を足す。商品ページ・ショップ・編集の画面の1行の見出し（`CompactHeaderHeight`）は設定で高さが変わる別の物で、この型を使わない（2026-12-12）。

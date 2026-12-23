@@ -168,7 +168,7 @@
         <sys:Double x:Key="FontSizeSmall">12</sys:Double>
         <sys:Double x:Key="FontSizeBody">13</sys:Double>
         <sys:Double x:Key="FontSizeHeading">14</sys:Double>
-        <sys:Double x:Key="FontSizeTitle">20</sys:Double>
+        <sys:Double x:Key="FontSizeTitle">16</sys:Double>
 
         <!--
             1行の見出し（ショップ・商品ページ・編集の画面。Controls/CompactHeader）の星（17）を下げる量。
@@ -198,9 +198,9 @@
             <Setter Property="BorderBrush" Value="{DynamicResource Border}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
         </Style>
-        <!-- 画面の題。16 は字の段（FontSize*）の外。本文の 13・欄の見出しの 14 より上で、帯 52 に戻るボタンと並ぶ大きさ -->
+        <!-- 画面の題。バーの高さ 52 に戻るボタンと並ぶ -->
         <Style x:Key="ScreenHeaderTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
