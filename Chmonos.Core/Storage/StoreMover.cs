@@ -323,8 +323,9 @@ public static class StoreMover
         string? mismatch;
         try
         {
-            mismatch = Verify(source, destination, snapshots, cancellationToken);
+            mismatch = Verify(source, destination, snapshots, copies, cancellationToken);
         }
+        var copies = new Dictionary<string, FileStamp>(StringComparer.OrdinalIgnoreCase);
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             if (exception is not OperationCanceledException)
@@ -398,7 +399,7 @@ public static class StoreMover
             }
         }
 
-        var (removed, filesLeft) = TryRemoveSource(source, files, snapshots);
+        var (removed, filesLeft) = TryRemoveSource(source, destination, files, snapshots, copies);
         return new StoreMoveResult
         {
             Succeeded = true,
@@ -521,9 +522,11 @@ public static class StoreMover
     /// 運んだ後に元へ増えた物（列挙の後に書かれた物）は運ぶ先に無いので、ここで落ちる。
     /// </summary>
     private static string? Verify(
-        string source, string destination, IReadOnlyDictionary<string, FileStamp> snapshots, CancellationToken cancellationToken)
+        string source, string destination, IReadOnlyDictionary<string, FileStamp> snapshots,
+        Dictionary<string, FileStamp> copies, CancellationToken cancellationToken)
     {
         foreach (var file in Enumerate(source))
+    /// <param name="copies">確かめた時の写しの姿を、元のパスで入れる（元を消す直前に、写しがまだ在るかを見る）。</param>
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -549,6 +552,9 @@ public static class StoreMover
             // 書いたばかりのファイルを初めて読むのは遅く（おそらくウイルス対策の検査）、22,021ファイル・692MB の作り物で
             // 全部を比べると 103秒、写すのは 15秒だった。画像は BOOTH から取り直せ、数で9割を占める。
             // ほかの書き手が書いた入力は、中身を読まずに上の姿の比べで拾う
+            // 比べる前に控える。比べた後に控えると、間に書き換えられた写しを「確かめた物」と見てしまう
+            copies[file] = FileStamp.Of(target);
+
             if (IsImage(relative)
                     ? new FileInfo(target).Length != new FileInfo(file).Length
                     : !SameContent(file, target))
@@ -603,7 +609,10 @@ public static class StoreMover
     /// 返すのは、消しきれたかと、ファイルが残ったか（残ったかを確かめられなかった時も、残ったとみなす）。
     /// </summary>
     private static (bool Removed, bool FilesLeft) TryRemoveSource(
-        string source, IReadOnlyList<string> files, IReadOnlyDictionary<string, FileStamp> snapshots)
+    /// **写しが無い・確かめた時から変わった物も消さない**（書き込みの門は同期のアプリを止めない。元まで消すと、どこにも残らない）。
+    /// 場所を書き換えた後に呼ぶので、**投げない**（投げると門が開き、古い保存先への書き込みが再開する）。
+        string source, string destination, IReadOnlyList<string> files,
+        IReadOnlyDictionary<string, FileStamp> snapshots, IReadOnlyDictionary<string, FileStamp> copies)
     {
         var allRemoved = true;
         var filesLeft = false;
@@ -613,7 +622,10 @@ public static class StoreMover
             try
             {
                 var relative = Path.GetRelativePath(source, file);
-                if (!IsUnverified(relative) && snapshots.TryGetValue(file, out var stamp) && FileStamp.Of(file) != stamp)
+                if (!IsUnverified(relative)
+                    && ((snapshots.TryGetValue(file, out var stamp) && FileStamp.Of(file) != stamp)
+                        || !copies.TryGetValue(file, out var copy)
+                        || FileStamp.Of(Path.Combine(destination, relative)) != copy))
                 {
                     allRemoved = false;
                     filesLeft = true;
@@ -631,8 +643,20 @@ public static class StoreMover
 
         // 深い方から畳む
         // リンクのフォルダには降りない（StoreTree）。先の外のフォルダを畳まない
-        foreach (var directory in StoreTree.Directories(source)
-            .OrderByDescending(path => path.Length))
+        List<string> directories = [];
+        try
+        {
+            directories = [.. StoreTree.Directories(source).OrderByDescending(path => path.Length)];
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // 消している間に元のドライブが外れた・読めないフォルダがある。何が残ったか分からないので、残ったとみなす
+            Diagnostics.AppLog.Error("引越しの後に元のフォルダを片付ける", exception);
+            allRemoved = false;
+            filesLeft = true;
+        }
+
+        foreach (var directory in directories)
         {
             try
             {

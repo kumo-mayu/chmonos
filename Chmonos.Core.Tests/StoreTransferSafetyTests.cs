@@ -235,6 +235,44 @@ public sealed class StoreTransferSafetyTests : IDisposable
         Assert.False(File.Exists(Path.Combine(Source, "settings.json")));
     }
 
+    /// <summary>突き合わせの後に写しが消えた・書き換えられた（同期のアプリなど）物は、元を消すとどこにも残らないので残す。</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void 突き合わせの後に写しが消えた_変わった物は_元を消さずに残す(bool deleted)
+    {
+        var copy = Path.Combine(Destination, "items", "123.json");
+
+        var result = StoreMover.Move(Source, Destination, commit: () =>
+        {
+            if (deleted)
+            {
+                File.Delete(copy);
+            }
+            else
+            {
+                File.WriteAllText(copy, "壊れた");
+            }
+        });
+
+        Assert.True(result.Succeeded);
+        Assert.False(result.SourceRemoved);
+        Assert.False(result.OnlyEmptyFoldersLeft);
+        Assert.Equal("{ \"id\": \"123\" }", File.ReadAllText(Path.Combine(Source, "items", "123.json")));
+        Assert.False(File.Exists(Path.Combine(Source, "settings.json")));
+    }
+
+    /// <summary>場所を書き換えた後に元のドライブが外れても、投げずに成功で返す（投げると門が開き、古い保存先への書き込みが再開する）。</summary>
+    [Fact]
+    public void 場所を書き換えた後に元が見えなくなっても_投げずに成功で返す()
+    {
+        var result = StoreMover.Move(Source, Destination, commit: () => Directory.Delete(Source, recursive: true));
+
+        Assert.True(result.Succeeded);
+        Assert.False(result.SourceRemoved);
+        Assert.True(File.Exists(Path.Combine(Destination, "items", "123.json")));
+    }
+
     [Fact]
     public void 中身の比べは同じなら真_一バイトでも違えば偽()
     {
