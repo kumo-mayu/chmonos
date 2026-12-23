@@ -170,7 +170,7 @@ internal static class ItemFileActions
     /// </param>
     public static async Task UnpackAndOpenAsync(AppServiceContainer services, string zip, NoticeSink? tell = null)
     {
-        // 展開の途中の2度押しは弾く（要確認の「商品情報を取り直す」と同じ守り・40b3863）。
+        // 展開の途中の2度押しは弾く（要確認の「商品情報を更新」と同じ守り・40b3863）。
         // 1本目が終われば開くので、2本目まで通すとエクスプローラが2つ開く。
         // 商品ページとカードの右クリックはどちらもここを通るので、画面をまたいだ押し直しもここで止まる
         // （展開そのものの重なりは TemporaryUnpacker が錠で防いでいる）

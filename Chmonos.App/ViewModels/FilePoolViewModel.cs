@@ -786,7 +786,7 @@ public sealed class FilePoolViewModel : ViewModelBase
             // 未確定に出すのはファイルが手元に在るときだけ（DetachFileAsync）。画面のスレッドでディスクを見ないので言い分けない
             ResultText = result is CommandResult.FileDetached
                 ? $"「{file.FileName}」を「{file.ItemName}」から外しました。"
-                    + (heldElsewhere ? string.Empty : "どの商品にも付いていないので、手元にあれば未確定に表示されます。")
+                    + (heldElsewhere ? string.Empty : "どの商品にも付いていないので、手元にあれば未特定に表示されます。")
                 : result is CommandResult.Failed failed ? failed.Message : $"「{file.FileName}」を外せませんでした。";
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

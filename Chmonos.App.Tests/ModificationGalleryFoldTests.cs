@@ -6,7 +6,7 @@ namespace Chmonos.App.Tests;
 
 /// <summary>
 /// 改変の右の欄の写真を、大きな絵ごと畳む（ユーザ判断 2026-11-20）。次に起動した時まで覚え、
-/// 商品ページ・編集と共通の「小さな絵を折りたたむ」とは別に持つ。
+/// 商品ページ・編集と共通の「ギャラリーを折りたたむ」とは別に持つ。
 /// </summary>
 public class ModificationGalleryFoldTests
 {

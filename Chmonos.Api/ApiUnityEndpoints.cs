@@ -8,7 +8,7 @@ namespace Chmonos.Api;
 /// Unity へ送る道（ユーザ判断：最初の一束に入れる）。送り終えるまで待たず 202 で返し、終わったら変化の知らせ（unity）で伝える。
 ///
 /// 1回の送りに ID（sendId）を付け、頼んだ物（entry・zipHash）をそのまま返す。外の道具は最後の1件の時刻で自分の送りを見分けていた（API-GAPS 3-7）。
-/// 改変の使ったものをまとめて送る道は、画面の「使ったものを順にUnityへ送る」と同じ決め方（<see cref="ModificationSendPlan"/>）と同じ列で送る（3-8）。
+/// 改変の使用アイテムをまとめて送る道は、画面の「使用アイテムを順にUnityへ送る」と同じ決め方（<see cref="ModificationSendPlan"/>）と同じ列で送る（3-8）。
 /// 止める道は画面の「中止」と同じ止め方（3-6）
 /// </summary>
 internal static partial class ApiEndpoints
@@ -73,7 +73,7 @@ internal static partial class ApiEndpoints
             var (record, rows) = await PlanAsync(state, id, context.RequestAborted);
             return ApiHost.Json(new UnitySendPlan(record.Id, record.UnityProject, rows.Select(PlanRowOf).ToList()), json.UnitySendPlan);
         })
-            .Answers<UnitySendPlan>("改変の使ったものを順に Unity へ送るときの、行ごとの送り方（送る物・選ぶ候補・送れない理由）。行は送る順（アプリの設定の「使ったものを送る順」）")
+            .Answers<UnitySendPlan>("改変の使用アイテムを順に Unity へ送るときの、行ごとの送り方（送る物・選ぶ候補・送れない理由）。行は送る順（アプリの設定の「使用アイテムを送る順」）")
             .WithDescription("誤りの code：modificationNotFound");
 
         app.MapPost("/v1/modifications/{id}/send-to-unity", async (ApiState state, ApiWriter writer, ChangeFeed feed, HttpContext context, string id) =>
@@ -87,7 +87,7 @@ internal static partial class ApiEndpoints
             return Results.Json(started, json.UnitySendStatus, statusCode: StatusCodes.Status202Accepted);
         })
             .Takes<ModificationSendRequest>().Produces<UnitySendStatus>(202)
-            .WithSummary("改変の使ったものを順に Unity へ送る（書き込み。画面の「使ったものを順にUnityへ送る」と同じ順・同じ列。選んだ物は改変に記録する）")
+            .WithSummary("改変の使用アイテムを順に Unity へ送る（書き込み。画面の「使用アイテムを順にUnityへ送る」と同じ順・同じ列。選んだ物は改変に記録する）")
             .WithDescription($"state：{states}。誤りの code：modificationNotFound・choiceRequired・choiceNotNeeded・invalidChoice・unknownChoice・nothingToSend・"
                 + "unityNotOpen・unityProjectNotOpen・unityTargetAmbiguous・unityBusy・unityUnavailable・vpmOverlap（承知で送るときは allowVpmOverlap: true）");
     }
@@ -248,7 +248,7 @@ internal static partial class ApiEndpoints
 
         if (!steps.Any(step => step.Package is not null))
         {
-            throw QueryException.NotFound("nothingToSend", "使ったものの中に、Unity へ送れるもの（手元の zip やフォルダの中の .unitypackage）がありません。");
+            throw QueryException.NotFound("nothingToSend", "使用アイテムの中に、Unity へ送れるもの（手元の zip やフォルダの中の .unitypackage）がありません。");
         }
 
         return new UnityModificationSend(record, steps, records, body.Project) { AllowVpmOverlap = body.AllowVpmOverlap };

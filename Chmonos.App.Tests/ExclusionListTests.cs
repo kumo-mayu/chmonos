@@ -19,7 +19,7 @@ public class ExclusionListTests
         });
         list.SetEntries(
         [
-            new ExclusionEntry("c", @"D:\new\third.zip", "未確定画面から除外"),
+            new ExclusionEntry("c", @"D:\new\third.zip", "未特定画面から除外"),
             new ExclusionEntry("b", @"D:\old\second.psd"),
             new ExclusionEntry("a", @"D:\old\first.zip"),
         ]);
@@ -103,10 +103,10 @@ public class ExclusionListTests
         };
 
         Assert.Equal(
-            "4 件の除外を解除しました。2 件を未確定の一覧に戻しました。1 件は元の場所に見つからないので、未確定には戻していません。1 件は同じファイルが商品に登録されています。",
+            "4 件の除外を解除しました。2 件を未特定の一覧に戻しました。1 件は元の場所に見つからないので、未特定には戻していません。1 件は同じファイルが商品に登録されています。",
             ExclusionLifting.Note(new CommandResult.ExclusionLifted(outcomes)));
         Assert.Equal(
-            "除外を解除しました。元の場所にファイルが見つからないので、未確定には戻していません。",
+            "除外を解除しました。元の場所にファイルが見つからないので、未特定には戻していません。",
             ExclusionLifting.Note(new CommandResult.ExclusionLifted(new Dictionary<string, ExclusionLiftOutcome> { ["c"] = ExclusionLiftOutcome.FileNotFound })));
     }
 
@@ -127,7 +127,7 @@ public class ExclusionListTests
         await app.Store.Excluded.SaveAsync(entries);
         var main = await app.StartAsync();
         var settings = new HiddenViewModel(app.Services, main);
-        await UiThread.Until(() => !settings.IsLoading && settings.ExcludedList.HasAny, "隠したものを読み終わる");
+        await UiThread.Until(() => !settings.IsLoading && settings.ExcludedList.HasAny, "非表示・除外を読み終わる");
         settings.IsExcludedExpanded = true;
 
         // 新しい順（最後に除外した物が上）
@@ -145,7 +145,7 @@ public class ExclusionListTests
         Assert.Equal(writes + 2, app.Store.Excluded.WriteCount);
         Assert.Equal(entries.Take(2).Select(entry => entry.Hash), app.Store.Excluded.Load().Select(entry => entry.Hash));
         Assert.Equal(3, app.Store.Unresolved.Load().Count(file => entries.Skip(2).Any(entry => entry.Hash == file.Hash)));
-        Assert.Equal("3 件の除外を解除しました。3 件を未確定の一覧に戻しました。", settings.ExcludedList.Note);
+        Assert.Equal("3 件の除外を解除しました。3 件を未特定の一覧に戻しました。", settings.ExcludedList.Note);
         await UiThread.Until(() => settings.ExcludedList.TotalCount == 2, "一覧を読み直す");
         Assert.Equal(0, settings.ExcludedList.CheckedVisibleCount);
     });

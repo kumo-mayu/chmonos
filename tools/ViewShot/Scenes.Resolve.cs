@@ -9,7 +9,7 @@ internal static partial class Scenes
 {
     private static IEnumerable<Scene> Resolve =>
     [
-        new Scene("resolve-broken-zip", "未確定：壊れたzipの札のある行・長い名前・選んだときの右の欄", async context =>
+        new Scene("resolve-broken-zip", "未特定：壊れたzipの札のある行・長い名前・選んだときの右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -27,7 +27,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未特定の一覧が並ぶ");
 
             // 壊れた zip の長い名前の行を選ぶ（右の欄に、その行の中身と決める欄が出る）
             screen.Selected = screen.Files.First(row => row.IsBrokenArchive && row.File.SizeBytes > 10_000);
@@ -37,7 +37,7 @@ internal static partial class Scenes
         }),
 
         // 押せないボタンにはフォーカスが止まらないので、理由を吹き出しでなく候補の欄の1行で出す（点検 S13）
-        new Scene("resolve-propose-blocked", "未確定：ほかの長い作業の間、自動検索が押せない理由を候補の欄に出した所", async context =>
+        new Scene("resolve-propose-blocked", "未特定：ほかの長い作業の間、自動検索が押せない理由を候補の欄に出した所", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -51,7 +51,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files[0];
             main.BeginLongJob("バックアップを書き出しています", "書き出しが終わるまで、保存は待たされます。見ることはできます。", new CancellationTokenSource());
             await context.SettleAsync();
@@ -59,7 +59,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence", "未確定：ファイル情報の「見つかりません」「同じ中身がほかに n か所」の行", async context =>
+        new Scene("resolve-known-presence", "未特定：ファイル情報の「見つかりません」「同じ中身がほかに n か所」の行", async context =>
         {
             // 書いた場所にファイルを置かない（移した・消した物）
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -72,7 +72,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files[0];
             await SceneContext.UntilAsync(() => screen.HasSelectedPresence, "見つからない1行が出る");
             await context.SettleAsync();
@@ -80,7 +80,7 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-known-presence-others", "未確定：ファイル情報の「同じ中身がほかに 2 か所」", async context =>
+        new Scene("resolve-known-presence-others", "未特定：ファイル情報の「同じ中身がほかに 2 か所」", async context =>
         {
             var kept = Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
             var copy = Fake.Zip(@"バックアップ\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage");
@@ -95,14 +95,14 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 1, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files[0];
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
 
-        new Scene("resolve-row-badges", "未確定：一覧の行だけ（壊れたzipの札・幅の狭い一覧での折り返し）", async context =>
+        new Scene("resolve-row-badges", "未特定：一覧の行だけ（壊れたzipの札・幅の狭い一覧での折り返し）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -117,7 +117,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未特定の一覧が並ぶ");
 
             return new Shot(root) { Focus = () => Look.Named<ListBox>(root, "FilesList") };
         })
@@ -126,7 +126,7 @@ internal static partial class Scenes
             Height = 330,
         },
 
-        new Scene("resolve-undo-exclude", "未確定：1件を外した直後（一覧の上に「除外の解除…」、下の帯に何を外したかと「外した 1 件を戻す」。open.md 132・点検 S19）", async context =>
+        new Scene("resolve-undo-exclude", "未特定：1件を外した直後（一覧の上に「除外の解除…」、下の帯に何を外したかと「外した 1 件を戻す」。open.md 132・点検 S19）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -141,7 +141,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未特定の一覧が並ぶ");
 
             // 確かめの窓は、既定が「キャンセル」なので、場面の間だけ「OK」で答える
             var before = Chmonos.App.Services.Notice.Intercept;
@@ -157,7 +157,7 @@ internal static partial class Scenes
         }),
 
         // キーで除外した直後（窓で聞かないので、何を外したかを上のバーで言う）と、先回りの設定が入のときだけ出る状態の絞り込みの「候補あり」
-        new Scene("resolve-key-exclude", "未確定：キーで1件を外した直後の下の帯（外した物の名前と「外した 1 件を戻す」）と、状態の絞り込みの「候補あり」の札", async context =>
+        new Scene("resolve-key-exclude", "未特定：キーで1件を外した直後の下の帯（外した物の名前と「外した 1 件を戻す」）と、状態の絞り込みの「候補あり」の札", async context =>
         {
             var ribbon = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage"), contents: ["hair_ribbon.unitypackage"]);
             var costume = Fake.Unresolved(Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage"), contents: ["costume.unitypackage"]);
@@ -182,7 +182,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 3, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files.First(row => row.FileName == "memo.zip");
             await context.SettleAsync();
             if (!screen.ExcludeByShortcut())
@@ -197,7 +197,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("resolve-bundles","未確定：展開元のzipでまとまった束が2つと、束でない行（束の見出し・間の線・字下げ）", async context =>
+        new Scene("resolve-bundles","未特定：展開元のzipでまとまった束が2つと、束でない行（束の見出し・間の線・字下げ）", async context =>
         {
             var first = Fake.MissingPath(@"ダウンロード\costume_set_v2.zip");
             var second = Fake.MissingPath(@"ダウンロード\accessory_pack_とても長い名前のまとめ買いセット_2026年夏.zip");
@@ -217,7 +217,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 6, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 6, "未特定の一覧が並ぶ");
             await context.SettleAsync();
 
             // 束は畳んで始まる。開いた束と畳んだ束の両方が見えるように、上の1つだけ開く。
@@ -232,7 +232,7 @@ internal static partial class Scenes
             Height = 560,
         },
 
-        new Scene("resolve-status-filters", "未確定：一覧の状態の絞り込み（すべて・非公開・壊れたzip と件数）と、束の見出しのチェック（一部だけ入った中間の印）", async context =>
+        new Scene("resolve-status-filters", "未特定：一覧の状態の絞り込み（すべて・非公開・壊れたzip と件数）と、束の見出しのチェック（一部だけ入った中間の印）", async context =>
         {
             var zip = Fake.MissingPath(@"ダウンロード\costume_set_v2.zip");
             await context.Seed.Unresolved.SaveAsync(
@@ -251,7 +251,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 5, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 5, "未特定の一覧が並ぶ");
             screen.Files.First(row => row.FileName == "readme.txt").IsSelected = true;
             await context.SettleAsync();
 
@@ -262,7 +262,7 @@ internal static partial class Scenes
             return new Shot(root);
         }),
 
-        new Scene("resolve-unpacked-folder", "未確定：元zipの無い展開物（長いフォルダ名）を選んだ右の欄（上の帯・見出しの横のボタン・フォルダのまま登録のタブと下のバー）", async context =>
+        new Scene("resolve-unpacked-folder", "未特定：元zipの無い展開物（長いフォルダ名）を選んだ右の欄（上の帯・見出しの横のボタン・フォルダのまま登録のタブと下のバー）", async context =>
         {
             // 展開物の根は、中身がそのフォルダしか無い親まで遡る。取り込み元に別の物も置き、根を展開したフォルダで止める
             const string folder = @"展開物だけ\とても長い名前の衣装セット_v2.1_フルパッケージ版_PSD付き";
@@ -282,7 +282,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files.First(row => row.IsArchiveContent);
             screen.IsFolderTab = true;
             await context.SettleAsync();
@@ -293,7 +293,7 @@ internal static partial class Scenes
             Height = 1900,
         },
 
-        new Scene("resolve-checked-local", "未確定：束の見出しのチェックで選んだときの右の欄（BOOTHに無い商品のタブと下のバー）", async context =>
+        new Scene("resolve-checked-local", "未特定：束の見出しのチェックで選んだときの右の欄（BOOTHに無い商品のタブと下のバー）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -309,7 +309,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 4, "未特定の一覧が並ぶ");
             screen.ToggleGroupChecksCommand.Execute(screen.Files.First(row => row.FileName == "ribbon_body.psd").GroupKey);
             screen.IsLocalTab = true;
             await context.SettleAsync();
@@ -320,7 +320,7 @@ internal static partial class Scenes
             Height = 1900,
         },
 
-        new Scene("resolve-many-contents", "未確定：中身7万件の zip の行を選んだ右の欄（中身の一覧は見える行だけ作る。選ぶ・離れる・戻るの時間と作った行の数を書き出す）", async context =>
+        new Scene("resolve-many-contents", "未特定：中身7万件の zip の行を選んだ右の欄（中身の一覧は見える行だけ作る。選ぶ・離れる・戻るの時間と作った行の数を書き出す）", async context =>
         {
             // 大容量の確かめで、中身7万件の zip の行を選ぶと約49秒止まり、メモリが約1GBまで上がって戻らなかった。
             // 一覧を仮想化して直した（00f242f）。アプリを起動せずに同じ数で効いているかを確かめられるよう、時間と作った行を書き出す
@@ -340,7 +340,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
 
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未特定の一覧が並ぶ");
             var big = screen.Files.First(row => row.File.Contents.Count == count);
             var small = screen.Files.First(row => row.File.Contents.Count == 1);
 
@@ -383,7 +383,7 @@ internal static partial class Scenes
         }),
 
         // 右の欄の組み立ての案を、対象の4つの状態で見比べるための場面。案の枝だけに置く
-        new Scene("resolve-target-single", "未確定：対象が1件（zip 1つ）のときの右の欄", async context =>
+        new Scene("resolve-target-single", "未特定：対象が1件（zip 1つ）のときの右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -401,7 +401,7 @@ internal static partial class Scenes
         },
 
         // 先に検索しておいた控えがある行（ユーザ判断）。待たずに候補が並び、ボタンは「再検索」
-        new Scene("resolve-cached-search", "未確定：先に検索した控えがある zip を選んだ右の欄（ボタンが「再検索」・候補と状態の1行）", async context =>
+        new Scene("resolve-cached-search", "未特定：先に検索した控えがある zip を選んだ右の欄（ボタンが「再検索」・候補と状態の1行）", async context =>
         {
             var file = Fake.Unresolved(Fake.Zip(@"ダウンロード\hair_ribbon_v1.0.zip", "hair_ribbon.unitypackage", "readme.txt"),
                 contents: ["hair_ribbon.unitypackage", "readme.txt"]);
@@ -427,8 +427,8 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        // 候補の行から1回で登録（ユーザ判断）。カテゴリと価格の行・ライブラリにあり・n 件を登録・IDしか分からない行の「情報を確認」
-        new Scene("resolve-candidate-rows", "未確定：候補の行（ショップ・カテゴリ・価格・公開日の行、ライブラリにあり、2件にチェックした「2 件を登録」、IDだけの候補の「情報を確認」）", async context =>
+        // 候補の行から1回で登録（ユーザ判断）。カテゴリと価格の行・ライブラリにあり・n 件を登録・IDしか分からない行の「商品を表示」
+        new Scene("resolve-candidate-rows", "未特定：候補の行（ショップ・カテゴリ・価格・公開日の行、ライブラリにあり、2件にチェックした「2 件を登録」、IDだけの候補の「商品を表示」）", async context =>
         {
             await context.Seed.Items.SaveAsync(new Chmonos.Core.Models.ItemRecord
             {
@@ -474,7 +474,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-registering-eta", "未確定：登録している最中の帯に、BOOTHへの問い合わせの残りの件数と目安の時間（メモ34）", async context =>
+        new Scene("resolve-registering-eta", "未特定：登録している最中の帯に、BOOTHへの問い合わせの残りの件数と目安の時間（メモ34）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -493,7 +493,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-queue", "未確定：登録の順番待ち（メモ60）。行の札（登録中・登録待ち・登録に失敗・検索中）と、待っている行を選んだ右の欄", async context =>
+        new Scene("resolve-queue", "未特定：登録の順番待ち（メモ60）。行の札（登録中・登録待ち・登録に失敗・検索中）と、待っている行を選んだ右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -526,7 +526,7 @@ internal static partial class Scenes
             Height = 1100,
         },
 
-        new Scene("resolve-header-notice", "未確定：上の帯の右に結果の知らせが出たとき、左の画面の説明と重ならず、説明の方が「…」で切れる（2026-10-06 の手触りの確認）", async context =>
+        new Scene("resolve-header-notice", "未特定：上の帯の右に結果の知らせが出たとき、左の画面の説明と重ならず、説明の方が「…」で切れる（2026-10-06 の手触りの確認）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -545,7 +545,7 @@ internal static partial class Scenes
             Height = 300,
         },
 
-        new Scene("resolve-target-images","未確定：BOOTHに無い商品に画像を2枚添えたときのギャラリー（枠と＋の枠）", async context =>
+        new Scene("resolve-target-images","未特定：BOOTHに無い商品に画像を2枚添えたときのギャラリー（枠と＋の枠）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -565,7 +565,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-not-on-booth", "未確定：取り込みが BOOTH から「無い」と言われた行を選んだとき（左の札「非公開」・初めから欄にID・説明・名前・画像の枠・このIDで登録。ユーザ 2026-10-06）", async context =>
+        new Scene("resolve-not-on-booth", "未特定：取り込みが BOOTH から「無い」と言われた行を選んだとき（左の札「非公開」・初めから欄にID・説明・名前・画像の枠・このIDで登録。ユーザ 2026-10-06）", async context =>
         {
             // 取り込みが残した答え（notOnBooth）を持つ行。選ぶだけで形が出る（BOOTHへは聞かない）
             await context.Seed.Unresolved.SaveAsync(
@@ -587,7 +587,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-not-on-booth-overturned", "未確定：非公開と思って画像を添えた行を「情報を確認」で聞き直したら公開されていた後（ふつうの登録の形に画像の枠が残り、外せる。ユーザ 2026-10-06）", async context =>
+        new Scene("resolve-not-on-booth-overturned", "未特定：非公開と思って画像を添えた行を「商品を表示」で聞き直したら公開されていた後（ふつうの登録の形に画像の枠が残り、外せる。ユーザ 2026-10-06）", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -610,7 +610,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-target-bundle","未確定：元zipを展開した中身（束 3 件・元のzipも一覧にある）の1行を選んだ右の欄", async context =>
+        new Scene("resolve-target-bundle","未特定：元zipを展開した中身（束 3 件・元のzipも一覧にある）の1行を選んだ右の欄", async context =>
         {
             var zip = Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage", "costume_4k.psd", "readme.txt");
             await context.Seed.Unresolved.SaveAsync(
@@ -629,7 +629,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-target-origin-unlisted", "未確定：元zipはディスクにあるが未確定の一覧に無い中身（束 3 件）。左の見出し・1行にも帯にも「元zipで登録」を出さず、帯は文だけ（ふつうの色）", async context =>
+        new Scene("resolve-target-origin-unlisted", "未特定：元zipはディスクにあるが未特定の一覧に無い中身（束 3 件）。左の見出し・1行にも帯にも「元zipで登録」を出さず、帯は文だけ（ふつうの色）", async context =>
         {
             var zip = Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage", "costume_4k.psd", "readme.txt");
             await context.Seed.Unresolved.SaveAsync(
@@ -648,7 +648,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-target-checked-unit","未確定：元zipを消した中身3件のうち1件だけチェックしたとき（登録は3件に広がる事を帯で言う）", async context =>
+        new Scene("resolve-target-checked-unit","未特定：元zipを消した中身3件のうち1件だけチェックしたとき（登録は3件に広がる事を帯で言う）", async context =>
         {
             var zip = Fake.Zip(@"ダウンロード\costume_set_v2.zip", "costume.unitypackage", "costume_4k.psd", "readme.txt");
             await context.Seed.Unresolved.SaveAsync(
@@ -665,7 +665,7 @@ internal static partial class Scenes
             await context.SettleAsync();
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
         }),
-        new Scene("resolve-target-checked","未確定：一覧で3件にチェックを入れたときの右の欄", async context =>
+        new Scene("resolve-target-checked","未特定：一覧で3件にチェックを入れたときの右の欄", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -688,7 +688,7 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("resolve-target-folder", "未確定：zipが無い展開物のフォルダ（2件）の1行を選んだ右の欄", async context =>
+        new Scene("resolve-target-folder", "未特定：zipが無い展開物のフォルダ（2件）の1行を選んだ右の欄", async context =>
         {
             const string folder = @"展開物だけ\衣装セット_v2.1_PSD付き";
             var package = Fake.PlainFile(folder + @"\outfit\outfit.unitypackage");
@@ -706,7 +706,7 @@ internal static partial class Scenes
             var root = context.MainWindow();
             await context.PresentAsync(root);
             var screen = context.Screen<ResolveViewModel>();
-            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未確定の一覧が並ぶ");
+            await SceneContext.UntilAsync(() => screen.Files.Count == 2, "未特定の一覧が並ぶ");
             screen.Selected = screen.Files.First(row => row.IsArchiveContent);
             await context.SettleAsync();
             return new Shot(root) { Focus = () => Look.View<ResolveView>(root) };
@@ -723,7 +723,7 @@ internal static partial class Scenes
         var root = context.MainWindow();
         await context.PresentAsync(root);
         var screen = context.Screen<ResolveViewModel>();
-        await SceneContext.UntilAsync(() => screen.Files.Count == count, "未確定の一覧が並ぶ");
+        await SceneContext.UntilAsync(() => screen.Files.Count == count, "未特定の一覧が並ぶ");
         return (root, screen);
     }
 }

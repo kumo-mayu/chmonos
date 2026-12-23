@@ -1084,7 +1084,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
         get => _refreshIntervalDays;
         set
         {
-            var clamped = Clamped(value, 1, 365, "商品情報を取り直す間隔", " 日", nameof(RefreshIntervalDays));
+            var clamped = Clamped(value, 1, 365, "商品情報を更新する間隔", " 日", nameof(RefreshIntervalDays));
             if (SetField(ref _refreshIntervalDays, clamped)) { Save(); }
             else if (clamped != value) { OnPropertyChanged(); }
         }
@@ -1146,7 +1146,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, ILeavingScreen
     private bool _sendModificationInRecordOrder;
 
     /// <summary>
-    /// 改変の使ったものを送る順の繋がったボタンの右（記録の順）。左は商品ごと（既定。ユーザ判断）。
+    /// 改変の使用アイテムを送る順の繋がったボタンの右（記録の順）。左は商品ごと（既定。ユーザ判断）。
     /// 外れる側の知らせ（false）では何もしない（左の側が書く）
     /// </summary>
     public bool SendModificationInRecordOrder

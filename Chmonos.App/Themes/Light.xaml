@@ -109,7 +109,7 @@
         未読（Unread・紫寄り）と見分けられるよう、赤みの強いピンクにする。カード（Surface）とリストの選んだ行の上で 4.5:1
     -->
     <SolidColorBrush x:Key="AdultText" Color="#b81657" />
-    <!-- ナビの「未確定」「未:n」の件数の地 -->
+    <!-- ナビの「未特定」「未:n」の件数の地 -->
     <SolidColorBrush x:Key="NeedsWorkFill" Color="#9a6b1f" />
     <!-- お気に入りの★ -->
     <SolidColorBrush x:Key="Star" Color="#bf8800" />

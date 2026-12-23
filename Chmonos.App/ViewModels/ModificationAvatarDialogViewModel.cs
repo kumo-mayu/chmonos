@@ -46,8 +46,8 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
         get
         {
             var kept = DropsOwnAvatarRow
-                ? $"写真・メモ・紐付けたプロジェクトはそのままで、使ったものから{CurrentAvatarName}が外れます。"
-                : "写真・使ったもの・メモ・紐付けたプロジェクトはそのままです。";
+                ? $"写真・メモ・紐付けたプロジェクトはそのままで、使用アイテムから{CurrentAvatarName}が外れます。"
+                : "写真・使用アイテム・メモ・紐付けたプロジェクトはそのままです。";
             var undo = !DropsOwnAvatarRow && !ClearBlueprint
                 ? "同じ手順で戻せます。"
                 : DropsOwnAvatarRow ? "外れたものは、戻しても元に戻りません。" : "外したblueprint IDは元に戻せません。";
@@ -58,7 +58,7 @@ public sealed class ModificationAvatarDialogViewModel : ViewModelBase
     /// <summary>変えた後、同じ手順で元に戻せるか（Note と同じ判定。試験が見る）。</summary>
     public bool IsReversible => !DropsOwnAvatarRow && !ClearBlueprint;
 
-    /// <summary>使ったものに今のアバターの商品そのものの行があるか（変えると外れる。複製と同じ）。</summary>
+    /// <summary>使用アイテムに今のアバターの商品そのものの行があるか（変えると外れる。複製と同じ）。</summary>
     public bool DropsOwnAvatarRow { get; }
 
     public AvatarChoices Avatars { get; }

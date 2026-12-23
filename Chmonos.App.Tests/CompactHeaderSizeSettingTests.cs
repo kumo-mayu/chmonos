@@ -4,7 +4,7 @@ using Chmonos.App.ViewModels;
 
 namespace Chmonos.App.Tests;
 
-/// <summary>設定「上に出る見出しの大きさ」（ユーザ判断 2026-11-20）。保存・高さへの反映・既定に戻す。</summary>
+/// <summary>設定「スクロール時の見出しの大きさ」（ユーザ判断 2026-11-20）。保存・高さへの反映・既定に戻す。</summary>
 public sealed class CompactHeaderSizeSettingTests
 {
     [Fact]

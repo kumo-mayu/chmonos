@@ -35,7 +35,7 @@ public class SettingsExcludedTests
         var settings = new HiddenViewModel(app.Services, s_main!);
         s_last = settings;
         await app.SettleAsync();
-        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
+        await UiThread.Until(() => !settings.IsLoading, "非表示・除外を読み終わる");
         return settings;
     }
 
@@ -141,7 +141,7 @@ public class SettingsExcludedTests
         await app.SettleAsync();
         await UiThread.Until(() => settings.ExcludedList.Rows.Count == 2, "解除した行が消える");
 
-        Assert.Equal("除外を解除しました。元の場所にファイルが見つからないので、未確定には戻していません。", settings.ExcludedList.Note);
+        Assert.Equal("除外を解除しました。元の場所にファイルが見つからないので、未特定には戻していません。", settings.ExcludedList.Note);
         Assert.Equal("2 件", settings.ExcludedList.CountText);
         Assert.Equal(["CCCC", "AAAA"], settings.ExcludedList.Rows.Select(row => row.Key));
 
@@ -161,16 +161,16 @@ public class SettingsExcludedTests
         var path = app.NewFile(@"除外\作り物.psd");
         var hash = await Core.Scanning.FileHasher.ComputeSha256Async(path);
         var settings = await OpenSettingsAsync(app, Entry(hash, path, 0));
-        await UiThread.Until(() => s_main!.UnresolvedCount == 0, "始めは未確定が無い");
+        await UiThread.Until(() => s_main!.UnresolvedCount == 0, "始めは未特定が無い");
         settings.IsExcludedExpanded = true;
 
         settings.ExcludedList.Rows.Single().LiftCommand.Execute(null);
         await app.SettleAsync();
         await UiThread.Until(() => settings.ExcludedList.Rows.Count == 0, "解除した行が消える");
 
-        Assert.Equal("除外を解除しました。未確定の一覧に戻しました。", settings.ExcludedList.Note);
+        Assert.Equal("除外を解除しました。未特定の一覧に戻しました。", settings.ExcludedList.Note);
         Assert.Equal(hash, Assert.Single(app.Services.Store.Unresolved.Load()).Hash);
-        await UiThread.Until(() => s_main!.UnresolvedCount == 1, "ナビの未確定の数が増える");
+        await UiThread.Until(() => s_main!.UnresolvedCount == 1, "ナビの未特定の数が増える");
     }));
 
     [Fact]
@@ -185,7 +185,7 @@ public class SettingsExcludedTests
         settings.DetachedList.IsActive = true;
 
         await app.SettleAsync();
-        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
+        await UiThread.Until(() => !settings.IsLoading, "非表示・除外を読み終わる");
 
         Assert.True(settings.DetachedList.IsActive);
         Assert.False(settings.IsDetachedExpanded);

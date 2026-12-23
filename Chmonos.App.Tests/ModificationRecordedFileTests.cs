@@ -8,7 +8,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の使ったものを Unity へ送るとき、記録したファイルが手元に無ければ、別のファイルへ落とさない（外部の点検 2026-10-07）。
+/// 改変の使用アイテムを Unity へ送るとき、記録したファイルが手元に無ければ、別のファイルへ落とさない（外部の点検 2026-10-07）。
 /// 前は商品の送れる物全部に落ちて、別の版・別の種類の包みを黙って送っていた（版まで同じにするための記録なのに）
 /// </summary>
 public sealed class ModificationRecordedFileTests : IDisposable

@@ -198,7 +198,7 @@ public sealed class CandidatePrefetch(
                     catch (Exception exception) when (exception is not OperationCanceledException)
                     {
                         // 1件の失敗（読めない zip など）で残りを止めない。この回はもう引かない
-                        Diagnostics.AppLog.Error("未確定の自動検索の先回り", exception);
+                        Diagnostics.AppLog.Error("未特定の自動検索の先回り", exception);
                         tried.Add(target.Target);
                         continue;
                     }
@@ -208,7 +208,7 @@ public sealed class CandidatePrefetch(
                 if (proposal.BoothUnreachable)
                 {
                     // 圏外の間に全件を叩かない（届かない失敗が続けば検索の中でも打ち切っている）。次の起動か、設定を入れ直したときにまた始める
-                    Diagnostics.AppLog.Warn("未確定の自動検索の先回り", $"BOOTHに届かなかったので、残りは次の機会に回す（この回に {searched} 件を控えた）");
+                    Diagnostics.AppLog.Warn("未特定の自動検索の先回り", $"BOOTHに届かなかったので、残りは次の機会に回す（この回に {searched} 件を控えた）");
                     return new PrefetchRun(PrefetchEnd.Unreachable, searched);
                 }
 

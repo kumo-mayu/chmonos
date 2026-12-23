@@ -27,7 +27,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
     public required string Name { get; init; }
 
     /// <summary>
-    /// 送る順の中の位置（0から。外した行も数える）。設定の「使ったものを送る順」で決まる（<see cref="ModificationSendPlan.InSendOrder{T}"/>）。
+    /// 送る順の中の位置（0から。外した行も数える）。設定の「使用アイテムを送る順」で決まる（<see cref="ModificationSendPlan.InSendOrder{T}"/>）。
     /// 記録の順で送るなら <see cref="Index"/> と同じ
     /// </summary>
     public int SendPosition { get; init; }
@@ -139,7 +139,7 @@ public sealed class ModificationMemberRowViewModel : IHasItemCard
 }
 
 /// <summary>
-/// 使ったものの1つの欄＝1つの商品（ユーザ判断「一つの商品が一つの欄を持つべき」）。中に、その商品の行（ファイル）を並べる。
+/// 使用アイテムの1つの欄＝1つの商品（ユーザ判断「一つの商品が一つの欄を持つべき」）。中に、その商品の行（ファイル）を並べる。
 /// 記録の形は変えず、画面でまとめるだけ（記録の1行は商品とファイル1つの組のまま）。欄の順は商品が記録に初めて出る順
 /// </summary>
 public sealed class ModificationMemberGroupViewModel : IHasItemCard
@@ -247,7 +247,7 @@ public sealed class ProjectCandidateRowViewModel : ViewModelBase
 
     public ThumbnailLoader? Thumbnails { get; init; }
 
-    /// <summary>使ったものの行と同じ。出すのは34DIPの枠だけなので頭の絵の大きさで、裏で読み、届いたら描き直す。</summary>
+    /// <summary>使用アイテムの行と同じ。出すのは34DIPの枠だけなので頭の絵の大きさで、裏で読み、届いたら描き直す。</summary>
     public BitmapSource? Thumbnail => ThumbnailPath is { } path
         ? Thumbnails?.PeekForIcon(path, () => OnPropertyChanged(nameof(Thumbnail)))
         : null;
@@ -278,7 +278,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>
     /// 離れたら、全商品を読む読み込み（足す商品の候補・プロジェクトに入っている商品を探す）を取り消す。
     /// この画面は開くたびに作り直すので、離れた後の結果は誰も見ない。探す方は unitypackage を全部解くので重い。
-    /// 書き込み（名前・メモ・使ったもの）は止めない
+    /// 書き込み（名前・メモ・使用アイテム）は止めない
     /// </summary>
     private readonly CancellationTokenSource _leaving = new();
 
@@ -308,7 +308,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         _saveBlueprint = new Debounced(TimeSpan.FromMilliseconds(800), SaveBlueprintAsync);
         ChangeAvatarCommand = new RelayCommand(() => ChangeAvatarAsync().Forget());
 
-        // 使ったものは検索と同じカード・リストで出す（ユーザ指示）。どちらで出すかと列の幅は、この画面で覚える
+        // 使用アイテムは検索と同じカード・リストで出す（ユーザ指示）。どちらで出すかと列の幅は、この画面で覚える
         ListColumns = new ItemListColumns(services.PaneWidths, "modification", hasSelect: false, shopHeader: "使ったファイル");
         _isListMode = ItemListMode.IsList(services, "modification");
         _isReversed = services.UiState.ModificationMembersReversed;
@@ -370,8 +370,8 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         OpenProjectFolderCommand = new RelayCommand(
             () => ExplorerReveal.RevealAsync(Record.UnityProject).Forget(), () => HasProject);
         SendAllToUnityCommand = new RelayCommand(
-            // 外した行は送らない（今は使っていない物）。順は設定の「使ったものを送る順」——逆の順で見せていても、見えている順では送らない
-            () => SendToUnityAsync(RowsToSendAll(), "使ったものを順にUnityへ送る").Forget(),
+            // 外した行は送らない（今は使っていない物）。順は設定の「使用アイテムを送る順」——逆の順で見せていても、見えている順では送らない
+            () => SendToUnityAsync(RowsToSendAll(), "使用アイテムを順にUnityへ送る").Forget(),
             () => HasMembers && !IsSendingToUnity);
 
         // 1件ごとの「Unity ▾」（ユーザ指示：「開く」がエクスプローラなのか Unity なのか分かりにくい。インポートと選択の2択にする）
@@ -413,7 +413,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public bool IsEmbedded { get; init; }
 
     /// <summary>
-    /// 使ったものの商品ページを開く先（改変の画面に組み込んだ時、持ち主が右の欄の中に重ねる）。
+    /// 使用アイテムの商品ページを開く先（改変の画面に組み込んだ時、持ち主が右の欄の中に重ねる）。
     /// null（単独の画面）なら主の窓ごと開く
     /// </summary>
     public Action<ItemRecord>? OpenItemInPane { get; init; }
@@ -431,19 +431,19 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>
     /// 組み込んだときの下限は、左の最小＋右の最小（320）＋本文の左右の余白（20×2）ちょうど。
     /// 前は 0（下限なし）にしていたので、列の最小の合計より狭い入れ物では、横に送れないまま右が切れた
-    /// （幅 900 の窓では「使ったもの」の右端が切れ、右の列——名前・Unityプロジェクト——には届かなかった）。
+    /// （幅 900 の窓では「使用アイテム」の右端が切れ、右の列——名前・Unityプロジェクト——には届かなかった）。
     /// 単独の画面の 400 は前からの値（右の最小と余白に、40 のゆとり）。
     /// </summary>
     internal static double MinBodyWidth(bool embedded, double leftMin) => leftMin + (embedded ? 320 + 40 : 400);
 
     /// <remarks>
-    /// 組み込んだときは左（写真・使ったもの）に残りを全部渡す。右は最低幅（320px）で足りるが、
-    /// 左の「使ったもの」は名前と操作のボタンが1行に並ぶので、半々だと名前が「【...」まで縮んだ
+    /// 組み込んだときは左（写真・使用アイテム）に残りを全部渡す。右は最低幅（320px）で足りるが、
+    /// 左の「使用アイテム」は名前と操作のボタンが1行に並ぶので、半々だと名前が「【...」まで縮んだ
     /// </remarks>
     private PaneColumn? _leftPane;
 
     /// <summary>
-    /// 左の列（ギャラリーと使ったもの）。ドラッグで幅を変えられる（ユーザ判断）。
+    /// 左の列（ギャラリーと使用アイテム）。ドラッグで幅を変えられる（ユーザ判断）。
     /// 改変の画面に組み込んだときも動かせる（ユーザ指示）。組み込んだときは別の鍵（既定と範囲が小さい）で覚える
     /// </summary>
     public PaneColumn LeftPane => _leftPane ??= CreateLeftPane();
@@ -475,7 +475,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// </summary>
     public event Action<string>? ReassignAvatarRequested;
 
-    /// <summary>記録を読み直した（名前・メモ・使ったもの・紐付けが変わったかもしれない）。組み込んだ側が左の一覧を合わせる。</summary>
+    /// <summary>記録を読み直した（名前・メモ・使用アイテム・紐付けが変わったかもしれない）。組み込んだ側が左の一覧を合わせる。</summary>
     public event Action? Changed;
 
 
@@ -509,7 +509,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     public RelayCommand OpenItemCommand { get; }
 
     /// <summary>
-    /// 使ったものの名前の中クリック：BOOTH のページをブラウザで開く（ユーザ判断。
+    /// 使用アイテムの名前の中クリック：BOOTH のページをブラウザで開く（ユーザ判断。
     /// 左クリックはアプリの商品ページ）。BOOTH に行き先の無い物（BOOTH に無い商品・番号でない ID）は押せない扱いにする。
     /// 手元に無い行（<see cref="ModificationMemberRowViewModel.Card"/> が無い）も、記録の商品 ID が番号なら開ける
     /// </summary>
@@ -550,13 +550,13 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
 
     public RelayCommand OpenProjectFolderCommand { get; }
 
-    /// <summary>使ったものを、並びの順に Unity へ送る（#69）。</summary>
+    /// <summary>使用アイテムを、並びの順に Unity へ送る（#69）。</summary>
     public RelayCommand SendAllToUnityCommand { get; }
 
-    /// <summary>使ったもの1件を Unity へ取り込む（「Unity ▾」の「インポート」）。全件を順に送るのと同じ道で、その1件だけを送る。</summary>
+    /// <summary>使用アイテム1件を Unity へ取り込む（「Unity ▾」の「インポート」）。全件を順に送るのと同じ道で、その1件だけを送る。</summary>
     public RelayCommand ImportMemberCommand { get; }
 
-    /// <summary>使ったもの1件を Unity のプロジェクトタブで示す（「Unity ▾」の「選択」。改変の画面の「Unityで選択」と同じ）。</summary>
+    /// <summary>使用アイテム1件を Unity のプロジェクトタブで示す（「Unity ▾」の「選択」。改変の画面の「Unityで選択」と同じ）。</summary>
     public RelayCommand SelectMemberInUnityCommand { get; }
 
     // ---- 紐付けたプロジェクトの中から探す（#72） ----
@@ -564,7 +564,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>紐付けたプロジェクトの中を調べ、入っている手元の商品を候補に出す。</summary>
     public RelayCommand FindInProjectCommand { get; }
 
-    /// <summary>候補の1件を「使ったもの」に足す。</summary>
+    /// <summary>候補の1件を「使用アイテム」に足す。</summary>
     public RelayCommand AddCandidateCommand { get; }
 
     /// <summary>紐付けたプロジェクトで見つかった手元の商品。紐付け先を選ぶ候補（<c>ProjectCandidates</c>）とは別物。</summary>
@@ -606,13 +606,13 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>見つかった商品の畳める見出し。畳んでも何件あるかが分かるように数を添える</summary>
     public string FoundInProjectTitle => $"見つかった商品 {FoundInProject.Count} 件";
 
-    // ---- 畳み方（使ったものと、プロジェクトから探した結果は件数が多くなり得るので畳めるように） ----
+    // ---- 畳み方（使用アイテムと、プロジェクトから探した結果は件数が多くなり得るので畳めるように） ----
     // 畳み方はアプリを閉じるまで覚える（ui-rules.md「画面の中の畳み方」）。改変を開き直すたびに開いて戻らないよう、画面ごとではなく1つに持つ
 
     private static bool s_membersExpanded = true;
     private static bool s_foundInProjectExpanded = true;
 
-    /// <summary>「使ったもの」の欄を開いているか。</summary>
+    /// <summary>「使用アイテム」の欄を開いているか。</summary>
     public bool IsMembersExpanded
     {
         get => s_membersExpanded;
@@ -668,7 +668,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
                 ProjectFindText = $"手元の商品の中身を読んでいます…（{done}/{items.Count}）");
 
             // unitypackage を解くのは重い（大きな物は1件0.2秒ほど）ので裏で読む。
-            // 共有の部品（lilToon など）を見分けるため、使ったものに入っている商品も含めて全部読む
+            // 共有の部品（lilToon など）を見分けるため、使用アイテムに入っている商品も含めて全部読む
             var matches = await Task.Run(() => UnityProjectItemScan.Run(project, items, progress, token), token);
 
             // 1枚目の場所はフォルダを見るので、画面のスレッドの外で引く（結果に出る商品だけ）
@@ -695,8 +695,8 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             ProjectFindText = FoundInProject.Count > 0
                 ? $"このプロジェクトに入っている手元の商品が {FoundInProject.Count} 件ありました。この改変に使ったものなら「追加」を押してください。"
                 : matches.Count > 0
-                    ? "このプロジェクトに入っている手元の商品は、すべて「使ったもの」に入っています。"
-                    : "このプロジェクトの中に、手元の商品のファイルは見つかりませんでした。数えられるのはzipの中にunitypackageがある商品だけです。使ったものは上の欄から商品名で追加できます。";
+                    ? "このプロジェクトに入っている手元の商品は、すべて「使用アイテム」に入っています。"
+                    : "このプロジェクトの中に、手元の商品のファイルは見つかりませんでした。数えられるのはzipの中にunitypackageがある商品だけです。使用アイテムは上の欄から商品名で追加できます。";
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -767,7 +767,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     private RelayCommand? _stopUnity;
 
     /// <summary>
-    /// 使ったものを**渡された順に**（設定の送る順。商品ごとか記録の順で、どちらも依存物が先）Unity へ1件ずつ送る（#69・ユーザ判断）。
+    /// 使用アイテムを**渡された順に**（設定の送る順。商品ごとか記録の順で、どちらも依存物が先）Unity へ1件ずつ送る（#69・ユーザ判断）。
     /// 改変を作り直すとき、記録した順に入れ直せば同じものが組める。
     ///
     /// 送り先は、紐付けたプロジェクトが開いていればそこ。開いていなければ選ばせ、
@@ -776,7 +776,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <param name="rows">送る行。全件を順に送るときは全行、「Unity ▾」の「インポート」ではその1行（ユーザ指示）。</param>
     private async Task SendToUnityAsync(IReadOnlyList<ModificationMemberRowViewModel> rows, string title)
     {
-        // 使ったものの並び（導入の順）に積む。どのファイルか記録の無い行で、送れる物が2つ以上ある商品は、
+        // 使用アイテムの並び（導入の順）に積む。どのファイルか記録の無い行で、送れる物が2つ以上ある商品は、
         // 送り先を決めた後に選ばせる（ユーザ判断）
         var steps = new List<(int Index, ModificationMember Member, string ItemId, IReadOnlyList<UnityPackageEntry> Fixed, PackageChoiceSection? Choice)>();
         var nothing = new List<string>();
@@ -808,7 +808,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         if (steps.Count == 0)
         {
             Services.Notice.Show(
-                "使ったものの中に、Unityへ送れるもの（手元のzipやフォルダの中の .unitypackage）がありませんでした。",
+                "使用アイテムの中に、Unityへ送れるもの（手元のzipやフォルダの中の .unitypackage）がありませんでした。",
                 title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
@@ -855,7 +855,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
         else
         {
-            // 数えているのは unitypackage の数（使ったものの数ではない。1つの商品から2つ送ることがある）
+            // 数えているのは unitypackage の数（使用アイテムの数ではない。1つの商品から2つ送ることがある）
             var text = where + "\n\n"
                 + $"unitypackage {fixedCount} 件を番号の順に送ります。"
                 + "Unityの取り込み画面で「Import」か「Cancel」を押すと、次の1件が表示されます。"
@@ -934,7 +934,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    /// <summary>使ったもの1件を Unity のプロジェクトタブで示す（改変の画面の「Unityで選択」と同じ道・<see cref="UnityMemberSelect"/>）。</summary>
+    /// <summary>使用アイテム1件を Unity のプロジェクトタブで示す（改変の画面の「Unityで選択」と同じ道・<see cref="UnityMemberSelect"/>）。</summary>
     private async Task SelectMemberInUnityAsync(ModificationMemberRowViewModel? row)
     {
         if (row is null)
@@ -949,14 +949,14 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    /// <summary>使ったもの。**見せている順**（入れた順か、その逆）。記録の並びは <see cref="RowsInRecordOrder"/>。</summary>
+    /// <summary>使用アイテム。**見せている順**（入れた順か、その逆）。記録の並びは <see cref="RowsInRecordOrder"/>。</summary>
     public ObservableCollection<ModificationMemberRowViewModel> Members { get; } = [];
 
     /// <summary>入れた順（記録の並び）の行。送る・数えるのはこちら——見せている順で送ると、依存物より先に本体が入る。</summary>
     internal IReadOnlyList<ModificationMemberRowViewModel> RowsInRecordOrder() => [.. Members.OrderBy(row => row.Index)];
 
     /// <summary>
-    /// 「使ったものを順にUnityへ送る」で送る行（外した行を除く）。順は設定の「使ったものを送る順」で、外から使う API と同じ決め方
+    /// 「使用アイテムを順にUnityへ送る」で送る行（外した行を除く）。順は設定の「使用アイテムを送る順」で、外から使う API と同じ決め方
     /// （<see cref="ModificationSendPlan.InSendOrder{T}"/>：商品ごとか記録の順）
     /// </summary>
     internal IReadOnlyList<ModificationMemberRowViewModel> RowsToSendAll() => [.. ModificationSendPlan.InSendOrder(
@@ -965,7 +965,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>送る順が商品ごとか（設定の <see cref="AppSettings.SendModificationInRecordOrder"/> の逆）。</summary>
     private bool SendsByItem => !_services.Settings.SendModificationInRecordOrder;
 
-    // ---- 使ったものを見せる順（ユーザ判断） ----
+    // ---- 使用アイテムを見せる順（ユーザ判断） ----
     //
     // 依存される物（シェーダー・ライブラリ）が上に来て、人が「使った」と思っている衣装が下に沈むので、逆の順でも見せる。
     // **見せる順だけ**を変え、記録の並び・番号・「順にUnityへ送る」の順は変えない。どちらで見せるかはアプリを閉じても覚える（全部の改変で同じ）
@@ -990,7 +990,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             ? "上の商品から順に送ります。依存するものが先に来るように並べ替えられます。"
             : "番号の順に送ります。依存するものが先に来るように並べ替えられます。";
 
-    /// <summary>使ったものの欄（1商品1欄・見せている順）。行は <see cref="Members"/> にも同じ順で並ぶ。</summary>
+    /// <summary>使用アイテムの欄（1商品1欄・見せている順）。行は <see cref="Members"/> にも同じ順で並ぶ。</summary>
     public ObservableCollection<ModificationMemberGroupViewModel> MemberGroups { get; } = [];
 
     private void SetReversed(bool reversed)
@@ -1078,7 +1078,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    // ---- 使ったものの見せ方（検索と同じカード・リスト・ユーザ指示） ----
+    // ---- 使用アイテムの見せ方（検索と同じカード・リスト・ユーザ指示） ----
     //
     // 前は名前の行だけのリストだった。検索と同じカード（絵・星・押すと商品ページ・右クリック・中クリック）にし、
     // この画面にしか無い物（導入の順・並べ替え・外す・使ったファイル）を足す
@@ -1125,7 +1125,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
     }
 
-    /// <summary>裏の取得がこの商品の画像を置いた。使ったものの行のカードを描き直す（作ったときに一度だけ絵を探すので）。</summary>
+    /// <summary>裏の取得がこの商品の画像を置いた。使用アイテムの行のカードを描き直す（作ったときに一度だけ絵を探すので）。</summary>
     void IItemImagesListener.NoteItemImagesSaved(string itemId)
     {
         foreach (var member in Members)
@@ -1157,7 +1157,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// **次にやることを書く。**空欄だけだと、どうやって足すのか分からない。
     /// </summary>
     public string MembersEmptyText =>
-        "まだ追加していません。上の「使ったものを追加」で探して追加するか、商品ページの「改変に追加して送る」でUnityへ送ると自動で入ります。";
+        "まだ追加していません。上の「使用アイテムを追加」で探して追加するか、商品ページの「改変に追加して送る」でUnityへ送ると自動で入ります。";
 
     public ObservableCollection<ModificationImageViewModel> Images { get; } = [];
 
@@ -1197,8 +1197,8 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 写真の欄を大きな絵ごと畳んでいるか（ユーザ判断：商品ページの「小さな絵を折りたたむ」と同じ形で）。
-    /// 右の欄の上に大きな絵が出て、使ったものが下へ押されるため。次に起動した時まで覚える（<see cref="GalleryFoldKey.Modification"/>）。
+    /// 写真の欄を大きな絵ごと畳んでいるか（ユーザ判断：商品ページの「ギャラリーを折りたたむ」と同じ形で）。
+    /// 右の欄の上に大きな絵が出て、使用アイテムが下へ押されるため。次に起動した時まで覚える（<see cref="GalleryFoldKey.Modification"/>）。
     /// 畳んでいる間は部品ごと作らない（画面の側）ので、小さな絵の枠も作らない。写真の落とす・貼るは画面全体で受けるので畳んでも使える
     /// </summary>
     public bool GalleryFolded
@@ -1634,10 +1634,10 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>Unityプロジェクトの紐付け・開くの下。</summary>
     public AreaNotice ProjectNotice { get; } = new();
 
-    /// <summary>使ったものを足す欄（名前で足す・プロジェクトの候補）の下。</summary>
+    /// <summary>使用アイテムを足す欄（名前で足す・プロジェクトの候補）の下。</summary>
     public AreaNotice AddNotice { get; } = new();
 
-    /// <summary>使ったものの一覧の見出しの近く（外す・戻す・削除・Unityで選択・Unityへ送る）。</summary>
+    /// <summary>使用アイテムの一覧の見出しの近く（外す・戻す・削除・Unityで選択・Unityへ送る）。</summary>
     public AreaNotice MembersNotice { get; } = new();
 
     /// <summary>写真のギャラリーの近く（追加・貼り付け・削除）。</summary>
@@ -1752,7 +1752,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         await LoadSuggestionsAsync();
 
         // 紐付けの候補（Unity Hub・VCC の一覧とツールの有無）は、開いた時と「読み直す」の時だけ読む（ユーザ判断）。
-        // ここは使ったもの・写真を変えるたびに通るので、前は足す・外すのたびにレジストリとファイルを読み直していた。
+        // ここは使用アイテム・写真を変えるたびに通るので、前は足す・外すのたびにレジストリとファイルを読み直していた。
         // 紐付け先が変わったときのために、今の目印だけは控えた候補から付け直す
         if (_projectsLoaded)
         {
@@ -1788,7 +1788,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     /// <summary>
     /// 紐付けの候補を読み直す。
     ///
-    /// **「読み直す」を押したときと開いたときだけ読む**（ユーザ判断。使ったものを変えるたびには読まない）。
+    /// **「読み直す」を押したときと開いたときだけ読む**（ユーザ判断。使用アイテムを変えるたびには読まない）。
     /// 一覧は他のアプリが書くもので、こちらが持っていると古くなる（Unityを開いたら開いている印も変わる）ので、
     /// 古いと思ったら「読み直す」で読む
     /// </summary>
@@ -1882,7 +1882,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
             what + "\n\n"
             + $"今の紐付け先：{oldPath}\n"
                         + how + "\n\n"
-            + "改変の使ったもの・写真はそのままです。",
+            + "改変の使用アイテム・写真はそのままです。",
             row is null ? "紐付けを外す" : "紐付けを替える",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
@@ -2097,7 +2097,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
 
         var files = new MemberFilePickViewModel([item]);
-        if (files.HasChoices && !MemberFilePickViewModel.Ask(files, "使ったものを追加", $"「{item.DisplayName}」をこの改変に追加します。"))
+        if (files.HasChoices && !MemberFilePickViewModel.Ask(files, "使用アイテムを追加", $"「{item.DisplayName}」をこの改変に追加します。"))
         {
             return;
         }
@@ -2219,7 +2219,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
     }
 
     /// <summary>
-    /// 使ったものの行の書き込みを通し、できたかを返す。失敗（Failed・例外）は一覧の近くに警告で出す：
+    /// 使用アイテムの行の書き込みを通し、できたかを返す。失敗（Failed・例外）は一覧の近くに警告で出す：
     /// 結果を見ずに「しました」と出すと、書けていないのに済んだと読める
     /// </summary>
     private async Task<bool> RunMemberCommandAsync(UiCommand command, string failedText)
@@ -2236,7 +2236,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
         }
         catch (Exception exception)
         {
-            Core.Diagnostics.AppLog.Error("改変の使ったものを書き換える", exception);
+            Core.Diagnostics.AppLog.Error("改変の使用アイテムを書き換える", exception);
             MembersNotice.Set(failedText + Core.Services.FailureText.Cause(exception), true);
             return false;
         }
@@ -2259,7 +2259,7 @@ public sealed partial class ModificationViewModel : ViewModelBase, IGalleryHost,
                 ? $"使ったファイル（{row.SourceText}）の記録も消えます。\n\n"
                 : string.Empty)
             + "この操作は元に戻せません。",
-            "使ったものを削除",
+            "使用アイテムを削除",
             System.Windows.MessageBoxButton.OKCancel,
             System.Windows.MessageBoxImage.Question,
             System.Windows.MessageBoxResult.Cancel, labels: new(Yes: "削除"));

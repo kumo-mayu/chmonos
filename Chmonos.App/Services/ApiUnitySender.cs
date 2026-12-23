@@ -31,7 +31,7 @@ internal sealed class ApiUnitySender(
         int processId, IReadOnlyList<UnityPackageEntry> packages, Action<int, UnityQueueOutcome> outcomeAdded, CancellationToken cancellationToken);
 
     /// <summary>
-    /// 覚えておく送りの数。送りは1本ずつで1回に数秒〜数分かかり、改変の使ったものをまとめて送っても1つと数える。
+    /// 覚えておく送りの数。送りは1本ずつで1回に数秒〜数分かかり、改変の使用アイテムをまとめて送っても1つと数える。
     /// 外の道具は 202 の後に自分の送りを見に来るので、その間に押し出されなければ足りる。画面と行き来しながらの作業でも
     /// 続けて頼むのは多くて数件で、16 あれば読み終える前に消えることはまず無い。1つは数百バイトなので、持つ重さも気にならない
     /// </summary>
@@ -365,7 +365,7 @@ internal sealed class ApiUnitySender(
             var steps = send.Status.Steps.ToArray();
             foreach (var entry in queue.Where(entry => !kept.Contains(entry.ItemId)))
             {
-                steps[entry.Step] = steps[entry.Step] with { State = UnitySendStates.Skipped, Problem = "送る前に、改変の使ったものから外されました。" };
+                steps[entry.Step] = steps[entry.Step] with { State = UnitySendStates.Skipped, Problem = "送る前に、改変の使用アイテムから外されました。" };
             }
 
             if (remaining.Count > 0 && steps[remaining[0].Step].State == UnitySendStates.Queued)
@@ -386,7 +386,7 @@ internal sealed class ApiUnitySender(
         UnitySendStatus finished;
         try
         {
-            // **記録してから送る**（画面の「使ったものを順にUnityへ送る」と同じ。送るのは取り込み画面を待つので長く、途中で閉じられることもある）。
+            // **記録してから送る**（画面の「使用アイテムを順にUnityへ送る」と同じ。送るのは取り込み画面を待つので長く、途中で閉じられることもある）。
             // 後ろの行から置き換えると、2行に増えても前の行の位置がずれない。記録できなくても送る（画面と同じ）
             foreach (var (modificationId, record) in records.OrderByDescending(record => record.Record.Index))
             {
@@ -462,7 +462,7 @@ internal sealed class ApiUnitySender(
         // どのソフトの送りかも添える。送りは要求の中で Task.Run で始めるので、要求の値（ApiCaller）が送りごとに引き継がれる
         Core.Diagnostics.AppLog.Note("外から使う API", (started.ModificationId is null
             ? $"Unity へ送る → {finished.State}"
-            : $"改変の使ったものを Unity へ送る（{queue.Count} 件）→ {finished.State}") + Core.Commands.ApiCaller.LogSuffix);
+            : $"改変の使用アイテムを Unity へ送る（{queue.Count} 件）→ {finished.State}") + Core.Commands.ApiCaller.LogSuffix);
 
         // 終わりを見せるのは、足跡と印を書き終えてから（終わったと見た外の道具が、すぐ検索の recent で引けるように）
         lock (_startLock)

@@ -1347,9 +1347,9 @@
                                             <TextBlock Text="{Binding SelectedCheckedText}" Style="{StaticResource Caption}"
                                                        Margin="14,0,0,0" VerticalAlignment="Center" />
                                             <!-- 判定の根拠（カテゴリ・最終確認）を疑うときの逃げ道なので、その横に置く -->
-                                            <Button Content="商品情報を取り直す" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
+                                            <Button Content="商品情報を更新" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
                                                     Command="{Binding RecheckCommand}"
-                                                    ToolTip="BOOTHから取り直します。商品のファイルはダウンロードしません。" />
+                                                    ToolTip="BOOTHの情報だけを更新します。商品のファイルはダウンロードしません。" />
                                         </WrapPanel>
                                         <TextBlock DataContext="{Binding IdNote}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" Margin="6,2,0,0"
                                                    AutomationProperties.AutomationId="AvatarIdNote" />
@@ -1414,7 +1414,7 @@
                                         <Button DockPanel.Dock="Right" Content="変換で編集" Style="{StaticResource SmallButton}" Command="{Binding EditCommand}"
                                                 AutomationProperties.AutomationId="AvatarConversionPairsEdit"
                                                 ToolTip="「変換」で組を追加・編集します。" />
-                                        <TextBlock Text="変換の組" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
+                                        <TextBlock Text="変換できるアバター" Style="{StaticResource SectionLabel}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <controls:ContentItemsControl ItemsSource="{Binding Chips}" AutomationProperties.AutomationId="AvatarConversionPairs"
                                                                   Visibility="{Binding HasChips, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -1617,7 +1617,7 @@
                                         <DataTemplate DataType="{x:Type vm:HubModificationRow}">
                                             <StackPanel Margin="0,4,0,2">
                                                 <DockPanel>
-                                                    <controls:ExpandToggle AutomationProperties.AutomationId="AvatarModToggle" Subject="{Binding Name, StringFormat={}{0}の使ったもの}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
+                                                    <controls:ExpandToggle AutomationProperties.AutomationId="AvatarModToggle" Subject="{Binding Name, StringFormat={}{0}の使用アイテム}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
                                                                   Margin="0,0,2,0" IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
                                                     <Button AutomationProperties.AutomationId="AvatarModImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,9,0" VerticalAlignment="Top"
                                                             AutomationProperties.Name="{Binding Name}"

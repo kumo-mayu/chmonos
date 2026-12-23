@@ -841,7 +841,7 @@ public sealed class ConversionPairEditor : ViewModelBase
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            Core.Diagnostics.AppLog.Error("変換の組の保存", exception);
+            Core.Diagnostics.AppLog.Error("変換できるアバターの保存", exception);
             Notice.Warn($"保存できませんでした。{FailureText.Cause(exception)}");
         }
 
@@ -951,7 +951,7 @@ public static class ConversionPairText
 }
 
 /// <summary>
-/// アバターの詳細の「変換の組」（読むだけ・ユーザ判断）。そのアバターが元か先にある組を札で並べ、
+/// アバターの詳細の「変換できるアバター」（読むだけ・ユーザ判断）。そのアバターが元か先にある組を札で並べ、
 /// 「変換で編集」で「変換」へ移る。所属する共通素体が端の組は出さない（このアバターを直に指す組だけ）
 /// </summary>
 public sealed class ConversionPairSummary : ViewModelBase

@@ -103,7 +103,7 @@ public class ImportWriteBackTests : IDisposable
     }
 
     /// <summary>
-    /// ②は①の時点の booth に節を足して丸ごと書いていたので、①と②の間に人が「商品情報を取り直す」を押すと、
+    /// ②は①の時点の booth に節を足して丸ごと書いていたので、①と②の間に人が「商品情報を更新」を押すと、
     /// 取り直した新しい booth が①の古い物に戻っていた。今の方が新しければ触らない。
     /// </summary>
     [Fact]

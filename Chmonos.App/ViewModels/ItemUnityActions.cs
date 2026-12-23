@@ -345,8 +345,8 @@ internal static class ItemUnityActions
         => SendWithRecordAsync(services, item, [package], notify, ui, presenceChanged);
 
     /// <summary>
-    /// 1つの商品から選んだ unitypackage を、全部改変の使ったものに記録してから順に送る（カードの右クリックで複数選んだとき。ユーザ指示）。
-    /// 選んだ1つずつが使ったものの1行になる（改変の画面で2つ選んだときと同じ形）。
+    /// 1つの商品から選んだ unitypackage を、全部改変の使用アイテムに記録してから順に送る（カードの右クリックで複数選んだとき。ユーザ指示）。
+    /// 選んだ1つずつが使用アイテムの1行になる（改変の画面で2つ選んだときと同じ形）。
     /// </summary>
     public static async Task<IReadOnlyList<ModificationRecord>?> SendWithRecordAsync(
         AppServiceContainer services, ItemRecord item, IReadOnlyList<UnityPackageEntry> packages, NoticeSink notify, UnitySendUi? ui = null,

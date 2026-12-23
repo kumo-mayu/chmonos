@@ -230,7 +230,7 @@ public class NotFoundImportTests : IDisposable
 
     /// <summary>
     /// 前は答えを捨て、商品IDを候補に載せるだけだった。未確定の画面は選んだだけでは非公開だと分からず、
-    /// 「情報を確認」でもう一度 BOOTH に聞くまで、そのIDのまま登録する形を出せなかった。
+    /// 「商品を表示」でもう一度 BOOTH に聞くまで、そのIDのまま登録する形を出せなかった。
     /// </summary>
     [Fact]
     public async Task 取り込みでBOOTHに無いと答えられたら_その答えを未確定の行に残す()

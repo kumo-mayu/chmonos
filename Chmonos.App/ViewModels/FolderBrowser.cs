@@ -38,7 +38,7 @@ public sealed class FolderBrowserFolderCard
     public bool HasSubText => SubText.Length > 0;
 
     public string CountText => UnresolvedCount > 0 && FolderViewModel.ShowsUnresolvedNow
-        ? $"商品 {ItemCount}・未確定 {UnresolvedCount}"
+        ? $"商品 {ItemCount}・未特定 {UnresolvedCount}"
         : $"商品 {ItemCount}";
 
     public bool HasUnresolved => UnresolvedCount > 0;
@@ -176,16 +176,16 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
     public string WatchButtonText => IsWatched ? "監視をやめる" : "監視フォルダにする";
 
     public string CountText => Unresolved.Count > 0 && FolderViewModel.ShowsUnresolvedNow
-        ? $"この下に 商品 {ItemCount} 件・未確定 {Unresolved.Count} 件"
+        ? $"この下に 商品 {ItemCount} 件・未特定 {Unresolved.Count} 件"
         : $"この下に 商品 {ItemCount} 件";
 
-    /// <summary>未確定の案内と「管理対象から除外する」を出すか。左の「未確定」を切っているときは出さない（ユーザ指示）。</summary>
+    /// <summary>未確定の案内と「管理対象から除外する」を出すか。左の「未特定」を切っているときは出さない（ユーザ指示）。</summary>
     public bool HasUnresolved => Unresolved.Count > 0 && FolderViewModel.ShowsUnresolvedNow;
 
     /// <summary>未確定を出していないときの小さな札（あることだけ分かるように）。</summary>
     public bool HasUnresolvedMark => Unresolved.Count > 0 && !FolderViewModel.ShowsUnresolvedNow;
 
-    /// <summary>左の「未確定」を切り替えたとき。件数の出し方・案内・子フォルダのカードの件数を出し直す。</summary>
+    /// <summary>左の「未特定」を切り替えたとき。件数の出し方・案内・子フォルダのカードの件数を出し直す。</summary>
     internal void RefreshUnresolvedShown()
     {
         OnPropertyChanged(nameof(CountText));
@@ -196,10 +196,10 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         Rebuild();
     }
 
-    public string UnresolvedText => $"この下に未確定のファイルが {Unresolved.Count} 件あります。「未確定として開く」から確定できます。"
+    public string UnresolvedText => $"この下に未特定のファイルが {Unresolved.Count} 件あります。「未特定として開く」から登録できます。"
         + "要らないものは「管理対象から除外する」で片付けられます。ファイルは削除しません。";
 
-    public string ExcludeText => $"この下の未確定 {Unresolved.Count} 件を管理対象から除外する";
+    public string ExcludeText => $"この下の未特定 {Unresolved.Count} 件を管理対象から除外する";
 
     // ---- 文字で探す（絞り込みは付けない・ユーザ指示） ----
 
@@ -348,7 +348,7 @@ public sealed class FolderViewDetail : ViewModelBase, IItemCardHost, IItemImages
         EmptyText = needle.Length > 0
             ? $"この下に「{needle}」に当てはまる商品・フォルダはありません。"
             : HasUnresolved
-                ? "このフォルダの直下には、管理している商品も子フォルダもありません。未確定のファイルは上の「未確定として開く」から片付けられます。"
+                ? "このフォルダの直下には、管理している商品も子フォルダもありません。未特定のファイルは上の「未特定として開く」から片付けられます。"
                 : "このフォルダの直下には、管理している商品も子フォルダもありません。";
         OnPropertyChanged(nameof(IsEmpty));
         OnPropertyChanged(nameof(EmptyText));

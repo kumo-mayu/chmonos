@@ -96,7 +96,7 @@ internal static partial class Scenes
 
         new Scene("showcase-item-confirm", "BOOTH 用：商品ページ（対応アバターの確認待ちが1つ）", context => ShowcaseItemAsync(context, "傘")) { Width = 1600, Height = 1000 },
 
-        new Scene("showcase-modification", "BOOTH 用：改変の画面（アバター・写真・使ったもの）", async context =>
+        new Scene("showcase-modification", "BOOTH 用：改変の画面（アバター・写真・使用アイテム）", async context =>
         {
             var (main, root) = await OpenShowcaseAsync(context);
             var selected = context.Seed.Modifications.EnumerateIds().Order(StringComparer.Ordinal).First();
@@ -115,7 +115,7 @@ internal static partial class Scenes
             return new Shot(root);
         }) { Width = 1600, Height = 1000 },
 
-        new Scene("showcase-resolve", "BOOTH 用：未確定（商品を特定できなかったファイル）", async context =>
+        new Scene("showcase-resolve", "BOOTH 用：未特定（商品を特定できなかったファイル）", async context =>
         {
             var (main, root) = await OpenShowcaseAsync(context);
             main.ShowResolve();

@@ -64,7 +64,7 @@ public class ModificationNoticeTests
     });
 
     [Fact]
-    public Task 使ったものを足すと_足す欄の下に済んだことを出す() => TestApp.Run(async app =>
+    public Task 使用アイテムを足すと_足す欄の下に済んだことを出す() => TestApp.Run(async app =>
     {
         var modification = await OpenDetailAsync(app);
 
@@ -77,7 +77,7 @@ public class ModificationNoticeTests
     });
 
     [Fact]
-    public Task 行を外すと_使ったものの一覧の見出しの近くに出す() => TestApp.Run(async app =>
+    public Task 行を外すと_使用アイテムの一覧の見出しの近くに出す() => TestApp.Run(async app =>
     {
         var modification = await OpenDetailAsync(app);
         modification.AddMemberCommand.Execute("作り物の衣装");

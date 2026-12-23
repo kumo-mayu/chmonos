@@ -29,7 +29,7 @@ public static class Shortcuts
     public static string ActionLabel(ShortcutAction action) => action switch
     {
         // 未確定の画面の確定も同じキー（ユーザ判断。どちらも「この1件を決めて次へ」）。設定の行で両方が分かるように書く
-        ShortcutAction.SaveAndNext => "編集画面で保存して次へ・未確定で登録",
+        ShortcutAction.SaveAndNext => "編集画面で保存して次へ・未特定で登録",
         ShortcutAction.Skip => "編集画面でスキップ",
         ShortcutAction.Previous => "編集画面で1つ戻る",
         ShortcutAction.FindInPage => "検索欄へ移る・画面の中を探す",
@@ -38,7 +38,7 @@ public static class Shortcuts
         ShortcutAction.ZoomIn => "表示を大きくする",
         ShortcutAction.ZoomOut => "表示を小さくする",
         ShortcutAction.ZoomReset => "表示の大きさを100%に戻す",
-        ShortcutAction.ResolveExclude => "未確定で除外する",
+        ShortcutAction.ResolveExclude => "未特定で除外する",
         _ => action.ToString(),
     };
 

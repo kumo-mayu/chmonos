@@ -6,7 +6,7 @@ using Xunit;
 namespace Chmonos.Core.Tests;
 
 /// <summary>
-/// 統計の「空けられる場所」から、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断 2026-11-20）。
+/// 統計の「重複ファイルの整理」から、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断 2026-11-20）。
 /// 統計の集計は古い写しなので、送る直前に今の記録とディスクで、同じ中身のほかのファイルが残ると確かめ直す
 /// </summary>
 public sealed class DuplicateFileRemoverTests : IDisposable

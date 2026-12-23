@@ -613,7 +613,7 @@ public sealed partial class MainViewModel : ViewModelBase
 
     public void ShowAttributeManage() => CurrentViewModel = new AttributeManageViewModel(_services, this);
 
-    /// <summary>隠したもの（ユーザ判断：設定から外し、管理の並びに独立した画面として置く）。</summary>
+    /// <summary>非表示・除外（ユーザ判断：設定から外し、管理の並びに独立した画面として置く）。</summary>
     public RelayCommand ShowHiddenCommand { get; }
 
     public bool IsHiddenActive => CurrentViewModel is HiddenViewModel;

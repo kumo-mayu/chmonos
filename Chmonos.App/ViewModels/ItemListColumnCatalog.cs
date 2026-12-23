@@ -44,7 +44,7 @@ public static class ItemListColumnCatalog
     /// <summary>選ぶ列（まとめて操作のチェック）。いつも左端に置き、メニューには出さない（列ではなく操作なので）。</summary>
     public const string Select = "select";
 
-    /// <summary>列の候補を持つ画面（リストの列を選べる画面）。改変の「使ったもの」は自分の列を持つので含めない。</summary>
+    /// <summary>列の候補を持つ画面（リストの列を選べる画面）。改変の「使用アイテム」は自分の列を持つので含めない。</summary>
     public static IReadOnlyList<string> Screens { get; } = ["search", "folder", "shop"];
 
     /// <summary>メニューの見出しの並び。</summary>

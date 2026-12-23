@@ -11,9 +11,9 @@ internal static partial class Scenes
 {
     private static IEnumerable<Scene> FolderTree =>
     [
-        new Scene("folder-tree-filenames", "フォルダビュー：木をファイル名で出した所（既定）。同じzipを2つの商品が持つ行と未確定を含む", context
+        new Scene("folder-tree-filenames", "フォルダビュー：木をファイル名で出した所（既定）。同じzipを2つの商品が持つ行と未特定を含む", context
             => FolderTreeAsync(context, itemNames: false)),
-        new Scene("folder-tree-itemnames", "フォルダビュー：木を商品名で出した所。ファイル名は2行目、未確定はファイル名のまま", context
+        new Scene("folder-tree-itemnames", "フォルダビュー：木を商品名で出した所。ファイル名は2行目、未特定はファイル名のまま", context
             => FolderTreeAsync(context, itemNames: true)),
 
         // 監視をやめたときの知らせ。出る前と出た後で、下の未確定の枠が動かないことを見る

@@ -45,7 +45,7 @@ public static class UnitySendStates
     /// <summary>送れなかった（problem に理由）。</summary>
     public const string Failed = "failed";
 
-    /// <summary>送らなかった（改変の使ったもので、手元に送れる物が無い行）。1件ずつの状態だけ。</summary>
+    /// <summary>送らなかった（改変の使用アイテムで、手元に送れる物が無い行）。1件ずつの状態だけ。</summary>
     public const string Skipped = "skipped";
 
     /// <summary>説明文に並べる順。</summary>
@@ -85,7 +85,7 @@ public static class UnitySendStates
 }
 
 /// <summary>送りの中の1件。</summary>
-/// <param name="Index">改変の使ったものの中の位置（改変から送ったときだけ。外した行も数える）。</param>
+/// <param name="Index">改変の使用アイテムの中の位置（改変から送ったときだけ。外した行も数える）。</param>
 /// <param name="Package">表示用の名前（拡張子なし）。送らなかった行は null。</param>
 /// <param name="Entry">zip の中のパス（頼んだ物・決めた物そのまま）。</param>
 /// <param name="ZipHash">どの zip か（登録したフォルダの中の物は null）。</param>
@@ -93,7 +93,7 @@ public static class UnitySendStates
 public sealed record UnitySendStep(int? Index, string ItemId, string? Package, string? Entry, string? ZipHash, string State, string? Problem);
 
 /// <summary>
-/// Unity へ送る送り1つ（1件の送りも、改変の使ったものをまとめて送る送りも同じ形）。
+/// Unity へ送る送り1つ（1件の送りも、改変の使用アイテムをまとめて送る送りも同じ形）。
 /// 1件の送りでは上の <see cref="ItemId"/>・<see cref="Package"/>・<see cref="Entry"/>・<see cref="ZipHash"/> に頼んだ物が入り、
 /// 改変から送ったときは <see cref="ModificationId"/> が入って、送る物は <see cref="Steps"/> にだけ並ぶ
 /// </summary>
@@ -116,7 +116,7 @@ public sealed record UnitySendStatus(
 /// <summary>改変から送るときに、選ぶ必要がある行で選んだ物（同じ行に2つ選べば2つとも送り、2行として記録する）。</summary>
 public sealed record UnitySendChoice(int Index, string? ZipHash, string Entry);
 
-/// <summary>改変の使ったものを順に Unity へ送る要求。送り先を省くと、改変に紐付けたプロジェクトが開いていればそこ、無ければ開いている1つ。</summary>
+/// <summary>改変の使用アイテムを順に Unity へ送る要求。送り先を省くと、改変に紐付けたプロジェクトが開いていればそこ、無ければ開いている1つ。</summary>
 public sealed record ModificationSendRequest(string? Project, IReadOnlyList<UnitySendChoice>? Choices)
 {
     /// <summary>送り先の VPM と同じ GUID の物があっても送るか（<see cref="UnitySendRequest.AllowVpmOverlap"/> と同じ）。</summary>
@@ -126,7 +126,7 @@ public sealed record ModificationSendRequest(string? Project, IReadOnlyList<Unit
 /// <summary>送る物1つ（送る物・選ぶ候補）。</summary>
 public sealed record UnitySendTarget(string Package, string Entry, string? ZipHash, bool InFolder);
 
-/// <summary>改変の使ったもの1行の送り方。</summary>
+/// <summary>改変の使用アイテム1行の送り方。</summary>
 /// <param name="Status"><c>send</c>（送る物が決まっている）・<c>choose</c>（候補から選ぶ）・<c>unavailable</c>（送れない）。</param>
 /// <param name="Send">送る物（<c>send</c> のとき。並びの順に送る）。</param>
 /// <param name="Candidates">選ぶ候補（<c>choose</c> のとき）。</param>
@@ -134,6 +134,6 @@ public sealed record UnitySendTarget(string Package, string Entry, string? ZipHa
 public sealed record UnitySendPlanRow(
     int Index, string ItemId, string Status, IReadOnlyList<UnitySendTarget> Send, IReadOnlyList<UnitySendTarget> Candidates, string? Reason, string? Problem);
 
-/// <summary>改変の使ったものを順に送るときの、行ごとの送り方（外した行は入らない）。</summary>
+/// <summary>改変の使用アイテムを順に送るときの、行ごとの送り方（外した行は入らない）。</summary>
 /// <param name="Project">改変に紐付けたプロジェクト（無ければ null）。</param>
 public sealed record UnitySendPlan(string ModificationId, string? Project, IReadOnlyList<UnitySendPlanRow> Rows);

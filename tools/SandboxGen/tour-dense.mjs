@@ -129,7 +129,7 @@ for (let i = 0; i < 38; i++) {
   });
 }
 
-// 改変：30 件。使ったものは 2〜12 件
+// 改変：30 件。使用アイテムは 2〜12 件
 const clothes = [...things, ...derived].filter((item) => item.file && (item.category === '3D衣装' || item.category === '3D装飾品'));
 const modifications = [...base.modifications];
 const photos = [...new Set(things.map((item) => item.image))];

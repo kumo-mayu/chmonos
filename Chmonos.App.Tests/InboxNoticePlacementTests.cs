@@ -69,7 +69,7 @@ public class InboxNoticePlacementTests
         await UiThread.Until(() => inbox.ListNotice.Text.Length > 0, "成功が一覧の見出しの下に出る");
         await app.SettleAsync();
 
-        Assert.Equal("BOOTHの商品ページから情報を取り直しました。", inbox.ListNotice.Text);
+        Assert.Equal("BOOTHの商品ページから情報を更新しました。", inbox.ListNotice.Text);
         Assert.False(inbox.ListNotice.IsWarning);
         Assert.Equal(string.Empty, row.ActionNotice.Text);
         Assert.Equal(string.Empty, inbox.StatusText);

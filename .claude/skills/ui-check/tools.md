@@ -9,7 +9,7 @@
 | `ui-ops.ps1` | 頻出操作（商品を開く・取り込み・テーマ・検索条件）・連続撮影 | `ui-kit` の後 |
 | `fixtures.ps1` | テストフィクスチャファイル生成（アプリ非依存・単独読込可） | 任意 |
 | `sandbox-recipes.ps1` | サンドボックスレシピ（`New-ChmonosSandbox -Recipe` が内部読込。直接読まない） | — |
-| `exception-fixtures.ps1` | 既存サンドボックスに例外状態フィクスチャ（未接続ドライブ・ドライブ文字リマップ・見つからない・破損 zip・外した・旧版・確認不可・非公開・販売終了・未確定グループ等）を追加する。`Add-ChmonosExceptionFixtures -Store <サンドボックス> [-Set <セット>] [-OfflineLetter Q -TableLetter R -SerialLetter S]`（実体は `tools/SandboxGen/ExceptionFixtures.cs`。アプリ終了後に実行） | 直接呼び出し |
+| `exception-fixtures.ps1` | 既存サンドボックスに例外状態フィクスチャ（未接続ドライブ・ドライブ文字リマップ・見つからない・破損 zip・外した・旧版・確認不可・非公開・販売終了・未特定グループ等）を追加する。`Add-ChmonosExceptionFixtures -Store <サンドボックス> [-Set <セット>] [-OfflineLetter Q -TableLetter R -SerialLetter S]`（実体は `tools/SandboxGen/ExceptionFixtures.cs`。アプリ終了後に実行） | 直接呼び出し |
 | `ui-popups.ps1` | ViewShot で描画できない要素を撮影（ウィンドウサイズ・ツールチップ・メニュー・プルダウン・ホバー色）。デスクトップ画面からクロップ | `ui-kit` の後 |
 | `popups-tour.ps1` | 画面別にツールチップ・メニュー・プルダウン・ダイアログを通し撮影し、一覧 HTML を生成（呼び出し方はスクリプト冒頭参照。マウス移動あり） | 直接呼び出し |
 | `unity-kit.ps1` | Unity ウィンドウ操作（[pitfalls.md](pitfalls.md)） | `ui-kit` の後 |
@@ -95,7 +95,7 @@ Name（表示文言）やインデックスに依存すると文言変更で壊�
 | `Add-ChmonosImportFolder -Path [-Watch]` / `Clear-ChmonosImportTargets` | 取り込み対象フォルダを追加（監視確認ダイアログに はい／いいえ応答）／対象全解除 | `ImportChooseFolder`・タイトル「監視…」・`ImportFolderRemove` |
 | `Start-ChmonosImport [-TimeoutSeconds 600] [-During {…}]` | 「開始」を押下し完了まで待機。戻り値は `Done`・`Seconds`・`Trace`・`Messages`・`Summary`・`Buttons`・`Lines` | `ImportStart`・`ImportProgressCancel`・トレースの `ScanFolders` |
 | `Invoke-ChmonosImport -Path a,b [-Watch]` | 上記を一括実行（画面遷移 → 対象全解除 → 追加 → 取り込み → 結果取得） | — |
-| `Get-ChmonosImportResult` | 取り込み結果を ID で取得：`Messages`（ID → 文言。読取不可は `ImportUnreadableLine`、オンラインのみは `ImportOnlineOnlyLine`、破損 zip は未確定が `ImportBrokenZipLine`・商品が `ImportBrokenZipOnItemsLine`）・`Summary`（`ImportSummary.<名前>` → 件数。**今回実行分**。折りたたんだ「詳細」は展開してから読む）・`Buttons`（表示中ボタン ID） | `Import*` |
+| `Get-ChmonosImportResult` | 取り込み結果を ID で取得：`Messages`（ID → 文言。読取不可は `ImportUnreadableLine`、オンラインのみは `ImportOnlineOnlyLine`、破損 zip は未特定が `ImportBrokenZipLine`・商品が `ImportBrokenZipOnItemsLine`）・`Summary`（`ImportSummary.<名前>` → 件数。**今回実行分**。折りたたんだ「詳細」は展開してから読む）・`Buttons`（表示中ボタン ID） | `Import*` |
 | `Get-ChmonosOpenDialogNote` | ダイアログが開いたままならタイトルとボタン一覧を返す（無ければ `$null`） | — |
 
 いずれも実入力を使わないため並列実行可能。

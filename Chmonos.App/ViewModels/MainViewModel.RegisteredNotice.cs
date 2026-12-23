@@ -8,7 +8,7 @@ namespace Chmonos.App.ViewModels;
 /// 聞くのは続けて登録したうちの**先頭の1件だけ**（1件ごとに出し直すと、帯が次々に替わって押せない）。
 /// 押すか閉じると、次に登録した物からまた聞く。
 ///
-/// 商品ページで「商品情報を取り直す」を押して別の画面へ移った後に取り直しが済んだときも、同じ帯で知らせる
+/// 商品ページで「商品情報を更新」を押して別の画面へ移った後に取り直しが済んだときも、同じ帯で知らせる
 /// （同じ理由：待つ間に移った先の画面を、取り直した商品ページで勝手に置き換えない）。
 ///
 /// **帯は1本のまま、出ている間に来た別の知らせは順番に待たせる**（ユーザ判断）。
@@ -70,7 +70,7 @@ public sealed partial class MainViewModel
         => Enqueue(new ItemNotice(first.Id, $"{count} 件の商品を登録しました。", "最初の商品を開く", ItemNoticeKind.Registered));
 
     private void NoteRegistrationFailed(string itemName)
-        => Enqueue(new ItemNotice(string.Empty, $"「{itemName}」を登録できませんでした。", "未確定を開く", ItemNoticeKind.RegistrationFailed));
+        => Enqueue(new ItemNotice(string.Empty, $"「{itemName}」を登録できませんでした。", "未特定を開く", ItemNoticeKind.RegistrationFailed));
 
     /// <summary>
     /// 商品ページを離れた後に、そのページで押した操作（取り直し・ファイルを外す）が済んだ。

@@ -158,7 +158,7 @@ const weakFlags = new Set(['一文50字超', '理由（本文）', '否定', '�
 function flagsOf(r) {
   const v = r.value, f = [];
   const tip = r.kind === '吹き出し';
-  // 文の終わりの括弧の補足。数やキーだけの括弧（「未確定（{n}）」「（3 件）」「（←）」）は補足ではないので数えない
+  // 文の終わりの括弧の補足。数やキーだけの括弧（「未特定（{n}）」「（3 件）」「（←）」）は補足ではないので数えない
   const tailParens = [...v.matchAll(/（([^（）]*)）[。]?(?=\s*$|\n)/g)].map((m) => m[1]);
   const onlyCount = (c) => !jp(c.replace(/\{[^{}]*\}|[件枚体つ個日秒分]/g, ''));
   if (tailParens.some((c) => !onlyCount(c)) && !/^（[^（）]*）$/.test(v.trim())) f.push('括弧の補足');

@@ -222,8 +222,8 @@ public sealed class PickPackagesDialogViewModel : ViewModelBase
     private string _filterText = string.Empty;
 
     /// <param name="headingText">どこへ送るか（紐付けと違うプロジェクトへ送るときの断りも含めて呼ぶ側で作る）。</param>
-    /// <param name="othersCount">選ぶまでもなく送る物の数（候補が1つの商品・ファイルを記録済みの使ったもの）。</param>
-    /// <param name="records">選んだ物を改変の使ったものとして記録するか（改変から送るとき・ユーザ判断）。</param>
+    /// <param name="othersCount">選ぶまでもなく送る物の数（候補が1つの商品・ファイルを記録済みの使用アイテム）。</param>
+    /// <param name="records">選んだ物を改変の使用アイテムとして記録するか（改変から送るとき・ユーザ判断）。</param>
     public PickPackagesDialogViewModel(
         string title,
         string headingText,
@@ -237,7 +237,7 @@ public sealed class PickPackagesDialogViewModel : ViewModelBase
         _othersCount = othersCount;
 
         NoteText = (records
-                ? "次の使ったものには、Unityへ送れるものが2つ以上あります。"
+                ? "次の使用アイテムには、Unityへ送れるものが2つ以上あります。"
                 : "次の商品には、Unityへ送れるものが2つ以上あります。")
             + "送るものにチェックを付けてください。上から順に1件ずつ送ります。"
             + (records ? "\n選んだものは記録し、次からは聞かずに送ります。" : string.Empty);

@@ -481,7 +481,7 @@ public sealed class CommandHandler
 
             case UiCommand.ChangeConversionPairs pairs:
                 return new CommandResult.ConversionPairsChanged(
-                    await (ConversionPairs ?? throw new InvalidOperationException("変換の組の保存先が渡されていません。"))
+                    await (ConversionPairs ?? throw new InvalidOperationException("変換できるアバターの保存先が渡されていません。"))
                         .UpdateAsync(pairs.Change, cancellationToken));
 
             case UiCommand.ChangeExtensionSchema schema:
@@ -593,7 +593,7 @@ public sealed class CommandHandler
                     return new CommandResult.ItemSaved(assign.ItemId);
                 }
 
-                // **考えられる理由を書く。**失敗する道は「未確定の一覧に
+                // **考えられる理由を書く。**失敗する道は「未特定の一覧に
                 // そのファイルが無い」か「BOOTHから商品を作れない」の2つだけ。
                 // 前者は同じ中身のファイルが複数あるときに起きる——1つ確定すると
                 // 一覧から消えるので、残った行を押すと空振りになる。
@@ -613,7 +613,7 @@ public sealed class CommandHandler
 
                 return localId is not null
                     ? new CommandResult.ItemSaved(localId)
-                    : new CommandResult.Failed("対象のファイルが未確定に見つかりませんでした。");
+                    : new CommandResult.Failed("対象のファイルが未特定に見つかりませんでした。");
 
             case UiCommand.CreateLocalItem createLocal:
                 // ファイルが無いので unitypackage の控えを埋める物も無い（FillUnityPackagesInBackground は後でファイルを追加した時に走る）
@@ -630,7 +630,7 @@ public sealed class CommandHandler
                     return new CommandResult.ItemSaved(unpublished.ItemId);
                 }
 
-                return new CommandResult.Failed("対象のファイルが未確定に見つかりませんでした。");
+                return new CommandResult.Failed("対象のファイルが未特定に見つかりませんでした。");
 
             case UiCommand.PlanItemIdChange plan:
                 var planned = await _items.PlanItemIdChangeAsync(plan.FromId, plan.ToId, cancellationToken);
@@ -724,7 +724,7 @@ public sealed class CommandHandler
                         + "時間をおいてもう一度押してください。"),
                     RefreshOutcome.Missing => ItemMissing(),
                     RefreshOutcome.NotOnBooth =>
-                        new CommandResult.Failed("BOOTHに無い商品として登録したものなので、取り直せません。"),
+                        new CommandResult.Failed("BOOTHに無い商品として登録したものなので、更新できません。"),
                     _ => new CommandResult.Failed("不明な結果です。"),
                 };
 
@@ -1092,7 +1092,7 @@ public sealed class CommandHandler
                 return await RunModificationAsync(
                     () => _modifications!.ReplaceMemberAsync(
                         recordFiles.Id, recordFiles.Member, recordFiles.Members, cancellationToken),
-                    "使ったファイルを記録できませんでした。選んでいる間に、改変の使ったものが変わった可能性があります。");
+                    "使ったファイルを記録できませんでした。選んでいる間に、改変の使用アイテムが変わった可能性があります。");
 
             case UiCommand.ChangeModificationMemberFiles changeFiles:
                 if (_modifications is null)

@@ -126,6 +126,6 @@ public sealed class ModificationRecordedVpmTests
 
         Assert.False(view.HasRows);
         Assert.Null(view.Caption);
-        Assert.Equal("使ったものを記録すると、その時のVPMも残します。", view.EmptyText);
+        Assert.Equal("使用アイテムを記録すると、その時のVPMも残します。", view.EmptyText);
     }
 }

@@ -92,7 +92,7 @@ public sealed record ModificationRef(
     IReadOnlyList<ModificationImageRef> Images,
     IReadOnlyList<ModificationVpmSnapshotRef> VpmSnapshots);
 
-/// <summary>使ったものを記録した時の、紐付けたプロジェクトの VPM の写し（古い順。同じ中身は続けて並ばない。<c>docs/spec/unity-vpm.md</c>）。</summary>
+/// <summary>使用アイテムを記録した時の、紐付けたプロジェクトの VPM の写し（古い順。同じ中身は続けて並ばない。<c>docs/spec/unity-vpm.md</c>）。</summary>
 /// <param name="At">この中身を最初に控えた時。次の写しまでの記録はこの姿。</param>
 public sealed record ModificationVpmSnapshotRef(DateTimeOffset At, IReadOnlyList<ModificationVpmPackageRef> Packages);
 

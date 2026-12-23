@@ -11,16 +11,16 @@
              d:DataContext="{d:DesignInstance Type=vm:ModificationViewModel}">
     <UserControl.Resources>
         <ResourceDictionary>
-            <!-- 使ったものは検索と同じカード・リストで出す（Views/ItemCardResources.xaml・ユーザ指示） -->
+            <!-- 使用アイテムは検索と同じカード・リストで出す（Views/ItemCardResources.xaml・ユーザ指示） -->
             <ResourceDictionary.MergedDictionaries>
                 <views:ItemCardResources />
                 <!-- 「前の記録」の三角（TriangleExpander）。ほかの画面の畳む欄と同じ見た目にする -->
                 <ResourceDictionary Source="ManageResources.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 使ったもののリストの名前。押すと商品ページ（「開く」ボタンの代わり・ユーザ指示）。乗せると青い下線 -->
+            <!-- 使用アイテムのリストの名前。押すと商品ページ（「開く」ボタンの代わり・ユーザ指示）。乗せると青い下線 -->
             <!--
-                外した使ったもの（ユーザ指示：商品の手元のファイルと同じく、消さずに薄く残して戻せるように）。
+                外した使用アイテム（ユーザ指示：商品の手元のファイルと同じく、消さずに薄く残して戻せるように）。
                 薄くするのは絵と名前だけ。「戻す」「削除」まで薄いと押せないように見える
             -->
             <Style x:Key="DetachedMemberDim" TargetType="FrameworkElement">
@@ -31,12 +31,12 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- 使ったもののリストの行。見た目は検索のリストと同じ（境目の線・乗せると薄い灰）。押す操作は名前と右端のボタンに置く -->
+            <!-- 使用アイテムのリストの行。見た目は検索のリストと同じ（境目の線・乗せると薄い灰）。押す操作は名前と右端のボタンに置く -->
             <!--
                 余白・高さ・右クリック（カード表示と同じ・ユーザ指示）・線・乗せたときは土台 ListRowBase（ItemCardResources）から継ぐ
             -->
             <Style x:Key="MemberListRowStyle" TargetType="ListViewItem" BasedOn="{StaticResource ListRowBase}">
-                <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作）。使ったものの名前を読ませる -->
+                <!-- 付けないと、行の型の名前が読まれる（読み上げ・自動操作）。使用アイテムの名前を読ませる -->
                 <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
                 <Setter Property="AutomationProperties.AutomationId" Value="ModificationMemberRow" />
             </Style>
@@ -87,7 +87,7 @@
                         <!-- 複製。左の一覧の右クリックと同じ道。削除の左 -->
                         <Button Content="複製…" AutomationProperties.AutomationId="ModificationDuplicate"
                                 Command="{Binding DuplicateCommand}" Margin="0,0,8,0"
-                                ToolTip="使ったものとメモが同じ、新しい改変を作ります。" />
+                                ToolTip="使用アイテムとメモが同じ、新しい改変を作ります。" />
                         <Button Content="削除" AutomationProperties.Name="この改変を削除" Style="{StaticResource DangerButton}"
                                 Command="{Binding DeleteCommand}"
                                 ToolTip="記録を削除します。元に戻せません。使った商品とUnityプロジェクトは残ります。" />
@@ -98,7 +98,7 @@
 
         <!--
             大きさのスライダーは検索と同じ部品で、検索などと同じく画面の右下に固定する（ユーザ判断）。
-            流れる入れ物の中に置くと、使ったものの一覧の大きさが変わるたびに一緒に動いて、手を置いた所から逃げていた。
+            流れる入れ物の中に置くと、使用アイテムの一覧の大きさが変わるたびに一緒に動いて、手を置いた所から逃げていた。
             下から積むので、流れる入れ物より先に書く
         -->
         <ContentControl DockPanel.Dock="Bottom" Content="{Binding}" ContentTemplate="{StaticResource ItemSizeBar}" Focusable="False"
@@ -133,8 +133,8 @@
                 -->
                 <StackPanel Grid.Column="0" Margin="0,0,20,0">
                     <!--
-                        写真の欄を大きな絵ごと畳む（ユーザ判断。商品ページの「小さな絵を折りたたむ」と同じ形）。
-                        大きな絵が右の欄の上を取り、使ったものが下へ押されるため。畳んだかは次に起動した時まで覚える。
+                        写真の欄を大きな絵ごと畳む（ユーザ判断。商品ページの「ギャラリーを折りたたむ」と同じ形）。
+                        大きな絵が右の欄の上を取り、使用アイテムが下へ押されるため。畳んだかは次に起動した時まで覚える。
                         その場の出し入れなのでリンク風にせずボタン（docs/spec/ui-terms.md）
                     -->
                     <Button HorizontalAlignment="Left" Margin="2,0,0,6"
@@ -180,18 +180,18 @@
                     <!-- 写真の追加・貼り付け・削除の結果。ギャラリーの下 -->
                     <TextBlock DataContext="{Binding GalleryNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
                     <!--
-                        使ったものの追加（使ったものと追加を分け、追加はギャラリーの下、使ったものの上へ）。
-                        前は使ったものの一覧の下にあり、使ったものが多いと流した先になった
+                        使用アイテムの追加（使用アイテムと追加を分け、追加はギャラリーの下、使用アイテムの上へ）。
+                        前は使用アイテムの一覧の下にあり、使用アイテムが多いと流した先になった
                     -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,18">
                         <StackPanel>
-                            <TextBlock Text="使ったものを追加" FontWeight="Bold" Margin="0,0,0,8" />
+                            <TextBlock Text="使用アイテムを追加" FontWeight="Bold" Margin="0,0,0,8" />
                             <!-- 手で足す入口。手元にある商品だけを候補に出す -->
                             <controls:SuggestBox Source="{Binding ItemSuggestions}" AllowNew="False"
                                                  CommitCommand="{Binding AddMemberCommand}"
-                                                 AutomationProperties.Name="使ったものを追加"
+                                                 AutomationProperties.Name="使用アイテムを追加"
                                                  AutomationProperties.AutomationId="ModificationAddMember"
-                                                 Placeholder="使ったものを商品名で探して追加" />
+                                                 Placeholder="使用アイテムを商品名で探して追加" />
                             <TextBlock DataContext="{Binding AddNotice}" Text="{Binding Text}" Style="{StaticResource AreaNoticeText}" />
 
                             <!--
@@ -234,7 +234,7 @@
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
-                                                    <!-- 絵に乗せると大きめの絵の吹き出し。使ったものの行（ModificationHubView）と同じ形 -->
+                                                    <!-- 絵に乗せると大きめの絵の吹き出し。使用アイテムの行（ModificationHubView）と同じ形 -->
                                                     <Border Grid.Column="0" AutomationProperties.AutomationId="ModificationCandidateImage"
                                                             Width="34" Height="34" CornerRadius="4" Margin="0,0,8,0" VerticalAlignment="Center"
                                                             Background="{DynamicResource SurfaceAlt}" ClipToBounds="True"
@@ -264,7 +264,7 @@
                                                     </StackPanel>
                                                     <Button AutomationProperties.AutomationId="ModificationCandidateAdd" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を追加}" Grid.Column="2" Content="追加" Style="{StaticResource SmallButton}"
                                                             VerticalAlignment="Center"
-                                                            ToolTip="「使ったもの」の最後に追加します。あとで並べ替えたり外したりできます。"
+                                                            ToolTip="「使用アイテム」の最後に追加します。あとで並べ替えたり外したりできます。"
                                                             Command="{Binding DataContext.AddCandidateCommand,
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
@@ -278,7 +278,7 @@
                     </Border>
 
                     <!--
-                        使ったもの
+                        使用アイテム
 
                         **並びが導入の順。**依存物を先に入れないと本体が通らない
                         ことがあるので、番号を出して並べ替えられるようにする
@@ -292,13 +292,13 @@
                             -->
                             <controls:SplitRowPanel Margin="0,0,0,4" Gap="12">
                                 <!--
-                                    見出しで畳める（使ったものは件数が多くなり得る）。切り替え・送るボタンと、送っている間の行・結果の知らせは畳んでも残す
+                                    見出しで畳める（使用アイテムは件数が多くなり得る）。切り替え・送るボタンと、送っている間の行・結果の知らせは畳んでも残す
                                 -->
                                 <controls:ExpandToggle AutomationProperties.AutomationId="ModificationMembersToggle" Style="{StaticResource ExpanderHeaderToggle}"
                                                        Padding="0,2" Cursor="Hand" VerticalAlignment="Center" HorizontalAlignment="Left"
-                                                       Subject="使ったもの"
+                                                       Subject="使用アイテム"
                                                        IsChecked="{Binding IsMembersExpanded, Mode=TwoWay}">
-                                    <TextBlock Text="使ったもの" FontWeight="Bold" />
+                                    <TextBlock Text="使用アイテム" FontWeight="Bold" />
                                 </controls:ExpandToggle>
                                 <controls:GapWrapPanel Gap="10" HorizontalAlignment="Right" VerticalAlignment="Center">
                                     <!-- カード／リストの切り替え（検索と同じ部品。どちらで出すかはこの画面で覚える） -->
@@ -324,7 +324,7 @@
                                         並びの順（＝導入の順）に Unity へ1件ずつ送る（#69・ユーザ判断）。
                                         改変を作り直すとき、記録した順に入れ直せば同じものが組める
                                     -->
-                                    <Button Content="使ったものを順にUnityへ送る" Style="{StaticResource SmallButton}"
+                                    <Button Content="使用アイテムを順にUnityへ送る" Style="{StaticResource SmallButton}"
                                             VerticalAlignment="Center"
                                             Command="{Binding SendAllToUnityCommand}"
                                             ToolTip="番号の順に1件ずつ、Unityの取り込み画面を表示します。" />
@@ -354,7 +354,7 @@
                                        Visibility="{Binding HasMembers, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
 
                             <!--
-                                使ったものは検索と同じカード・リストで出す（ユーザ指示：リストだけなのは違和感。検索と同等の機能に、
+                                使用アイテムは検索と同じカード・リストで出す（ユーザ指示：リストだけなのは違和感。検索と同等の機能に、
                                 ここ独自の物を足して成り立たせる）。押す・星・右クリック・中クリックは検索のカードと同じ（この画面が IItemCardHost）。
                                 この画面独自の物：導入の順の番号・使ったファイル・移動 ▾（並べ替え）・外す。
                                 **並びが導入の順。**依存物を先に入れないと本体が通らないことがあるので、番号を出して並べ替えられるようにする。
@@ -367,7 +367,7 @@
                                 -->
                                 <!-- カード -->
                                 <!--
-                                    使ったもののカードと、その下のボタン（移動 ▾・Unity ▾・更新 ▾・外す）は並び：Tab で1回だけ入り、
+                                    使用アイテムのカードと、その下のボタン（移動 ▾・Unity ▾・更新 ▾・外す）は並び：Tab で1回だけ入り、
                                     ←→ でカード → ボタン → 次のカード、↑↓ で上下の近い物へ移る。前は1件ごとにカードとボタンの数だけ Tab が止まった
                                 -->
                                 <controls:ContentItemsControl ItemsSource="{Binding MemberGroups}" Focusable="False" controls:ArrowGroup.IsEnabled="True"
@@ -514,7 +514,7 @@
                                                                             CommandParameter="{Binding}" />
                                                                     <!-- 外した行だけ：戻す／完全に消す（ユーザ指示：改変ではもう一段、紐付けを完全に解く削除を置く） -->
                                                                     <Button AutomationProperties.AutomationId="ModificationMemberRestore" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を戻す}" Content="戻す" Style="{StaticResource SmallButton}" Margin="0,0,5,4"
-                                                                            ToolTip="この改変の使ったものに戻します。"
+                                                                            ToolTip="この改変の使用アイテムに戻します。"
                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                             Command="{Binding DataContext.RestoreMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                             CommandParameter="{Binding}" />
@@ -696,7 +696,7 @@
                                                                                             Command="{Binding DataContext.RemoveMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                                             CommandParameter="{Binding}" />
                                                                                     <Button AutomationProperties.AutomationId="ModificationMemberRestore" AutomationProperties.Name="{Binding Name, StringFormat={}{0}を戻す}" Content="戻す" Style="{StaticResource SmallButton}" Margin="0,0,4,0"
-                                                                                            ToolTip="この改変の使ったものに戻します。"
+                                                                                            ToolTip="この改変の使用アイテムに戻します。"
                                                                                             Visibility="{Binding IsDetached, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                                                             Command="{Binding DataContext.RestoreMemberCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                                             CommandParameter="{Binding}" />
@@ -1007,7 +1007,7 @@
                     </Border>
 
                     <!--
-                        記録した時のVPM（ユーザ判断）。使ったものを記録した時に読んだ VPM と、今の違い。
+                        記録した時のVPM（ユーザ判断）。使用アイテムを記録した時に読んだ VPM と、今の違い。
                         壊れた原因を探すときに、記録の後に版が変わった物を目立たせる（docs/spec/unity-vpm.md「改変に控える」）
                     -->
                     <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="20,18"

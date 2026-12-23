@@ -8,7 +8,7 @@ namespace Chmonos.Core.Services;
 public sealed record DuplicateRemoval(string Path, bool Removed, string? Reason, long FreedBytes, IReadOnlyList<string>? ChangedItemIds = null);
 
 /// <summary>
-/// 統計の「空けられる場所」で、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断）。
+/// 統計の「重複ファイルの整理」で、同じ中身のファイルの1か所をごみ箱へ送る（ユーザ判断）。
 ///
 /// **統計の集計は古い写しなので、消す直前に今の記録とディスクで確かめ直す。**
 /// 同じ中身のほかのファイルが、記録に在って・今ディスクに在って・中身も同じ（ハッシュを取り直す）と分かるまでは送らない。

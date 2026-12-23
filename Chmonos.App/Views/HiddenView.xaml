@@ -9,7 +9,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:HiddenViewModel}">
     <!--
-        隠したもの（ユーザ判断：設定から外し、ナビの「管理」に独立した画面として置く。S2）。
+        非表示・除外（ユーザ判断：設定から外し、ナビの「管理」に独立した画面として置く。S2）。
         非表示にした商品・除外したファイル・商品から外したファイルを並べ、ここから元に戻す。中身の並びと文言は設定の節だった頃のまま
     -->
     <UserControl.Resources>
@@ -30,12 +30,12 @@
 
     <DockPanel Background="{DynamicResource Bg}">
         <Border DockPanel.Dock="Top" Height="52" Style="{StaticResource ScreenHeaderBar}">
-            <TextBlock Text="隠したもの" Style="{StaticResource ScreenHeaderTitle}" Margin="20,0" />
+            <TextBlock Text="非表示・除外" Style="{StaticResource ScreenHeaderTitle}" Margin="20,0" />
         </Border>
 
         <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Padding="20,20,20,24">
             <Border Style="{StaticResource Card}" Padding="22,18" MaxWidth="{StaticResource ReadingMaxWidth}"
-                    AutomationProperties.AutomationId="Settings.SectionHidden" AutomationProperties.Name="隠したもの">
+                    AutomationProperties.AutomationId="Settings.SectionHidden" AutomationProperties.Name="非表示・除外">
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,5,0,14"
                                Text="どれも普段の画面には表示されません。ここから元に戻せます。" />

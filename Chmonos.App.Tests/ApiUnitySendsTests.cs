@@ -14,7 +14,7 @@ using Chmonos.Query;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 外から使う API の送りの ID・止める道・改変の使ったものをまとめて送る道（API-GAPS 3-6・3-7・3-8）と、Unity が閉じたときの扱い（4-1）。
+/// 外から使う API の送りの ID・止める道・改変の使用アイテムをまとめて送る道（API-GAPS 3-6・3-7・3-8）と、Unity が閉じたときの扱い（4-1）。
 /// Unity は動かさず、エディタの一覧と送る部品を作り物に差し替える。名前・ID・パスは作り物
 /// </summary>
 public sealed class ApiUnitySendsTests
@@ -361,7 +361,7 @@ public sealed class ApiUnitySendsTests
         Assert.Single(app.Store.Recent.Load().Entries, entry => entry.ItemId == Costume && entry.UsedAt is not null);
     });
 
-    // ---- 3-8：改変の使ったものをまとめて送る ----
+    // ---- 3-8：改変の使用アイテムをまとめて送る ----
 
     /// <summary>
     /// 改変：0 シェーダー（記録あり）・1 衣装（記録なし・候補2つ）・2 外した行・3 髪（記録なし・1つ）・4 手元に無い商品・5 シェーダーをもう一度（同じ記録）。

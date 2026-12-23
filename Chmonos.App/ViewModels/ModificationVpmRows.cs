@@ -87,7 +87,7 @@ public sealed record RecordedVpmView(bool IsVisible, string? SinceText, string? 
             }
         }
 
-        return new RecordedVpmView(true, null, null, [], "使ったものを記録すると、その時のVPMも残します。");
+        return new RecordedVpmView(true, null, null, [], "使用アイテムを記録すると、その時のVPMも残します。");
     }
 
     private static List<RecordedVpmRow> BuildRows(IEnumerable<(string Name, string Shown, string? Version)> recorded, IReadOnlyList<VpmPackage>? now)

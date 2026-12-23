@@ -161,7 +161,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>フォルダのまま登録するときの対象を、押す前に見せる（どこまで広いかをボタンの名前だけで判断させない）。</summary>
     public string RegisterTargetSummary => RegisterTargetFolder is { } folder && Selected is { } row
-        ? $"対象：{folder}（未確定 {Files.Count(other => string.Equals(other.GroupKey, row.GroupKey, StringComparison.OrdinalIgnoreCase))} 件）"
+        ? $"対象：{folder}（未特定 {Files.Count(other => string.Equals(other.GroupKey, row.GroupKey, StringComparison.OrdinalIgnoreCase))} 件）"
         : string.Empty;
 
     /// <summary>
@@ -300,7 +300,7 @@ public sealed partial class ResolveViewModel
         var answer = Services.Notice.Show(
             $"次のフォルダを「{target.Name}」（ID {target.Id}）として登録します。\n\n"
             + $"{folder}\n{count} ファイル / {Core.Models.DisplayText.Size(bytes)}\n\n"
-            + "このフォルダの中は、以降の取り込みと未確定の対象から外れます。\n"
+            + "このフォルダの中は、以降の取り込みと未特定の対象から外れます。\n"
             + "フォルダを移動したときは、登録し直してください。",
             "フォルダを商品として登録",
             System.Windows.MessageBoxButton.OKCancel,
@@ -335,7 +335,7 @@ public sealed partial class ResolveViewModel
             // ここは一覧を読み直すだけで行を外す道を通らないので、呼ばないと次に数え直すまで古い数が残っていた
             _main.RefreshBadges();
             // 配下の行ごと消えるので、一覧の見出しの近くに出す
-            ListNoticeText = $"「{targetName}」を登録しました。配下の未確定は一覧から外れます。";
+            ListNoticeText = $"「{targetName}」を登録しました。配下の未特定は一覧から外れます。";
         }
         finally
         {

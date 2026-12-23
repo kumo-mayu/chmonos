@@ -937,7 +937,7 @@ namespace Chmonos.Sdk
             return ObjAsync(GetAsync(Route("/v1/shops/{key}", key), cancellationToken));
         }
 
-        /// <summary>改変の一覧。includeDetached で外した使ったものも入れる。道：GET /v1/modifications</summary>
+        /// <summary>改変の一覧。includeDetached で外した使用アイテムも入れる。道：GET /v1/modifications</summary>
         public async Task<List<Dictionary<string, object>>> ListModificationsAsync(bool includeDetached = false, CancellationToken cancellationToken = default)
         {
             return ObjList(await GetAsync(Query("/v1/modifications", "include", includeDetached ? "detached" : null), cancellationToken).ConfigureAwait(false));
@@ -957,7 +957,7 @@ namespace Chmonos.Sdk
             return ObjAsync(PostAsync("/v1/modifications", new Dictionary<string, object> { ["avatarId"] = avatarId, ["name"] = name }, cancellationToken));
         }
 
-        /// <summary>改変の使ったものに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members</summary>
+        /// <summary>改変の使用アイテムに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members</summary>
         public Task<Dictionary<string, object>> AddModificationItemAsync(string modificationId, string itemId, long? variationId = null, string fileHash = null,
             string package = null, CancellationToken cancellationToken = default)
         {
@@ -966,7 +966,7 @@ namespace Chmonos.Sdk
         }
 
         /// <summary>
-        /// 改変の使ったものを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
+        /// 改変の使用アイテムを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
         /// wait が true なら終わるまで待つ（SendToUnityAsync と同じ）。道：POST /v1/modifications/{id}/send-to-unity
         /// </summary>
         public async Task<Dictionary<string, object>> SendModificationToUnityAsync(string modificationId, string project = null,

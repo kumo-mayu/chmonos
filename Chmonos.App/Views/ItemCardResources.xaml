@@ -909,7 +909,7 @@
     </DataTemplate>
 
     <!--
-        リストの行の見た目の土台（検索・ショップ・フォルダのリストと、改変の「使ったもの」のリストが BasedOn で継ぐ）。
+        リストの行の見た目の土台（検索・ショップ・フォルダのリストと、改変の「使用アイテム」のリストが BasedOn で継ぐ）。
         余白・高さ・右クリックの結び付け・境目の線・乗せたときの薄い灰（右クリックのメニューが開いている間も）だけを持ち、押したときの動き（EventSetter）と選んだ行の色は持たない。
         改変の行は「名前と右端のボタンだけ押せる」ので、押す動きまで共有すると行のどこを押しても開いてしまう。
         背景は Row が TemplateBinding で受け、乗せたときと選んだときは Style の Trigger で替える
@@ -1230,9 +1230,9 @@
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                 <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示） -->
                 <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
-                        ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
+                        ToolTip="この下に未特定のファイルがあります。左の「未特定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="未特定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
             </StackPanel>
         </Grid>

@@ -18,7 +18,7 @@ internal static partial class Scenes
         EmptyScreen("tag-manage", "タグの管理", main => main.ShowTagManage()),
         EmptyScreen("attribute-manage", "属性の管理", main => main.ShowAttributeManage()),
         EmptyScreen("avatars", "アバター", main => main.ShowAvatars()),
-        EmptyScreen("resolve", "未確定", main => main.ShowResolve()),
+        EmptyScreen("resolve", "未特定", main => main.ShowResolve()),
         EmptyScreen("search", "検索", main => main.ShowSearch()),
         EmptyScreen("import", "取り込み", main => main.ShowImport()),
         EmptyScreen("hub-project", "改変の画面（プロジェクト）", main => main.ShowModifications(ModificationHubLevel.Project), hub: true),

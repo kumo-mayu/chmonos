@@ -1,6 +1,6 @@
 # Unity で選ぶ（今の決め事）
 
-> **要点**：開いている Unity のプロジェクトタブで、商品の物を**座標を使わずに**示す。手で置いた画像を選ぶ・改変の使ったものの入り先のフォルダを開く・1件だけ送った後に入ったフォルダを選ぶ。
+> **要点**：開いている Unity のプロジェクトタブで、商品の物を**座標を使わずに**示す。手で置いた画像を選ぶ・改変の使用アイテムの入り先のフォルダを開く・1件だけ送った後に入ったフォルダを選ぶ。
 > 探す語は `a:assets glob:"パス"` で、1件と言い切れないときは結果を出したところで止める。
 >
 > **コード**：`App/Services/UnityProjectTab.cs`・`UnityFocusWatch.cs`、`Core/Services/UnityProjectMatcher.cs`（`LocateRoot`）・`UnityProjectGuids`・`UnityProjectImages`・`UnityImportedFolder`、
@@ -50,7 +50,7 @@
 - **選ぶ時**：1件だけ送った時（商品ページ・カードの右クリックの「Unityへ送る」で1件選んだ時と、「改変に追加して送る」で1件の時。`ItemUnityActions.SendOneAsync`）で、
   取り込んだ時と、既に全部入っていて「Nothing to import!」だった時（`UnityImportedFolder.ShouldSelect`：窓を出せた・Cancel でない・理由が無い）。
   取り消した・止めた・待ちきれなかった・Unity ごと閉じられた・送れなかった時は選ばない。
-  **選ばない道**：複数を順に送る（同じ商品から2つ以上・検索の複数選択）・改変の「使ったものを順にUnityへ送る」・改変の「Unityで選択」から送った時・新しい版を送る・外から使う API。
+  **選ばない道**：複数を順に送る（同じ商品から2つ以上・検索の複数選択）・改変の「使用アイテムを順にUnityへ送る」・改変の「Unityで選択」から送った時・新しい版を送る・外から使う API。
 - **選び方**：改変の「Unityで選択」と同じ探し方（`UnityProjectTab.Plan`：`a:assets glob:"パス" t:Folder`・glob の記号があれば名前で探して数える・1件と言い切れなければ止める）で探し、
   画像と同じく **↓ で止めて Enter は押さない**（`HighlightFolderAsync`。開かずに選び、検索欄を空にして、入ったフォルダの中で選んだまま見せる）。
   既に入っていた物は利用者がフォルダを移していることがあるので、GUID で今の場所を探す（`LocateRoot`）。

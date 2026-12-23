@@ -410,12 +410,12 @@ public class ResolveTargetTests
 
         resolve.AssignCommand.Execute(null);
         await app.SettleAsync();
-        Assert.Equal("元のzipが未確定にある中身が含まれています。zipの行を選んで登録してください。", resolve.StatusText);
+        Assert.Equal("元のzipが未特定にある中身が含まれています。zipの行を選んで登録してください。", resolve.StatusText);
 
         resolve.LocalNameInput = "作り物";
         resolve.RegisterLocalCommand.Execute(null);
         await app.SettleAsync();
-        Assert.Equal("元のzipが未確定にある中身が含まれています。zipの行を選んで登録してください。", resolve.LocalStatusText);
+        Assert.Equal("元のzipが未特定にある中身が含まれています。zipの行を選んで登録してください。", resolve.LocalStatusText);
 
         Assert.Empty(app.Notices);
         Assert.Equal(3, app.Store.Unresolved.Load().Count);

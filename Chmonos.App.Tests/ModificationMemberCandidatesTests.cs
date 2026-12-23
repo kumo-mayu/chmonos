@@ -5,7 +5,7 @@ using Chmonos.Core.Commands;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の「使ったものを追加」の候補（メモ25 B）。足した物とアバター自身は出さず、
+/// 改変の「使用アイテムを追加」の候補（メモ25 B）。足した物とアバター自身は出さず、
 /// 同じ名前の別の商品はショップ名で見分け、選んだ名前から正しい商品を足す。
 /// </summary>
 public class ModificationMemberCandidatesTests

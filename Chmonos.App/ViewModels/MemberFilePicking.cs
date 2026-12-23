@@ -392,7 +392,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
     /// </summary>
     /// <param name="item">手元の商品。無ければ null（選べるのは「選ばない」と「今の記録のまま」だけ）。</param>
     /// <param name="preferNewVersion">
-    /// 使ったものの更新の促し（used-updates）の「新しい版を送る…」で使うとき（<see cref="MemberNewVersionSend"/>）。新しい版のファイル（控えの後に持った物）から
+    /// 使用アイテムの更新の促し（used-updates）の「新しい版を送る…」で使うとき（<see cref="MemberNewVersionSend"/>）。新しい版のファイル（控えの後に持った物）から
     /// 1つに決まるときだけそれを選んで開く。決まらなければ今の記録のまま開く（推定で入れない）
     /// </param>
     public static MemberFilePickViewModel ForRepick(ModificationMember member, string name, ItemRecord? item, bool preferNewVersion = false)
@@ -452,7 +452,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// ファイルの名前で絞る語（ユーザ指示：使ったものを足す窓に探す欄）。語を空白で区切り、全部が含まれる物だけを欄の候補に出す。
+    /// ファイルの名前で絞る語（ユーザ指示：使用アイテムを足す窓に探す欄）。語を空白で区切り、全部が含まれる物だけを欄の候補に出す。
     /// **選んだ物は絞って見えなくなっても選んだまま残す**：絞りは候補の出し入れだけで、選び（欄の中身）には触らない。
     /// 探す語は大文字小文字・かなの種類・全角半角を区別しない（ほかの探す欄と同じ）
     /// </summary>
@@ -516,7 +516,7 @@ public sealed class MemberFilePickViewModel : ViewModelBase
 }
 
 /// <summary>
-/// 使ったものの行の「使ったファイルを選び直す…」（ユーザ指示）。改変の詳細と改変の画面の左の一覧の両方から使う。
+/// 使用アイテムの行の「使ったファイルを選び直す…」（ユーザ指示）。改変の詳細と改変の画面の左の一覧の両方から使う。
 /// 書くのは <see cref="UiCommand.ChangeModificationMemberFiles"/> 1本で、錠の中で今の行に当てる。
 /// </summary>
 public static class MemberFileRepick

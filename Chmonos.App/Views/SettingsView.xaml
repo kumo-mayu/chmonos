@@ -194,12 +194,12 @@
 
                             <!-- 流した時に上へ重ねる1行の見出し（ショップ・商品ページ・編集）の大きさ（ユーザ判断） -->
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="上に出る見出しの大きさ" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="スクロール時の見出しの大きさ" Style="{StaticResource RowLabel}" Width="220" />
                                 <ComboBox controls:SettingDefault.Key="CompactHeaderPercent" Width="120" ItemsSource="{x:Static vm:SettingsViewModel.CompactHeaderOptions}"
                                           DisplayMemberPath="Label" SelectedValuePath="Percent"
                                           SelectedValue="{Binding CompactHeaderPercent, Mode=TwoWay}"
                                           AutomationProperties.AutomationId="Settings.CompactHeaderSize"
-                                          AutomationProperties.Name="上に出る見出しの大きさ" />
+                                          AutomationProperties.Name="スクロール時の見出しの大きさ" />
                             </StackPanel>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="220,4,0,0"
                                        Text="下へスクロールしたとき、画面の上に出る1行の見出しを大きくします。" />
@@ -589,11 +589,11 @@
                                        AutomationProperties.AutomationId="Settings.Note.OscPort"
                                        Text="{Binding Notes[OscPort]}" />
                             <!--
-                                「使ったものを順にUnityへ送る」の順（ユーザ判断）。既定は商品ごと（商品は記録に初めて出る順、同じ商品の中は記録の順）。
+                                「使用アイテムを順にUnityへ送る」の順（ユーザ判断）。既定は商品ごと（商品は記録に初めて出る順、同じ商品の中は記録の順）。
                                 外から使う API の送り方も同じ値で決まる
                             -->
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <TextBlock Text="使ったものを送る順" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="使用アイテムを送る順" Style="{StaticResource RowLabel}" Width="220" />
                                 <Grid controls:SettingDefault.Key="SendModificationInRecordOrder" VerticalAlignment="Center">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -606,7 +606,7 @@
                                                  AutomationProperties.AutomationId="Settings.SendModificationByItem" />
                                     <RadioButton Grid.Column="1" GroupName="SettingsModificationSendOrder" Style="{StaticResource SegmentLast}"
                                                  Content="記録の順" MinWidth="72"
-                                                 ToolTip="使ったものを追加した順のまま送ります。"
+                                                 ToolTip="使用アイテムを追加した順のまま送ります。"
                                                  IsChecked="{Binding SendModificationInRecordOrder, Mode=TwoWay}"
                                                  AutomationProperties.AutomationId="Settings.SendModificationInRecordOrder" />
                                 </Grid>
@@ -751,7 +751,7 @@
                     -->
                     <TextBlock Text="フォルダの置き方" Style="{StaticResource SubTitle}" Margin="0,14,0,6" />
                     <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Text="商品名やショップ名でフォルダを分けているなら、未確定の自動検索がフォルダ名も使って探します。指定が分け方と合っていないと、検索に時間がかかったり、別の商品が候補の上位に並んだりします。" />
+                               Text="商品名やショップ名でフォルダを分けているなら、未特定の自動検索がフォルダ名も使って探します。指定が分け方と合っていないと、検索に時間がかかったり、別の商品が候補の上位に並んだりします。" />
                     <controls:ContentItemsControl ItemsSource="{Binding FolderLayouts}" controls:ArrowGroup.IsEnabled="True"
                                                   AutomationProperties.AutomationId="Settings.FolderLayouts">
                         <ItemsControl.ItemTemplate>
@@ -830,10 +830,10 @@
                             <CheckBox controls:SettingDefault.Key="PrefetchCandidateSearch" Style="{StaticResource SettingCheck}"
                                       AutomationProperties.AutomationId="Settings.PrefetchCandidateSearch"
                                       IsChecked="{Binding PrefetchCandidateSearch, Mode=TwoWay}">
-                                <TextBlock Text="未確定の候補を先に検索しておく" />
+                                <TextBlock Text="未特定の候補を先に検索しておく" />
                             </CheckBox>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="26,0,0,12"
-                                       Text="ほかの取得が無いときに、未確定のファイルの自動検索を新しい順に進めます。未確定の画面では、待たずに候補が表示されます。" />
+                                       Text="ほかの取得が無いときに、未特定のファイルの自動検索を新しい順に進めます。未特定の画面では、待たずに候補が表示されます。" />
 
                             <!-- BOOTH 以外への通信なので、勝手に通信していると見えるものには止める手段を付ける（ユーザ判断） -->
                             <CheckBox controls:SettingDefault.Key="CheckForUpdates" Style="{StaticResource SettingCheck}"
@@ -845,9 +845,9 @@
                                        Text="1日1回、GitHubに新しいバージョンがあるかを問い合わせます。" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBlock Text="商品情報を取り直す間隔" Style="{StaticResource RowLabel}" Width="220" />
+                                <TextBlock Text="商品情報を更新する間隔" Style="{StaticResource RowLabel}" Width="220" />
                                 <TextBox controls:SettingDefault.Key="RefreshIntervalDays" Style="{StaticResource NumberBox}"
-                                         AutomationProperties.AutomationId="Settings.RefreshIntervalDays" AutomationProperties.Name="商品情報を取り直す間隔"
+                                         AutomationProperties.AutomationId="Settings.RefreshIntervalDays" AutomationProperties.Name="商品情報を更新する間隔"
                                          Text="{Binding RefreshIntervalDays, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" />
                                 <TextBlock Text="日" Style="{StaticResource RowLabel}" Margin="8,0,0,0" />
                                 <TextBlock Text="（1〜365）" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />

@@ -306,7 +306,7 @@ public sealed partial class ImportPipeline
             var extraction = H2SectionExtractor.Extract(htmlResult.Value);
 
             // 節は、書く直前に読み直した今の booth に足す。①で取った写しに足して丸ごと書くと、
-            // ①と②の間（数分になることもある）に人が「商品情報を取り直す」を押したとき、
+            // ①と②の間（数分になることもある）に人が「商品情報を更新」を押したとき、
             // 取り直した新しい booth が①の古い物に戻っていた。
             // 今の方が新しく取れていれば、節もそちらが同じ時に取った物なので触らない
             var fetchedAt = item.Booth.FetchedAt;

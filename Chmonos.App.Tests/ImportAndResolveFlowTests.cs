@@ -264,7 +264,7 @@ public class ImportAndResolveFlowTests
         // 未確定から消え、ナビの数も合う
         Assert.Empty(resolve.Files);
         Assert.Empty(app.Store.Unresolved.Load());
-        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未特定の数が合う");
     });
 
     /// <summary>file-lifecycle.md「気になった所」14。前はここだけ一覧のチェックを見ず、チェックしていても選んでいる行だけを登録した。</summary>
@@ -945,7 +945,7 @@ public class ImportAndResolveFlowTests
         Assert.True(row.IsArchiveContent);
         Assert.False(row.IsExpandedContent);
         Assert.Equal(unpacked, resolve.RegisterTargetFolder);
-        Assert.Equal($"対象：{unpacked}（未確定 2 件）", resolve.RegisterTargetSummary);
+        Assert.Equal($"対象：{unpacked}（未特定 2 件）", resolve.RegisterTargetSummary);
         Assert.Equal("「outfit_v1」を商品として登録", resolve.RegisterFolderText);
 
         // 先に商品IDを確かめていないと、ボタンは押せず、バーの文が理由を言う
@@ -969,7 +969,7 @@ public class ImportAndResolveFlowTests
         Assert.Empty(app.Store.Unresolved.Load());
 
         // ナビの未確定の数も、ほかの片付け方と同じく登録の直後に減る（前はフォルダの登録だけ古い数が残っていた）
-        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未特定の数が合う");
     });
 
     /// <summary>

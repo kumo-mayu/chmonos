@@ -66,7 +66,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private Dictionary<string, AvatarSummary> _avatars = new(StringComparer.Ordinal);
     private Dictionary<string, ItemRecord> _items = new(StringComparer.Ordinal);
 
-    /// <summary>使ったものの商品ごとの1枚目の場所。読み込みのときに裏で引く（<see cref="ModificationRowBuilder.ThumbnailPathsOf"/>）。</summary>
+    /// <summary>使用アイテムの商品ごとの1枚目の場所。読み込みのときに裏で引く（<see cref="ModificationRowBuilder.ThumbnailPathsOf"/>）。</summary>
     private Dictionary<string, string?> _thumbnailPaths = new(StringComparer.Ordinal);
 
     public ModificationHubViewModel(
@@ -82,7 +82,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         _level = level ?? s_lastLevel;
         _pendingSelection = selection;
 
-        // 左の幅は、左の「使ったもの」から開く商品ページと同じ鍵で覚える（同じ右の欄の中の商品ページ）
+        // 左の幅は、左の「使用アイテム」から開く商品ページと同じ鍵で覚える（同じ右の欄の中の商品ページ）
         RightItem = new RightPaneItemPage(main, this, item => new ItemViewModel(item, _services, _main, _thumbnails)
         {
             IsEmbedded = true,
@@ -222,7 +222,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     private bool _onlyBehind;
 
     /// <summary>
-    /// 「新しい版が出たものだけ」（ユーザ指示）：使ったものに新しい版が出た改変だけを並べる（見出しは、その改変を含む物だけ）。
+    /// 「新しい版が出たものだけ」（ユーザ指示）：使用アイテムに新しい版が出た改変だけを並べる（見出しは、その改変を含む物だけ）。
     /// 覚えない（開き直すと全部に戻る。探すときだけ使う絞り込み）。
     /// </summary>
     public bool OnlyBehind
@@ -237,14 +237,14 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         }
     }
 
-    /// <summary>使ったものに新しい版が出た改変の数。0 ならチェックを出さない。</summary>
+    /// <summary>使用アイテムに新しい版が出た改変の数。0 ならチェックを出さない。</summary>
     public int BehindModificationCount => _behindRecords.Count;
 
     public bool HasBehindModifications => BehindModificationCount > 0 || OnlyBehind;
 
     public string OnlyBehindText => $"新しい版が出たものだけ（{BehindModificationCount}）";
 
-    /// <summary>使ったもの（外した行を除く）のどれかに、使ったファイルより新しい版が出ているか（<see cref="UsedUpdates.IsMemberBehind"/>）。</summary>
+    /// <summary>使用アイテム（外した行を除く）のどれかに、使ったファイルより新しい版が出ているか（<see cref="UsedUpdates.IsMemberBehind"/>）。</summary>
     private bool IsBehind(ModificationRecord record) => _behindRecords.Contains(record);
 
     /// <summary>
@@ -273,7 +273,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     public ObservableCollection<object> Groups { get; } = [];
 
     /// <summary>
-    /// 画面に並べる平らな行（見出し・改変・使ったものを1本に並べて仮想化する。<see cref="HubLineBuilder"/>）。
+    /// 画面に並べる平らな行（見出し・改変・使用アイテムを1本に並べて仮想化する。<see cref="HubLineBuilder"/>）。
     /// 入れ子のまま並べていた頃は、改変300件で見方を切り替えると約8秒固まった
     /// </summary>
     public RangeObservableCollection<object> Lines { get; } = [];
@@ -306,8 +306,8 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
             RightItem.Page?.FlushPendingWritesAsync() ?? Task.CompletedTask);
 
     /// <summary>
-    /// 右の欄の中から開いた商品ページ（右に重ねる）。改変の使ったもの・アバター・手元に無い使ったものの
-    /// 「商品ページを開く」から。左の「使ったもの」の行から開く商品ページ（<see cref="HubItemDetail"/>）とは別で、こちらは一覧へ戻れる
+    /// 右の欄の中から開いた商品ページ（右に重ねる）。改変の使用アイテム・アバター・手元に無い使用アイテムの
+    /// 「商品ページを開く」から。左の「使用アイテム」の行から開く商品ページ（<see cref="HubItemDetail"/>）とは別で、こちらは一覧へ戻れる
     /// </summary>
     public RightPaneItemPage RightItem { get; }
 
@@ -324,7 +324,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     {
         _leaving.Cancel();
 
-        // 右に組み込んだ改変の画面・使ったものの商品ページと、右に重ねた商品ページは主画面からは見えないので、自分が伝える
+        // 右に組み込んだ改変の画面・使用アイテムの商品ページと、右に重ねた商品ページは主画面からは見えないので、自分が伝える
         LeaveDetail(Detail);
         RightItem.OnOwnerLeaving();
     }
@@ -347,7 +347,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         leaving.OnLeaving();
     }
 
-    /// <summary>右側に出しているもの。プロジェクト・アバター・改変・使ったもののどれか。</summary>
+    /// <summary>右側に出しているもの。プロジェクト・アバター・改変・使用アイテムのどれか。</summary>
     public object? Detail
     {
         get => _detail;
@@ -570,7 +570,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
     public RelayCommand ShowMemberCommand { get; }
 
     /// <summary>
-    /// 使ったもの1件を Unity で示す。入っていればプロジェクトタブの検索欄に入り先のフォルダ名を入れ、
+    /// 使用アイテム1件を Unity で示す。入っていればプロジェクトタブの検索欄に入り先のフォルダ名を入れ、
     /// 入っていなければ取り込むか聞く（ユーザ仕様）。
     /// </summary>
     public RelayCommand SelectInUnityCommand { get; }
@@ -642,7 +642,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         TryApplyRecords(ticket, modifications.Result.Modifications);
         _projects = await WithLinkedProjectsAsync(projects.Result);
 
-        // 使ったものの行の絵の場所は、行を組む前に裏でまとめて引く（行を組むのは画面のスレッドで、検索の1文字ごとにも組み直す）
+        // 使用アイテムの行の絵の場所は、行を組む前に裏でまとめて引く（行を組むのは画面のスレッドで、検索の1文字ごとにも組み直す）
         var used = _records
             .SelectMany(record => record.Members)
             .Select(member => _items.GetValueOrDefault(member.ItemId))
@@ -795,7 +795,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
                 }
                 else
                 {
-                    StatusNotice.Warn("開いていた「使ったもの」は、もうありません。左の一覧から選び直してください。");
+                    StatusNotice.Warn("開いていた「使用アイテム」は、もうありません。左の一覧から選び直してください。");
                 }
 
                 break;
@@ -1011,7 +1011,7 @@ public sealed partial class ModificationHubViewModel : ViewModelBase, IPendingWr
         // 作れたことは言わない：右に作った改変がそのまま開き、左の一覧にも並ぶので、見れば分かる
         await RefreshRecordsAsync();
 
-        // 作った直後は使ったものもプロジェクトも空なので、そのまま右に開いて続きを入れてもらう
+        // 作った直後は使用アイテムもプロジェクトも空なので、そのまま右に開いて続きを入れてもらう
         if (result is CommandResult.ModificationCreated created)
         {
             ShowModification(created.Record);

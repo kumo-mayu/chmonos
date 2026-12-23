@@ -95,7 +95,7 @@ public class OwnershipAnswerTests
     });
 
     [Fact]
-    public Task フォルダだけの商品は_改変の使ったものの行で無い扱いにならない() => TestApp.Run(async app =>
+    public Task フォルダだけの商品は_改変の使用アイテムの行で無い扱いにならない() => TestApp.Run(async app =>
     {
         await app.AddItemAsync(Make.Item(Avatar, "作り物のアバター"));
         await app.AddItemAsync(FolderOnlyItem());
@@ -107,7 +107,7 @@ public class OwnershipAnswerTests
 
         var record = await app.Services.Modifications.LoadAsync(created.Record.Id);
         var detail = new ModificationViewModel(record!, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => detail.Members.Count == 1, "使ったものが並ぶ");
+        await UiThread.Until(() => detail.Members.Count == 1, "使用アイテムが並ぶ");
 
         Assert.False(detail.Members.Single().IsMissing);
     });

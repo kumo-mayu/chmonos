@@ -5,7 +5,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 「隠したもの」の「非表示にした商品」は検索と同じカード・リストで出し、右クリックの項目で非表示を戻す（open.md 172・ユーザ判断 2026-11-18）。
+/// 「非表示・除外」の「非表示にした商品」は検索と同じカード・リストで出し、右クリックの項目で非表示を戻す（open.md 172・ユーザ判断 2026-11-18）。
 /// </summary>
 public class SettingsHiddenItemsTests
 {
@@ -16,7 +16,7 @@ public class SettingsHiddenItemsTests
         await app.Services.Store.Items.SaveAsync(Make.Item("9700002", "作り物の見える商品", "shop-a"));
         var main = await app.StartAsync();
         var settings = new HiddenViewModel(app.Services, main);
-        await UiThread.Until(() => !settings.IsLoading, "隠したものを読み終わる");
+        await UiThread.Until(() => !settings.IsLoading, "非表示・除外を読み終わる");
         return (settings, main);
     }
 

@@ -32,7 +32,7 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前回起動分（サ�
 - `SendMessage` 系の合成クリックは WPF に届かない
 - `GridSplitter` の派生コントロールは ClassName が `GridSplitter` のまま出力される
 - **操作可能なコントロールには AutomationId が付与されている**（`docs/spec/ui-input.md`「読み上げの名前」）。カード・お気に入り星・リスト行・チップ・下部バー・
-  未確定行と候補・ファイル行のボタンとメニュー・取り込み結果・設定欄はいずれも UIA 操作可能。
+  未特定行と候補・ファイル行のボタンとメニュー・取り込み結果・設定欄はいずれも UIA 操作可能。
   ID 一覧は `Get-ChmonosIds` で確認する
 - **カード一覧に「行コンテナ」要素は出ない**。
   カード（`ListItem`・ID `ItemCard`／`ShopCard`）が `CardRowsListBox` 直下に並ぶ。一覧の `ListItem` 数が現在生成されているカード枚数になる。
@@ -45,7 +45,7 @@ Get-ChmonosTrace -Saved tagcheck -Kind 命令          # 前回起動分（サ�
   ショップ星は `ShopFavorite`（ショップ画面）・`ShopCardFavorite`（一覧カード）、統計行は `StatsShopRow`・`StatsCategoryRow`、商品ページのショップ名は `ItemShopLink`。
   **Expander ヘッダのクリック部（商品説明・BOOTHのタグ・対応アバター・動画など）は状態で Name が変わる**：「商品説明を広げる」⇄「商品説明を折りたたむ」。
   Expander 本体（`ItemDescriptionExpander` 等、Name は「商品説明」固定）を `Set-ChmonosToggleById` で開閉するのが確実。
-  リスト行は `ItemListRow`、未確定行は `ResolveFileRow`、未確定フィルタ欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`
+  リスト行は `ItemListRow`、未特定行は `ResolveFileRow`、未特定フィルタ欄は `ResolveFilter`、検索の「＋ 条件を追加」は `SearchAddModule`
 - **トグル・チェックボックスは Invoke で状態が反転する。**初期展開済みのセクションを閉じてしまうことがある（Name も状態で変化：「ローカルファイルを広げる」⇄「ローカルファイルを折りたたむ」）。
   現在状態を確認して必要なときだけ切り替える `Set-ChmonosToggleById` を使う
 - **ボタン・メニュー項目の Name に含まれる `_` はそのまま出力される**（`Services/AutomationNames` で保護）。Name 未設定でヘッダ文字列をそのまま読ませているメニュー項目のみ、先頭の `_` が消える。

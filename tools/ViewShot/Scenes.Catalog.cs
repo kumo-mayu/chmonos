@@ -610,7 +610,7 @@ internal static partial class Scenes
         CatalogItemScene("catalog-item-not-owned", "商品ページ：手元のファイルが無い商品（持っていない）", async context =>
             await context.Fake.ItemAsync("9900514", "作り物の持っていない衣装", images: 2)),
 
-        new Scene("catalog-nav-badges", "ナビ：未確定・未編集・通知の数の札が全部出た所", async context =>
+        new Scene("catalog-nav-badges", "ナビ：未特定・未編集・通知の数の札が全部出た所", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [
@@ -707,7 +707,7 @@ internal static partial class Scenes
         CatalogNoticeScene("catalog-notice-hidden-attached", "知らせの帯：非表示の商品にファイルが付いた（非表示を解除）",
             (main, item) => main.NoteHiddenAttached([new(item.Id, item.DisplayName), new("viewshot-hidden-2", "作り物")])),
         CatalogNoticeScene("catalog-notice-changed-away", "知らせの帯：離れた商品ページの操作が済んだ（開く）",
-            (main, item) => main.NoteItemChangedAway(item, $"「{item.DisplayName}」の商品情報を取り直しました。")),
+            (main, item) => main.NoteItemChangedAway(item, $"「{item.DisplayName}」の商品情報を更新しました。")),
         CatalogNoticeScene("catalog-notice-import-not-started", "知らせの帯：取り込みを始められなかった",
             (main, _) => main.NoteImportNotStarted("ほかの長い作業（対応アバターの検出）が終わってから取り込みます。")),
         CatalogNoticeScene("catalog-notice-folder-removed", "知らせの帯：監視をやめた（元に戻す）",

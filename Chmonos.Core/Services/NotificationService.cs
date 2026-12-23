@@ -310,7 +310,7 @@ public sealed class NotificationService : INotificationService
 
         const string id = "page-structure";
         // 見出し（何が起きたか）は Title と帯が言うので、ここは件数の事実だけにする
-        var detail = $"最近取り直した {recent.Count} 件のうち {broken} 件で、説明の見出しを読み取れませんでした。";
+        var detail = $"最近更新した {recent.Count} 件のうち {broken} 件で、説明の見出しを読み取れませんでした。";
 
         await TryChangeAsync(
             records =>

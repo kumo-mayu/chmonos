@@ -58,9 +58,9 @@
                                             <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                                             <!-- 未確定を出していないとき：件数は出さず、あることだけ（ユーザ指示） -->
                                             <Border Style="{StaticResource BadgeWarn}" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                    ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
+                                                    ToolTip="この下に未特定のファイルがあります。左の「未特定」をオンにすると表示されます。"
                                                     Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                                                <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
+                                                <TextBlock Text="未特定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                                             </Border>
                                         </WrapPanel>
                                     </StackPanel>
@@ -92,9 +92,9 @@
                 <TextBlock Text="{Binding CountText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
                 <!-- 未確定を出していないとき：件数と案内は出さず、あることだけ（ユーザ指示） -->
                 <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0" VerticalAlignment="Center"
-                        ToolTip="この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。"
+                        ToolTip="この下に未特定のファイルがあります。左の「未特定」をオンにすると表示されます。"
                         Visibility="{Binding HasUnresolvedMark, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
-                    <TextBlock Text="未確定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
+                    <TextBlock Text="未特定あり" FontSize="{StaticResource FontSizeBadge}" Foreground="{DynamicResource Warn}" />
                 </Border>
                 <Border Style="{StaticResource BadgeWarn}" Margin="8,0,0,0"
                         Visibility="{Binding IsOffline, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
@@ -161,9 +161,9 @@
                     <TextBlock Text="{Binding UnresolvedText}" FontSize="12" TextWrapping="Wrap" />
                     <!-- 下の段でさらに折り返したときだけボタンの上下に間を空ける（1段のときの高さと位置は変えない） -->
                     <WrapPanel Margin="0,0,0,-6">
-                        <Button Content="未確定として開く" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
+                        <Button Content="未特定として開く" Style="{StaticResource SmallButton}" Margin="0,0,8,6"
                                 Command="{Binding Owner.OpenUnresolvedCommand}" CommandParameter="{Binding}"
-                                ToolTip="この下の未確定だけを右に表示します。そこで確定できます。" />
+                                ToolTip="この下の未特定だけを右に表示します。そこで登録できます。" />
                         <Button Content="{Binding ExcludeText}" Style="{StaticResource SmallButton}" Margin="0,0,0,6"
                                 Command="{Binding Owner.ExcludeUnresolvedCommand}" CommandParameter="{Binding}" />
                     </WrapPanel>

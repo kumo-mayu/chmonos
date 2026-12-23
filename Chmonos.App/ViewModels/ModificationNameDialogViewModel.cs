@@ -74,7 +74,7 @@ public sealed class ModificationNameDialogViewModel : ViewModelBase
     /// <summary>何ができるか（作る）・何がコピーされるか（複製）。</summary>
     public string Note => For == Purpose.Create
         ? "「普段着」「制服」のように、着せ替え1つにつき1つ作ります。"
-        : "使ったもの・紐付けたプロジェクト・メモをコピーします。写真はコピーしません。";
+        : "使用アイテム・紐付けたプロジェクト・メモをコピーします。写真はコピーしません。";
 
     public string Name
     {

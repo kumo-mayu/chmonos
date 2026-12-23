@@ -307,7 +307,7 @@ async Task<int> ScanAsync(string[] folders)
     }
 
     var s = imported.Summary;
-    Console.WriteLine($"取り込んだ: {watch.Elapsed.TotalSeconds:F1} 秒・走査 {s.FilesScanned}・未確定 {s.UnresolvedFiles}・商品を足した {s.ItemsAdded}"
+    Console.WriteLine($"取り込んだ: {watch.Elapsed.TotalSeconds:F1} 秒・走査 {s.FilesScanned}・未特定 {s.UnresolvedFiles}・商品を足した {s.ItemsAdded}"
         + $"・読めないファイル {s.FilesUnreadable}・読めないフォルダ {s.FoldersUnreadable}・壊れた zip {s.FilesBrokenArchive}");
     return 0;
 }
@@ -320,8 +320,8 @@ UnresolvedFile FindUnresolved(string part)
     return hits.Count switch
     {
         1 => hits[0],
-        0 => throw new InvalidOperationException($"未確定に無い: {part}（先に scan）"),
-        _ => throw new InvalidOperationException($"未確定に {hits.Count} 件ある: {part}（1件に絞れる言葉で）"),
+        0 => throw new InvalidOperationException($"未特定に無い: {part}（先に scan）"),
+        _ => throw new InvalidOperationException($"未特定に {hits.Count} 件ある: {part}（1件に絞れる言葉で）"),
     };
 }
 
@@ -527,7 +527,7 @@ async Task<int> FillManageAsync()
     await RunAsync(new UiCommand.ChangeSettings(current => current with { NotificationRetentionCount = 2000 }));
     await store.Notifications.SaveAsync(notes);
 
-    // 改変300件。アバター40体・プロジェクト30個（2割は紐付け無し）・使ったもの3〜8件。プロジェクトは在り得ないパス
+    // 改変300件。アバター40体・プロジェクト30個（2割は紐付け無し）・使用アイテム3〜8件。プロジェクトは在り得ないパス
     foreach (var old in store.Modifications.EnumerateIds())
     {
         await store.Modifications.DeleteAsync(old);
@@ -796,7 +796,7 @@ async Task<int> ShowcaseAsync(string catalogPath, string imagesDir, string? file
         var file = unresolved.FirstOrDefault(candidate => candidate.Paths.Any(path => string.Equals(path, zip, StringComparison.OrdinalIgnoreCase)));
         if (file is null)
         {
-            Console.Error.WriteLine($"未確定に無い: {zip}");
+            Console.Error.WriteLine($"未特定に無い: {zip}");
             continue;
         }
 
@@ -889,7 +889,7 @@ async Task<int> ShowcaseAsync(string catalogPath, string imagesDir, string? file
     }
 
     await store.Notifications.SaveAsync(notes);
-    Console.WriteLine($"見せる写しを組んだ: 商品 {entries.Count} 件・手元の zip {files.Count} 本・未確定 {store.Unresolved.Load().Count} 件・改変 {catalog.GetProperty("modifications").GetArrayLength()} 件・通知 {notes.Count} 件");
+    Console.WriteLine($"見せる写しを組んだ: 商品 {entries.Count} 件・手元の zip {files.Count} 本・未特定 {store.Unresolved.Load().Count} 件・改変 {catalog.GetProperty("modifications").GetArrayLength()} 件・通知 {notes.Count} 件");
     return 0;
 }
 
@@ -986,7 +986,7 @@ async Task<int> ShowAsync()
     var settings = Settings();
     var tags = store.UserTags.Load();
     Console.WriteLine($"商品 {ids.Count} 件（BOOTHに無い商品 {ids.Count(LocalItemId.IsLocal)} 件）・読めた {loaded.Items.Count} 件");
-    Console.WriteLine($"未確定 {unresolved.Count} 件（壊れた zip {unresolved.Count(file => file.ArchiveBroken)} 件）");
+    Console.WriteLine($"未特定 {unresolved.Count} 件（壊れた zip {unresolved.Count(file => file.ArchiveBroken)} 件）");
     Console.WriteLine($"ユーザータグの大分類 {tags.Tops.Count} 個");
     Console.WriteLine($"取り込み元 {settings.ImportFolders.Count} 個・監視 {settings.WatchedFolders.Count} 個"
         + $"・使っていない間の取得 {(settings.ResumeFetchInBackground ? "入" : "切")}・起動時の取り込み {(settings.StartImportOnLaunch ? "入" : "切")}");

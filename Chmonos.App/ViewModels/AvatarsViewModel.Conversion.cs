@@ -78,8 +78,8 @@ public sealed partial class AvatarsViewModel
     /// </summary>
     public string ConversionModeText => $"変換（{_conversionItems.Count(row => row.NeedsDecision)}）";
 
-    /// <summary>左の中の切り替えの「変換の組」。数は追加した組（空の組は行にならないので数えない）。</summary>
-    public string ConversionPairsTabText => $"変換の組（{_conversionPairCount}）";
+    /// <summary>左の中の切り替えの「変換できるアバター」。数は追加した組（空の組は行にならないので数えない）。</summary>
+    public string ConversionPairsTabText => $"変換できるアバター（{_conversionPairCount}）";
 
     /// <summary>
     /// 追加した組の数。組の欄（<see cref="ConversionPairs"/>）は「変換」に入った時に初めて読むので、それまでは一覧を作る時にファイルから数える。
@@ -326,7 +326,7 @@ public sealed partial class AvatarsViewModel
 
     private ConversionPairEditor? _conversionPairs;
 
-    /// <summary>アバターの詳細の「変換の組」（読むだけ）。「変換で編集」で「変換」の見方へ移る。</summary>
+    /// <summary>アバターの詳細の「変換できるアバター」（読むだけ）。「変換で編集」で「変換」の見方へ移る。</summary>
     public ConversionPairSummary ConversionPairSummary => _conversionPairSummary ??= new ConversionPairSummary(
         _services, () =>
         {

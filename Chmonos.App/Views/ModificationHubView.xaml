@@ -67,7 +67,7 @@
             </Style.Triggers>
         </Style>
 
-        <!-- 使ったもの1件（ファイル単位） -->
+        <!-- 使用アイテム1件（ファイル単位） -->
         <DataTemplate DataType="{x:Type vm:HubMemberRow}">
             <Border Style="{StaticResource HubPressableRow}"
                     Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}">
@@ -172,7 +172,7 @@
                     <MenuItem Header="複製…" AutomationProperties.AutomationId="ModificationRowMenu.Duplicate"
                               Command="{Binding PlacementTarget.Tag.DuplicateModificationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                               CommandParameter="{Binding}"
-                              ToolTip="使ったものとメモが同じ、新しい改変を作ります。" />
+                              ToolTip="使用アイテムとメモが同じ、新しい改変を作ります。" />
                     <Separator />
                     <MenuItem Header="削除…" AutomationProperties.AutomationId="ModificationRowMenu.Delete" Style="{StaticResource DangerMenuItem}"
                               Command="{Binding PlacementTarget.Tag.DeleteModificationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -185,7 +185,7 @@
                               CommandParameter="{Binding}" />
             </Border.InputBindings>
             <DockPanel>
-                <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsModToggle" Subject="{Binding Name, StringFormat={}{0}の使ったもの}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
+                <controls:ExpandToggle AutomationProperties.AutomationId="ModificationsModToggle" Subject="{Binding Name, StringFormat={}{0}の使用アイテム}" DockPanel.Dock="Left" Style="{StaticResource HubToggle}" VerticalContentAlignment="Top" Padding="0,10,0,0"
                               Margin="0,0,2,0" IsChecked="{Binding IsExpanded, Mode=TwoWay}" />
                 <Button AutomationProperties.AutomationId="ModificationsModImage" DockPanel.Dock="Left" Style="{StaticResource BareButton}" Margin="0,0,9,0" VerticalAlignment="Top"
                         AutomationProperties.Name="{Binding Name}"
@@ -730,9 +730,9 @@
             </ScrollViewer>
         </DataTemplate>
 
-        <!-- 右側：使ったもの1件（商品の要約）。全部の操作は商品ページで -->
+        <!-- 右側：使用アイテム1件（商品の要約）。全部の操作は商品ページで -->
         <!--
-            右側：使ったもの1件。手元にある商品は商品ページをそのまま組み込み（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
+            右側：使用アイテム1件。手元にある商品は商品ページをそのまま組み込み（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
             3つの見方すべて）、この改変に固有の物は上の帯に出す。手元に無い商品は商品ページが無いので、下のこれまでの要約
         -->
         <DataTemplate DataType="{x:Type vm:HubItemDetail}">
@@ -773,7 +773,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           Visibility="{Binding HasPage, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}">
                 <StackPanel Margin="28,22" MaxWidth="{StaticResource ReadingMaxWidth}">
-                    <TextBlock Text="使ったもの" Style="{StaticResource SectionLabel}" />
+                    <TextBlock Text="使用アイテム" Style="{StaticResource SectionLabel}" />
                     <DockPanel Margin="0,8,0,0">
                         <Border DockPanel.Dock="Left" Width="180" Height="180" CornerRadius="6" Margin="0,0,18,0"
                                 Background="{DynamicResource SurfaceAlt}" ClipToBounds="True" VerticalAlignment="Top">
@@ -909,7 +909,7 @@
 
                     <!-- 「読み直す」のボタンは置かない。窓が手前に戻るたびに読み直す（ユーザ判断） -->
                     <!--
-                        まとめて畳む・広げる（ユーザ指示。「開く・閉じる」は「Unityを開く」と取り違える）。「広げる」は一番上の段だけ（開いたときと同じ姿）。「全部」「すべて」という言い方はしない（ユーザ指示）。
+                        まとめて畳む・広げる（ユーザ指示。「開く・閉じる」は「Unityを開く」と取り違え、「閉じる」は一覧ごと消えるように読める）。
                         一覧を狭めると探す欄が数文字まで縮むので、入り切らなければボタンを次の行の右へ送る
                     -->
                     <controls:SplitRowPanel Margin="0,12,0,0" Gap="6" MinLeftWidth="220">
@@ -927,13 +927,14 @@
                                     AutomationProperties.AutomationId="HubClearQuery" />
                         </Grid>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="閉じる" Style="{StaticResource SmallButton}" Height="30"
+                            <Button Content="すべて折りたたむ" Style="{StaticResource SmallButton}" Height="30"
                                     Command="{Binding CollapseAllCommand}" AutomationProperties.AutomationId="ModificationsCollapseAll" />
-                            <!-- 押すたびに1段ずつ広げる。全部広がっていれば押せず、吹き出しは押せない理由だけ -->
-                            <Button Content="広げる" Height="30" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True"
+                            <!-- 押すたびに1段ずつ広げる。名前だけでは1回で全部開くと読めるので、吹き出しで言う。全部広がっていれば押せず、吹き出しは押せない理由に替わる -->
+                            <Button Content="すべて広げる" Height="30" Margin="6,0,0,0" ToolTipService.ShowOnDisabled="True"
                                     Command="{Binding ExpandAllCommand}" AutomationProperties.AutomationId="ModificationsExpandAll">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
+                                        <Setter Property="ToolTip" Value="押すたびに1段ずつ広げます。" />
                                         <Style.Triggers>
                                             <Trigger Property="IsEnabled" Value="False">
                                                 <Setter Property="ToolTip" Value="{Binding ExpandAllDisabledReason}" />
@@ -951,7 +952,7 @@
                     -->
                     <CheckBox Content="{Binding OnlyBehindText}" IsChecked="{Binding OnlyBehind}" Margin="0,8,0,0"
                               AutomationProperties.AutomationId="ModificationsOnlyBehind"
-                              ToolTip="使ったものに新しい版が出た改変だけを並べます。"
+                              ToolTip="使用アイテムに新しい版が出た改変だけを並べます。"
                               Visibility="{Binding HasBehindModifications, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                 </StackPanel>
@@ -973,7 +974,7 @@
                            Visibility="{Binding IsEmpty, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
 
                 <!--
-                    見出し・改変・使ったものを平らな1本に並べて仮想化する（3段の入れ子のまま並べていた頃は、
+                    見出し・改変・使用アイテムを平らな1本に並べて仮想化する（3段の入れ子のまま並べていた頃は、
                     改変300件で見方を切り替えると約8秒固まった）。字下げ・縦線・行の間は行ごとの余白で描き分け、
                     見た目は入れ子の頃と同じ（数字は HubLineBuilder）。左右の 12 は行ごと、下の 12 は最後の行（HubEndLine）
                 -->
@@ -1021,7 +1022,7 @@
                                 </Border>
                             </Border>
                         </DataTemplate>
-                        <!-- 使ったもの。改変の縦線の内側（見出しの中なら、その外に見出しの縦線） -->
+                        <!-- 使用アイテム。改変の縦線の内側（見出しの中なら、その外に見出しの縦線） -->
                         <DataTemplate DataType="{x:Type vm:HubMemberLine}">
                             <Border Margin="{Binding OuterMargin}" Padding="{Binding GroupRailPadding}"
                                     BorderBrush="{DynamicResource BorderStrong}" BorderThickness="{Binding GroupRail}">
@@ -1057,7 +1058,7 @@
         </ContentControl>
         <ContentControl Grid.Column="1" Content="{Binding RightItem}" Focusable="False"
                         Visibility="{Binding RightItem.IsOpen, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
-        <TextBlock Grid.Column="1" Text="左の一覧から、プロジェクト・アバター・改変・使ったものを押すと、ここに表示されます。"
+        <TextBlock Grid.Column="1" Text="左の一覧から、プロジェクト・アバター・改変・使用アイテムを押すと、ここに表示されます。"
                    Style="{StaticResource EmptyNote}" VerticalAlignment="Center" Margin="24,0"
                    Visibility="{Binding HasDetail, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}" />
     </controls:PaneGrid>

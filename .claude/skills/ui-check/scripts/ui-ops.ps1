@@ -36,7 +36,7 @@ function Get-ChmonosOpenDialogNote {
 }
 
 # ナビのボタンで画面を移り、その画面にしか無い文字か部品が出るまで待つ。
-# 頼っている名前：ナビのボタンの名前（検索・取り込み・未確定・設定…）
+# 頼っている名前：ナビのボタンの名前（検索・取り込み・未特定・設定…）
 function Show-ChmonosScreen {
   param([Parameter(Mandatory)][string]$Nav, [string]$WaitText, [double]$TimeoutSeconds = 15)
   $open = Get-ChmonosOpenDialogNote; if ($open) { Write-Warning $open; return $open }

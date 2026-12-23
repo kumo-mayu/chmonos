@@ -34,7 +34,7 @@ internal static class Catalog
         ("03-item", "商品ページ", ["item-", "folder-item-", "modification-item-", "catalog-item-"]),
         ("04-edit", "編集", ["edit-", "catalog-edit-"]),
         ("05-import", "取り込み", ["import-", "empty-import"]),
-        ("06-resolve", "未確定", ["resolve-", "empty-resolve"]),
+        ("06-resolve", "未特定", ["resolve-", "empty-resolve"]),
         ("07-shops", "ショップ", ["shops-", "shop-", "empty-shops"]),
         ("08-folder", "フォルダビュー", ["folder-", "empty-folder"]),
         ("09-avatars", "アバター", ["avatars-", "suggest-avatar-", "empty-avatars"]),

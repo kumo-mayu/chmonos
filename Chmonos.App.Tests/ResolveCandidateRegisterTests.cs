@@ -8,7 +8,7 @@ namespace Chmonos.App.Tests;
 /// <summary>
 /// 未確定の画面：候補の行から1回で登録する（2026-12-11・ユーザ判断 F）。
 /// 商品名が分かっている候補は、自動検索の控えに残した情報（ショップ・カテゴリ・価格・公開日）を行に出し、「登録」で下見の問い合わせを省いて登録する。
-/// IDしか分からない候補は従来どおり「情報を確認」してから。
+/// IDしか分からない候補は従来どおり「商品を表示」してから。
 /// </summary>
 public class ResolveCandidateRegisterTests
 {
@@ -30,7 +30,7 @@ public class ResolveCandidateRegisterTests
         await app.Store.Unresolved.SaveAsync([.. files]);
         var main = await app.StartAsync();
         var resolve = new ResolveViewModel(app.Services, main);
-        await UiThread.Until(() => resolve.IsLoaded, "未確定の一覧の読み込みが済む");
+        await UiThread.Until(() => resolve.IsLoaded, "未特定の一覧の読み込みが済む");
         return (main, resolve);
     }
 

@@ -328,13 +328,13 @@ internal static partial class Scenes
             return new Shot(root) { Focus = () => Look.View<ItemView>(root), FocusMargin = 0 };
         }),
 
-        new Scene("modification-item-reselect", "改変の画面に組み込んだ商品ページ：長い商品を途中まで流してから、使ったものを選び直した所", async context =>
+        new Scene("modification-item-reselect", "改変の画面に組み込んだ商品ページ：長い商品を途中まで流してから、使用アイテムを選び直した所", async context =>
         {
             var (item, _) = await SeedLongItemAsync(context);
             var root = await OpenHubMemberAsync(context, member: 0);
             await ScrollBodyAsync(context, root, 600);
 
-            // 左の一覧の「使ったもの」の行を押したときと同じ命令
+            // 左の一覧の「使用アイテム」の行を押したときと同じ命令
             var hub = context.Screen<ModificationHubViewModel>();
             var next = hub.Lines.OfType<HubMemberLine>().Select(line => line.Row).First(row => row.ItemId != item.Id);
             hub.ShowMemberCommand.Execute(next);
@@ -456,7 +456,7 @@ internal static partial class Scenes
     private static void SelectFolderItem(FolderViewModel folders, string itemId)
         => folders.Selected = folders.Rows.First(row => row.Entry?.Item?.Id == itemId);
 
-    /// <summary>改変の画面を開き、その改変の「使ったもの」の1件を選ぶ（右に商品ページが組み込まれる）。</summary>
+    /// <summary>改変の画面を開き、その改変の「使用アイテム」の1件を選ぶ（右に商品ページが組み込まれる）。</summary>
     private static async Task<FrameworkElement> OpenHubMemberAsync(SceneContext context, int member)
     {
         var main = await context.StartAsync();

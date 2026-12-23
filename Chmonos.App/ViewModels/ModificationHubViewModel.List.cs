@@ -68,9 +68,9 @@ public sealed partial class ModificationHubViewModel
     public RelayCommand CollapseAllCommand => _collapseAllCommand ??= new RelayCommand(() => SetAllExpanded(Expandables().ToList(), false));
 
     /// <summary>
-    /// 「広げる」（旧「すべて広げる」）：押すたびに1段ずつ広げる（ユーザ指示）。畳んでいる中で一番浅い段を全部広げるので、
-    /// 1回目は見出し（改変の見方では改変）、2回目で改変の中身（使ったもの）まで広がる。
-    /// 1回で全部広げると一覧が使ったものの数だけ伸びて見出しを追えないが、見出しだけで止めると中身まで見る手段が1つずつ押すしかなかった。
+    /// 「すべて広げる」：押すたびに1段ずつ広げる（ユーザ指示）。畳んでいる中で一番浅い段を全部広げるので、
+    /// 1回目は見出し（改変の見方では改変）、2回目で改変の中身（使用アイテム）まで広がる。
+    /// 1回で全部広げると一覧が使用アイテムの数だけ伸びて見出しを追えないが、見出しだけで止めると中身まで見る手段が1つずつ押すしかなかった。
     /// 全部広がっていれば押せない
     /// </summary>
     public RelayCommand ExpandAllCommand => _expandAllCommand ??= new RelayCommand(
@@ -142,7 +142,7 @@ public sealed partial class ModificationHubViewModel
         {
             CollectionSync.Apply(Lines, _lineBuilder.Build(Groups));
 
-            // 「広げる」を押せるかが変わる（1つずつ押して全部広げたとき）
+            // 「すべて広げる」を押せるかが変わる（1つずつ押して全部広げたとき）
             RelayCommand.RaiseCanExecuteChanged();
             ApplyNotice();
         }
@@ -261,7 +261,7 @@ public sealed partial class ModificationHubViewModel
         }
     }
 
-    /// <summary>改変の見方。新しく触ったものから。改変そのものが見出しなので、使ったものを開いて出す。</summary>
+    /// <summary>改変の見方。新しく触ったものから。改変そのものが見出しなので、使用アイテムを開いて出す。</summary>
     private void BuildModifications(string query)
     {
         foreach (var record in Behind(_records).OrderByDescending(record => record.UpdatedAt))

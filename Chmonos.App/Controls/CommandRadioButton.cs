@@ -11,7 +11,7 @@ namespace Chmonos.App.Controls;
 /// これらは「点いているか」を画面の値から読むだけにして（OneWay）、変えるのは押したときの Command に任せている
 /// （同じ GroupName の別の画面の区画が外れたときに、その画面の値まで書き換えないため）。
 /// ところが素の RadioButton は、UI Automation（読み上げ・自動操作）で「選ぶ」と**点くだけで Command を呼ばない**。
-/// 点いた見た目なのに一覧はそのまま、という食い違いになった（改変の「使ったもの」のカード／リスト）。
+/// 点いた見た目なのに一覧はそのまま、という食い違いになった（改変の「使用アイテム」のカード／リスト）。
 /// 選ぶ操作をクリックと同じ道に通し、どの手段で選んでも同じことが起きるようにする。
 /// </summary>
 public sealed class CommandRadioButton : RadioButton

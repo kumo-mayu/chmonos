@@ -210,7 +210,7 @@ public sealed class UnresolvedRow : ViewModelBase
 
     /// <summary>
     /// 取り込みが BOOTH に聞いて「無い」と答えられた商品ID（<see cref="UnresolvedFile.NotOnBooth"/>）。
-    /// 「情報を確認」で聞き直して公開されていたら、画面の行も記録と同じく外す（記録は Core が外す。行は読み直すまで古い写しを持つ）。
+    /// 「商品を表示」で聞き直して公開されていたら、画面の行も記録と同じく外す（記録は Core が外す。行は読み直すまで古い写しを持つ）。
     /// </summary>
     public string? NotOnBoothItemId => _boothAnswerOverturned ? null : File.NotOnBooth?.ItemId;
 
@@ -290,7 +290,7 @@ public sealed class CandidateRow
 
     /// <summary>
     /// 行の「登録」で使う、控えから組んだ下見。**商品名が分かっている候補だけ**持つ（ユーザ判断）。
-    /// IDしか分からない候補・BOOTHから一度も取れていない候補・「無い」と言われたIDは null にして、従来どおり「情報を確認」で何の商品か見てから登録させる
+    /// IDしか分からない候補・BOOTHから一度も取れていない候補・「無い」と言われたIDは null にして、従来どおり「商品を表示」で何の商品か見てから登録させる
     /// （見ずに結ぶ事故と、非公開の名前・画像の欄を飛ばす事を防ぐ）
     /// </summary>
     public Chmonos.Core.Services.ItemPreview? Direct { get; init; }

@@ -88,10 +88,10 @@ public class SmallTextTests
         Assert.False(top.HasFolder);
     }
 
-    // ---- 改変の「使ったもの」----
+    // ---- 改変の「使用アイテム」----
 
     [Fact]
-    public void 使ったもののファイルは_空欄の意味を言い分ける()
+    public void 使用アイテムのファイルは_空欄の意味を言い分ける()
     {
         var sent = new ModificationMember { ItemId = "1000001", FileHash = Make.HashOf("a"), Package = "costume/Costume_v1.unitypackage" };
         var sentWithoutName = new ModificationMember { ItemId = "1000001", FileHash = Make.HashOf("a") };
@@ -112,7 +112,7 @@ public class SmallTextTests
     }
 
     [Fact]
-    public void 使ったものの種類は_記録の番号を名前に直す()
+    public void 使用アイテムの種類は_記録の番号を名前に直す()
     {
         var item = Make.Item("1000001", "作り物の衣装") with
         {

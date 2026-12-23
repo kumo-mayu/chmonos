@@ -821,7 +821,7 @@ internal static partial class Scenes
             Height = 640,
         },
 
-        new Scene("modification-selected-narrow", "改変の画面：長い名前の改変を選んだ右の欄（名前・ボタン・使ったものの行）・窓の最小の幅", async context =>
+        new Scene("modification-selected-narrow", "改変の画面：長い名前の改変を選んだ右の欄（名前・ボタン・使用アイテムの行）・窓の最小の幅", async context =>
         {
             var selected = await SeedModificationsAsync(context);
             var main = await context.StartAsync();
@@ -875,7 +875,7 @@ internal static partial class Scenes
             Height = 2000,
         },
 
-        new Scene("modification-gallery-folded", "改変の画面：右の欄の写真を大きな絵ごと畳んだ所（「写真を広げる」だけが残り、使ったものの追加が上へ詰まる）", async context =>
+        new Scene("modification-gallery-folded", "改変の画面：右の欄の写真を大きな絵ごと畳んだ所（「写真を広げる」だけが残り、使用アイテムの追加が上へ詰まる）", async context =>
         {
             var selected = await SeedModificationsAsync(context);
             var main = await context.StartAsync();
@@ -954,7 +954,7 @@ internal static partial class Scenes
 
             Backdoor.ShowProjectFindText(detail, $"このプロジェクトに入っている手元の商品が {rows.Count} 件ありました。この改変に使ったものなら「追加」を押してください。");
             await context.SettleAsync();
-            // 見つかった商品は「使ったものを追加」の欄（写真の下・使ったものの上）にあるので、末尾ではなく
+            // 見つかった商品は「使用アイテムを追加」の欄（写真の下・使用アイテムの上）にあるので、末尾ではなく
             // 「見つかった商品 n 件」の見出しを上端へ送る
             var body = Look.Named<ScrollViewer>(Look.View<ModificationView>(root)!, "Body")!;
             var foundToggle = Look.All<Chmonos.App.Controls.ExpandToggle>(body)

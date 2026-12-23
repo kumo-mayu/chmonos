@@ -343,7 +343,7 @@ public sealed partial class ItemRepository
     /// 読み直した今の <c>booth</c> に、渡された変え方を当てて書く（<see cref="ChangeLocalAsync"/> の <c>booth</c> 版）。
     ///
     /// 取り込みの②は①で取った <c>booth</c> に説明の節を足して書いていたので、
-    /// ①と②の間に人が「商品情報を取り直す」を押すと、取り直した新しい <c>booth</c> が①の古い物に戻っていた。
+    /// ①と②の間に人が「商品情報を更新」を押すと、取り直した新しい <c>booth</c> が①の古い物に戻っていた。
     /// <c>local</c> には触らない（購入記録の <c>ExistsOnBooth</c> を新しい種類の一覧で入れ直すのと、無料のバリエーションのダウンロードの ID が
     /// 入った・変わった時に手元のファイルへバリエーションを付ける <c>Services/FreeDownloadVariations</c> だけ）。
     ///

@@ -3,14 +3,14 @@ using Chmonos.Core.Models;
 namespace Chmonos.Core.Services;
 
 /// <summary>
-/// 改変の「使ったものを順にUnityへ送る」で、どの行から何を送るかの決め方。**画面と外から使う API で同じ物を使う**
+/// 改変の「使用アイテムを順にUnityへ送る」で、どの行から何を送るかの決め方。**画面と外から使う API で同じ物を使う**
 /// （前は画面の ViewModel の中にあり、API の使い手は同じ判断を手元で組み直していた。API-GAPS 3-8）。
 /// 決めるだけで、送らない・書かない。ファイルが在るかだけはディスクを見る（無い物は送れないので候補に出さない）。
 /// </summary>
 public static class ModificationSendPlan
 {
     /// <summary>行の決め方の結果。</summary>
-    /// <param name="Index">改変の使ったものの中の位置（外した行も数える。画面の行の番号と同じ）。</param>
+    /// <param name="Index">改変の使用アイテムの中の位置（外した行も数える。画面の行の番号と同じ）。</param>
     /// <param name="Item">行の商品（手元の記録に無ければ null）。</param>
     /// <param name="Packages">送る物（選ぶ必要があるときは、その候補）。空なら送れない。</param>
     /// <param name="NeedsChoice">
@@ -111,7 +111,7 @@ public static class ModificationSendPlan
     public static IReadOnlyList<UnityPackagePlace> PlacesOf(ItemRecord item) => [.. CandidatesOf(item).Select(candidate => candidate.Place)];
 
     /// <summary>
-    /// 選んだ unitypackage を改変の使ったものとして記録する行。商品ページの「改変に足して送る」が作る行と同じ形
+    /// 選んだ unitypackage を改変の使用アイテムとして記録する行。商品ページの「改変に足して送る」が作る行と同じ形
     /// （どのファイルか・どの版か・zip の中のどれか）。フォルダの中の物はハッシュも種類も持たないので、場所だけ
     /// </summary>
     public static ModificationMember MemberFor(string itemId, LocalFileRecord? owner, UnityPackageEntry package) => new()

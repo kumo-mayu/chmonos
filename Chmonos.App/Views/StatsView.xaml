@@ -621,7 +621,7 @@
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding RepeatText}" Style="{StaticResource Mono}" FontSize="12"
                                                        Margin="10,0,0,0" />
-                                            <TextBlock Text="全期間でまた買っているか" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                                            <TextBlock Text="リピート（全期間）" Style="{StaticResource Caption}" TextWrapping="Wrap" />
                                         </DockPanel>
                                     </StackPanel>
                                 </Expander>
@@ -723,7 +723,7 @@
                                         </Border>
 
                                         <!--
-                                            空けられる場所
+                                            重複ファイルの整理
 
                                             **合計だけでは触る場所が分からない。**上の「うち重複コピー」は
                                             量しか言えず、しかも1商品の中しか見ていないので
@@ -736,7 +736,7 @@
                                                 Padding="0,12,0,0" Margin="0,14,0,0">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="空けられる場所" Style="{StaticResource PanelTitle}"
+                                                    <TextBlock Text="重複ファイルの整理" Style="{StaticResource PanelTitle}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Text="{Binding DuplicateSummary}" Style="{StaticResource Caption}"
                                                                Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />

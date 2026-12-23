@@ -160,7 +160,7 @@ internal static partial class Scenes
             var inbox = context.Screen<InboxViewModel>();
             await SceneContext.UntilAsync(() => inbox.Lines.OfType<InboxRowLine>().Count() == 2, "知らせの行が2つ並ぶ");
             var rows = inbox.Lines.OfType<InboxRowLine>().Select(line => line.Row).ToList();
-            rows[0].ActionNotice.Show("商品情報を取り直しています…");
+            rows[0].ActionNotice.Show("商品情報を更新しています…");
             rows[1].ActionNotice.Warn("取り直せませんでした。通信を確かめて、少し待ってからもう一度お試しください。");
             inbox.ListNotice.Show("BOOTHの商品ページから情報を取り直しました。");
             await context.SettleAsync();

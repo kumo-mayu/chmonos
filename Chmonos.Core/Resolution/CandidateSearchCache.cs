@@ -192,7 +192,7 @@ public sealed class CandidateSearchCache(JsonFileStore<CandidateSearchFile> stor
         {
             if (Interlocked.Exchange(ref _readFailureLogged, 1) == 0)
             {
-                Diagnostics.AppLog.Error("未確定の自動検索の控えを読む", exception);
+                Diagnostics.AppLog.Error("未特定の自動検索の控えを読む", exception);
             }
 
             return new CandidateSearchFile();

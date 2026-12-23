@@ -322,13 +322,13 @@ public abstract record UiCommand
     public record RemoveUnpackedFolders(IReadOnlyList<UnpackedFolder> Folders) : UiCommand;
 
     /// <summary>
-    /// 同じ中身のファイルの1か所をごみ箱へ送る（統計の「空けられる場所」。ユーザ判断）。
+    /// 同じ中身のファイルの1か所をごみ箱へ送る（統計の「重複ファイルの整理」。ユーザ判断）。
     /// 同じ中身のほかのファイルが今も在ると確かめてから送る。<paramref name="Hash"/> は記録のハッシュ
     /// </summary>
     public record RemoveDuplicatePlace(string Hash, string Path) : UiCommand;
 
     /// <summary>
-    /// zip と展開したフォルダの組で、zip だけをごみ箱へ送る（統計の「空けられる場所」。ユーザ判断。展開したフォルダには触らない）。
+    /// zip と展開したフォルダの組で、zip だけをごみ箱へ送る（統計の「重複ファイルの整理」。ユーザ判断。展開したフォルダには触らない）。
     /// 展開したフォルダが今も在ると確かめてから送る
     /// </summary>
     public record RemoveArchiveOfUnpacked(string ItemId, string Path) : UiCommand;
@@ -478,7 +478,7 @@ public abstract record UiCommand
     public record RelocateUnityProject(string From, string To) : UiCommand;
 
     /// <summary>
-    /// 使ったものの更新の促しに、この改変で「確認した」を押す（改変ごと・ユーザ判断・<c>docs/spec/used-updates.md</c>）。
+    /// 使用アイテムの更新の促しに、この改変で「確認した」を押す（改変ごと・ユーザ判断・<c>docs/spec/used-updates.md</c>）。
     /// その商品の行（外した行を除く）に今の日時を書く。後でまた更新が来れば、行の札はまた出る。
     /// </summary>
     public record CheckModificationUpdate(string Id, string ItemId) : UiCommand;
@@ -489,13 +489,13 @@ public abstract record UiCommand
     /// </summary>
     public record CheckContentUpdate(string ItemId) : UiCommand;
 
-    /// <summary>使ったものを足す。**末尾に付く**（並びが導入の順）</summary>
+    /// <summary>使用アイテムを足す。**末尾に付く**（並びが導入の順）</summary>
     public record AddModificationMember(string Id, Models.ModificationMember Member) : UiCommand;
 
-    /// <summary>使ったものをいくつか、1回の保存で足す。途中で失敗して一部だけ残ることが無い</summary>
+    /// <summary>使用アイテムをいくつか、1回の保存で足す。途中で失敗して一部だけ残ることが無い</summary>
     public record AddModificationMembers(string Id, IReadOnlyList<Models.ModificationMember> Members) : UiCommand;
 
-    // 使ったものを指すのは**位置ではなく行そのもの**（ユーザ判断5）。
+    // 使用アイテムを指すのは**位置ではなく行そのもの**（ユーザ判断5）。
     // 画面は読み込んだ時点の位置を送るので、その間に並びが変わると別の行に当たっていた。
     // 並びは配列の順のまま（人が並べ替えられる）で、指し方だけを変える
 
@@ -514,7 +514,7 @@ public abstract record UiCommand
     public record MoveModificationMemberInItem(string Id, Models.ModificationMember Member, int Delta) : UiCommand;
 
     /// <summary>
-    /// 手で足した使ったもの（どのファイルか分からない行）に、Unityへ送るときに選んだファイルを記録する。
+    /// 手で足した使用アイテム（どのファイルか分からない行）に、Unityへ送るときに選んだファイルを記録する。
     /// 2つ選べば、その行の場所に2行並ぶ
     /// </summary>
     public record RecordModificationMemberFiles(
@@ -563,7 +563,7 @@ public abstract record UiCommand
 
     /// <summary>
     /// 決まった・外した・未確定から消えたファイルを、自動検索の控えの持ち主から外す（持ち主の居なくなった控えは消す）。
-    /// <c>Remaining</c> を渡したときは、<c>Hashes</c> ではなく「未確定に残っているファイル」だけを残す（一覧を全件読み直したとき）。
+    /// <c>Remaining</c> を渡したときは、<c>Hashes</c> ではなく「未特定に残っているファイル」だけを残す（一覧を全件読み直したとき）。
     /// </summary>
     public record ForgetCandidateSearches(
         IReadOnlyCollection<string> Hashes,

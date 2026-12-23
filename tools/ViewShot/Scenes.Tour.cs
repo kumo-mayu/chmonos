@@ -102,11 +102,11 @@ internal static partial class Scenes
             }
 
             yield return Make("edit-avatars", "編集（対応アバターの多い衣装）", context => TourEditAsync(context, density, TourPick.MostAvatars));
-            yield return Make("modification-big", "改変（使ったものの多い改変）", context => TourModificationAsync(context, density, biggest: true));
+            yield return Make("modification-big", "改変（使用アイテムの多い改変）", context => TourModificationAsync(context, density, biggest: true));
         }
 
         yield return Make("import", "取り込み", context => TourScreenAsync(context, density, main => main.ShowImport()));
-        foreach (var scene in Scrolled("resolve", "未確定", context => TourScreenAsync(context, density, main => main.ShowResolve())))
+        foreach (var scene in Scrolled("resolve", "未特定", context => TourScreenAsync(context, density, main => main.ShowResolve())))
         {
             yield return scene;
         }
@@ -315,7 +315,7 @@ internal static partial class Scenes
         }
 
         var chosen = biggest ? records.MaxBy(record => record.Members.Count)! : records.OrderBy(record => record.Id, StringComparer.Ordinal).First();
-        Console.WriteLine($"  改変 {records.Count} 件・選んだ改変の使ったもの {chosen.Members.Count} 件");
+        Console.WriteLine($"  改変 {records.Count} 件・選んだ改変の使用アイテム {chosen.Members.Count} 件");
         main.ShowModifications(ModificationHubLevel.Modification, new ModificationHubSelection(ModificationHubSelectionKind.Modification, chosen.Id));
         await UntilHubLoadedAsync(main);
         await UntilModificationShownAsync(context, root);

@@ -284,7 +284,7 @@ public class ItemFileRowTests
                 Assert.Equal("detached.zip", row.FileName);
                 Assert.True(row.IsDetached);
                 Assert.True(row.CanReattach);
-                Assert.Equal("このファイルをこの商品に戻します。未確定からは消えます。", row.ReattachTip);
+                Assert.Equal("このファイルをこの商品に戻します。未特定からは消えます。", row.ReattachTip);
             });
     });
 
@@ -390,7 +390,7 @@ public class ItemFileRowTests
         var shared = ItemViewModel.DetachQuestion("a.zip", ["作り物のセット"]);
         Assert.Contains("「作り物のセット」には登録されたまま残ります。", shared);
         Assert.Contains("「両方に付ける」を押します。", shared);
-        Assert.DoesNotContain("未確定", shared);
+        Assert.DoesNotContain("未特定", shared);
         Assert.Contains("ほか 1 件の商品には登録されたまま残ります。", ItemViewModel.DetachQuestion("a.zip", ["A", "B"]));
     }
     // ---- 「開く ▾」「Unity ▾」は出したまま、押せないときは理由を言う（ユーザ判断 2026-10-04）----

@@ -178,7 +178,7 @@ public class UsedUpdatePromptTests
         var id = await AddModificationAsync(app, fileHash: costume.Local.LocalFiles[0].Hash);
 
         var detail = new ModificationViewModel((await app.Services.Modifications.LoadAsync(id))!, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => detail.Members.Count == 1, "使ったものが並ぶ");
+        await UiThread.Until(() => detail.Members.Count == 1, "使用アイテムが並ぶ");
         Assert.True(detail.Members[0].IsBehind);
 
         detail.CheckMemberUpdateCommand.Execute(detail.Members[0]);

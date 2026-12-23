@@ -53,7 +53,7 @@ public sealed partial class ModificationHubViewModel
     }
 
     /// <summary>
-    /// 使ったもの1件を Unity で示す（ユーザ仕様）。入っていなければ取り込むか聞く。
+    /// 使用アイテム1件を Unity で示す（ユーザ仕様）。入っていなければ取り込むか聞く。
     /// 中身は改変の詳細の「Unity ▾」の「選択」と共通（<see cref="UnityMemberSelect"/>）。
     /// </summary>
     private async Task SelectInUnityAsync(HubMemberRow? row)
@@ -74,7 +74,7 @@ public sealed partial class ModificationHubViewModel
         }
     }
 
-    /// <summary>左の一覧の使ったものの右クリック「使ったファイルを選び直す…」（右の改変の詳細と同じ窓と命令）。</summary>
+    /// <summary>左の一覧の使用アイテムの右クリック「使ったファイルを選び直す…」（右の改変の詳細と同じ窓と命令）。</summary>
     public RelayCommand RepickMemberFilesCommand => _repickMemberFiles ??= new RelayCommand(
         parameter => RepickMemberFilesAsync(parameter as HubMemberRow).Forget(),
         parameter => parameter is HubMemberRow);

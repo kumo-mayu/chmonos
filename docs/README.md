@@ -33,7 +33,7 @@
 - **`spec/`** — 話題ごとの**今の決め事**。1ファイル200行まで。冒頭に要点・コードの場所・経緯へのリンクがある。**作業の前にまず読む。**
 - **`dev/`** — 作るときの落とし穴（[wpf.md](dev/wpf.md)：XAML・一覧・絵のメモリ・XML／[powershell.md](dev/powershell.md)：確かめと作り物のデータのスクリプト／
   [app-tests.md](dev/app-tests.md)：画面の側の試験の書き方・何を試験で確かめて何を画面で見るか・試験を重くしない書き方（本体の試験も）と重い試験の探し方）。書く前に読む。
-  [file-lifecycle.md](dev/file-lifecycle.md) は手元のファイルが取り込み・未確定・外す・見つからない・移動・一時展開でどう記録され変わるかの地図（2026-10-05 にコードから。気になった所の一覧つき）。
+  [file-lifecycle.md](dev/file-lifecycle.md) は手元のファイルが取り込み・未特定・外す・見つからない・移動・一時展開でどう記録され変わるかの地図（2026-10-05 にコードから。気になった所の一覧つき）。
   [ui-shots.md](dev/ui-shots.md) は画面の静止画の網羅の表（画面・状態 → 描画台の場面名・描けない物）と、全部を撮って索引付きの zip にまとめる `ViewShot catalog` の使い方。
   [ui-paths/](dev/ui-paths/README.md) は画面ごとの操作の経路（目的ごとの手順・手数・画面の間の行き来・部品の一覧。2026-11-15 にコードから。頻度はユーザが付ける）。
   [release-handoff-2026-10-07.md](dev/release-handoff-2026-10-07.md) は公開の準備への申し送り（配る形・コード署名・データの置き場の説明・実機で確かめた動き・配ってはいけない物）。
@@ -77,11 +77,11 @@
 | [running-instances.md](spec/running-instances.md) | 動いている Chmonos の一覧：保存先によらない置き場に1本ごとの札（保存先・ポート・api.json の場所・exe）。トークンは書かない・落ちた残りの片付け・読む側の手引き |
 | [headless.md](spec/headless.md) | 画面を出さずに動かす（--headless）：起動の守り・通知領域のアイコン・窓を開く／閉じる／終える・画面に依存しない係 |
 | [architecture.md](spec/architecture.md) | `UiCommand` を通す物、持ち主を宣言した書き込み、スレッドとディスク、画面の履歴、partial の分け方、試験 |
-| [import.md](spec/import.md) | 取り込みの周回と梯子、積む・取り消す・中断、未確定の一覧の合わせ方、⑦ 取り直し |
+| [import.md](spec/import.md) | 取り込みの周回と梯子、積む・取り消す・中断、未特定の一覧の合わせ方、⑦ 取り直し |
 | [folder-watch.md](spec/folder-watch.md) | 開いている間の監視フォルダの見張り：設定の入り切り、下の帯と自動の取り込み、新しいかの判定・書き終わりの待ち方、取り込み中の後回し、あふれ・張り直し、当てにならない場所 |
 | [missing-search.md](spec/missing-search.md) | 取り込み画面の「見つからないファイルを探す」：探す範囲の窓、結び直し・日時の書き方、登録したフォルダの候補と差し替え |
 | [background-and-network.md](spec/background-and-network.md) | BOOTH への通信の決め事、優先度、起動時の裏の作業、失敗の書き残し（`logs/app.log`） |
-| [id-resolution.md](spec/id-resolution.md) | 商品IDの手掛かり、ファイル名からの自動検索、未確定の画面、「この商品から外す」 |
+| [id-resolution.md](spec/id-resolution.md) | 商品IDの手掛かり、ファイル名からの自動検索、未特定の画面、「この商品から外す」 |
 | [shared-files.md](spec/shared-files.md) | 1つのファイルを2つ以上の商品に付ける：付けるときの窓（付け直す・両方に付ける）、片方の操作がもう片方にどう効くか、容量の合計を1回だけ数える |
 | [file-pool.md](spec/file-pool.md) | ファイルの割り振り（サブ画面）：選んだ商品のファイルの溜まり・付いている商品の数の絞り・名前の頭での組・記録から付ける・外す |
 | [folder-layout.md](spec/folder-layout.md) | フォルダの置き方（1つ上が商品名・2つ上がショップ名など）を指定して、自動検索の手掛かりにする |
@@ -98,7 +98,7 @@
 | [avatar-bases.md](spec/avatar-bases.md) | 共通素体、相性の3段階、商品ページの素体経由の札と素体ごとのまとめ・素体の中の並び |
 | [conversion.md](spec/conversion.md) | **下書き（v1.3.0・全部［案］）**：変換ツール（もちふぃった～）のプロファイルで使える対応アバター。変換扱い・判定の段・画面 |
 | [modifications.md](spec/modifications.md) | 改変の記録（構成物・画像・Unity プロジェクト）、改変の画面、「Unityで選択」 |
-| [modification-members.md](spec/modification-members.md) | 改変の詳細の「使ったもの」（1商品1欄・番号と送る順・並べ替え・見せる順） |
+| [modification-members.md](spec/modification-members.md) | 改変の詳細の「使用アイテム」（1商品1欄・番号と送る順・並べ替え・見せる順） |
 | [unity.md](spec/unity.md) | Unity への受け渡し（窓を名指しして送る・連続送り・入り先・プロジェクトタブ・VCC） |
 | [unity-vpm.md](spec/unity-vpm.md) | Unity プロジェクトの VPM（読むだけで控える・改変の画面に並べる・同じ GUID の物を送る前に言う） |
 | [unity-select.md](spec/unity-select.md) | Unity で選ぶ（手で置いた画像を選ぶ・改変の入り先を開く・1件だけ送った後に入ったフォルダを選ぶ・GUID で今の場所を探す） |

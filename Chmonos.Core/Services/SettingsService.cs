@@ -405,7 +405,7 @@ public sealed class SettingsService : ISettingsService
 
         if (back.Count > 0)
         {
-            // 元から未確定に在った物は重ねない（その物も「未確定に戻した」と数える）
+            // 元から未確定に在った物は重ねない（その物も「未特定に戻した」と数える）
             await _store.Unresolved.TryUpdateAsync(
                 current =>
                 {

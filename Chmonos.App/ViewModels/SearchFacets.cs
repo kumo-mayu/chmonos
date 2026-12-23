@@ -132,7 +132,7 @@ public enum SortKind
     /// <summary>自分用に払った額の合計（贈った・貰ったは含めない）</summary>
     SelfPaid,
 
-    /// <summary>改変の「使ったもの」に入っている改変の数（アバターにしている改変は数えない。ユーザ判断）</summary>
+    /// <summary>改変の「使用アイテム」に入っている改変の数（アバターにしている改変は数えない。ユーザ判断）</summary>
     ModificationCount,
 
     /// <summary>BOOTH の公開日</summary>

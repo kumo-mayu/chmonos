@@ -194,7 +194,7 @@ public sealed partial class ResolveViewModel
         var first = files[0].Hash;
         Selected = Files.FirstOrDefault(row => string.Equals(row.File.Hash, first, StringComparison.OrdinalIgnoreCase)) ?? Selected;
         // 戻した結果は、戻した行が出る一覧の見出しの近くに出す
-        ListNoticeText = $"{files.Count} 件を未確定に戻しました。";
+        ListNoticeText = $"{files.Count} 件を未特定に戻しました。";
     }
 
     /// <summary>除外の件数を読み直す。記録は上限なく溜まるので画面のスレッドの外で読む（LoadExcludedAsync）。古い答えは捨てる。</summary>
@@ -345,7 +345,7 @@ public sealed partial class ResolveViewModel
     public bool IsBlockedByListedZip => Selected is { IsExpandedContent: true } row && !SingleFileOnly && IsZipListed(row);
 
     /// <summary>帯の3行目に出す、登録できない理由と次の一手。切り替えは同じ帯にある。</summary>
-    public string BlockedByZipText => "元のzipが未確定にあります。元zipで登録するか、このファイルだけにしてください。";
+    public string BlockedByZipText => "元のzipが未特定にあります。元zipで登録するか、このファイルだけにしてください。";
 
     /// <summary>
     /// 選んだ行とトグルから、登録の単位を決め直す。元のzipが一覧に無い中身なら同じzipの中身全件を束として立てる。
@@ -383,7 +383,7 @@ public sealed partial class ResolveViewModel
     {
         if (checkedRows.Any(row => row.IsExpandedContent && IsZipListed(row)))
         {
-            return (checkedRows, "元のzipが未確定にある中身が含まれています。zipの行を選んで登録してください。");
+            return (checkedRows, "元のzipが未特定にある中身が含まれています。zipの行を選んで登録してください。");
         }
 
         // zipの中身は同じzipの中身全件、zipが無いフォルダのファイルは同じフォルダのファイル全件まで広げる

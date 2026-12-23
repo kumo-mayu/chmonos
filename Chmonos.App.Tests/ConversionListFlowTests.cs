@@ -66,7 +66,7 @@ public class ConversionListFlowTests
 
         // 決めていない商品があるので、プロファイルの側から始まる（2026-11-09 の群分けのまま）
         Assert.True(avatars.IsProfilesTab);
-        Assert.Equal(["プロファイル（2）", "変換の組（3）"], avatars.ConversionTabs.Select(tab => tab.Label));
+        Assert.Equal(["プロファイル（2）", "変換できるアバター（3）"], avatars.ConversionTabs.Select(tab => tab.Label));
         Assert.Equal(avatars.ConversionItems.Cast<object>(), Flow(avatars));
         Assert.Empty(PairPart(avatars));
         Assert.DoesNotContain(avatars.PairsSection, Flow(avatars));

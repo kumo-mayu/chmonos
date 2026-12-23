@@ -49,7 +49,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["folder.item.left"] = new(520, 360, 1000),
         ["modifications.modification.left"] = new(560, 360, 1000),
 
-        // 改変の画面に組み込んだ商品ページの左の列（使ったものを選んだとき・ユーザ指示）
+        // 改変の画面に組み込んだ商品ページの左の列（使用アイテムを選んだとき・ユーザ指示）
         ["modifications.item.left"] = new(480, 360, 1000),
 
         // アバター・タグ・属性の管理の右の欄に重ねた商品ページの左の列。右の欄の広さは改変の画面と同じくらいなので同じ値
@@ -77,7 +77,7 @@ public sealed class PaneWidths(SettingsService settings, CommandHandler commands
         ["folder.col.shop"] = new(260, 80, 600),
         ["folder.col.chips"] = new(220, 100, 420),
 
-        // 改変のページの使ったもの（ユーザ指示）。左の列の中（既定 560 で中身は 500 ほど）なので名前は狭め。
+        // 改変のページの使用アイテム（ユーザ指示）。左の列の中（既定 560 で中身は 500 ほど）なので名前は狭め。
         // 順・絵・星・名前・操作（右端 200）が、既定の幅で横に送らずに収まるようにする。使ったファイルは名前の下に置く（列にしない）
         ["modification.col.fav"] = new(36, 28, 60),
         ["modification.col.name"] = new(160, 100, 800),

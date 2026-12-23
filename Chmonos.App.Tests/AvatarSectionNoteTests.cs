@@ -21,7 +21,7 @@ public class AvatarSectionNoteTests
 
         Assert.Equal("対応アバターの判定がまだ終わっていません。", new ItemViewModel(notYet, app.Services, main, main.Thumbnails).AvatarSectionNote);
         Assert.Equal(
-            "出品者の対応表明は見つかっていません。",
+            "商品ページに対応アバターの記載が見つかりません。",
             new ItemViewModel(detected, app.Services, main, main.Thumbnails).AvatarSectionNote);
     });
 
@@ -36,7 +36,7 @@ public class AvatarSectionNoteTests
         await app.AddItemAsync(local);
         var main = await app.StartAsync();
 
-        Assert.Equal("出品者の対応表明は見つかっていません。", new ItemViewModel(local, app.Services, main, main.Thumbnails).AvatarSectionNote);
+        Assert.Equal("商品ページに対応アバターの記載が見つかりません。", new ItemViewModel(local, app.Services, main, main.Thumbnails).AvatarSectionNote);
         // ファイルのある手元の商品は判定が回るので、回る前は今まで通り「まだ」と言う
         Assert.Equal("対応アバターの判定がまだ終わっていません。", new ItemViewModel(withFile, app.Services, main, main.Thumbnails).AvatarSectionNote);
     });
@@ -83,7 +83,7 @@ public class AvatarSectionNoteTests
         await app.Services.Store.Items.SaveAsync(unchanged with { Local = unchanged.Local with { AvatarsDetectedAt = now } });
         await quiet.NoteAvatarsDetectedAsync();
         Assert.False(quiet.HasDetectedAvatars);
-        Assert.Equal("出品者の対応表明は見つかっていません。", quiet.AvatarSectionNote);
+        Assert.Equal("商品ページに対応アバターの記載が見つかりません。", quiet.AvatarSectionNote);
     });
 
     [Fact]

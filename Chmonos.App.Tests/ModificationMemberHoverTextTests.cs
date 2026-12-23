@@ -3,7 +3,7 @@ using Chmonos.Core.Models;
 
 namespace Chmonos.App.Tests;
 
-/// <summary>使ったものの吹き出しは、名前とファイルを1つにまとめて出す（ユーザ指示 2026-11-18）。作り物の名前</summary>
+/// <summary>使用アイテムの吹き出しは、名前とファイルを1つにまとめて出す（ユーザ指示 2026-11-18）。作り物の名前</summary>
 public class ModificationMemberHoverTextTests
 {
     private static ModificationMemberRowViewModel Row(string name, string sourceText) => new()

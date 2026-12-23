@@ -20,7 +20,7 @@ public interface IApiUnity
     (UnitySendStatus Started, Task<UnitySendStatus> Finished) Start(ItemRecord item, UnitySendRequest request);
 
     /// <summary>
-    /// 改変の使ったものを順に送り始める（決めた物を1つの列で。画面の「使ったものを順にUnityへ送る」と同じ）。
+    /// 改変の使用アイテムを順に送り始める（決めた物を1つの列で。画面の「使用アイテムを順にUnityへ送る」と同じ）。
     /// 送れないときは <see cref="Start"/> と同じく投げる
     /// </summary>
     (UnitySendStatus Started, Task<UnitySendStatus> Finished) StartModification(UnityModificationSend send);
@@ -39,7 +39,7 @@ public interface IApiUnity
 }
 
 /// <summary>改変から送る列の1件。送らない行（手元に送れる物が無い）は <see cref="Package"/> が null で <see cref="Skipped"/> に理由。</summary>
-/// <param name="Index">改変の使ったものの中の位置。</param>
+/// <param name="Index">改変の使用アイテムの中の位置。</param>
 public sealed record UnityModificationStep(int Index, string ItemId, ItemRecord? Item, UnityPackageEntry? Package, string? Skipped);
 
 /// <summary>選んだ物を、送る前に改変の行へ記録する（画面の選ぶ窓と同じ。2つ選べば、その行の場所に2行並ぶ）。</summary>

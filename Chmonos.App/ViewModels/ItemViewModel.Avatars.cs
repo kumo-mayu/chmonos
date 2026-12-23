@@ -458,7 +458,7 @@ public sealed partial class ItemViewModel
         // 名前だけで作ったBOOTHに無い商品（ファイルもフォルダも無い）は、判定に使う物が無く、待っても終わらない（ユーザ判断）
         : Item.Local.AvatarsDetectedAt is null && !IsLocalWithoutFiles
             ? "対応アバターの判定がまだ終わっていません。"
-            : "出品者の対応表明は見つかっていません。";
+            : "商品ページに対応アバターの記載が見つかりません。";
 
     private bool IsLocalWithoutFiles
         => LocalItemId.IsLocal(Item.Id) && !Item.Local.HasOwnedFiles && Item.Local.LocalFolders.Count == 0;

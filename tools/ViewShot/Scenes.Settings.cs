@@ -13,13 +13,13 @@ internal static partial class Scenes
 
     private static IEnumerable<Scene> Settings =>
     [
-        SettingsExcluded("hidden-excluded-none", "隠したもの：管理対象から除外したファイルが 0 件", count: 0, open: false),
-        SettingsExcluded("hidden-excluded-few", "隠したもの：除外したファイルが 3 件・欄は閉じた形", count: 3, open: false),
-        SettingsExcluded("hidden-excluded-many", "隠したもの：除外したファイルが 5,000 件・欄は閉じた形", count: 5000, open: false),
-        SettingsExcluded("hidden-excluded-few-open", "隠したもの：除外したファイルが 3 件・欄を開いた形", count: 3, open: true),
-        SettingsExcluded("hidden-excluded-many-open", "隠したもの：除外したファイルが 5,000 件・欄を開いた形（一覧の中だけが流れる）", count: 5000, open: true),
-        ResolveExclusionDialog("resolve-exclusion-dialog", "未確定の「除外の解除…」の窓：除外が 5,000 件・2件を選んだ形（一覧の中だけが流れる）", query: null),
-        ResolveExclusionDialog("resolve-exclusion-dialog-search", "未確定の「除外の解除…」の窓：探す欄に入れて絞った形", query: "0001"),
+        SettingsExcluded("hidden-excluded-none", "非表示・除外：管理対象から除外したファイルが 0 件", count: 0, open: false),
+        SettingsExcluded("hidden-excluded-few", "非表示・除外：除外したファイルが 3 件・欄は閉じた形", count: 3, open: false),
+        SettingsExcluded("hidden-excluded-many", "非表示・除外：除外したファイルが 5,000 件・欄は閉じた形", count: 5000, open: false),
+        SettingsExcluded("hidden-excluded-few-open", "非表示・除外：除外したファイルが 3 件・欄を開いた形", count: 3, open: true),
+        SettingsExcluded("hidden-excluded-many-open", "非表示・除外：除外したファイルが 5,000 件・欄を開いた形（一覧の中だけが流れる）", count: 5000, open: true),
+        ResolveExclusionDialog("resolve-exclusion-dialog", "未特定の「除外の解除…」の窓：除外が 5,000 件・2件を選んだ形（一覧の中だけが流れる）", query: null),
+        ResolveExclusionDialog("resolve-exclusion-dialog-search", "未特定の「除外の解除…」の窓：探す欄に入れて絞った形", query: "0001"),
         SettingsLongPaths(),
         SettingsSortDividers("settings-sort-dividers-on", "設定の「一覧と検索」：区切りの設定が入", parent: true),
         SettingsSortDividers("settings-sort-dividers-off", "設定の「一覧と検索」：区切りの設定が切", parent: false),
@@ -46,8 +46,8 @@ internal static partial class Scenes
         SettingsFileOrder(),
         SettingsUnityNotice("settings-unity-notice-on", "設定の「操作」の Unity：確認を切り、結果をWindowsの通知で知らせる形", notify: true),
         SettingsUnityNotice("settings-unity-notice-off", "設定の「操作」の Unity：結果を知らせない形（知らせ方は押せず薄い・値は残る）", notify: false),
-        SettingsHiddenItems("hidden-cards", "隠したもの：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
-        SettingsHiddenItems("hidden-list", "隠したもの：非表示にした商品をリストで出した形", list: true),
+        SettingsHiddenItems("hidden-cards", "非表示・除外：非表示にした商品を検索と同じカードで出した形（右下に大きさのつまみ）", list: false),
+        SettingsHiddenItems("hidden-list", "非表示・除外：非表示にした商品をリストで出した形", list: true),
         SettingsSection("settings-display-groups", "設定の「表示」：共通（色・大きさ・幅 ─ R-18・消えた画像）と、小見出し「対応アバター」", "display"),
         SettingsSection("settings-category-operation", "設定の「操作」カテゴリ（左にカテゴリの一覧、右に選んだ1つ）", "operation"),
         SettingsSection("settings-category-import", "設定の「取り込み」カテゴリ", "import"),
@@ -107,7 +107,7 @@ internal static partial class Scenes
         settings.ApiDeveloperOpen = false; // 開発者向けの開閉も静的に覚えるので、開く場面だけがこの後で開ける
     }
 
-    /// <summary>隠したもの（ユーザ判断。設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す。</summary>
+    /// <summary>非表示・除外（ユーザ判断。設定から独立した画面）：非表示にした商品を検索と同じカード・リストで出す。</summary>
     private static Scene SettingsHiddenItems(string name, string description, bool list)
         => new(name, description, async context =>
         {
@@ -132,7 +132,7 @@ internal static partial class Scenes
 
             var root = context.MainWindow();
             await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading && settings.HiddenItems.Count == 5, "隠したものを読み終わる");
+            await SceneContext.UntilAsync(() => !settings.IsLoading && settings.HiddenItems.Count == 5, "非表示・除外を読み終わる");
             await context.SettleAsync();
 
             return new Shot(root) { Focus = () => Look.View<HiddenView>(root), FocusMargin = 0 };
@@ -154,11 +154,11 @@ internal static partial class Scenes
         });
 
     /// <summary>
-    /// 設定の「改変」の「使ったものを送る順」（ユーザ判断）。「操作」の欄の下の方にあり、既定の高さでは枠の外になるので、
+    /// 設定の「改変」の「使用アイテムを送る順」（ユーザ判断）。「操作」の欄の下の方にあり、既定の高さでは枠の外になるので、
     /// 欄の中を送ってその行を見える所へ出してから撮る
     /// </summary>
     private static Scene SettingsModification()
-        => new("settings-modification", "設定の「改変」：使ったものを送る順［商品ごと｜記録の順］（既定の商品ごと）", async context =>
+        => new("settings-modification", "設定の「改変」：使用アイテムを送る順［商品ごと｜記録の順］（既定の商品ごと）", async context =>
         {
             var main = await context.StartAsync();
             ShowSettingsAt(context, main, "operation");
@@ -167,7 +167,7 @@ internal static partial class Scenes
             await context.PresentAsync(root);
             await SceneContext.UntilAsync(() => !settings.IsLoading, "設定を読み終わる");
             await context.SettleAsync();
-            Look.Text(root, "使ったものを送る順")!.BringIntoView();
+            Look.Text(root, "使用アイテムを送る順")!.BringIntoView();
             await context.SettleAsync();
 
             return new Shot(root);
@@ -556,7 +556,7 @@ internal static partial class Scenes
 
     /// <summary>
     /// 操作の結果の知らせを、欄・ボタン・見出しの近くへ出す前と後。2枚を比べて、下の物が動かないことを見る。
-    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は、隠したものの画面）
+    /// 後の方は、数の欄を範囲の外に打ち、ショートカットを重ね、幅を戻し、書き出しの結果を出す（除外の解除は、非表示・除外の画面）
     /// </summary>
     private static Scene SettingsNotes(string name, string title, bool shown, string category)
         => new(name, title, async context =>
@@ -662,7 +662,7 @@ internal static partial class Scenes
             settings.IsExcludedExpanded = open;
             var root = context.MainWindow();
             await context.PresentAsync(root);
-            await SceneContext.UntilAsync(() => !settings.IsLoading, "隠したものを読み終わる");
+            await SceneContext.UntilAsync(() => !settings.IsLoading, "非表示・除外を読み終わる");
             await SceneContext.UntilAsync(() => settings.ExcludedList.CountText == $"{count} 件", "除外の件数が出る");
             await context.SettleAsync();
 

@@ -779,7 +779,7 @@ public sealed class InboxViewModel : ViewModelBase
         // 押した後どうなるか（zipの方でこの商品を数える）を名乗る
         NotificationKind.ArchiveFoundForFolder => "zipで登録し直す",
         NotificationKind.ItemBackOnBooth or NotificationKind.OrphanVariationLink
-            or NotificationKind.VariationBackOnBooth => "商品情報を取り直す",
+            or NotificationKind.VariationBackOnBooth => "商品情報を更新",
         NotificationKind.UnfinishedOperation => UnfinishedAction(record) switch
         {
             UnfinishedFix.Resume => "今すぐ続ける",
@@ -834,7 +834,7 @@ public sealed class InboxViewModel : ViewModelBase
             "展開したフォルダの代わりにzipで数えます。ファイルは削除しません。",
         NotificationKind.ItemBackOnBooth or NotificationKind.OrphanVariationLink
             or NotificationKind.VariationBackOnBooth =>
-            "BOOTHから商品情報を取り直します。"
+            "BOOTHから商品情報を取得して更新します。"
             + "\n商品のファイルはダウンロードしません。",
         NotificationKind.UnfinishedOperation => UnfinishedAction(record) switch
         {
@@ -877,7 +877,7 @@ public sealed class InboxViewModel : ViewModelBase
     internal static string UnreadableConfirmText(string itemId, UnreadableFix fix) => fix == UnreadableFix.RestoreCopy
         ? $"{itemId}.jsonを、アプリが最後に保存した版に戻します。\n"
             + "壊れたファイルはitems\\_brokenフォルダに残します。"
-        : $"商品 {itemId} の情報をBOOTHから取り直して、記録を作り直します。\n"
+        : $"商品 {itemId} の情報をBOOTHから取得して更新し、記録を作り直します。\n"
             + "タグ・メモ・購入記録などは戻りません。手元のファイルは、そのフォルダを取り込み直すと紐付け直します。\n"
             + "壊れたファイルはitems\\_brokenフォルダに残します。";
 
@@ -1110,7 +1110,7 @@ public sealed class InboxViewModel : ViewModelBase
                 if (row.ItemId is { } itemId && row.Record.Id.Split(':', 2) is [_, { Length: > 0 } path] && !_isRefreshing)
                 {
                     // zipを付けるところまでやる（ユーザ判断）。大きいzipはハッシュに数秒かかるので、
-                    // 待つ間の2度押しで同じzipを2回読ませない（「商品情報を取り直す」と同じ守り・40b3863）
+                    // 待つ間の2度押しで同じzipを2回読ませない（「商品情報を更新」と同じ守り・40b3863）
                     _isRefreshing = true;
                     row.ActionNotice.Show("zipを読んで登録しています…");
                     try
@@ -1138,7 +1138,7 @@ public sealed class InboxViewModel : ViewModelBase
                 {
                     // 取り直しは1.5秒の間隔を空けて並ぶので数秒かかる。待つ間の2度押しで同じ商品を2回取りに行かせない
                     _isRefreshing = true;
-                    row.ActionNotice.Show("商品情報を取り直しています…");
+                    row.ActionNotice.Show("商品情報を更新しています…");
                     try
                     {
                         var result = await _services.Commands.ExecuteAsync(new UiCommand.RefreshItem(target));
@@ -1152,7 +1152,7 @@ public sealed class InboxViewModel : ViewModelBase
                         else
                         {
                             row.ActionNotice.Clear();
-                            ListNotice.Show("BOOTHの商品ページから情報を取り直しました。");
+                            ListNotice.Show("BOOTHの商品ページから情報を更新しました。");
                         }
 
                         await NoteItemChangedAsync(target);
@@ -1162,7 +1162,7 @@ public sealed class InboxViewModel : ViewModelBase
                     {
                         // 受けないと「取り直しています…」のまま残り、止まったように見えた
                         Core.Diagnostics.AppLog.Error("通知からの商品情報の取り直し", exception);
-                        row.ActionNotice.Warn($"取り直せませんでした。{Core.Services.FailureText.Cause(exception)}");
+                        row.ActionNotice.Warn($"更新できませんでした。{Core.Services.FailureText.Cause(exception)}");
                     }
                     finally
                     {
@@ -1226,7 +1226,7 @@ public sealed class InboxViewModel : ViewModelBase
         await ReloadAsync();
     }
 
-    /// <summary>「商品情報を取り直す」か「zipで登録し直す」が走っているか。どちらも数秒かかるので、終わるまで次を受けない</summary>
+    /// <summary>「商品情報を更新」か「zipで登録し直す」が走っているか。どちらも数秒かかるので、終わるまで次を受けない</summary>
     private bool _isRefreshing;
 
     /// <summary>

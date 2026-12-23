@@ -35,7 +35,7 @@ public enum ModificationHubSelectionKind
 
 /// <summary>右側に何を出していたか。戻るで戻ったときに同じものを出し直すために履歴へ預ける。</summary>
 /// <param name="Key">プロジェクトならパス、アバターなら商品ID、改変と使ったものなら改変のID。</param>
-/// <param name="Index">使ったものの位置（並びが導入の順なので位置で指す）。</param>
+/// <param name="Index">使用アイテムの位置（並びが導入の順なので位置で指す）。</param>
 /// <param name="RightItemId">右の欄の中から開いて重ねていた商品。戻った時に重ね直す。</param>
 public sealed record ModificationHubSelection(ModificationHubSelectionKind Kind, string Key, int Index = 0, string? RightItemId = null);
 
@@ -199,9 +199,9 @@ public sealed class HubModificationRow(string key, bool openByDefault, bool forc
 
     public required IReadOnlyList<HubMemberRow> Members { get; init; }
 
-    public string CountText => Members.Count == 0 ? "使ったものはまだありません" : $"使ったもの {Members.Count}";
+    public string CountText => Members.Count == 0 ? "使用アイテムはまだありません" : $"使用アイテム {Members.Count}";
 
-    /// <summary>新しい版が出ている使ったものの数（ユーザ指示：中を開かなくても、ツリーで分かるように）。</summary>
+    /// <summary>新しい版が出ている使用アイテムの数（ユーザ指示：中を開かなくても、ツリーで分かるように）。</summary>
     public int BehindCount => Members.Count(member => member.IsBehind);
 
     public bool HasBehind => BehindCount > 0;
@@ -217,7 +217,7 @@ public sealed class HubModificationRow(string key, bool openByDefault, bool forc
         ? Thumbnails?.PeekForIcon(path, () => OnPropertyChanged(nameof(Icon)))
         : null;
 
-    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使ったものの絵と同じ）。</summary>
+    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使用アイテムの絵と同じ）。</summary>
     public BitmapSource? HoverImage => IconPath is { } path
         ? Thumbnails?.PeekForCard(path, () => OnPropertyChanged(nameof(HoverImage)))
         : null;
@@ -308,7 +308,7 @@ public sealed class HubAvatarGroup(string key, bool openByDefault, bool forceOpe
         ? Thumbnails?.PeekForIcon(path, () => OnPropertyChanged(nameof(Icon)))
         : null;
 
-    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使ったものの絵と同じ）。</summary>
+    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使用アイテムの絵と同じ）。</summary>
     public BitmapSource? HoverImage => IconPath is { } path
         ? Thumbnails?.PeekForCard(path, () => OnPropertyChanged(nameof(HoverImage)))
         : null;
@@ -472,7 +472,7 @@ public sealed class HubAvatarDetail : ViewModelBase, IHubNoticeTarget
         ? Thumbnails?.PeekForTile(path, () => OnPropertyChanged(nameof(Icon)))
         : null;
 
-    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使ったものの絵と同じ）。</summary>
+    /// <summary>ホバーで出す大きめの絵。窓が開いたときに初めて、カードの大きさで読む（使用アイテムの絵と同じ）。</summary>
     public BitmapSource? HoverImage => IconPath is { } path
         ? Thumbnails?.PeekForCard(path, () => OnPropertyChanged(nameof(HoverImage)))
         : null;
@@ -487,7 +487,7 @@ public sealed class HubAvatarDetail : ViewModelBase, IHubNoticeTarget
 }
 
 /// <summary>
-/// 右側：使ったもの1件。**手元にある商品は商品ページをそのまま組み込み**（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
+/// 右側：使用アイテム1件。**手元にある商品は商品ページをそのまま組み込み**（ユーザ指示：ほかの画面と同じ商品ページを右に出す。
 /// 3つの見方すべて）、この改変に固有の物（使ったファイル・Unity のどこに入るか・「Unityで選択」・この商品を使った改変）は上の帯に出す。
 /// 手元に無い商品は商品ページが無いので、これまでの要約を出す
 /// </summary>
@@ -559,12 +559,12 @@ public sealed class HubItemDetail : ViewModelBase, IHubNoticeTarget
 }
 
 /// <summary>
-/// 改変1件の行（使ったものの行を含む）を作る。改変の画面とアバターの管理の「このアバターの改変」で同じ形を使う
+/// 改変1件の行（使用アイテムの行を含む）を作る。改変の画面とアバターの管理の「このアバターの改変」で同じ形を使う
 /// （ユーザ指示：アバターの管理の改変を、改変の画面のアバターの項目と同じくアイコン・名前・Unityプロジェクト・畳んだ中身にする）。
 /// </summary>
 /// <param name="thumbnailPaths">
 /// 商品ごとの1枚目の場所を裏で引いておいた物（<see cref="ThumbnailPathsOf"/>）。あればフォルダを見ずにそれを使う。
-/// 行を組むのは画面のスレッドなので、ここで商品ごとにフォルダを見ると、使ったものの多い改変の一覧で行の数だけ止まる
+/// 行を組むのは画面のスレッドなので、ここで商品ごとにフォルダを見ると、使用アイテムの多い改変の一覧で行の数だけ止まる
 /// </param>
 internal sealed class ModificationRowBuilder(
     AppServiceContainer services,

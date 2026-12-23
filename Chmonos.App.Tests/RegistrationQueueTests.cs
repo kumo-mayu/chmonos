@@ -374,7 +374,7 @@ public class RegistrationQueueTests
         Assert.Empty(resolve.Files);
         Assert.True(resolve.HasSettled);
         Assert.Equal("「作り物の靴」を登録できませんでした。", main.RegisteredNoticeText);
-        Assert.Equal("未確定を開く", main.RegisteredNoticeAction);
+        Assert.Equal("未特定を開く", main.RegisteredNoticeAction);
         Assert.False(main.HasRegisteredNoticeWaiting);
 
         // 再開した登録も、押した登録と同じ「人が押した」で BOOTH へ行く（裏の取得の設定とは別）

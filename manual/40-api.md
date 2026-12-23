@@ -198,7 +198,7 @@ manifest に `"launch": { "args": ["--from-chmonos"] }` を書いて許可され
 | （v1.2.0 から）`GET /v1/images/{商品ID}/{名前}?format=png&size=256` | 画像を PNG か JPEG にして、長い辺を縮めて返す（下の「画像の形式と大きさ」） |
 | （次のバージョンから）`GET /v1/recent` | 「最近」の記録。商品ごとに、取り込んだ日時（`addedAt`）・Unity へ送った日時（`usedAt`）・商品ページを開いた日時（`viewedAt`）。商品 ID の順で、続きは答えの `nextCursor` を `cursor` に入れて取ります |
 | （次のバージョンから）`GET /v1/folders` | 商品として登録したフォルダを、全部の商品から場所の順に。見つからなくなったフォルダは `state` が `missing` です（取り込みのときに見た結果で、問い合わせのたびには確認しません）。続きは `/v1/recent` と同じく `cursor` で取ります |
-| （次のバージョンから）`GET /v1/excluded` | 管理から外したファイル（ハッシュ・外したときの場所・日時・どの画面で外したか）。どの画面で外したかは `source` に `resolve`（未確定の画面で1つ）・`resolveArchive`（元の zip ごと）・`resolveBulk`（まとめて）・`folderView`（フォルダビュー）のどれかで入り、ほかは `other`、記録が無いときは `null` です。設定の「除外したファイル」と同じ新しい順です。元に戻すのは Chmonos の画面で行います。続きは `cursor` で取ります |
+| （次のバージョンから）`GET /v1/excluded` | 管理から外したファイル（ハッシュ・外したときの場所・日時・どの画面で外したか）。どの画面で外したかは `source` に `resolve`（未特定の画面で1つ）・`resolveArchive`（元の zip ごと）・`resolveBulk`（まとめて）・`folderView`（フォルダビュー）のどれかで入り、ほかは `other`、記録が無いときは `null` です。設定の「除外したファイル」と同じ新しい順です。元に戻すのは Chmonos の画面で行います。続きは `cursor` で取ります |
 | （次のバージョンから）`GET /v1/unresolved` | 商品が決まっていないファイル（ハッシュ・場所・大きさ・日時・手掛かりから出た候補の商品 ID・BOOTH に無かった記録）。zip の中のファイル名の一覧は含みません。商品を決めるのは Chmonos の画面で行います。続きは `cursor` で取ります |
 | （次のバージョンから）`GET /v1/conversion-pairs` | 「アバターの管理」の「変換」で追加した組（元 → 先・使うツール・メモ）。元と先はアバターの商品 ID（`avatarId`）か共通素体の名前（`baseName`）のどちらかです。追加した順に並びます。組を足す・外すのは Chmonos の画面で行います。続きは `cursor` で取ります |
 | （次のバージョンから）`GET /v1/extensions`・`GET /v1/extensions/{ns}` | ソフトが宣言した情報の欄。名前空間・表示名・ソフトの名前・欄が入ります。どの許しでも読めます |
@@ -393,7 +393,7 @@ while ($true) {
 Chmonos で開いている商品に合わせて表示を変えるツールのための知らせです。`watch` を許されたツールが使えます。
 
 - `screenChanged` は、画面を移った時と、そこで開いている物が変わった時に届きます。例：`{"screen": "folder", "target": {"type": "item", "id": "1234567"}, "embedded": true}`
-  - `screen` は画面の名前です：`search`（検索）・`item`（商品ページ）・`edit`（編集）・`import`（取り込み）・`resolve`（未確定）・`inbox`（通知）・`shops`（ショップの一覧）・`shop`（ショップのページ）・`folder`（フォルダ）・`stats`（統計）・`avatar`（アバター）・`modification`（改変）・`settings`（設定）・`hidden`（隠したもの。次のバージョンから）・`tagManage`（タグの管理）・`attributeManage`（属性の管理）・`other`（そのほか）。
+  - `screen` は画面の名前です：`search`（検索）・`item`（商品ページ）・`edit`（編集）・`import`（取り込み）・`resolve`（未特定）・`inbox`（通知）・`shops`（ショップの一覧）・`shop`（ショップのページ）・`folder`（フォルダ）・`stats`（統計）・`avatar`（アバター）・`modification`（改変）・`settings`（設定）・`hidden`（非表示・除外。次のバージョンから）・`tagManage`（タグの管理）・`attributeManage`（属性の管理）・`other`（そのほか）。
   - `target` は開いている物です。`type` は `item`（商品）・`shop`（ショップ。`id` は `/v1/shops/{key}` の key）・`modification`（改変）・`avatar`（アバター）で、無ければ `null` です。
   - `embedded` が `true` のときは、フォルダ・アバター・改変などの画面の右側に出ている物です。続けて選んでいる間は届かず、選び終えてから0.3秒ほど後に、最後の物だけが届きます。
   - 同じ画面で同じ物を開き直しただけでは届きません。

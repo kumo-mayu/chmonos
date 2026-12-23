@@ -7,7 +7,7 @@ namespace Chmonos.App.Tests;
 
 /// <summary>
 /// 未確定の画面をキーボードだけで1件ずつ片付ける（ユーザ判断 2026-10-01「8は直そう」）。
-/// 欄の Enter は「情報を確認」（欄の KeyBinding が <see cref="ResolveViewModel.PreviewCommand"/> を呼ぶ）、
+/// 欄の Enter は「商品を表示」（欄の KeyBinding が <see cref="ResolveViewModel.PreviewCommand"/> を呼ぶ）、
 /// 確定は編集画面の「保存して次へ」と同じショートカット（既定 Ctrl+Enter。主の窓が <see cref="MainViewModel.RunShortcut"/> へ渡す）。
 /// BOOTH は作り物（<see cref="FakeBooth"/>）が答える。
 /// </summary>
@@ -85,7 +85,7 @@ public class ResolveKeyboardTests
         Assert.Equal("先に商品IDを確認してください。", resolve.StatusText);
         Assert.Equal([ItemIdFocusReason.NeedsPreview], focusRequests);
 
-        // 確定のキーは確かめも走らせない（BOOTH へ行くのは Enter・「情報を確認」だけ）
+        // 確定のキーは確かめも走らせない（BOOTH へ行くのは Enter・「商品を表示」だけ）
         Assert.Empty(app.Booth.Requests);
     });
 
@@ -293,7 +293,7 @@ public class ResolveKeyboardTests
     {
         var settings = new Chmonos.Core.Models.ShortcutSettings();
         Assert.Equal("Ctrl+Delete", Shortcuts.GestureOf(settings, ShortcutAction.ResolveExclude));
-        Assert.Equal("未確定で除外する", Shortcuts.ActionLabel(ShortcutAction.ResolveExclude));
+        Assert.Equal("未特定で除外する", Shortcuts.ActionLabel(ShortcutAction.ResolveExclude));
 
         // 欄の Ctrl+Delete は「後ろの1語を消す」。主の窓は欄にいる間このキーを欄へ渡す（MainWindow.TryShortcut）
         Assert.True(Shortcuts.YieldsToText(System.Windows.Input.Key.Delete, System.Windows.Input.ModifierKeys.Control));
@@ -323,5 +323,5 @@ public class ResolveKeyboardTests
 
     [Fact]
     public void 設定の行は_編集画面と未確定の両方で使うことを言う()
-        => Assert.Equal("編集画面で保存して次へ・未確定で登録", Shortcuts.ActionLabel(ShortcutAction.SaveAndNext));
+        => Assert.Equal("編集画面で保存して次へ・未特定で登録", Shortcuts.ActionLabel(ShortcutAction.SaveAndNext));
 }

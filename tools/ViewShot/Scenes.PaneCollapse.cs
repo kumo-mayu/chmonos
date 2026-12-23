@@ -43,7 +43,7 @@ internal static partial class Scenes
             var root = await OpenAttributeManageAsync(context, cards: false);
             return (root, context.Screen<AttributeManageViewModel>().ListPane);
         }),
-        .. PaneCollapsePair("resolve", "未確定", async context =>
+        .. PaneCollapsePair("resolve", "未特定", async context =>
         {
             await context.Seed.Unresolved.SaveAsync(
             [

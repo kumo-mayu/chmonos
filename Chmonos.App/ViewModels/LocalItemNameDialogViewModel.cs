@@ -110,7 +110,7 @@ public sealed class LocalItemNameDialogViewModel : ViewModelBase
                 folders > 0 ? $"フォルダ {folders} 件" : null,
             }.OfType<string>());
             return folders > 0
-                ? $"{counts}を一緒に追加します。フォルダの中は、以降の取り込みと未確定の対象から外れます。"
+                ? $"{counts}を一緒に追加します。フォルダの中は、以降の取り込みと未特定の対象から外れます。"
                 : $"{counts}を一緒に追加します。";
         }
     }

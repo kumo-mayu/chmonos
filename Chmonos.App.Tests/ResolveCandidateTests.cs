@@ -41,7 +41,7 @@ public class ResolveCandidateTests
         await app.Store.Unresolved.SaveAsync([.. files]);
         var main = await app.StartAsync();
         var resolve = new ResolveViewModel(app.Services, main);
-        await UiThread.Until(() => resolve.IsLoaded, "未確定の一覧の読み込みが済む");
+        await UiThread.Until(() => resolve.IsLoaded, "未特定の一覧の読み込みが済む");
         return resolve;
     }
 

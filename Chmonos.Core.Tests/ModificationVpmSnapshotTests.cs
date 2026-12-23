@@ -7,7 +7,7 @@ using Chmonos.Core.Storage;
 namespace Chmonos.Core.Tests;
 
 /// <summary>
-/// 使ったものを記録した時に、紐付けたプロジェクトの VPM を改変に控える（ユーザ判断 2026-11-12。docs/spec/unity-vpm.md「改変に控える」）。
+/// 使用アイテムを記録した時に、紐付けたプロジェクトの VPM を改変に控える（ユーザ判断 2026-11-12。docs/spec/unity-vpm.md「改変に控える」）。
 /// 入口は命令の口から通す（画面と API が同じ道を通るので）。
 /// </summary>
 public sealed class ModificationVpmSnapshotTests : IDisposable
@@ -81,7 +81,7 @@ public sealed class ModificationVpmSnapshotTests : IDisposable
         => string.Join(",", snapshot.Items.Select(package => $"{package.Name}={package.Version}"));
 
     [Fact]
-    public async Task 使ったものを1つ足すと_その時のVPMを控える()
+    public async Task 使用アイテムを1つ足すと_その時のVPMを控える()
     {
         WriteVpm(("jp.lilxyzw.liltoon", "lilToon", "2.3.2"), ("nadena.dev.modular-avatar", "Modular Avatar", "1.10.0"));
         var record = await CreateAsync(_project);
@@ -131,7 +131,7 @@ public sealed class ModificationVpmSnapshotTests : IDisposable
         WriteVpm(("jp.lilxyzw.liltoon", "lilToon", "2.3.3"));
         await _service.SetProjectAsync(record.Id, _project);
 
-        // 同じ物を選び直しただけ：使ったものは変わっていないので、記録した時の姿ではない
+        // 同じ物を選び直しただけ：使用アイテムは変わっていないので、記録した時の姿ではない
         await _commands.ExecuteAsync(new UiCommand.ChangeModificationMemberFiles(record.Id, row, [new ModificationMemberFile("aaa", "Outfit.unitypackage", null)]));
         Assert.Empty((await LoadAsync(record.Id)).RecordedVpm);
 

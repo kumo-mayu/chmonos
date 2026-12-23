@@ -742,7 +742,7 @@ public sealed class ModificationServiceTests : IDisposable
     // ---- 複製（メモ44） ----
 
     [Fact]
-    public async Task 複製はアバター_使ったもの_メモ_プロジェクトを写し_外した行_blueprint_写真は写さない()
+    public async Task 複製はアバター_使用アイテム_メモ_プロジェクトを写し_外した行_blueprint_写真は写さない()
     {
         var id = await NewAsync("普段着", "9900001");
         var source = (await _service.LoadAsync(id))!;

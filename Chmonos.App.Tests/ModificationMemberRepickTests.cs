@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 使ったものの行の「使ったファイルを選び直す…」（ユーザ指示 2026-11-11：改変画面で unitypackage の版を人が変えられない）。
+/// 使用アイテムの行の「使ったファイルを選び直す…」（ユーザ指示 2026-11-11：改変画面で unitypackage の版を人が変えられない）。
 /// 窓は手で足すときと同じ選ぶ欄で、書くのは <see cref="UiCommand.ChangeModificationMemberFiles"/> 1本。
 /// 錠の中で今の行に当てること・ほかの欄を保つことは Core の試験（ModificationServiceTests）で押さえる。
 /// </summary>
@@ -232,7 +232,7 @@ public class ModificationMemberRepickTests
 
         var record = await app.Services.Modifications.LoadAsync(created.Record.Id);
         var detail = new ModificationViewModel(record!, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => detail.Members.Count == 1, "使ったものが並ぶ");
+        await UiThread.Until(() => detail.Members.Count == 1, "使用アイテムが並ぶ");
         await app.SettleAsync();
         return detail;
     }
@@ -342,7 +342,7 @@ public class ModificationMemberRepickTests
         var hub = new ModificationHubViewModel(app.Services, app.Main, app.Main.Thumbnails, ModificationHubLevel.Modification);
         await UiThread.Until(() => hub.EmptyText != "読み込んでいます…", "改変の画面の読み込みが済む");
         hub.ExpandAllCommand.Execute(null);
-        await UiThread.Until(() => hub.Lines.OfType<HubMemberLine>().Any(), "使ったものの行が並ぶ");
+        await UiThread.Until(() => hub.Lines.OfType<HubMemberLine>().Any(), "使用アイテムの行が並ぶ");
         hub.ShowModificationCommand.Execute(detail.Record);
         var right = Assert.IsType<ModificationViewModel>(hub.Detail);
         await UiThread.Until(() => right.Members.Count == 1, "右に使ったものが並ぶ");

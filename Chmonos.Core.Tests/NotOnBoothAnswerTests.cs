@@ -9,7 +9,7 @@ using Xunit;
 namespace Chmonos.Core.Tests;
 
 /// <summary>
-/// 未確定に残した BOOTH の「無い」の答え（<see cref="UnresolvedFile.NotOnBooth"/>）を、人が「情報を確認」で聞き直した答えに合わせる（ユーザ判断 2026-10-06）。
+/// 未確定に残した BOOTH の「無い」の答え（<see cref="UnresolvedFile.NotOnBooth"/>）を、人が「商品を表示」で聞き直した答えに合わせる（ユーザ判断 2026-10-06）。
 /// 今も無ければ日時を新しくし、公開されていれば外す（外さないと一覧の札が「BOOTHで非公開」のまま残る）。
 /// </summary>
 public sealed class NotOnBoothAnswerTests : IDisposable

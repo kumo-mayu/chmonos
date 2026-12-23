@@ -9,7 +9,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 使ったものの「更新 ▾」の「新しい版を送る…」（feedback 2026-11-18・ユーザ判断）。
+/// 使用アイテムの「更新 ▾」の「新しい版を送る…」（feedback 2026-11-18・ユーザ判断）。
 /// 送る前に上書きの確認を出し、**Unity に入った時だけ**記録の使ったファイルを新しい版に替える。
 /// Unity は動かさない：送り先と送った結果は <see cref="MemberNewVersionSend"/> の差し替えで決める。
 /// </summary>
@@ -44,7 +44,7 @@ public class ModificationNewVersionSendTests
 
         var record = await app.Services.Modifications.LoadAsync(created.Record.Id);
         var detail = new ModificationViewModel(record!, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => detail.Members.Count == 1, "使ったものが並ぶ");
+        await UiThread.Until(() => detail.Members.Count == 1, "使用アイテムが並ぶ");
         await app.SettleAsync();
         Assert.True(detail.Members[0].IsBehind);
         return (detail, oldFile.Hash, newFile.Hash);

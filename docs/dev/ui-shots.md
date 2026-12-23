@@ -122,7 +122,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 未編集の商品3件で開いた所（上の並び・右の欄） | `catalog-edit-start` |
 | 商品ページから入った所（上の帯の右端「〇〇に戻る」・長い商品名） | `catalog-edit-from-item` |
 
-## 取り込み（05-import）・未確定（06-resolve）
+## 取り込み（05-import）・未特定（06-resolve）
 
 | 状態 | 場面 |
 |---|---|
@@ -131,12 +131,12 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 取り込み：取り込んでいる最中（段・件数・棒・中断・残りの見込み・下の1行）・スキャン（棒なし）・減速 | `import-running`（900）・`import-running-scanning`・`import-running-throttled`・まだ始めていない対象 `import-not-started` |
 | 取り込み：監視の欄の「フォルダを追加…」で足した所（まだ取り込んでいない数の1行） | `import-watch-added` |
 | 取り込み：「探す」の窓と候補 | F3 の担当が足す |
-| 未確定：空 | `empty-resolve`（900） |
-| 未確定：一覧（壊れたzip・束・行の札・順番待ち） | `resolve-broken-zip`（900）・`resolve-row-badges`・`resolve-bundles`・`resolve-queue` |
-| 未確定：聞き直して公開されていた後（画像の枠が残る） | `resolve-not-on-booth-overturned` |
-| 未確定：右の欄（1件・束・元zip無し・フォルダ・チェック3件・画像・中身7万件） | `resolve-target-*`・`resolve-unpacked-folder`・`resolve-checked-local`・`resolve-many-contents` |
-| 未確定：登録している最中（残りの件数と目安の時間） | `resolve-registering-eta` |
-| 未確定：1件を外した直後（上に「除外の解除…」、下の帯に「外した n 件を戻す」） | `resolve-undo-exclude` |
+| 未特定：空 | `empty-resolve`（900） |
+| 未特定：一覧（壊れたzip・束・行の札・順番待ち） | `resolve-broken-zip`（900）・`resolve-row-badges`・`resolve-bundles`・`resolve-queue` |
+| 未特定：聞き直して公開されていた後（画像の枠が残る） | `resolve-not-on-booth-overturned` |
+| 未特定：右の欄（1件・束・元zip無し・フォルダ・チェック3件・画像・中身7万件） | `resolve-target-*`・`resolve-unpacked-folder`・`resolve-checked-local`・`resolve-many-contents` |
+| 未特定：登録している最中（残りの件数と目安の時間） | `resolve-registering-eta` |
+| 未特定：1件を外した直後（上に「除外の解除…」、下の帯に「外した n 件を戻す」） | `resolve-undo-exclude` |
 
 ## ショップ（07-shops）・フォルダビュー（08-folder）
 
@@ -154,7 +154,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | アバター：空・カード・リスト・持っていない・探す | `empty-avatars`（900）・`avatars-cards`・`avatars-list`・`avatars-cards-unowned`・`avatars-match-note` |
 | アバター：選んだ右の欄・知らせ・検出の結果の長い文 | `avatars-detail`（900）・`avatars-notice-off`・`avatars-notice-on`・`avatars-status` |
 | 共通素体：一覧・詳細・足す欄・推定・知らせ | `avatars-bases`・`avatars-base-members`・`avatars-inferred-base`・`avatars-base-notice-*` |
-| アバターの詳細の「変換の組」（このアバターが元か先にある組の札・読むだけと「変換で編集」） | `avatars-conversion-pairs` |
+| アバターの詳細の「変換できるアバター」（このアバターが元か先にある組の札・読むだけと「変換で編集」） | `avatars-conversion-pairs` |
 | 変換の一覧の上の「追加した組」（上に組を追加の行と「追加」、並び、元でまとめた見出し（絵・名前・組の数・畳んだ所）、元と先の絵付きの行と短いメモ。共通素体を元にした組） | `avatars-conversion-pairs-edit` |
 | 変換で追加した組を選んだ右の欄（元・先のリンク・ツールの名前・メモ・この組を外す）と、プロファイルの商品の行に並ぶ組の行 | `avatars-conversion-pair-detail`（`Scenes.AvatarViaConversion.cs`。`avatars-conversion` と同じ種） |
 | 変換の組を探す欄（両方・元・先）・共通素体の探して足す欄（素体の名前で絞った所・入ったアバターで当たった行） | `avatars-conversion-pairs-search`・`avatars-bases-search`・`avatars-bases-search-avatar` |
@@ -169,9 +169,9 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 改変：プロジェクトの右の欄の VPM の行（フォルダの無い物・手で置いた物を含む。plan 40） | `hub-project-vpm` |
 | 改変：詳細の「記録した時のVPM」（控えた写しと今の違い・控えの無い改変を履歴から補った姿・前の記録を開いた姿。plan 46） | `modification-recorded-vpm`・`modification-recorded-vpm-history`・`modification-recorded-vpm-earlier` |
 | 送る前の VPM との重なりの窓（1件・連続で2つの VPM に重なり場所を1行ずつ並べる。plan 40） | `catalog-dialog-vpm-overlap`・`-many` |
-| 改変：窓（使ったものを足す・改変に追加・探す・絵） | `pick-member-files-dialog`・`pick-modification-*-dialog` |
+| 改変：窓（使用アイテムを足す・改変に追加・探す・絵） | `pick-member-files-dialog`・`pick-modification-*-dialog` |
 | 改変：使ったファイルを選び直す窓（欄を足した・上限まで足した）と、詳細の「Unity ▾」（外した行を含む・カード・リスト） | `repick-member-files-dialog`・`repick-member-files-dialog-full`・`modification-member-repick`・`modification-member-repick-list` |
-| 改変：使ったものの1商品1欄（同じ商品の2つのファイル・番号は送る順・欄と欄の中の「移動 ▾」・カード・リスト） | `modification-members-grouped`・`modification-members-grouped-list` |
+| 改変：使用アイテムの1商品1欄（同じ商品の2つのファイル・番号は送る順・欄と欄の中の「移動 ▾」・カード・リスト） | `modification-members-grouped`・`modification-members-grouped-list` |
 | 送る unitypackage を選ぶ窓（改変・カードの右クリック・複数選択） | `catalog-dialog-pick-packages`・`-filtered`（探して選んだ・飛ばすボタン）・`-none`（0件で送るが押せない）・`-single-zip`（1つだけ入った zip は畳まず直に並ぶ） |
 | コピーした商品をまとめて登録する窓（計画 26） | `catalog-dialog-register-pasted`（ライブラリにある行・外した行・長い名前）・`-all-known`（すべてある・登録が押せない） |
 | ファイルの割り振り（サブ画面・計画 30） | `file-pool`（何も付いていない商品を付ける先に選び、上の段は空・下の段の組を広げてチェック）・`-set-selected`（上の段に付いているファイルと「外す」・消えた商品の1行）・`-nothing-shown`（下の段が絞りで何も出ない）・`-filtered`／`-filtered-none`（左右の探す欄）・`-many`（40件・絵と頭文字・左は見えている行だけ作る）・`-wide-left`（境目で変えた比率で開き直す）・`-drag-left-min`／`-drag-right-min`（境目をドラッグして左右の最小で止まる）・`-after-changes`（表示した後の付け外しと読み直し・「外す」と開くアイコンの結び付け） |
@@ -195,12 +195,12 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 通知：空・束と行・読めない商品・知らせ・行の差分・指して開く | `empty-inbox`（900）・`inbox-rows`（900）・`inbox-unreadable`・`inbox-notices(-none)`・`inbox-lines`・`inbox-target`・止まった操作 `inbox-unfinished`（ボタンは乗せたときだけ出るので台では出ない）・保管した通知の切り替え `inbox-archive-kind`・`inbox-archive-item`・商品の見方から戻った所 `inbox-archive-item-back` |
 | 統計：空・8件・タブごと | `empty-stats`（900）・支出・所持 `stats`（900）・期間を選んだ所 `stats-period`・`stats-period-custom`・容量・整理 `stats-storage`・同じ中身の行 `stats-duplicates`・タグ・属性 `stats-attribute-width`・`stats-attribute-collapsed` |
 | 統計：60件・12店 | `catalog-stats-many` |
-| 隠したもの：除外 0・3・5000件・欄を開いた形 | `hidden-excluded-*` |
+| 非表示・除外：除外 0・3・5000件・欄を開いた形 | `hidden-excluded-*` |
 | 設定：長いパス・区切り・保存先の作業中・書き出し・既定に戻す・知らせ | `settings-long-paths`（900）・`settings-sort-dividers-*`・`settings-store-blocked`・`settings-backup-exported`・`settings-reset-all(-done)`・`settings-notes-*`（取得と通信・操作・データの3カテゴリ） |
 | 設定：API の節・フォルダの置き方（当てはまりの行・効かない段の行） | `settings-api`・`settings-folder-layouts` |
 | 設定：カテゴリごと（左に一覧・右に1つ。API は開発者向けを畳んだ形）・探してカテゴリを移った形 | `settings-display-groups`・`settings-category-*`・`settings-about-links`・`settings-search-move` |
 | API の確かめの窓（元に戻せない書き込み・信頼して実行あり／無し） | `api-confirm-merge-tags`・`api-confirm-delete-legacy` |
-| 設定：改変の「使ったものを送る順」（商品ごと・記録の順） | `settings-modification` |
+| 設定：改変の「使用アイテムを送る順」（商品ごと・記録の順） | `settings-modification` |
 | 設定：カードに出す属性 | `card-info-settings` |
 
 ## ナビと下の帯（16-nav-bands）・小窓（17-dialogs）・部品（18-parts）
@@ -208,7 +208,7 @@ dotnet run --project tools/ViewShot -- diff <前の回の置き場> <今回の�
 | 状態 | 場面 |
 |---|---|
 | ナビ：低い窓・畳む・送る・フォーカス | `nav-low-*`・`nav-focus` |
-| ナビ：数の札（未確定・未編集・通知） | `catalog-nav-badges` |
+| ナビ：数の札（未特定・未編集・通知） | `catalog-nav-badges` |
 | 下の帯：同梱の辞書などが無い・一時展開・バックアップ（中・数える・済み・失敗）・戻す・落とした URL の登録（1件・まとめて） | `band-unpacking(-two)`・`band-registering-dropped`・`band-registering-batch`・`band-missing-assets`・`band-backup-*`・`band-restore-running` |
 | 主の窓の知らせの帯（隠した・離れたページの操作・取り込みを始められない・監視をやめた・編集の書きかけを控えた） | `catalog-notice-hidden`・`catalog-notice-changed-away`・`catalog-notice-import-not-started`・`catalog-notice-folder-removed`・`catalog-notice-draft` |
 | 知らせの窓（OK/キャンセル・はい/いいえ・エラー） | `notice-okcancel-long`・`notice-yesno-warning`・`notice-error-short` |
@@ -256,7 +256,7 @@ dotnet run --project tools/ViewShot -- shot tour-many-search --theme both --size
 - 場面は `Scenes.Tour.cs`。名前は `tour-<量>-<画面>[-mid|-end]`。量は3つ：
   - `empty`：空の保存先（初めて起動した人）
   - `few`：`showcase`（架空 24 件。`CHMONOS_TOUR_FEW` で差し替え）
-  - `many`：`tour-dense`（277 件・ショップ 30・アバター 25・未確定 40・改変 30・通知 150。対応アバター 16〜26 体の商品・タグ 9 個の商品・ファイル 7 本の商品・長い名前・長い説明を混ぜる。`CHMONOS_TOUR_MANY`）
+  - `many`：`tour-dense`（277 件・ショップ 30・アバター 25・未特定 40・改変 30・通知 150。対応アバター 16〜26 体の商品・タグ 9 個の商品・ファイル 7 本の商品・長い名前・長い説明を混ぜる。`CHMONOS_TOUR_MANY`）
   - 写しの作り方は `.claude/skills/ui-check/sandboxes.md`。無いと場面が失敗して作り方を言う
 - 窓の大きさ（`--sizes`）の既定は 900×600（最小の幅）・1280×800・1440×900（窓の既定）・1920×1080・2560×1400（WQHD を最大化）。理由は `Tour.cs` の冒頭
 - 表示の大きさ（`--zooms`、既定 125・150）は、`many` の場面だけを 1440×900 で撮り足す

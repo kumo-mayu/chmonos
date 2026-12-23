@@ -265,11 +265,11 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
     /// 未確定を出していないときは件数を出さず、あることだけ分かる札にする（ユーザ指示：完全に隠すと、
     /// 片付けていない物があることを忘れる。件数まで出すと、出さない設定なのにうるさい）
     /// </summary>
-    public string UnresolvedBadgeText => FolderViewModel.ShowsUnresolvedNow ? $"未確定 {UnresolvedCount}" : "未確定あり";
+    public string UnresolvedBadgeText => FolderViewModel.ShowsUnresolvedNow ? $"未特定 {UnresolvedCount}" : "未特定あり";
 
     public string? UnresolvedBadgeTip => FolderViewModel.ShowsUnresolvedNow
         ? null
-        : "この下に未確定のファイルがあります。左の「未確定」をオンにすると表示されます。";
+        : "この下に未特定のファイルがあります。左の「未特定」をオンにすると表示されます。";
 
     public bool IsFolderLike => Kind is FolderViewRowKind.Volume or FolderViewRowKind.Root or FolderViewRowKind.Folder;
 
@@ -318,7 +318,7 @@ public sealed class FolderViewRow : ViewModelBase, IHasItemCard
 
     /// <summary>
     /// 商品の絵に乗せたときに出す大きめの絵（ユーザ指摘：フォルダビューの商品の絵に乗せても何も出なかった。
-    /// 改変の画面の使ったものと同じ 180px）。一覧の絵は小さく縮めて読んでいて引き伸ばすとぼやけるので、カードの大きさで読み直す。
+    /// 改変の画面の使用アイテムと同じ 180px）。一覧の絵は小さく縮めて読んでいて引き伸ばすとぼやけるので、カードの大きさで読み直す。
     /// **吹き出しが開いたときに初めて読む**（行を作るたびに全部読むとメモリを食う）
     /// </summary>
     public BitmapSource? HoverImage => ThumbnailPath is { } path
@@ -721,8 +721,8 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         : Filter.Trim().Length > 0
             ? "当てはまるものがありません。探す言葉を変えてみてください。"
             : IsFiltering
-                // 文字は無く、「管理対象」「未確定」の片方だけを出している。言葉を変えても出ないので、切り替えの方を言う
-                ? "表示するファイルがありません。「管理対象」か「未確定」をオンにしてみてください。"
+                // 文字は無く、「管理対象」「未特定」の片方だけを出している。言葉を変えても出ないので、切り替えの方を言う
+                ? "表示するファイルがありません。「管理対象」か「未特定」をオンにしてみてください。"
                 :"まだ手元のファイルがありません。「取り込み」でフォルダを選ぶと、ここに置き場所ごとに並びます。");
 
     // ---- 操作 ----
@@ -786,7 +786,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
             "Tip.Toggle" => row is { IsFolderLike: true } && IsFiltering
                 ? Filter.Trim().Length > 0
                     ? "探す欄の文字を消すと、開閉できます。"
-                    : "「管理対象」と「未確定」を両方オンにすると、開閉できます。"
+                    : "「管理対象」と「未特定」を両方オンにすると、開閉できます。"
                 : null,
             "Online" => folder is { IsOffline: false },
             "Tip.Online" => folder is { IsOffline: true } ? "取り外しているか、見つからないフォルダです。" : null,
@@ -1329,7 +1329,7 @@ public sealed class FolderViewModel : ViewModelBase, ISelectionScreen, IPendingW
         Path = entry.Path,
         SubText = entry.Kind switch
         {
-            FolderViewRowKind.Unresolved => "未確定",
+            FolderViewRowKind.Unresolved => "未特定",
             FolderViewRowKind.ItemFolder => $"{entry.Item!.DisplayName}（フォルダごと登録した商品）",
             _ => entry.Item!.DisplayName,
         },

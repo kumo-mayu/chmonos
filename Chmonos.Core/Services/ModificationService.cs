@@ -48,7 +48,7 @@ public interface IModificationService
 
     Task<bool> SetMemoAsync(string id, string? memo, CancellationToken cancellationToken = default);
 
-    /// <summary>使ったものの更新の促しに、この改変で「確認した」を押す。その商品の行（外した行を除く）に日時を書く。</summary>
+    /// <summary>使用アイテムの更新の促しに、この改変で「確認した」を押す。その商品の行（外した行を除く）に日時を書く。</summary>
     Task<bool> CheckUpdateAsync(string id, string itemId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
     /// <summary>VRChat の blueprint ID（<c>avtr_…</c>）。空なら外す。</summary>
@@ -66,7 +66,7 @@ public interface IModificationService
     // ---- 構成物 ----
 
     /// <summary>
-    /// 使ったものを足す。**末尾に付く**（並びが導入の順）。
+    /// 使用アイテムを足す。**末尾に付く**（並びが導入の順）。
     /// 同じ商品を2回足せる——別のバージョンを重ねることがある。
     /// </summary>
     Task<bool> AddMemberAsync(
@@ -75,7 +75,7 @@ public interface IModificationService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// 使ったものをいくつか、1回の保存で足す（並べた順に末尾へ）。1行ずつ足すと、途中で保存に失敗したとき一部だけ残り、
+    /// 使用アイテムをいくつか、1回の保存で足す（並べた順に末尾へ）。1行ずつ足すと、途中で保存に失敗したとき一部だけ残り、
     /// やり直すと先の分が2重になった。全部入るか、どれも入らないか
     /// </summary>
     Task<bool> AddMembersAsync(
@@ -213,7 +213,7 @@ public sealed class ModificationService : IModificationService
 
     /// <summary>
     /// 改変を複製する（ユーザ決定）。
-    /// 写す：アバター・使ったもの（順・ファイル・unitypackage・種類）・メモ・Unityプロジェクトとの紐付け。
+    /// 写す：アバター・使用アイテム（順・ファイル・unitypackage・種類）・メモ・Unityプロジェクトとの紐付け。
     /// 写さない：外した行（元の改変での判断なので、持ち越すと意味が薄れる）・blueprint ID
     /// （写すと2つの改変から同じアップロードへ着替えることになる）・写真（組み合わせた結果の姿なので、新しい改変には合わない）。
     /// <paramref name="avatarItemId"/> で別のアバターの改変にできる（ユーザ判断「複製範囲は、普通の複製と同じ」）。
@@ -261,7 +261,7 @@ public sealed class ModificationService : IModificationService
             Memo = source.Memo,
             Members = moved ? MembersForOtherAvatar(members, source.AvatarItemId) : members,
 
-            // 写した使ったものを記録した時の姿なので、一緒に写す（写さないと、複製の側では同じ行の当時の版が分からなくなる）。
+            // 写した使用アイテムを記録した時の姿なので、一緒に写す（写さないと、複製の側では同じ行の当時の版が分からなくなる）。
             // 控えはプロジェクトの姿でアバターに依らないので、紐付けと一緒に別のアバターへも写す
             VpmSnapshots = source.VpmSnapshots,
         };
@@ -273,7 +273,7 @@ public sealed class ModificationService : IModificationService
     /// <summary>
     /// 今ある改変のアバターを変える（ユーザ判断「右側ビューのアバターの箇所に変更ボタン」「写真はそのままで良い」）。
     /// ・ID（<c>mod-…</c>）と写真の置き場（<c>images/_mods/&lt;id&gt;</c>）は変えない。ID を作り直すと写真のフォルダ・保存した検索・外のソフトの値が全部迷子になる。
-    /// ・使ったものは、別のアバターへの複製と同じく元のアバターに結び付いた2つを外す（<see cref="MembersForOtherAvatar"/>）。
+    /// ・使用アイテムは、別のアバターへの複製と同じく元のアバターに結び付いた2つを外す（<see cref="MembersForOtherAvatar"/>）。
     ///   外した行は残す（複製と違い、同じ改変の中での判断なので持ち越してよい）。
     /// ・blueprint ID は、外すかを窓で聞いた答え（<paramref name="clearBlueprint"/>）に従う。前のアバターでアップロードした物なので、
     ///   残すと「VRChatで着替える」は前のアバターへ着替える（ユーザ判断「blueprint IDは聞き」）。
@@ -329,7 +329,7 @@ public sealed class ModificationService : IModificationService
     }
 
     /// <summary>
-    /// 別のアバターへ複製するとき・改変のアバターを変えるとき（<see cref="ChangeAvatarAsync"/>）の使ったもの。元のアバターに結び付いた2つを外す。
+    /// 別のアバターへ複製するとき・改変のアバターを変えるとき（<see cref="ChangeAvatarAsync"/>）の使用アイテム。元のアバターに結び付いた2つを外す。
     /// ・元のアバターの商品そのものの行：元の体を入れた記録で、複製先の改変では別の体を入れたことになる（改変に足す候補でもアバター自身は出さない）。
     /// ・行の「確認した」（<see cref="ModificationMember.UpdateCheckedAt"/>）：更新の促しは改変のアバターに当たる物だけ出すので、
     ///   元のアバターで押した日時を持ち越すと、元には当たらず複製先に当たる更新を、見ないまま黙らせてしまう。
@@ -858,7 +858,7 @@ public sealed class ModificationService : IModificationService
             cancellationToken);
 
     /// <summary>
-    /// 使ったものを記録する書き込み（足す・送る時の記録・選び直す）。使ったものが変わったら、紐付けたプロジェクトの VPM をその改変に控える
+    /// 使用アイテムを記録する書き込み（足す・送る時の記録・選び直す）。使用アイテムが変わったら、紐付けたプロジェクトの VPM をその改変に控える
     /// （ユーザ判断。<c>docs/spec/unity-vpm.md</c>「改変に控える」）。
     ///
     /// VPM は**錠の外で先に読む**：外れたドライブのプロジェクトを読む間、同じ改変のほかの書き込みを待たせないため。

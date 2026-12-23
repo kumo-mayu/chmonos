@@ -226,15 +226,15 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
     /// 「BOOTHから取り直す」だと**ファイルをダウンロードするように読めた**（ユーザ指摘）。
     /// 取り直すのは商品ページに載っている情報だけなので、そう名乗る
     /// </summary>
-    public string RefreshButtonText => IsRefreshing ? "取り直しています…" : "商品情報を取り直す";
+    public string RefreshButtonText => IsRefreshing ? "更新しています…" : "商品情報を更新";
 
     public string OpenBoothTip => Item.IsLocalOnly
         ? "BOOTHに無い商品なので開けません。"
         : "BOOTHの商品ページをブラウザで開きます。アプリの外へ出ます。";
 
     public string RefreshButtonTip => Item.IsLocalOnly
-        ? "BOOTHに無い商品なので取り直せません。"
-        : "BOOTHの情報だけを取り直します。メモやタグは残ります。";
+        ? "BOOTHに無い商品なので更新できません。"
+        : "BOOTHの情報だけを更新します。メモやタグは残ります。";
 
     public string RefreshStatus
     {
@@ -295,7 +295,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             {
                 if (updated is not null)
                 {
-                    ReplaceSelf(updated, $"「{updated.DisplayName}」の商品情報を取り直しました。");
+                    ReplaceSelf(updated, $"「{updated.DisplayName}」の商品情報を更新しました。");
                 }
             });
         }
@@ -307,7 +307,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             // 落ちた事実はログにも残す——画面の1行は消えるが、後から追えるようにしておく
             Core.Diagnostics.AppLog.Error("商品情報の取り直し", exception);
             // 例外の文はそのまま出さない（英語や内部のパスが混ざる）。見当と次の一手だけ
-            RunOnUiThread(() => RefreshStatus = $"取り直せませんでした。{Core.Services.FailureText.Cause(exception)}");
+            RunOnUiThread(() => RefreshStatus = $"更新できませんでした。{Core.Services.FailureText.Cause(exception)}");
         }
         finally
         {
@@ -871,7 +871,7 @@ public sealed partial class ItemViewModel : ViewModelBase, IInAppLinkNavigator, 
             var choice = Views.ChoiceDialog.Ask(
                 "商品を残しますか",
                 "これが最後のファイルです。この商品をどうしますか？",
-                "「非表示にして残す（おすすめ）」\n検索に表示しなくなります。「隠したもの」から戻せます。\n\n"
+                "「非表示にして残す（おすすめ）」\n検索に表示しなくなります。「非表示・除外」から戻せます。\n\n"
                 + "「残す」\n商品の情報をそのまま残します。\n\n"
                 + "「完全に削除」\nメモやユーザータグも削除します。元に戻せません。次の取り込みで、また登録されることがあります。",
                 "非表示にして残す（おすすめ）",

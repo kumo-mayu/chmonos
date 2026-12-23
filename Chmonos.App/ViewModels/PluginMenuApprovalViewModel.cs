@@ -149,7 +149,7 @@ public sealed class PluginMenuApprovalViewModel
         "roots" => "入る先",
         "modificationId" => "改変ID",
         "avatar" => "アバター",
-        "members" => "使ったもの",
+        "members" => "使用アイテム",
         "unityProject" => "Unityプロジェクト",
         "avatarId" => "アバターID",
         "baseName" => "共通素体",

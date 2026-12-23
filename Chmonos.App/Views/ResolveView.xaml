@@ -125,7 +125,7 @@
                         <Button Style="{StaticResource BorderlessButton}" Content="{Binding Main.BackButtonText}" Command="{Binding Main.GoBackCommand}" />
                         <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" />
                     </StackPanel>
-                    <TextBlock Text="未確定" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
+                    <TextBlock Text="商品が未特定" Style="{StaticResource ScreenHeaderTitle}" DockPanel.Dock="Left" />
                     <Border Width="1" Height="20" Background="{DynamicResource Border}" Margin="12,0" DockPanel.Dock="Left" />
                     <TextBlock Text="{Binding RemainingText}" ToolTip="{Binding RemainingToolTip}" Style="{StaticResource Mono}" VerticalAlignment="Center" DockPanel.Dock="Left" />
                     <!-- 元のzipが登録済みなので出していない中身。黙って減らさない（ユーザ判断） -->
@@ -146,7 +146,7 @@
                            AutomationProperties.AutomationId="ResolveListNotice" />
                 <!-- 除外の解除（ユーザ判断）。前は外した直後の物だけを戻せた。除外が1件でもあれば出し、設定と同じ一覧を窓で開く -->
                 <Button Content="除外の解除…" Style="{StaticResource SmallButton}" Margin="0,0,12,0" VerticalAlignment="Center"
-                        Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未確定に戻します。"
+                        Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未特定に戻します。"
                         Visibility="{Binding HasExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 <!-- 確定分はここで溜めて、まとめて編集へ渡す（ID確定と入力を分ける設計）。画面を離れても残る -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
@@ -180,7 +180,7 @@
 
         <!--
             読み込んでいる間（読み込み中と「1つも無い」を言い分ける）。一覧は読み終えるまで0件なので、
-            前は読み込みの間も下の「未確定のファイルはありません」が出ていた。フォルダビューを開いた直後に未確定の zip を選ぶと、
+            前は読み込みの間も下の「商品が未特定のファイルはありません」が出ていた。フォルダビューを開いた直後に未確定の zip を選ぶと、
             フォルダの読み込みと重なって読み終わるのが遅れ、選んだファイルが無いように見えた
         -->
         <TextBlock Text="読み込んでいます…" Style="{StaticResource Caption}" VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -203,14 +203,14 @@
                     </Style.Triggers>
                 </Style>
             </StackPanel.Style>
-            <TextBlock Text="未確定のファイルはありません" Style="{StaticResource EmptyTitle}" />
+            <TextBlock Text="商品が未特定のファイルはありません" Style="{StaticResource EmptyTitle}" />
             <TextBlock Text="取り込みで情報を読み取れなかったファイルがここに並びます。"
                        Style="{StaticResource EmptyNote}" Margin="0,6,0,0" />
             <!-- 次の一手（ユーザ判断：空になったときに何をすればよいかが弱かった） -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
                 <!-- 外して空になった後にも除外を解除できるように（組み込んだ画面で1件だけを外すと、ここしか見えない） -->
                 <Button Content="除外の解除…" Style="{StaticResource SmallButton}" Margin="0,0,8,0" VerticalAlignment="Center"
-                        Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未確定に戻します。"
+                        Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未特定に戻します。"
                         Visibility="{Binding HasExcluded, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
                 <Button Content="登録したものを編集する" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0"
                         Command="{Binding SendSettledToEditCommand}"
@@ -246,7 +246,7 @@
                                    ResetCommand="{Binding ListPane.ResetCommand}"
                                    Visibility="{Binding ListPane.CanResize, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}" />
             <!-- 左の一覧を畳む・広げるつまみ（検索の絞り込みと同じ）。組み込んだとき（一覧を出さない）は出ない -->
-            <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="未確定" AutomationKey="ResolveToggleList" />
+            <controls:PaneCollapseToggle Grid.Column="0" Pane="{Binding ListPane}" Label="未特定" AutomationKey="ResolveToggleList" />
 
             <!-- 左：未確定の一覧（フォルダごとにまとめる）。畳んだかは中の DockPanel で隠す（外の Border は組み込んだときに隠す） -->
             <Border Grid.Column="0" Background="{DynamicResource Surface}"
@@ -259,7 +259,7 @@
                         <!-- 一覧を探す（ユーザ指示）。「全て選択」は見えている行だけに効く -->
                         <Grid Margin="0,0,0,8">
                             <TextBox x:Name="FilterBox" controls:ScreenSearchBox.IsTarget="True" AutomationProperties.AutomationId="ResolveFilter" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" Padding="9,5,26,5"
-                                     BorderBrush="{DynamicResource BorderStrong}" AutomationProperties.Name="未確定を探す" />
+                                     BorderBrush="{DynamicResource BorderStrong}" AutomationProperties.Name="未特定を探す" />
                             <TextBlock Text="ファイル名・フォルダ・zipの名前で探す" Margin="12,0,0,0" VerticalAlignment="Center"
                                        IsHitTestVisible="False">
                                 <TextBlock.Style>
@@ -315,7 +315,7 @@
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                              VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                             AutomationProperties.Name="未確定のファイル">
+                             AutomationProperties.Name="未特定のファイル">
                         <!-- 行は、読み上げ・自動操作にファイル名で出す（付けないと、行の型の名前が読まれる）。見た目は既定の行のまま -->
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -340,14 +340,14 @@
                                                     RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 <MenuItem Header="管理対象から除外する"
                                           AutomationProperties.AutomationId="ResolveRowMenu.Exclude"
-                                          ToolTip="未確定の一覧から外します。この画面の「除外の解除…」からも戻せます。"
+                                          ToolTip="未特定の一覧から外します。この画面の「除外の解除…」からも戻せます。"
                                           ToolTipService.ShowOnDisabled="True"
                                           Command="{Binding PlacementTarget.DataContext.ExcludeRowCommand,
                                                     RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 <!-- 登録を待っている行だけ、列から外せる（走っている登録は止めない。ユーザ判断「2-A」） -->
                                 <MenuItem Header="登録をやめる"
                                           AutomationProperties.AutomationId="ResolveRowMenu.CancelQueued"
-                                          ToolTip="登録の順番待ちから外します。ファイルは未確定に残ります。"
+                                          ToolTip="登録の順番待ちから外します。ファイルは未特定に残ります。"
                                           Command="{Binding PlacementTarget.DataContext.CancelQueuedCommand,
                                                     RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                           Visibility="{Binding PlacementTarget.DataContext.IsTargetWaiting,
@@ -740,7 +740,7 @@
                         <Button DockPanel.Dock="Right" Content="登録をやめる" Style="{StaticResource SmallButton}" Margin="10,0,0,0"
                                 VerticalAlignment="Top"
                                 AutomationProperties.AutomationId="ResolveCancelQueued"
-                                ToolTip="登録の順番待ちから外します。ファイルは未確定に残ります。"
+                                ToolTip="登録の順番待ちから外します。ファイルは未特定に残ります。"
                                 Command="{Binding CancelQueuedCommand}" />
                         <TextBlock Text="{Binding QueueWaitingText}" Style="{StaticResource Caption}" TextWrapping="Wrap"
                                    VerticalAlignment="Center"
@@ -755,7 +755,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12"
                                 Visibility="{Binding ShowsInlineExclusions, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                         <Button Content="除外の解除…" Style="{StaticResource SmallButton}"
-                                Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未確定に戻します。" />
+                                Command="{Binding OpenExclusionsCommand}" ToolTip="除外したファイルを選んで、未特定に戻します。" />
                     </StackPanel>
                     <TextBlock Text="{Binding HiddenByRegisteredZipText}" Style="{StaticResource Caption}" Margin="0,0,0,12"
                                ToolTip="元のzipを消すと、中身として一覧に戻ります。"
@@ -933,7 +933,7 @@
                                          AutomationProperties.AutomationId="ResolveItemId" AutomationProperties.Name="商品IDかURL"
                                          Height="32" VerticalContentAlignment="Center" Padding="8,0" Margin="0,0,7,0">
                                     <!--
-                                        Enter で「情報を確認」まで進む。登録は Enter では走らせない（取り返しがつかない）。
+                                        Enter で「商品を表示」まで進む。登録は Enter では走らせない（取り返しがつかない）。
                                         登録のキーは編集画面の「保存して次へ」と同じ割り当て（既定 Ctrl+Enter。MainViewModel.RunShortcut → AssignByShortcut）
                                     -->
                                     <TextBox.InputBindings>
@@ -941,7 +941,7 @@
                                     </TextBox.InputBindings>
                                 </TextBox>
                                 <!-- 「このIDで確認」は「このIDで確定」と近すぎた（ユーザ）。確かめるのは商品の情報 -->
-                                <Button Grid.Column="1" Content="情報を確認" Command="{Binding PreviewCommand}"
+                                <Button Grid.Column="1" Content="商品を表示" Command="{Binding PreviewCommand}"
                                         AutomationProperties.AutomationId="ResolvePreview" />
                             </Grid>
 
@@ -1124,7 +1124,7 @@
                                                             Command="{Binding OpenBoothCommand}" />
                                                     <!--
                                                         商品名が分かっている候補は、行から1回で登録の列へ積む（ユーザ判断 F。前の「これで確認」→「このIDで登録」の2回と問い合わせを省く）。
-                                                        IDしか分からない候補は、何の商品か見ずに結ばないよう「情報を確認」で下見してから下の「このIDで登録」
+                                                        IDしか分からない候補は、何の商品か見ずに結ばないよう「商品を表示」で下見してから下の「このIDで登録」
                                                     -->
                                                     <Button Content="{Binding DataContext.CandidateRegisterText, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             Style="{StaticResource SmallButton}"
@@ -1135,9 +1135,9 @@
                                                             Command="{Binding DataContext.RegisterCandidateCommand,
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
-                                                    <Button Content="情報を確認" Style="{StaticResource SmallButton}"
+                                                    <Button Content="商品を表示" Style="{StaticResource SmallButton}"
                                                             AutomationProperties.AutomationId="ResolveCandidateUse"
-                                                            AutomationProperties.Name="{Binding Title, StringFormat={}{0}の情報を確認}"
+                                                            AutomationProperties.Name="{Binding Title, StringFormat={}{0}の商品を表示}"
                                                             Visibility="{Binding CanRegisterDirectly, Converter={x:Static vm:InverseBoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding DataContext.UseCandidateCommand,
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"

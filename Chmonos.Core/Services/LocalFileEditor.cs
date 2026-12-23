@@ -215,14 +215,14 @@ internal sealed class LocalFileEditor(DataStore store)
     /// <summary>
     /// 既にどこかのitemが持っているファイルを、未確定の一覧から取り除く。
     ///
-    /// 確定は「itemを保存」→「未確定から削除」の2段階で、その間に落ちると
+    /// 確定は「itemを保存」→「未特定から削除」の2段階で、その間に落ちると
     /// 両方に存在する状態が残る。順序を逆にはできない（先に消してitemの保存に
     /// 失敗すると、ファイルの記録ごと失う方が明らかに悪い）。
     /// 重複は害が小さく後から均せるので、開くたびにここで均す。
     /// </summary>
     public async Task<int> ReconcileUnresolvedAsync(CancellationToken cancellationToken = default)
     {
-        // 「未確定」を開くたびに画面のスレッドから呼ばれる。記録は裏で読む（8万件で、開くたびに 150〜290ms 止まっていた）
+        // 「未特定」を開くたびに画面のスレッドから呼ばれる。記録は裏で読む（8万件で、開くたびに 150〜290ms 止まっていた）
         var unresolved = await store.Unresolved.LoadAsync(cancellationToken);
         if (unresolved.Count == 0)
         {
@@ -367,7 +367,7 @@ internal sealed class LocalFileEditor(DataStore store)
     }
 
     /// <summary>
-    /// 改変の使ったもののうち、外したフォルダの包みを指す行を zip の中の包みへ付け替える（ユーザ判断・open 144・150）。
+    /// 改変の使用アイテムのうち、外したフォルダの包みを指す行を zip の中の包みへ付け替える（ユーザ判断・open 144・150）。
     /// 全件を読んでから1件ずつ、**改変の錠の中で読み直した今の値に当てる**（読んでから書くまでに、改変の画面が名前やメモを書き、
     /// Unity から構成物が届く。読んだ写しで書くとそれが消える。<see cref="ItemIdChanger"/> と同じ作法）。
     /// 付け替える行が無い改変は書かない。

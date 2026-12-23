@@ -46,7 +46,7 @@ public sealed class ItemListColumns : ViewModelBase
     /// <param name="screen">画面の名前（幅を覚える鍵の頭）。</param>
     /// <param name="hasSelect">
     /// 選ぶチェックの列を出すか（まとめて操作できる画面だけ）。**出すのは検索とフォルダビュー**で、
-    /// ショップ画面と改変の使ったものには無い（実装に合わせた注釈）。
+    /// ショップ画面と改変の使用アイテムには無い（実装に合わせた注釈）。
     /// </param>
     /// <param name="shopHeader">ショップの列の見出し（フォルダビューはフォルダの場所も出すので名前を変える）。</param>
     public ItemListColumns(PaneWidths widths, string screen, bool hasSelect, string shopHeader)
@@ -105,7 +105,7 @@ public sealed class ItemListColumns : ViewModelBase
         }
     }
 
-    // 改変の「使ったもの」のリスト（ModificationView.xaml）は自分の列を XAML に持ち、この名前の付いた幅に結ぶ。
+    // 改変の「使用アイテム」のリスト（ModificationView.xaml）は自分の列を XAML に持ち、この名前の付いた幅に結ぶ。
     // 検索・ショップ・フォルダの列は WidthOf で列ごとに結ぶ（列を選べるので、名前の付いた値では足りない）
     public double FavWidth
     {

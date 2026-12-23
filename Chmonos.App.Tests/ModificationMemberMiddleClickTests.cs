@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の画面の使ったものの名前・絵を中クリックすると BOOTH を開く（open.md 136・ユーザ判断 2026-11-19）。
+/// 改変の画面の使用アイテムの名前・絵を中クリックすると BOOTH を開く（open.md 136・ユーザ判断 2026-11-19）。
 /// 開く先が無い物（BOOTH に無い商品）には付けない＝命令が押せない扱いになる。
 /// </summary>
 public sealed class ModificationMemberMiddleClickTests

@@ -698,7 +698,7 @@ class Chmonos:
         return self.get(_path("/v1/shops/{key}", key))
 
     def list_modifications(self, include_detached=False):
-        """改変の一覧（リスト）。include_detached で外した使ったものも入れる。道：GET /v1/modifications"""
+        """改変の一覧（リスト）。include_detached で外した使用アイテムも入れる。道：GET /v1/modifications"""
         return self.get(_with_query("/v1/modifications", include="detached" if include_detached else None))
 
     def get_modification(self, modification_id, include_detached=False):
@@ -712,12 +712,12 @@ class Chmonos:
         return self.post("/v1/modifications", {"avatarId": avatar_id, "name": name})
 
     def add_modification_item(self, modification_id, item_id, variation_id=None, file_hash=None, package=None):
-        """改変の使ったものに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members"""
+        """改変の使用アイテムに商品を足す（どのファイルを使ったかは分かる時だけ書く。organize）。道：POST /v1/modifications/{id}/members"""
         body = {"itemId": item_id, "variationId": variation_id, "fileHash": file_hash, "package": package}
         return self.post(_path("/v1/modifications/{id}/members", modification_id), body)
 
     def send_modification_to_unity(self, modification_id, project=None, choices=None, allow_vpm_overlap=False, wait=False, timeout=None):
-        """改変の使ったものを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
+        """改変の使用アイテムを順に Unity へ送る（unity）。choices は選ぶ必要がある行の [{"index", "zipHash", "entry"}]（GET …/send-plan で分かる）。
 
         wait=True なら終わるまで待つ（send_to_unity と同じ）。道：POST /v1/modifications/{id}/send-to-unity
         """

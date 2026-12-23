@@ -152,7 +152,7 @@ public sealed partial class ItemViewModel
 
     public bool HasUnavailableImages => UnavailableImageCount > 0;
 
-    public string UnavailableImageText => $"{UnavailableImageCount} 枚は取得できませんでした。商品情報を取り直すと、もう一度試します。";
+    public string UnavailableImageText => $"{UnavailableImageCount} 枚は取得できませんでした。商品情報を更新すると、もう一度試します。";
 
     /// <summary>
     /// この商品の画像を行列の先頭で取る。

@@ -5,12 +5,12 @@ namespace Chmonos.App.ViewModels;
 /// <summary>
 /// 改変の画面の左の一覧の1行（仮想化の単位）。
 ///
-/// 見出し（プロジェクト・アバター）→ 改変 → 使ったもの、の3段の入れ子を ItemsControl に入れていた頃は、
+/// 見出し（プロジェクト・アバター）→ 改変 → 使用アイテム、の3段の入れ子を ItemsControl に入れていた頃は、
 /// 見えていない行まで全部作っていた（改変300件で、改変の見方へ切り替えると約8秒固まった）。
 /// 3段を1本に並べて仮想化し、入れ子の字下げ・縦線・行の間は、行ごとに持つ余白と線で描き分ける。
 ///
 /// 数字は入れ子の見た目（ModificationHubView.xaml の HubProjectGroup・HubModificationRow）と同じ：
-/// 見出しの中身は左 13 の縦線の右 8、改変の中身は左 9 の縦線の右 26。見出しの下の間 8、改変の上 4・下 2、使ったものの前後 4。
+/// 見出しの中身は左 13 の縦線の右 8、改変の中身は左 9 の縦線の右 26。見出しの下の間 8、改変の上 4・下 2、使用アイテムの前後 4。
 /// </summary>
 public abstract class HubLine : ViewModelBase
 {
@@ -52,13 +52,13 @@ public sealed class HubAvatarLine(HubAvatarGroup group) : HubLine
     public HubAvatarGroup Group { get; } = group;
 }
 
-/// <summary>改変1件の見出しの行（使ったものは続く行）。</summary>
+/// <summary>改変1件の見出しの行（使用アイテムは続く行）。</summary>
 public sealed class HubModLine(HubModificationRow row) : HubLine
 {
     public HubModificationRow Row { get; } = row;
 }
 
-/// <summary>使ったもの1件。改変の縦線の内側に置く。</summary>
+/// <summary>使用アイテム1件。改変の縦線の内側に置く。</summary>
 public sealed class HubMemberLine(HubMemberRow row) : HubLine
 {
     private Thickness _railMargin;
@@ -81,7 +81,7 @@ public sealed class HubEndLine
 
 /// <summary>
 /// 左の一覧の入れ子（<see cref="ModificationHubViewModel.Groups"/>）から、平らな行を組む。
-/// 行は元の行（見出し・改変・使ったもの）ごとに1つ作って使い回す——開く・畳むのたびに作り直すと、
+/// 行は元の行（見出し・改変・使用アイテム）ごとに1つ作って使い回す——開く・畳むのたびに作り直すと、
 /// 見えている行の部品が作り直される
 /// </summary>
 internal sealed class HubLineBuilder
@@ -163,7 +163,7 @@ internal sealed class HubLineBuilder
             var last = i == mod.Members.Count - 1;
             var memberLine = (HubMemberLine)Line(member, () => new HubMemberLine(member) { InGroup = inGroup });
 
-            // 改変の最後の使ったものの下に、中身の器の下の間と改変の下の間が続く（どちらも改変の縦線の外）
+            // 改変の最後の使用アイテムの下に、中身の器の下の間と改変の下の間が続く（どちらも改変の縦線の外）
             memberLine.RailMargin = new Thickness(ModRailLeft, 0, 0, last ? MembersBottom + ModBottom : 0);
             memberLine.OuterMargin = GroupOuter(inGroup, closesGroup: lastInGroup && last);
             target.Add(memberLine);

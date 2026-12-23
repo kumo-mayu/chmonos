@@ -588,7 +588,7 @@
                                                     <Button Content="外す" Style="{StaticResource DangerButton}"
                                                             AutomationProperties.AutomationId="ItemFileDetach"
                                                             AutomationProperties.Name="{Binding FileName, StringFormat={}{0}をこの商品から外す}"
-                                                            ToolTip="未確定に戻します。ファイルは削除せず、あとで元に戻せます。"
+                                                            ToolTip="未特定に戻します。ファイルは削除せず、あとで元に戻せます。"
                                                             Visibility="{Binding CanDetach, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}"
                                                             Command="{Binding DataContext.DetachFileCommand,
                                                                       RelativeSource={RelativeSource AncestorType=UserControl}}"

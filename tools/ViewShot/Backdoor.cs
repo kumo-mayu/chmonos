@@ -84,7 +84,7 @@ internal static class Backdoor
             nameof(MainViewModel.CanStopUnpack));
     }
 
-    /// <summary>改変の詳細の上の帯の知らせの文（写真を貼った・使ったものを足した、の後に出る文）。</summary>
+    /// <summary>改変の詳細の上の帯の知らせの文（写真を貼った・使用アイテムを足した、の後に出る文）。</summary>
     public static void ShowModificationStatus(ModificationViewModel modification, string text)
         => modification.StatusNotice.Show(text);
 

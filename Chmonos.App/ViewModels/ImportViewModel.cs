@@ -573,7 +573,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     private RelayCommand? _showSettings;
 
     /// <summary>
-    /// 取り込みの結果から次の画面へ。以前は「未確定で確かめてください」と文で言うだけで、
+    /// 取り込みの結果から次の画面へ。以前は「未特定で確かめてください」と文で言うだけで、
     /// そこへ飛ぶ道が無く、ナビから探し直していた
     /// </summary>
     public RelayCommand OpenResolveCommand { get; }
@@ -589,7 +589,7 @@ public sealed partial class ImportViewModel : ViewModelBase
     public bool HasAddedResult => !IsRunning && Summary is { ItemsAdded: > 0 };
 
     /// <summary>
-    /// 壊れた zip を持つ商品を検索で見る（ユーザ判断）。未確定の側の「未確定を開く」と同じ作法で、
+    /// 壊れた zip を持つ商品を検索で見る（ユーザ判断）。未確定の側の「未特定を開く」と同じ作法で、
     /// 結果の文が言う物を並べた画面へ飛ぶ。前は商品の名前を1つ言うだけで、残りは商品ページを開かないと分からなかった
     /// </summary>
     public RelayCommand ShowBrokenZipCommand { get; }
@@ -1565,7 +1565,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         "「中断する」\n取り込めた商品はそのまま残ります。\n\n"
         + $"「中断して、この取り込みで新しく登録した {created} 件を削除する」\n"
         + "この取り込みで新しく登録した商品を、説明と画像も含めて削除します。元に戻せません。\n"
-        + "名前やメモを入れた商品は残します。ファイルは削除せず、未確定に戻します。",
+        + "名前やメモを入れた商品は残します。ファイルは削除せず、未特定に戻します。",
         "中断する",
         $"中断して、この取り込みで新しく登録した {created} 件を削除する");
 
@@ -1606,10 +1606,10 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 消した数と、そのファイルを未確定に戻した数を1文で（ユーザ判断）。どこへ行ったかを言わないと、
-    /// 窓で「未確定に戻します」と読んだ人が探せない。0件（実体が無い・ほかの商品が持つ）なら言わない
+    /// 窓で「未特定に戻します」と読んだ人が探せない。0件（実体が無い・ほかの商品が持つ）なら言わない
     /// </summary>
     private static string DeletedSentence(Core.Services.ImportedItemsRemoved removed) => removed.ReturnedFiles > 0
-        ? $"この取り込みで登録した {removed.Deleted} 件を削除し、ファイル {removed.ReturnedFiles} 件を未確定に戻しました。"
+        ? $"この取り込みで登録した {removed.Deleted} 件を削除し、ファイル {removed.ReturnedFiles} 件を未特定に戻しました。"
         : $"この取り込みで登録した {removed.Deleted} 件を削除しました。";
 
     private void OnUnpackedRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
@@ -2091,7 +2091,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         ? string.Join(
             string.Empty,
             summary.NotFound > 0
-                ? $"BOOTHで見つからなかったものが {summary.NotFound} 件あります。下の「未確定を開く」から確認してください。"
+                ? $"BOOTHで見つからなかったものが {summary.NotFound} 件あります。下の「未特定を開く」から確認してください。"
                 : string.Empty,
             summary.Stopped switch
             {
@@ -2162,12 +2162,12 @@ public sealed partial class ImportViewModel : ViewModelBase
 
     /// <summary>
     /// 未確定にある、壊れていて開けない zip の1文。どれかは未確定の行の札「壊れたzip」で分かるので、そこへ案内する
-    /// （同じ結果の欄の「未確定を開く」は、未確定が1件でもあれば出ている）。
+    /// （同じ結果の欄の「未特定を開く」は、未確定が1件でもあれば出ている）。
     /// 商品に結び付いた分は未確定に無く、案内する先が違うので行を分ける（<see cref="BrokenArchiveOnItemsText"/>）。
     /// 2行が並んでも合計と読まれないよう、どこにあるかを文の頭で言う
     /// </summary>
     internal static string BrokenArchiveText(int files) => files > 0
-        ? $"未確定に、壊れていて開けないzipが {files} 件あります。下の「未確定を開く」で確認して、ダウンロードし直してください。"
+        ? $"未特定に、壊れていて開けないzipが {files} 件あります。下の「未特定を開く」で確認して、ダウンロードし直してください。"
         : string.Empty;
 
     /// <summary>

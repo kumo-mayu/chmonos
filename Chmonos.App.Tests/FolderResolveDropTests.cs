@@ -34,7 +34,7 @@ public class FolderResolveDropTests
             .First(found => found.Unresolved.Count == 1);
         folders.OpenUnresolvedCommand.Execute(detail);
         var resolve = Assert.IsType<ResolveViewModel>(folders.Detail);
-        await UiThread.Until(() => resolve.IsLoaded, "右の未確定の読み込みが済む");
+        await UiThread.Until(() => resolve.IsLoaded, "右の未特定の読み込みが済む");
         await app.SettleAsync();
         return (main, resolve);
     }

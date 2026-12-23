@@ -211,7 +211,7 @@ public sealed partial class ItemViewModel
                 IsBrokenArchive = file.ArchiveBroken,
                 CanReattach = file.Detached && owner is null,
                 ReattachTip = owner is null
-                    ? "このファイルをこの商品に戻します。未確定からは消えます。"
+                    ? "このファイルをこの商品に戻します。未特定からは消えます。"
                     : $"「{owner.DisplayName}」に紐付けてあるので戻せません。「追加…」から両方に付けられます。",
                 UnityPackageRows = [],
             });

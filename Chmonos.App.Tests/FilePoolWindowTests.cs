@@ -809,7 +809,7 @@ public class FilePoolWindowTests
         await pool.DetachAsync(skirt);
         Assert.Empty(app.Notices);
         Assert.Equal(
-            "「SampleShop_Skirt.zip」を「作り物のセット」から外しました。どの商品にも付いていないので、手元にあれば未確定に表示されます。",
+            "「SampleShop_Skirt.zip」を「作り物のセット」から外しました。どの商品にも付いていないので、手元にあれば未特定に表示されます。",
             pool.ResultText);
 
         var zero = Shown(pool).Single(file => file.FileName == "SampleShop_Skirt.zip");

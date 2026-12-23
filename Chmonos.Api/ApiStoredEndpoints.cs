@@ -52,7 +52,7 @@ internal static partial class ApiEndpoints
 
         app.MapGet("/v1/unresolved/candidates", (ApiState state, string? hash) =>
             ApiHost.Json(UnresolvedCandidates.All(state.Snapshot, hash), json.IReadOnlyListCandidateSearchRef))
-            .Answers<IReadOnlyList<CandidateSearchRef>>("未確定の自動検索の控え（検索した対象ごとの候補。hash で未確定のファイル1つに絞る。推定なので決まった物ではない）");
+            .Answers<IReadOnlyList<CandidateSearchRef>>("未特定の自動検索の控え（検索した対象ごとの候補。hash で未特定のファイル1つに絞る。推定なので決まった物ではない）");
 
         app.MapGet("/v1/unity-scans", (ApiState state, string? project) =>
             ApiHost.Json(UnityScans.All(state.Snapshot, project), json.IReadOnlyListUnityScanRef))

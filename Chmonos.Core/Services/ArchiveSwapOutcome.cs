@@ -60,7 +60,7 @@ public sealed record ArchiveSwapOutcome(ArchiveSwapResult Result, string? Archiv
     public IReadOnlyList<ArchiveHolder> Holders { get; init; } = [];
 
     /// <summary>
-    /// 改変の使ったもののうち、外したフォルダの包みを指していた行を zip の中の包みへ付け替えた数と、決まらずに残した数
+    /// 改変の使用アイテムのうち、外したフォルダの包みを指していた行を zip の中の包みへ付け替えた数と、決まらずに残した数
     /// （<see cref="FolderMemberRelink"/>。登録し直したときだけ数える）。
     /// </summary>
     public FolderMemberRelink.Counts Members { get; init; }

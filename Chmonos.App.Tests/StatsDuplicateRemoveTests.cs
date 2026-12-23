@@ -8,7 +8,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 統計の「空けられる場所」の「ごみ箱へ移す…」（ユーザ判断 2026-11-20）：確かめの窓を出してから送る。既定はやめる。
+/// 統計の「重複ファイルの整理」の「ごみ箱へ移す…」（ユーザ判断 2026-11-20）：確かめの窓を出してから送る。既定はやめる。
 /// 試験は本物のごみ箱へ送らない（やめる・Core が断る道だけを通す）
 /// </summary>
 public sealed class StatsDuplicateRemoveTests

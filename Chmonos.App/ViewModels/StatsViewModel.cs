@@ -109,7 +109,7 @@ public sealed class DuplicateRowViewModel(
 }
 
 /// <summary>
-/// 空けられる場所の1行（置き場所1つ）。押すと、その場所をエクスプローラで選んで開く。
+/// 重複ファイルの整理の1行（置き場所1つ）。押すと、その場所をエクスプローラで選んで開く。
 /// 消す前に場所を見に行けるようにするため。ごみ箱へ送る操作は別（ここには持たない）
 /// </summary>
 public sealed class DuplicatePlaceViewModel
@@ -921,7 +921,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
 
     public string ShopCountText => $"{_snapshot?.ShopCount ?? 0:N0}";
 
-    // ---- 空けられる場所 ----
+    // ---- 重複ファイルの整理 ----
 
     /// <summary>
     /// 重複の一覧。空く量の大きい順。
@@ -1722,7 +1722,7 @@ public sealed class StatsViewModel : ViewModelBase, ILeavingScreen
         {
             Backlog.Add(new BacklogRowViewModel
             {
-                Label = "商品IDが未確定",
+                Label = "商品が未特定",
                 Count = _snapshot.Backlog.UnresolvedCount,
                 Severity = "Warn",
                 OpenCommand = new RelayCommand(_main.ShowResolve),

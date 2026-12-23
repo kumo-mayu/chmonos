@@ -70,7 +70,7 @@ public sealed record UnityQueueOutcome(
         => outcomes.Where(outcome => !outcome.Opened && outcome.Problem is not (UnityVpmGuard.SkippedMessage or UnityVpmGuard.DeclinedMessage)).ToList();
 
     /// <summary>
-    /// 何件の取り込み画面を出したかの1文。複数を順に送った後の知らせ（検索の複数選択・改変の「使ったものを順にUnityへ送る」）で共用する。
+    /// 何件の取り込み画面を出したかの1文。複数を順に送った後の知らせ（検索の複数選択・改変の「使用アイテムを順にUnityへ送る」）で共用する。
     /// </summary>
     public static string DescribeShown(IReadOnlyList<UnityQueueOutcome> outcomes)
     {

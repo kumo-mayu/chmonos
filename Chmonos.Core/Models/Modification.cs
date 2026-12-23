@@ -57,7 +57,7 @@ public sealed record ModificationMember
     public bool HasFile => FileHash is not null || Package is not null;
 
     /// <summary>
-    /// この改変で、使ったものの更新の促しに「確認した」を押した日時（改変ごと・ユーザ判断）。
+    /// この改変で、使用アイテムの更新の促しに「確認した」を押した日時（改変ごと・ユーザ判断）。
     /// 商品の控え（<see cref="ContentUpdate.FoundAt"/>）より後なら、その更新はこの改変では促さない。後でまた更新が来れば出る。
     /// 押していなければ書き出さない。
     /// </summary>
@@ -66,7 +66,7 @@ public sealed record ModificationMember
 }
 
 /// <summary>
-/// 使ったものの行に記録する「どのファイルか」だけの組（選び直しの命令が運ぶ。<c>docs/spec/modifications.md</c>）。
+/// 使用アイテムの行に記録する「どのファイルか」だけの組（選び直しの命令が運ぶ。<c>docs/spec/modifications.md</c>）。
 /// 行のほかの欄（足した日時・外した印・確認した日時）は持たない：選び直しはファイルの欄だけを替え、ほかは元の行のまま残す
 /// </summary>
 public sealed record ModificationMemberFile(string? FileHash, string? Package, long? VariationId);
@@ -100,13 +100,13 @@ public sealed record ModificationImage
 }
 
 /// <summary>
-/// 使ったものを記録した時の VPM の写し1つ（<see cref="ModificationRecord.VpmSnapshots"/>）。
+/// 使用アイテムを記録した時の VPM の写し1つ（<see cref="ModificationRecord.VpmSnapshots"/>）。
 /// </summary>
 public sealed record ModificationVpmSnapshot
 {
     /// <summary>
-    /// この中身を最初に控えた時（使ったものを記録した時）。同じ中身の記録が続いても足さないので、「この時から、次の写しまでの記録はこの姿」と読む。
-    /// 使ったものの行の <c>addedAt</c> とは結び付けない：選び直し・送る時の記録は行の <c>addedAt</c> を元のまま残す。
+    /// この中身を最初に控えた時（使用アイテムを記録した時）。同じ中身の記録が続いても足さないので、「この時から、次の写しまでの記録はこの姿」と読む。
+    /// 使用アイテムの行の <c>addedAt</c> とは結び付けない：選び直し・送る時の記録は行の <c>addedAt</c> を元のまま残す。
     /// </summary>
     public DateTimeOffset At { get; init; }
 
@@ -200,14 +200,14 @@ public sealed record ModificationRecord
     /// </summary>
     public IReadOnlyList<ModificationImage> Images { get; init; } = [];
 
-    /// <summary>使ったもの。**並びが導入の順。**外した行（<see cref="ModificationMember.Detached"/>）も並びの中に残す。</summary>
+    /// <summary>使用アイテム。**並びが導入の順。**外した行（<see cref="ModificationMember.Detached"/>）も並びの中に残す。</summary>
     public IReadOnlyList<ModificationMember> Members { get; init; } = [];
 
     /// <summary>
-    /// 使ったものを記録した時の、紐付けたプロジェクトの VPM（ユーザ判断「控えられるようにしておきましょう」）。古い順。
+    /// 使用アイテムを記録した時の、紐付けたプロジェクトの VPM（ユーザ判断「控えられるようにしておきましょう」）。古い順。
     /// 記録するたびにその場で読み、**最後の写しと同じ中身なら足さない**（同じ姿が記録の数だけ並ぶと読めない）。
     /// 改変に1つで上書きしないのは、版を入れ替えながら作った改変で前の版が消え、壊れた原因を探せなくなるから。
-    /// 行ごとに持たないのは、同じ十数行が使ったものの数だけ並ぶから。
+    /// 行ごとに持たないのは、同じ十数行が使用アイテムの数だけ並ぶから。
     /// **欠けていれば控えなし**（この欄を足す前の改変・プロジェクトを紐付けずに記録した改変）。省略できる欄を足しただけなので形式の版は上げない。
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

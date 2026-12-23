@@ -6,13 +6,13 @@ using Chmonos.Core.Models;
 namespace ViewShot;
 
 /// <summary>
-/// 改変の「使ったもの」を逆の順で見せた所と、手で足すときに使ったファイルを選ぶ窓。
+/// 改変の「使用アイテム」を逆の順で見せた所と、手で足すときに使ったファイルを選ぶ窓。
 /// </summary>
 internal static partial class Scenes
 {
     private static IEnumerable<Scene> ModificationMembers =>
     [
-        new Scene("modification-members-reversed", "改変の詳細：使ったものを逆の順で見せた所（見出しの右の切り替え・番号は入れた順のまま・説明の文）", async context =>
+        new Scene("modification-members-reversed", "改変の詳細：使用アイテムを逆の順で見せた所（見出しの右の切り替え・番号は入れた順のまま・説明の文）", async context =>
         {
             var selected = await SeedMemberOrderAsync(context);
             var main = await context.StartAsync();
@@ -25,7 +25,7 @@ internal static partial class Scenes
 
             await UntilModificationShownAsync(context, root);
             var detail = (ModificationViewModel)Look.View<ModificationView>(root)!.DataContext;
-            await SceneContext.UntilAsync(() => detail.Members.Count == 3, "使ったものが並ぶ");
+            await SceneContext.UntilAsync(() => detail.Members.Count == 3, "使用アイテムが並ぶ");
             detail.ShowReverseOrderCommand.Execute(null);
             await context.SettleAsync();
 
@@ -36,10 +36,10 @@ internal static partial class Scenes
             Height = 1500,
         },
 
-        new Scene("pick-member-files-dialog", "使ったものを名前で足す窓：zip の中に unitypackage が2つある商品（最初は何も選ばない）", context =>
+        new Scene("pick-member-files-dialog", "使用アイテムを名前で足す窓：zip の中に unitypackage が2つある商品（最初は何も選ばない）", context =>
         {
             var model = new MemberFilePickViewModel([TwoPackageItem("9900401", "作り物の衣装セット")]);
-            var window = new PickMemberFilesDialog(model, "使ったものを追加", "「作り物の衣装セット」をこの改変に追加します。");
+            var window = new PickMemberFilesDialog(model, "使用アイテムを追加", "「作り物の衣装セット」をこの改変に追加します。");
             return Task.FromResult(new Shot(SceneContext.Unwrap(window)));
         })
         {
@@ -330,7 +330,7 @@ internal static partial class Scenes
         await UntilModificationShownAsync(context, root);
         var detail = (ModificationViewModel)Look.View<ModificationView>(root)!.DataContext;
         var count = grouped ? 4 : 3;
-        await SceneContext.UntilAsync(() => detail.Members.Count == count, "使ったものが並ぶ");
+        await SceneContext.UntilAsync(() => detail.Members.Count == count, "使用アイテムが並ぶ");
         if (list)
         {
             detail.ShowListCommand.Execute(null);
@@ -362,7 +362,7 @@ internal static partial class Scenes
         return new Shot(root);
     }
 
-    /// <summary>使ったもの3件（入れた順：シェーダー → 衣装 → 髪）の改変。衣装だけ使ったファイルを記録してある。</summary>
+    /// <summary>使用アイテム3件（入れた順：シェーダー → 衣装 → 髪）の改変。衣装だけ使ったファイルを記録してある。</summary>
     private static async Task<string> SeedMemberOrderAsync(SceneContext context)
     {
         var avatar = await context.Fake.ItemAsync("9900201", "作り物のアバター「ミナト」", record => record with

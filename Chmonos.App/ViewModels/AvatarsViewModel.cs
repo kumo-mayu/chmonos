@@ -749,7 +749,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
         CreateModificationCommand = new RelayCommand(
             () => CreateModificationAsync().Forget(),
             () => !_creatingModification && Selected is not null);
-        // 改変の行（絵・名前）と使ったものの行は、どれも改変に入るだけ。ここには右のビューが無い（ユーザ判断）
+        // 改変の行（絵・名前）と使用アイテムの行は、どれも改変に入るだけ。ここには右のビューが無い（ユーザ判断）
         OpenModificationCommand = new RelayCommand(
             parameter =>
             {
@@ -892,7 +892,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
         if (Selected is { } row)
         {
-            // 改変の画面のアバターの項目と同じ行（絵・名前・Unityプロジェクト・畳んだ使ったもの）。絵の読み込みに商品が要る
+            // 改変の画面のアバターの項目と同じ行（絵・名前・Unityプロジェクト・畳んだ使用アイテム）。絵の読み込みに商品が要る
             // 同じ ID が2件あると ToDictionary が投げ、改変の一覧が黙って空になった。改変の画面（ModificationHubViewModel）と同じく先の1件を使う
             var items = _main.Search.SnapshotItems()
                 .GroupBy(item => item.Id, StringComparer.Ordinal)
@@ -2208,7 +2208,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
 
     private const string OwnedGroup = "所持しているアバター";
     private const string ExcludedGroup = "アバターとして扱わないもの";
-    private const string SeenGroup = "対応商品で名前が挙がったアバター";
+    private const string SeenGroup = "未所持のアバター";
 
     /// <summary>
     /// 畳んだ見出し。この画面は開くたびに作り直されるので、アプリを閉じるまでここに持つ。
@@ -2928,7 +2928,7 @@ public sealed partial class AvatarsViewModel : ViewModelBase, IPendingWrites, IL
     private async Task RecheckAsync()
     {
         // 問い合わせは1.5秒の間隔を空けて並ぶので数秒かかる。待つ間の2度押しで同じアバターを2回取りに行かせない
-        // （要確認の「商品情報を取り直す」と同じ・40b3863）
+        // （要確認の「商品情報を更新」と同じ・40b3863）
         if (Selected is null || _isRechecking)
         {
             return;

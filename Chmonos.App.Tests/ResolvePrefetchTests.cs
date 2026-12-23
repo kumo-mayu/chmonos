@@ -124,7 +124,7 @@ public class ResolvePrefetchTests
         await app.Store.Unresolved.SaveAsync([Unresolved(path)]);
         var (main, resolve) = await OpenResolveAsync(app);
         Assert.True(resolve.ShowsPrefetchSettingNote);
-        Assert.Equal("設定" + ResolveViewModel.PrefetchSettingNote, "設定の「未確定の候補を先に検索しておく」を入れると、自動検索を裏で先に済ませておけます。");
+        Assert.Equal("設定" + ResolveViewModel.PrefetchSettingNote, "設定の「未特定の候補を先に検索しておく」を入れると、自動検索を裏で先に済ませておけます。");
 
         await app.ChangeSettingsAsync(settings => settings with { PrefetchCandidateSearch = true });
         await UiThread.Until(() => !resolve.ShowsPrefetchSettingNote, "入れたら消える");

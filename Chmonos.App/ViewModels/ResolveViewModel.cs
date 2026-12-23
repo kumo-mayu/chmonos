@@ -74,7 +74,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     /// 候補の欄の「設定」のリンクの後ろに続ける文（ユーザのメモ：裏で先に自動検索しておく設定があることが画面から分からなかった）。
     /// 設定の項目の名前をそのまま出し、設定の画面で探せるようにする
     /// </summary>
-    public const string PrefetchSettingNote = "の「未確定の候補を先に検索しておく」を入れると、自動検索を裏で先に済ませておけます。";
+    public const string PrefetchSettingNote = "の「未特定の候補を先に検索しておく」を入れると、自動検索を裏で先に済ませておけます。";
 
     /// <summary>
     /// 先に検索しておく設定が切のときだけ、候補の欄に案内を出す。入にした人には言うことが無い（ボタンが「再検索」になって分かる）
@@ -545,7 +545,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     /// 見出しの件数は登録する回数（zipの中身・展開したフォルダは1件）で数える（ユーザ指示）。
     /// ナビの札も同じ数え方（<see cref="MainViewModel"/> の件数の読み直し）。ファイルの数は吹き出しに出す
     /// </summary>
-    public string RemainingText => $"未確定 {UnresolvedUnits.Count(Files.Select(row => row.UnitKey))} 件";
+    public string RemainingText => $"未特定 {UnresolvedUnits.Count(Files.Select(row => row.UnitKey))} 件";
 
     public string RemainingToolTip => $"ファイルは {Files.Count} 件です。zipやフォルダでまとまるファイルは1件と数えます。";
 
@@ -631,7 +631,7 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
     private bool _loadFailed;
 
     /// <summary>
-    /// 一覧を一度でも読み終えたか。読み終えるまでは一覧が0件なので、「未確定のファイルはありません」と
+    /// 一覧を一度でも読み終えたか。読み終えるまでは一覧が0件なので、「未特定のファイルはありません」と
     /// 区別するために要る（読み込み中・探して0件・1つも無いを言い分ける）。
     /// </summary>
     public bool IsLoaded
@@ -673,8 +673,8 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
         catch (Exception exception) when (exception is IOException or System.Text.Json.JsonException)
         {
             // 均せなくても一覧は出す。黙って空にする方がずっと悪い
-            Core.Diagnostics.AppLog.Error("未確定の画面：突き合わせ", exception);
-            failure = "未確定の一覧の照合に失敗しました。確定済みのものが一覧に残っていることがあります。"
+            Core.Diagnostics.AppLog.Error("未特定の画面：突き合わせ", exception);
+            failure = "未特定の一覧の照合に失敗しました。確定済みのものが一覧に残っていることがあります。"
                 + Core.Services.FailureText.Cause(exception) + "　画面を開き直すともう一度試します。";
         }
 
@@ -704,10 +704,10 @@ public sealed partial class ResolveViewModel : ViewModelBase, ISelectionScreen, 
             }
             else if (loadError is not null)
             {
-                // 読めなかったのを「未確定のファイルはありません」と見せない（失敗を黙って捨てない）。
+                // 読めなかったのを「未特定のファイルはありません」と見せない（失敗を黙って捨てない）。
                 // 落ちても読み込み中の0件のままにしない（無いように見える）
-                Core.Diagnostics.AppLog.Error("未確定の画面：一覧の読み込み", loadError);
-                failure = "未確定の一覧を読めませんでした。" + Core.Services.FailureText.Cause(loadError)
+                Core.Diagnostics.AppLog.Error("未特定の画面：一覧の読み込み", loadError);
+                failure = "未特定の一覧を読めませんでした。" + Core.Services.FailureText.Cause(loadError)
                     + "　少し待ってから画面を開き直してください。";
                 LoadFailed = true;
             }

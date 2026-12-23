@@ -416,7 +416,7 @@ public sealed partial class ResolveViewModel
 
     /// <summary>
     /// 候補の行の「登録」が使う下見を、控えと手元の記録から組む（問い合わせない）。名前が分からない・BOOTHから「無い」と言われたIDは null
-    /// （何の商品か見ずに結ばない。「無い」IDは名前と画像の欄を出すため「情報を確認」の道に残す）
+    /// （何の商品か見ずに結ばない。「無い」IDは名前と画像の欄を出すため「商品を表示」の道に残す）
     /// </summary>
     private ItemPreview? DirectPreview(
         string itemId, string? name, string? shopName = null, string? categoryText = null, int? price = null, DateTimeOffset? publishedAt = null)
@@ -443,7 +443,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 候補の行の「登録」（ユーザ判断）。「情報を確認」→「このIDで登録」の2回と問い合わせを省き、控えの情報のまま登録の列へ積む。
+    /// 候補の行の「登録」（ユーザ判断）。「商品を表示」→「このIDで登録」の2回と問い合わせを省き、控えの情報のまま登録の列へ積む。
     /// 押し間違えても、登録を待っている間は「登録をやめる」で取り消せる。止める条件・窓は「このIDで登録」と同じ（<see cref="AssignPreviewAsync"/>）
     /// </summary>
     private async Task RegisterCandidateAsync(object? parameter)
@@ -474,7 +474,7 @@ public sealed partial class ResolveViewModel
     }
 
     /// <summary>
-    /// 「商品IDで登録」の欄を見せてほしいとき（候補の「情報を確認」・商品ページを落としたとき）。
+    /// 「商品IDで登録」の欄を見せてほしいとき（候補の「商品を表示」・商品ページを落としたとき）。
     /// 候補は決める欄より下にあるので、押した結果が画面の外に出て、何も起きなかったように見える（ユーザ判断）。
     /// </summary>
     public event Action? DecisionFocusRequested;

@@ -179,7 +179,7 @@ public class LocalItemCreateFlowTests
         Assert.Equal([image], model.LocalImages.Select(row => row.Path));
         Assert.Equal([zip], model.FilePaths);
         Assert.Equal([folder], model.FolderPaths);
-        Assert.Equal("ファイル 1 件・フォルダ 1 件を一緒に追加します。フォルダの中は、以降の取り込みと未確定の対象から外れます。", model.LocalFilesText);
+        Assert.Equal("ファイル 1 件・フォルダ 1 件を一緒に追加します。フォルダの中は、以降の取り込みと未特定の対象から外れます。", model.LocalFilesText);
         Assert.Equal("展開済み", model.LocalFiles.Single(row => row.IsFolder).Name);
 
         model.RemoveLocalFileCommand.Execute(model.LocalFiles.Single(row => row.IsFolder));

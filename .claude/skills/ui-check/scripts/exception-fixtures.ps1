@@ -24,7 +24,7 @@
 #
 # BOOTH へは行かない：作り物の番号は BOOTH に無く、予定日は 2099 年、絵の URL もショップのサブドメインも持たない。
 # 足した未確定には自動検索の控え（候補0件）を付けるので、設定「未確定の候補を先に検索しておく」が入っていても検索しない。
-# ただし画面で「自動検索」「情報を確認」「BOOTHから取り直す」を押すと、作り物の番号やファイル名で BOOTH へ問い合わせる。
+# ただし画面で「自動検索」「商品を表示」「BOOTHから取り直す」を押すと、作り物の番号やファイル名で BOOTH へ問い合わせる。
 
 if (-not (Get-Command Resolve-ChmonosStore -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'ui-kit.ps1') }
 if (-not (Get-Command New-ChmonosFixtureZip -ErrorAction SilentlyContinue)) { . (Join-Path $PSScriptRoot 'fixtures.ps1') }

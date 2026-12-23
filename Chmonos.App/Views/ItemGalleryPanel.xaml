@@ -211,10 +211,10 @@
                                     AutomationProperties.AutomationId="GalleryTilesToggle">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource SmallButton}">
-                                        <Setter Property="Content" Value="小さな絵を折りたたむ" />
+                                        <Setter Property="Content" Value="ギャラリーを折りたたむ" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding GalleryTilesFolded}" Value="True">
-                                                <Setter Property="Content" Value="小さな絵を広げる" />
+                                                <Setter Property="Content" Value="ギャラリーを広げる" />
                                             </DataTrigger>
                                             <!-- 並びの末尾の「足す」枠も数に入る。0 は絵の無い持ち主、1 は「足す」枠だけ -->
                                             <DataTrigger Binding="{Binding GalleryTiles.Count}" Value="0">

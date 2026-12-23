@@ -3,7 +3,7 @@ using Chmonos.App.ViewModels;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の「プロジェクトの中を調べる」の結果の行（メモ15-③）。使ったものの行と同じく、絵（無ければ頭文字）と
+/// 改変の「プロジェクトの中を調べる」の結果の行（メモ15-③）。使用アイテムの行と同じく、絵（無ければ頭文字）と
 /// 大きな絵の吹き出しを出す。絵を持つかは、1枚目の場所があるかで決まる。
 /// </summary>
 public class ProjectCandidateRowTests

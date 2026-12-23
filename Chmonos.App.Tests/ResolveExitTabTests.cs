@@ -90,7 +90,7 @@ public class ResolveExitTabTests
 
         Assert.Single(resolve.Files);
         Assert.Empty(app.Booth.Requests);
-        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未特定の数が合う");
     });
 
     [Fact]

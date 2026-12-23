@@ -5,7 +5,7 @@ using Chmonos.Core.Resolution;
 namespace Chmonos.App.Services;
 
 /// <summary>
-/// 未確定の自動検索の先回り（設定「未確定の候補を先に検索しておく」・既定はオフ。ユーザ判断）。
+/// 未確定の自動検索の先回り（設定「未特定の候補を先に検索しておく」・既定はオフ。ユーザ判断）。
 /// 決まり（優先度⑧・取り込みの間は止める・新しい順・控えの扱い）は <see cref="CandidatePrefetch"/>。ここは、いつ始めて止めるかと、
 /// 画面と同じ対象・同じ手掛かりで引くための組み立て。
 ///
@@ -121,7 +121,7 @@ public sealed partial class StartupWork
         }
 
         var progress = new SyncProgress<(int Done, int Total)>(
-            report => Progress?.Invoke("未確定の候補を検索中", report.Done, report.Total));
+            report => Progress?.Invoke("未特定の候補を検索中", report.Done, report.Total));
 
         // **走っているかを見てから、取り消し元と走る物を記録するまでを1つの錠の中で行う。**
         // 呼び手は設定の変更・起動の⑦の終わり・取り込みの終わり（裏のスレッドからも来る）と複数あり、前は見るのと記録するのが
@@ -159,7 +159,7 @@ public sealed partial class StartupWork
         try
         {
             var result = await Prefetch.RunAsync(progress, token);
-            Core.Services.UiTrace.Write("先回り", $"未確定の自動検索の先回り：{result.End}・控えた {result.Searched} 件");
+            Core.Services.UiTrace.Write("先回り", $"未特定の自動検索の先回り：{result.End}・控えた {result.Searched} 件");
         }
         catch (OperationCanceledException)
         {
@@ -167,7 +167,7 @@ public sealed partial class StartupWork
         }
         catch (Exception exception)
         {
-            Core.Diagnostics.AppLog.Error("未確定の自動検索の先回り", exception);
+            Core.Diagnostics.AppLog.Error("未特定の自動検索の先回り", exception);
         }
         finally
         {

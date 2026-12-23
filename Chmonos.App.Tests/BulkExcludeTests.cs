@@ -129,7 +129,7 @@ public class BulkExcludeTests
         Assert.Equal(["fourth.zip"], Names(app.Store.Unresolved.Load()));
         Assert.Equal("fourth.zip", Assert.Single(resolve.Files).FileName);
         await UiThread.Until(() => resolve.HasExcluded, "除外が残れば「除外の解除…」が出る");
-        await UiThread.Until(() => main.UnresolvedCount == 1, "除外したらナビの未確定の数が減る");
+        await UiThread.Until(() => main.UnresolvedCount == 1, "除外したらナビの未特定の数が減る");
 
         // 「除外の解除…」の窓で、見えている3件を全部選んでまとめて解除する（open.md 132）
         var excludedBefore = app.Store.Excluded.WriteCount;
@@ -148,10 +148,10 @@ public class BulkExcludeTests
         Assert.Equal(["first.zip", "fourth.zip", "second.zip", "third.zip"], Names(app.Store.Unresolved.Load()));
         await UiThread.Until(() => !resolve.HasExcluded, "除外が無くなれば「除外の解除…」は消える");
         Assert.Equal(4, resolve.Files.Count);
-        Assert.Equal("3 件の除外を解除しました。3 件を未確定の一覧に戻しました。", resolve.ListNoticeText);
+        Assert.Equal("3 件の除外を解除しました。3 件を未特定の一覧に戻しました。", resolve.ListNoticeText);
 
         // 戻したときもナビの数を合わせる。前は一覧だけ読み直し、次に画面を移るまで減ったままの数が残っていた
-        await UiThread.Until(() => main.UnresolvedCount == 4, "戻したらナビの未確定の数も戻る");
+        await UiThread.Until(() => main.UnresolvedCount == 4, "戻したらナビの未特定の数も戻る");
     });
 
     [Fact]

@@ -78,7 +78,7 @@ public class ResolveLocalCheckedTests
         Assert.Equal("shoes.zip", Path.GetFileName(Assert.Single(app.Store.Unresolved.Load()).Paths[0]));
         Assert.False(resolve.HasChecked);
         Assert.Equal("2 件を登録しました。", resolve.ListNoticeText);
-        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未特定の数が合う");
     });
 
     [Fact]
@@ -172,7 +172,7 @@ public class ResolveLocalCheckedTests
         var item = await app.Store.Items.LoadAsync(Assert.Single(ids));
         Assert.Equal(2, item!.Local.LocalFiles.Count);
         Assert.Equal(FileNameQuery.ToNameDraft("outfit_v1"), item.Local.DisplayName);
-        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 0, "ナビの未特定の数が合う");
     });
 
     // ---- 自動検索のボタン（ユーザ指示 2026-10-02：「商品IDで登録」と候補にも重なってあってよい）----

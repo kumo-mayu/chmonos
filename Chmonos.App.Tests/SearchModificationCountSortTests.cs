@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 表示順の「改変に使った回数」（ユーザ指示 2026-10-07）。数えるのは改変の「使ったもの」に入れている改変の数で、
+/// 表示順の「改変に使った回数」（ユーザ指示 2026-10-07）。数えるのは改変の「使用アイテム」に入れている改変の数で、
 /// アバターにしている改変は数えない。1つの改変に2回入れても1回と数える
 /// </summary>
 public sealed class SearchModificationCountSortTests
@@ -47,7 +47,7 @@ public sealed class SearchModificationCountSortTests
                 || search.ListItems.Select(card => card.Item.Id).Take(3).SequenceEqual(["9900701", "9900702", "9900703"]),
             "改変を読んで並べ直す");
 
-        // アバター（9900700）は使ったものではないので 0 回。使っていない衣装と同じ 0 回の並び
+        // アバター（9900700）は使用アイテムではないので 0 回。使っていない衣装と同じ 0 回の並び
         var descending = search.ListItems.Select(card => card.Item.Id).ToList();
         Assert.Equal(["9900701", "9900702"], descending.Take(2));
         Assert.Equal(4, descending.Count);

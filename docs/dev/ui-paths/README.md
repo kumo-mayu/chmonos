@@ -14,7 +14,7 @@
 | 商品ページ | [item.md](item.md) | 46 |
 | 編集 | [edit.md](edit.md) | 35 |
 | 取り込み | [import.md](import.md) | 30 |
-| 未確定 | [resolve.md](resolve.md) | 31 |
+| 未特定 | [resolve.md](resolve.md) | 31 |
 | ショップの一覧 | [shops.md](shops.md) | 19 |
 | ショップ | [shop.md](shop.md) | 33 |
 | フォルダ | [folder.md](folder.md) | 32 |

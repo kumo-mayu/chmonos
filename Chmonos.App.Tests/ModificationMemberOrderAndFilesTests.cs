@@ -6,7 +6,7 @@ using Chmonos.Core.Models;
 namespace Chmonos.App.Tests;
 
 /// <summary>
-/// 改変の詳細の「使ったもの」の見せる順（メモ26-①）と、手で足すときに使ったファイルを窓で選ぶこと（メモ26-②）。
+/// 改変の詳細の「使用アイテム」の見せる順（メモ26-①）と、手で足すときに使ったファイルを窓で選ぶこと（メモ26-②）。
 /// </summary>
 public class ModificationMemberOrderAndFilesTests
 {
@@ -25,7 +25,7 @@ public class ModificationMemberOrderAndFilesTests
     private static Task<(MainViewModel Main, ModificationViewModel Detail)> OpenAsync(TestApp app, params ItemRecord[] items)
         => OpenAsync(app, items, []);
 
-    /// <param name="items">最初から使ったものに入れておく商品。</param>
+    /// <param name="items">最初から使用アイテムに入れておく商品。</param>
     /// <param name="others">手元に置くだけの商品（名前で足す候補）。</param>
     private static async Task<(MainViewModel Main, ModificationViewModel Detail)> OpenAsync(TestApp app, ItemRecord[] items, ItemRecord[] others)
     {
@@ -46,7 +46,7 @@ public class ModificationMemberOrderAndFilesTests
 
         var record = await app.Services.Modifications.LoadAsync(created.Record.Id);
         var detail = new ModificationViewModel(record!, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => detail.Members.Count == items.Length && (others.Length == 0 || detail.ItemSuggestions.Count > 0), "使ったものと候補が並ぶ");
+        await UiThread.Until(() => detail.Members.Count == items.Length && (others.Length == 0 || detail.ItemSuggestions.Count > 0), "使用アイテムと候補が並ぶ");
         await app.SettleAsync();
         return (main, detail);
     }
@@ -95,7 +95,7 @@ public class ModificationMemberOrderAndFilesTests
         Assert.Equal([Shader, Costume, Hair], detail.RowsToSendAll().Select(row => row.Member.ItemId));
     });
 
-    /// <summary>画面の「使ったものを順にUnityへ送る」と外から使う API は、同じ行を同じ番号で送る（行の決め方は Core の1つを共有する）。</summary>
+    /// <summary>画面の「使用アイテムを順にUnityへ送る」と外から使う API は、同じ行を同じ番号で送る（行の決め方は Core の1つを共有する）。</summary>
     [Fact]
     public Task 順にUnityへ送る行は_外から使うAPIの送り方と同じ() => TestApp.Run(async app =>
     {
@@ -104,7 +104,7 @@ public class ModificationMemberOrderAndFilesTests
         await app.Services.Commands.ExecuteAsync(new UiCommand.SetModificationMemberDetached(detail.Record.Id, detail.Record.Members[1], true));
         var record = (await app.Services.Modifications.LoadAsync(detail.Record.Id))!;
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 3, "使用アイテムが並ぶ");
 
         var planned = Core.Services.ModificationSendPlan.RowsOf(record, _ => null, byItem: true);
         Assert.Equal([0, 2], reopened.RowsToSendAll().Select(row => row.Index));
@@ -135,7 +135,7 @@ public class ModificationMemberOrderAndFilesTests
 
         var record = (await app.Services.Modifications.LoadAsync(detail.Record.Id))!;
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 4, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 4, "使用アイテムが並ぶ");
 
         Assert.Equal(expected, reopened.RowsToSendAll().Select(row => row.Index));
         Assert.Equal(expected, Core.Services.ModificationSendPlan.RowsOf(record, _ => null, byItem: !recordOrder).Select(row => row.Index));
@@ -151,7 +151,7 @@ public class ModificationMemberOrderAndFilesTests
 
         Assert.True(app.Services.UiState.ModificationMembersReversed);
         var again = Reopen(app, main, detail);
-        await UiThread.Until(() => again.Members.Count == 2, "使ったものが並ぶ");
+        await UiThread.Until(() => again.Members.Count == 2, "使用アイテムが並ぶ");
         await app.SettleAsync();
         Assert.True(again.IsReversed);
         Assert.Equal([Costume, Shader], again.Members.Select(row => row.Member.ItemId));
@@ -213,7 +213,7 @@ public class ModificationMemberOrderAndFilesTests
         var (main, detail) = await OpenAsync(app, Make.Item(Shader, "作り物のシェーダー"), Make.Item(Costume, "作り物の衣装"));
         var record = await AddSecondShaderAsync(app, detail);
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 3, "使用アイテムが並ぶ");
 
         Assert.Equal([Shader, Costume], reopened.MemberGroups.Select(group => group.ItemId));
         var shader = reopened.MemberGroups[0];
@@ -238,7 +238,7 @@ public class ModificationMemberOrderAndFilesTests
         var record = await AddSecondShaderAsync(app, detail);
         await app.ChangeSettingsAsync(settings => settings with { SendModificationInRecordOrder = true });
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 3, "使用アイテムが並ぶ");
 
         Assert.Equal(["1", "3"], reopened.MemberGroups[0].Rows.Select(row => row.OrderText));
         Assert.Equal("2", reopened.MemberGroups[1].Rows.Single().OrderText);
@@ -261,7 +261,7 @@ public class ModificationMemberOrderAndFilesTests
         var (main, detail) = await OpenAsync(app, Make.Item(Shader, "作り物のシェーダー"), Make.Item(Costume, "作り物の衣装"));
         var record = await AddSecondShaderAsync(app, detail);
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 3, "使用アイテムが並ぶ");
 
         var second = reopened.MemberGroups[0].Rows[1];
         Assert.False(reopened.MoveMemberForwardCommand.CanExecute(second));
@@ -290,7 +290,7 @@ public class ModificationMemberOrderAndFilesTests
 
         var record = (await app.Services.Modifications.LoadAsync(detail.Record.Id))!;
         var reopened = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => reopened.Members.Count == 4, "使ったものが並ぶ");
+        await UiThread.Until(() => reopened.Members.Count == 4, "使用アイテムが並ぶ");
 
         Assert.Equal([Shader, Costume, Hair], reopened.MemberGroups.Select(group => group.ItemId));
         Assert.False(reopened.MemberGroups[0].IsDetached);
@@ -305,12 +305,12 @@ public class ModificationMemberOrderAndFilesTests
         var (main, detail) = await OpenAsync(app, Make.Item(Shader, "作り物のシェーダー"), Make.Item(Costume, "作り物の衣装"));
         var record = await AddSecondShaderAsync(app, detail);
         var before = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => before.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => before.Members.Count == 3, "使用アイテムが並ぶ");
         Assert.Equal(["1", "2"], before.MemberGroups[0].Rows.Select(row => row.OrderText));
 
         await app.ChangeSettingsAsync(settings => settings with { SendModificationInRecordOrder = true });
         var after = new ModificationViewModel(record, app.Services, main, main.Thumbnails);
-        await UiThread.Until(() => after.Members.Count == 3, "使ったものが並ぶ");
+        await UiThread.Until(() => after.Members.Count == 3, "使用アイテムが並ぶ");
         Assert.Equal(["1", "3"], after.MemberGroups[0].Rows.Select(row => row.OrderText));
     });
 
@@ -322,9 +322,9 @@ public class ModificationMemberOrderAndFilesTests
         return (await app.Services.Modifications.LoadAsync(detail.Record.Id))!;
     }
 
-    /// <summary>使ったものの欄の畳み方（feedback 2026-11-18）は、開き直した改変でも続く（アプリを閉じるまで覚える）</summary>
+    /// <summary>使用アイテムの欄の畳み方（feedback 2026-11-18）は、開き直した改変でも続く（アプリを閉じるまで覚える）</summary>
     [Fact]
-    public Task 使ったものを畳むと_開き直した改変でも畳んだまま() => TestApp.Run(async app =>
+    public Task 使用アイテムを畳むと_開き直した改変でも畳んだまま() => TestApp.Run(async app =>
     {
         var (main, detail) = await OpenAsync(app, Make.Item(Shader, "作り物のシェーダー"));
         try

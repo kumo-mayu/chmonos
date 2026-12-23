@@ -8,7 +8,7 @@ namespace Chmonos.App.Tests;
 /// <summary>
 /// 改変の画面の右を切り替えた・画面を離れた時、前に右へ組み込んだ物へ後始末を伝える（外部監査）。
 /// 伝えないと、前の改変の画面の「プロジェクトから探す」などが取り消されずに走り、
-/// 使ったものの商品ページ（組み込み）は使っている商品の見張りを聞き続けて、行を選ぶたびに増えていた。名前は作り物。
+/// 使用アイテムの商品ページ（組み込み）は使っている商品の見張りを聞き続けて、行を選ぶたびに増えていた。名前は作り物。
 /// </summary>
 public sealed class ModificationHubLeavingTests
 {
@@ -35,7 +35,7 @@ public sealed class ModificationHubLeavingTests
     }
 
     [Fact]
-    public Task 使ったものの行を選び直すと_前の商品ページは見張りを聞かない() => TestApp.Run(async app =>
+    public Task 使用アイテムの行を選び直すと_前の商品ページは見張りを聞かない() => TestApp.Run(async app =>
     {
         var (hub, _) = await OpenHubAsync(app);
         var members = hub.Lines.OfType<HubModLine>().First().Row.Members;

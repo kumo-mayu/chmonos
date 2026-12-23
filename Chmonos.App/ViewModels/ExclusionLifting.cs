@@ -8,7 +8,7 @@ namespace Chmonos.App.ViewModels;
 /// </summary>
 internal static class ExclusionLifting
 {
-    public const string ExcludedRowTip = "未確定の一覧に戻します。元の場所に無いファイルは戻りません。";
+    public const string ExcludedRowTip = "未特定の一覧に戻します。元の場所に無いファイルは戻りません。";
 
     public const string DetachedRowTip = "次の取り込みで、読み取った情報が指す商品にまた紐付きます。";
 
@@ -43,7 +43,7 @@ internal static class ExclusionLifting
             });
 
     public static IReadOnlyList<ExclusionEntry> Entries(IEnumerable<ExcludedFile> files)
-        => files.Select(file => new ExclusionEntry(file.Hash, file.Path, file.Reason ?? string.Empty)).ToList();
+        => files.Select(file => new ExclusionEntry(file.Hash, file.Path, Core.Models.ExcludeSources.DisplayTextOf(file.Reason))).ToList();
 
     public static IReadOnlyList<ExclusionEntry> Entries(IEnumerable<DetachedRecord> records)
         => records.Select(record => new ExclusionEntry(
@@ -77,20 +77,20 @@ internal static class ExclusionLifting
 
         if (lifted == 1)
         {
-            return back == 1 ? "除外を解除しました。未確定の一覧に戻しました。"
-                : missing == 1 ? "除外を解除しました。元の場所にファイルが見つからないので、未確定には戻していません。"
+            return back == 1 ? "除外を解除しました。未特定の一覧に戻しました。"
+                : missing == 1 ? "除外を解除しました。元の場所にファイルが見つからないので、未特定には戻していません。"
                 : "除外を解除しました。同じファイルが商品に登録されています。";
         }
 
         var parts = new List<string> { $"{lifted} 件の除外を解除しました。" };
         if (back > 0)
         {
-            parts.Add($"{back} 件を未確定の一覧に戻しました。");
+            parts.Add($"{back} 件を未特定の一覧に戻しました。");
         }
 
         if (missing > 0)
         {
-            parts.Add($"{missing} 件は元の場所に見つからないので、未確定には戻していません。");
+            parts.Add($"{missing} 件は元の場所に見つからないので、未特定には戻していません。");
         }
 
         if (owned > 0)

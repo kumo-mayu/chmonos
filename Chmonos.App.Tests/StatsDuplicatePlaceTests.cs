@@ -3,7 +3,7 @@ using Chmonos.App.ViewModels;
 
 namespace Chmonos.App.Tests;
 
-/// <summary>統計「空けられる場所」の置き場所の行：押すとその場所をエクスプローラで選んで開き、外したドライブの上は押せない。</summary>
+/// <summary>統計「重複ファイルの整理」の置き場所の行：押すとその場所をエクスプローラで選んで開き、外したドライブの上は押せない。</summary>
 public sealed class StatsDuplicatePlaceTests
 {
     private static string UnusedDriveRoot()

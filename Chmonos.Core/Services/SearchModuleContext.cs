@@ -42,7 +42,7 @@ public sealed record ModificationUsage(
     IReadOnlyList<ModificationRecord> Records)
 {
     /// <summary>
-    /// 商品ごとの、「使ったもの」に入れている改変の数（並べ替えの「改変に使った回数」。ユーザ判断）。
+    /// 商品ごとの、「使用アイテム」に入れている改変の数（並べ替えの「改変に使った回数」。ユーザ判断）。
     /// 1つの改変に同じ商品が2回入っていても1回と数える（改変ごとの集合から数える）
     /// </summary>
     public IReadOnlyDictionary<string, int> UseCounts { get; } = ItemIdsByModification.Values

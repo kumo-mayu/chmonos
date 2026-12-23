@@ -406,7 +406,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
     private async Task RefreshImagesAsync()
     {
         IsRefreshingImages = true;
-        RefreshStatus = "ショップの画像を取り直しています…";
+        RefreshStatus = "ショップの画像を更新しています…";
 
         try
         {
@@ -463,7 +463,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
         if (changed.Count > 0)
         {
-            return $"{string.Join("と", changed)}を取り直しました。";
+            return $"{string.Join("と", changed)}を更新しました。";
         }
 
         return result.BannerAbsent
@@ -1029,7 +1029,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
 
             if (_excluded.Hidden > 0)
             {
-                lines.Add($"非表示にしている商品が {_excluded.Hidden} 件あります。「隠したもの」から戻せます。");
+                lines.Add($"非表示にしている商品が {_excluded.Hidden} 件あります。「非表示・除外」から戻せます。");
             }
 
             if (_excluded.Adult > 0)
@@ -1041,7 +1041,7 @@ public sealed partial class ShopViewModel : ViewModelBase, IItemCardHost, IPendi
         }
     }
 
-    // 非表示は隠したものの画面、R-18 は設定の「表示」で戻す（ユーザ判断：隠したものを設定から独立した画面にした）
+    // 非表示は非表示・除外の画面、R-18 は設定の「表示」で戻す（ユーザ判断：非表示・除外を設定から独立した画面にした）
     public bool HasHiddenExcluded => _excluded.Hidden > 0;
 
     public bool HasAdultExcluded => _excluded.Adult > 0;

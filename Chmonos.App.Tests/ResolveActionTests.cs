@@ -41,7 +41,7 @@ public class ResolveActionTests
         var (main, resolve) = await OpenResolveAsync(app, @"a\first.zip", @"b\second.zip");
 
         Assert.Equal(2, resolve.RemainingCount);
-        Assert.Equal("未確定 2 件", resolve.RemainingText);
+        Assert.Equal("未特定 2 件", resolve.RemainingText);
         Assert.Equal("ファイルは 2 件です。zipやフォルダでまとまるファイルは1件と数えます。", resolve.RemainingToolTip);
         Assert.Equal(2, main.UnresolvedCount);
         Assert.NotNull(resolve.Selected);
@@ -83,7 +83,7 @@ public class ResolveActionTests
 
         Assert.Equal("second.zip", Assert.Single(resolve.Files).FileName);
         Assert.Equal("second.zip", resolve.Selected!.FileName);
-        Assert.Equal("未確定 1 件", resolve.RemainingText);
+        Assert.Equal("未特定 1 件", resolve.RemainingText);
         await UiThread.Until(() => resolve.HasExcluded, "除外したら「除外の解除…」が出る");
 
         // 保存先にも書かれている（未確定から消え、除外の一覧に入る）
@@ -91,7 +91,7 @@ public class ResolveActionTests
         Assert.Equal("second.zip", System.IO.Path.GetFileName(Assert.Single(app.Store.Unresolved.Load()).Paths[0]));
 
         // ナビの件数も、その場で減る
-        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未確定の数が減る");
+        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未特定の数が減る");
     });
 
     // ---- 商品IDを決めて登録する ----
@@ -222,7 +222,7 @@ public class ResolveActionTests
         Assert.Equal("first.zip", System.IO.Path.GetFileName(Assert.Single(item.Local.LocalFiles).Paths[0]));
         Assert.Empty(app.Booth.Requests);
 
-        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未確定の数が減る");
+        await UiThread.Until(() => main.UnresolvedCount == 1, "ナビの未特定の数が減る");
     });
 
     /// <summary>
@@ -267,7 +267,7 @@ public class ResolveActionTests
     });
 
     /// <summary>
-    /// 登録の命令は記録を裏で読むので、押した直後はまだ走っている。その間に「未確定」を開き直すと、
+    /// 登録の命令は記録を裏で読むので、押した直後はまだ走っている。その間に「未特定」を開き直すと、
     /// 新しい画面の均し（商品が持っている物を一覧から外す）と読み直しが重なる。
     /// どちらが先でも、登録した物は保存先の一覧へ戻らず、ほかの物は欠けない。
     /// </summary>
@@ -296,6 +296,6 @@ public class ResolveActionTests
         await app.SettleAsync();
         var reopened = Assert.IsType<ResolveViewModel>(main.CurrentViewModel);
         Assert.Equal(["second.zip", "third.zip"], Names(reopened.Files.Select(row => row.File)));
-        await UiThread.Until(() => main.UnresolvedCount == 2, "ナビの未確定の数が合う");
+        await UiThread.Until(() => main.UnresolvedCount == 2, "ナビの未特定の数が合う");
     });
 }

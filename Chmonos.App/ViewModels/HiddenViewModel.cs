@@ -4,7 +4,7 @@ using Chmonos.Core.Services;
 namespace Chmonos.App.ViewModels;
 
 /// <summary>
-/// 「隠したもの」の画面（ナビの「管理」。ユーザ判断：設定から外して独立した画面にする）。
+/// 「非表示・除外」の画面（ナビの「管理」。ユーザ判断：設定から外して独立した画面にする）。
 /// 非表示にした商品・管理対象から除外したファイル・商品から外したファイルを並べ、ここから元に戻す。
 /// 書く命令は前の設定の節と同じ（非表示の解除は <see cref="Core.Commands.UiCommand.UnhideItem"/>、除外と外したファイルは除外の一覧の共通部品）。
 /// <para>

@@ -8,7 +8,7 @@ namespace Chmonos.App.Tests;
 
 /// <summary>
 /// 改変の右の「紐付ける先」の候補（Unity Hub・VCC の一覧）は、開いた時と「読み直す」の時だけ読む（ユーザ判断 2026-11-20）。
-/// 前は使ったもの・写真・紐付けを変えるたびに読み直していた。
+/// 前は使用アイテム・写真・紐付けを変えるたびに読み直していた。
 /// </summary>
 public class ModificationProjectCandidatesReloadTests
 {
@@ -19,7 +19,7 @@ public class ModificationProjectCandidatesReloadTests
     };
 
     [Fact]
-    public Task 使ったものを変えても候補は読み直さず_紐付けると今の目印だけ付け直す() => TestApp.Run(async app =>
+    public Task 使用アイテムを変えても候補は読み直さず_紐付けると今の目印だけ付け直す() => TestApp.Run(async app =>
     {
         app.UnityProjects = [Project(app, "ProjectA"), Project(app, "ProjectB")];
         var main = await app.StartAsync();
@@ -36,7 +36,7 @@ public class ModificationProjectCandidatesReloadTests
         await UiThread.Until(() => modification.ProjectCandidates.Count == 2, "開いた時に候補を読む");
         Assert.Equal(1, Volatile.Read(ref discovered));
 
-        // 外から使ったものが足された（使ったものを変えるのと同じ読み直しの道）。候補は読み直さない
+        // 外から使用アイテムが足された（使用アイテムを変えるのと同じ読み直しの道）。候補は読み直さない
         await app.Services.Commands.ExecuteAsync(new UiCommand.AddModificationMember(created.Record.Id, new ModificationMember { ItemId = "1000002", AddedAt = DateTimeOffset.Now }));
         await modification.NoteChangedOutsideAsync();
         Assert.Single(modification.Members);

@@ -197,13 +197,13 @@ public class SettingsSearchTests
             new System.Windows.Data.Binding(nameof(Fold.Open)) { Source = fold, Mode = System.Windows.Data.BindingMode.TwoWay });
         var other = new Expander { Header = "別の三角", Content = new TextBlock { Text = "関係ない中身" } };
         var row = new StackPanel();
-        row.Children.Add(new TextBlock { Text = "隠したもの" });
+        row.Children.Add(new TextBlock { Text = "非表示・除外" });
         row.Children.Add(inner);
         row.Children.Add(other);
         var panel = new StackPanel();
         panel.Children.Add(row);
         var sections = new StackPanel();
-        sections.Children.Add(new Border { Child = new Expander { Header = "隠したもの", Content = panel } });
+        sections.Children.Add(new Border { Child = new Expander { Header = "非表示・除外", Content = panel } });
         var filter = new SettingsSearchFilter(sections, _ => SettingsSearchRole.Row);
 
         // 見出しだけに当たる語では入れ子を開けない

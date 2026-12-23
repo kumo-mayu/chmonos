@@ -43,7 +43,7 @@ internal static class Tour
         ("03-item", "商品ページ", ["item"]),
         ("04-edit", "編集", ["edit"]),
         ("05-import", "取り込み", ["import"]),
-        ("06-resolve", "未確定", ["resolve"]),
+        ("06-resolve", "未特定", ["resolve"]),
         ("07-shops", "ショップ", ["shops", "shop"]),
         ("08-folder", "フォルダ", ["folders"]),
         ("09-avatars", "アバター", ["avatars"]),

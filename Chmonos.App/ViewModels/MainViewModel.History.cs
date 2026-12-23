@@ -337,7 +337,7 @@ public sealed partial class MainViewModel
         FolderViewModel folders => FolderEntry(folders.SelectedRef),
         StatsViewModel => new HistoryEntry("統計", ShowStats),
         ImportViewModel => new HistoryEntry("取り込み", ShowImport),
-        ResolveViewModel => new HistoryEntry("未確定", ShowResolve),
+        ResolveViewModel => new HistoryEntry("未特定", ShowResolve),
         // 保管した通知を見ていたなら、その見方（年月・商品・種類と選んでいた物）と絞りで戻す（商品ページを開いて戻ると、今の通知へ落ちないように。
         // 見方を控えずに、商品・種類で見ていても年月に戻っていた。open 146 の続き・ユーザ判断）
         InboxViewModel { Archive: { } archive } => ArchiveEntry(archive.Opening, archive.ListPosition.Capture(), archive.ReadCount),
@@ -348,7 +348,7 @@ public sealed partial class MainViewModel
         TagManageViewModel tags => TagManageEntry(tags.RightItem.Page?.Item.Id, tags.ListPosition.Capture()),
         AttributeManageViewModel attributes => AttributeManageEntry(attributes.RightItem.Page?.Item.Id, attributes.ListPosition.Capture()),
         SettingsViewModel => new HistoryEntry("設定", ShowSettings),
-        HiddenViewModel => new HistoryEntry("隠したもの", ShowHidden),
+        HiddenViewModel => new HistoryEntry("非表示・除外", ShowHidden),
         EditViewModel edit => EditEntry(edit),
         _ => null,
     };

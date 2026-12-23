@@ -14,7 +14,7 @@
 | 商品の中身の更新の控え（`contentUpdate`） | 出す | ［実装 2026-11-27］`include=contentUpdate` で `contentUpdate`：`foundAt`（見つけていなければ null）・`hasNewerFiles`（`LocalBlock.HasFilesNewerThanUpdate`） |
 | 商品の更新を知らせるか（`notifyOnUpdate`） | 出す | ［実装 2026-11-27］既定の `notifyOnUpdate` |
 | 商品の再取得の予定（次に取る時・続けて見つからなかった回数） | 出さない | 取り込みの内部の段取りで決まりが変わり得る。最後に取った日時は `include=meta` で出ている |
-| `/v1/folders`・`/v1/unresolved`・`/v1/excluded`・`/v1/recent` | 出す | ［実装 2026-11-27：folders・excluded・recent・unresolved。形は下の「内部の一覧」］未確定・外した物は読むだけ（解決は画面に残す）。最近は書く口があるのに読めなかった |
+| `/v1/folders`・`/v1/unresolved`・`/v1/excluded`・`/v1/recent` | 出す | ［実装 2026-11-27：folders・excluded・recent・unresolved。形は下の「内部の一覧」］未特定・外した物は読むだけ（解決は画面に残す）。最近は書く口があるのに読めなかった |
 | `/v1/saved-searches` | 出す | ［実装 2026-11-27。形は下の「内部の一覧」］人が作った検索をソフトが使い回す。保存の形から API の条件へ戻す変換を作る |
 | `/v1/search-history`・`/v1/stats`・`/v1/volumes`・`/v1/search/explain` | 後回し | 履歴は使い道が薄い。統計は画面の計算を Core へ移す要がある。ドライブは生の組より、読み替えを済ませて今の場所を返す方が役に立つ（[local-api.md](local-api.md)「未決」）。記法を外から使う場面がまだ無い |
 | 人が足した変換の組（`conversion-pairs.json`） | 出す | ［実装 2026-11-27］`GET /v1/conversion-pairs`（形は下の「内部の一覧」）。外の変換ツールに大事な情報。組はアバター・素体どうしの物で商品に属さないので、商品の `conversion` には入れず1本の一覧だけにする |

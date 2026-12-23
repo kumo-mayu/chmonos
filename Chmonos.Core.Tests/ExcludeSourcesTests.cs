@@ -27,6 +27,16 @@ public sealed class ExcludeSourcesTests
     public void 文の無い記録は_null_のまま()
         => Assert.Null(ExcludeSources.ValueOf(null));
 
+    [Theory]
+    [InlineData("未確定画面から除外", "未特定の画面から除外")]
+    [InlineData("未確定画面から元zipごと除外", "未特定の画面から元のzipごと除外")]
+    [InlineData("未確定画面からまとめて除外", "未特定の画面からまとめて除外")]
+    [InlineData("フォルダビューからフォルダごと除外", "フォルダビューからフォルダごと除外")]
+    [InlineData("未確定のまま置いた物", "未確定のまま置いた物")]
+    [InlineData(null, "")]
+    public void 一覧に出す文は_記録の文を今の画面の名前に直す(string? reason, string expected)
+        => Assert.Equal(expected, ExcludeSources.DisplayTextOf(reason));
+
     [Fact]
     public void 画面が書く定数は_表の文と同じ()
     {

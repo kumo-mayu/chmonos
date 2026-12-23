@@ -175,7 +175,7 @@ public partial class AvatarsView : UserControl
     {
         var narrow = AvatarHeadGrid.ActualWidth < 84 + 16 + AvatarHeadTextMinWidth;
         // 狭い時も置き場は行1のまま、絵が行0〜1をまたぐのをやめる。前は行2へ移して絵が行0〜1をまたいだままで、
-        // 空の行1が約44の高さで残り、「商品情報を取り直す」と下のボタンの間が約60空いた
+        // 空の行1が約44の高さで残り、「商品情報を更新」と下のボタンの間が約60空いた
         Grid.SetRow(AvatarHeadActions, 1);
         Grid.SetColumn(AvatarHeadActions, narrow ? 0 : 1);
         Grid.SetColumnSpan(AvatarHeadActions, narrow ? 2 : 1);

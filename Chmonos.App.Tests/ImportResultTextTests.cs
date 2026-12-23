@@ -82,7 +82,7 @@ public class ImportResultTextTests
     {
         Assert.Equal(string.Empty, ImportViewModel.BrokenArchiveText(0));
         Assert.Equal(
-            "未確定に、壊れていて開けないzipが 2 件あります。下の「未確定を開く」で確認して、ダウンロードし直してください。",
+            "未特定に、壊れていて開けないzipが 2 件あります。下の「未特定を開く」で確認して、ダウンロードし直してください。",
             ImportViewModel.BrokenArchiveText(2));
     }
 
@@ -167,7 +167,7 @@ public class ImportResultTextTests
             import.UnreadableLines,
             line => Assert.StartsWith("読めなかったファイルが 3 件あり", line.Text),
             line => Assert.StartsWith("4 件はOneDriveの「オンラインのみ」なので読めませんでした。", line.Text),
-            line => Assert.StartsWith("未確定に、壊れていて開けないzipが 2 件あります。", line.Text),
+            line => Assert.StartsWith("未特定に、壊れていて開けないzipが 2 件あります。", line.Text),
             line => Assert.StartsWith("「作り物の衣装」に、壊れていて開けないzipが 1 件あります。", line.Text));
         Assert.True(import.HasUnreadable);
         Assert.Equal(string.Join("\n", import.UnreadableLines.Select(line => line.Text)), import.UnreadableText);
@@ -195,7 +195,7 @@ public class ImportResultTextTests
             import.UnreadableLines,
             line =>
             {
-                Assert.StartsWith("未確定に、", line.Text);
+                Assert.StartsWith("未特定に、", line.Text);
                 Assert.Equal(ImportResultLine.BrokenZip, line.Id);
             },
             line =>
@@ -270,7 +270,7 @@ public class ImportResultTextTests
 
         import.Summary = new ImportSummary { NotFound = 2 };
 
-        Assert.Equal("BOOTHで見つからなかったものが 2 件あります。下の「未確定を開く」から確認してください。", import.NotFoundText);
+        Assert.Equal("BOOTHで見つからなかったものが 2 件あります。下の「未特定を開く」から確認してください。", import.NotFoundText);
         Assert.True(import.HasNotFound);
         Assert.True(import.HasUnresolvedResult);
     });
@@ -310,7 +310,7 @@ public class ImportResultTextTests
         import.Summary = new ImportSummary { NotFound = 1, TemporaryFailures = 3 };
 
         Assert.Equal(
-            "BOOTHで見つからなかったものが 1 件あります。下の「未確定を開く」から確認してください。"
+            "BOOTHで見つからなかったものが 1 件あります。下の「未特定を開く」から確認してください。"
             + "3 件はBOOTHの不調で取れませんでした。少し待ってから、下のバーの「続きから進む」で取り直せます。",
             import.NotFoundText);
     });
