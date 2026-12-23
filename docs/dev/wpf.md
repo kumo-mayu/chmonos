@@ -93,6 +93,7 @@ XAML・画面の部品・一覧を書く前に読む。どれも実際に踏ん�
   頭の小さな絵（切り抜いて出す物）は短い辺で縮める（`PeekForIcon`・`PeekForFill`）。長い辺で縮めると横長の絵がぼやける
 - 仮想化しない一覧を組み直すときは、丸ごと差し替えずに差分で寄せる（`CollectionSync.Apply`）。
   一度に全部入れ替えるなら `RangeObservableCollection.ReplaceAll`（見出しでまとめた一覧は1件ずつ足すと1件ごとに振り分け直す）
+- **折り返すボタンの並びは `Controls/GapWrapPanel` に置き、間は `Gap` で空ける。**`WrapPanel` の中の部品に左や上の Margin を付けると、2段目の頭が字下げして上の段に付く。
 - **入れ子の一覧（束の中の行・見出しの中の改変）と `ScrollViewer` の中の `WrapPanel` は、仮想化されない。**平らな1本に並べ直し、
   `VirtualizingStackPanel`（`Recycling`・`ScrollUnit="Pixel"`）に載せる。束の枠・字下げ・縦線は行ごとの余白と線で描き分ける
   （通知・改変の左の一覧・タグと属性の管理。2026-09-24：知らせ1000件で7秒、改変300件で8秒、商品2000件で7秒固まっていた）。
