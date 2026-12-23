@@ -38,8 +38,9 @@ public class ExposeScreenToAutomationTests
     });
 
     [Fact]
-    public Task 切った窓は_中身の部品を伝えず_オンの窓は伝える() => UiThread.Run(() =>
+    public Task 切った窓は_中身の部品を伝えず_オンの窓は伝える() => TestApp.Run(_ =>
     {
+        // 窓は題を決めるのに保存先を読む。TestApp で用意しないと、先に走った試験が残した保存先があるときだけ通る
         try
         {
             MainWindow.ExposesContent = false;
@@ -58,5 +59,7 @@ public class ExposeScreenToAutomationTests
         {
             MainWindow.ExposesContent = true;
         }
+
+        return Task.CompletedTask;
     });
 }
