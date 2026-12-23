@@ -297,6 +297,7 @@ public sealed partial class ImportViewModel : ViewModelBase
         OnPropertyChanged(nameof(NotStartedCount));
         OnPropertyChanged(nameof(ShowsNotStarted));
         OnPropertyChanged(nameof(NotStartedText));
+        OnPropertyChanged(nameof(StartNotStartedText));
     }
 
     public int NotStartedCount => _notStarted.Count;
@@ -304,11 +305,14 @@ public sealed partial class ImportViewModel : ViewModelBase
     /// <summary>取り込み中は出さない（走っている間は「今の取り込みに追加」で積む。帯が二重の案内になる）。</summary>
     public bool ShowsNotStarted => NotStartedCount > 0 && !IsRunning;
 
+    /// <summary>帯のボタン。下の「開始」（一覧の全部）と取り違えないよう、何件を始めるかを名乗る。</summary>
+    public string StartNotStartedText => $"この {NotStartedCount} 件を開始";
+
     public string NotStartedText => $"まだ始めていない対象が {NotStartedCount} 件あります。";
 
     private RelayCommand? _startNotStarted;
 
-    /// <summary>帯の［開始］。始めていない物だけを取り込む（一覧全部で始めると、前に取り込んだ物までもう一度読む）。</summary>
+    /// <summary>帯の［この n 件を開始］。始めていない物だけを取り込む（一覧全部で始めると、前に取り込んだ物までもう一度読む）。</summary>
     public RelayCommand StartNotStartedCommand => _startNotStarted ??= new RelayCommand(
         () => StartOrStackAsync(only: Folders.Where(_notStarted.Contains).ToList()).Forget(),
         () => NotStartedCount > 0 && !IsRunning && !IsRemovingUnpacked);

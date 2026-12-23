@@ -31,6 +31,7 @@ public class ImportNotStartedTests
 
         Assert.True(main.Import.ShowsNotStarted);
         Assert.Equal("まだ始めていない対象が 1 件あります。", main.Import.NotStartedText);
+        Assert.Equal("この 1 件を開始", main.Import.StartNotStartedText);
 
         main.Import.StartNotStartedCommand.Execute(null);
         await UiThread.Until(() => started.Count == 2, "2本目が始まる");

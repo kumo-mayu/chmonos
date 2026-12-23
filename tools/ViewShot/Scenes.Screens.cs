@@ -86,7 +86,7 @@ internal static partial class Scenes
         },
 
         // 未確定などから移ってきて、積んだまま始めていない対象がある（open 122）。対象の欄の上に件数と「開始」
-        new Scene("import-not-started", "取り込み画面：まだ始めていない対象が2件（対象の欄の上の帯と「開始」）", async context =>
+        new Scene("import-not-started", "取り込み画面：まだ始めていない対象が2件（対象の欄の上の帯と「この n 件を開始」）", async context =>
         {
             // 一覧に直に足すと「空」の文の出し分け（HasFolders）は知らせが出ない。描く前に足して、描く時に読ませる
             var main = await context.StartAsync();

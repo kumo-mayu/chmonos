@@ -103,13 +103,14 @@
 
                         <!--
                             積んだまま始めていない対象（open 122・ユーザ判断）。ほかの画面で対象に入れて移ってくると、
-                            始まっていないことに気付けなかった。窓は出さず、対象の欄の上に数と［開始］を出す
+                            始まっていないことに気付けなかった。窓は出さず、対象の欄の上に数とボタンを出す。
+                            下の「開始」と同じ名前・同じ青にしない：下は一覧の全部、こちらは始めていない物だけを取り込む
                         -->
                         <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Divider}" BorderThickness="0,0,0,1"
                                 Padding="18,10"
                                 Visibility="{Binding ShowsNotStarted, Converter={x:Static vm:BoolToVisibilityConverter.Instance}}">
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="開始" Style="{StaticResource PrimaryButton}" Margin="12,0,0,0"
+                                <Button DockPanel.Dock="Right" Content="{Binding StartNotStartedText}" Style="{StaticResource SmallButton}" Margin="12,0,0,0"
                                         VerticalAlignment="Center"
                                         AutomationProperties.AutomationId="ImportStartNotStarted"
                                         Command="{Binding StartNotStartedCommand}" />
